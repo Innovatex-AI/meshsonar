@@ -9,7 +9,7 @@ Open-source coverage mapping for [MeshCore](https://meshcore.co.uk) LoRa mesh ra
 
 [![Website](https://img.shields.io/badge/website-meshsonar.com-0f766e?style=flat-square)](https://meshsonar.com)
 [![iOS](https://img.shields.io/badge/iOS%20%7C%20iPadOS-TestFlight%20beta-0f766e?style=flat-square)](https://testflight.apple.com/join/JbQb2ETB)
-[![Android](https://img.shields.io/badge/Android-test%20build%20APK-0f766e?style=flat-square)](https://github.com/Innovatex-AI/meshsonar/releases/tag/android-0.48.0-78)
+[![Android](https://img.shields.io/badge/Android-test%20build%20APK-0f766e?style=flat-square)](https://github.com/Innovatex-AI/meshsonar/releases/latest)
 [![Flutter](https://img.shields.io/badge/built%20with-Flutter-0f766e?style=flat-square)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e?style=flat-square)](LICENSE)
 
@@ -78,7 +78,7 @@ flowchart LR
 Everything is also on **[meshsonar.com/app](https://meshsonar.com/app)**.
 
 - **iPhone and iPad:** open beta on TestFlight, no invite needed. Install Apple's free TestFlight app, then open **[testflight.apple.com/join/JbQb2ETB](https://testflight.apple.com/join/JbQb2ETB)** on the phone and tap Accept, then Install.
-- **Android:** test build to install directly; MeshSonar is not on Google Play yet (the Play developer account is waiting on Google's verification). Download `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/tag/android-0.48.0-78)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
+- **Android:** test build to install directly; MeshSonar is not on Google Play yet (the Play developer account is waiting on Google's verification). Download `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
 - **Build it yourself:** see below. The code is MIT licensed; macOS and Linux builds exist too.
 
 You also need a **MeshCore companion radio** (Bluetooth) and, to cover ground, a car.
