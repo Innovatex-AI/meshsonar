@@ -21,12 +21,16 @@ import 'radio_api.dart';
 /// BLE plugin asks by itself: without this the Connect screen says "not allowed" and the system prompt never appears.
 /// A denial is not an error here; the availability check that follows reports it as "permission denied".
 /// No location is asked for on Android 12+ (the manifest marks BLUETOOTH_SCAN neverForLocation).
-Future<void> requestAndroidBlePermissions() async {
-  if (!Platform.isAndroid) return;
+/// Returns true when the permissions are held afterwards (always true off Android).
+Future<bool> requestAndroidBlePermissions() async {
+  if (!Platform.isAndroid) return true;
   try {
-    if (await UniversalBle.hasPermissions()) return;
+    if (await UniversalBle.hasPermissions()) return true;
     await UniversalBle.requestPermissions();
-  } catch (_) {}
+    return await UniversalBle.hasPermissions();
+  } catch (_) {
+    return false;
+  }
 }
 
 class UniversalBleRadioScanner implements RadioScanner {

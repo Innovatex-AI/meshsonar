@@ -8,6 +8,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **First Android build.** Plugin subprojects compile against SDK 36 (`android/build.gradle.kts`); the debug APK builds and runs on an API 36 arm64 emulator (#280).
 - **Bluetooth permission is asked for.** Android 12+ grants Nearby devices only at run time and neither BLE plugin asked, so Connect said "not allowed to use Bluetooth" with no prompt. Both scanners now ask first (`requestAndroidBlePermissions`).
 - **No Google Location Accuracy loop.** Every Android location request uses Android's own GPS provider (`forceLocationManager`); Google's fused provider opened its Location Accuracy dialog on every request and declining it reopened it, so a drive could not start.
+- **No stale "not allowed" after Allow.** Right after the person allowed Nearby devices, Connect still said Bluetooth was not allowed until Scan again (reactive_ble kept the status it read before the answer). A fresh grant now counts.
 - **System Back works.** Back on a More page (Settings, Radio...) closed the whole app; it now closes the page. Back on Drive, Chat, Plan or More goes to Network first, and only Back on Network leaves the app.
 - **Drive notification shows.** Starting a drive on Android 13+ asks for notifications, so "MeshSonar is recording a drive" is visible.
 
