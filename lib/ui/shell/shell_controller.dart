@@ -196,6 +196,19 @@ class ShellController extends ChangeNotifier {
     return m;
   }
 
+  /// Set by the More tab: true while a page is open on More's own Navigator (Radio, Settings...).
+  bool Function()? morePageOpen;
+
+  /// Android system Back on the shell (no page open above it): true when Back may leave the app. Off the Network tab
+  /// it goes to Network first, as Android apps with a bottom bar do; on More with a page open, More's own Navigator
+  /// takes the Back (NavigatorPopHandler in more_tab.dart) and the shell does nothing.
+  bool get backLeavesApp => _tab == AppTab.network;
+  void onSystemBack() {
+    if (_tab == AppTab.network) return;
+    if (_tab == AppTab.more && (morePageOpen?.call() ?? false)) return;
+    select(AppTab.network);
+  }
+
   /// Tabs the person has visited, so a tab's screen is only built once it is first shown.
   final Set<AppTab> visited = {};
 
