@@ -236,7 +236,8 @@ One-time setup on the Mac mini (Andy runs steps 1 and 2 himself: they ask for th
 1. Create the keystore: `mkdir -p ~/.android-keys && keytool -genkeypair -v -keystore ~/.android-keys/meshsonar-upload.jks -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 -alias upload -dname "CN=MeshSonar, O=Innovatex-AI, C=US"`
 2. Put the same password in the Keychain: `security add-generic-password -a "$USER" -s meshsonar-upload-key -w`
 3. `android/key.properties` (git-ignored, no secrets): `storeFile=/Users/<you>/.android-keys/meshsonar-upload.jks` and `keyAlias=upload`.
-4. Back up the `.jks` and its password in a password manager plus one offline copy. If it is lost, Google can reset
+4. Back up the `.jks` and its password in a password manager plus one offline copy. The `.jks` is also kept in
+   SharePoint `Accounting & Finance/_Andy-Private/MeshSonar Android key/` (Andy only; never the password). If it is lost, Google can reset
    the upload key, but that takes days.
 
 Build: `scripts/build_android_release.sh` reads the password from the Keychain into the environment only for the build,
