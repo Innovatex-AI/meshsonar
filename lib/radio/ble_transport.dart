@@ -31,12 +31,15 @@ class BleRadioScanner implements RadioScanner {
 
   /// The phone's Bluetooth state, or throws a message the Connect screen understands (permission / off / unsupported).
   Future<void> _requireReady() async {
-    await requestAndroidBlePermissions();
+    final granted = await requestAndroidBlePermissions();
     final st = await _ble.statusStream
         .firstWhere((s) => s != BleStatus.unknown)
         .timeout(const Duration(seconds: 3), onTimeout: () => BleStatus.ready);
     switch (st) {
       case BleStatus.unauthorized:
+        // reactive_ble keeps the status it read before the person answered the prompt: on Android a fresh "Allow" still
+        // reads unauthorized until the next scan (seen on the API 36 emulator, 2026-11-28). Trust the permission check.
+        if (Platform.isAndroid && granted) return;
         throw StateError('Bluetooth permission denied');
       case BleStatus.poweredOff:
         throw StateError('Bluetooth is off');
