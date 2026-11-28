@@ -31,6 +31,7 @@ class GeolocatorMeshTrackLocationSource implements LocationSource {
     switch (target) {
       case TargetPlatform.android:
         return AndroidSettings(
+            forceLocationManager: true,
             accuracy: LocationAccuracy.best, distanceFilter: distanceFilterM, intervalDuration: const Duration(seconds: 5));
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:

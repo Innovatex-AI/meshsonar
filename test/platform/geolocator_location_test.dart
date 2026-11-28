@@ -48,6 +48,14 @@ void main() {
     expect((src.settingsFor(DriveGpsMode.standard) as AndroidSettings).distanceFilter, 15);
   });
 
+  test('Android never uses the fused provider (Google Location Accuracy dialog loop)', () {
+    final src = GeolocatorLocationSource(tuning: DriveGpsTuning(), platform: TargetPlatform.android);
+    for (final m in DriveGpsMode.values) {
+      expect((src.settingsFor(m) as AndroidSettings).forceLocationManager, isTrue, reason: '$m');
+    }
+    expect((src.oneShotSettings() as AndroidSettings).forceLocationManager, isTrue);
+  });
+
   test('the ping-time one-shot is always precise, even while parked', () {
     final tuning = DriveGpsTuning();
     final src = GeolocatorLocationSource(tuning: tuning, platform: TargetPlatform.iOS);

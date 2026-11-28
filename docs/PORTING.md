@@ -43,8 +43,8 @@ Every platform dependency sits behind an interface or a function in `AppServices
 
 ### Android
 
-The Android project exists (`android/`, package `com.meshsonar.app`, Kotlin DSL). The repo history records no
-device testing, so treat it as untested.
+The Android project exists (`android/`, package `com.meshsonar.app`, Kotlin DSL). Builds and runs on an API 36 emulator (2026-11-28,
+this Mac: see DEVELOPMENT.md); not yet tested on a real phone.
 
 - [x] **Manifest permissions** (`android/app/src/main/AndroidManifest.xml`): `BLUETOOTH_SCAN`
   (`neverForLocation`, API 31+), `BLUETOOTH_CONNECT`, legacy `BLUETOOTH` / `BLUETOOTH_ADMIN` (max SDK 30),
@@ -53,17 +53,23 @@ device testing, so treat it as untested.
 - [x] **Foreground service for GPS with the screen off.** `GeolocatorLocationSource` passes an
   `AndroidSettings.foregroundNotificationConfig` ("MeshSonar is recording a drive", wake lock, ongoing). geolocator's
   own manifest declares `GeolocatorLocationService` with `foregroundServiceType="location"`.
-- [ ] **Runtime permissions.** flutter_blue_plus requests the BLE permissions when scanning or connecting.
-  geolocator's `requestPermission()` asks for location. **Nothing requests `POST_NOTIFICATIONS`** (Android 13+), so the
-  foreground-service notification may be hidden until the user allows notifications. Verify this on a device.
-- [ ] **Background location.** `ACCESS_BACKGROUND_LOCATION` is not declared. The foreground service is meant to cover
-  screen-off driving. Confirm pings keep firing with the screen off, and with another app (navigation) in front.
-- [ ] **BLE scan on Android ≤ 11** needs location services switched on.
+- [x] **Runtime permissions** (checked on an API 36 emulator, 2026-11-28). BLE: neither plugin asks by itself, so both
+  scanners call `requestAndroidBlePermissions` (universal_ble) before scanning or connecting. Location: geolocator's
+  `requestPermission()`. Notifications: asked at drive start (`askAndroidNotificationsForDrive`) and by the chat alerts
+  pre-prompt.
+- [x] **Location provider.** Every `AndroidSettings` sets `forceLocationManager` (Android's GPS provider). Google's fused
+  provider opened its Location Accuracy consent dialog on every request; declining reopened it, so a drive never started.
+- [ ] **Background location.** `ACCESS_BACKGROUND_LOCATION` is not declared; the foreground service covers screen-off
+  driving. Checked on the emulator with the Simulator radio: pings kept firing for 90 s with the screen off. Still to
+  check on a real phone with real GPS, and with a navigation app in front.
+- [x] **BLE scan on Android ≤ 11** needs location services on: reactive_ble reports `locationServicesDisabled` and the
+  Connect screen says so; universal_ble's permission request asks for location there.
 - [ ] **Release signing.** `build.gradle.kts` still signs release builds with the debug key (Flutter template TODO).
-  Add a keystore before publishing.
-- [ ] Check `minSdk` (Flutter default) against flutter_blue_plus and geolocator requirements.
-- [ ] MTU: `requestMtu(185)` runs on Android. flutter_blue_plus also asks for 512 on connect by default, but
-  MeshSonar passes `mtu: null` and requests 185 itself.
+  Side-loaded debug APKs for now (Andy, 2026-11-28); add a keystore before Play Console.
+- [x] `minSdk` 24 (Flutter default) passes the manifest merge with every plugin (build 2026-11-28).
+- [x] MTU: `requestMtu(185)` runs on Android; MeshSonar passes `mtu: null` to the plugin and asks for 185 itself.
+- [ ] Real phone with a radio: Bluetooth connect, a real drive, NSD discovery of MeshSonar radios. The emulator has no
+  Bluetooth.
 
 ### iOS / iPadOS
 

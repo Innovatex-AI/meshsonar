@@ -93,7 +93,7 @@ so export or sync them first.
 | Target | Build | Notes |
 |---|---|---|
 | macOS | `flutter build macos` / `flutter run -d macos` | Sandbox entitlements include Bluetooth and location. Signing as above in `macos/Runner.xcworkspace`. |
-| Android | `flutter build apk` / `flutter run -d <android>` | Release builds are signed with the **debug key** (template TODO in `android/app/build.gradle.kts`). See [PORTING.md](PORTING.md#android). |
+| Android | `flutter build apk` / `flutter run -d <android>` | Release builds are signed with the **debug key** (template TODO in `android/app/build.gradle.kts`). See [PORTING.md](PORTING.md#android). Mac mini setup (2026-11-28): JDK 21 + SDK in `~/Library/Android/sdk`; emulator `MS-Pixel9` (API 36) lives on the external drive `/Volumes/4TB-EXT-HDD/Android` and needs it mounted; start it with `emulator -avd MS-Pixel9 -no-snapshot-save -no-audio &`. `flutter test integration_test/... -d emulator-5554` overwrites `build/app/outputs/flutter-apk/app-debug.apk` with the test build and uninstalls the app afterwards: rebuild before side-loading. |
 | Linux | see §5 | |
 | Windows | `flutter build windows` | Configured, not tested. |
 
