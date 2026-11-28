@@ -3,7 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — Android: first build and runtime fixes (2026-11-28)
+## [0.48.1+79] — 2026-11-28 — Android test build; correct text on both platforms
+
+- **Text that is right on every platform (copy audit, #287).** Android no longer shows iPhone-only words (iOS Settings paths, Keychain, Face ID, Low Power Mode, "this iPhone"); Android gets its own Settings paths. The Low Power Mode switch shows on iPhone and iPad only. Pairing with a MeshSonar radio names the app "MeshSonar Android" on Android ("MeshSonar iOS" on iPhone/iPad, unchanged). Listen window text says ten seconds (the default); stale menu paths fixed.
+- **Android:** everything below (first build, permissions, GPS provider, system Back, upload-key signing).
 
 - **First Android build.** Plugin subprojects compile against SDK 36 (`android/build.gradle.kts`); the debug APK builds and runs on an API 36 arm64 emulator (#280).
 - **Bluetooth permission is asked for.** Android 12+ grants Nearby devices only at run time and neither BLE plugin asked, so Connect said "not allowed to use Bluetooth" with no prompt. Both scanners now ask first (`requestAndroidBlePermissions`).
