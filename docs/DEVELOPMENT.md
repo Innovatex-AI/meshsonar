@@ -225,3 +225,21 @@ Then add a section to [CHANGELOG.md](CHANGELOG.md).
       and `~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8` exist (Admin key "MeshSonar uploads (Andy Mac)", created
       Nov 8 2026; the .p8 is never committed and can be downloaded only once), so Xcode losing the Apple ID no longer blocks uploads.
 - [ ] Tag and push (the maintainer commits; agents working on this repo don't run git).
+
+## Android release (Play upload key)
+
+Play signs the app it ships with its own key (Play App Signing). We sign each upload with an **upload key** that lives
+only on the build Mac, never in git or SharePoint.
+
+One-time setup on the Mac mini (Andy runs steps 1 and 2 himself: they ask for the password):
+
+1. Create the keystore: `mkdir -p ~/.android-keys && keytool -genkeypair -v -keystore ~/.android-keys/meshsonar-upload.jks -storetype PKCS12 -keyalg RSA -keysize 4096 -validity 10000 -alias upload -dname "CN=MeshSonar, O=Innovatex-AI, C=US"`
+2. Put the same password in the Keychain: `security add-generic-password -a "$USER" -s meshsonar-upload-key -w`
+3. `android/key.properties` (git-ignored, no secrets): `storeFile=/Users/<you>/.android-keys/meshsonar-upload.jks` and `keyAlias=upload`.
+4. Back up the `.jks` and its password in a password manager plus one offline copy. If it is lost, Google can reset
+   the upload key, but that takes days.
+
+Build: `scripts/build_android_release.sh` reads the password from the Keychain into the environment only for the build,
+runs `flutter build appbundle --release`, and refuses a bundle signed with the debug key. Output:
+`build/app/outputs/bundle/release/app-release.aab`. Without `key.properties` a release build is signed with the debug key
+(fine for side-loading, rejected by Play).

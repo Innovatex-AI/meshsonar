@@ -64,8 +64,9 @@ this Mac: see DEVELOPMENT.md); not yet tested on a real phone.
   check on a real phone with real GPS, and with a navigation app in front.
 - [x] **BLE scan on Android ≤ 11** needs location services on: reactive_ble reports `locationServicesDisabled` and the
   Connect screen says so; universal_ble's permission request asks for location there.
-- [ ] **Release signing.** `build.gradle.kts` still signs release builds with the debug key (Flutter template TODO).
-  Side-loaded debug APKs for now (Andy, 2026-11-28); add a keystore before Play Console.
+- [x] **Release signing.** Upload-key signing (`android/key.properties` + Keychain, `scripts/build_android_release.sh`,
+  DEVELOPMENT.md "Android release"). Andy created the upload keystore on the Mac mini 2026-11-28. Play Console account
+  set up by Andy 2026-11-28, waiting on Google's verification.
 - [x] **System Back** (2026-11-28): More's own Navigator gets Back first (`NavigatorPopHandler`); a tab root goes to
   Network, Network leaves the app (`ShellController.onSystemBack`). Test: `test/ui/shell_test.dart` "Android system Back".
 - [x] `minSdk` 24 (Flutter default) passes the manifest merge with every plugin (build 2026-11-28).
