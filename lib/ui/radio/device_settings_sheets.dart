@@ -1,6 +1,7 @@
 // The sheets behind the Device settings rows: telemetry sharing, path hash size, auto-add, Bluetooth PIN, encrypted backup,
 // restore, factory reset. Each sheet only collects and validates; the screen runs the write through DeviceSettingsTool.
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,10 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_widgets.dart';
 import '../design/tokens.dart';
+
+/// Where a paired radio is forgotten on this phone.
+String get _bluetoothSettings =>
+    defaultTargetPlatform == TargetPlatform.android ? 'Android Settings > Connected devices' : 'iOS Settings > Bluetooth';
 
 Widget _help(BuildContext context, String text, {Key? key, bool warn = false}) {
   final t = Theme.of(context);
@@ -255,7 +260,7 @@ class _PinSheetState extends State<_PinSheet> {
         field('pin-b', 'Type it again', b),
         if (a.text.isNotEmpty && b.text.isNotEmpty && problem != null) _help(context, problem, key: const Key('pin-problem'), warn: true),
         if (weak != null) _help(context, weak, key: const Key('pin-weak')),
-        _help(context, 'After you change it, forget this radio in iOS Settings > Bluetooth, then pair again with the new PIN.'),
+        _help(context, 'After you change it, forget this radio in $_bluetoothSettings, then pair again with the new PIN.'),
       ],
     );
   }
@@ -526,7 +531,7 @@ class _ResetSheetState extends State<_ResetSheet> {
       'Its name, "${widget.radioName}", and every radio setting.',
       widget.contacts == null ? 'Every contact stored on it.' : 'All ${widget.contacts} contacts stored on it.',
       'Every channel, including the Public channel setup.',
-      'The Bluetooth bond: forget the radio in iOS Settings > Bluetooth and pair again.',
+      'The Bluetooth bond: forget the radio in $_bluetoothSettings and pair again.',
     ];
     return AppSheetScaffold(
       controller: widget.scroll,

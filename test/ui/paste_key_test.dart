@@ -69,7 +69,7 @@ void main() {
     final h = await openSettings(tester);
     await tester.tap(find.byKey(const Key('key-use')));
     await tester.pumpAndSettle();
-    expect(find.text('Paste the driver key from the website.'), findsOneWidget);
+    expect(find.text('Paste your driver key (from the website or another phone).'), findsOneWidget);
     expect(h.client.statusCalls, 0);
     expect(h.settings.saved.driverKey, isNull);
   });

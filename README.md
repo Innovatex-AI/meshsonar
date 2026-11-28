@@ -40,7 +40,7 @@ No account. No sign-up. Open the app and it creates its own driver key.
 ## What you get
 
 **Survey**
-- **Pings through your own radio.** Connect a MeshCore companion radio over Bluetooth. The app pings on the interval and distance you choose and listens for 7 seconds for echoes. A ping carries no location and nothing about you on the air: just `MS:` and 10 random characters.
+- **Pings through your own radio.** Connect a MeshCore companion radio over Bluetooth. The app pings on the interval and distance you choose and listens for echoes for 10 seconds (the default listen window). A ping carries no location and nothing about you on the air: just `MS:` and 10 random characters.
 - **Every echo recorded.** Which repeater, SNR, RSSI, hops and path, for every ping, including the pings nobody heard. "Heard nothing" is data too.
 - **Save first.** Every ping is on disk the moment it finishes. Drives upload when you are online, retry safely, and can be exported as files.
 - **Built for the road.** A drive keeps recording with the screen locked (iOS can still end a background app, so check the report), reconnects a dropped radio, handles bad GPS and clock drift, and keeps recording with no signal (pings are saved on the phone first and uploaded later).
@@ -78,7 +78,7 @@ flowchart LR
 Everything is also on **[meshsonar.com/app](https://meshsonar.com/app)**.
 
 - **iPhone and iPad:** open beta on TestFlight, no invite needed. Install Apple's free TestFlight app, then open **[testflight.apple.com/join/JbQb2ETB](https://testflight.apple.com/join/JbQb2ETB)** on the phone and tap Accept, then Install.
-- **Android:** test build to install directly while the Google Play listing is reviewed. Download `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/tag/android-0.48.0-78)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
+- **Android:** test build to install directly; MeshSonar is not on Google Play yet (the Play developer account is waiting on Google's verification). Download `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/tag/android-0.48.0-78)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
 - **Build it yourself:** see below. The code is MIT licensed; macOS and Linux builds exist too.
 
 You also need a **MeshCore companion radio** (Bluetooth) and, to cover ground, a car.

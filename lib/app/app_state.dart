@@ -1324,6 +1324,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (a != was) notifyListeners();
   }
 
+  /// Where MeshSonar's location permission is, in words for a toast when Settings could not be opened.
+  static String get _appLocationSettingsHint => defaultTargetPlatform == TargetPlatform.android
+      ? 'Open Settings, then Apps, MeshSonar, Permissions, Location.'
+      : 'Open the Settings app, then Privacy, Location Services, MeshSonar.';
+
   /// The action of [locationNote], after the person tapped it: the system question, or the phone's Settings.
   Future<void> resolveLocationNote() async {
     final probe = services.locationAccess;
@@ -1334,9 +1339,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         case LocationAction.ask:
           _setLocationAccess(await probe.request());
         case LocationAction.openAppSettings:
-          if (!await probe.openAppSettings()) _say('Open the Settings app, then Privacy, Location Services, MeshSonar.');
+          if (!await probe.openAppSettings()) _say(_appLocationSettingsHint);
         case LocationAction.openLocationSettings:
-          if (!await probe.openLocationSettings()) _say('Open the Settings app and turn on Location Services.');
+          if (!await probe.openLocationSettings()) {
+            _say(defaultTargetPlatform == TargetPlatform.android
+                ? 'Open Settings and turn on Location.'
+                : 'Open the Settings app and turn on Location Services.');
+          }
         case null:
           break;
       }
@@ -3154,7 +3163,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final probe = services.locationAccess;
     if (probe == null || action == GpsHealthAction.none) return;
     final ok = action == GpsHealthAction.openLocationSettings ? await probe.openLocationSettings() : await probe.openAppSettings();
-    if (!ok) _say('Open the Settings app, then Privacy, Location Services, MeshSonar.');
+    if (!ok) _say(_appLocationSettingsHint);
   }
 
   /// The timing summary of any saved drive, read from its trace (the engine writes it when the drive stops); null when it has none.
@@ -3776,7 +3785,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // Keys never contain whitespace; a paste from a wrapped page or an email can carry a line break mid-key.
     final key = raw.replaceAll(RegExp(r'\s+'), '');
     if (key.isEmpty) {
-      _keyError = 'Paste the driver key from the website.';
+      _keyError = 'Paste your driver key (from the website or another phone).';
       notifyListeners();
       return false;
     }

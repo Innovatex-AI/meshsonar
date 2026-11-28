@@ -397,7 +397,7 @@ void main() {
       await tester.tap(find.byKey(const Key('mqtt-slot-slot-1')));
       await settleIo(tester);
       await _inSheet(tester, 'mqtt-field-pass');
-      expect(find.text('Saved in the Keychain: leave empty to keep it'), findsOneWidget);
+      expect(find.text('Saved in this phone\'s secure storage: leave empty to keep it'), findsOneWidget, reason: 'tests run as Android');
       final before = r.engine.states.length;
       await tester.enterText(find.byKey(const Key('mqtt-field-pass')), 'new-one');
       await tester.tap(find.byKey(const Key('mqtt-slot-save')));

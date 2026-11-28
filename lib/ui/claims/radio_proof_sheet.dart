@@ -8,8 +8,9 @@ import 'package:flutter/material.dart';
 import '../../core/radio_proof_flow.dart';
 import '../app.dart';
 import '../design/app_surfaces.dart';
+import '../widgets.dart' show deviceWordOf;
 
-/// What a person is asked and offered, from the flow's asking state. [deviceWord] is "iPad" or "iPhone".
+/// What a person is asked and offered, from the flow's asking state. [deviceWord] is "iPad" or "iPhone" ("tablet" or "phone" on Android).
 class RadioProofQuestion extends StatelessWidget {
   final ProofFlowState state;
   final String deviceWord;
@@ -133,7 +134,7 @@ class _RadioProofHostState extends State<RadioProofHost> {
       _open = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
-        final word = MediaQuery.sizeOf(context).shortestSide >= 600 ? 'iPad' : 'iPhone';
+        final word = deviceWordOf(context);
         final r = await showRadioProofSheet(context, st, deviceWord: word);
         _open = false;
         if (r == null) {

@@ -6,10 +6,15 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../chat/secret_store.dart';
 import '../core/msradio/ms_tokens.dart' show MsSecretKv;
+
+/// Where secrets are kept, in words for the screen: "the Keychain" on iPhone, iPad and Mac, "this phone's secure
+/// storage" (the Keystore) on Android.
+String get secureStoreName => defaultTargetPlatform == TargetPlatform.android ? 'this phone\'s secure storage' : 'the Keychain';
 
 class KeychainSecretStore implements SecretStore {
   static const String _prefix = 'meshsonar.chat.secret.';

@@ -94,21 +94,25 @@ GpsHealth computeGpsHealth({
   LocationAccess access = LocationAccess.unknown,
   BackgroundLocation background = BackgroundLocation.notApplicable,
   String Function(double metres)? distance,
+  bool android = false,
 }) {
   final dist = distance ?? _metres;
+  // Where the switches are: iOS Settings > MeshSonar > Location; Android Settings > Apps > MeshSonar > Permissions > Location.
+  final where = android ? 'Settings > Apps > MeshSonar > Permissions > Location' : 'Settings > MeshSonar > Location';
   switch (access) {
     case LocationAccess.servicesOff:
-      return const GpsHealth(GpsHealthKind.noPermission, 'Location is turned off on this phone.',
-          advice: 'Turn on Location Services in Settings, then pings can be placed.', action: GpsHealthAction.openLocationSettings);
+      return GpsHealth(GpsHealthKind.noPermission, 'Location is turned off on this phone.',
+          advice: 'Turn on ${android ? 'Location' : 'Location Services'} in Settings, then pings can be placed.',
+          action: GpsHealthAction.openLocationSettings);
     case LocationAccess.denied:
     case LocationAccess.deniedForever:
     case LocationAccess.restricted:
     case LocationAccess.notAsked:
-      return const GpsHealth(GpsHealthKind.noPermission, 'MeshSonar is not allowed to use your location.',
-          advice: 'Allow Location for MeshSonar in Settings > MeshSonar > Location.', action: GpsHealthAction.openAppSettings);
+      return GpsHealth(GpsHealthKind.noPermission, 'MeshSonar is not allowed to use your location.',
+          advice: 'Allow Location for MeshSonar in $where.', action: GpsHealthAction.openAppSettings);
     case LocationAccess.approximate:
-      return const GpsHealth(GpsHealthKind.approximate, 'Precise Location is off.',
-          advice: 'Pings would land up to a kilometre from you. Turn on Precise Location in Settings > MeshSonar > Location.',
+      return GpsHealth(GpsHealthKind.approximate, 'Precise Location is off.',
+          advice: 'Pings would land up to a kilometre from you. Turn on ${android ? 'Use precise location' : 'Precise Location'} in $where.',
           action: GpsHealthAction.openAppSettings);
     case LocationAccess.unknown:
     case LocationAccess.granted:

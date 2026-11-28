@@ -187,7 +187,7 @@ class _RealScannerState extends State<_RealScanner> {
         padding: const EdgeInsets.all(Gap.xl),
         child: Text(
           denied
-              ? 'Camera access is off. Turn it on in Settings > MeshSonar > Camera, or paste a link below.'
+              ? 'Camera access is off. Turn it on in ${Theme.of(context).platform == TargetPlatform.android ? 'Settings > Apps > MeshSonar > Permissions > Camera' : 'Settings > MeshSonar > Camera'}, or paste a link below.'
               : 'No camera here. Paste a link below.',
           key: const Key('scan-problem'),
           style: const TextStyle(color: Colors.white, fontSize: 16),

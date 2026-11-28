@@ -28,6 +28,7 @@ import '../../core/mqtt_presets.dart';
 import '../../core/observer_engine.dart';
 import '../../core/observer_status.dart' show ObserverCallOutcome, observerCallText;
 import '../../core/time_format.dart' as tf;
+import '../../platform/secure_storage.dart' show secureStoreName;
 import '../app.dart';
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
@@ -1026,7 +1027,7 @@ class _SlotSheetState extends State<_SlotSheet> {
             Text(
               switch (_auth) {
                 MqttAuth.jwt => 'Your radio signs a login token with its own key. No password, nothing secret leaves the radio.',
-                MqttAuth.password => 'The password is kept in the phone\'s Keychain, never in the app\'s settings file.',
+                MqttAuth.password => 'The password is kept in $secureStoreName, never in the app\'s settings file.',
                 MqttAuth.none => 'No login: only for a broker that accepts anyone.',
               },
               style: t.textTheme.bodySmall,
@@ -1037,7 +1038,7 @@ class _SlotSheetState extends State<_SlotSheet> {
               field('mqtt-field-user', _user, 'Username', validator: _userOk),
               field('mqtt-field-pass', _pass, 'Password',
                   obscure: true,
-                  hint: _hasSavedPassword ? 'Saved in the Keychain: leave empty to keep it' : null,
+                  hint: _hasSavedPassword ? 'Saved in $secureStoreName: leave empty to keep it' : null,
                   validator: _passOk),
             ],
           ],

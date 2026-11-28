@@ -6,6 +6,7 @@
 //
 // The app's Simulator (lib/app/build_flags.dart simulatorAvailable, RadioKind.simulator): the simulated MeshSonar radio's
 // Wi-Fi side is a FakeMsRadio inside the app (no sockets), signing over the simulated Bluetooth link with the same key.
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import '../../app/app_state.dart' show AppState, RadioKind;
@@ -92,7 +93,9 @@ class MsRadioHost {
           radioKey: link.key, sign: link.sign, client: radio.client, browser: radio.browser, secrets: InMemoryMsSecretKv());
     }
     return MsRadioController.forCaps(link.caps,
-        radioKey: link.key, sign: link.sign, secrets: KeychainMsSecretKv(), browser: const BonsoirMsServiceBrowser());
+        radioKey: link.key, sign: link.sign, secrets: KeychainMsSecretKv(), browser: const BonsoirMsServiceBrowser(),
+        // The name the radio shows when it asks to allow this app, and in its paired-apps list.
+        appName: defaultTargetPlatform == TargetPlatform.android ? 'MeshSonar Android' : 'MeshSonar iOS');
   }
 
   /// The radio disconnected or another one connected: the controller goes.

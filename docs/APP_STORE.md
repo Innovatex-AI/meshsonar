@@ -41,7 +41,7 @@ pins the plist, manifest and icon facts this document relies on.
   - Export any drive as a file or a PDF report. Delete your data any time from Settings.
   - Works with iPhone and iPad. Dark mode, large text and VoiceOver supported.
 
-  MeshSonar needs a MeshCore companion radio to record a drive. Browse live community coverage on the Region tab without one.
+  MeshSonar needs a MeshCore companion radio to record a drive. Browse the live mesh around you on the Network tab without one.
 
   Open source (MIT). Not affiliated with MeshCore.
 - **Keywords (max 100, comma separated, no spaces):** `meshcore,wardriving,mesh,lora,repeater,coverage,radio,ham,gps,drive test,off-grid,signal` (98)
@@ -117,9 +117,9 @@ Demo account: none needed. Contact: Andy (KE4BFI), alamb@innovatexit.com, phone 
 1. Drive tab mid-drive, map with ping dots and repeaters (Simulator, "SIMULATED" tag visible).
 2. Heard-box / repeater detail sheet.
 3. Drive report (SNR chart, repeaters heard).
-4. Region tab with a region's coverage and radio settings.
+4. Network tab with a region's live map and nodes.
 5. Drives list with uploaded/not-uploaded states.
-6. Settings > Privacy & data sharing (switches, policy link, delete my data and account).
+6. Settings > Sharing & privacy (switches, policy link, delete my data and account).
 7. iPad: Drive tab in landscape.
 8. Plan tab: the Planner on the map with the sheet at Medium (Link result, or Coverage footprint, or Find sites pins).
 10. Settings > Observer (Share with MeshSonar, MQTT feeds, preset picker).

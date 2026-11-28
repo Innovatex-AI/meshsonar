@@ -20,7 +20,7 @@ const howSteps = <(String, String)>[
   ('Your phone pings.', 'Paired with your MeshCore radio, MeshSonar sends a short ping on the #wardriving channel as you drive.'),
   (
     'Repeaters echo it.',
-    'Any repeater that hears the ping repeats it. For about six seconds your radio listens for those echoes and notes which repeater it heard, and how strongly (SNR).',
+    'Any repeater that hears the ping repeats it. For about ten seconds (the default listen window) your radio listens for those echoes and notes which repeater it heard, and how strongly (SNR).',
   ),
   (
     'The app records who heard you.',

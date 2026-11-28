@@ -1,6 +1,7 @@
 // Settings > Battery (build 70, battery-efficiency-plan-2026-11-16.md §3): the section renders with every knob, a mode
 // applies its preset, a knob change makes the mode Custom, Low Power Mode shows the override line, search finds it,
 // What's running now lists what uses power, and Diagnostics shows the power counters with per-hour rates.
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/power_profile.dart';
@@ -28,6 +29,7 @@ void main() {
   tearDown(PowerProfile.debugReset);
 
   testWidgetsT('the Battery section shows the mode (Balanced by default) and every knob', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS; // Follow Low Power Mode is an iPhone row
     await _open(tester);
     // Build 76: the mode is one row on the first level of Driving (three modes side by side); every knob is one level
     // down on "Battery details". No Battery section any more.
@@ -63,6 +65,15 @@ void main() {
     expect(find.byKey(const Key('battery-mode')), findsNothing, reason: 'the mode picker is not repeated on the page');
     expect(tester.widget<Text>(find.byKey(const Key('battery-gps-value'))).data, startsWith('High.'));
     expect(tester.widget<SwitchListTile>(find.byKey(const Key('battery-low-power'))).value, isTrue);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgetsT('Android: no Follow Low Power Mode row (Low Power Mode is an iPhone setting), and search does not offer it', (tester) async {
+    final h = await _open(tester);
+    await showSetting(tester, 'battery-gps');
+    expect(find.byKey(const Key('battery-gps')), findsOneWidget);
+    expect(find.byKey(const Key('battery-low-power')), findsNothing);
+    expect(searchSettings('low power mode', state: h.state).map((e) => e.id), isNot(contains('battery-low-power')));
   });
 
   testWidgetsT('picking a mode applies its whole preset', (tester) async {
@@ -167,6 +178,7 @@ void main() {
   });
 
   testWidgetsT('Low Power Mode shows the override line; the switch turns following off (mode unchanged)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await _open(tester);
     await showSetting(tester, 'battery-mode');
     expect(find.byKey(const Key('battery-low-power-active')), findsNothing);
@@ -184,6 +196,7 @@ void main() {
     expect(PowerProfile.lowPowerOverride, isFalse);
     await showSetting(tester, 'battery-mode');
     expect(find.byKey(const Key('battery-low-power-active')), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgetsT('What\'s running now lists what uses power and follows the profile', (tester) async {

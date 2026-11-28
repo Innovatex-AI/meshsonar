@@ -364,14 +364,14 @@ void main() {
       await settle(tester, () => h.proof.wire.contains('notice n2 read'));
     });
 
-    testWidgets('Account: no key row, Add this iPhone to my account opens the one-time link in the browser', (tester) async {
+    testWidgets('Account: no key row, Add this phone to my account opens the one-time link in the browser', (tester) async {
       final h = await open(tester, caps: _on, connect: false);
       await openSettingsTab(tester);
       await tester.scrollUntilVisible(find.byKey(const Key('add-to-account')), -100, scrollable: settingsScroll);
       expect(find.byKey(const Key('masked-key')), findsNothing);
       expect(find.byKey(const Key('key-reveal')), findsNothing);
       expect(find.byKey(const Key('key-keychain-note')), findsOneWidget);
-      expect(find.text('Add this iPhone to my account'), findsOneWidget);
+      expect(find.text('Add this phone to my account'), findsOneWidget, reason: 'tests run as Android; an iPhone says iPhone');
       await tester.tap(find.byKey(const Key('add-to-account')));
       await settle(tester, () => h.openedUrls.isNotEmpty);
       expect(h.proof.wire, contains('link-start'));

@@ -1,4 +1,5 @@
 // Small shared widgets and formatters. Public names here are used by other screens: keep them stable.
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
@@ -7,6 +8,13 @@ import '../core/time_format.dart' as tf;
 import 'theme.dart';
 
 String two(int n) => n.toString().padLeft(2, '0');
+
+/// What this device is called in a sentence: "iPhone" or "iPad" on iOS, "phone" or "tablet" on Android and elsewhere.
+String deviceWordOf(BuildContext context) {
+  final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+  if (defaultTargetPlatform == TargetPlatform.iOS) return tablet ? 'iPad' : 'iPhone';
+  return tablet ? 'tablet' : 'phone';
+}
 
 // The two functions below are the pre-build-77 shapes, kept so current callers (some slice the text) keep working.
 // They follow Settings > Map & display > Time zone through lib/core/time_format.dart. New code calls time_format.dart

@@ -43,6 +43,11 @@ void main() {
       expect(h.line, 'Precise Location is off.');
       expect(h.advice, contains('Settings > MeshSonar > Location'));
       expect(h.action, GpsHealthAction.openAppSettings);
+      // Android names its own switch and path.
+      final a = computeGpsHealth(sinceStart: s(3), haveUsableFix: false, access: LocationAccess.approximate, android: true);
+      expect(a.advice, contains('Use precise location in Settings > Apps > MeshSonar > Permissions > Location'));
+      final d = computeGpsHealth(sinceStart: s(3), haveUsableFix: false, access: LocationAccess.denied, android: true);
+      expect(d.advice, 'Allow Location for MeshSonar in Settings > Apps > MeshSonar > Permissions > Location.');
     });
 
     test('permission and services states', () {
