@@ -12,6 +12,7 @@ import '../../app/app_state.dart';
 import '../../app/messages.dart' show friendlyError;
 import '../../core/api.dart';
 import '../../core/server_url.dart';
+import '../../platform/secure_storage.dart' show secureStoreName;
 import '../app.dart';
 import '../widgets.dart';
 import 'settings_index.dart';
@@ -258,7 +259,7 @@ class _AddToAccountButtonState extends State<AddToAccountButton> {
 
   @override
   Widget build(BuildContext context) {
-    final word = MediaQuery.sizeOf(context).shortestSide >= 600 ? 'iPad' : 'iPhone';
+    final word = deviceWordOf(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Align(
         alignment: Alignment.centerLeft,
@@ -340,7 +341,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
           if (st.display != null)
             Text('Shown on the map as: ${st.display}', style: t.textTheme.titleSmall),
           if (s.radioProofCapable)
-            Text('This phone signs in with a token kept in the Keychain. It is never shown, copied or pasted.',
+            Text('This phone signs in with a token kept in $secureStoreName. It is never shown, copied or pasted.',
                 key: const Key('key-keychain-note'), style: t.textTheme.bodyMedium)
           else ...[
           Row(children: [

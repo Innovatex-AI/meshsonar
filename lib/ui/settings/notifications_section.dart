@@ -73,8 +73,8 @@ AlertsStatus describeAlertsStatus({
                 'MeshSonar collects them when it connects again.',
             Icons.bluetooth_disabled, AlertsStatusAction.none);
       }
-      return const AlertsStatus('Allowed and your radio is connected',
-          'iOS can pause MeshSonar when it is not in front, so alerts are not guaranteed. If one is missed, open the app: '
+      return AlertsStatus('Allowed and your radio is connected',
+          '${ios ? 'iOS' : 'Android'} can pause MeshSonar when it is not in front, so alerts are not guaranteed. If one is missed, open the app: '
               'it collects what your radio kept.',
           Icons.notifications_active_outlined, AlertsStatusAction.none);
   }
@@ -215,7 +215,7 @@ class _NotificationRows extends StatelessWidget {
                   key: const Key('notif-vibrate'),
                   secondary: const Icon(Icons.vibration),
                   title: Text(settingsEntry('notif-vibrate').title),
-                  subtitle: allowed ? const Text('Vibrate with an alert. iPhone haptics follow the system.') : const SettingsWhyNot(allowNotificationsFirst),
+                  subtitle: allowed ? const Text('Vibrate with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
                   value: prefs.vibrate,
                   onChanged: allowed ? prefs.setVibrate : null,
                 ),

@@ -5,6 +5,7 @@
 // themselves; this file only sets and shows it.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
@@ -22,6 +23,9 @@ const String batteryHelp = 'Each power setting on its own. Changing one makes th
 
 const List<String> _kw = ['battery', 'power', 'energy', 'drain', 'saver'];
 
+/// Low Power Mode is an iPhone and iPad setting; on Android the switch would do nothing (lib/platform/low_power_mode.dart).
+bool _hasLowPowerMode(AppState s) => defaultTargetPlatform == TargetPlatform.iOS;
+
 /// The Settings entries of this section, spread into settings_index.dart in display order.
 const List<SettingsEntry> batterySettingsEntries = [
   SettingsEntry('battery-running', 'wardriving', 'What\'s running now',
@@ -32,7 +36,8 @@ const List<SettingsEntry> batterySettingsEntries = [
       was: 'Battery', keywords: [..._kw, 'mode', 'max data', 'balanced', 'custom', 'preset', 'battery life', 'low power']),
   SettingsEntry('battery-low-power', 'wardriving', 'Follow Low Power Mode',
       'While iPhone Low Power Mode is on, MeshSonar uses Saver; your own choice comes back when it is off.',
-      page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'iphone', 'ios', 'follow', 'automatic']),
+      page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'iphone', 'ios', 'follow', 'automatic'],
+      available: _hasLowPowerMode),
   SettingsEntry('battery-screen-on', 'wardriving', 'Keep screen on during a drive',
       'Never lets the phone lock normally; the map and the drive keep running.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'screen on', 'screen', 'wakelock', 'awake', 'lock', 'display', 'sleep']),
@@ -322,6 +327,7 @@ List<Widget> batterySectionRows(BuildContext context) => [
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsRunningScreen())),
         ),
       ),
+      if (defaultTargetPlatform == TargetPlatform.iOS)
       SettingsAnchor(
         id: 'battery-low-power',
         child: PowerProfileBuilder(

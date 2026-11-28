@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart' show Theme, Material;
 import 'package:flutter/semantics.dart';
 
@@ -18,6 +19,7 @@ import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart';
 import '../../design/tokens.dart';
+import '../../widgets.dart' show deviceWordOf;
 import 'admin_controller.dart';
 
 /// Whether a login goes along the saved route or searches for the node first (a flood login).
@@ -365,7 +367,7 @@ class _LoginSheetState extends State<LoginSheet> {
                   const SizedBox(height: Gap.s),
                   AppSwitchTile(
                     switchKey: const Key('login-remember'),
-                    title: 'Remember on this iPhone',
+                    title: 'Remember on this ${deviceWordOf(context)}',
                     subtitle: 'Saved on this phone only.',
                     value: m.rememberOn,
                     onChanged: waiting ? null : m.setRemember,
@@ -373,7 +375,7 @@ class _LoginSheetState extends State<LoginSheet> {
                   if (m.faceIdOffered && m.rememberOn)
                     AppSwitchTile(
                       switchKey: const Key('login-faceid'),
-                      title: 'Ask for Face ID',
+                      title: defaultTargetPlatform == TargetPlatform.android ? 'Ask for fingerprint or face unlock' : 'Ask for Face ID',
                       value: m.faceIdOn,
                       onChanged: waiting ? null : m.setFaceId,
                     ),

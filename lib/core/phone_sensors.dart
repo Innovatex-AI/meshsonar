@@ -56,7 +56,7 @@ enum SensorStatus {
 
 /// Said wherever the collected categories are listed: what is NOT measured and why.
 const String phoneTemperatureNote =
-    'Phone temperature: not collected. iPhones have no air-temperature sensor, and battery temperature is not air '
+    'Phone temperature: not collected. Most phones have no air-temperature sensor, and battery temperature is not air '
     'temperature. Your radio\'s chip temperature is part of Radio health; outside weather will come from the server '
     '(not available yet).';
 

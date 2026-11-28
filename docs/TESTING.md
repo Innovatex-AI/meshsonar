@@ -1,7 +1,7 @@
 # Testing MeshSonar
 
-`flutter test` runs **282 tests: 281 pass and 1 skips** (the opt-in live smoke test). That's on Linux with bun and the
-CMAT checkout present, and it takes about 3–4 min on a desktop (about 14 min in a busy build container). `flutter analyze` must report no issues. How to install tools and
+At 0.48.0+78 `flutter test` runs **6,875 tests: 6,851 pass and 24 skip** (opt-in tests and tests that need something
+this machine lacks). That's on an M-series Mac mini, and it takes about 10 min. `flutter analyze` must report no issues. How to install tools and
 run the opt-in suites is in [DEVELOPMENT.md §4](DEVELOPMENT.md#4-running-the-tests).
 
 ## Kinds of test

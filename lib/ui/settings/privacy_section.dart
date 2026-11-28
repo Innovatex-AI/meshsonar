@@ -63,7 +63,7 @@ const List<SettingsEntry> privacySettingsEntries = [
       'Everything that leaves this phone, where it goes, and what never does.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['data', 'collected', 'disclosure', 'shared', 'privacy policy']),
   SettingsEntry('privacy-location', 'privacy', 'Location while driving',
-      'Why the app asks for "Always" location and what it is never used for.',
+      'How a drive keeps your position with the screen off, and what it is never used for.',
       was: 'Privacy & data sharing', keywords: ['gps', 'always', 'background', 'location', 'permission', 'tracking']),
   SettingsEntry('privacy-zones', 'privacy', 'Privacy zones',
       'Places where your pings are hidden from the public map, and how much of the start and end of each drive is trimmed.',
@@ -88,7 +88,9 @@ Widget _linkRow(BuildContext context, String id, IconData icon, {String? subtitl
 Widget privacyLocationRow(BuildContext context) => SettingsAnchor(
       id: 'privacy-location',
       child: _linkRow(context, 'privacy-location', Icons.location_on_outlined,
-          subtitle: 'Why the app asks for "Always", and what it is never used for.',
+          subtitle: Theme.of(context).platform == TargetPlatform.android
+              ? 'How a drive keeps your position with the screen off, and what it is never used for.'
+              : 'Why the app asks for "Always", and what it is never used for.',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AlwaysLocationScreen(explainOnly: true)))),
     );
 

@@ -302,7 +302,7 @@ void main() {
     await open(tester);
     await showSetting(tester, 'privacy-location');
     // Build 76: one short line on the row; the four points are on the page it opens.
-    expect(find.descendant(of: find.byKey(const Key('privacy-location')), matching: find.text('Why the app asks for "Always", and what it is never used for.')),
+    expect(find.descendant(of: find.byKey(const Key('privacy-location')), matching: find.text('How a drive keeps your position with the screen off, and what it is never used for.')),
         findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('section-privacy')), matching: find.byKey(const Key('privacy-location'))), findsOneWidget);
     await tester.tap(find.byKey(const Key('privacy-location')));

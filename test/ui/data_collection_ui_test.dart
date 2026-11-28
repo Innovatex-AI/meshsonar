@@ -166,7 +166,7 @@ void main() {
       expect(telemetryCategory.neverShared.any((x) => x.contains('their echoes')), isFalse);
       expect(telemetryCategory.neverShared.join(' '), contains('MQTT feed'));
       // No promise of background coverage beyond what iOS allows.
-      expect(telemetryCategory.destination, contains('while iOS keeps it running'));
+      expect(telemetryCategory.destination, contains('while the phone keeps it running'));
     });
 
     test('a fresh install has seen nothing', () async {

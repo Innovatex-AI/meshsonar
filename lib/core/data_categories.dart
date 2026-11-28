@@ -124,7 +124,7 @@ const List<DataCategory> dataCategories = [
     id: CategoryId.barometer,
     title: 'Air pressure',
     disclosure: "Air pressure from your phone's barometer during a drive. Saved with your drive. "
-        'iPhone will ask for Motion & Fitness access.',
+        'An iPhone asks for Motion & Fitness access first.',
     fields: ['ctx.pressure_hpa', 'sample.pressure_hpa'],
     destination: CategoryDestination.ownDrive,
     availability: CategoryAvailability.live,

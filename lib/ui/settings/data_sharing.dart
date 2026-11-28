@@ -15,11 +15,14 @@
 // stored field keys, the one-sentence disclosure) are mapped one-to-one onto entries here ([driveContextCategories]),
 // so the core sentence is the Settings subtitle and the sheet line. Their data stays on this phone (no server accepts
 // it yet), so turning one off offers to delete it from this phone instead of a server erase.
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 import '../../app/app_state.dart';
 import '../../app/context_upload_hook.dart' show serverCannotEraseText;
 import '../../core/api.dart';
 import '../../core/data_categories.dart' as core;
 import '../../core/phone_sensors.dart';
+import '../../platform/secure_storage.dart' show secureStoreName;
 
 /// The Settings section that holds the switches; the first-run sheet points people here by this exact name.
 const String privacySectionTitle = 'Sharing & privacy';
@@ -182,7 +185,7 @@ const DataCategory telemetryCategory = DataCategory(
   ],
   destination: 'Collected only while your radio is connected and this phone has a driver key, and sent only to your '
       'server (the Server URL in Settings) once the server has accepted the key: every few seconds while the app is open, '
-      'about once a minute while iOS keeps it running in the background.',
+      'about once a minute while the phone keeps it running in the background.',
   offEffect: 'Turning it off stops collection at once and deletes what is still waiting on this phone.',
   keepLabel: 'Share',
   offLabel: 'Turn off',
@@ -306,9 +309,9 @@ DataCategory _driveCategory(
 String? _barometerStatus(AppState s) => switch (s.barometerStatus) {
       SensorStatus.unsupported => 'This phone or app build has no barometer support, so nothing is read.',
       SensorStatus.unavailable =>
-        'The phone gave no barometer readings on the last drive: it has no barometer, or Motion & Fitness access is '
-            'off for MeshSonar in the phone\'s Settings.',
-      SensorStatus.notStarted => 'Read during your next drive. iPhone asks for Motion & Fitness access the first time.',
+        'The phone gave no barometer readings on the last drive: it has no barometer, or (on iPhone) Motion & Fitness '
+            'access is off for MeshSonar in the phone\'s Settings.',
+      SensorStatus.notStarted => 'Read during your next drive. An iPhone asks for Motion & Fitness access the first time.',
       SensorStatus.reading => 'Reading the barometer during this drive.',
     };
 
@@ -413,7 +416,7 @@ class DataFlow {
 }
 
 /// The rest of what leaves the phone, each controlled somewhere else (and said where).
-const List<DataFlow> otherDataFlows = [
+List<DataFlow> get otherDataFlows => [
   DataFlow('Your drives',
       'Each ping\'s time, position, signal and which repeaters heard it, plus the antenna setup. Uploaded only to your '
           'server, under your driver key, when uploads are on (Settings > Driving > Uploads). Without a key nothing is '
@@ -423,8 +426,7 @@ const List<DataFlow> otherDataFlows = [
       'Only feeds you add yourself in Settings > Sharing & privacy, each off until you turn it on. A feed gets the same public '
           'packets as Share with MeshSonar (never direct messages or private channels), their signal strength and your '
           'radio\'s public key as the observer id. Never your position or your name. It runs only while the app is '
-          'running, your radio is connected and Share with MeshSonar is on. A feed password stays in the phone\'s '
-          'Keychain.'),
+          'running, your radio is connected and Share with MeshSonar is on. A feed password stays in $secureStoreName.'),
   DataFlow('The ping itself',
       'What your radio transmits is exactly "MS:" and 10 random characters. Never your position, name or any '
           'identifier.'),
@@ -438,8 +440,28 @@ const List<DataFlow> otherDataFlows = [
 // ---------- location (the "Always" explainer) ----------
 
 /// The four points of the "Always" location explainer (lib/ui/always_location_screen.dart), also summarised in
-/// Settings > Sharing & privacy > Location while driving.
-const List<({String head, String body})> locationPoints = [
+/// Settings > Sharing & privacy > Location while driving. Android has no "Always" question: a drive keeps its position
+/// through the "MeshSonar is recording a drive" notification (lib/platform/geolocator_location.dart), so it gets its own
+/// first and last point.
+List<({String head, String body})> get locationPoints => defaultTargetPlatform == TargetPlatform.android
+    ? [
+        (
+          head: 'Recording with the screen off',
+          body: 'On a drive your phone is usually locked or showing navigation. While a drive records, Android shows a '
+              '"MeshSonar is recording a drive" notification and keeps giving MeshSonar your position, so the drive has '
+              'no gaps.',
+        ),
+        _iosLocationPoints[1],
+        _iosLocationPoints[2],
+        (
+          head: 'You stay in control',
+          body: 'The notification stays while a drive uses your location. You can change location access any time in '
+              'Settings > Apps > MeshSonar > Permissions > Location.',
+        ),
+      ]
+    : _iosLocationPoints;
+
+const List<({String head, String body})> _iosLocationPoints = [
   (
     head: 'Why "Always"',
     body: 'On a drive your phone is usually locked or showing navigation. Without Always, iOS stops giving MeshSonar '
@@ -467,4 +489,4 @@ const List<({String head, String body})> locationPoints = [
 
 /// One line for the Settings row.
 const String locationSummary =
-    'Used to record each ping and to know your region. Never in the on-air ping; change it in iOS Settings.';
+    'Used to record each ping and to know your region. Never in the on-air ping; change it in the phone\'s Settings.';

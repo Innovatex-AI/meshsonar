@@ -15,6 +15,8 @@
 // Time runs on a monotonic reading ([mono]); the wall clock is used only to spot a cached position on arrival.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 import '../core/drive_gps_tuning.dart';
 import '../core/drive_health_sink.dart';
 import '../core/fix_window.dart';
@@ -218,6 +220,7 @@ class GpsMonitor {
       access: _access,
       background: _background,
       distance: distance,
+      android: defaultTargetPlatform == TargetPlatform.android,
     );
     _publish(health, force: force);
   }
