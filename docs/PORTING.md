@@ -66,6 +66,8 @@ this Mac: see DEVELOPMENT.md); not yet tested on a real phone.
   Connect screen says so; universal_ble's permission request asks for location there.
 - [ ] **Release signing.** `build.gradle.kts` still signs release builds with the debug key (Flutter template TODO).
   Side-loaded debug APKs for now (Andy, 2026-11-28); add a keystore before Play Console.
+- [x] **System Back** (2026-11-28): More's own Navigator gets Back first (`NavigatorPopHandler`); a tab root goes to
+  Network, Network leaves the app (`ShellController.onSystemBack`). Test: `test/ui/shell_test.dart` "Android system Back".
 - [x] `minSdk` 24 (Flutter default) passes the manifest merge with every plugin (build 2026-11-28).
 - [x] MTU: `requestMtu(185)` runs on Android; MeshSonar passes `mtu: null` to the plugin and asks for 185 itself.
 - [ ] Real phone with a radio: Bluetooth connect, a real drive, NSD discovery of MeshSonar radios. The emulator has no

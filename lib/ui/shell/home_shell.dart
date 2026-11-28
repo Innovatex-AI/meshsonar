@@ -272,7 +272,13 @@ class _HomeShellState extends State<HomeShell> {
           // Phone: the body runs behind the translucent tab bar (extendBody). The Drive tab uses that room; every other
           // tab is padded up to the bar so nothing sits underneath it. Wide: the rail sits beside the body, no overlap.
           final behindBar = !wide;
-          return ScaffoldMessenger(
+          return PopScope(
+            // Android Back: see ShellController.onSystemBack.
+            canPop: _shell.backLeavesApp,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _shell.onSystemBack();
+            },
+            child: ScaffoldMessenger(
             key: _messengerKey,
             child: Scaffold(
               extendBody: behindBar,
@@ -365,7 +371,7 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                     ),
             ),
-          );
+          ));
         },
       ),
       ),

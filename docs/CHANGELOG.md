@@ -8,6 +8,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **First Android build.** Plugin subprojects compile against SDK 36 (`android/build.gradle.kts`); the debug APK builds and runs on an API 36 arm64 emulator (#280).
 - **Bluetooth permission is asked for.** Android 12+ grants Nearby devices only at run time and neither BLE plugin asked, so Connect said "not allowed to use Bluetooth" with no prompt. Both scanners now ask first (`requestAndroidBlePermissions`).
 - **No Google Location Accuracy loop.** Every Android location request uses Android's own GPS provider (`forceLocationManager`); Google's fused provider opened its Location Accuracy dialog on every request and declining it reopened it, so a drive could not start.
+- **System Back works.** Back on a More page (Settings, Radio...) closed the whole app; it now closes the page. Back on Drive, Chat, Plan or More goes to Network first, and only Back on Network leaves the app.
 - **Drive notification shows.** Starting a drive on Android 13+ asks for notifications, so "MeshSonar is recording a drive" is visible.
 
 ## [0.48.0+78] — 2026-11-28 — MeshSonar radio: control MeshSonar Firmware radios from the phone

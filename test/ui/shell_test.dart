@@ -649,4 +649,40 @@ void main() {
       await drain(tester);
     });
   });
+
+  group('Android system Back', () {
+    testWidgets('closes a More page, then goes to Network, then may leave the app', (tester) async {
+      phone(tester);
+      final h = Harness();
+      await h.pumpApp(tester);
+      await tapShellTab(tester, 'More');
+      await tester.tap(find.byKey(const Key('more-settings')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('more-settings')), findsNothing, reason: 'Settings page covers the More list');
+
+      await tester.binding.handlePopRoute(); // Android Back
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('more-settings')), findsOneWidget, reason: 'back on the More list, still in the app');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      final bar = tester.widget<NavigationBar>(find.byKey(const Key('shell-tabs')));
+      expect(bar.selectedIndex, AppTab.network.index, reason: 'Back on a tab root goes to Network');
+      await drain(tester);
+    });
+
+    test('ShellController: Back leaves the app only from Network; More with a page open is left to More', () {
+      final c = ShellController(initial: AppTab.chat);
+      expect(c.backLeavesApp, isFalse);
+      c.onSystemBack();
+      expect(c.tab, AppTab.network);
+      expect(c.backLeavesApp, isTrue);
+      final m = ShellController(initial: AppTab.more)..morePageOpen = () => true;
+      m.onSystemBack();
+      expect(m.tab, AppTab.more);
+      m.morePageOpen = () => false;
+      m.onSystemBack();
+      expect(m.tab, AppTab.network);
+    });
+  });
 }

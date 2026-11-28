@@ -57,6 +57,7 @@ class _MoreTabState extends State<MoreTab> {
     if (!identical(shell, _shell)) {
       _shell = shell;
       _seenReselect = shell?.reselectCount ?? 0;
+      shell?.morePageOpen = () => _nav.currentState?.canPop() ?? false;
     }
     if (shell == null) return;
     // Tapping the More tab again pops back to its list.
@@ -132,11 +133,17 @@ class _MoreTabState extends State<MoreTab> {
     return LayoutBuilder(
       builder: (context, box) => MediaQuery(
         data: MediaQuery.of(context).copyWith(size: Size(box.maxWidth, box.maxHeight)),
-        child: Navigator(
-          key: _nav,
-          onGenerateRoute: (settings) => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => MoreList(onOpen: _open),
+        // Android Back must reach this Navigator first, or it skips past it and closes the app (seen on the emulator,
+        // 2026-11-28). Only while More is the visible tab: the other tabs stay built behind it.
+        child: NavigatorPopHandler<Object?>(
+          enabled: (ShellScope.maybeOf(context)?.tab ?? AppTab.more) == AppTab.more,
+          onPopWithResult: (_) => _nav.currentState?.maybePop(),
+          child: Navigator(
+            key: _nav,
+            onGenerateRoute: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => MoreList(onOpen: _open),
+            ),
           ),
         ),
       ),
