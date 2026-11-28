@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing (Play upload key). android/key.properties is git-ignored and holds NO secrets: only
+//   storeFile=/Users/<you>/.android-keys/meshsonar-upload.jks
+//   keyAlias=upload
+// The password comes from the environment (MESHSONAR_UPLOAD_KEY_PASSWORD), which scripts/build_android_release.sh reads
+// from the macOS Keychain. Without key.properties, release builds fall back to the debug key (fine for side-loading,
+// rejected by Play). See docs/DEVELOPMENT.md "Android release".
+val uploadKey = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val uploadKeyPassword: String? = System.getenv("MESHSONAR_UPLOAD_KEY_PASSWORD")
+val hasUploadKey = uploadKey.getProperty("storeFile") != null && uploadKeyPassword != null
 
 android {
     namespace = "com.meshsonar.app"
@@ -17,7 +32,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Fixed for ever once uploaded to Play.
         applicationId = "com.meshsonar.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -31,11 +46,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(uploadKey.getProperty("storeFile"))
+                keyAlias = uploadKey.getProperty("keyAlias") ?: "upload"
+                storePassword = uploadKeyPassword
+                keyPassword = uploadKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "debug")
         }
     }
 }
