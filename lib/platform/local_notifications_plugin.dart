@@ -140,3 +140,16 @@ class PluginLocalNotifications implements LocalNotifications {
     return false;
   }
 }
+
+/// Drive start on Android 13+: the drive's foreground-service notification ("MeshSonar is recording a drive") stays
+/// hidden until notifications are allowed, and nothing else asks before a first drive (seen on the API 36 emulator,
+/// 2026-11-28). Best effort: the drive starts whatever the answer, and Android itself stops showing the prompt after the
+/// person declines twice.
+Future<void> askAndroidNotificationsForDrive() async {
+  if (!Platform.isAndroid) return;
+  try {
+    final a = FlutterLocalNotificationsPlugin().resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (a == null || await a.areNotificationsEnabled() == true) return;
+    await a.requestNotificationsPermission();
+  } catch (_) {}
+}

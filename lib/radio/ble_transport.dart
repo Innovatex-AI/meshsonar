@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
+import 'ble_transport_universal.dart' show requestAndroidBlePermissions;
 import 'radio_api.dart';
 
 abstract final class MeshCoreBleUuids {
@@ -30,6 +31,7 @@ class BleRadioScanner implements RadioScanner {
 
   /// The phone's Bluetooth state, or throws a message the Connect screen understands (permission / off / unsupported).
   Future<void> _requireReady() async {
+    await requestAndroidBlePermissions();
     final st = await _ble.statusStream
         .firstWhere((s) => s != BleStatus.unknown)
         .timeout(const Duration(seconds: 3), onTimeout: () => BleStatus.ready);

@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import '../core/drive_gps_tuning.dart';
 import '../radio/radio_api.dart';
 import 'geolocator_stream_hub.dart';
+import 'local_notifications_plugin.dart' show askAndroidNotificationsForDrive;
 
 /// A remembered position is only good for a ping when it is this fresh: a fix from an hour ago is where the car WAS.
 const Duration lastKnownMaxAge = Duration(seconds: 30);
@@ -63,6 +64,7 @@ class GeolocatorLocationSource implements LocationSource {
       case TargetPlatform.android:
         return AndroidSettings(
           accuracy: android,
+          forceLocationManager: true, // see androidUsesLocationManager
           distanceFilter: filter,
           intervalDuration: Duration(seconds: mode == DriveGpsMode.parked ? 10 : 1),
           foregroundNotificationConfig: androidForegroundNotification
@@ -101,8 +103,15 @@ class GeolocatorLocationSource implements LocationSource {
         allowBackgroundLocationUpdates: _target == TargetPlatform.iOS,
       );
     }
+    if (!kIsWeb && _target == TargetPlatform.android) return AndroidSettings(accuracy: acc, forceLocationManager: true);
     return const LocationSettings(accuracy: LocationAccuracy.best);
   }
+
+  /// Android: every AndroidSettings in the app sets forceLocationManager (Android's own GPS provider, not Google Play's
+  /// fused provider). The fused provider checks Google's "Location Accuracy" setting on every request and, when it is
+  /// off, opens Google's consent dialog; declining it just reopens it, so a drive could never start (seen on the API 36
+  /// emulator, 2026-11-28). Raw GPS is what a drive wants anyway, and it also works on phones without Google services.
+  static const androidUsesLocationManager = true;
 
   /// How many times this source (re)subscribed the platform stream; for tests and diagnostics.
   int subscriptions = 0;
@@ -190,7 +199,9 @@ class GeolocatorLocationSource implements LocationSource {
       if (!await Geolocator.isLocationServiceEnabled()) return false;
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      return perm == LocationPermission.whileInUse || perm == LocationPermission.always;
+      final ok = perm == LocationPermission.whileInUse || perm == LocationPermission.always;
+      if (ok && androidForegroundNotification && _target == TargetPlatform.android) await askAndroidNotificationsForDrive();
+      return ok;
     } catch (_) {
       return false;
     }

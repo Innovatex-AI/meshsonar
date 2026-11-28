@@ -16,7 +16,7 @@ class GeolocatorIdleLocationSource implements IdleLocationSource {
     if (kIsWeb) return LocationSettings(accuracy: LocationAccuracy.low, distanceFilter: distanceFilterM);
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return AndroidSettings(accuracy: LocationAccuracy.low, distanceFilter: distanceFilterM, intervalDuration: const Duration(minutes: 1));
+        return AndroidSettings(forceLocationManager: true, accuracy: LocationAccuracy.low, distanceFilter: distanceFilterM, intervalDuration: const Duration(minutes: 1));
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
         return AppleSettings(

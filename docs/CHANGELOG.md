@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — Android: first build and runtime fixes (2026-11-28)
+
+- **First Android build.** Plugin subprojects compile against SDK 36 (`android/build.gradle.kts`); the debug APK builds and runs on an API 36 arm64 emulator (#280).
+- **Bluetooth permission is asked for.** Android 12+ grants Nearby devices only at run time and neither BLE plugin asked, so Connect said "not allowed to use Bluetooth" with no prompt. Both scanners now ask first (`requestAndroidBlePermissions`).
+- **No Google Location Accuracy loop.** Every Android location request uses Android's own GPS provider (`forceLocationManager`); Google's fused provider opened its Location Accuracy dialog on every request and declining it reopened it, so a drive could not start.
+- **Drive notification shows.** Starting a drive on Android 13+ asks for notifications, so "MeshSonar is recording a drive" is visible.
+
 ## [0.48.0+78] — 2026-11-28 — MeshSonar radio: control MeshSonar Firmware radios from the phone
 
 - **MeshSonar radio page.** When the connected radio runs MeshSonar Firmware (firmware version `v1.18.0-ms<version>`), More > Radio shows a "MeshSonar radio" row with the version and a Paired / Not paired / Not on Wi-Fi chip. The page covers Pairing, Overview, Sharing and wardrive, Log and backlog (save the log to the phone, show GPS points and probes on a map), Map pack, Firmware updates, Lua apps, Radio screen and sounds (incl. PIN lock), Owner link (only while radio proof is offered), RF tools (spectrum scan, signal probe) and Apps paired with this radio. Contract: meshsonar-firmware `docs/APP-INTEGRATION.md`; PROTOCOL section 17.

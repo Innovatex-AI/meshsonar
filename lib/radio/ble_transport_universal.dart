@@ -17,8 +17,21 @@ import 'package:universal_ble/universal_ble.dart';
 import 'ble_transport.dart' show MeshCoreBleUuids;
 import 'radio_api.dart';
 
+/// Android 12+ grants BLUETOOTH_SCAN / BLUETOOTH_CONNECT (Android 11 and below: location) only at run time, and neither
+/// BLE plugin asks by itself: without this the Connect screen says "not allowed" and the system prompt never appears.
+/// A denial is not an error here; the availability check that follows reports it as "permission denied".
+/// No location is asked for on Android 12+ (the manifest marks BLUETOOTH_SCAN neverForLocation).
+Future<void> requestAndroidBlePermissions() async {
+  if (!Platform.isAndroid) return;
+  try {
+    if (await UniversalBle.hasPermissions()) return;
+    await UniversalBle.requestPermissions();
+  } catch (_) {}
+}
+
 class UniversalBleRadioScanner implements RadioScanner {
   Future<void> _requireReady() async {
+    await requestAndroidBlePermissions();
     final st = await UniversalBle.getBluetoothAvailabilityState();
     switch (st) {
       case AvailabilityState.unauthorized:
