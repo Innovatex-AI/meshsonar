@@ -5,6 +5,7 @@
 // gate, circuit breaker and health counters as before.
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -222,7 +223,7 @@ class _BasemapLayerState extends State<BasemapLayer> {
   void initState() {
     super.initState();
     _sub = _health.changes.listen((_) {
-      if (mounted) setState(() {});
+      if (mounted) setState(() => _viewKey = null); // the server health changed: work the source out again
     });
     if (BasemapLayer.enabled) unawaited(_health.check());
     if (BasemapLayer.enabled) BasemapRenderCache.purgeOldOnce();
@@ -270,10 +271,34 @@ class _BasemapLayerState extends State<BasemapLayer> {
     });
   }
 
+  // ---- per-frame work (the layer is rebuilt on every camera frame: it reads MapCamera) ----
+  // The source is worked out again only when the tile set in view changes (zoom step, a pan onto new tiles) or the server
+  // health changes; the request queue is sized only when the screen size or the loader changes.
+  (int, int, int, int, int)? _viewKey;
+  BasemapSource _source = BasemapSource.ours;
+  (Size, MeshTileProvider)? _roomFor;
+
+  /// [basemapSourceAt] for [camera], kept while the visible tiles stay the same. Below zoom 6 (tiles of hundreds of km, where
+  /// the extract rule uses the view's exact edges) it is worked out every time.
+  BasemapSource _sourceAt(MapCamera camera) {
+    final z = camera.zoom;
+    if (z < 6 || z.isNaN) {
+      _viewKey = null;
+      return basemapSourceAt(camera, health: _health);
+    }
+    final tz = z.round();
+    final k = math.pow(2, tz - z) / 256; // screen pixels at the camera zoom -> tile index at zoom tz
+    final pb = camera.pixelBounds;
+    final key = (tz, (pb.left * k).floor(), (pb.top * k).floor(), (pb.right * k).floor(), (pb.bottom * k).floor());
+    if (key == _viewKey) return _source;
+    _viewKey = key;
+    return _source = basemapSourceAt(camera, health: _health);
+  }
+
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
-    final source = basemapSourceAt(camera, health: _health);
+    final source = _sourceAt(camera);
     if (source == BasemapSource.openFreeMap && BasemapLayer.enabled) unawaited(_health.resolveOpenFreeMap());
     final dark = widget.dark ?? Theme.of(context).brightness == Brightness.dark;
     // A names-only pass (over Satellite imagery, or above coverage) comes from our tiles only (inside the extract, while our
@@ -288,13 +313,23 @@ class _BasemapLayerState extends State<BasemapLayer> {
     if (!BasemapLayer.enabled || source == BasemapSource.none) return const SizedBox.shrink();
     if (BasemapTuning.enabled) {
       final screen = MediaQuery.sizeOf(context);
-      (widget.tiles ?? BasemapLayer.sharedTiles).gate.ensureRoom(waiting: BasemapTuning.requestsFor(screen), concurrent: BasemapTuning.requestConcurrencyFor(screen));
+      final tiles = widget.tiles ?? BasemapLayer.sharedTiles;
+      if (_roomFor case (final sz, final t) when sz == screen && identical(t, tiles)) {
+        // sized for this screen and loader already
+      } else {
+        tiles.gate.ensureRoom(waiting: BasemapTuning.requestsFor(screen), concurrent: BasemapTuning.requestConcurrencyFor(screen));
+        _roomFor = (screen, tiles);
+      }
     }
     return VectorTileLayer(
       key: ValueKey('basemap-${source.name}-${dark ? 'dark' : 'light'}-${widget.look.name}-$_generation'),
       theme: basemapTheme(source, dark: dark, look: widget.look),
       tileProviders: _providersFor(source, widget.tiles ?? BasemapLayer.sharedTiles),
       layerMode: VectorTileLayerMode.raster,
+      // Not lowered to 17 (Nov 28 2026 map-perf): vector_map_tiles 9.0.0-beta.13 sets BOTH the TileLayer's maxZoom and its
+      // maxNativeZoom from this one number (grid_layer.dart), and flutter_map draws nothing past maxZoom, so 17 would blank the
+      // base map from zoom 17.5 on every map (they all go to 18). Our tiles end at z14 and are drawn bigger from there; tiles
+      // above z14 cost a render each, but only when the person is zoomed past 14.5.
       maximumZoom: 19,
     );
   }

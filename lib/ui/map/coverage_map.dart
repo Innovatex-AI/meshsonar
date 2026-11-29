@@ -1514,9 +1514,14 @@ class _CoverageMapState extends State<CoverageMap> {
     }, onError: (Object _) {}));
     _netSub = net.changes.listen((k) {
       final online = k != NetworkKind.offline;
+      final wasOffline = _offline.value;
       _tiles().gate.setPhoneOnline(online);
       _offline.value = !online;
-      if (online) _tileReset.add(null); // tiles that failed while offline are asked for again
+      // Tiles that failed while offline are asked for again: only when the phone COMES BACK online. Android reports every
+      // change of the network's capabilities (signal, bandwidth) as a connectivity event (connectivity_plus 7.3,
+      // onCapabilitiesChanged, plus one right after the map subscribes), and each reset took the base map off the map and
+      // stranded the tiles still being drawn: the Drive base map at region zoom stayed blank (MS-Tab, Nov 28 2026).
+      if (online && wasOffline) _tileReset.add(null);
     }, onError: (Object _) {});
   }
 

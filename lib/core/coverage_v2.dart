@@ -98,6 +98,12 @@ class CoverageMeta {
   final bool heard;
   final int heardVersion;
   final int heardCells;
+
+  /// Per-layer tile version tokens (`tileVersions`: `{measured, predicted, heard, measuredSummary, predictedSummary}`, e.g.
+  /// "m123", "p45", "h9", "ms123.4", "ps45.6"). Each layer's token changes only when THAT layer's tiles change, so a new
+  /// Predicted build does not make the phone fetch Measured again. Empty from a server that does not send it (then
+  /// [version] / [heardVersion] as before). Only tokens of letters, digits, '.', '_' and '-' (64 at most) are kept.
+  final Map<CoverageTileLayer, String> tileVersions;
   const CoverageMeta({
     this.raw = const {},
     this.bands = kDefaultCoverageBands,
@@ -117,10 +123,32 @@ class CoverageMeta {
     this.heard = false,
     this.heardVersion = 0,
     this.heardCells = 0,
+    this.tileVersions = const {},
   });
 
-  /// The version a tile URL / cache key of [layer] carries.
+  /// The global version number of [layer]'s tiles (a server without `tileVersions`): [heardVersion] for Heard, else [version].
   int versionFor(CoverageTileLayer layer) => layer == CoverageTileLayer.heard ? heardVersion : version;
+
+  /// The version a tile URL (`v=`) and the tile caches of [layer] carry: the layer's own `tileVersions` token when the server
+  /// sends one, else the global number as text ([versionFor]; "0" = unversioned, sent without `v`, as before).
+  String versionTokenFor(CoverageTileLayer layer) {
+    final t = tileVersions[layer];
+    return t != null && t.isNotEmpty ? t : '${versionFor(layer)}';
+  }
+
+  /// A token that may go into a URL and a file name.
+  static final RegExp _token = RegExp(r'^[A-Za-z0-9._-]{1,64}$');
+
+  static Map<CoverageTileLayer, String> _tileVersions(Object? v) {
+    if (v is! Map) return const {};
+    final out = <CoverageTileLayer, String>{};
+    for (final l in CoverageTileLayer.values) {
+      final t = v[l.name];
+      final s = t is String ? t.trim() : (t is num ? '$t' : null);
+      if (s != null && _token.hasMatch(s)) out[l] = s;
+    }
+    return out.isEmpty ? const {} : Map.unmodifiable(out);
+  }
 
   /// What the app uses before it has ever read the meta (same numbers as the server today).
   static const CoverageMeta fallback = CoverageMeta();
@@ -162,6 +190,7 @@ class CoverageMeta {
       heard: tiles['layers'] is List && (tiles['layers'] as List).contains('heard'),
       heardVersion: i(j['heardVersion'], 0),
       heardCells: i(j['heardCells'], 0),
+      tileVersions: _tileVersions(j['tileVersions']),
     );
   }
 
@@ -571,7 +600,10 @@ class CoverageV2Client {
   final Uri origin;
   final http.Client _http;
   final Duration timeout;
-  CoverageV2Client(this.origin, {http.Client? client, this.timeout = const Duration(seconds: 20)}) : _http = client ?? http.Client();
+
+  /// Sent as `user-agent` with every read (core/user_agent.dart); null = the HTTP client's own.
+  final String? userAgent;
+  CoverageV2Client(this.origin, {http.Client? client, this.timeout = const Duration(seconds: 20), this.userAgent}) : _http = client ?? http.Client();
 
   Uri _u(String path, [Map<String, String>? q]) {
     var base = origin.path;
@@ -583,7 +615,7 @@ class CoverageV2Client {
 
   Future<http.Response> _get(Uri u, {String accept = 'application/json'}) async {
     try {
-      return await _http.get(u, headers: {'accept': accept}).timeout(timeout);
+      return await _http.get(u, headers: {'accept': accept, 'user-agent': ?userAgent}).timeout(timeout);
     } on TimeoutException {
       throw CoverageV2Exception('timed out talking to ${u.host}', network: true);
     } on http.ClientException catch (e) {
@@ -618,10 +650,11 @@ class CoverageV2Client {
   Future<CoverageCellInfo> cell(String h3, {String? preset}) async =>
       CoverageCellInfo.fromJson(_json(await _get(_u('cell/${h3.trim().toLowerCase()}', {'preset': ?preset}))));
 
-  /// One tile's bytes; null when the server has nothing there (204).
-  Future<Uint8List?> tile(CoverageTileLayer layer, int z, int x, int y, {required String preset, int? version}) async {
+  /// One tile's bytes; null when the server has nothing there (204). [version] is the layer's token
+  /// ([CoverageMeta.versionTokenFor]): sent as `v`, except a number of 0 or less (unversioned, as before `tileVersions`).
+  Future<Uint8List?> tile(CoverageTileLayer layer, int z, int x, int y, {required String preset, String? version}) async {
     final r = await _get(
-      _u('tiles/${layer.tileName}/$z/$x/$y.mvt', {'preset': preset, if (version != null && version > 0) 'v': '$version'}),
+      _u('tiles/${layer.tileName}/$z/$x/$y.mvt', {'preset': preset, if (coverageVersionSent(version)) 'v': version!}),
       accept: 'application/vnd.mapbox-vector-tile',
     );
     if (r.statusCode == 204) return null;
@@ -638,21 +671,56 @@ Future<CoverageTileData> decodeCoverageTileAsync(Uint8List bytes, CoverageTileLa
   return Isolate.run(() => decodeCoverageTile(bytes, layer, z, x, y));
 }
 
-/// Key of one tile in a cache.
-String coverageTileKey(CoverageTileLayer layer, String preset, int version, int z, int x, int y) => '${layer.name}|$preset|$version|$z/$x/$y';
+/// True when a tile request carries [version] as `v`: any token, but not a number of 0 or less (no version known).
+bool coverageVersionSent(String? version) {
+  if (version == null || version.isEmpty) return false;
+  final n = int.tryParse(version);
+  return n == null || n > 0;
+}
+
+/// Key of one tile in a cache. [version] is the layer's token ([CoverageMeta.versionTokenFor]).
+String coverageTileKey(CoverageTileLayer layer, String preset, String version, int z, int x, int y) => '${layer.name}|$preset|$version|$z/$x/$y';
+
+/// Where decoded-tile bytes are kept between runs (the app's disk cache, ui side; this file stays free of dart:io so it is
+/// web-safe). [read] returns the bytes saved under [key], an EMPTY list for a tile saved as "nothing there" (204), or null
+/// when nothing is saved. Both may fail; the store then simply asks the network.
+abstract class CoverageTileByteCache {
+  Future<Uint8List?> read(String key);
+  Future<void> write(String key, Uint8List bytes);
+}
 
 /// Fetches and keeps decoded tiles in memory (LRU), one request per tile at a time, at most [maxConcurrent] in flight.
 /// [onChange] is called whenever a tile lands. Failures are remembered so the map can say the layer is offline and fall
 /// back to the saved JSON cells.
+///
+/// With a [disk] cache, a tile's bytes are read from it before the network and written to it after a fetch, under its
+/// server, layer, preset, version token and z/x/y ([diskKey]): a tile seen once (this run or an earlier one) comes back
+/// with no request until its layer's version token changes. Unversioned tiles ("0": a server that sends no version) are
+/// never kept on disk (nothing would say when they went stale).
 class CoverageTileStore {
   final CoverageV2Client client;
+  final CoverageTileByteCache? disk;
 
   /// Tiles kept in memory, and requests in flight at once. Grown by the map for a big screen ([ensureRoom]): an 11-inch iPad
   /// shows about 3.5 times the tiles of a phone.
   int capacity;
   int maxConcurrent;
   final Future<CoverageTileData> Function(Uint8List bytes, CoverageTileLayer layer, int z, int x, int y) decode;
-  CoverageTileStore(this.client, {this.capacity = 400, this.maxConcurrent = 6, this.decode = decodeCoverageTileAsync});
+  CoverageTileStore(this.client, {this.capacity = 400, this.maxConcurrent = 6, this.decode = decodeCoverageTileAsync, this.disk});
+
+  /// Tiles served from [disk] so far (tests, health).
+  int fromDisk = 0;
+
+  /// Bumped whenever what the store can answer changes (a tile landed or failed, [clear]): a layer that saw the same
+  /// revision and the same view has nothing new to draw.
+  int revision = 0;
+
+  /// The [disk] key of a tile: `<host>_<layer>_<preset>_<version>_<z>_<x>_<y>`, file-name safe. Null for an unversioned tile.
+  String? diskKey(CoverageTileLayer layer, String preset, String version, int z, int x, int y) {
+    if (!coverageVersionSent(version)) return null;
+    String safe(String v) => v.replaceAll(RegExp(r'[^A-Za-z0-9.-]'), '-');
+    return '${safe(client.origin.host)}_${layer.tileName}_${safe(preset)}_${safe(version)}_${z}_${x}_$y';
+  }
 
   final Map<String, CoverageTileData> _tiles = {};
   final Map<String, Completer<void>> _inflight = {};
@@ -672,6 +740,7 @@ class CoverageTileStore {
   void addListener(void Function() l) => _listeners.add(l);
   void removeListener(void Function() l) => _listeners.remove(l);
   void _notify() {
+    revision++;
     for (final l in [..._listeners]) {
       l();
     }
@@ -718,13 +787,44 @@ class CoverageTileStore {
   /// Puts a decoded tile in memory as if it had been fetched (tests).
   void debugPut(String key, CoverageTileData d) => _put(key, d);
 
-  /// Starts loading the tile unless it is in memory or on its way.
-  void want(CoverageTileLayer layer, String preset, int version, int z, int x, int y) {
+  /// Starts loading the tile unless it is in memory or on its way. A tile on [disk] is read at once (it does not wait for a
+  /// network slot); anything else is queued for the network.
+  void want(CoverageTileLayer layer, String preset, String version, int z, int x, int y) {
     final key = coverageTileKey(layer, preset, version, z, x, y);
     if (_inflight.containsKey(key)) return;
     if (_tiles.containsKey(key)) return;
     final c = Completer<void>();
     _inflight[key] = c;
+    final dk = disk == null ? null : diskKey(layer, preset, version, z, x, y);
+    if (dk == null) {
+      _enqueue(key, c, layer, preset, version, z, x, y, null);
+      return;
+    }
+    unawaited(_fromDisk(dk, layer, z, x, y).then((d) {
+      if (d == null) {
+        if (identical(_inflight[key], c)) _enqueue(key, c, layer, preset, version, z, x, y, dk);
+        return;
+      }
+      _put(key, d);
+      fromDisk++;
+      if (identical(_inflight[key], c)) _inflight.remove(key);
+      if (!c.isCompleted) c.complete();
+      _notify();
+    }));
+  }
+
+  /// The decoded tile saved under [dk]; null when nothing usable is saved (missing, unreadable or damaged: fetched again).
+  Future<CoverageTileData?> _fromDisk(String dk, CoverageTileLayer layer, int z, int x, int y) async {
+    try {
+      final saved = await disk!.read(dk);
+      if (saved == null) return null;
+      return saved.isEmpty ? CoverageTileData.empty : await decode(saved, layer, z, x, y);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _enqueue(String key, Completer<void> c, CoverageTileLayer layer, String preset, String version, int z, int x, int y, String? dk) {
     _queue.add((key, () async {
       try {
         final bytes = await client.tile(layer, z, x, y, preset: preset, version: version);
@@ -732,6 +832,7 @@ class CoverageTileStore {
         _put(key, data);
         networkFailures = 0;
         fetched++;
+        if (dk != null) unawaited(disk!.write(dk, bytes ?? Uint8List(0)).catchError((Object _) {}));
       } on CoverageV2Exception catch (e) {
         if (e.network) networkFailures++;
       } catch (_) {
@@ -739,7 +840,7 @@ class CoverageTileStore {
         _put(key, CoverageTileData.empty);
       } finally {
         _inflight.remove(key);
-        c.complete();
+        if (!c.isCompleted) c.complete();
         _running--;
         _pump();
         _notify();
@@ -767,6 +868,7 @@ class CoverageTileStore {
   /// Forgets every tile (a new data version or preset).
   void clear() {
     _tiles.clear();
+    revision++;
   }
 
   /// Test seam: completes when nothing is in flight.

@@ -63,8 +63,10 @@ import '../core/telemetry.dart';
 import '../core/telemetry_uploader.dart';
 import '../core/phone_sensors.dart';
 import '../core/units.dart';
+import '../core/user_agent.dart';
 import 'build_flags.dart';
 import '../platform/app_lifecycle_bridge.dart';
+import '../platform/coverage_tile_disk_cache.dart';
 import '../radio/packet.dart' show MeshPacket;
 import '../radio/radio_api.dart';
 import '../radio/radio_session_impl.dart';
@@ -709,7 +711,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   /// Test seam: how the coverage v2 client is made for the server's origin.
   @visibleForTesting
-  CoverageV2Client Function(Uri origin) coverageV2ClientFactory = (u) => CoverageV2Client(u);
+  CoverageV2Client Function(Uri origin) coverageV2ClientFactory = (u) => CoverageV2Client(u, userAgent: AppUserAgent.value);
+
+  /// Test seam: where coverage tile bytes are kept between runs (platform/coverage_tile_disk_cache.dart). None under
+  /// `flutter test`, so tests never touch the disk unless they hand one in.
+  @visibleForTesting
+  CoverageTileByteCache? coverageTileDiskCache = Platform.environment.containsKey('FLUTTER_TEST') ? null : FileCoverageTileCache.shared;
   CoverageV2Client? _cv2;
   CoverageTileStore? _tileStore;
   String? _cv2Server;
@@ -727,7 +734,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   /// Decoded coverage tiles, shared by every map of the app.
-  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client);
+  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client, disk: coverageTileDiskCache);
 
   CoverageMeta? _coverageMetaV2;
 
@@ -752,7 +759,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (_settings.serverUrl != server) return;
       final was = _coverageMetaV2?.version;
       _coverageMetaV2 = r.value;
-      if (was != null && was != r.value.version) _tileStore?.clear();
+      // A server with per-layer `tileVersions` puts the layer's token in every tile key, so a new token already makes that
+      // layer's tiles new and the other layers keep theirs. Without them a new global version empties the memory, as before.
+      if (was != null && was != r.value.version && r.value.tileVersions.isEmpty) _tileStore?.clear();
       notifyListeners();
     } catch (e) {
       _logError('Fetching coverage meta failed', e);

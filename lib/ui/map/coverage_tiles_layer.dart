@@ -182,18 +182,47 @@ class CoverageTilesLayerState extends State<CoverageTilesLayer> {
       _usedSig = '';
       _drawnTiles = const [];
       holes = 0;
+      _builtFor = null;
       return const SizedBox.shrink();
     }
     final z = summary ? ladder!.tileZoom(camera.zoom) : coverageTileZoom(camera.zoom);
     final b = camera.visibleBounds;
     final preset = meta.defaultPreset;
-    final version = meta.versionFor(widget.layer);
+    final version = meta.versionTokenFor(widget.layer);
     final store = widget.store;
     String keyOf(int tz, int tx, int ty) => coverageTileKey(widget.layer, preset, version, tz, tx, ty);
 
     // What this view needs: ask for what is missing, forget queued requests for views the map has left, and make room for
     // a big screen (three screens of tiles for each of the three coverage layers, plus their stand-ins).
     final tiles = tilesCovering(b.south, b.west, b.north, b.east, z);
+    // The same tiles in view, nothing new in the store, the same inputs: the picture is the one built last time. The camera
+    // moves every frame while following a car; the wants, prunes and the overlap checks below only need to run when one of
+    // these changes (CellRasterLayer itself follows the camera).
+    final inputs = (z, tiles.isEmpty ? null : tiles.first, tiles.isEmpty ? null : tiles.last, store.revision, meta, widget.colors, ladder, widget.faintBelow, _holdExpired, version);
+    final built = _built;
+    if (built != null && inputs == _builtFor) return built;
+    final out = _buildFor(z, tiles, keyOf, preset, version, measured, summary, ladder, meta, store);
+    _builtFor = inputs;
+    _built = out;
+    return out;
+  }
+
+  /// The inputs of the last full build and what it returned ([build] reuses it while they stay the same).
+  Object? _builtFor;
+  Widget? _built;
+
+  Widget _buildFor(
+    int z,
+    List<(int, int)> tiles,
+    String Function(int, int, int) keyOf,
+    String preset,
+    String version,
+    bool measured,
+    bool summary,
+    CoverageLadder? ladder,
+    CoverageMeta meta,
+    CoverageTileStore store,
+  ) {
     final wanted = <String>{for (final (x, y) in tiles) keyOf(z, x, y)};
     store.ensureRoom(capacity: tiles.length * 3 * 3 * 2, concurrent: tiles.length ~/ 2);
     store.prune(widget.layer, wanted);
@@ -357,7 +386,7 @@ const Duration kCoverageHold = Duration(seconds: 4);
   double radiusDeg = 0,
 }) {
   final (x, y) = tileOf(lat, lon, z);
-  final d = store.peek(coverageTileKey(layer, meta.defaultPreset, meta.versionFor(layer), z, x, y));
+  final d = store.peek(coverageTileKey(layer, meta.defaultPreset, meta.versionTokenFor(layer), z, x, y));
   if (d == null) return null;
   ({String? h3, double lat, double lon})? best;
   var bestD = double.infinity;

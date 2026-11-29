@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — map performance (Android tablets)
+
+- **Drive base map no longer stays blank at region zoom on Android.** Every Android network-capability event re-asked for every map tile, which stranded the tiles still being drawn; the map now does that only when the phone comes back online. Tile requests wait for a stalled answer, not for a slow one; the base map and its names pass share one request per tile.
+- **Coverage tiles are kept on disk** (100 MB) and fetched again only when their layer's version token changes (`/api/coverage/meta` `tileVersions`; the global version when a server does not send them).
+- **Lighter cell pictures on Android and tablets** (4 MP, repainted every 0.7 zoom levels); less work per frame in the base map and coverage layers. Map tile requests send `MeshSonar/<version> (com.meshsonar.app)`. Details: docs/MAP_PERFORMANCE.md.
+
 ## [0.48.1+79] — 2026-11-28 — Android test build; correct text on both platforms
 
 - **Text that is right on every platform (copy audit, #287).** Android no longer shows iPhone-only words (iOS Settings paths, Keychain, Face ID, Low Power Mode, "this iPhone"); Android gets its own Settings paths. The Low Power Mode switch shows on iPhone and iPad only. Pairing with a MeshSonar radio names the app "MeshSonar Android" on Android ("MeshSonar iOS" on iPhone/iPad, unchanged). Listen window text says ten seconds (the default); stale menu paths fixed.

@@ -79,7 +79,7 @@ void main() {
       );
       final d13 = decodeCoverageTile(_bytes('measured-13-2207-3102.mvt'), CoverageTileLayer.measured, 13, 2207, 3102);
       // Seed the store as if fetched (the cache key is all the hit test reads).
-      final key = coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 13, 2207, 3102);
+      final key = coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 13, 2207, 3102);
       store.debugPut(key, d13);
       // The centroid of the first hexagon is inside it.
       var lat = 0.0, lon = 0.0;
@@ -93,7 +93,7 @@ void main() {
       expect(coverageTileHit(store, CoverageTileLayer.measured, _meta, 39.0, -83.5, 13), isNull, reason: 'another tile, not loaded');
 
       final d9 = decodeCoverageTile(_bytes('measured-9-137-193.mvt'), CoverageTileLayer.measured, 9, 137, 193);
-      store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 9, 137, 193), d9);
+      store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 9, 137, 193), d9);
       final pLat = d9.latLon[0], pLon = d9.latLon[1];
       final dot = coverageTileHit(store, CoverageTileLayer.measured, _meta, pLat + 0.0005, pLon, 9, radiusDeg: 0.01);
       expect(dot, isNotNull);
@@ -137,14 +137,14 @@ void main() {
       final store = CoverageTileStore(CoverageV2Client(Uri.parse('https://x.test')), decode: (b, l, z, x, y) async => decodeCoverageTile(b, l, z, x, y));
       final (tx, ty) = tileOf(lat, lon, 12);
       store.debugPut(
-        coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 12, tx, ty),
+        coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 12, tx, ty),
         CoverageTileData(Float64List.fromList([lat, lon]), Int32List.fromList([0, 1]), Uint8List.fromList([4]), Int32List.fromList([5]), Float32List(1), const ['']),
       );
       var s = await pumpAt(t, store, LatLng(lat, lon), 14.2);
       expect(s.cellCount, 0, reason: 'no z12 points at z14');
       s = await pumpAt(t, store, LatLng(lat, lon), 12.5);
       expect(s.cellCount, 1, reason: 'zoomed out the point tile is the right kind');
-      store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 13, 2207, 3102), d13);
+      store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 13, 2207, 3102), d13);
       s = await pumpAt(t, store, LatLng(lat, lon), 14.2);
       expect(s.cellCount, greaterThan(0), reason: 'the z13 hexagon tile stands in for z14');
     });
@@ -261,7 +261,7 @@ void tapGroup() {
         final d13 = decodeCoverageTile(_bytes('measured-13-2207-3102.mvt'), CoverageTileLayer.measured, 13, 2207, 3102);
         final d12 = decodeCoverageTile(_bytes('measured-9-137-193.mvt'), CoverageTileLayer.measured, 9, 137, 193);
         final store = CoverageTileStore(CoverageV2Client(Uri.parse('https://x.test')), decode: (b, l, z, x, y) async => decodeCoverageTile(b, l, z, x, y));
-        store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 13, 2207, 3102), d13);
+        store.debugPut(coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 13, 2207, 3102), d13);
         // the z12 tile for the zoomed-out case: re-key the z9 points under every z12 tile around them is overkill; use z13 points
         // through the z13 hexagons' centroids instead (same cells, as dots).
         var lat = 0.0, lon = 0.0;
@@ -273,7 +273,7 @@ void tapGroup() {
           final pts = Float64List.fromList([lat, lon]);
           final (tx, ty) = tileOf(lat, lon, 12);
           store.debugPut(
-            coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, _meta.version, 12, tx, ty),
+            coverageTileKey(CoverageTileLayer.measured, _meta.defaultPreset, '${_meta.version}', 12, tx, ty),
             CoverageTileData(pts, Int32List.fromList([0, 1]), Uint8List.fromList([4]), Int32List.fromList([5]), Float32List(1), const ['']),
           );
         }

@@ -105,7 +105,7 @@ void main() {
         asked.add(r.url);
         return http.Response.bytes(_tile, 200);
       }));
-      await c.tile(CoverageTileLayer.measuredSummary, 7, 34, 47, preset: 'sf7bw62.5', version: 1945);
+      await c.tile(CoverageTileLayer.measuredSummary, 7, 34, 47, preset: 'sf7bw62.5', version: '1945');
       await c.tile(CoverageTileLayer.predictedSummary, 8, 69, 94, preset: 'sf7bw62.5');
       expect(asked[0].path, '/api/coverage/tiles/measured-summary/7/34/47.mvt');
       expect(asked[0].queryParameters, {'preset': 'sf7bw62.5', 'v': '1945'});
@@ -167,7 +167,7 @@ void main() {
       final (x, y) = tileOf(40, -83, 8);
       for (final tx in [x, x + 1, x - 1]) {
         for (final ty in [y, y - 1, y + 1]) {
-          final key = coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, meta.version, 8, tx, ty);
+          final key = coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, '${meta.version}', 8, tx, ty);
           store.debugPut(key, tx == x && ty == y ? _hex('8728e6ca3ffffff', 4, 0.5) : (tx == x + 1 && ty == y ? _hex('8728e6ca3ffffff', 4, 0.5) : CoverageTileData.empty));
         }
       }
@@ -180,7 +180,7 @@ void main() {
       final store = _store();
       for (final z in [4, 8, 13]) {
         final (x, y) = tileOf(40, -83, z);
-        store.debugPut(coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, meta.version, z, x, y), _hex('8728e6ca3ffffff', 4, 0.5));
+        store.debugPut(coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, '${meta.version}', z, x, y), _hex('8728e6ca3ffffff', 4, 0.5));
       }
       Future<int> cells(double zoom, CoverageLadder? ladder) async {
         await _pumpMap(t, at: here, zoom: zoom, layers: [CoverageTilesLayer(layer: CoverageTileLayer.measuredSummary, store: store, meta: meta, colors: colors, ladder: ladder)]);
@@ -198,8 +198,8 @@ void main() {
       final (x, y) = tileOf(40, -83, 8);
       // A measured point tile at z8 (one vertex = a dot) and a predicted one.
       CoverageTileData dot() => CoverageTileData(Float64List.fromList([40, -83]), Int32List.fromList([0, 1]), Uint8List.fromList([4]), Int32List.fromList([5]), Float32List.fromList([0.4]), const ['']);
-      store.debugPut(coverageTileKey(CoverageTileLayer.measured, meta.defaultPreset, meta.version, 8, x, y), dot());
-      store.debugPut(coverageTileKey(CoverageTileLayer.predicted, meta.defaultPreset, meta.version, 8, x, y), dot());
+      store.debugPut(coverageTileKey(CoverageTileLayer.measured, meta.defaultPreset, '${meta.version}', 8, x, y), dot());
+      store.debugPut(coverageTileKey(CoverageTileLayer.predicted, meta.defaultPreset, '${meta.version}', 8, x, y), dot());
       Future<(int, int)> counts(CoverageLadder? l) async {
         await _pumpMap(t, at: here, zoom: 8.6, layers: [
           CoverageTilesLayer(key: const Key('m'), layer: CoverageTileLayer.measured, store: store, meta: meta, colors: colors, ladder: l),
@@ -215,7 +215,7 @@ void main() {
     testWidgets('a tap finds the summary hexagon under it (its id), not a res-11 cell', (t) async {
       final store = _store();
       final (x, y) = tileOf(40, -83, 8);
-      store.debugPut(coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, meta.version, 8, x, y), _hex('8728e6ca3ffffff', 4, 0.5));
+      store.debugPut(coverageTileKey(CoverageTileLayer.measuredSummary, meta.defaultPreset, '${meta.version}', 8, x, y), _hex('8728e6ca3ffffff', 4, 0.5));
       final hit = coverageTileHit(store, CoverageTileLayer.measuredSummary, meta, 40.0, -83.0, 8);
       expect(hit?.h3, '8728e6ca3ffffff');
       expect(h3ResolutionOf(hit!.h3!), lessThan(kCoverageV2Res));
