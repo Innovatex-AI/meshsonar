@@ -139,8 +139,9 @@ class FirmwareOffer {
       return null;
     }
     if (j is! Map) return null;
-    String s(String k) => j[k] is String ? (j[k] as String).trim() : '';
-    int n(String k) => j[k] is num ? (j[k] as num).toInt() : 0;
+    final m = j;
+    String s(String k) => m[k] is String ? (m[k] as String).trim() : '';
+    int n(String k) => m[k] is num ? (m[k] as num).toInt() : 0;
     final o = FirmwareOffer(
       version: s('version'),
       url: s('url'),

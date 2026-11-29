@@ -96,6 +96,10 @@ class RadioFileTransfer {
   int _downAt = 0;
   bool _gap = false;
 
+  /// A download round was asked for: its FX_STATUS ready opens the buffer, so frames left from an aborted round (which
+  /// all come before that status on the link) are not taken as this round's.
+  bool _downArm = false;
+
   void _emit(FxProgress p) {
     _last = p;
     if (!_changes.isClosed) _changes.add(p);
@@ -108,6 +112,12 @@ class RadioFileTransfer {
       case FxStatus():
         if (m.kind != _kind && m.kind != 0) return;
         _status = m;
+        if (_kind == FxKind.log && _downArm && (m.state == FxState.ready || m.state == FxState.receiving)) {
+          _downArm = false;
+          _down = BytesBuilder(copy: false);
+          _downAt = 0;
+          _gap = false;
+        }
       case FxDownData():
         if (_kind != FxKind.log) return;
         final b = _down;
@@ -199,6 +209,7 @@ class RadioFileTransfer {
       return FxResult(false, 'The radio link failed: $e');
     } finally {
       _down = null;
+      _downArm = false;
       _busy = false;
       _kind = 0;
       pauseBacklog?.call(false);
@@ -234,7 +245,8 @@ class RadioFileTransfer {
           }
           if (acked >= total) break;
           if (sent < total && sent - acked < window) {
-            final n = (total - sent).clamp(0, chunk);
+            // never more than [window] bytes beyond offset_acked
+            final n = [total - sent, chunk, window - (sent - acked)].reduce((a, b) => a < b ? a : b);
             await (writeData ?? write)(encodeFxData(sent, Uint8List.sublistView(data, sent, sent + n)));
             sent += n;
             continue;
@@ -281,9 +293,10 @@ class RadioFileTransfer {
         for (var round = 0; round <= retries; round++) {
           _checkCancel();
           if (round > 0) await write(encodeFxAbort());
-          _down = BytesBuilder(copy: false);
+          _down = null;
           _downAt = 0;
           _gap = false;
+          _downArm = true;
           final st = await _begin(FxKind.log, 0, null);
           final total = st.total;
           _emit(FxProgress(FxPhase.receiving, kind: FxKind.log, done: _downAt, total: total, message: st.message));
@@ -296,9 +309,10 @@ class RadioFileTransfer {
             _emit(FxProgress(FxPhase.receiving, kind: FxKind.log, done: _downAt.clamp(0, total), total: total, message: s?.message ?? ''));
           }
           _checkCancel();
-          if (!_gap && _downAt >= total) {
-            final bytes = _down!.toBytes();
-            return FxResult(true, total == 0 ? 'The radio log is empty.' : 'Saved.', bytes: total == 0 ? Uint8List(0) : Uint8List.sublistView(bytes, 0, total));
+          if (total == 0) return FxResult(true, 'The radio log is empty.', bytes: Uint8List(0));
+          final buf = _down;
+          if (!_gap && buf != null && _downAt >= total) {
+            return FxResult(true, 'Saved.', bytes: Uint8List.sublistView(buf.toBytes(), 0, total));
           }
         }
         _fail('The download kept stopping at ${_pct(_downAt, _last.total)}.');

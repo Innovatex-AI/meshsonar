@@ -187,6 +187,26 @@ void main() {
     await live.close();
   });
 
+  test('paused for a file transfer: nothing is pulled; resuming pulls again', () async {
+    final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 7200;
+    final radio = _Radio([_rec(1, ts), _rec(2, ts)]);
+    final (p, t, live) = await make(radio);
+    p.setPaused(true);
+    p.setPaused(true); // nested
+    p.start();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(t.sent, isEmpty);
+    expect(p.paused, isTrue);
+    p.setPaused(false);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(t.sent, isEmpty, reason: 'still paused once');
+    p.setPaused(false);
+    expect(p.paused, isFalse);
+    await until(() => radio.records.isEmpty);
+    await p.dispose();
+    await live.close();
+  });
+
   test('a radio that does not hand off: nothing published, live ignored', () async {
     final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 7200;
     final radio = _Radio([_rec(1, ts)], shareMode: BkShare.wifi);

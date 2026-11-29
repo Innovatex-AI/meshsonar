@@ -14,6 +14,7 @@
 // The radio's own node name is the JSON's "origin", as the firmware sends it to MeshSonar's broker (this connection
 // only ever goes to mqtt.meshsonar.com, never to an outside MQTT feed). No phone position is used or sent.
 // Pure Dart: no Flutter imports.
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:async';
 import 'dart:collection';
 import 'dart:math';
@@ -371,10 +372,13 @@ class RadioBacklogPuller {
     try {
       final info = await _ask<BkInfo>(encodeBkInfo(), replyTimeout);
       if (!_alive(g)) return;
+      debugPrint('HANDOFF info ${info == null ? 'none' : 'mode=${info.shareMode} pending=${info.pending}'}');
       if (info == null) return; // firmware without hand-off, or busy: asked again later
       if (!BkShare.handsOff(info.shareMode) || info.pending == 0) return;
       final topic = _topic();
+      debugPrint('HANDOFF topic=$topic sign=${sign() != null}');
       if (topic == null || !await _up()) {
+        debugPrint('HANDOFF cannot publish (topic or broker)');
         next = retryPoll;
         return;
       }
