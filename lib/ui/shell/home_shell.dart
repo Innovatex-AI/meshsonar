@@ -282,9 +282,16 @@ class _HomeShellState extends State<HomeShell> {
             key: _messengerKey,
             child: Scaffold(
               extendBody: behindBar,
-              body: Builder(builder: (context) {
+              body: _DrivingOnly(child: Builder(builder: (context) {
                 // With extendBody the body's bottom padding is the bar's height (the device inset when it is hidden).
                 final barPad = behindBar ? MediaQuery.paddingOf(context).bottom : 0.0;
+                // Wide (rail, no tab bar): nothing at the bottom takes the device inset (the Android gesture bar or taskbar, the
+                // iPad home indicator), so a page keeps it, except while the mini drive bar sits under the page: then the bar
+                // keeps clear of it instead. Stripping it here put the Network card and the Plan sheet under the gesture bar
+                // on an Android tablet (2026-11-28).
+                final wideInset = wide ? MediaQuery.paddingOf(context).bottom : 0.0;
+                // Read through _DrivingOnly: the shell rebuilds when a drive starts or ends, not on every AppState tick.
+                final wideBar = wide && !onDrive && _DrivingOnly.of(context);
                 final pages = IndexedStack(
                   index: tab.index,
                   children: [
@@ -294,7 +301,7 @@ class _HomeShellState extends State<HomeShell> {
                         TickerMode(
                           enabled: t == tab,
                           // Drive runs behind the tab bar, except while the alerts strip sits between them (AlertsStripSeat).
-                          child: t == AppTab.drive ? AlertsStripSeat(child: _page(t)) : MediaQuery.removePadding(context: context, removeBottom: true, child: _page(t)),
+                          child: t == AppTab.drive ? AlertsStripSeat(child: _page(t)) : MediaQuery.removePadding(context: context, removeBottom: !wide || wideBar, child: _page(t)),
                         )
                       else
                         const SizedBox.shrink(),
@@ -313,7 +320,7 @@ class _HomeShellState extends State<HomeShell> {
                       // Drive: the Dock says Reconnecting… / Not connected itself, so the strip's radio row is not repeated there.
                       AlertsStatusStrip(bottomInset: onDrive ? barPad : 0, radioRow: !onDrive),
                       bar,
-                      SizedBox(height: onDrive ? 0 : barPad),
+                      SizedBox(height: onDrive ? 0 : (wideBar ? wideInset : barPad)),
                     ]),
                   ),
                 );
@@ -341,7 +348,7 @@ class _HomeShellState extends State<HomeShell> {
                   ],
                   Expanded(child: content),
                 ]);
-              }),
+              })),
               bottomNavigationBar: wide || immersive
                   ? null
                   : BlurBar(
@@ -377,4 +384,55 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+}
+
+/// Tells the widgets under it whether a drive is running, and rebuilds them only when that changes (not on every
+/// AppState notification, which can be several a second while driving).
+class _DrivingOnly extends StatefulWidget {
+  final Widget child;
+  const _DrivingOnly({required this.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_DrivingFlag>()?.driving ?? false;
+
+  @override
+  State<_DrivingOnly> createState() => _DrivingOnlyState();
+}
+
+class _DrivingOnlyState extends State<_DrivingOnly> {
+  AppState? _s;
+  bool _driving = false;
+
+  void _changed() {
+    final d = _s?.driving ?? false;
+    if (d != _driving) setState(() => _driving = d);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final s = (context.getElementForInheritedWidgetOfExactType<AppScope>()?.widget as AppScope?)?.notifier;
+    if (!identical(s, _s)) {
+      _s?.removeListener(_changed);
+      _s = s;
+      _s?.addListener(_changed);
+      _driving = s?.driving ?? false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _s?.removeListener(_changed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _DrivingFlag(driving: _driving, child: widget.child);
+}
+
+class _DrivingFlag extends InheritedWidget {
+  final bool driving;
+  const _DrivingFlag({required this.driving, required super.child});
+
+  @override
+  bool updateShouldNotify(_DrivingFlag old) => old.driving != driving;
 }
