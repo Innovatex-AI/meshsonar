@@ -1,6 +1,6 @@
-// Shared pieces of builder B's MeshSonar radio screens (map pack, firmware, Lua apps, radio screen and sounds, owner link,
-// RF tools): the page frame with the Wi-Fi gate (Not on Wi-Fi / Pair again, with a retry), the 2 s foreground-only poller,
-// the radio's error text, a confirm dialog and a few formatters. Plain English, the app's inset lists and notes.
+// Shared pieces of builder B's MeshSonar radio screens (map pack, firmware, radio screen and sounds, owner link): the
+// page frame with the Wi-Fi gate (Not on Wi-Fi / Pair again, with a retry), the 2 s foreground-only poller, the radio's
+// error text, a confirm dialog and a few formatters. Plain English, the app's inset lists and notes.
 import 'dart:async';
 
 import 'package:flutter/material.dart';

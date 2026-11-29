@@ -309,35 +309,6 @@ class MsBusy {
   }
 }
 
-/// `status.apps`.
-class MsAppsBrief {
-  final int count;
-  final bool running;
-
-  /// The id of the app on the radio's screen; empty when none.
-  final String current;
-  const MsAppsBrief({this.count = 0, this.running = false, this.current = ''});
-
-  static MsAppsBrief? tryParse(Object? v) {
-    final j = _m(v);
-    if (j == null) return null;
-    return MsAppsBrief(count: _i(j['count']) ?? 0, running: _b(j['running']) ?? false, current: _s(j['current'], 64) ?? '');
-  }
-}
-
-/// `status.rf`.
-class MsRfBrief {
-  final bool scanning;
-  final int? txBudgetPct;
-  const MsRfBrief({this.scanning = false, this.txBudgetPct});
-
-  static MsRfBrief? tryParse(Object? v) {
-    final j = _m(v);
-    if (j == null) return null;
-    return MsRfBrief(scanning: _b(j['scanning']) ?? false, txBudgetPct: _i(j['tx_budget_pct']));
-  }
-}
-
 /// The lock screen PIN state.
 class MsLockState {
   /// A PIN is set.
@@ -352,7 +323,8 @@ class MsLockState {
   }
 }
 
-/// `GET /status`: everything at a glance. Every part is null when the radio left it out.
+/// `GET /status`: everything at a glance. Every part is null when the radio left it out. The `apps` and `rf` objects of
+/// firmware 0.2 (Lua apps, RF tools) are ignored: those features were removed in firmware 0.3 and in the app.
 class MsStatus {
   final MsDevice? device;
   final MsRadioParams? radio;
@@ -361,10 +333,8 @@ class MsStatus {
   final MsLogCounters? log;
   final MsOtaBrief? ota;
   final MsBusy? maps;
-  final MsAppsBrief? apps;
-  final MsRfBrief? rf;
   final MsLockState? lock;
-  const MsStatus({this.device, this.radio, this.wifi, this.uplink, this.log, this.ota, this.maps, this.apps, this.rf, this.lock});
+  const MsStatus({this.device, this.radio, this.wifi, this.uplink, this.log, this.ota, this.maps, this.lock});
 
   static MsStatus parse(Map<String, dynamic> j) => MsStatus(
         device: MsDevice.tryParse(j['device']),
@@ -374,8 +344,6 @@ class MsStatus {
         log: MsLogCounters.tryParse(j['log']),
         ota: MsOtaBrief.tryParse(j['ota']),
         maps: MsBusy.tryParse(j['maps']),
-        apps: MsAppsBrief.tryParse(j['apps']),
-        rf: MsRfBrief.tryParse(j['rf']),
         lock: MsLockState.tryParse(j['lock']),
       );
 }
@@ -453,58 +421,12 @@ class MsLog {
       );
 }
 
-enum MsRecordKind { packet, gps, probe, unknown }
+/// The kind of a log record. A `probe` record (signal probes of firmware 0.2, removed in 0.3) reads as [unknown].
+enum MsRecordKind { packet, gps, unknown }
 
-/// One node that answered a signal probe.
-class MsProbeNode {
-  /// Key prefix as the radio sends it (8 hex, lower-cased).
-  final String key;
-
-  /// MeshCore advert type (2 = repeater).
-  final int? type;
-
-  /// SNR we heard them at, and they heard us at.
-  final double? snr, snrThem;
-  final int? rssi;
-  const MsProbeNode({required this.key, this.type, this.snr, this.snrThem, this.rssi});
-
-  static MsProbeNode? tryParse(Object? v) {
-    final j = _m(v);
-    final k = j == null ? null : _sNonEmpty(j['key'], 64);
-    if (j == null || k == null) return null;
-    return MsProbeNode(key: k.toLowerCase(), type: _i(j['type']), snr: _d(j['snr']), snrThem: _d(j['snr_them']), rssi: _i(j['rssi']));
-  }
-}
-
-/// The result part of a probe record.
-class MsProbeResult {
-  /// `manual`, `auto`, ... as the radio says.
-  final String? trigger;
-  final int answered;
-
-  /// The repeater ping: `answered`, `silent`, `none`, ...
-  final String? ping;
-  final int? pingMs;
-  final String? pingRepeater;
-  final List<MsProbeNode> nodes;
-  const MsProbeResult({this.trigger, this.answered = 0, this.ping, this.pingMs, this.pingRepeater, this.nodes = const []});
-
-  static MsProbeResult? tryParse(Object? v) {
-    final j = _m(v);
-    if (j == null) return null;
-    return MsProbeResult(
-      trigger: _sNonEmpty(j['trigger'], 20),
-      answered: _i(j['answered']) ?? 0,
-      ping: _sNonEmpty(j['ping'], 20),
-      pingMs: _i(j['ping_ms']),
-      pingRepeater: _sNonEmpty(j['ping_repeater'], 64)?.toLowerCase(),
-      nodes: [for (final n in _l(j['nodes'])) ?MsProbeNode.tryParse(n)],
-    );
-  }
-}
-
-/// One decoded record of the on-radio log: a packet heard, a GPS point or a signal probe. NEVER uploaded by the app
-/// (packets heard while sharing reach MeshSonar from the radio itself) and never treated as an app ping.
+/// One decoded record of the on-radio log: a packet heard or a GPS point (anything else, such as the signal probe records
+/// of firmware 0.2, is [MsRecordKind.unknown]). NEVER uploaded by the app (packets heard while sharing reach MeshSonar
+/// from the radio itself) and never treated as an app ping.
 class MsLogRecord {
   final int? seq;
   final MsRecordKind kind;
@@ -518,11 +440,6 @@ class MsLogRecord {
 
   /// The raw MeshCore packet as hex (packet records).
   final String? raw;
-
-  /// Probe records.
-  final double? bestSnr;
-  final int? bestRssi;
-  final MsProbeResult? probe;
   const MsLogRecord({
     this.seq,
     required this.kind,
@@ -533,9 +450,6 @@ class MsLogRecord {
     this.snr,
     this.rssi,
     this.raw,
-    this.bestSnr,
-    this.bestRssi,
-    this.probe,
   });
 
   bool get hasPosition => lat != null && lon != null;
@@ -546,7 +460,6 @@ class MsLogRecord {
     final kind = switch (j['kind']) {
       'packet' => MsRecordKind.packet,
       'gps' => MsRecordKind.gps,
-      'probe' => MsRecordKind.probe,
       _ => MsRecordKind.unknown,
     };
     final lat = _d(j['lat']), lon = _d(j['lon']);
@@ -562,9 +475,6 @@ class MsLogRecord {
       snr: _d(j['snr']),
       rssi: rssi == 127 ? null : rssi,
       raw: _sNonEmpty(j['raw'], 1200),
-      bestSnr: _d(j['best_snr']),
-      bestRssi: _i(j['best_rssi']),
-      probe: MsProbeResult.tryParse(j['probe']),
     );
   }
 }
@@ -595,29 +505,6 @@ class MsLogPage {
         end: _b(j['end']) ?? (_i(j['next']) == null),
         badRecord: _b(j['bad_record']) ?? false,
       );
-}
-
-/// `GET /probes`: the newest probe records, newest first.
-class MsProbes {
-  final List<MsLogRecord> records;
-  final int? total;
-  const MsProbes({this.records = const [], this.total});
-
-  static MsProbes parse(Map<String, dynamic> j) {
-    final list = j['records'] ?? j['probes'];
-    return MsProbes(records: [for (final r in _l(list)) ?MsLogRecord.tryParse(r)], total: _i(j['total']));
-  }
-}
-
-/// `POST /probe/now`.
-class MsProbeStart {
-  final bool ok;
-
-  /// How long the radio listens for answers; read `/probes` after about this plus a margin.
-  final int? listenS;
-  const MsProbeStart({this.ok = false, this.listenS});
-
-  static MsProbeStart parse(Map<String, dynamic> j) => MsProbeStart(ok: _b(j['ok']) ?? false, listenS: _i(j['listen_s']));
 }
 
 // ---------------------------------------------------------------- uploads
@@ -689,149 +576,6 @@ class MsMaps {
         pack: MsMapPack.tryParse(j['pack']),
         upload: MsUploadRoute.tryParse(j['upload']),
       );
-}
-
-// ---------------------------------------------------------------- Lua apps
-/// An installed Lua app.
-class MsLuaApp {
-  final String id;
-  final String name;
-  final String? version;
-
-  /// Up to 2 characters shown as the icon.
-  final String? icon;
-  final String? desc;
-
-  /// `builtin`, `catalog` or `upload`.
-  final String? source;
-
-  /// The app may use the internet.
-  final bool http;
-  final int? memoryKb, size;
-  const MsLuaApp({required this.id, required this.name, this.version, this.icon, this.desc, this.source, this.http = false, this.memoryKb, this.size});
-
-  bool get isBuiltin => source == 'builtin';
-
-  static MsLuaApp? tryParse(Object? v) {
-    final j = _m(v);
-    final id = j == null ? null : _sNonEmpty(j['id'], 64);
-    if (j == null || id == null) return null;
-    return MsLuaApp(
-      id: id,
-      name: _sNonEmpty(j['name'], 64) ?? id,
-      version: _sNonEmpty(j['version'], 20),
-      icon: _sNonEmpty(j['icon'], 8),
-      desc: _sNonEmpty(j['desc'], 400),
-      source: _sNonEmpty(j['source'], 20),
-      http: _b(j['http']) ?? false,
-      memoryKb: _i(j['memory_kb']),
-      size: _i(j['size']),
-    );
-  }
-}
-
-/// A catalog entry.
-class MsCatalogEntry {
-  final String id;
-  final String name;
-  final String? version, icon, desc;
-  final bool http;
-  final int? memoryKb, size;
-
-  /// The version installed on the radio; null when not installed.
-  final String? installedVersion;
-  const MsCatalogEntry({required this.id, required this.name, this.version, this.icon, this.desc, this.http = false, this.memoryKb, this.size, this.installedVersion});
-
-  bool get installed => installedVersion != null;
-
-  /// Installed and the catalog has another version.
-  bool get updateAvailable => installedVersion != null && version != null && version != installedVersion;
-
-  static MsCatalogEntry? tryParse(Object? v) {
-    final j = _m(v);
-    final id = j == null ? null : _sNonEmpty(j['id'], 64);
-    if (j == null || id == null) return null;
-    return MsCatalogEntry(
-      id: id,
-      name: _sNonEmpty(j['name'], 64) ?? id,
-      version: _sNonEmpty(j['version'], 20),
-      icon: _sNonEmpty(j['icon'], 8),
-      desc: _sNonEmpty(j['desc'], 400),
-      http: _b(j['http']) ?? false,
-      memoryKb: _i(j['memory_kb'] ?? j['mem']),
-      size: _i(j['size']),
-      installedVersion: _sNonEmpty(j['installed_version'], 20),
-    );
-  }
-}
-
-enum MsCatalogState { idle, loading, ok, error }
-
-class MsCatalog {
-  final MsCatalogState state;
-  final String? note, url;
-  final List<MsCatalogEntry> entries;
-  const MsCatalog({this.state = MsCatalogState.idle, this.note, this.url, this.entries = const []});
-
-  static MsCatalog? tryParse(Object? v) {
-    final j = _m(v);
-    if (j == null) return null;
-    return MsCatalog(
-      state: switch (j['state']) {
-        'loading' => MsCatalogState.loading,
-        'ok' => MsCatalogState.ok,
-        'error' => MsCatalogState.error,
-        _ => MsCatalogState.idle,
-      },
-      note: _sNonEmpty(j['note']),
-      url: _sNonEmpty(j['url']),
-      entries: [for (final e in _l(j['entries'])) ?MsCatalogEntry.tryParse(e)],
-    );
-  }
-}
-
-/// `GET /apps`.
-class MsApps {
-  final List<MsLuaApp> installed;
-
-  /// The id of the running app; null when none.
-  final String? running;
-
-  /// The id of an app that failed, and the error text.
-  final String? failed, error;
-  final MsCatalog? catalog;
-
-  /// An install from the catalog is running (with the id when the radio says which).
-  final bool installing;
-  final String? installingId;
-  final String? installNote;
-  final MsUploadRoute? upload;
-  const MsApps({
-    this.installed = const [],
-    this.running,
-    this.failed,
-    this.error,
-    this.catalog,
-    this.installing = false,
-    this.installingId,
-    this.installNote,
-    this.upload,
-  });
-
-  static MsApps parse(Map<String, dynamic> j) {
-    final r = j['running'], inst = j['installing'];
-    return MsApps(
-      installed: [for (final a in _l(j['installed'])) ?MsLuaApp.tryParse(a)],
-      running: r is String && r.isNotEmpty ? _s(r, 64) : null,
-      failed: _sNonEmpty(j['failed'], 64),
-      error: _sNonEmpty(j['error']),
-      catalog: MsCatalog.tryParse(j['catalog']),
-      installing: inst == true || (inst is String && inst.isNotEmpty),
-      installingId: inst is String && inst.isNotEmpty ? _s(inst, 64) : null,
-      installNote: _sNonEmpty(j['install_note']),
-      upload: MsUploadRoute.tryParse(j['upload']),
-    );
-  }
 }
 
 // ---------------------------------------------------------------- firmware updates
@@ -1051,50 +795,6 @@ class MsOwner {
   }
 }
 
-// ---------------------------------------------------------------- spectrum
-class MsSpectrumScan {
-  /// MHz.
-  final double f0, f1, step;
-  final int n, sweeps, seq;
-
-  /// dBm per step; null = not measured yet.
-  final List<double?> last, peak;
-  const MsSpectrumScan({required this.f0, required this.f1, required this.step, this.n = 0, this.sweeps = 0, this.seq = 0, this.last = const [], this.peak = const []});
-
-  /// The frequency (MHz) of step [i].
-  double freqAt(int i) => f0 + i * step;
-
-  static MsSpectrumScan? tryParse(Object? v) {
-    final j = _m(v);
-    if (j == null) return null;
-    final f0 = _d(j['f0']), f1 = _d(j['f1']), step = _d(j['step']);
-    if (f0 == null || f1 == null || step == null) return null;
-    return MsSpectrumScan(
-      f0: f0,
-      f1: f1,
-      step: step,
-      n: _i(j['n']) ?? 0,
-      sweeps: _i(j['sweeps']) ?? 0,
-      seq: _i(j['seq']) ?? 0,
-      last: [for (final x in _l(j['last'])) _d(x)],
-      peak: [for (final x in _l(j['peak'])) _d(x)],
-    );
-  }
-}
-
-/// `GET /spectrum`.
-class MsSpectrum {
-  final bool scanning;
-
-  /// False: this firmware does not report scan data yet (and [scan] is null).
-  final bool binsAvailable;
-  final MsSpectrumScan? scan;
-  const MsSpectrum({this.scanning = false, this.binsAvailable = false, this.scan});
-
-  static MsSpectrum parse(Map<String, dynamic> j) =>
-      MsSpectrum(scanning: _b(j['scanning']) ?? false, binsAvailable: _b(j['bins_available']) ?? false, scan: MsSpectrumScan.tryParse(j['scan']));
-}
-
 // ---------------------------------------------------------------- pairing and tokens
 /// `POST /pair/start`.
 class MsPairStart {
@@ -1221,7 +921,7 @@ class MsTokens {
   static MsTokens parse(Map<String, dynamic> j) => MsTokens([for (final t in _l(j['tokens'])) ?MsTokenEntry.tryParse(t)]);
 }
 
-/// The reply of an action endpoint (`apps/run`, `ota/check`, `lock`, ...): `ok` when the radio said so, plus the whole object
+/// The reply of an action endpoint (`ota/check`, `lock`, ...): `ok` when the radio said so, plus the whole object
 /// for anything the screens want to read.
 class MsActionResult {
   final bool ok;
