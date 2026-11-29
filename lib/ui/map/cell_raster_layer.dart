@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -295,14 +296,42 @@ void drawRender(Canvas canvas, CellRender render, MapCamera camera) {
   canvas.restore();
 }
 
+/// How big a cell picture may be and how far the zoom may move before it is repainted, for the device the map is on.
+///
+/// iPhone (and any phone that is not Android): the widget's own numbers (12 MP, 0.45 zoom levels), unchanged.
+/// Android, and any tablet (shortest side >= 600 logical px): at most [constrainedMaxPixels] (4 MP) and a repaint every
+/// [constrainedRezoom] (0.7) zoom levels. A tablet's picture (1.5 x the screen's diagonal, squared) at 1.5 px per point is
+/// 12 MP or more, and each repaint is a full paint plus a toImage of that size; an Android tablet tester saw every zoom
+/// step lag ("any little zoom took longer than expected"). The pixel ratio stays min(dpr, 1.5) and drops further to fit.
+class CellRasterBudget {
+  final double maxPixels;
+  final double rezoomLevels;
+  const CellRasterBudget(this.maxPixels, this.rezoomLevels);
+
+  static const double constrainedMaxPixels = 4e6;
+  static const double constrainedRezoom = 0.7;
+
+  /// True for a device that gets the smaller budget.
+  static bool constrained({required TargetPlatform platform, required double shortestSide}) =>
+      platform == TargetPlatform.android || shortestSide >= 600;
+
+  /// The budget for a layer asking for [maxPixels] / [rezoomLevels] on [platform] with a screen of [shortestSide] points.
+  static CellRasterBudget of({required double maxPixels, required double rezoomLevels, required TargetPlatform platform, required double shortestSide}) =>
+      constrained(platform: platform, shortestSide: shortestSide)
+          ? CellRasterBudget(math.min(maxPixels, constrainedMaxPixels), math.max(rezoomLevels, constrainedRezoom))
+          : CellRasterBudget(maxPixels, rezoomLevels);
+}
+
 /// A flutter_map child layer drawing [data] from a cached picture.
 class CellRasterLayer extends StatefulWidget {
   final CellLayerData data;
 
-  /// The picture is repainted when the camera zoom moves this many levels from the painted one.
+  /// The picture is repainted when the camera zoom moves this many levels from the painted one (at least
+  /// [CellRasterBudget.constrainedRezoom] on Android and tablets).
   final double rezoomLevels;
 
-  /// Pixel budget of the cached image (width x height x ratio^2); the ratio drops to fit.
+  /// Pixel budget of the cached image (width x height x ratio^2); the ratio drops to fit (at most
+  /// [CellRasterBudget.constrainedMaxPixels] on Android and tablets).
   final double maxPixels;
   const CellRasterLayer({super.key, required this.data, this.rezoomLevels = 0.45, this.maxPixels = 12e6});
 
@@ -329,6 +358,10 @@ class CellRasterLayerState extends State<CellRasterLayer> {
     super.dispose();
   }
 
+  /// The budget the last build used (tests).
+  CellRasterBudget get budget => _budget;
+  CellRasterBudget _budget = const CellRasterBudget(12e6, 0.45);
+
   void _schedule(MapCamera camera, double dpr) {
     if (_scheduled) return;
     _scheduled = true;
@@ -347,7 +380,7 @@ class CellRasterLayerState extends State<CellRasterLayer> {
     // A square that covers the screen at ANY rotation, with margin to drive in before the next paint.
     final side = (diag * 1.5).clamp(300.0, 4000.0);
     var ratio = math.min(dpr, 1.5);
-    ratio = math.min(ratio, math.sqrt(widget.maxPixels / (side * side)));
+    ratio = math.min(ratio, math.sqrt(_budget.maxPixels / (side * side)));
     var zoom = (camera.zoom * 4).round() / 4;
     // Keep the painted zoom on the camera's side of the dots / hexagons switch (12.9 must not round up to hexagons, 13.1 down to dots).
     if (data.dotsAt(zoom) != data.dotsAt(camera.zoom)) zoom = data.dotsAt(camera.zoom) ? (camera.zoom * 4).floor() / 4 : (camera.zoom * 4).ceil() / 4;
@@ -377,6 +410,13 @@ class CellRasterLayerState extends State<CellRasterLayer> {
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final screen = MediaQuery.maybeSizeOf(context);
+    _budget = CellRasterBudget.of(
+      maxPixels: widget.maxPixels,
+      rezoomLevels: widget.rezoomLevels,
+      platform: defaultTargetPlatform,
+      shortestSide: screen == null ? 0 : screen.shortestSide,
+    );
     final data = widget.data;
     if (data.isEmpty) {
       if (_render != null) {
@@ -386,7 +426,7 @@ class CellRasterLayerState extends State<CellRasterLayer> {
       return const SizedBox.shrink();
     }
     final r = _render;
-    if (r == null || !renderCovers(r, camera, data, rezoomLevels: widget.rezoomLevels)) _schedule(camera, dpr);
+    if (r == null || !renderCovers(r, camera, data, rezoomLevels: _budget.rezoomLevels)) _schedule(camera, dpr);
     if (r == null) return const SizedBox.shrink();
     return IgnorePointer(
       child: RepaintBoundary(

@@ -84,7 +84,7 @@ void main() {
     // A measured fixture tile stands in for a heard one: same geometry and properties, decoded as the measured layer.
     final d = decodeCoverageTile(bytes, CoverageTileLayer.measured, 13, 2207, 3102);
     expect(d.length, greaterThan(0));
-    store.debugPut(coverageTileKey(CoverageTileLayer.heard, meta.defaultPreset, 5, 13, 2207, 3102), d);
+    store.debugPut(coverageTileKey(CoverageTileLayer.heard, meta.defaultPreset, '5', 13, 2207, 3102), d);
     var lat = 0.0, lon = 0.0;
     for (var v = d.starts[0]; v < d.starts[1]; v++) {
       lat += d.latLon[2 * v] / (d.starts[1] - d.starts[0]);

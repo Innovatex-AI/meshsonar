@@ -25,6 +25,7 @@
 // Tile servers and licences: docs/MAP_TILES.md.
 import 'dart:async';
 import 'dart:collection';
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -33,6 +34,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 
 import '../../app/build_flags.dart' show isDevelopmentBuild;
+import '../../core/user_agent.dart';
 
 /// What happened to one tile request (for the health recorder and the source indicator).
 enum TileOutcome { cacheHit, networkOk, staleServed, notModified, failed, offlineEmpty, cancelled }
@@ -372,6 +374,24 @@ class TileReask {
   }
 }
 
+/// One load of a url and the callers waiting for it ([MeshTileProvider.loadWithOutcome]).
+class _SharedLoad {
+  late final Future<(Uint8List, TileOutcome)> result;
+  final Completer<void> cancelled = Completer<void>();
+  int _waiting = 0;
+
+  Future<(Uint8List, TileOutcome)> join(Future<void> cancel) {
+    _waiting++;
+    var gone = false;
+    unawaited(cancel.then((_) {
+      if (gone) return;
+      gone = true;
+      if (--_waiting == 0 && !cancelled.isCompleted) cancelled.complete();
+    }));
+    return result.whenComplete(() => gone = true);
+  }
+}
+
 class _Waiter {
   final Completer<TilePermit?> completer = Completer<TilePermit?>();
 }
@@ -418,7 +438,12 @@ class MeshTileProvider extends TileProvider {
        _ownsClient = ownsClient ?? client == null, // a client handed in is the caller's, unless it says otherwise
        gate = gate ?? TileFetchGate(),
        stats = stats ?? MapTileStats.instance,
-       cache = cache ?? BuiltInMapCachingProvider.getOrCreateInstance();
+       cache = cache ?? BuiltInMapCachingProvider.getOrCreateInstance() {
+    // Every request (vector base map, Satellite imagery, names) says it is MeshSonar (core/user_agent.dart). Set here, before
+    // any TileLayer sees this provider: TileLayer only fills in its own "flutter_map (<package>)" agent when none is set.
+    // A browser does not let a page set it.
+    if (!kIsWeb) headers.putIfAbsent('User-Agent', () => AppUserAgent.value);
+  }
 
   @override
   bool get supportsCancelLoading => true;
@@ -454,16 +479,34 @@ class MeshTileProvider extends TileProvider {
   Future<Uint8List> load(String url, {required Future<void> cancel}) async => (await loadWithOutcome(url, cancel: cancel)).$1;
 
   /// [load], plus what happened (the vector basemap counts failures for its fallback to OpenFreeMap).
-  Future<(Uint8List, TileOutcome)> loadWithOutcome(String url, {required Future<void> cancel}) async {
-    TileFetchGate._pendingLoads++;
-    var outcome = TileOutcome.failed;
-    try {
-      final b = await _load(url, cancel: cancel, seen: (o) => outcome = o);
-      return (b, outcome);
-    } finally {
-      TileFetchGate._pendingLoads--;
-    }
+  ///
+  /// Asks for the same [url] at the same time share ONE load (the vector base map and its names pass above the coverage read
+  /// the same tile, and before this each fetched it in full: twice the bytes on the wire for every tile of the Drive map). The
+  /// shared load is cancelled only when every caller has cancelled.
+  Future<(Uint8List, TileOutcome)> loadWithOutcome(String url, {required Future<void> cancel}) {
+    final shared = _sharing[url];
+    if (shared != null) return shared.join(cancel);
+    final s = _SharedLoad();
+    _sharing[url] = s;
+    s.result = () async {
+      TileFetchGate._pendingLoads++;
+      var outcome = TileOutcome.failed;
+      try {
+        final b = await _load(url, cancel: s.cancelled.future, seen: (o) => outcome = o);
+        return (b, outcome);
+      } finally {
+        TileFetchGate._pendingLoads--;
+        if (identical(_sharing[url], s)) _sharing.remove(url);
+      }
+    }();
+    return s.join(cancel);
   }
+
+  final Map<String, _SharedLoad> _sharing = {};
+
+  /// Loads in flight now, one per url (tests).
+  @visibleForTesting
+  int get debugSharedLoads => _sharing.length;
 
   /// The waits before a failed tile is asked for again. After the last one the tile is left for the next pan, zoom or
   /// network recovery ([TileFetchGate.recoveries]).
@@ -527,10 +570,20 @@ class MeshTileProvider extends TileProvider {
     try {
       final abort = Completer<void>();
       var timedOut = false;
-      final timer = Timer(timeout, () {
+      void onTimeout() {
         timedOut = true;
         if (!abort.isCompleted) abort.complete();
-      });
+      }
+      // [timeout] is the longest WAIT: for the answer to start, then between two pieces of it. A big tile on a slow link that
+      // keeps arriving is not cut off (a z8 base map tile is up to ~350 KB; under a whole-request limit of 8 s, ten of them
+      // at once on a slow phone link all timed out, were "failed", and the base map at region zoom never drew); one that
+      // stalls is. [_wholeLimit] caps the whole request.
+      var timer = Timer(timeout, onTimeout);
+      void kick() {
+        timer.cancel();
+        timer = Timer(timeout, onTimeout);
+      }
+      final whole = Timer(timeout * _wholeLimit, onTimeout);
       unawaited(cancel.then((_) {
         if (!abort.isCompleted) abort.complete();
       }));
@@ -542,8 +595,15 @@ class MeshTileProvider extends TileProvider {
         final etag = cached?.metadata.etag;
         if (etag != null) req.headers['If-None-Match'] = etag;
         final res = await _client.send(req);
-        final bytes = await res.stream.toBytes();
+        kick();
+        final body = BytesBuilder(copy: false);
+        await for (final chunk in res.stream) {
+          body.add(chunk);
+          kick();
+        }
+        final bytes = body.takeBytes();
         timer.cancel();
+        whole.cancel();
         if (res.statusCode == 304 && cached != null) {
           gate.recordSuccess();
           rec(TileOutcome.notModified);
@@ -577,6 +637,7 @@ class MeshTileProvider extends TileProvider {
         return cached?.bytes ?? TileProvider.transparentImage;
       } on http.RequestAbortedException {
         timer.cancel();
+        whole.cancel();
         if (timedOut) {
           gate.recordFailure();
           stats.recordFailureReason('timeout ${timeout.inSeconds}s');
@@ -587,6 +648,7 @@ class MeshTileProvider extends TileProvider {
         return cached?.bytes ?? TileProvider.transparentImage;
       } catch (e) {
         timer.cancel();
+        whole.cancel();
         if (cancelled) {
           rec(TileOutcome.cancelled);
         } else {
@@ -612,6 +674,9 @@ class MeshTileProvider extends TileProvider {
       // a server whose headers cannot be cached: show the tile, skip the cache
     }
   }
+
+  /// The whole request may take at most this many [timeout]s.
+  static const int _wholeLimit = 4;
 
   static String _httpDate(DateTime d) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

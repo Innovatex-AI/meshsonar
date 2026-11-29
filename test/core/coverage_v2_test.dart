@@ -176,15 +176,15 @@ void main() {
       );
       var changes = 0;
       store.addListener(() => changes++);
-      store.want(CoverageTileLayer.measured, 'p', 1, 13, 2207, 3102);
-      store.want(CoverageTileLayer.measured, 'p', 1, 13, 2207, 3102);
+      store.want(CoverageTileLayer.measured, 'p', '1', 13, 2207, 3102);
+      store.want(CoverageTileLayer.measured, 'p', '1', 13, 2207, 3102);
       await store.idle();
       expect(calls, 1);
       expect(changes, 1);
-      expect(store.peek(coverageTileKey(CoverageTileLayer.measured, 'p', 1, 13, 2207, 3102))!.length, greaterThan(0));
+      expect(store.peek(coverageTileKey(CoverageTileLayer.measured, 'p', '1', 13, 2207, 3102))!.length, greaterThan(0));
       fail = true;
       for (var i = 0; i < 3; i++) {
-        store.want(CoverageTileLayer.measured, 'p', 1, 13, 1, i);
+        store.want(CoverageTileLayer.measured, 'p', '1', 13, 1, i);
       }
       await store.idle();
       expect(store.offline, isTrue);

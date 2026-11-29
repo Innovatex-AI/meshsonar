@@ -219,10 +219,10 @@ void main() {
         maxConcurrent: 2,
         decode: (b, l, z, x, y) async => _tile(z, x, y),
       );
-      String key(CoverageTileLayer l, int x) => coverageTileKey(l, 'p', 1, 13, x, 0);
+      String key(CoverageTileLayer l, int x) => coverageTileKey(l, 'p', '1', 13, x, 0);
       for (var x = 0; x < 10; x++) {
-        store.want(CoverageTileLayer.measured, 'p', 1, 13, x, 0);
-        store.want(CoverageTileLayer.predicted, 'p', 1, 13, x, 0);
+        store.want(CoverageTileLayer.measured, 'p', '1', 13, x, 0);
+        store.want(CoverageTileLayer.predicted, 'p', '1', 13, x, 0);
       }
       expect(store.loading(key(CoverageTileLayer.measured, 0)), isTrue);
       // The map moved on: only measured tiles 8 and 9 are in view now. Two requests are already on the wire.

@@ -30,6 +30,7 @@ import '../core/repeater_sync.dart';
 import '../core/report_draft_store.dart';
 import '../core/settings_store.dart';
 import '../core/sync_service.dart';
+import '../core/user_agent.dart';
 import '../platform/always_location.dart';
 import '../platform/app_version.dart';
 import '../platform/geolocator_idle_location.dart';
@@ -87,6 +88,7 @@ Future<AppServices> buildRealServices() async {
   final settingsStore = FileSettingsStore(File('${root.path}${Platform.pathSeparator}settings.json'));
   // Version comes from the build (pubspec.yaml's `version:`), never a constant here.
   final app = await loadAppInfo(platform: _platformName());
+  AppUserAgent.setVersion(app.version); // the map tile requests' User-Agent (core/user_agent.dart)
   installSharedEtagClient(Directory('${root.path}${Platform.pathSeparator}etag_cache'));
   const uuid = Uuid();
   // One simulated car: the simulated radio decides which repeaters hear it from the same position the engine records.
