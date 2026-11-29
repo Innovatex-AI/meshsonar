@@ -3,8 +3,9 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — MeshSonar radio store and hand off
+## [0.49.0+81] — 2026-11-29 — MeshSonar radio: Bluetooth hand-off and Bluetooth file transfer
 
+- **Re-pair MeshSonar Firmware 0.3.0 radios once.** Firmware 0.3.0 moved the radio to NimBLE Bluetooth, so a radio paired with an older firmware has to be forgotten and paired again once (iPhone/iPad: Settings > Bluetooth > the radio > Forget This Device; Android: Settings > Connected devices > the radio > Forget), then Connect radio in the app. Radios on stock MeshCore firmware are not affected.
 - **MeshSonar radio hand-off (phone side).** A connected MeshSonar radio hands the packets it logged to flash to the app over Bluetooth (BK_INFO / BK_GET / BK_REC / BK_DONE / BK_ACK, `lib/radio/radio_backlog.dart`); the app publishes each one to `mqtt.meshsonar.com` as the radio (radio-signed JWT, `meshcore/{IATA}/{KEY}/packets`, the firmware's exact JSON with `"backlog":true` past 55 minutes) and acks it back only after the broker's PUBACK. 60 backlog messages a minute, foreground only. Live packets are published the same way when the radio's share mode says hand-off. `lib/core/mqtt/radio_handoff.dart`.
 - **No double uploads.** While a MeshSonar radio that shares by itself is connected, the phone-key observer does not send its packets too (`observerSharing`); outside MQTT feeds are unchanged.
 - **MeshSonar radio page:** "Hand-off: N waiting, last sent X ago" and an "Open Wi-Fi transfer" button (WEB_OPEN 10, shows the radio's address).
