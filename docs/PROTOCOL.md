@@ -1116,3 +1116,84 @@ A radio running MeshSonar Firmware is plain MeshCore companion v1.18.0 over Blue
 - **Signed pairing:** app nonce -> `POST pair/start` -> verify `radio_sig` (Ed25519 by the Bluetooth key over `meshsonar-app-hello:v1:<key>:<app_nonce>:<nonce>`) -> the app builds `meshsonar-app-pair:v1:<key>:<nonce>:<app_nonce>` itself, the radio signs it over Bluetooth (CMD_SIGN_*) through `signablePairText` -> `POST pair/finish` -> token. Approval fallback: `POST pair/ask` + poll `GET pair/ask?n=`.
 - **Tokens:** `flutter_secure_storage`, keyed by radio key, never logged, redacted in diagnostics; a 401 drops the token.
 - **Privacy:** nothing from the radio API is sent to MeshSonar servers by the app; the radio uploads its own data. The radio's wardrive log is observed packets, never pings.
+
+## 18. MeshSonar radio store and hand off (`lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`)
+
+MeshSonar radios only (DEVICE_INFO `...-ms<ver>`). Little-endian. App to radio (written with `MeshCoreCompanionLink.sendNoReply`;
+the answers are push frames on `rawPushes`):
+
+| Code | Name | Body |
+|---|---|---|
+| 0xE0 | BK_INFO | none |
+| 0xE1 | BK_GET | u32 from_seq, u8 max_records (the app asks for 20) |
+| 0xE2 | BK_ACK | u8 n, n x (u32 first_seq, u32 last_seq): inclusive ranges published AND acked by the broker (QoS 1 PUBACK) |
+| 0xE3 | WEB_OPEN | u16 minutes (the app sends 10) |
+
+Radio to app:
+
+| Code | Name | Body |
+|---|---|---|
+| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode |
+| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part |
+| 0xEA | BK_DONE | u32 last_seq_sent, u32 remaining |
+| 0xEB | WEB_INFO | u8 on, u32 ipv4 (first octet in the low byte), u16 port, u16 minutes_left |
+
+share_mode as the app reads it: 0 = not sharing; bit 0 = the radio uploads over its own Wi-Fi; bit 1 = hand off to the app.
+Any non-zero mode means the radio shares by itself, so the phone-key observer stops (no double count). BK_REC parts are
+joined by seq (part index 0..parts-1); a record whose joined length is not raw_len_total is dropped and not acked.
+kind 0 = packet, published as MSPayload.cpp `packetBody` (origin = the radio's node name, as the firmware sends it);
+kind 1 = GPS point, not published (the firmware has no GPS body) but acked. A missing PUBACK ends the round; only what
+was acked is sent in BK_ACK, the rest is asked for again after 30 s. Foreground only; 60 backlog publishes a minute.
+
+### File transfer (`lib/radio/radio_fx.dart`, `lib/core/msradio/radio_file_transfer.dart`)
+
+Map packs and firmware from the app to the radio, and the radio's packet log from the radio to the app, over the same
+BLE companion link. The phone fetches the files over its own internet (`lib/core/msradio/radio_downloads.dart`). Little-endian.
+
+App to radio (`sendNoReply`; FX_DATA frames are written without a link log line):
+
+| Code | Name | Body |
+|---|---|---|
+| 0xE4 | FX_BEGIN | u8 kind (1 map pack, 2 firmware, 3 log download), u32 total_size, u8 sha256[32] (zeros for a download), u16 chunk_size |
+| 0xE5 | FX_DATA | u32 offset, then the bytes. A frame is at most 170 bytes, so the app sends 165 data bytes (chunk_size 165) |
+| 0xE6 | FX_END | u8 flags: bit 0 = restart after firmware |
+| 0xE7 | FX_ABORT | none |
+
+Radio to app:
+
+| Code | Name | Body |
+|---|---|---|
+| 0xEC | FX_STATUS | u8 kind, u8 state (0 idle, 1 ready, 2 receiving, 3 verifying, 4 done, 5 error), u32 offset_acked, u32 total, u8 err_code, then an ASCII message (a NUL ends it if present) |
+| 0xED | FX_DATA (download) | u32 offset, then the bytes |
+
+Upload (kinds 1 and 2): FX_BEGIN with the file's size and SHA-256; the radio's FX_STATUS (ready or receiving) gives
+offset_acked, where the app starts (0 for a new file; resume: an FX_BEGIN with the same size and SHA-256 continues from
+offset_acked). The app keeps at most 8 KB unacked beyond offset_acked and the radio sends FX_STATUS about every 4 KB. If
+no FX_STATUS comes for 10 s the app sends FX_BEGIN again and carries on from the offset_acked it gets (5 times in a row,
+then it gives up with FX_ABORT). A lost frame shows as offset_acked not moving: the window fills, the status times out
+and the FX_BEGIN resume rewinds the app to offset_acked. When offset_acked reaches total_size: FX_END (map pack flags 0, firmware flags 1), then FX_STATUS verifying and
+done; error (state 5) shows the radio's message. After FX_END with restart, a verifying status followed by silence (the
+radio rebooting) counts as sent.
+
+Download (kind 3): FX_BEGIN with size 0 and SHA-256 zeros; FX_STATUS ready gives the log's size in total, then the radio
+streams FX_DATA (0xED) from offset 0. A gap (an offset past what arrived) or 10 s without a frame aborts (FX_ABORT) and
+starts again from 0, up to 5 times; frames left from an aborted round are ignored until the new round's ready status. A
+log of size 0 is reported as empty. The app shares the file as `meshsonar-radio-log-YYYYMMDD-HHMM.bin`.
+
+Cancel sends FX_ABORT. One transfer at a time; the backlog hand-off (`RadioBacklogPuller.setPaused`) stops its BK_GET
+rounds while one runs and starts again after it.
+
+What the app downloads (every file checked against size and SHA-256 before it is sent):
+
+* Map packs: `https://meshsonar.com/firmware/maps/index.txt` (the radio's own list, meshsonar-firmware
+  `docs/map-packs.md`), one region a line, `slug|name|lat|lon|west|south|east|north|size|sha256|file`; the pack is
+  `/firmware/maps/<file>`. The suggested pack is the region whose box holds the phone (smallest box wins), else the
+  nearest; the list is nearest first (A to Z without a position). The radio's current pack is shown when it is paired over
+  Wi-Fi (`GET /maps`), otherwise "Unknown".
+* Firmware: `https://meshsonar.com/firmware/<slug>/stable.json`, slug = the MeshSonar board id with `-` for `_`
+  (`heltec_v4_touch` -> `heltec-v4-touch`, `heltec_v4_r8_touch` -> `heltec-v4-r8-touch`). The board id comes from Wi-Fi
+  `/info` when paired, else from DEVICE_INFO's manufacturer (`Heltec V4 R8 TFT` -> R8, other `Heltec V4...` -> V4). The feed
+  is checked as MSOta.cpp checks it (version, https url, 64-hex sha256, size) plus `min_version` and `board`.
+
+The radio page shows the two ways side by side: "Over Bluetooth (uses this phone's internet)" (this) and "Over Wi-Fi"
+(WEB_OPEN, unchanged).

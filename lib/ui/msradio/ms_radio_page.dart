@@ -9,9 +9,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/mqtt/radio_handoff.dart';
 import '../../core/msradio/msradio.dart';
+import '../../core/time_format.dart' show relativeDuration;
+import '../app.dart' show AppScope;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
+import 'ms_ble_transfer_screen.dart';
 import 'ms_common.dart';
 import 'ms_radio_host.dart';
 import 'ms_sections.dart';
@@ -163,11 +167,111 @@ class _MsRadioPageState extends State<MsRadioPage> {
                 ]),
               ]),
             ),
+            ?_handoffTile(context, c),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio || st.step == MsLinkStep.finding) MsNotReady(c),
             InsetGroup(header: 'Sections', rows: rows),
           ]);
         },
       ),
+    );
+  }
+}
+
+Widget? _handoffTile(BuildContext context, MsRadioController c) {
+  final p = AppScope.maybeOf(context)?.radioHandoff;
+  return p == null ? null : MsHandoffTile(puller: p, controller: c);
+}
+
+/// "Hand-off: N waiting, last sent X ago" for a status (pure, for tests).
+String handoffLine(RadioHandoffStatus s, DateTime now) {
+  if (s.shareMode == null) return 'Hand-off: waiting for the radio';
+  final last = s.lastSentAt == null ? 'nothing sent yet' : 'last sent ${relativeDuration(now.difference(s.lastSentAt!))}';
+  final off = s.handsOff ? '' : ' (the radio is not set to hand off)';
+  return 'Hand-off: ${s.waiting} waiting, $last$off';
+}
+
+/// The radio's hand-off status and the two ways to move files: "Over Bluetooth (uses this phone's internet)" (map pack,
+/// firmware, radio log: MsBleTransferScreen) and "Over Wi-Fi" (WEB_OPEN 10, then the address WEB_INFO gives).
+class MsHandoffTile extends StatefulWidget {
+  final RadioBacklogPuller puller;
+
+  /// The radio's controller (its MeshSonar version and board, and the Wi-Fi API when paired); no Bluetooth button without it.
+  final MsRadioController? controller;
+  final DateTime Function() clock;
+  const MsHandoffTile({super.key, required this.puller, this.controller, this.clock = DateTime.now});
+
+  @override
+  State<MsHandoffTile> createState() => _MsHandoffTileState();
+}
+
+class _MsHandoffTileState extends State<MsHandoffTile> {
+  bool _opening = false;
+  String? _webError;
+
+  Future<void> _openWeb() async {
+    setState(() {
+      _opening = true;
+      _webError = null;
+    });
+    final w = await widget.puller.openWeb(minutes: 10);
+    // The radio answers WEB_OPEN at once and sends WEB_INFO again when its server is up: give it a few seconds
+    // before calling it a failure.
+    var on = w?.on ?? false;
+    for (var i = 0; w != null && !on && i < 8; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      on = widget.puller.status.web?.on ?? false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _opening = false;
+      _webError = w == null ? 'The radio did not answer.' : (on ? null : 'The radio could not start Wi-Fi transfer.');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return StreamBuilder<RadioHandoffStatus>(
+      stream: widget.puller.changes,
+      initialData: widget.puller.status,
+      builder: (context, _) {
+        final st = widget.puller.status;
+        final web = st.web;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.xs, 0, Layout.screenMargin + Gap.xs, Gap.l),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(handoffLine(st, widget.clock()), key: const Key('ms-handoff-line'), style: t.textTheme.bodyMedium),
+            const SizedBox(height: Gap.m),
+            Text('Map pack, firmware update and radio log', style: t.textTheme.titleSmall),
+            const SizedBox(height: Gap.s),
+            Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
+              if (widget.controller != null)
+                FilledButton.icon(
+                  key: const Key('ms-handoff-ble'),
+                  onPressed: () => msOpen(
+                      context, MsBleTransferScreen(puller: widget.puller, fw: widget.controller!.fw, controller: widget.controller)),
+                  icon: const Icon(Icons.bluetooth_rounded),
+                  label: const Text('Over Bluetooth (uses this phone\'s internet)'),
+                ),
+              OutlinedButton.icon(
+                key: const Key('ms-handoff-web'),
+                onPressed: _opening ? null : _openWeb,
+                icon: const Icon(Icons.wifi_rounded),
+                label: Text(_opening ? 'Opening...' : 'Over Wi-Fi'),
+              ),
+            ]),
+            if (web != null && web.on) ...[
+              const SizedBox(height: Gap.xs),
+              SelectableText('http://${web.ip}${web.port == 80 ? '' : ':${web.port}'}  (${web.minutesLeft} min left)',
+                  key: const Key('ms-handoff-web-ip'), style: t.textTheme.bodyMedium),
+            ],
+            if (_webError != null) ...[
+              const SizedBox(height: Gap.xs),
+              Text(_webError!, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.error)),
+            ],
+          ]),
+        );
+      },
     );
   }
 }

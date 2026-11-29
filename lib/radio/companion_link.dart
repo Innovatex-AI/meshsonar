@@ -675,6 +675,16 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   /// calls.
   Future<Frame> sendToolCommand(Uint8List frame, {int priority = CommandPriority.admin}) => _command(frame, priority: priority);
 
+  /// Writes one frame through the command queue without waiting for a reply: the MeshSonar backlog commands
+  /// (lib/radio/radio_backlog.dart) are answered by push frames, which arrive on [rawPushes]. An OK/ERR the radio may
+  /// also send is a stray and is discarded. [log] false: no link log line (the thousands of FX_DATA frames of a file
+  /// transfer, lib/radio/radio_fx.dart).
+  Future<void> sendNoReply(Uint8List frame, {int priority = CommandPriority.background, bool log = true}) => _commands.run(() async {
+        if (!isConnected) throw StateError('radio not connected');
+        if (log) _log(LinkLogKind.command, 'MeshSonar 0x${frame[0].toRadixString(16)} (${frame.length} bytes)', code: frame[0]);
+        await _transport.send(frame);
+      }, priority: priority);
+
   /// GET_STATS at [priority] (the Tools read at the lowest class so a ping or a message is never delayed).
   Future<RadioStatsFrame?> radioStatsAt(int priority) =>
       _readStats<RadioStatsFrame>(StatsType.radio, encodeGetStats(StatsType.radio), priority: priority);
