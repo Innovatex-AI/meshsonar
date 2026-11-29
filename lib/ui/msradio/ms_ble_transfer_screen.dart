@@ -221,6 +221,11 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       _finish(false, 'The update feed is for another board (${o.board}).');
       return;
     }
+    // Never a downgrade: the radio runs a newer version than the published one (e.g. radio 0.3.0, stable feed 0.2.0).
+    if (compareVersions(o.version, widget.fw.msVersion) < 0) {
+      _finish(false, 'This radio runs a newer version than the published one.');
+      return;
+    }
     if (!o.allowedFrom(widget.fw.msVersion)) {
       _finish(false, 'MeshSonar ${o.version} needs ${o.minVersion} or later on the radio first. Update over Wi-Fi.');
       return;
@@ -337,21 +342,26 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       MsBValueRow(title: 'On the radio', value: 'MeshSonar ${widget.fw.msVersion}'),
       if (o != null) MsBValueRow(title: 'Latest (stable)', value: 'MeshSonar ${o.version} · ${msBBytes(o.size)}'),
     ];
-    final newer = o != null && compareVersions(o.version, widget.fw.msVersion) > 0;
+    // > 0: the feed is newer (Update); 0: the same version (Send again); < 0: the radio is newer, nothing to send.
+    final cmp = o == null ? 0 : compareVersions(o.version, widget.fw.msVersion);
     return [
       InsetGroup(header: 'Firmware', groupKey: const Key('ms-ble-fw'), rows: rows),
       if (_offerError != null) MsBError(_offerError, noteKey: const Key('ms-ble-fw-error')),
-      if (o != null)
+      if (o != null && cmp >= 0)
         MsBButtons([
           FilledButton.icon(
             key: const Key('ms-ble-fw-send'),
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _running ? null : _sendFirmware,
             icon: const Icon(Icons.system_update_outlined),
-            label: Text(newer ? 'Update radio over Bluetooth' : 'Send ${o.version} again over Bluetooth'),
+            label: Text(cmp > 0 ? 'Update to ${o.version} over Bluetooth' : 'Send ${o.version} again over Bluetooth'),
           ),
         ]),
-      if (o != null && !newer) MsBBlock(child: Text('The radio is up to date.', style: t.textTheme.bodySmall)),
+      if (o != null && cmp == 0) MsBBlock(child: Text('The radio is up to date.', style: t.textTheme.bodySmall)),
+      if (o != null && cmp < 0)
+        MsBBlock(
+            key: const Key('ms-ble-fw-newer'),
+            child: Text('This radio runs a newer version than the published one.', style: t.textTheme.bodySmall)),
     ];
   }
 
