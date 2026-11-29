@@ -215,10 +215,17 @@ class _MsHandoffTileState extends State<MsHandoffTile> {
       _webError = null;
     });
     final w = await widget.puller.openWeb(minutes: 10);
+    // The radio answers WEB_OPEN at once and sends WEB_INFO again when its server is up: give it a few seconds
+    // before calling it a failure.
+    var on = w?.on ?? false;
+    for (var i = 0; w != null && !on && i < 8; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      on = widget.puller.status.web?.on ?? false;
+    }
     if (!mounted) return;
     setState(() {
       _opening = false;
-      _webError = w == null ? 'The radio did not answer.' : (w.on ? null : 'The radio could not start Wi-Fi transfer.');
+      _webError = w == null ? 'The radio did not answer.' : (on ? null : 'The radio could not start Wi-Fi transfer.');
     });
   }
 
