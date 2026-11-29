@@ -93,7 +93,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('MeshSonar 0.2.0 · 10 bytes'), findsOneWidget);
-    expect(find.text('Update radio over Bluetooth'), findsOneWidget);
+    expect(find.text('Update to 0.2.0 over Bluetooth'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ms-ble-pack-cmh')));
     for (var i = 0; i < 200 && find.byKey(const Key('ms-ble-result')).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
@@ -103,4 +103,43 @@ void main() {
     expect(r.got.toBytes(), pack);
     expect(r.kind, FxKind.mapPack);
   });
+
+  // Firmware offer by version: radio older -> Update, same -> Send again, radio newer (0.3.0 vs stable 0.2.0) -> no send button.
+  for (final c in [
+    ('0.1.9', 'Update to 0.2.0 over Bluetooth', true),
+    ('0.2.0', 'Send 0.2.0 again over Bluetooth', true),
+    ('0.3.0', null, false),
+    ('0.10.0', null, false),
+  ]) {
+    testWidgets('Firmware: radio ${c.$1}, stable 0.2.0', (tester) async {
+      final client = MockClient((req) async {
+        if (req.url.path == '/firmware/heltec-v4-touch/stable.json') {
+          return http.Response('{"version":"0.2.0","url":"https://meshsonar.com/firmware/a.bin","size":10,"sha256":"${'a' * 64}"}', 200);
+        }
+        if (req.url.path == '/firmware/maps/index.txt') return http.Response('', 200);
+        return http.Response('', 404);
+      });
+      final r = _Radio();
+      final fx = RadioFileTransfer(write: r.write, pushes: r.pushes.stream, statusTimeout: const Duration(seconds: 2));
+      tester.view.physicalSize = const Size(393, 1400) * 3;
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: meshSonarTheme(Brightness.light),
+        home: MsBleTransferScreen(
+          puller: _puller(r),
+          fw: MeshSonarFw(msVersion: c.$1, coreVersion: 'v1.18.0', boardName: 'Heltec V4 TFT'),
+          client: client,
+          transfer: fx,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('MeshSonar 0.2.0 · 10 bytes'), findsOneWidget);
+      expect(find.byKey(const Key('ms-ble-fw-send')), c.$3 ? findsOneWidget : findsNothing);
+      if (c.$2 != null) expect(find.text(c.$2!), findsOneWidget);
+      expect(find.textContaining('again over Bluetooth'), c.$1 == '0.2.0' ? findsOneWidget : findsNothing);
+      expect(find.text('This radio runs a newer version than the published one.'), c.$3 ? findsNothing : findsOneWidget);
+      expect(find.text('The radio is up to date.'), c.$1 == '0.2.0' ? findsOneWidget : findsNothing);
+    });
+  }
 }
