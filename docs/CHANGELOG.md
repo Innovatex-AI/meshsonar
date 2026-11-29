@@ -3,8 +3,9 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — map performance (Android tablets)
+## [0.48.2+80] — 2026-11-28 — faster maps on Android, tablet layout
 
+- **Tablet layout.** On a wide screen (side rail) the Network card and the Plan sheet no longer run under the Android gesture bar or taskbar; the first-run privacy page is sheet width on a tablet (#290).
 - **Drive base map no longer stays blank at region zoom on Android.** Every Android network-capability event re-asked for every map tile, which stranded the tiles still being drawn; the map now does that only when the phone comes back online. Tile requests wait for a stalled answer, not for a slow one; the base map and its names pass share one request per tile.
 - **Coverage tiles are kept on disk** (100 MB) and fetched again only when their layer's version token changes (`/api/coverage/meta` `tileVersions`; the global version when a server does not send them).
 - **Lighter cell pictures on Android and tablets** (4 MP, repainted every 0.7 zoom levels); less work per frame in the base map and coverage layers. Map tile requests send `MeshSonar/<version> (com.meshsonar.app)`. Details: docs/MAP_PERFORMANCE.md.
