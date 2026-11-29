@@ -84,13 +84,15 @@ mixin _ObserverWiring on ChangeNotifier {
     _dropHandoff();
     final p = RadioBacklogPuller(
       write: (f) => link.sendNoReply(f),
+      writeQuiet: (f) => link.sendNoReply(f, log: false),
       pushes: link.rawPushes,
       live: link.observerRxPackets,
       uplink: MeshSonarRadioUplink(clock: s.services.clock),
       publicKeyHex: key,
       radioName: () => s._selfInfo?.name ?? '',
       iata: () => s._currentRegion?.code,
-      sign: () => s.radioSessions.session?.sign,
+      // signed by the connected radio over Bluetooth (CMD_SIGN_*): no Wi-Fi pairing or account claim needed
+      sign: () => s.radioSessions.session?.sign ?? link.sign,
       clock: s.services.clock,
     );
     p.setForeground(_observerForeground);

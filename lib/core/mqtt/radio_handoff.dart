@@ -177,6 +177,9 @@ class RadioHandoffStatus {
 
 class RadioBacklogPuller {
   final Future<void> Function(Uint8List frame) write;
+
+  /// [write] without a link log line per frame (the file transfer's FX_DATA frames); [write] when not given.
+  final Future<void> Function(Uint8List frame)? writeQuiet;
   final Stream<Uint8List> pushes;
   final Stream<RxPacket> live;
   final MeshSonarRadioUplink uplink;
@@ -196,6 +199,7 @@ class RadioBacklogPuller {
 
   RadioBacklogPuller({
     required this.write,
+    this.writeQuiet,
     required this.pushes,
     required this.live,
     required this.uplink,
@@ -225,6 +229,7 @@ class RadioBacklogPuller {
   final ListQueue<DateTime> _window = ListQueue();
   Timer? _poll;
   bool _fg = true;
+  int _paused = 0;
   bool _running = false;
   bool _disposed = false;
   int _gen = 0;
@@ -262,10 +267,25 @@ class RadioBacklogPuller {
     }
   }
 
-  bool _alive(int g) => !_disposed && _fg && g == _gen;
+  bool _alive(int g) => !_disposed && _fg && _paused == 0 && g == _gen;
+
+  /// Paused while a file transfer (lib/core/msradio/radio_file_transfer.dart) uses the link: no BK_GET rounds; the round
+  /// in flight stops at its next record (what was not acked is sent again later). Calls nest.
+  bool get paused => _paused > 0;
+  void setPaused(bool p) {
+    if (p) {
+      if (_paused++ == 0) {
+        _gen++;
+        _poll?.cancel();
+        _poll = null;
+      }
+    } else if (_paused > 0 && --_paused == 0) {
+      _kick();
+    }
+  }
 
   void _kick() {
-    if (_disposed || !_fg || _running) return;
+    if (_disposed || !_fg || _paused > 0 || _running) return;
     _poll?.cancel();
     _poll = null;
     final g = ++_gen;
@@ -273,7 +293,7 @@ class RadioBacklogPuller {
   }
 
   void _schedule(Duration d) {
-    if (_disposed || !_fg) return;
+    if (_disposed || !_fg || _paused > 0) return;
     _poll?.cancel();
     _poll = Timer(d, () {
       _poll = null;
@@ -427,7 +447,9 @@ class RadioBacklogPuller {
     } finally {
       _running = false;
       _batch = null;
-      if (g == _gen) _schedule(next);
+      // A pause or a trip behind ended this round: when that is over already, start again now (_kick was refused
+      // while this round ran).
+      _schedule(g == _gen ? next : Duration.zero);
     }
   }
 
