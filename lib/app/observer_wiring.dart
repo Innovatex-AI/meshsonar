@@ -40,8 +40,83 @@ mixin _ObserverWiring on ChangeNotifier {
   );
 
   /// Sharing is on for a real radio, the disclosure was seen and the server took the key: this phone is an observer now.
-  bool get observerSharing =>
+  /// Not while a MeshSonar radio that shares by itself is connected ([radioSharesItself]): the radio's packets then go to
+  /// MeshSonar under the radio's key (its Wi-Fi, or the hand-off below), and the phone-key observer sending them too
+  /// would count every packet twice.
+  bool get observerSharing => _phoneObserverOn && !radioSharesItself;
+
+  /// [observerSharing] without the radio rule: outside MQTT feeds (Settings > Observer) follow this, since they never
+  /// reach MeshSonar.
+  bool get observerFeedsActive => _phoneObserverOn;
+
+  bool get _phoneObserverOn =>
       _s._settings.telemetryEnabled && _s._radioKind != RadioKind.simulator && _s._telemetryDisclosed() && _s.keyApproved;
+
+  // ---------- MeshSonar radio hand-off (lib/core/mqtt/radio_handoff.dart) ----------
+
+  RadioBacklogPuller? _handoff;
+  String? _handoffKey;
+  StreamSubscription<RadioHandoffStatus>? _handoffSub;
+  bool _handoffSharing = false;
+
+  /// The connected MeshSonar radio's hand-off (null for any other radio or none).
+  RadioBacklogPuller? get radioHandoff => _handoff;
+
+  /// A MeshSonar radio is connected and says (BK_INFO_RESP share_mode) that it shares with MeshSonar itself.
+  bool get radioSharesItself => _handoff != null && _s.connected && (_handoff!.status.sharing);
+
+  void _updateHandoff() {
+    final s = _s;
+    final link = s.radioSessions.link;
+    final key = s._selfInfo?.publicKey.toUpperCase();
+    final ok = s.connected &&
+        s._radioKind != RadioKind.simulator &&
+        link is MeshCoreCompanionLink &&
+        link.isConnected &&
+        link.radioCaps.isMeshSonar &&
+        key != null &&
+        key.length == 64;
+    if (!ok) {
+      _dropHandoff();
+      return;
+    }
+    if (_handoff != null && _handoffKey == key) return;
+    _dropHandoff();
+    final p = RadioBacklogPuller(
+      write: (f) => link.sendNoReply(f),
+      pushes: link.rawPushes,
+      live: link.observerRxPackets,
+      uplink: MeshSonarRadioUplink(clock: s.services.clock),
+      publicKeyHex: key,
+      radioName: () => s._selfInfo?.name ?? '',
+      iata: () => s._currentRegion?.code,
+      sign: () => s.radioSessions.session?.sign,
+      clock: s.services.clock,
+    );
+    p.setForeground(_observerForeground);
+    _handoff = p;
+    _handoffKey = key;
+    _handoffSub = p.changes.listen((st) {
+      final was = _handoffSharing;
+      _handoffSharing = st.sharing;
+      notifyListeners();
+      if (was != st.sharing) _applyObserverState();
+    });
+    p.start();
+  }
+
+  void _dropHandoff() {
+    final p = _handoff;
+    if (p == null) return;
+    _handoff = null;
+    _handoffKey = null;
+    unawaited(_handoffSub?.cancel());
+    _handoffSub = null;
+    final was = _handoffSharing;
+    _handoffSharing = false;
+    unawaited(p.dispose());
+    if (was) scheduleMicrotask(_applyObserverState);
+  }
 
   /// What this phone is right now (contract section 8): `drive` while a drive records, else `background`.
   ObserverMode get observerMode => _s.driving ? ObserverMode.drive : ObserverMode.background;
@@ -69,6 +144,7 @@ mixin _ObserverWiring on ChangeNotifier {
   /// The heartbeat follows sharing and the radio link; the observer engine follows too. Called by AppState after a
   /// settings change and at launch.
   void _applyObserverState() {
+    _updateHandoff();
     if (observerSharing && _s.connected) {
       _observerStatus.startHeartbeat();
     } else {
@@ -97,7 +173,7 @@ mixin _ObserverWiring on ChangeNotifier {
     final session = s.radioSessions.session;
     final link = s.radioSessions.link;
     observerEngine.update(ObserverEngineState(
-      sharing: observerSharing,
+      sharing: observerFeedsActive,
       connected: s.connected,
       foreground: _observerForeground,
       radioPublicKey: info?.publicKey.toLowerCase(),
@@ -127,6 +203,7 @@ mixin _ObserverWiring on ChangeNotifier {
   void _observerForegroundChanged(bool fg) {
     if (fg == _observerForeground) return;
     _observerForeground = fg;
+    _handoff?.setForeground(fg);
     _updateObserverEngine();
   }
 
@@ -136,7 +213,7 @@ mixin _ObserverWiring on ChangeNotifier {
   /// (the System channel the pings use), nor any group packet proven under a private channel key the phone holds
   /// (the third gate, [_onPrivateChannel]). Packets heard while a ping of ours is in flight wait until its hash is known.
   void _feedObserverEngine(TelemetryRecord record, RxPacket rx) {
-    if (!observerSharing) {
+    if (!observerFeedsActive) {
       _mqttHeld.clear();
       return;
     }
@@ -230,7 +307,7 @@ mixin _ObserverWiring on ChangeNotifier {
     if (_mqttPingsOpen > 0 || _mqttHeld.isEmpty) return;
     final held = List.of(_mqttHeld);
     _mqttHeld.clear();
-    if (!observerSharing) return;
+    if (!observerFeedsActive) return;
     for (final (r, rx) in held) {
       if (!_mqttOwn(r)) observerEngine.onPublicPacket(r, rx);
     }
@@ -240,6 +317,7 @@ mixin _ObserverWiring on ChangeNotifier {
   void debugObserverPingSent(DateTime at) => _observerPingSent(at);
 
   void _disposeObserver() {
+    _dropHandoff();
     _mqttHoldTimer?.cancel();
     _mqttHeld.clear();
     _linkSub?.cancel();

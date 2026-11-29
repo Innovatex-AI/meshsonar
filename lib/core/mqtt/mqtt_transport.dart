@@ -88,8 +88,17 @@ abstract class MqttTransport {
 
 typedef MqttTransportFactory = MqttTransport Function();
 
+/// A transport that can wait for the broker's QoS 1 PUBACK (the radio hand-off clears a record only once it is acked).
+abstract class MqttAckTransport extends MqttTransport {
+  /// Publishes at QoS 1 and completes true on the broker's PUBACK, false when not connected, on a drop or after
+  /// [timeout].
+  Future<bool> publishAcked(String topic, String payload, {Duration timeout = const Duration(seconds: 15)});
+}
+
+typedef MqttAckTransportFactory = MqttAckTransport Function();
+
 /// [MqttTransport] on the `mqtt_client` package.
-class MqttClientTransport implements MqttTransport {
+class MqttClientTransport implements MqttAckTransport {
   MqttServerClient? _c;
   bool _closing = false;
   bool _up = false;
@@ -122,6 +131,7 @@ class MqttClientTransport implements MqttTransport {
     c.onDisconnected = () {
       final was = _up;
       _up = false;
+      if (identical(_c, c)) _failAcks();
       if (was && !_closing && identical(_c, c)) _onDropped?.call();
     };
     _c = c;
@@ -179,8 +189,44 @@ class MqttClientTransport implements MqttTransport {
     }
   }
 
+  final Map<int, Completer<bool>> _acks = {};
+  StreamSubscription<MqttPublishMessage>? _ackSub;
+
+  @override
+  Future<bool> publishAcked(String topic, String payload, {Duration timeout = const Duration(seconds: 15)}) async {
+    final c = _c;
+    if (c == null || !_up || c.connectionStatus?.state != MqttConnectionState.connected) return false;
+    _ackSub ??= c.published?.listen((m) {
+      final id = m.variableHeader?.messageIdentifier;
+      if (id != null) _acks.remove(id)?.complete(true);
+    });
+    final done = Completer<bool>();
+    int id;
+    try {
+      final b = MqttClientPayloadBuilder()..addUTF8String(payload);
+      id = c.publishMessage(topic, MqttQos.atLeastOnce, b.payload!);
+    } catch (_) {
+      return false;
+    }
+    _acks[id] = done;
+    return done.future.timeout(timeout, onTimeout: () {
+      _acks.remove(id);
+      return false;
+    });
+  }
+
+  void _failAcks() {
+    for (final a in _acks.values) {
+      if (!a.isCompleted) a.complete(false);
+    }
+    _acks.clear();
+    unawaited(_ackSub?.cancel());
+    _ackSub = null;
+  }
+
   @override
   Future<void> disconnect() async {
+    _failAcks();
     final c = _c;
     _c = null;
     _up = false;

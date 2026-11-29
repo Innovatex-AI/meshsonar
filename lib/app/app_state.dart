@@ -70,6 +70,7 @@ import '../platform/coverage_tile_disk_cache.dart';
 import '../radio/packet.dart' show MeshPacket;
 import '../radio/radio_api.dart';
 import '../radio/radio_session_impl.dart';
+import '../core/mqtt/radio_handoff.dart' show MeshSonarRadioUplink, RadioBacklogPuller, RadioHandoffStatus;
 import '../radio/companion_link.dart' show MeshCoreCompanionLink;
 import '../radio/session.dart' show LinkState;
 import '../radio/session_manager.dart';
@@ -1972,7 +1973,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // Third gate (MeshTrack plan section 15): a group packet proven under a private key the phone holds is never
     // uploaded either, even if a future change let its key into the shareable set.
     if (r != null && !_onPrivateChannel(rx)) {
-      _tele.add(r);
+      // A MeshSonar radio that shares by itself sends these under its own key: the phone key must not send them again.
+      if (!radioSharesItself) _tele.add(r);
       _feedObserverEngine(r, rx);
     }
   }

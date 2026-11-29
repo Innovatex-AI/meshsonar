@@ -1116,3 +1116,31 @@ A radio running MeshSonar Firmware is plain MeshCore companion v1.18.0 over Blue
 - **Signed pairing:** app nonce -> `POST pair/start` -> verify `radio_sig` (Ed25519 by the Bluetooth key over `meshsonar-app-hello:v1:<key>:<app_nonce>:<nonce>`) -> the app builds `meshsonar-app-pair:v1:<key>:<nonce>:<app_nonce>` itself, the radio signs it over Bluetooth (CMD_SIGN_*) through `signablePairText` -> `POST pair/finish` -> token. Approval fallback: `POST pair/ask` + poll `GET pair/ask?n=`.
 - **Tokens:** `flutter_secure_storage`, keyed by radio key, never logged, redacted in diagnostics; a 401 drops the token.
 - **Privacy:** nothing from the radio API is sent to MeshSonar servers by the app; the radio uploads its own data. The radio's wardrive log is observed packets, never pings.
+
+## 18. MeshSonar radio store and hand off (`lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`)
+
+MeshSonar radios only (DEVICE_INFO `...-ms<ver>`). Little-endian. App to radio (written with `MeshCoreCompanionLink.sendNoReply`;
+the answers are push frames on `rawPushes`):
+
+| Code | Name | Body |
+|---|---|---|
+| 0xE0 | BK_INFO | none |
+| 0xE1 | BK_GET | u32 from_seq, u8 max_records (the app asks for 20) |
+| 0xE2 | BK_ACK | u8 n, n x (u32 first_seq, u32 last_seq): inclusive ranges published AND acked by the broker (QoS 1 PUBACK) |
+| 0xE3 | WEB_OPEN | u16 minutes (the app sends 10) |
+
+Radio to app:
+
+| Code | Name | Body |
+|---|---|---|
+| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode |
+| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part |
+| 0xEA | BK_DONE | u32 last_seq_sent, u32 remaining |
+| 0xEB | WEB_INFO | u8 on, u32 ipv4 (first octet in the low byte), u16 port, u16 minutes_left |
+
+share_mode as the app reads it: 0 = not sharing; bit 0 = the radio uploads over its own Wi-Fi; bit 1 = hand off to the app.
+Any non-zero mode means the radio shares by itself, so the phone-key observer stops (no double count). BK_REC parts are
+joined by seq (part index 0..parts-1); a record whose joined length is not raw_len_total is dropped and not acked.
+kind 0 = packet, published as MSPayload.cpp `packetBody` (origin = the radio's node name, as the firmware sends it);
+kind 1 = GPS point, not published (the firmware has no GPS body) but acked. A missing PUBACK ends the round; only what
+was acked is sent in BK_ACK, the rest is asked for again after 30 s. Foreground only; 60 backlog publishes a minute.

@@ -61,6 +61,7 @@ String observerStatusLine(AppState s) {
   if (!s.settings.telemetryEnabled) {
     return 'Off. Turn on "Share with MeshSonar" in Settings > Sharing & privacy to share again.';
   }
+  if (s.radioSharesItself) return 'Your MeshSonar radio shares its packets with MeshSonar itself, so this phone does not send them again.';
   if (s.observerSharing) {
     return s.connected
         ? 'On: sharing the public packets your radio hears while the app is open.'
@@ -252,7 +253,7 @@ ObserverFeedStatus _fallbackStatus(AppState s, MqttSlotSettings slot) {
     return ObserverFeedStatus(slotId: slot.id, state: ObserverFeedState.notAllowed, lastError: meshSonarBrokerRefusal);
   }
   if (!slot.enabled) return ObserverFeedStatus(slotId: slot.id, state: ObserverFeedState.off);
-  if (!s.observerSharing) {
+  if (!s.observerFeedsActive) {
     return ObserverFeedStatus(
       slotId: slot.id,
       state: ObserverFeedState.off,
