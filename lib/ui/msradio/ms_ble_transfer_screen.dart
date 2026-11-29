@@ -18,6 +18,7 @@ import '../../core/msradio/radio_file_transfer.dart';
 import '../../radio/meshsonar_fw.dart';
 import '../../radio/radio_fx.dart' show FxKind;
 import '../app.dart' show AppScope;
+import '../design/app_surfaces.dart';
 import '../design/tokens.dart';
 import 'ms_b_common.dart';
 
@@ -55,8 +56,7 @@ class MsBleTransferScreen extends StatefulWidget {
 }
 
 class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
-  late final http.Client _client = widget.client ?? http.Client();
-  late final RadioDownloads _dl = RadioDownloads(_client);
+  late final RadioDownloads _dl = RadioDownloads(client: widget.client);
   late final RadioFileTransfer _fx = widget.transfer ??
       RadioFileTransfer(
         write: widget.puller.write,
@@ -104,7 +104,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
   void dispose() {
     unawaited(_sub?.cancel());
     if (widget.transfer == null) unawaited(_fx.dispose());
-    if (widget.client == null) _client.close();
+    _dl.close();
     super.dispose();
   }
 
@@ -386,7 +386,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       canPop: !_running,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _running) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Cancel the transfer first.')));
+          showAppToast(context, 'Cancel the transfer first.');
         }
       },
       child: Scaffold(

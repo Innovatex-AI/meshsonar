@@ -113,9 +113,13 @@ void main() {
     // ms_api.dart (build 78): the MeshSonar radio's local Wi-Fi API (lib/core/msradio; brief meshsonar-firmware
     // docs/IOS-BUILDER-PROMPT.md). Its only host is the connected radio's own local address, found at run time and confirmed
     // by the /info key check; it names no host literal (checked by the scan above) and runs only for a MeshSonar radio.
+    // radio_downloads.dart (PR #293): the Bluetooth transfer's downloads for a MeshSonar radio, only from the MeshSonar
+    // server's firmware tree (https://meshsonar.com/firmware: the map pack catalog and the board's update feed, the same
+    // files the radio reads itself), each checked against the catalog's or feed's SHA-256 and size. The screen
+    // (ms_ble_transfer_screen.dart) never makes a client; it hands one in only in tests.
     // live_api.dart (AZ-3.3) opens one client per /v1/stream connection on the region host, as live_stream.dart does for
     // region-live, so a pause really drops the socket.
-    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'photo_cache.dart', 'photo_wire.dart', 'ms_api.dart'}), isEmpty);
+    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'photo_cache.dart', 'photo_wire.dart', 'ms_api.dart', 'radio_downloads.dart'}), isEmpty);
     expect(hosts.keys.where((h) => h.contains('meshmapper')), isEmpty);
   });
 

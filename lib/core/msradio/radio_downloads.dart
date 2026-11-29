@@ -178,11 +178,20 @@ class DownloadFailed implements Exception {
   String toString() => message;
 }
 
-/// Fetches over the phone's internet.
+/// Fetches over the phone's internet. Only https://meshsonar.com/firmware (the feed and catalog above, and the files they
+/// name). With no [client] it makes its own, which [close] closes; a client passed in (tests) belongs to the caller.
 class RadioDownloads {
   final http.Client client;
+  final bool _ownsClient;
   final Duration timeout;
-  RadioDownloads(this.client, {this.timeout = const Duration(seconds: 30)});
+  RadioDownloads({http.Client? client, this.timeout = const Duration(seconds: 30)})
+      : client = client ?? http.Client(),
+        _ownsClient = client == null;
+
+  /// Closes the client this made itself; never one passed in.
+  void close() {
+    if (_ownsClient) client.close();
+  }
 
   Map<String, String> get _headers => {'User-Agent': AppUserAgent.value};
 
