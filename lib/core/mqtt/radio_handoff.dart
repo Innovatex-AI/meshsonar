@@ -107,11 +107,15 @@ class MeshSonarRadioUplink {
   Future<bool> _connect(String pk, ObserverSigner sign) async {
     await close();
     MqttToken tok;
+    debugPrint('HANDOFF token: signing');
     try {
-      tok = await _tokens.token(publicKeyHex: pk, aud: meshSonarBrokerHost, ttlSec: ttlSec, sign: sign, fresh: _key != null);
-    } catch (_) {
+      tok = await _tokens.token(publicKeyHex: pk, aud: meshSonarBrokerHost, ttlSec: ttlSec, sign: sign, fresh: _key != null)
+          .timeout(const Duration(seconds: 30));
+    } catch (e) {
+      debugPrint('HANDOFF token failed: $e');
       return false;
     }
+    debugPrint('HANDOFF token ok, connecting');
     final r = _random.nextInt(0x10000).toRadixString(16).padLeft(4, '0');
     final t = _newTransport();
     t.onDropped = () {
@@ -127,6 +131,7 @@ class MeshSonarRadioUplink {
       password: tok.value,
       keepAliveSec: 60,
     ));
+    debugPrint('HANDOFF broker connect ok=${res.ok}');
     if (!res.ok) {
       await t.disconnect();
       return false;
@@ -341,8 +346,9 @@ class RadioBacklogPuller {
     }
   }
 
+  String? _radioIata;   // from BK_INFO_RESP, used when the phone has no region picked
   String? _topic() {
-    final code = iata()?.trim().toUpperCase();
+    final code = (iata() ?? _radioIata)?.trim().toUpperCase();
     if (code == null || !MqttTopics.iataRe.hasMatch(code)) return null;
     return MqttTopics.packets(code, publicKeyHex);
   }
@@ -373,8 +379,12 @@ class RadioBacklogPuller {
       final info = await _ask<BkInfo>(encodeBkInfo(), replyTimeout);
       if (!_alive(g)) return;
       debugPrint('HANDOFF info ${info == null ? 'none' : 'mode=${info.shareMode} pending=${info.pending}'}');
-      if (info == null) return; // firmware without hand-off, or busy: asked again later
+      if (info == null) {   // busy (e.g. the contact sync right after connecting) or firmware without hand-off: ask again soon
+        next = retryPoll;
+        return;
+      }
       if (!BkShare.handsOff(info.shareMode) || info.pending == 0) return;
+      _radioIata = info.iata ?? _radioIata;
       final topic = _topic();
       debugPrint('HANDOFF topic=$topic sign=${sign() != null}');
       if (topic == null || !await _up()) {
@@ -389,6 +399,7 @@ class RadioBacklogPuller {
         _batch = recs;
         final done = await _ask<BkDone>(encodeBkGet(from, batch), batchTimeout);
         _batch = null;
+        debugPrint('HANDOFF get from=$from -> ${done == null ? 'no DONE' : 'done last=${done.lastSeqSent} remaining=${done.remaining}'} recs=${recs.length}');
         if (done == null) {
           next = retryPoll;
           break;

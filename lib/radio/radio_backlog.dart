@@ -99,7 +99,9 @@ List<(int, int)> bkRanges(Iterable<int> seqs) {
 
 class BkInfo {
   final int pending, oldestTs, firstSeq, lastSeq, shareMode;
-  const BkInfo({required this.pending, required this.oldestTs, required this.firstSeq, required this.lastSeq, required this.shareMode});
+  /// The radio's MeshSonar region code (IATA), when it sends one (optional 3 bytes after share_mode).
+  final String? iata;
+  const BkInfo({required this.pending, required this.oldestTs, required this.firstSeq, required this.lastSeq, required this.shareMode, this.iata});
 }
 
 /// One BK_REC frame (one part of a record).
@@ -169,6 +171,7 @@ Object? decodeBkPush(Uint8List f) {
         firstSeq: d.getUint32(9, Endian.little),
         lastSeq: d.getUint32(13, Endian.little),
         shareMode: f[17],
+        iata: f.length >= 21 && f[18] != 0 ? String.fromCharCodes(f.sublist(18, 21)) : null,
       );
     case BkPush.rec:
       if (f.length < 25) return null;
