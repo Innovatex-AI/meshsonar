@@ -148,7 +148,7 @@ void main() {
       test('${e.key} -> ${e.value.name} with the radio\'s own text', () async {
         final c = MockClient((r) async => http.Response(jsonEncode({'error': 'Radio says ${e.key}', 'status': e.key}), e.key));
         await expectLater(
-          apiOn(c, token: 'ab' * 16).probeNow(),
+          apiOn(c, token: 'ab' * 16).otaCheck(),
           throwsA(isA<MsRadioError>()
               .having((x) => x.kind, 'kind', e.value)
               .having((x) => x.status, 'status', e.key)
@@ -178,14 +178,13 @@ void main() {
       expect(called, 1);
     });
 
-    test('client-side checks: IATA, PIN, quiet hours, owner key, main.lua size', () {
+    test('client-side checks: IATA, PIN, quiet hours, owner key', () {
       final api = apiOn(MockClient((r) async => http.Response('{}', 200)));
       expect(() => api.setUplink(iata: 'CMHX'), throwsA(isA<MsRadioError>()));
       expect(() => api.setPin('12'), throwsA(isA<MsRadioError>()));
       expect(() => api.clearPin('12a4'), throwsA(isA<MsRadioError>()));
       expect(() => api.setSettings(quietStart: 60), throwsA(isA<MsRadioError>()));
       expect(() => api.setOwner(ownerKey: 'abc'), throwsA(isA<MsRadioError>()));
-      expect(() => api.uploadApp(MsUploadSource.bytes('main.lua', List<int>.filled(33 * 1024, 32)), id: 'x', name: 'X'), throwsA(isA<MsRadioError>()));
     });
   });
 
@@ -217,18 +216,6 @@ void main() {
       expect(seen.bodyBytes.length, seen.contentLength);
       expect(progress.last, bytes.length);
       expect(progress, orderedEquals([...progress]..sort()));
-    });
-
-    test('Lua app upload: /apps/upload with the query the contract lists', () async {
-      late http.Request seen;
-      final c = MockClient((r) async {
-        seen = r;
-        return http.Response('Done.', 200);
-      });
-      await apiOn(c, token: 'ab' * 16).uploadApp(MsUploadSource.bytes('main.lua', utf8.encode('print("hi")')),
-          id: 'hello', name: 'Hello', version: '1.0.0', icon: 'HI', desc: 'Says hi', internet: true, memoryKb: 48);
-      expect(seen.url.path, '/apps/upload');
-      expect(seen.url.queryParameters, {'id': 'hello', 'name': 'Hello', 'version': '1.0.0', 'icon': 'HI', 'desc': 'Says hi', 'http': '1', 'mem': '48', 'size': '11'});
     });
 
     test('firmware upload goes to /update; a refusal shows the radio\'s plain text', () async {
@@ -298,33 +285,13 @@ void main() {
         page = await api.logRecords(off: page.next!);
         kinds.addAll(page.records.map((r) => r.kind));
       }
-      expect(kinds, [MsRecordKind.packet, MsRecordKind.gps, MsRecordKind.probe]);
+      expect(kinds, [MsRecordKind.packet, MsRecordKind.gps, MsRecordKind.unknown]); // an old 0.2 probe record
       expect(radio.requests.where((q) => q.contains('log/records')).last, contains('off=1234'));
-
-      expect((await api.probes()).records.single.probe!.answered, 3);
-      expect((await api.probeNow()).listenS, 8);
 
       final maps = await api.maps();
       expect(maps.pack!.name, 'Columbus');
       expect((await api.uploadMapPack(MsUploadSource.bytes('a.msmp', utf8.encode('MSMP1234'))).then((r) => r.text)), startsWith('Done'));
       expect(radio.uploadedBytes['/maps'], greaterThan(8));
-
-      var apps = await api.apps();
-      expect(apps.installed.map((a) => a.id), ['clock', 'weather']);
-      expect(apps.catalog!.state, MsCatalogState.idle);
-      await api.loadCatalog();
-      apps = await api.apps();
-      expect(apps.catalog!.state, MsCatalogState.ok);
-      expect(apps.catalog!.entries.first.updateAvailable, isTrue);
-      expect(apps.catalog!.entries.last.installed, isFalse);
-      await api.installApp('snake');
-      await api.runApp('weather');
-      expect((await api.apps()).running, 'weather');
-      await api.stopApp();
-      expect((await api.apps()).running, isNull);
-      await expectLater(api.removeApp('clock'), throwsA(isA<MsRadioError>().having((e) => e.message, 'm', 'Built-in apps cannot be removed.')));
-      await api.removeApp('weather');
-      expect((await api.apps()).installed.map((a) => a.id), ['clock']);
 
       expect((await api.ota()).offer!.version, '0.2.0');
       await api.otaCheck();
@@ -356,15 +323,6 @@ void main() {
       expect(o.ownerKey, ownerKey);
       await expectLater(api.setOwner(ownerKey: radio.keyHex), throwsA(isA<MsRadioError>().having((e) => e.kind, 'k', MsErrorKind.badRequest)));
       expect((await api.clearOwner()).linked, isFalse);
-
-      expect((await api.spectrum()).scan, isNull);
-      await api.spectrumStart(f0: 902, f1: 928, step: 0.2, seconds: 10);
-      final sp = await api.spectrum();
-      expect(sp.scanning, isTrue);
-      expect(sp.scan!.last, hasLength(131));
-      expect(sp.scan!.last.where((x) => x == null), isNotEmpty);
-      await expectLater(api.probeNow(), throwsA(isA<MsRadioError>().having((e) => e.kind, 'k', MsErrorKind.conflict)));
-      await api.spectrumStop();
 
       final t = await api.tokens();
       expect(t.tokens.single.me, isTrue);

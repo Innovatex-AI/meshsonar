@@ -202,7 +202,10 @@ void main() {
       expect(find.byKey(const Key('ms-radio-name')), findsOneWidget);
       expect(find.text('KE4BFI Mobile'), findsOneWidget);
       expect(find.text('Not paired'), findsOneWidget);
-      final keys = ['pairing', 'overview', 'sharing', 'log', 'mapPack', 'firmware', 'luaApps', 'screenSounds', 'rfTools', 'pairedApps'];
+      final keys = ['pairing', 'overview', 'sharing', 'log', 'mapPack', 'firmware', 'screenSounds', 'pairedApps'];
+      for (final gone in ['luaApps', 'rfTools']) {
+        expect(find.byKey(Key('ms-section-$gone')), findsNothing, reason: 'removed with radio firmware 0.3');
+      }
       final list = find.byType(Scrollable).first;
       for (final k in keys) {
         final f = find.byKey(Key('ms-section-$k'));
@@ -397,9 +400,10 @@ void main() {
         await tester.tap(find.byKey(const Key('ms-log-map')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('ms-log-map-screen')), findsOneWidget);
-        expect(find.textContaining('GPS points and'), findsOneWidget);
-        expect(find.byKey(const Key('ms-probe-0')), findsOneWidget);
-        expect(find.textContaining('3 answered'), findsWidgets);
+        expect(find.textContaining('GPS points'), findsWidgets);
+        // an old firmware 0.2 probe record in the log is read but not shown (probes were removed in firmware 0.3)
+        expect(find.textContaining('probe', findRichText: true), findsNothing);
+        expect(find.text('Probe results'), findsNothing);
         // nothing went anywhere but the radio
         expect(rig.radio.requests.every((r) => r.contains('/api/app/v1/')), isTrue);
       });

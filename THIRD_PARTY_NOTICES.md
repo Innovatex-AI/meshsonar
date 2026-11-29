@@ -116,6 +116,6 @@ Used in: lib/core/meshtrack/interop.dart.
 on Bonjour and Android NSD. Used in: lib/platform/ms_service_browser.dart.
 `file_picker` 13.x with `file_picker_platform_interface`, `android_file_picker`, `file_picker_darwin`, `file_picker_linux`,
 `file_picker_web`, `windows_file_picker` (MIT, Copyright (c) 2018 Miguel Ruivo, https://github.com/miguelpruivo/flutter_file_picker):
-picking a map pack, firmware file or Lua app to send to the radio. Used in: lib/platform/file_pick.dart.
+picking a map pack or firmware file to send to the radio. Used in: lib/platform/file_pick.dart.
 Both are pub dependencies; no code is copied. The radio's local app API itself (meshsonar-firmware
 docs/APP-INTEGRATION.md) is MeshSonar's own and was implemented from that document.

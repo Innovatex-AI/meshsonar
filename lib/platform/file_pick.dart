@@ -1,6 +1,6 @@
-// Picking a file from Files / the document picker for the MeshSonar radio uploads: a map pack (`.msmp`), a firmware file
-// (`.bin`) or a Lua app (`main.lua`). package:file_picker (MIT). The bytes are streamed, never read whole into memory, so a
-// 4 MB pack or firmware file is fine. Tests and the screenshot build use a fake [FilePick].
+// Picking a file from Files / the document picker for the MeshSonar radio uploads: a map pack (`.msmp`) or a firmware file
+// (`.bin`). package:file_picker (MIT). The bytes are streamed, never read whole into memory, so a 4 MB pack or firmware
+// file is fine. Tests and the screenshot build use a fake [FilePick].
 import 'dart:async';
 import 'dart:typed_data';
 

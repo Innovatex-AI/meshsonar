@@ -29,10 +29,8 @@ String msSectionTitle(MsSection s) => switch (s) {
       MsSection.log => 'Log and backlog',
       MsSection.mapPack => 'Map pack',
       MsSection.firmware => 'Firmware',
-      MsSection.luaApps => 'Lua apps',
       MsSection.screenSounds => 'Radio screen and sounds',
       MsSection.owner => 'Owner link',
-      MsSection.rfTools => 'RF tools',
       MsSection.pairedApps => 'Apps paired with this radio',
     };
 
@@ -43,10 +41,8 @@ String _sectionSubtitle(MsSection s) => switch (s) {
       MsSection.log => 'What the radio logged and has still to send',
       MsSection.mapPack => 'Offline map on the radio',
       MsSection.firmware => 'Updates over Wi-Fi',
-      MsSection.luaApps => 'Apps that run on the radio',
       MsSection.screenSounds => 'Name, brightness, sounds, lock',
       MsSection.owner => 'Link the radio to your MeshSonar account',
-      MsSection.rfTools => 'Spectrum scan and signal probe',
       MsSection.pairedApps => 'See and remove paired apps',
     };
 
@@ -57,10 +53,8 @@ IconData _sectionIcon(MsSection s) => switch (s) {
       MsSection.log => Icons.receipt_long_outlined,
       MsSection.mapPack => Icons.map_outlined,
       MsSection.firmware => Icons.system_update_outlined,
-      MsSection.luaApps => Icons.apps_outlined,
       MsSection.screenSounds => Icons.volume_up_outlined,
       MsSection.owner => Icons.person_outline,
-      MsSection.rfTools => Icons.graphic_eq,
       MsSection.pairedApps => Icons.devices_other_outlined,
     };
 

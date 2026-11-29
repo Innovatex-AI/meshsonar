@@ -39,8 +39,9 @@ abstract final class MsTestVector {
       '333f27fd8894418af75e4a661f5843e4e576a3b87f6e2e5c7c7bab5e8a5dc196258d0132d5e55e9c5ca84bff2f571be30d71d7a4057a217f4385bbde82a8a603';
 }
 
-/// The example replies of APP-INTEGRATION.md section 4, as JSON text, exactly as the contract prints them (the spectrum
-/// example's `...` is filled in so it parses).
+/// The example replies of APP-INTEGRATION.md section 4, as JSON text, exactly as the contract prints them. [status] and
+/// [logRecords] are the firmware 0.2 examples on purpose: their `apps` / `rf` objects and the `probe` record (Lua apps and
+/// RF tools, removed in firmware 0.3 and in the app) must be read without error.
 abstract final class MsContractExamples {
   static const String info = '{"api":1,"product":"MeshSonar Firmware","fw":"0.1.0","core":"v1.18.0","fw_string":"v1.18.0-ms0.1.0",'
       '"board":"heltec_v4_touch","model":"Heltec V4 + Expansion Kit (MeshSonar)","key":"A1B2C3D4...","name":"KE4BFI Mobile",'
@@ -84,9 +85,6 @@ abstract final class MsContractExamples {
       '"event_bits":["dm","channel","mention","delivered","not_delivered","low_battery"],"quiet_on":false,"quiet_start":1320,"quiet_end":420},'
       '"lock":{"set":false,"locked":false}}';
   static const String owner = '{"linked":false,"owner_key":"","owner_name":"","self_key":"A1B2...","share":true}';
-  static const String spectrum = '{"scanning":true,"bins_available":true,'
-      '"scan":{"f0":902.000,"f1":928.000,"step":0.200,"n":131,"sweeps":4,"seq":7,"last":[-118.5,-120.0,null],"peak":[-110.0,-112.5,null]}}';
-  static const String probeNow = '{"ok":true,"listen_s":8}';
   static const String error = '{"error":"plain English text","status":409}';
 }
 
@@ -186,17 +184,9 @@ class FakeMsRadio {
   String ownerName = '';
   bool lockSet = false, locked = false;
   String? pin;
-  bool scanning = false;
   bool beta = false, autoCheck = true;
   int brightness = 80, screenTimeoutMs = 120000, volume = 2, events = 61, quietStart = 1320, quietEnd = 420;
   bool buzzerFitted = true, flash = true, quietOn = false;
-  final List<Map<String, Object?>> apps = [
-    {'id': 'clock', 'name': 'Clock', 'version': '1.0.0', 'icon': 'CL', 'desc': 'A big clock', 'source': 'builtin', 'http': false, 'memory_kb': 32, 'size': 2100},
-    {'id': 'weather', 'name': 'Weather', 'version': '1.1.0', 'icon': 'WX', 'desc': 'Local weather', 'source': 'catalog', 'http': true, 'memory_kb': 64, 'size': 6400},
-  ];
-  String? runningApp;
-  String catalogState = 'idle';
-
   /// Tokens issued (never shown in tests' failure text: compare, do not print).
   Iterable<String> get issuedTokens => _tokens.keys;
 
@@ -287,7 +277,7 @@ class FakeMsRadio {
     final authed = token != null && _tokens.containsKey(token);
 
     // root upload routes
-    if (path == '/maps' || path == '/apps/upload' || path == '/update') {
+    if (path == '/maps' || path == '/update') {
       if (!post) return _err(405, 'Use POST.');
       if (!authed) return _err(401, 'Not paired.');
       uploadedBytes[path] = r.bodyBytes.length;
@@ -433,7 +423,8 @@ class FakeMsRadio {
       };
   Map<String, Object?> get _ownerJson => {'linked': ownerKey != null, 'owner_key': ownerKey ?? '', 'owner_name': ownerName, 'self_key': keyHex.toUpperCase(), 'share': share};
 
-  Map<String, Object?> _probeRecord(int seq, int ts) => {
+  /// A signal probe record as firmware 0.2 logged it (still in old logs; the app reads it as an unknown record).
+  Map<String, Object?> _oldProbeRecord(int seq, int ts) => {
         'seq': seq,
         'kind': 'probe',
         'ts': ts,
@@ -500,8 +491,6 @@ class FakeMsRadio {
           'log': _logJson,
           'ota': {'state': '', 'busy': false, 'progress': 0, 'update_available': false},
           'maps': {'busy': false, 'progress': 0},
-          'apps': {'count': apps.length, 'running': runningApp != null, 'current': runningApp ?? ''},
-          'rf': {'scanning': scanning, 'tx_budget_pct': 100},
           'lock': _lockJson,
         });
       case ('GET', '/uplink'):
@@ -557,58 +546,12 @@ class FakeMsRadio {
           'which': f['which'] ?? 'current',
           'size': 412000,
           'off': off,
-          'records': [_probeRecord(103, ts + 30)],
+          'records': [_oldProbeRecord(103, ts + 30)],
           'next': 1300,
           'end': true,
         });
-      case ('GET', '/probes'):
-        return _j({'records': [_probeRecord(103, 1795000030)], 'total': 1});
-      case ('POST', '/probe/now'):
-        if (scanning) return _err(409, 'The spectrum scan is on.');
-        return _j({'ok': true, 'listen_s': 8});
       case ('GET', '/maps'):
         return _j(jsonDecode(MsContractExamples.maps) as Object);
-      case ('GET', '/apps'):
-        return _j({
-          'installed': apps,
-          'running': runningApp ?? '',
-          'failed': '',
-          'error': '',
-          'catalog': {
-            'state': catalogState,
-            'note': '',
-            'url': 'https://meshsonar.com/apps/catalog.json',
-            'entries': catalogState == 'ok'
-                ? [
-                    {'id': 'weather', 'name': 'Weather', 'version': '1.2.0', 'icon': 'WX', 'desc': 'Local weather', 'installed_version': '1.1.0'},
-                    {'id': 'snake', 'name': 'Snake', 'version': '0.3.0', 'icon': 'SN', 'desc': 'The game'},
-                  ]
-                : [],
-          },
-          'installing': '',
-          'install_note': '',
-          'upload': {'method': 'POST', 'path': '/apps/upload', 'field': 'file'},
-        });
-      case ('POST', '/apps/catalog'):
-        catalogState = 'ok';
-        return _j({'ok': true});
-      case ('POST', '/apps/install'):
-        return _j({'ok': true});
-      case ('POST', '/apps/run'):
-        final id = f['id'];
-        if (!apps.any((a) => a['id'] == id)) return _err(400, 'No such app.');
-        runningApp = id;
-        return _j({'ok': true});
-      case ('POST', '/apps/stop'):
-        runningApp = null;
-        return _j({'ok': true});
-      case ('POST', '/apps/remove'):
-        final id = f['id'];
-        final a = apps.where((a) => a['id'] == id).firstOrNull;
-        if (a == null) return _err(400, 'No such app.');
-        if (a['source'] == 'builtin') return _err(403, 'Built-in apps cannot be removed.');
-        apps.remove(a);
-        return _j({'ok': true});
       case ('GET', '/ota'):
         final j = jsonDecode(MsContractExamples.ota) as Map<String, dynamic>;
         j['beta'] = beta;
@@ -684,28 +627,6 @@ class FakeMsRadio {
         ownerKey = null;
         ownerName = '';
         return _j(_ownerJson);
-      case ('GET', '/spectrum'):
-        if (!scanning) return _j({'scanning': false, 'bins_available': true, 'scan': null});
-        return _j({
-          'scanning': true,
-          'bins_available': true,
-          'scan': {
-            'f0': 902.0,
-            'f1': 928.0,
-            'step': 0.2,
-            'n': 131,
-            'sweeps': 4,
-            'seq': 7,
-            'last': [for (var i = 0; i < 131; i++) i == 43 ? -92.5 : (i % 9 == 0 ? null : -118.5 - (i % 5))],
-            'peak': [for (var i = 0; i < 131; i++) i == 43 ? -88.0 : -110.0 - (i % 4)],
-          },
-        });
-      case ('POST', '/spectrum/start'):
-        scanning = true;
-        return _j({'ok': true});
-      case ('POST', '/spectrum/stop'):
-        scanning = false;
-        return _j({'ok': true});
     }
     return _err(404, 'Not found.');
   }

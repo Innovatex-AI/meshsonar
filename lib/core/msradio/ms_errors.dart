@@ -15,7 +15,7 @@ enum MsErrorKind {
   /// 404: the radio does not have this route (older firmware).
   notFound,
 
-  /// 409: not possible now (a probe is running, another device is waiting for approval, ...).
+  /// 409: not possible now (another device is waiting for approval, ...).
   conflict,
 
   /// 410: the pairing nonce expired or was already used.

@@ -57,7 +57,7 @@ class MsUploadSource {
   final Stream<List<int>> Function() open;
   const MsUploadSource({required this.name, required this.size, required this.open});
 
-  /// From bytes in memory (tests, small files such as `main.lua`).
+  /// From bytes in memory (tests, small files).
   factory MsUploadSource.bytes(String name, List<int> bytes) =>
       MsUploadSource(name: name, size: bytes.length, open: () => Stream<List<int>>.value(bytes));
 }
@@ -230,7 +230,7 @@ class MsRadioApi {
   Future<T> _post<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, Object?>? fields, bool auth = true}) =>
       _parsed(_json('POST', path, fields: fields, auth: auth), parse);
 
-  /// A multipart upload of [src] as field [field] to the root route [path] (`/maps`, `/apps/upload`, `/update`), with the
+  /// A multipart upload of [src] as field [field] to the root route [path] (`/maps`, `/update`), with the
   /// Bearer token and progress as the body is sent.
   Future<MsUploadResult> _upload(String path, MsUploadSource src, {Map<String, String>? query, String field = 'file', MsProgress? onProgress}) {
     return _queued(() async {
@@ -319,7 +319,7 @@ class MsRadioApi {
     return _post('/uplink', MsUplink.parse, fields: {'capture': capture, 'share': share, 'wardrive': wardrive, 'iata': iata?.toUpperCase()});
   }
 
-  // ---------------------------------------------------------------- log, probes
+  // ---------------------------------------------------------------- log
   Future<MsLog> log() => _get('/log', MsLog.parse);
 
   /// `GET /log/records`: one decoded page (at most 100 records). Continue with `off: page.next` while [MsLogPage.hasMore].
@@ -346,12 +346,6 @@ class MsRadioApi {
         return body;
       });
 
-  /// `GET /probes` (newest first, at most 40).
-  Future<MsProbes> probes({int limit = 20}) => _get('/probes', MsProbes.parse, query: {'limit': '${limit.clamp(1, 40)}'});
-
-  /// `POST /probe/now`; read `/probes` about 10 s later (20 s with a repeater ping). 409 with the reason when one runs.
-  Future<MsProbeStart> probeNow() => _post('/probe/now', MsProbeStart.parse);
-
   // ---------------------------------------------------------------- map pack
   Future<MsMaps> maps() => _get('/maps', MsMaps.parse);
 
@@ -359,52 +353,6 @@ class MsRadioApi {
   /// [onProgress] counts the bytes sent; the radio's own progress is in `status.maps`.
   Future<MsUploadResult> uploadMapPack(MsUploadSource src, {MsProgress? onProgress}) =>
       _upload('/maps', src, query: {'size': '${src.size}'}, onProgress: onProgress);
-
-  // ---------------------------------------------------------------- Lua apps
-  Future<MsApps> apps() => _get('/apps', MsApps.parse);
-
-  /// Loads the catalog; poll [apps] until `catalog.state` is ok.
-  Future<MsActionResult> loadCatalog() => _post('/apps/catalog', MsActionResult.parse);
-
-  /// Installs [id] from the catalog; poll [apps] (`installing`, `install_note`).
-  Future<MsActionResult> installApp(String id) => _post('/apps/install', MsActionResult.parse, fields: {'id': id});
-
-  /// Opens [id] on the radio's screen.
-  Future<MsActionResult> runApp(String id) => _post('/apps/run', MsActionResult.parse, fields: {'id': id});
-
-  Future<MsActionResult> stopApp() => _post('/apps/stop', MsActionResult.parse);
-
-  Future<MsActionResult> removeApp(String id) => _post('/apps/remove', MsActionResult.parse, fields: {'id': id});
-
-  /// `POST /apps/upload?id=&name=&version=&icon=&desc=&http=&mem=&size=` with `main.lua` (32 KB max) as field `file`.
-  Future<MsUploadResult> uploadApp(
-    MsUploadSource mainLua, {
-    required String id,
-    required String name,
-    String version = '1.0.0',
-    String icon = '',
-    String desc = '',
-    bool internet = false,
-    int memoryKb = 64,
-    MsProgress? onProgress,
-  }) {
-    if (mainLua.size > 32 * 1024) throw const MsRadioError(MsErrorKind.badRequest, 'main.lua can be at most 32 KB.');
-    return _upload(
-      '/apps/upload',
-      mainLua,
-      query: {
-        'id': id,
-        'name': name,
-        'version': version,
-        'icon': icon,
-        'desc': desc,
-        'http': internet ? '1' : '0',
-        'mem': '$memoryKb',
-        'size': '${mainLua.size}',
-      },
-      onProgress: onProgress,
-    );
-  }
 
   // ---------------------------------------------------------------- firmware
   Future<MsOta> ota() => _get('/ota', MsOta.parse);
@@ -489,16 +437,6 @@ class MsRadioApi {
   }
 
   Future<MsOwner> clearOwner() => _post('/owner/clear', MsOwner.parse);
-
-  // ---------------------------------------------------------------- spectrum
-  Future<MsSpectrum> spectrum() => _get('/spectrum', MsSpectrum.parse);
-
-  /// Starts a scan from [f0] to [f1] MHz (150-960) in [step] MHz steps (at most 1024) for [seconds] (5-600). Mesh receive
-  /// pauses in bursts of at most about 12 ms; the radio never transmits for it.
-  Future<MsActionResult> spectrumStart({double f0 = 902, double f1 = 928, double step = 0.2, int seconds = 15}) =>
-      _post('/spectrum/start', MsActionResult.parse, fields: {'f0': f0, 'f1': f1, 'step': step, 'seconds': seconds});
-
-  Future<MsActionResult> spectrumStop() => _post('/spectrum/stop', MsActionResult.parse);
 
   /// Closes the HTTP client (only when this API made it or owns it).
   void close() => _client.close();

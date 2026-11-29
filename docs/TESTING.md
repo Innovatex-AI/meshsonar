@@ -173,10 +173,8 @@ To repeat a check: copy the repo to a scratch folder (`tar --exclude=./build --e
 7. Save log to phone gives two files whose sizes match the log; Show on map draws a short drive's GPS points.
 8. Map pack: send `cmh-20261108.msmp`; progress moves; the radio's map shows it after Done.
 9. Firmware: Check shows the offer; Install over Wi-Fi downloads and the radio asks to restart; after restart the page shows the new version and "kept after 1 minute".
-10. Lua apps: load catalog, install, run (opens on the radio), stop, remove.
-11. Settings: timeout, volume, quiet hours show on the radio; Lock now locks; Remove PIN with a wrong PIN says "Wrong PIN".
-12. Owner link: link to another proven radio; radio's More > MeshSonar account shows it; remove it.
-13. Spectrum: a 10 s US scan draws bars and mesh receive continues; Probe now shows a result within 20 s.
-14. `appapi revoke all` on the radio: next call shows "Pair again"; pairing works again.
-15. iPhone Personal Hotspot: discovery and every section work.
-16. Full `flutter test` and `flutter analyze` clean; no test removed.
+10. Settings: timeout, volume, quiet hours show on the radio; Lock now locks; Remove PIN with a wrong PIN says "Wrong PIN".
+11. Owner link: link to another proven radio; radio's More > MeshSonar account shows it; remove it.
+12. `appapi revoke all` on the radio: next call shows "Pair again"; pairing works again.
+13. iPhone Personal Hotspot: discovery and every section work.
+14. Full `flutter test` and `flutter analyze` clean; no test removed except those of removed features.
