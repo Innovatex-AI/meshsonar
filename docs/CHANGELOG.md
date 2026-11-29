@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **MeshSonar radio: Lua apps and RF tools retired** (removed from the radio firmware in 0.3, owner's decision 2026-11-28). The Lua apps screen (catalog, install, run, upload) and the RF tools screen (spectrum scan, signal probe, Probe now) and their rows on the MeshSonar radio page are gone, with their API calls (`/apps*`, `/probes`, `/probe/now`, `/spectrum*`, `/apps/upload`) and models. `status` is read without its old `apps` / `rf` objects; signal probe records that firmware 0.2 left in a radio's log read as unknown records and are not drawn on the log map, which now shows GPS points only. Use the Drive tab for coverage.
+
 ## [0.48.2+80] — 2026-11-28 — faster maps on Android, tablet layout
 
 - **Tablet layout.** On a wide screen (side rail) the Network card and the Plan sheet no longer run under the Android gesture bar or taskbar; the first-run privacy page is sheet width on a tablet (#290).

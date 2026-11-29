@@ -2,7 +2,8 @@
 // upload, sent from backlog, oldest waiting, dropped, logged, log size, a 24-hour bar chart from `hourly`, the files and
 // their sizes.
 //   - "Save log to phone": downloads `log/file` old + current into the app's documents and opens the share sheet.
-//   - "Show on map" ([MsLogMapScreen]): GPS points and probe results from paged `log/records` on the small map.
+//   - "Show on map" ([MsLogMapScreen]): GPS points from paged `log/records` on the small map. Signal probe records that
+//     firmware 0.2 logged (probes were removed in firmware 0.3) read as unknown records and are not shown.
 // These records stay on the phone and the radio: the app never uploads them (the radio sends what it shared itself) and
 // never treats them as the app's own pings.
 import 'dart:async';
@@ -13,7 +14,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/msradio/msradio.dart';
-import '../../core/time_format.dart' as tf;
 import '../../platform/share.dart' show shareRadioLogFiles;
 import '../charts/bar_chart.dart';
 import '../charts/chart_frame.dart';
@@ -21,7 +21,7 @@ import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
 import '../theme.dart' show MeshSonarColors;
-import '../tools/tool_kit.dart' show ToolMap, MapPin, MapLine;
+import '../tools/tool_kit.dart' show ToolMap, MapLine;
 import 'ms_common.dart';
 
 class MsLogScreen extends StatelessWidget {
@@ -161,7 +161,7 @@ class _LogBodyState extends State<_LogBody> {
 }
 
 // ------------------------------------------------------------------------------------------------ map of the log
-/// GPS points (a line) and probe results (pins) from the radio's log, read page by page from `log/records`.
+/// GPS points (a line) from the radio's log, read page by page from `log/records`.
 class MsLogMapScreen extends StatefulWidget {
   final MsRadioController c;
   final List<MsLogWhich> which;
@@ -176,10 +176,9 @@ class MsLogMapScreen extends StatefulWidget {
 
 class _MsLogMapScreenState extends State<MsLogMapScreen> {
   final List<MsLogRecord> _gps = [];
-  final List<MsLogRecord> _probes = [];
 
-  /// Where each (file, kind) pass stopped; null = done.
-  final Map<(MsLogWhich, MsRecordKind), int?> _next = {};
+  /// Where each file's pass stopped; null = done.
+  final Map<MsLogWhich, int?> _next = {};
   bool _loading = false;
   MsRadioError? _error;
 
@@ -187,8 +186,7 @@ class _MsLogMapScreenState extends State<MsLogMapScreen> {
   void initState() {
     super.initState();
     for (final w in widget.which) {
-      _next[(w, MsRecordKind.gps)] = 0;
-      _next[(w, MsRecordKind.probe)] = 0;
+      _next[w] = 0;
     }
     unawaited(_more());
   }
@@ -206,11 +204,10 @@ class _MsLogMapScreenState extends State<MsLogMapScreen> {
       for (final k in _next.keys.toList()) {
         var pages = 0;
         while (_next[k] != null && pages < widget.pagesPerStep) {
-          final p = await api.logRecords(which: k.$1, kind: k.$2, off: _next[k]!, limit: 100);
+          final p = await api.logRecords(which: k, kind: MsRecordKind.gps, off: _next[k]!, limit: 100);
           pages++;
           for (final r in p.records) {
             if (r.kind == MsRecordKind.gps && r.hasPosition) _gps.add(r);
-            if (r.kind == MsRecordKind.probe && k.$2 == MsRecordKind.probe) _probes.add(r);
           }
           _next[k] = p.hasMore ? p.next : null;
           if (!mounted) return;
@@ -227,10 +224,7 @@ class _MsLogMapScreenState extends State<MsLogMapScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final m = MeshSonarColors.of(context);
     final gps = [for (final r in _gps) LatLng(r.lat!, r.lon!)];
-    final placed = [for (final r in _probes) if (r.hasPosition) r];
-    final probes = _probes.reversed.toList(); // newest first
     return Scaffold(
       key: const Key('ms-log-map-screen'),
       appBar: AppBar(title: const Text('Log on the map')),
@@ -240,57 +234,20 @@ class _MsLogMapScreenState extends State<MsLogMapScreen> {
           child: ToolMap(
             key: const Key('ms-log-map'),
             height: 280,
-            semanticLabel: gps.isEmpty && placed.isEmpty
-                ? (_loading ? 'Reading the radio\'s log…' : 'No GPS points or probe results with a position in the log.')
-                : 'Map of ${gps.length} GPS points and ${placed.length} probe results from the radio\'s log.',
+            semanticLabel: gps.isEmpty
+                ? (_loading ? 'Reading the radio\'s log…' : 'No GPS points in the log.')
+                : 'Map of ${gps.length} GPS points from the radio\'s log.',
             lines: [if (gps.length > 1) MapLine(gps, t.colorScheme.primary, width: 3)],
-            pins: [
-              for (final r in placed)
-                MapPin(
-                  point: LatLng(r.lat!, r.lon!),
-                  label: 'Probe, ${r.probe?.answered ?? 0} answered',
-                  icon: Icons.radar,
-                  color: (r.probe?.answered ?? 0) > 0 ? m.snrStrong : m.noReply,
-                ),
-            ],
+            pins: const [],
           ),
         ),
         if (_error != null) MsBanner(msErrorText(_error!)),
-        MsNote('${msCount(gps.length)} GPS points and ${msCount(_probes.length)} probe results'
+        MsNote('${msCount(gps.length)} GPS points'
             '${_loading ? ', still reading the log…' : (_hasMore ? ' so far.' : '.')}'),
         if (_hasMore && !_loading)
           MsButton('Load more', key: const Key('ms-log-map-more'), icon: Icons.expand_more_rounded, onPressed: _more),
-        InsetGroup(header: 'Probe results', rows: [
-          for (final (i, r) in probes.take(50).indexed) _ProbeRow(key: Key('ms-probe-$i'), r: r),
-        ]),
         const MsNote('These records come from the radio\'s own log and stay on this phone. They are not uploaded.'),
       ]),
-    );
-  }
-}
-
-class _ProbeRow extends StatelessWidget {
-  final MsLogRecord r;
-  const _ProbeRow({super.key, required this.r});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = r.probe;
-    final parts = <String>[
-      '${p?.answered ?? 0} answered',
-      if (r.bestSnr != null) 'best SNR ${r.bestSnr!.toStringAsFixed(1)} dB',
-      if (r.bestRssi != null) 'RSSI ${r.bestRssi} dBm',
-    ];
-    final nodes = p == null || p.nodes.isEmpty ? null : 'Nodes: ${p.nodes.map((n) => n.key.toUpperCase()).join(', ')}';
-    final ping = p?.ping == null
-        ? null
-        : p!.ping == 'answered'
-            ? 'Repeater ${p.pingRepeater?.toUpperCase() ?? ''} answered${p.pingMs == null ? '' : ' in ${p.pingMs} ms'}'
-            : 'Repeater ping: ${p.ping}';
-    return InsetRow(
-      title: r.time == null ? 'Probe' : tf.shortDateTime(r.time),
-      subtitle: [parts.join(' · '), ?nodes, ?ping].join('\n'),
-      chevron: false,
     );
   }
 }

@@ -67,13 +67,16 @@ void main() {
       expect(s.ota!.state, '');
       expect(s.ota!.updateAvailable, isFalse);
       expect(s.maps!.busy, isFalse);
-      expect(s.apps!.count, 4);
-      expect(s.apps!.running, isFalse);
-      expect(s.apps!.current, '');
-      expect(s.rf!.scanning, isFalse);
-      expect(s.rf!.txBudgetPct, 100);
       expect(s.lock!.set, isFalse);
       expect(s.lock!.locked, isFalse);
+    });
+
+    test('status without the 0.2 apps and rf objects (firmware 0.3) reads the same', () {
+      final full = j(MsContractExamples.status);
+      final s = MsStatus.parse({...full}..remove('apps')..remove('rf'));
+      expect(s.device!.name, 'KE4BFI Mobile');
+      expect(s.maps!.busy, isFalse);
+      expect(s.lock!.set, isFalse);
     });
 
     test('pair/start (placeholders are refused), pair/finish, pair/ask, tokens', () {
@@ -109,7 +112,7 @@ void main() {
       expect(tk.me, isTrue);
     });
 
-    test('log/records with packet, gps and probe records', () {
+    test('log/records with packet and gps records; an old 0.2 probe record reads as unknown', () {
       final p = MsLogPage.parse(j(MsContractExamples.logRecords));
       expect(p.which, MsLogWhich.current);
       expect(p.size, 412000);
@@ -127,19 +130,9 @@ void main() {
       expect(pk.raw, '1500AB...');
       expect(gps.kind, MsRecordKind.gps);
       expect(gps.hasPosition, isTrue);
-      expect(probe.kind, MsRecordKind.probe);
-      expect(probe.bestSnr, 9.5);
-      expect(probe.bestRssi, -90);
-      final pr = probe.probe!;
-      expect(pr.trigger, 'manual');
-      expect(pr.answered, 3);
-      expect(pr.ping, 'answered');
-      expect(pr.pingMs, 840);
-      expect(pr.pingRepeater, '5f0a11b2');
-      expect(pr.nodes.single.key, '5f0a11b2');
-      expect(pr.nodes.single.type, 2);
-      expect(pr.nodes.single.snrThem, 6.25);
-      expect(pr.nodes.single.rssi, -90);
+      expect(probe.kind, MsRecordKind.unknown);
+      expect(probe.seq, 103);
+      expect(probe.hasPosition, isTrue);
     });
 
     test('log/records: no fix, unknown RSSI, a damaged record, a last page', () {
@@ -240,29 +233,7 @@ void main() {
       expect(l.ownerKey, 'ef' * 32);
     });
 
-    test('spectrum (null bins, bins not available)', () {
-      final s = MsSpectrum.parse(j(MsContractExamples.spectrum));
-      expect(s.scanning, isTrue);
-      expect(s.binsAvailable, isTrue);
-      final sc = s.scan!;
-      expect(sc.f0, 902.0);
-      expect(sc.f1, 928.0);
-      expect(sc.step, 0.2);
-      expect(sc.n, 131);
-      expect(sc.sweeps, 4);
-      expect(sc.seq, 7);
-      expect(sc.last, [-118.5, -120.0, null]);
-      expect(sc.peak, [-110.0, -112.5, null]);
-      expect(sc.freqAt(5), closeTo(903.0, 1e-9));
-      final off = MsSpectrum.parse({'scanning': false, 'bins_available': false, 'scan': null});
-      expect(off.binsAvailable, isFalse);
-      expect(off.scan, isNull);
-    });
-
-    test('probe/now and the error body', () {
-      final p = MsProbeStart.parse(j(MsContractExamples.probeNow));
-      expect(p.ok, isTrue);
-      expect(p.listenS, 8);
+    test('the error body', () {
       final e = j(MsContractExamples.error);
       expect(MsRadioError.fromStatus(e['status'] as int, e['error'] as String).kind, MsErrorKind.conflict);
     });
@@ -274,13 +245,10 @@ void main() {
       expect(MsStatus.parse({}).device, isNull);
       expect(MsUplink.parse({}).uplink, isNull);
       expect(MsLog.parse({}).hourly, isEmpty);
-      expect(MsProbes.parse({}).records, isEmpty);
       expect(MsMaps.parse({}).pack, isNull);
-      expect(MsApps.parse({}).installed, isEmpty);
       expect(MsOta.parse({}).offer, isNull);
       expect(MsSettings.parse({}).sounds, isNull);
       expect(MsOwner.parse({}).linked, isFalse);
-      expect(MsSpectrum.parse({}).binsAvailable, isFalse);
       expect(MsTokens.parse({}).tokens, isEmpty);
       expect(MsActionResult.parse({}).ok, isTrue);
     });
@@ -302,19 +270,6 @@ void main() {
     });
 
     test('list rows that cannot be read are skipped', () {
-      final a = MsApps.parse({
-        'installed': [
-          {'id': 'clock', 'name': 'Clock'},
-          {'name': 'no id'},
-          7,
-        ],
-        'running': 'clock',
-        'installing': true,
-      });
-      expect(a.installed.map((x) => x.id), ['clock']);
-      expect(a.running, 'clock');
-      expect(a.installing, isTrue);
-      expect(a.installingId, isNull);
       final t = MsTokens.parse({
         'tokens': [
           {'app': 'no index'},
