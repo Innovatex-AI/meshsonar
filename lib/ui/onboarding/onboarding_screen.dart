@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../app/build_flags.dart';
 import '../shell/shell_controller.dart' show AppTab;
 import '../telemetry_sheet.dart' show CollectionDisclosure;
+import '../design/tokens.dart' show Layout;
 import 'illustrations.dart';
 
 /// What the person chose on the last pages, so the app can take them there.
@@ -164,13 +165,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Padding(
                           key: const Key('onboarding-page-collects'),
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                          child: Theme(
-                            data: base,
-                            child: Material(
-                              color: base.colorScheme.surface,
-                              borderRadius: BorderRadius.circular(20),
-                              clipBehavior: Clip.antiAlias,
-                              child: CollectionDisclosure(onDone: () => widget.onFinish(_exit)),
+                          // A tablet: the width of a sheet, centred, not the whole screen (2026-11-28, Galaxy Tab).
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: Layout.sheetMaxWidth),
+                              child: Theme(
+                                data: base,
+                                child: Material(
+                                  color: base.colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(20),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: CollectionDisclosure(onDone: () => widget.onFinish(_exit)),
+                                ),
+                              ),
                             ),
                           ),
                         ),

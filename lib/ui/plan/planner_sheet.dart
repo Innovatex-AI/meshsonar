@@ -278,7 +278,8 @@ class _PlannerSheetState extends State<PlannerSheet> {
                   child: SingleChildScrollView(
                     key: const Key('planner-sheet-body'),
                     controller: widget.scroll,
-                    padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.xl),
+                    // The device inset too (a tablet's gesture bar or taskbar; 0 on a phone, whose tab bar takes it), so the last row scrolls clear of it.
+                    padding: EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.xl + MediaQuery.paddingOf(context).bottom),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                   ),
                 ),
