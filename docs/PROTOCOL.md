@@ -1124,7 +1124,7 @@ the answers are push frames on `rawPushes`):
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE0 | BK_INFO | none |
+| 0xE0 | BK_INFO | u8 version: the app sends 2 (journal + live records, firmware 0.4+); firmware 0.3 and older ignore the byte |
 | 0xE1 | BK_GET | u32 from_seq, u8 max_records (the app asks for 20) |
 | 0xE2 | BK_ACK | u8 n, n x (u32 first_seq, u32 last_seq): inclusive ranges published AND acked by the broker (QoS 1 PUBACK) |
 | 0xE3 | WEB_OPEN | u16 minutes (the app sends 10) |
@@ -1133,7 +1133,8 @@ Radio to app:
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode |
+| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region (0.3+), u8 protocol version (0.4+: 2). 18, 21 or 22 bytes; shorter = version 1 |
+| 0xEE | LIVE_REC | v2 only: BK_REC's layout, pushed once per packet as it is heard; the record stays in the radio's backlog until acked |
 | 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part |
 | 0xEA | BK_DONE | u32 last_seq_sent, u32 remaining |
 | 0xEB | WEB_INFO | u8 on, u32 ipv4 (first octet in the low byte), u16 port, u16 minutes_left |
@@ -1144,6 +1145,14 @@ joined by seq (part index 0..parts-1); a record whose joined length is not raw_l
 kind 0 = packet, published as MSPayload.cpp `packetBody` (origin = the radio's node name, as the firmware sends it);
 kind 1 = GPS point, not published (the firmware has no GPS body) but acked. A missing PUBACK ends the round; only what
 was acked is sent in BK_ACK, the rest is asked for again after 30 s. Foreground only; 60 backlog publishes a minute.
+
+Protocol v2 (apps after 0.49.0+81, with firmware 0.4+, `BkInfo.version` 2): the radio journals every packet and pushes
+it as LIVE_REC. In front, the app publishes each LIVE_REC at QoS 1 with the radio's time (the same JSON the BK_REC of that
+seq would give) and BK_ACKs the seqs after the PUBACK (merged into ranges, sent about every 0.5 s or every 32). Behind,
+paused, offline or over the 60-a-minute rate it does nothing, so the record goes out later through BK_GET with the same
+timestamp. No duplicates: a seq published by one path is only acked by the other, a seq being published is skipped, and
+the server's key (observer, obs_ts, hash, path) drops any second copy. LOG_RX is not published in a v2 session; with a v1
+radio (0.3 and older) the app publishes LOG_RX live at QoS 0 as before. Stock MeshCore radios never get BK_INFO.
 
 ### File transfer (`lib/radio/radio_fx.dart`, `lib/core/msradio/radio_file_transfer.dart`)
 

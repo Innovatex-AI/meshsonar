@@ -7,8 +7,16 @@
 // after the broker's QoS 1 PUBACK, so nothing is lost when the phone or the network goes away mid-batch.
 //   * Backlog publishes are throttled to the broker's 60 per minute.
 //   * Pauses when the app goes behind (the MeshSonar connection closes); resumes when it comes back.
-//   * Live: while in front, packets the radio pushes live (LOG_RX_DATA) are published the same way (not backlog) when the
-//     radio's share_mode says hand-off.
+//   * Hand-off protocol v2 (firmware 0.4+; BK_INFO carries version 2, BK_INFO_RESP answers 2 in byte 21): the radio keeps
+//     EVERY packet in its backlog and also pushes it at once as LIVE_REC (0xEE). While in front the app publishes each
+//     LIVE_REC at QoS 1 with the radio's own time, exactly as the BK_REC of the same seq would be, and BK_ACKs its seq after
+//     the PUBACK. Behind, with no network or over the broker's rate, it does nothing: the record stays in the radio's
+//     backlog and goes out later through BK_GET with the same timestamp. No duplicates: a seq published by one path is only
+//     acked by the other, a seq being published is skipped, and the server's key (observer, obs_ts, hash, path) drops
+//     a second copy that slips through. LOG_RX_DATA is never published in a v2 session.
+//   * v1 (firmware 0.3 and older, no version byte in BK_INFO_RESP): while in front, packets the radio pushes live
+//     (LOG_RX_DATA) are published the same way (QoS 0, not backlog) when the radio's share_mode says hand-off.
+//   * Stock MeshCore radios never get here (the puller runs for MeshSonar radios only) and never answer 0xE0.
 //   * GPS points (kind 1): the firmware publishes nothing for them (MSPayload.cpp has no GPS body), so the phone does
 //     not either; they are acked so the radio's log drains.
 // The radio's own node name is the JSON's "origin", as the firmware sends it to MeshSonar's broker (this connection
@@ -175,7 +183,13 @@ class RadioHandoffStatus {
   final DateTime? lastSentAt;
   final int sentThisLink;
   final BkWebInfo? web;
-  const RadioHandoffStatus({this.shareMode, this.waiting = 0, this.lastSentAt, this.sentThisLink = 0, this.web});
+
+  /// Hand-off protocol version from BK_INFO_RESP (1 for firmware 0.3 and older, 2 for 0.4+); null until it answered.
+  final int? protocol;
+  const RadioHandoffStatus({this.shareMode, this.waiting = 0, this.lastSentAt, this.sentThisLink = 0, this.web, this.protocol});
+
+  /// A v2 (journal + live records) session: LOG_RX is not published by the app.
+  bool get journal => (protocol ?? 1) >= 2;
 
   bool get sharing => shareMode != null && BkShare.sharing(shareMode!);
   bool get handsOff => shareMode != null && BkShare.handsOff(shareMode!);
@@ -203,6 +217,10 @@ class RadioBacklogPuller {
   final Duration idlePoll;
   final Duration retryPoll;
 
+  /// v2: LIVE_REC seqs published are BK_ACKed together after this delay (or at once when [liveAckBatch] are waiting).
+  final Duration liveAckDelay;
+  final int liveAckBatch;
+
   RadioBacklogPuller({
     required this.write,
     this.writeQuiet,
@@ -220,7 +238,15 @@ class RadioBacklogPuller {
     this.batchTimeout = const Duration(seconds: 30),
     this.idlePoll = const Duration(minutes: 5),
     this.retryPoll = const Duration(seconds: 30),
+    this.liveAckDelay = const Duration(milliseconds: 500),
+    this.liveAckBatch = 32,
   });
+
+  /// LIVE_RECs waiting to be published, at most this many (older ones stay in the radio's backlog).
+  static const int liveQueueMax = 256;
+
+  /// How many published seqs are remembered (so the other path only acks them).
+  static const int publishedMemory = 4096;
 
   RadioHandoffStatus _status = const RadioHandoffStatus();
   RadioHandoffStatus get status => _status;
@@ -230,6 +256,15 @@ class RadioBacklogPuller {
   StreamSubscription<Uint8List>? _pushSub;
   StreamSubscription<RxPacket>? _liveSub;
   final BkReassembler _join = BkReassembler();
+  final BkReassembler _liveJoin = BkReassembler();
+  final ListQueue<BkRecord> _liveQ = ListQueue();
+  bool _liveBusy = false;
+
+  /// Seqs being published right now (by either path) and seqs the broker acked (newest [publishedMemory]).
+  final Set<int> _inflight = {};
+  final LinkedHashSet<int> _published = LinkedHashSet();
+  final List<int> _ackDue = [];
+  Timer? _ackTimer;
   List<BkRecord>? _batch;
   final List<(Completer<Object>, bool Function(Object))> _waiters = [];
   final ListQueue<DateTime> _window = ListQueue();
@@ -245,12 +280,14 @@ class RadioBacklogPuller {
     if (!_changes.isClosed) _changes.add(s);
   }
 
-  RadioHandoffStatus _with({int? shareMode, int? waiting, DateTime? lastSentAt, int? sent, BkWebInfo? web}) => RadioHandoffStatus(
+  RadioHandoffStatus _with({int? shareMode, int? waiting, DateTime? lastSentAt, int? sent, BkWebInfo? web, int? protocol}) =>
+      RadioHandoffStatus(
         shareMode: shareMode ?? _status.shareMode,
         waiting: waiting ?? _status.waiting,
         lastSentAt: lastSentAt ?? _status.lastSentAt,
         sentThisLink: sent ?? _status.sentThisLink,
         web: web ?? _status.web,
+        protocol: protocol ?? _status.protocol,
       );
 
   void start() {
@@ -269,6 +306,9 @@ class RadioBacklogPuller {
       _gen++;
       _poll?.cancel();
       _poll = null;
+      _liveQ.clear(); // they stay in the radio's backlog
+      _liveJoin.clear();
+      unawaited(_flushAcks());
       unawaited(uplink.close());
     }
   }
@@ -284,6 +324,7 @@ class RadioBacklogPuller {
         _gen++;
         _poll?.cancel();
         _poll = null;
+        _liveQ.clear();
       }
     } else if (_paused > 0 && --_paused == 0) {
       _kick();
@@ -312,12 +353,16 @@ class RadioBacklogPuller {
     final m = decodeBkPush(f);
     if (m == null) return;
     switch (m) {
+      case BkRecPart(live: true):
+        final r = _liveJoin.add(m);
+        if (r != null) _onLiveRec(r);
+        return;
       case BkRecPart():
         final r = _join.add(m);
         if (r != null) _batch?.add(r);
         return;
       case BkInfo():
-        _set(_with(shareMode: m.shareMode, waiting: m.pending));
+        _set(_with(shareMode: m.shareMode, waiting: m.pending, protocol: m.version));
       case BkWebInfo():
         _set(_with(web: m));
       case BkDone():
@@ -412,32 +457,27 @@ class RadioBacklogPuller {
             failed = true;
             break;
           }
-          if (r.kind != BkKind.packet) {
-            acked.add(r.seq); // GPS point: nothing to publish (the firmware publishes none)
+          if (r.kind != BkKind.packet || _published.contains(r.seq)) {
+            // GPS point: nothing to publish (the firmware publishes none). Already published as a LIVE_REC: ack only.
+            acked.add(r.seq);
             continue;
           }
+          if (_inflight.contains(r.seq)) continue; // its LIVE_REC is being published now; that path acks it
           await _throttle(g);
           if (!_alive(g)) {
             failed = true;
             break;
           }
-          final now = clock();
-          final body = radioPacketBody(
-            name: radioName(),
-            keyHex: publicKeyHex,
-            at: r.at,
-            snr4: r.snr4,
-            rssi: r.rssi,
-            raw: r.raw,
-            backlog: now.difference(r.at) > radioLiveWindow,
-          );
-          _window.addLast(now);
-          if (!await uplink.publishAcked(topic, body)) {
+          if (_published.contains(r.seq)) {
+            acked.add(r.seq);
+            continue;
+          }
+          if (_inflight.contains(r.seq)) continue;
+          if (!await _publishRecord(topic, r)) {
             failed = true;
             break;
           }
           acked.add(r.seq);
-          _set(_with(lastSentAt: clock(), sent: _status.sentThisLink + 1));
         }
         if (acked.isNotEmpty) {
           try {
@@ -468,8 +508,121 @@ class RadioBacklogPuller {
     }
   }
 
+  /// Publishes [r] at QoS 1 with the radio's time (the BK_REC body for this seq); true on the broker's PUBACK.
+  Future<bool> _publishRecord(String topic, BkRecord r) async {
+    final now = clock();
+    final body = radioPacketBody(
+      name: radioName(),
+      keyHex: publicKeyHex,
+      at: r.at,
+      snr4: r.snr4,
+      rssi: r.rssi,
+      raw: r.raw,
+      backlog: now.difference(r.at) > radioLiveWindow,
+    );
+    _window.addLast(now);
+    _inflight.add(r.seq);
+    final bool ok;
+    try {
+      ok = await uplink.publishAcked(topic, body);
+    } finally {
+      _inflight.remove(r.seq);
+    }
+    if (!ok) return false;
+    _published.remove(r.seq);
+    _published.add(r.seq);
+    while (_published.length > publishedMemory) {
+      _published.remove(_published.first);
+    }
+    _set(_with(lastSentAt: clock(), sent: _status.sentThisLink + 1));
+    return true;
+  }
+
+  bool get _liveOk => !_disposed && _fg && _paused == 0 && _status.handsOff;
+
+  /// v2: one LIVE_REC, whole. Published (then acked) in order by [_drainLive]; anything not published stays in the
+  /// radio's backlog.
+  void _onLiveRec(BkRecord r) {
+    if (!_liveOk) return;
+    if (r.kind != BkKind.packet || _published.contains(r.seq)) {
+      _queueAck(r.seq);
+      return;
+    }
+    if (_inflight.contains(r.seq) || _liveQ.any((x) => x.seq == r.seq)) return;
+    _liveQ.addLast(r);
+    while (_liveQ.length > liveQueueMax) {
+      _liveQ.removeFirst();
+    }
+    unawaited(_drainLive());
+  }
+
+  bool _roomInWindow() {
+    final now = clock();
+    while (_window.isNotEmpty && now.difference(_window.first) >= const Duration(minutes: 1)) {
+      _window.removeFirst();
+    }
+    return _window.length < ratePerMinute;
+  }
+
+  Future<void> _drainLive() async {
+    if (_liveBusy) return;
+    _liveBusy = true;
+    try {
+      while (_liveQ.isNotEmpty && _liveOk) {
+        final topic = _topic();
+        if (topic == null || !await _up()) {
+          _liveQ.clear(); // no region or no broker: the backlog round takes them later
+          break;
+        }
+        if (_liveQ.isEmpty || !_liveOk) break;
+        final r = _liveQ.removeFirst();
+        if (_published.contains(r.seq)) {
+          _queueAck(r.seq);
+          continue;
+        }
+        if (_inflight.contains(r.seq)) continue;
+        if (!_roomInWindow()) continue; // over the broker's rate: it stays in the backlog
+        if (!await _publishRecord(topic, r)) {
+          _liveQ.clear();
+          break;
+        }
+        _queueAck(r.seq);
+      }
+    } finally {
+      _liveBusy = false;
+    }
+  }
+
+  void _queueAck(int seq) {
+    _ackDue.add(seq);
+    if (_ackDue.length >= liveAckBatch) {
+      unawaited(_flushAcks());
+      return;
+    }
+    _ackTimer ??= Timer(liveAckDelay, () {
+      _ackTimer = null;
+      unawaited(_flushAcks());
+    });
+  }
+
+  /// Sends the queued LIVE_REC acks. A lost ack only means the record comes back through BK_GET: acked without a second
+  /// publish while this link remembers the seq, else published again with the same timestamp and dropped by the server.
+  Future<void> _flushAcks() async {
+    _ackTimer?.cancel();
+    _ackTimer = null;
+    if (_ackDue.isEmpty) return;
+    final ranges = bkRanges(_ackDue);
+    _ackDue.clear();
+    try {
+      for (final f in encodeBkAck(ranges)) {
+        await write(f);
+      }
+    } catch (_) {}
+  }
+
   void _onLive(RxPacket rx) {
-    if (_disposed || !_fg || !_status.handsOff) return;
+    // v2 sessions publish LIVE_REC instead (the radio journals every packet); LOG_RX only for v1 radios.
+    if (_disposed || !_fg || !_status.handsOff || _status.journal) return;
     final topic = _topic();
     if (topic == null) return;
     final body = radioPacketBody(
@@ -499,6 +652,10 @@ class RadioBacklogPuller {
     _disposed = true;
     _gen++;
     _poll?.cancel();
+    _liveQ.clear();
+    // Acks for what was published: best effort (a lost ack only brings the record back through BK_GET; the server's key
+    // drops the second copy).
+    await _flushAcks().timeout(const Duration(seconds: 2), onTimeout: () {});
     await _pushSub?.cancel();
     await _liveSub?.cancel();
     for (final w in _waiters) {

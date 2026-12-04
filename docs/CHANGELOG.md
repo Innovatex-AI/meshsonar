@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — 2026-12-04 — MeshSonar radio hand-off protocol v2
+
+- **No packets lost while the app is behind (firmware 0.4+).** BK_INFO now carries version 2; a 0.4 radio answers a 22-byte BK_INFO_RESP and journals every packet, pushing each one as LIVE_REC (0xEE). The app publishes it at QoS 1 with the radio's time and acks it after the broker's PUBACK; anything not published (app behind, offline, rate) stays on the radio and comes through the backlog later. One copy per packet; LOG_RX is not published in a v2 session. Radios on 0.3 (21-byte reply) and 0.2 keep the old behaviour; stock MeshCore radios are unaffected. `lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`; docs/PROTOCOL.md section 18.
+
 ## [0.49.0+81] — 2026-11-29 — MeshSonar radio: Bluetooth hand-off and Bluetooth file transfer
 
 - **Re-pair MeshSonar Firmware 0.3.0 radios once.** Firmware 0.3.0 moved the radio to NimBLE Bluetooth, so a radio paired with an older firmware has to be forgotten and paired again once (iPhone/iPad: Settings > Bluetooth > the radio > Forget This Device; Android: Settings > Connected devices > the radio > Forget), then Connect radio in the app. Radios on stock MeshCore firmware are not affected.
