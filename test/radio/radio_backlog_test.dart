@@ -5,7 +5,11 @@ import 'package:meshsonar/radio/radio_backlog.dart';
 
 void main() {
   group('app -> radio frames', () {
-    test('BK_INFO is one byte', () => expect(encodeBkInfo(), [0xE0]));
+    test('BK_INFO carries protocol version 2', () {
+      expect(bkProtocolVersion, 2);
+      expect(encodeBkInfo(), [0xE0, 2]);
+      expect(encodeBkInfo(version: 1), [0xE0, 1]);
+    });
 
     test('BK_GET little-endian from_seq and max', () {
       expect(encodeBkGet(0x01020304, 20), [0xE1, 0x04, 0x03, 0x02, 0x01, 20]);
@@ -29,6 +33,96 @@ void main() {
     test('ranges merge and sort', () {
       expect(bkRanges([5, 1, 2, 3, 9, 10, 3]), [(1, 3), (5, 5), (9, 10)]);
       expect(bkRanges(const []), isEmpty);
+    });
+  });
+
+  group('BK_INFO_RESP versions', () {
+    Uint8List resp(int len) {
+      final b = ByteData(len)
+        ..setUint8(0, 0xE8)
+        ..setUint32(1, 5, Endian.little)
+        ..setUint32(5, 1700000000, Endian.little)
+        ..setUint32(9, 100, Endian.little)
+        ..setUint32(13, 104, Endian.little)
+        ..setUint8(17, 3);
+      final u = b.buffer.asUint8List();
+      if (len >= 21) u.setRange(18, 21, 'CMH'.codeUnits);
+      if (len >= 22) u[21] = 2;
+      return u;
+    }
+
+    test('22 bytes (firmware 0.4): region and protocol 2', () {
+      final i = decodeBkPush(resp(22)) as BkInfo;
+      expect([i.pending, i.oldestTs, i.firstSeq, i.lastSeq, i.shareMode], [5, 1700000000, 100, 104, 3]);
+      expect(i.iata, 'CMH');
+      expect(i.version, 2);
+      expect(i.journal, isTrue);
+    });
+
+    test('21 bytes (firmware 0.3): region, protocol 1', () {
+      final i = decodeBkPush(resp(21)) as BkInfo;
+      expect(i.iata, 'CMH');
+      expect(i.version, 1);
+      expect(i.journal, isFalse);
+    });
+
+    test('18 bytes (firmware 0.2): no region, protocol 1', () {
+      final i = decodeBkPush(resp(18)) as BkInfo;
+      expect(i.iata, isNull);
+      expect(i.version, 1);
+    });
+
+    test('a version byte of 0 reads as 1', () {
+      final f = resp(22)..[21] = 0;
+      expect((decodeBkPush(f) as BkInfo).version, 1);
+    });
+
+    test('encoder lengths follow the firmware', () {
+      expect(encodeBkInfoResp(const BkInfo(pending: 1, oldestTs: 2, firstSeq: 3, lastSeq: 4, shareMode: 3)).length, 18);
+      expect(encodeBkInfoResp(const BkInfo(pending: 1, oldestTs: 2, firstSeq: 3, lastSeq: 4, shareMode: 3, iata: 'DAY')).length, 21);
+      final v2 = encodeBkInfoResp(const BkInfo(pending: 1, oldestTs: 2, firstSeq: 3, lastSeq: 4, shareMode: 3, iata: 'DAY', version: 2));
+      expect(v2.length, 22);
+      final i = decodeBkPush(v2) as BkInfo;
+      expect([i.iata, i.version], ['DAY', 2]);
+    });
+  });
+
+  group('LIVE_REC (0xEE)', () {
+    BkRecord r(int seq, int len) => BkRecord(
+        seq: seq, ts: 1700000123, ms: 456, latE6: 1, lonE6: -2, snr4: -9, rssi: -88, kind: BkKind.packet,
+        raw: Uint8List.fromList([for (var i = 0; i < len; i++) i & 0xff]));
+
+    test('is a hand-off push with BK_REC layout, marked live', () {
+      expect(BkPush.liveRec, 0xEE);
+      expect(BkPush.isBacklog(0xEE), isTrue);
+      expect(BkPush.isBacklog(0xEC), isFalse);
+      expect(BkPush.isBacklog(0xED), isFalse);
+      final f = encodeBkRec(r(77, 30), live: true).single;
+      expect(f[0], 0xEE);
+      final p = decodeBkPush(f) as BkRecPart;
+      expect(p.live, isTrue);
+      expect([p.seq, p.ts, p.ms, p.snr4, p.rssi, p.part, p.parts, p.rawLenTotal], [77, 1700000123, 456, -9, -88, 0, 1, 30]);
+      final b = decodeBkPush(encodeBkRec(r(77, 30)).single) as BkRecPart;
+      expect(b.live, isFalse);
+      expect(f.sublist(1), encodeBkRec(r(77, 30)).single.sublist(1), reason: 'only the code differs');
+    });
+
+    test('two-part LIVE_REC reassembles', () {
+      final j = BkReassembler();
+      final fs = encodeBkRec(r(9, 184), maxPart: 151, live: true);
+      expect(fs, hasLength(2));
+      expect(j.add(decodeBkPush(fs[0]) as BkRecPart), isNull);
+      final whole = j.add(decodeBkPush(fs[1]) as BkRecPart);
+      expect(whole?.raw, r(9, 184).raw);
+      expect(whole?.at, DateTime.fromMillisecondsSinceEpoch(1700000123456, isUtc: true));
+    });
+
+    test('ack ranges for live seqs', () {
+      final f = encodeBkAck(bkRanges([0xFFFFFFFE, 0xFFFFFFFF, 7, 8, 10])).single;
+      expect(f[1], 3);
+      expect(f.sublist(2, 10), [7, 0, 0, 0, 8, 0, 0, 0]);
+      expect(f.sublist(10, 18), [10, 0, 0, 0, 10, 0, 0, 0]);
+      expect(f.sublist(18), [0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
     });
   });
 
