@@ -297,8 +297,7 @@ void main() {
       await h.pumpApp(tester);
       await openSettingsTab(tester);
       await tester.pumpAndSettle();
-      final list = find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(find.byKey(const Key('map-legend')), 200, scrollable: list);
+      await scrollSettingsUntil(tester, find.byKey(const Key('map-legend')), step: 200);
       await tester.ensureVisible(find.byKey(const Key('map-legend')));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.byKey(const Key('map-legend'))).height, greaterThanOrEqualTo(48));

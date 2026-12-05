@@ -28,6 +28,9 @@ import 'package:meshsonar/core/repeater_sync.dart';
 import 'package:meshsonar/core/startup_location.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/settings/settings_index.dart' show settingsSections;
+import 'package:meshsonar/ui/settings/settings_pages.dart' show SettingsPageScreen;
+import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
 class FakeDriveStore implements DriveStore, DriveContextLedger, ContextSyncLedger, TraceStore {
   /// The per-drive trace records the app appended (engine pings, GPS health, timing), oldest first.
@@ -1086,19 +1089,52 @@ class FakeDeviceDetails implements DeviceDetailsSource {
   }
 }
 
-// ---- shell navigation (five tabs: Chat, Map, Analyze, Plan, More). Old tab names map to where the screen lives now.
+// ---- shell navigation (build 83: five tabs, Chats, Contacts, Map, Tools, Settings). Old tab names map to where the
+// screen lives now: Network and Planner open from Tools.
 
-/// Taps a bottom-bar / rail destination by its label.
+/// The label on the bar today for an old tab name.
+String _barLabel(String label) => switch (label) {
+      'Chat' => 'Chats',
+      'Drive' => 'Map',
+      'More' => 'Settings',
+      _ => label,
+    };
+
+Finder get _shellBar => find.byKey(const Key('shell-tabs')).evaluate().isNotEmpty
+    ? find.byKey(const Key('shell-tabs'))
+    : find.byKey(const Key('shell-rail'));
+
+/// Taps a bottom-bar / rail destination by its label (old names work: Chat, Drive, More, Network, Plan, Planner).
 Future<void> tapShellTab(WidgetTester tester, String label) async {
   // A sheet the app opened by itself (antenna setup after a connect) covers the tab bar: dismiss it first.
   for (var i = 0; i < 3 && (find.byType(BottomSheet).evaluate().isNotEmpty || find.byKey(const Key('app-sheet')).evaluate().isNotEmpty); i++) {
     await tester.tapAt(const Offset(2, 2));
     await tester.pumpAndSettle();
   }
-  final bar = find.byKey(const Key('shell-tabs')).evaluate().isNotEmpty
-      ? find.byKey(const Key('shell-tabs'))
-      : find.byKey(const Key('shell-rail'));
-  await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+  if (label == 'Network' || label == 'Plan' || label == 'Planner') {
+    await _openToolsRow(tester, label == 'Network' ? 'tools-network' : 'tools-planner');
+    await settleLive(tester);
+    return;
+  }
+  await tester.tap(find.descendant(of: _shellBar, matching: find.text(_barLabel(label))));
+  await settleLive(tester);
+}
+
+/// Opens a row of the Tools list (scrolling to it first), from the Tools tab's first page.
+Future<void> _openToolsRow(WidgetTester tester, String key) async {
+  await tester.tap(find.descendant(of: _shellBar, matching: find.text('Tools')));
+  await settleLive(tester);
+  if (find.byKey(const Key('tools-list')).evaluate().isEmpty) {
+    // A Tools page is open: a second tap on the tab goes back to the list.
+    await tester.tap(find.descendant(of: _shellBar, matching: find.text('Tools')));
+    await settleLive(tester);
+  }
+  final row = find.byKey(Key(key));
+  final scrollable = find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first;
+  await tester.scrollUntilVisible(row, 120, scrollable: scrollable, maxScrolls: 200);
+  Scrollable.ensureVisible(tester.element(row), alignment: 0.4);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
   await settleLive(tester);
 }
 
@@ -1125,48 +1161,94 @@ Future<void> openDrivePanel(WidgetTester tester) async {
 /// Old "Drive" tab.
 Future<void> openDriveTab(WidgetTester tester) => tapShellTab(tester, 'Drive');
 
-/// Old "Region" tab: the Network tab (Analyze until build 71, AZ-3.1).
+/// Old "Region" tab: Tools > Network explorer (a tab of its own until build 83).
 Future<void> openRegionTab(WidgetTester tester) async {
   await tapShellTab(tester, 'Network');
   await tester.pumpAndSettle();
 }
 
-/// Old "Drives" tab: More > Drives (it lived in the Analyze tab until build 71, AZ-3.1).
+/// Old "Drives" tab: Tools > Drives (More > Drives until build 83).
 Future<void> openDrivesTab(WidgetTester tester) async {
-  // Drives is the first More row: a toast left from the Drive tab (top-anchored there) can sit over it.
   dismissAppToast();
   await tester.pump();
-  await _openMoreRow(tester, 'more-drives');
+  await _openToolsRow(tester, 'tools-drives');
 }
 
-/// Old "Radio" tab: More, Radio.
+/// Old "Radio" tab: Settings > Radio > My radio's settings (the read-only comparison with the region's preset).
 Future<void> openRadioTab(WidgetTester tester) async {
-  // Build 71: More > Radio is the radio's lists; the read-only settings comparison is one row inside it.
-  await _openMoreRow(tester, 'more-radio');
-  final row = find.byKey(const Key('more-radioSettings'));
-  await tester.scrollUntilVisible(row, 200, scrollable: find.descendant(of: find.byKey(const Key('more-radio-list')), matching: find.byType(Scrollable)).first);
+  await openSettingsTab(tester);
+  await tester.tap(find.byKey(const Key('section-nav-radio')));
+  await tester.pumpAndSettle();
+  final row = find.byKey(const Key('radio-tab-link'));
+  await tester.scrollUntilVisible(row, 200,
+      scrollable: find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first);
   await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
-/// Old "Settings" tab: More, Settings.
+/// The Settings tab, at its first page (the list of sections).
 Future<void> openSettingsTab(WidgetTester tester) async {
-  await _openMoreRow(tester, 'more-settings');
+  await tapShellTab(tester, 'Settings');
+  if (find.byKey(const Key('section-nav-radio')).evaluate().isEmpty &&
+      find.byKey(const Key('settings-section-pane')).evaluate().isEmpty) {
+    // A page is open over the list: a second tap on the tab goes back to it.
+    await tapShellTab(tester, 'Settings');
+  }
 }
 
-/// Opens a row of the More list (scrolling to it first: at large text sizes it is below the fold).
-Future<void> _openMoreRow(WidgetTester tester, String key) async {
-  await tapShellTab(tester, 'More');
+/// Scrolls the Settings page in front until [target] is built and in view. Build 83: on a phone each Settings section
+/// is a page of its own, so when the page in front does not hold [target] this goes back to the list of sections and
+/// tries each section in turn (on a wide screen it picks each section in the left pane).
+Future<void> scrollSettingsUntil(WidgetTester tester, Finder target, {double step = 400}) async {
+  await dismissAppSheets(tester);
+  Finder list() => find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first;
+  Future<bool> here() async {
+    if (target.evaluate().isNotEmpty) {
+      await tester.ensureVisible(target.first);
+      await tester.pumpAndSettle();
+      return true;
+    }
+    if (find.byKey(const Key('settings-list')).evaluate().isEmpty) return false;
+    try {
+      await tester.scrollUntilVisible(target, step, scrollable: list(), maxScrolls: 40);
+      await tester.pumpAndSettle();
+      return true;
+    } on StateError {
+      return false;
+    } on TestFailure {
+      return false;
+    }
+  }
+
+  if (await here()) return;
+  final wide = find.byKey(const Key('settings-section-pane')).evaluate().isNotEmpty;
+  if (!wide) {
+    while (find.byType(SettingsSectionScreen).evaluate().isNotEmpty || find.byType(SettingsPageScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    if (await here()) return; // on the list of sections itself (the search field)
+  }
+  for (final s in settingsSections) {
+    final row = find.byKey(Key('section-nav-${s.id}'));
+    if (row.evaluate().isEmpty) continue;
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    if (await here()) return;
+    if (!wide) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  }
+  throw StateError('Not in any Settings section: $target');
+}
+
+/// Closes a sheet the app opened by itself (antenna setup after a connect), which covers the page under it.
+Future<void> dismissAppSheets(WidgetTester tester) async {
   for (var i = 0; i < 3 && (find.byType(BottomSheet).evaluate().isNotEmpty || find.byKey(const Key('app-sheet')).evaluate().isNotEmpty); i++) {
     await tester.tapAt(const Offset(2, 2));
     await tester.pumpAndSettle();
   }
-  final row = find.byKey(Key(key));
-  final scrollable = find.descendant(of: find.byKey(const Key('more-list')), matching: find.byType(Scrollable)).first;
-  await tester.scrollUntilVisible(row, 120, scrollable: scrollable, maxScrolls: 200);
-  // Centre it: a row that only just scrolled into view can sit under the tab bar / mini drive bar and the tap would miss.
-  Scrollable.ensureVisible(tester.element(row), alignment: 0.4);
-  await tester.pumpAndSettle();
-  await tester.tap(row);
-  await tester.pumpAndSettle();
 }

@@ -115,7 +115,7 @@ final screenOnKnob = PowerKnob<ScreenOnMode>(
   Icons.light_mode_outlined,
   const [
     PowerChoice(ScreenOnMode.always, 'Always', 'The screen stays on for the whole drive, on any tab.'),
-    PowerChoice(ScreenOnMode.driveTabOnly, 'Drive tab only', 'On while the Drive tab is open; other tabs lock as usual.'),
+    PowerChoice(ScreenOnMode.driveTabOnly, 'Map tab only', 'On while the Map tab is open; other tabs lock as usual.'),
     PowerChoice(ScreenOnMode.never, 'Never', 'The phone locks normally. The drive keeps running.'),
   ],
   (s) => s.screenOn,
@@ -186,7 +186,7 @@ final compassKnob = PowerKnob<CompassMode>(
   Icons.explore_outlined,
   const [
     PowerChoice(CompassMode.always, 'Always', 'On for the whole drive.'),
-    PowerChoice(CompassMode.auto, 'Auto', 'Only on the Drive tab, when slow or stopped.'),
+    PowerChoice(CompassMode.auto, 'Auto', 'Only on the Map tab, when slow or stopped.'),
     PowerChoice(CompassMode.off, 'Off', 'The position dot follows the GPS direction of travel.'),
   ],
   (s) => s.compass,
@@ -515,12 +515,12 @@ List<RunningItem> whatsRunning(AppState s, PowerSettings p) {
   };
   final screen = switch (p.screenOn) {
     ScreenOnMode.always => 'Yes, for the whole drive',
-    ScreenOnMode.driveTabOnly => 'Yes, while the Drive tab is open',
+    ScreenOnMode.driveTabOnly => 'Yes, while the Map tab is open',
     ScreenOnMode.never => 'No, the phone locks normally',
   };
   final compass = switch (p.compass) {
     CompassMode.always => 'Always on during a drive',
-    CompassMode.auto => 'Auto: Drive tab, slow or stopped only',
+    CompassMode.auto => 'Auto: Map tab, slow or stopped only',
     CompassMode.off => 'Off: the dot follows the GPS direction',
   };
   final feeds = s.observerEngine.statuses

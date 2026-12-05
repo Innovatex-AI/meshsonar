@@ -30,12 +30,12 @@ void main() {
     expect(find.byType(ClaimRepeaterScreen), findsOneWidget);
   });
 
-  testWidgets('More lists the wizard under Community', (tester) async {
+  testWidgets('Tools lists the wizard under Community', (tester) async {
     useTallScreen(tester);
     await Harness().pumpApp(tester);
-    await tapShellTab(tester, 'More');
-    final row = find.byKey(const Key('more-observerJoin'));
-    await tester.scrollUntilVisible(row, 100, scrollable: find.byType(Scrollable).first);
+    await tapShellTab(tester, 'Tools');
+    final row = find.byKey(const Key('tools-observerJoin'));
+    await tester.scrollUntilVisible(row, 100, scrollable: find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first);
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);

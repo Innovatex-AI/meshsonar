@@ -53,6 +53,9 @@ redistributed.
 | `clock` | `clock` | shared |
 | `flag` | `flag` | shared |
 | `gear` | `gearshape` | shared |
+| `gearFill` | `gearshape.fill` | shell (Settings tab, selected) |
+| `wrench` | `wrench.and.screwdriver` | shell (Tools tab) |
+| `wrenchFill` | `wrench.and.screwdriver.fill` | shell (Tools tab, selected) |
 | `location` | `location` | shared |
 | `locationFill` | `location.fill` | shared |
 | `antenna` | `antenna.radiowaves.left.and.right` | shared |

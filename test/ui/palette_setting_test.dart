@@ -56,8 +56,7 @@ void main() {
 
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
-    final list = find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first;
-    await tester.scrollUntilVisible(find.byKey(const Key('colour-palette-colour_blind')), 150, scrollable: list);
+    await scrollSettingsUntil(tester, find.byKey(const Key('colour-palette-colour_blind')), step: 150);
     await tester.ensureVisible(find.byKey(const Key('colour-palette-colour_blind')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('colour-palette-colour_blind')));

@@ -59,6 +59,9 @@ class SettingsSection extends StatelessWidget {
   final List<Widget> children;
   final bool collapsed;
   final VoidCallback? onToggle;
+
+  /// False on a section's own page (build 83), where the app bar already names it.
+  final bool showHeading;
   const SettingsSection({
     super.key,
     required this.id,
@@ -68,6 +71,7 @@ class SettingsSection extends StatelessWidget {
     required this.children,
     this.collapsed = false,
     this.onToggle,
+    this.showHeading = true,
   });
 
   @override
@@ -89,7 +93,9 @@ class SettingsSection extends StatelessWidget {
         key: Key('section-$id'),
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (onToggle == null)
+          if (!showHeading)
+            const SizedBox.shrink()
+          else if (onToggle == null)
             Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: Semantics(header: true, child: heading))
           else
             Semantics(

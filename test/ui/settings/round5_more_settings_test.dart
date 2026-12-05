@@ -11,7 +11,7 @@ import 'package:meshsonar/ui/settings/drives_section.dart';
 import '../fakes.dart';
 import '../settings_test_kit.dart';
 
-Finder _inMore(String key) => find.descendant(of: find.byKey(const Key('more-list')), matching: find.byKey(Key(key)));
+Finder _inTools(String key) => find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byKey(Key(key)));
 
 void main() {
   test('UploadWhen reads the two settings of every older build and writes them back', () {
@@ -27,7 +27,7 @@ void main() {
     expect(UploadWhen.manual.label, 'Only when I tap Upload', reason: 'decision 9: Upload, not Sync');
   });
 
-  testWidgets('a phone whose driver key is not made yet says so on More > Drives and in Uploads (O5)', (tester) async {
+  testWidgets('a phone whose driver key is not made yet says so on Tools > Drives and in Uploads (O5)', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     h.settings.autoKeyOn = true;
@@ -36,18 +36,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.state.hasKey, isFalse);
     expect(uploadSetupNote(h.state), 'Will upload when this phone is set up.');
-    await tapShellTab(tester, 'More');
+    await tapShellTab(tester, 'Tools');
     await tester.pumpAndSettle();
-    expect(find.descendant(of: _inMore('more-drives'), matching: find.text('Will upload when this phone is set up.')), findsOneWidget);
+    expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Will upload when this phone is set up.')), findsOneWidget);
 
     // A person who removed their key (autoKey off) is not "being set up": no note.
     await h.state.updateSettings(h.state.settings.copyWith(autoKey: false));
     await tester.pumpAndSettle();
     expect(uploadSetupNote(h.state), isNull);
-    expect(find.descendant(of: _inMore('more-drives'), matching: find.text('Your saved drives and reports')), findsOneWidget);
+    expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Your saved drives and reports')), findsOneWidget);
   });
 
-  testWidgets('More > Radio: "My radio\'s settings" (one name), no "More tools" group; the page says "Change radio settings"', (tester) async {
+  testWidgets('Settings > Radio: "My radio\'s settings" (one name), no "More tools" group; the page says "Change radio settings"', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
@@ -57,15 +57,12 @@ void main() {
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
     }
-    await tapShellTab(tester, 'More');
-    await tester.tap(find.byKey(const Key('more-radio')));
-    await tester.pumpAndSettle();
+    await openSettingsTab(tester);
+    await showSetting(tester, 'radio-tab-link');
     expect(find.text('More tools'), findsNothing);
-    expect(find.byKey(const Key('more-noiseFloor')), findsNothing);
-    expect(find.byKey(const Key('more-telemetry')), findsNothing);
     expect(find.text('Check my radio\'s settings'), findsNothing);
-    expect(find.descendant(of: find.byKey(const Key('more-radioSettings')), matching: find.text('My radio\'s settings')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('more-radioSettings')));
+    expect(find.descendant(of: find.byKey(const Key('radio-tab-link')), matching: find.text('My radio\'s settings')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('radio-tab-link')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byType(AppBar), matching: find.text('My radio\'s settings')), findsOneWidget);
     expect(find.text('Change radio settings'), findsOneWidget);

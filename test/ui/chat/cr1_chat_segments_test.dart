@@ -72,19 +72,21 @@ void main() {
     kit.incoming(zebra, 'Dave', 'net at 8');
   }
 
-  testWidgets('three segments (build 71: Radio moved to More > Radio); Cmd-1..3 switch; labels stay on one line on an SE', (tester) async {
+  testWidgets('two segments (build 83: people are the Contacts tab); Cmd-1..2 switch; labels stay on one line on an SE', (tester) async {
     await seed();
     await pumpTab(tester, size: const Size(375, 667));
-    for (final k in ['segment-chats', 'segment-contacts', 'segment-channels']) {
+    for (final k in ['segment-chats', 'segment-channels']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
     }
     expect(find.byKey(const Key('segment-radio')), findsNothing);
+    expect(find.byKey(const Key('segment-contacts')), findsNothing);
     // One line: every segment label is as tall as a single 13 pt line inside its 44 pt target.
-    for (final label in ['Chats', 'Contacts', 'Channels']) {
-      expect(tester.getSize(find.text(label)).height, lessThan(20), reason: label);
+    for (final label in ['Channels']) {
+      expect(tester.getSize(find.descendant(of: find.byKey(const Key('chat-segments')), matching: find.text(label))).height, lessThan(20), reason: label);
     }
+    expect(tester.getSize(find.descendant(of: find.byKey(const Key('chat-segments')), matching: find.text('Chats'))).height, lessThan(20));
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channels-sort')), findsOneWidget);

@@ -234,7 +234,7 @@ class _ContactsViewState extends State<ContactsView> {
         const SizedBox(height: Gap.xs),
         Text(
           hasOthers
-              ? 'People show up here when their radio announces itself. Repeaters and rooms are in More, under Radio.'
+              ? 'People show up here when their radio announces itself. Repeaters and rooms are under Nodes.'
               : 'People show up here when their radio announces itself, or add one yourself.',
           style: AppType.subhead.copyWith(color: col.textMuted),
           textAlign: TextAlign.center,

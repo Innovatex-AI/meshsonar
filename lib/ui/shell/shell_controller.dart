@@ -1,4 +1,4 @@
-// The app shell's navigation state: which of the five tabs is showing, which Network section (and "All regions"), and the way for any
+// The app shell's navigation state: which tab is showing, which Network section (and "All regions"), and the way for any
 // screen (the mini drive bar, a deep link, another agent's chat code) to move between tabs.
 //
 // Tab API for other code:
@@ -16,16 +16,27 @@ import '../design/app_symbols.dart';
 
 export '../../core/network_request.dart' show NetworkRequest, NetworkSection;
 
-/// The five top-level tabs, in display order (build 71: Network | Drive | Chat | Plan | More). Persisted by [name]
-/// (never by index), so the reorder keeps a tab saved by an older build.
+/// The top-level tabs. Build 83 (overhaul pass 1): the bar shows five, in the order a MeshCore companion uses:
+/// Chats | Contacts | Map | Tools | Settings ([barTabs]). [network] (the site in the app) and [plan] (the Master
+/// Planner) are full-screen tabs opened from Tools: they are not on the bar, and while one shows the bar marks Tools.
+/// [more] is the Settings tab (its value keeps the old name so saved tabs and `openMore` callers keep working).
+/// Persisted by [name] (never by index).
 enum AppTab {
-  /// The network analyzer (AZ-3.1, was "Analyze" until build 71): the site in the app, eight sections. First since
-  /// build 71: the app is a gateway to the site data, and a fresh install opens here.
+  chat('Chats', AppSymbols.message, AppSymbols.messageFill),
+  contacts('Contacts', AppSymbols.person2, AppSymbols.person2Fill),
+
+  /// The coverage map and the drive controls (was "Drive" until build 83).
+  drive('Map', AppSymbols.map, AppSymbols.mapFill),
+  tools('Tools', AppSymbols.wrench, AppSymbols.wrenchFill),
+
+  /// Settings: its own Navigator holds Settings, Help and About (was More until build 83).
+  more('Settings', AppSymbols.gear, AppSymbols.gearFill),
+
+  /// The network explorer (the site in the app), opened from Tools.
   network('Network', AppSymbols.globe, AppSymbols.globe),
-  drive('Drive', AppSymbols.car, AppSymbols.carFill),
-  chat('Chat', AppSymbols.message, AppSymbols.messageFill),
-  plan('Plan', AppSymbols.map, AppSymbols.mapFill),
-  more('More', AppSymbols.ellipsisCircle, AppSymbols.ellipsisCircle);
+
+  /// The Master Planner, opened from Tools.
+  plan('Planner', AppSymbols.map, AppSymbols.mapFill);
 
   final String label;
 
@@ -33,6 +44,15 @@ enum AppTab {
   final AppSymbol symbol;
   final AppSymbol selectedSymbol;
   const AppTab(this.label, this.symbol, this.selectedSymbol);
+
+  /// The five tabs on the bar (and the rail), in order.
+  static const List<AppTab> barTabs = [chat, contacts, drive, tools, more];
+
+  /// The bar tab that shows as selected while this tab is open: Tools for the two tabs opened from it.
+  AppTab get barTab => switch (this) { network || plan => tools, _ => this };
+
+  /// Position of [barTab] on the bar.
+  int get barIndex => barTabs.indexOf(barTab);
 
   /// The tab's icon as a widget.
   Widget iconWidget({required bool selected}) => AppSymbolIcon(selected ? selectedSymbol : symbol, size: 24);
@@ -56,6 +76,12 @@ enum AppTab {
 /// Build 71: the More list shows about nine rows; the other values still open their screen (a Settings section, a
 /// radio tool) for code that asks for them. [observers] is More > Observers (ID step 5, build 74): shown only when
 /// the server offers radio proof (`AppState.radioProofCapable`). [repeaters] and [radio] both open More > Radio; [help] the Help page.
+/// Build 83: these open on the Tools tab; every other item opens on the Settings tab ([AppTab.more]).
+const Set<MoreItem> toolsItems = {
+  MoreItem.drives, MoreItem.trace, MoreItem.discover, MoreItem.adverts, MoreItem.rxLog,
+  MoreItem.noiseFloor, MoreItem.telemetry, MoreItem.observerJoin, MoreItem.observers, MoreItem.leaderboard,
+};
+
 enum MoreItem { drives, radio, myRadios, wardriving, notifications, settings, about, legend, privacy, howItWorks, repeaters, trace, discover, adverts, rxLog, noiseFloor, telemetry, radioSetup, observerJoin, method, devices, myReports, leaderboard, chat, observer, help, radioSettings, observers }
 
 /// What a request to open the Plan tab carries (release 0.38, Master Planner). The Plan tab takes it with
@@ -148,8 +174,8 @@ class LegacyTab {
   /// Maps an old tab index. Anything unknown opens the Drive tab.
   factory LegacyTab.fromIndex(int i) => switch (i) {
         1 => const LegacyTab(AppTab.network, network: NetworkSection.live),
-        2 => const LegacyTab(AppTab.more, more: MoreItem.drives),
-        3 => const LegacyTab(AppTab.more, more: MoreItem.radio),
+        2 => const LegacyTab(AppTab.tools, more: MoreItem.drives),
+        3 => const LegacyTab(AppTab.contacts, more: MoreItem.radio),
         4 => const LegacyTab(AppTab.more, more: MoreItem.settings),
         _ => const LegacyTab(AppTab.drive),
       };
@@ -165,7 +191,7 @@ class ShellController extends ChangeNotifier {
 
   AppTab _tab;
   NetworkSection _network;
-  ShellController({AppTab initial = AppTab.network, NetworkSection network = NetworkSection.live})
+  ShellController({AppTab initial = AppTab.chat, NetworkSection network = NetworkSection.live})
       : _tab = initial,
         // ignore: prefer_initializing_formals
         _network = network;
@@ -188,7 +214,7 @@ class ShellController extends ChangeNotifier {
   /// The Network tab's section (kept while the person moves between tabs).
   NetworkSection get networkSection => _network;
 
-  /// Bumped when something asks the More tab to open [pendingMore]; the More tab consumes it.
+  /// Bumped when something asks the Settings tab to open [pendingMore]; the Settings tab consumes it.
   MoreItem? _pendingMore;
   MoreItem? takePendingMore() {
     final m = _pendingMore;
@@ -196,17 +222,29 @@ class ShellController extends ChangeNotifier {
     return m;
   }
 
-  /// Set by the More tab: true while a page is open on More's own Navigator (Radio, Settings...).
+  /// The same for the Tools tab ([toolsItems]).
+  MoreItem? _pendingTools;
+  MoreItem? takePendingTools() {
+    final m = _pendingTools;
+    _pendingTools = null;
+    return m;
+  }
+
+  /// Set by the Settings tab: true while a page is open on its own Navigator.
   bool Function()? morePageOpen;
 
-  /// Android system Back on the shell (no page open above it): true when Back may leave the app. Off the Network tab
-  /// it goes to Network first, as Android apps with a bottom bar do; on More with a page open, More's own Navigator
-  /// takes the Back (NavigatorPopHandler in more_tab.dart) and the shell does nothing.
-  bool get backLeavesApp => _tab == AppTab.network;
+  /// Set by the Tools tab: true while a page is open on its own Navigator.
+  bool Function()? toolsPageOpen;
+
+  /// Android system Back on the shell (no page open above it): true when Back may leave the app. Network and the
+  /// Planner go back to Tools; other tabs go to Chats first, as Android apps with a bottom bar do; a tab with a page
+  /// open on its own Navigator takes the Back itself (NavigatorPopHandler) and the shell does nothing.
+  bool get backLeavesApp => _tab == AppTab.chat;
   void onSystemBack() {
-    if (_tab == AppTab.network) return;
+    if (_tab == AppTab.chat) return;
     if (_tab == AppTab.more && (morePageOpen?.call() ?? false)) return;
-    select(AppTab.network);
+    if (_tab == AppTab.tools && (toolsPageOpen?.call() ?? false)) return;
+    select(_tab == AppTab.network || _tab == AppTab.plan ? AppTab.tools : AppTab.chat);
   }
 
   /// Tabs the person has visited, so a tab's screen is only built once it is first shown.
@@ -286,8 +324,8 @@ class ShellController extends ChangeNotifier {
     if (wasNetwork) notifyListeners();
   }
 
-  /// The radio's own repeaters, rooms, sensors and radio tools. They were the Chat tab's Radio segment until build 71
-  /// and live at More > Radio now; this name is kept for callers written before the move.
+  /// The radio's own repeaters, rooms and sensors: Contacts > Nodes since build 83 (More > Radio before, the Chat
+  /// tab's Radio segment before build 71); this name is kept for callers written before the moves.
   void openChatRadio() => openMore(MoreItem.radio);
 
   /// Plan tab with something to plan: kept until the Plan tab takes it ([takePendingPlan]), so it works whether that tab
@@ -307,11 +345,42 @@ class ShellController extends ChangeNotifier {
     if (wasPlan) notifyListeners();
   }
 
+  /// Bumped by [showContacts]: the Contacts tab shows the segment [contactsWantNodes] names when it sees a new value.
+  final ValueNotifier<int> contactsNodesRequest = ValueNotifier<int>(0);
+
+  /// The segment the last [showContacts] asked for: Nodes (the radio's repeaters, rooms and sensors, More > Radio until
+  /// build 83) or People.
+  bool contactsWantNodes = true;
+
+  /// Opens the Contacts tab on People, or on Nodes with [nodes].
+  void showContacts({required bool nodes}) {
+    contactsWantNodes = nodes;
+    contactsNodesRequest.value++;
+    select(AppTab.contacts);
+  }
+
+  /// Opens [item] on the tab it lives on: Tools for [toolsItems], Contacts > Nodes for the radio's repeaters and
+  /// rooms, Settings for the rest.
   void openMore(MoreItem item) {
-    _pendingMore = item;
-    final wasMore = _tab == AppTab.more;
-    select(AppTab.more);
-    if (wasMore) notifyListeners();
+    if (item == MoreItem.radio || item == MoreItem.repeaters) {
+      showContacts(nodes: true);
+      return;
+    }
+    final tab = toolsItems.contains(item) ? AppTab.tools : AppTab.more;
+    if (tab == AppTab.tools) {
+      _pendingTools = item;
+    } else {
+      _pendingMore = item;
+    }
+    final was = _tab == tab;
+    select(tab);
+    if (was) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    contactsNodesRequest.dispose();
+    super.dispose();
   }
 
   void openLegacy(LegacyTab l) {

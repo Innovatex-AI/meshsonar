@@ -114,11 +114,13 @@ Future<void> frames(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('the tab is called Network and shows ONE strip of seven sections under a one-line header, Live first and no Home, no second bottom bar', (tester) async {
+  testWidgets('Network explorer (Tools) shows ONE strip of seven sections under a one-line header, Live first and no Home, no second bottom bar', (tester) async {
     useV1Fixtures();
     await pumpNetwork(tester);
-    expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Network')), findsOneWidget);
+    // Build 83: a page of Tools, not a tab; the bar shows Tools selected and the page has a way back.
+    expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Network')), findsNothing);
     expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Analyze')), findsNothing);
+    expect(find.byKey(const Key('network-back')), findsOneWidget);
     final labels = [for (final s in networkRegionSections) s.label];
     expect(labels, ['Live', 'Packets', 'Nodes', 'Channels', 'Observers', 'Analytics', 'Tools']);
     for (final s in networkRegionSections) {
@@ -322,10 +324,11 @@ void main() {
     addTearDown(tester.view.reset);
     final h = Harness();
     h.client.regionsIndexResult = const [cmh];
-    await h.pumpApp(tester, lastTab: null);
+    await h.pumpApp(tester, lastTab: 'network');
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('network-tab')), findsOneWidget, reason: 'a fresh install opens Network');
-    expect(tester.getSize(find.byKey(const Key('network-header'))).width, 320);
+    expect(find.byKey(const Key('network-tab')), findsOneWidget, reason: 'the last run left Network explorer open');
+    // Build 83: the back button to Tools (44 pt) sits beside the header.
+    expect(tester.getSize(find.byKey(const Key('network-header'))).width, 320 - 44);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
   });
@@ -515,12 +518,12 @@ void main() {
       expect(find.byKey(const Key('network-header')), findsOneWidget);
     });
 
-    testWidgets('a fresh install opens Network before any region is known: the loading or offline view, then the nearest/default region', (tester) async {
+    testWidgets('Network explorer before any region is known: the loading or offline view, then the nearest/default region', (tester) async {
       useV1Fixtures();
       useTallScreen(tester);
       final h = Harness();
       h.client.regionsIndexError = const CmatException('No connection to the server.');
-      await h.pumpApp(tester, lastTab: null);
+      await h.pumpApp(tester, lastTab: 'network');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('network-tab')), findsOneWidget);
       expect(find.byKey(const Key('network-offline')), findsOneWidget, reason: 'not a blank');

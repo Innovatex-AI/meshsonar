@@ -22,7 +22,7 @@ void main() {
     kit.dispose();
   });
 
-  testWidgets('Chat tab: Chats is the default segment, Contacts is a real list, the badge counts unread messages, search filters', (tester) async {
+  testWidgets('Chats tab: Chats is the default segment, the Contacts tab is a real list, the badge counts unread messages, search filters', (tester) async {
     setSize(tester);
     final ch = await kit.channel(1, 'Ohio');
     kit.bob();
@@ -32,16 +32,14 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump();
     expect(find.byKey(const Key('chat-badge')), findsOneWidget);
-    await tapTab(tester, 'Chat');
+    await tapTab(tester, 'Chats');
     expect(find.byKey(const Key('chat-segments')), findsOneWidget);
     expect(find.text('Ohio'), findsOneWidget, reason: 'Chats lists the channel');
     expect(find.textContaining('morning all'), findsWidgets, reason: 'the row and the in-app banner');
     await tester.pump(const Duration(seconds: 7)); // the banner has gone
-    await tester.tap(find.byKey(const Key('segment-contacts')));
-    await tester.pumpAndSettle();
-    expect(find.text('Bob'), findsOneWidget, reason: 'Contacts segment is a real list, not a placeholder');
-    await tester.tap(find.byKey(const Key('segment-chats')));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Contacts');
+    expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab is a real list, not a placeholder');
+    await tapTab(tester, 'Chats');
     await tester.enterText(find.byKey(const Key('chat-search-field')), 'zzzz');
     await tester.pump();
     expect(find.text('Ohio'), findsNothing);
@@ -64,7 +62,7 @@ void main() {
     kit.incoming(ch, 'Ann', 'morning all');
     final h = Harness();
     await h.pumpApp(tester);
-    await tester.tap(find.descendant(of: find.byKey(const Key('shell-rail')), matching: find.text('Chat')));
+    await tester.tap(find.descendant(of: find.byKey(const Key('shell-rail')), matching: find.text('Chats')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-pane-empty')), findsOneWidget);
     await tester.tap(find.text('Ohio'));

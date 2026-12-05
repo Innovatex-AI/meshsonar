@@ -12,6 +12,7 @@ import 'package:meshsonar/core/telemetry_uploader.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/settings/settings_index.dart';
 import 'package:meshsonar/ui/settings/settings_pages.dart';
+import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
 import 'fakes.dart';
 
@@ -65,6 +66,7 @@ Future<void> openSettingsPageRow(WidgetTester tester, String id) async {
     await tester.pageBack();
     await tester.pumpAndSettle();
   }
+  await openSettingsSectionFor(tester, id == 'units' ? 'units-per-quantity' : 'page-$id');
   // The units page opens from a button in the Units row, not from a row of its own.
   final row = find.byKey(Key(id == 'units' ? 'units-per-quantity' : 'page-$id'));
   await tester.scrollUntilVisible(row, 200, scrollable: settingsList);
@@ -81,8 +83,57 @@ Future<void> closeSettingsPage(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The section that holds the row with widget key [key], when the index knows it.
+String? settingsSectionOfKey(String key) {
+  if (key.startsWith('section-')) return key.substring('section-'.length);
+  if (key == 'units-per-quantity' || key == 'units-tile') return settingsPage('units').section;
+  if (key.startsWith('page-')) {
+    final id = key.substring('page-'.length);
+    for (final p in settingsPages) {
+      if (p.id == id) return p.section;
+    }
+  }
+  for (final e in settingsEntries) {
+    if (e.id == key) return e.section;
+  }
+  final page = settingsPageOfKey(key);
+  if (page != null) return settingsPage(page).section;
+  return null;
+}
+
+/// On a phone (build 83) each Settings section is a page of its own: opens the one that holds [key], going back to the
+/// list of sections first when another one is open. On a wide screen every section is reachable from the pane.
+Future<void> openSettingsSectionFor(WidgetTester tester, String key) async {
+  await dismissAppSheets(tester);
+  if (find.byKey(const Key('settings-section-pane')).evaluate().isNotEmpty) return;
+  final want = settingsSectionOfKey(key);
+  final open = find.byType(SettingsSectionScreen);
+  if (open.evaluate().isNotEmpty) {
+    if (want != null && tester.widget<SettingsSectionScreen>(open.last).sectionId == want) return;
+    if (want == null && find.byKey(Key(key)).evaluate().isNotEmpty) return;
+    while (find.byType(SettingsSectionScreen).evaluate().isNotEmpty || find.byType(SettingsPageScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  }
+  final candidates = want != null ? [want] : [for (final s in settingsSections) s.id];
+  for (final id in candidates) {
+    final row = find.byKey(Key('section-nav-$id'));
+    if (row.evaluate().isEmpty) continue;
+    await tester.scrollUntilVisible(row, 200, scrollable: settingsList);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    if (want != null || find.byKey(Key(key)).evaluate().isNotEmpty || settingsPageOfKey(key) != null) return;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  }
+}
+
 /// Scrolls [key] into view, clear of the bottom bar. A row that lives on a page one level down opens that page first.
 Future<void> showSetting(WidgetTester tester, String key, {double step = 200}) async {
+  if (find.byKey(Key(key)).evaluate().isEmpty) await openSettingsSectionFor(tester, key);
   if (find.byKey(Key(key)).evaluate().isEmpty) {
     final page = settingsPageOfKey(key);
     if (page != null) {
@@ -90,6 +141,10 @@ Future<void> showSetting(WidgetTester tester, String key, {double step = 200}) a
     } else {
       await closeSettingsPage(tester);
     }
+  }
+  if (find.byKey(Key(key)).evaluate().isEmpty && settingsSectionOfKey(key) == null && settingsPageOfKey(key) == null) {
+    await scrollSettingsUntil(tester, find.byKey(Key(key)), step: step);
+    return;
   }
   await tester.scrollUntilVisible(find.byKey(Key(key)), step, scrollable: settingsList);
   await tester.ensureVisible(find.byKey(Key(key)));

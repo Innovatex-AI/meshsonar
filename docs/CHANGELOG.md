@@ -3,7 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — 2026-12-04 — MeshSonar radio hand-off protocol v2
+## [0.51.0+83] — 2026-12-05 — App overhaul, pass 1: new tabs, simpler Settings, GPL
+
+- **Five tabs, laid out like a MeshCore companion app: Chats, Contacts, Map, Tools, Settings.** The app opens on Chats. Chats holds direct chats and channels. Contacts holds people and, under Nodes, the radio's repeaters, rooms and sensors (More > Radio until now). Map is the Drive tab. Tools gathers Drives, Planner, Network explorer, Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry, Observers and Leaderboard in one list; Planner and Network explorer open from it with a back button. Settings is the old More tab. `lib/ui/shell/shell_controller.dart`, `lib/ui/shell/tools_tab.dart`, `lib/ui/shell/chat_tab.dart`.
+- **Settings is a short list of sections you tap into** (Radio, Messages, Driving, Map & display, Sharing & privacy, Account, Storage & diagnostics, About), each with a one-line summary, instead of one long page. Search still finds every row and opens it in place. Everything about the radio is now in Settings > Radio: Set up my radio, the MeshSonar radio, My radio's settings, auto-connect, saved radios and antennas. Help moved to Settings > About > Help.
+- **No privacy disclosure sheet.** The first-run privacy page and the sheet that listed every data category are gone. The intro says in one line what is shared and where to turn it off; the switches in Settings > Sharing & privacy decide, as before (all opt-out). Privacy policy, terms, Delete my data and account deletion stay. The on-air ping position offset is unchanged.
+- **Licence: GPL-3.0-or-later** with an added permission (GPL section 7) to ship through the App Store and Google Play. Versions up to 0.50.x stay MIT (`LICENSE-MIT-PRIOR`). Settings > About shows the notice and links to the full text.
+- Text across the app that pointed to "More > Radio", "the Drive tab" or "the Network tab" now names the new places.
+
+## [0.50.0+82] — 2026-12-04 — MeshSonar radio hand-off protocol v2
 
 - **No packets lost while the app is behind (firmware 0.4+).** BK_INFO now carries version 2; a 0.4 radio answers a 22-byte BK_INFO_RESP and journals every packet, pushing each one as LIVE_REC (0xEE). The app publishes it at QoS 1 with the radio's time and acks it after the broker's PUBACK; anything not published (app behind, offline, rate) stays on the radio and comes through the backlog later. One copy per packet; LOG_RX is not published in a v2 session. Radios on 0.3 (21-byte reply) and 0.2 keep the old behaviour; stock MeshCore radios are unaffected. `lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`; docs/PROTOCOL.md section 18.
 

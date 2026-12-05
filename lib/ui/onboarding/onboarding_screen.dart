@@ -1,15 +1,12 @@
 // First-run intro: four short pages, skippable, shown once. Build 76: the radio page is second (one tap to Connect),
-// every page is two short sentences, and the tabs page is a list.
-// Build 77 (redesign round 5 O1, O3, O4): on a first run "What MeshSonar collects" is the last page and is answered before
-// the intro closes; Connect radio, Try a demo, Skip and Get started all lead to it, and the intro then closes the way the
-// person chose. The status bar is light on the dark intro in both themes. Page 2's button says Next.
+// every page is two short sentences, and the tabs page is a list. The status bar is light on the dark intro in both
+// themes. Build 83 (overhaul pass 1): the "What MeshSonar collects" page with its switches is gone; the last page says in
+// one sentence what a drive shares and where to turn it off (Settings > Sharing & privacy keeps every switch).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/build_flags.dart';
 import '../shell/shell_controller.dart' show AppTab;
-import '../telemetry_sheet.dart' show CollectionDisclosure;
-import '../design/tokens.dart' show Layout;
 import 'illustrations.dart';
 
 /// What the person chose on the last pages, so the app can take them there.
@@ -18,12 +15,9 @@ enum OnboardingExit { done, connectRadio, simulator }
 class OnboardingScreen extends StatefulWidget {
   final ValueChanged<OnboardingExit> onFinish;
 
-  /// Reopened from More > How it works: skip/finish just closes it, and the connect and simulator buttons are left out.
+  /// Reopened from Help: skip/finish just closes it, and the connect and simulator buttons are left out.
   final bool replay;
-
-  /// End with the "What MeshSonar collects" page (a first run on a phone that has not answered it). Never on a replay.
-  final bool withDisclosure;
-  const OnboardingScreen({super.key, required this.onFinish, this.replay = false, this.withDisclosure = false});
+  const OnboardingScreen({super.key, required this.onFinish, this.replay = false});
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -31,16 +25,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
-
-  /// Where the intro leads once the disclosure page is answered.
-  OnboardingExit _exit = OnboardingExit.done;
-
-  bool get _disclose => widget.withDisclosure && !widget.replay;
-  int get _count => _disclose ? 5 : 4;
-
-  /// The disclosure page's index (when there is one).
-  int get _disclosurePage => 4;
-  bool get _onDisclosure => _disclose && _page == _disclosurePage;
+  static const int _count = 4;
 
   @override
   void dispose() {
@@ -56,15 +41,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  /// Connect radio, Try a demo and Skip: straight out, or first to the disclosure page, then out that way.
-  void _leave(OnboardingExit exit) {
-    if (!_disclose) {
-      widget.onFinish(exit);
-      return;
-    }
-    _exit = exit;
-    _pages.animateToPage(_disclosurePage, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
-  }
+  /// Connect radio, Try a demo and Skip: straight out.
+  void _leave(OnboardingExit exit) => widget.onFinish(exit);
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +72,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 Align(
                   alignment: Alignment.centerRight,
-                  // The disclosure page is answered with its own two buttons; nothing skips it.
-                  child: _onDisclosure
-                      ? const SizedBox(height: 48)
-                      : TextButton(
+                  child: TextButton(
                           key: const Key('onboarding-skip'),
                           onPressed: () => _leave(OnboardingExit.done),
                           style: TextButton.styleFrom(foregroundColor: Colors.white70, minimumSize: const Size(64, 48)),
@@ -112,9 +87,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _Page(
                         key: const Key('onboarding-page-1'),
                         art: const SonarIllustration(),
-                        title: 'Map where your mesh reaches',
-                        body: 'Drive with your MeshCore radio. MeshSonar sends a ping, listens for the repeaters that '
-                            'answer, and colours the map with what it heard.',
+                        title: 'Your mesh, in one app',
+                        body: 'Chat, contacts and radio tools for your MeshCore radio. Drive with it, and MeshSonar maps '
+                            'where your mesh reaches.',
                       ),
                       // Second, not third (build 76): one tap from the first page to a connected radio.
                       _Page(
@@ -122,7 +97,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         art: const RadioLinkIllustration(),
                         title: 'Connect your radio',
                         body: widget.replay
-                            ? 'MeshSonar talks to your radio over Bluetooth. Connect it from the Drive tab.'
+                            ? 'MeshSonar talks to your radio over Bluetooth. Connect it from the Chats or Map tab.'
                             : 'Turn your radio on and keep it close. Your phone asks to use Bluetooth: tap Allow.',
                         actions: widget.replay
                             ? const []
@@ -158,29 +133,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         key: Key('onboarding-page-3'),
                         art: KeyCloudIllustration(),
                         title: 'Nothing to sign up for',
-                        body: 'No account, no password. Your drives are saved on this phone and added to the shared '
-                            'coverage map. Your phone asks for Location when you start your first drive.',
+                        body: 'No account, no password. Drives you record upload to the shared coverage map with their GPS '
+                            'track, and your radio helps the live map. Turn either off in Settings > Sharing & privacy.',
                       ),
-                      if (_disclose)
-                        Padding(
-                          key: const Key('onboarding-page-collects'),
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                          // A tablet: the width of a sheet, centred, not the whole screen (2026-11-28, Galaxy Tab).
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: Layout.sheetMaxWidth),
-                              child: Theme(
-                                data: base,
-                                child: Material(
-                                  color: base.colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(20),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: CollectionDisclosure(onDone: () => widget.onFinish(_exit)),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
@@ -206,7 +161,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: Align(
                         alignment: Alignment.centerRight,
-                        child: _onDisclosure ? const SizedBox(height: 52) : FilledButton(
+                        child: FilledButton(
                         key: const Key('onboarding-next'),
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.white,
@@ -230,24 +185,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// What each of the five tabs is for: its icon, its name and one short line (build 76: a list that reads at a glance,
+/// What each tab on the bar is for: its icon, its name and one short line (build 76: a list that reads at a glance,
 /// in place of an icon strip over a centred paragraph).
 class _TabsList extends StatelessWidget {
   const _TabsList();
 
   static String _what(AppTab t) => switch (t) {
-        AppTab.network => 'The mesh around you, live',
-        AppTab.drive => 'Record a drive and see coverage',
-        AppTab.chat => 'Messages through your radio',
-        AppTab.plan => 'Work out where to build next',
-        AppTab.more => 'Your radio, drives, settings, help',
+        AppTab.chat => 'Messages and channels through your radio',
+        AppTab.contacts => 'People, repeaters and rooms',
+        AppTab.drive => 'Coverage, and recording a drive',
+        AppTab.tools => 'Drives, the planner, radio tools',
+        AppTab.more => 'Your radio and the app',
+        AppTab.network || AppTab.plan => '',
       };
 
   @override
   Widget build(BuildContext context) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final t in AppTab.values)
+          for (final t in AppTab.barTabs)
             MergeSemantics(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),

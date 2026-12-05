@@ -1,6 +1,6 @@
 // MeshSonar radio > Owner link (brief C.9): whether this radio names one of the person's radios as its owner; "Link to my
 // MeshSonar account" lists the radios this app already knows the person proved (their claims), never this radio itself, and
-// sends `POST /owner`; "Remove link" (`POST /owner/clear`). MeshSonar then shows the person an offer under More > Observers.
+// sends `POST /owner`; "Remove link" (`POST /owner/clear`). MeshSonar then shows the person an offer under Tools > Observers.
 // Only offered while the server advertises radio proof (`capabilities.radioProof`): [msBOwnerAvailable].
 import 'package:flutter/material.dart';
 
@@ -170,7 +170,7 @@ class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
         MsBBlock(
           child: Text(
             'Linking names one of your own radios as this radio\'s owner. MeshSonar then shows you an offer to add this radio as '
-            'your observer, under More > Observers. Nothing changes until you accept it there.',
+            'your observer, under Tools > Observers. Nothing changes until you accept it there.',
             key: const Key('msb-owner-explain'),
             style: t.textTheme.bodyMedium,
           ),

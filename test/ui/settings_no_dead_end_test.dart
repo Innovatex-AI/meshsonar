@@ -18,6 +18,7 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/settings/settings_index.dart';
 import 'package:meshsonar/ui/settings/settings_kit.dart';
 import 'package:meshsonar/ui/settings/settings_pages.dart';
+import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -125,8 +126,8 @@ Map<String, GlobalKey> _anchors(WidgetTester tester) => tester.widget<SettingsAn
 
 /// Walks the first level and then every page available in [s], checking every row against the rule; returns the
 /// problems (empty = no dead ends, nothing that fails to lay out). [at] runs extra checks while a level is in front:
-/// the key is the page id, or null for the first level. Ends back on the first level.
-Future<List<String>> _deadEnds(WidgetTester tester, AppState s, {Map<String?, void Function()> at = const {}}) async {
+/// the key is the page id, or `section:<id>` for a section's own page. Ends back on the list of sections.
+Future<List<String>> _deadEnds(WidgetTester tester, AppState s, {Map<String, void Function()> at = const {}}) async {
   final problems = <String>[];
   void layout(String where, {bool labels = true}) {
     final ex = tester.takeException();
@@ -137,46 +138,66 @@ Future<List<String>> _deadEnds(WidgetTester tester, AppState s, {Map<String?, vo
     }
   }
 
+  // Build 83: on a phone the first level is the list of sections, and each section is a page of its own. Walk each
+  // section page, and every page of that section from there.
   await closeSettingsPage(tester);
-  layout('first level');
-  final first = _anchors(tester);
-  // A row that moved out of Settings (build 77: Show the intro again is in More > Help) has no row here by design.
-  for (final e in settingsEntries.where((e) => e.page == null && e.elsewhere == null && e.isAvailable(s))) {
-    _checkRow(e, first, problems);
+  while (find.byType(SettingsSectionScreen).evaluate().isNotEmpty) {
+    await tester.pageBack();
+    await tester.pumpAndSettle();
   }
-  at[null]?.call();
-  for (final p in settingsPages) {
-    final available = p.isAvailable(s);
-    if (!available) {
-      if (find.byKey(Key('page-${p.id}')).evaluate().isNotEmpty) problems.add('page-${p.id}: a row for a page this build does not have');
-      if (at.containsKey(p.id)) problems.add('page ${p.id}: not available in this state, so its checks never ran');
+  layout('list of sections');
+  for (final sec in visibleSettingsSections(s)) {
+    final nav = find.byKey(Key('section-nav-${sec.id}'));
+    if (nav.evaluate().isEmpty) {
+      problems.add('section ${sec.id}: no row on the list of sections');
       continue;
     }
-    if (p.id != 'units') {
-      // The row that opens the page is a row like any other: it must be there and tappable.
-      final el = first['page-${p.id}']?.currentContext as Element?;
-      if (el == null) {
-        problems.add('page-${p.id}: no row on the first level opens this page');
+    await tester.ensureVisible(nav);
+    await tester.pumpAndSettle();
+    await tester.tap(nav);
+    await tester.pumpAndSettle();
+    layout('section ${sec.id}');
+    final first = _anchors(tester);
+    // A row that moved out of Settings (build 77: Show the intro again is in About > Help) has no row here by design.
+    for (final e in settingsEntries.where((e) => e.section == sec.id && e.page == null && e.elsewhere == null && e.isAvailable(s))) {
+      _checkRow(e, first, problems);
+    }
+    at['section:${sec.id}']?.call();
+    for (final p in settingsPages.where((p) => p.section == sec.id)) {
+      final available = p.isAvailable(s);
+      if (!available) {
+        if (find.byKey(Key('page-${p.id}')).evaluate().isNotEmpty) problems.add('page-${p.id}: a row for a page this build does not have');
+        if (at.containsKey(p.id)) problems.add('page ${p.id}: not available in this state, so its checks never ran');
         continue;
       }
-      if (_audit(el).enabled == 0) problems.add('page-${p.id}: the row cannot be tapped');
-    }
-    await _openPage(tester, p.id);
-    if (find.byKey(Key('settings-page-${p.id}')).evaluate().isEmpty) {
-      problems.add('page-${p.id}: the row opens nothing');
+      if (p.id != 'units') {
+        // The row that opens the page is a row like any other: it must be there and tappable.
+        final el = first['page-${p.id}']?.currentContext as Element?;
+        if (el == null) {
+          problems.add('page-${p.id}: no row in section ${sec.id} opens this page');
+          continue;
+        }
+        if (_audit(el).enabled == 0) problems.add('page-${p.id}: the row cannot be tapped');
+      }
+      await _openPage(tester, p.id);
+      if (find.byKey(Key('settings-page-${p.id}')).evaluate().isEmpty) {
+        problems.add('page-${p.id}: the row opens nothing');
+        await closeSettingsPage(tester);
+        continue;
+      }
+      layout('page ${p.id}');
+      final keys = _anchors(tester);
+      final rows = settingsEntries.where((e) => e.page == p.id && e.isAvailable(s)).toList();
+      if (rows.isEmpty && settingsEntries.every((e) => e.page != p.id)) problems.add('page ${p.id}: no row in the index is on it');
+      for (final e in rows) {
+        _checkRow(e, keys, problems);
+      }
+      at[p.id]?.call();
       await closeSettingsPage(tester);
-      continue;
+      layout('back from page ${p.id}', labels: false); // the section's choices were checked above
     }
-    layout('page ${p.id}');
-    final keys = _anchors(tester);
-    final rows = settingsEntries.where((e) => e.page == p.id && e.isAvailable(s)).toList();
-    if (rows.isEmpty && settingsEntries.every((e) => e.page != p.id)) problems.add('page ${p.id}: no row in the index is on it');
-    for (final e in rows) {
-      _checkRow(e, keys, problems);
-    }
-    at[p.id]?.call();
-    await closeSettingsPage(tester);
-    layout('back from page ${p.id}', labels: false); // the first level's choices were checked above
+    await tester.pageBack();
+    await tester.pumpAndSettle();
   }
   if (find.byType(SettingsPageScreen).evaluate().isNotEmpty) problems.add('a page stayed open after the walk');
   return problems;
@@ -223,7 +244,7 @@ void main() {
       const notSending = 'Turn on "Send pings to the mesh" to use it';
       expect(
           await _deadEnds(tester, h.state, at: {
-            null: () => expect(find.textContaining(notSending), findsNWidgets(2), reason: 'Auto-ping and Minimum distance'),
+            'section:wardriving': () => expect(find.textContaining(notSending), findsNWidgets(2), reason: 'Auto-ping and Minimum distance'),
             'driving-advanced': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Listen window'),
             'uploads': () => expect(find.textContaining('Only used while Upload is "While driving"'), findsOneWidget),
           }),
@@ -253,10 +274,9 @@ void main() {
       await openSettingsTab(tester);
       expect(
           await _deadEnds(tester, h.state, at: {
-            null: () {
-              expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'Send pings');
-              expect(find.textContaining('Locked while this radio is on a drive'), findsOneWidget);
-            },
+            'section:wardriving': () =>
+                expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'Send pings'),
+            'section:radio': () => expect(find.textContaining('Locked while this radio is on a drive'), findsOneWidget),
             'driving-advanced': () =>
                 expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (build 77: on Ping details)'),
           }),
@@ -340,47 +360,31 @@ void main() {
   });
 
   group('app bar: Search and Sections', () {
-    testWidgetsT('Sections lists every section; picking one opens it (even when folded) and scrolls to it',
+    testWidgetsT('build 83: a phone shows the search field over a short list of sections; a tap opens one on its own page',
         (tester) async {
-      tester.view.physicalSize = const Size(1170, 3000); // 390 dp wide, tall enough that the index sheet lists all 8 sections
+      tester.view.physicalSize = const Size(1170, 2532); // 390 dp
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);
-      final handle = tester.ensureSemantics();
       await _open(tester, Harness()..approveKey());
-      expect(find.byTooltip('Jump to a section'), findsOneWidget);
-      // Fold Storage & diagnostics, then jump to it from the index.
-      await showSetting(tester, 'section-toggle-storage');
-      await tester.tap(find.byKey(const Key('section-toggle-storage')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('page-storage-items')), findsNothing, reason: 'folded');
-      await tester.scrollUntilVisible(find.byKey(const Key('settings-search')), -400, scrollable: settingsList);
-      await tester.tap(find.byKey(const Key('settings-sections-action')));
-      await tester.pumpAndSettle();
-      for (final s in settingsSections) {
-        await tester.scrollUntilVisible(find.byKey(Key('jump-${s.id}')), 100, scrollable: find.byType(Scrollable).last);
-        expect(find.byKey(Key('jump-${s.id}')), findsOneWidget, reason: s.id);
-      }
-      await tester.scrollUntilVisible(find.text('Folded; opens when you jump to it'), -80, scrollable: find.descendant(of: find.byKey(const Key('settings-section-index')), matching: find.byType(Scrollable)).first);
-      expect(find.text('Folded; opens when you jump to it'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('jump-storage')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-section-index')), findsNothing);
-      expect(find.byKey(const Key('section-toggle-storage')).hitTestable(), findsOneWidget);
-      expect(find.byKey(const Key('page-storage-items')), findsOneWidget, reason: 'unfolded');
-      expect(find.byKey(const Key('diagnostics-log')), findsOneWidget, reason: 'unfolded');
-      handle.dispose();
-    });
-
-    testWidgetsT('Search from far down the list goes back to the field and focuses it', (tester) async {
-      useTallScreen(tester);
-      await _open(tester, Harness()..approveKey());
-      await showSetting(tester, 'terms-of-service-link', step: 400);
-      expect(find.byKey(const Key('settings-search')).hitTestable(), findsNothing);
-      await tester.tap(find.byKey(const Key('settings-search-action')));
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('settings-search')).hitTestable(), findsOneWidget);
-      final field = tester.widget<TextField>(find.byKey(const Key('settings-search')));
-      expect(field.focusNode!.hasFocus, isTrue);
+      expect(find.byKey(const Key('settings-sections-action')), findsNothing, reason: 'no Sections sheet: the list is the index');
+      for (final sec in settingsSections) {
+        final row = find.byKey(Key('section-nav-${sec.id}'));
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(row.hitTestable(), findsOneWidget, reason: sec.id);
+        expect(find.descendant(of: row, matching: find.text(settingsSectionSummary(sec.id))), findsOneWidget, reason: '${sec.id}: one-line summary');
+      }
+      await tester.ensureVisible(find.byKey(const Key('section-nav-storage')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('section-nav-storage')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settings-section-storage')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Storage & diagnostics')), findsOneWidget);
+      expect(find.byKey(const Key('diagnostics-log')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('section-nav-storage')), findsOneWidget);
     });
 
     testWidgetsT('wide screens list sections on the left, so there is no Sections button', (tester) async {
@@ -482,22 +486,12 @@ void main() {
             h.settings.saved = h.settings.saved.copyWith(
                 discoveryMode: true, unitOverrides: const UnitOverrides(speed: UnitChoice.imperial, pressure: PressureChoice.mmHg));
             await _open(tester, h, site: true);
-            // The phone list is one scroll view: every section is built and laid out now.
+            // The list of sections lays out; every section and every page is then opened and walked.
             expect(tester.takeException(), isNull);
             // ... and so is every page, one after the other (each is opened, must lay out, and is walked).
             expect(await _deadEnds(tester, h.state), isEmpty);
             expect(Theme.of(tester.element(find.byKey(const Key('settings-list')))).brightness,
                 dark ? Brightness.dark : Brightness.light);
-            await tester.tap(find.byKey(const Key('settings-sections-action')));
-            await tester.pumpAndSettle();
-            await tester.scrollUntilVisible(find.byKey(const Key('jump-about-section')), 200,
-                scrollable: find.descendant(of: find.byKey(const Key('settings-section-index')), matching: find.byType(Scrollable)));
-            // The sheet is now only as tall as the tab area: nudge the list so the last row is fully inside.
-            await tester.drag(find.byKey(const Key('settings-section-index')), const Offset(0, -150));
-            await tester.pumpAndSettle();
-            await tester.tap(find.byKey(const Key('jump-about-section')));
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull);
             await _openPage(tester, 'units');
             await showSetting(tester, 'unit-pressure');
             await tester.tap(find.byKey(const Key('unit-pressure')));

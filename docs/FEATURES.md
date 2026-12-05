@@ -62,23 +62,21 @@ builds an alert from a message its radio handed over; no server, no remote push,
 
 ## App shell: five tabs
 
-Files: `ui/shell/*`. Tabs `Network | Drive | Chat | Plan | More` (build 71 order; Network was Analyze until build 71): a bottom bar on phones, a
-navigation rail from 700 dp wide (iPad, phones in landscape). The last open tab is remembered (`ui_prefs.json` `last_tab`, by
-name, never by position, so a tab saved by an older build restores to the same tab after the reorder; a saved `analyze` restores
-Network and a saved `map` restores Drive). **A fresh install opens on Network** (build 71: the app is a gateway to the site data).
-The Drive screen is still built at launch behind it, so the drive engine and map are ready. Tapping the open More tab again returns
-it to its list.
+Files: `ui/shell/*`. Tabs `Chats | Contacts | Map | Tools | Settings` (build 83, laid out like a MeshCore companion app): a
+bottom bar on phones, a navigation rail from 700 dp wide (iPad, phones in landscape). The last open tab is remembered
+(`ui_prefs.json` `last_tab`, by name, never by position). **A fresh install opens on Chats.** The Map screen is still built at
+launch behind it, so the drive engine and map are ready. Tapping the open tab again returns it to its first page. System Back on
+Contacts, Map, Tools or Settings goes to Chats; Back on Chats leaves the app (Android).
 
 | Tab | Holds |
 |---|---|
-| Chat | Chats \| Contacts \| Channels through the `ChatTabHost` seam (see Contacts and direct messages, below). Build 71: the fourth segment, Radio, moved to More > Radio. Without a chat store: "Messages arrive here once you connect a radio". Unread badge on the tab icon (the only tab with a count badge). |
-| Drive | The coverage map and the drive controls (called Map before the redesign). Start drive is the big button. The tab runs behind the translucent, blurred tab bar (opaque under Reduce Transparency); `ShellController.immersive` hides the bar, the rail and the mini drive bar while the Drive panel is collapsed to its pill. Icon: car. |
-| Network | (build 71; was Analyze.) The site in the app, for the viewed region or for every region, no radio needed: one header line, one strip of seven sections (Live, Packets, Nodes, Channels, Observers, Analytics, Tools; it opens on Live since build 72) and no second bar. See "Network tab: the site in the app", below. |
-| Plan | The **Master Planner** (0.38): one full-screen map with a bottom sheet and the modes Link, Coverage, Find sites and Where to drive on one saved Plan (section "Plan tab: the Master Planner", below). **Removed (Nov 15 2026, app #219 and A7):** the separate Point-to-point link and Coverage painter screens (folded into the Planner), and the Airtime and load, Radio presets and Coverage check screens (earlier removed in M0 (Nov 8 2026): Planner, Recommended build, Site explorer, Scenarios, Build tracker, Field data, Airtime live channel load). |
-| More | Rows in three groups (build 76 order, `ui/shell/more_tab.dart` `MoreList`): **Drives** (the drive list, reports and progress), **Radio** (More > Radio, below), **Settings**; **Observers** (only when the server offers radio proof), **Leaderboard**, **Set up a repeater observer**; **Help** (How it works with the tour, Method, Colour legend, Report a problem, My reports, Privacy policy), **About MeshSonar**. Rows that only jumped into Settings are gone: Devices and keys and Claimed radios are in Settings > Account, chat settings are Settings > Messages (build 77), and Observer, Wardriving settings, Notifications and Sharing & privacy are in Settings (the app's own links, e.g. the Drive ping sheet's "Wardriving settings", still open the section: `ShellController.openMore(MoreItem.wardriving)`). **More > Radio** (`ui/shell/more_radio_screen.dart`; the Chat tab's Radio segment until build 71): at the top **Set up my radio** (name, position, power, frequency), **My radio's settings** (the read-only region preset comparison) and, for a radio running MeshSonar Firmware only, **MeshSonar radio** (build 78); then the radio card, nodes heard nearby, the repeaters, rooms and sensors in the radio's contacts with the Tools menu (Trace, Discover, Rx log, Adverts) and a search field. Noise floor and Telemetry are under Tools on the radio card and in Device settings (build 77). With no radio it says so and keeps the settings and tools rows. The radio tools are also listed once under Network > Tools. The Developer section and its New Drive screen switch are gone (build 70): the panel layout is the only Drive screen, and a saved `driveRedesign:false` in `redesign_flags.json` is ignored. Opens inside the tab (own Navigator), so the bars stay. The full More + Settings merge is phase X. |
+| Chats | Chats \| Channels through the `ChatTabHost` seam (see Contacts and direct messages, below). The New button starts a chat. Without a chat store: "Messages arrive here once you connect a radio". Unread badge on the tab icon (the only tab with a count badge). |
+| Contacts | People \| Nodes (`ChatTab(kind: ChatTabKind.contacts)`). Nodes is the radio's own network (More > Radio until build 83): the radio card, nodes heard nearby, and the repeaters, rooms and sensors in its contacts with Trace, Discover, Rx log and Adverts. `ShellController.openMore(MoreItem.radio)` opens it. |
+| Map | The coverage map and the drive controls (the Drive tab until build 83). Start drive is the big button. The tab runs behind the translucent, blurred tab bar (opaque under Reduce Transparency); `ShellController.immersive` hides the bar, the rail and the mini drive bar while the Drive panel is collapsed to its pill. |
+| Tools | One list (`ui/shell/tools_tab.dart`, `tools-list`) in three groups. **Coverage:** Drives (the drive list, reports and progress), Planner (the Master Planner, below), Network explorer (the site in the app, below). **Radio tools:** Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry ("Needs your radio" when none is connected). **Community:** Observers (only when the server offers radio proof), Leaderboard, Set up a repeater observer. Planner and Network explorer are full-screen pages (`AppTab.plan`, `AppTab.network`, not on the bar) with a back button to Tools. Pages open inside the tab (own Navigator), so the bars stay. |
+| Settings | The Settings list (section "Settings", below). Help (How it works, Method, Colour legend, Report a problem, My reports) is Settings > About > Help. |
 
-Old tab names: Drive = Map (renamed in the Drive redesign); Region = Network (was Analyze); Chat > Radio ("Chat > Network" before that) = More > Radio; Drives = More > Drives; Radio and Settings = More. `HomeShell(legacyTab: n)` maps the old
-indexes 0..4 (`LegacyTab.fromIndex`).
+Old tab names: Drive = Map; Network (was Analyze, Region) = Tools > Network explorer; Plan = Tools > Planner; More > Drives = Tools > Drives; More > Radio = Contacts > Nodes (its setup rows are in Settings > Radio); More = Settings. `HomeShell(legacyTab: n)` maps the old indexes 0..4 (`LegacyTab.fromIndex`).
 
 **Mini drive bar** (`ui/shell/mini_drive_bar.dart`): while a drive runs, a 56 dp opaque bar above the tab bar on every tab
 except Drive (which is the drive screen) and never while Drive is immersive. Status dot, one hero for the last ping ("2 heard",
@@ -435,19 +433,19 @@ guests) reads and sees why the composer is off. Rooms open as ordinary conversat
 ## First-run intro (onboarding)
 
 Files: `ui/onboarding/*`. The intro has four pages and is shown once. `ui_prefs.json` `onboarding_seen` is set when
-it's finished or skipped. More > Help > How it works replays it (no connect buttons).
+it's finished or skipped. Settings > About > Help > How it works replays it (no connect buttons).
 
 | Page | Content | Buttons |
 |---|---|---|
 | 1 "Your MeshCore radio, in one app" | Map, plan and check your mesh with one radio | Next |
-| 2 "Find your way around" | The five tabs in one line each | Next |
+| 2 "Find your way around" | The five tabs (Chats, Contacts, Map, Tools, Settings) in one line each | Next |
 | 3 "Connect your radio" | BLE pairing; Simulator (debug builds) | **Connect radio** → Connect screen; **Try the Simulator** → connects the simulator |
-| 4 "Nothing to sign up for" | The driver key is created automatically; drives are saved locally and upload on their own | **Get started** → Drive tab |
+| 4 "Nothing to sign up for" | No account, no password. Drives upload to the shared coverage map with their GPS track and the radio helps the live map; one line says both can be turned off in Settings > Sharing & privacy (build 83: there is no separate privacy page or disclosure sheet) | **Get started** → Chats |
 
 **Skip** is always available. Settings → "Show the welcome tour" reopens the intro. When there's no prefs file (tests),
 the intro counts as already seen.
 
-## Drive screen (tab 1)
+## Drive screen (Map tab)
 
 File: `ui/drive_screen.dart` + `ui/drive/*`. It's built for one hand in a moving car. In landscape (width > height
 and ≥ 640 px) the map sits on the left and the controls on the right.
@@ -820,7 +818,7 @@ list"), position, distance and bearing from the newest ping, times heard, last a
 and "Name from CMAT / map.meshcore.io". An **SNR sparkline** (`snr-sparkline`) plots each hearing, with gaps for
 unmeasured values and a dashed 0 dB line.
 
-## Drives list (tab 2)
+## Drives list (Tools > Drives)
 
 (`ui/sessions_screen.dart`)
 
@@ -935,24 +933,22 @@ Metric definitions (`DriveReport.compute`):
 | Heard by speed | Tx pings with a speed, bands 0-5, 5-15, 15-25, 25+ m/s; heard ÷ pings |
 | GPS accuracy | `gps_accuracy_m` of every ping: median, nearest-rank 90th percentile, count above 50 m |
 
-## Settings (tab 5)
+## Settings (Settings tab)
 
 (`ui/settings_screen.dart` is the shell; each section is its own file in `ui/settings/`.) Changes are saved
 immediately, and sliders save when the drag ends. Every row has a one-line explanation of what it does. Anything
 destructive or that starts sharing asks first and states the consequence; nothing changes silently.
 
-**Layout.** Phone: one scrolling list of section cards; tapping a section header folds it (the header says
-expanded/collapsed to screen readers). Wide screens (>= 840 dp, iPad landscape): sections in a left pane, the chosen
-section on the right. **Search** (`settings-search`, top of the list / left pane) matches titles, explanations,
-keywords and section names (every word must match; title hits first); tapping a result clears the search, opens the
-section, scrolls to the row and tints it, and announces "<row>, in <section>". Rows that are not on screen in the
-current state (no key, no site-config yet) are never offered. The index lives in `ui/settings/settings_index.dart`.
-
-Phone layout: one list of section cards (expanded; a header tap folds one), search at the top, and two app bar
-buttons: **Search** (back to the field from anywhere) and **Sections** (a sheet listing every section; tap to open and
-scroll to it). No dead ends: every row is actionable, a declared information row, or says why it is unavailable and
-how to make it available (e.g. "Off while pings are not sent: nothing is transmitted. Turn on "Send pings to the mesh" to
-use it."); `test/ui/settings_no_dead_end_test.dart` enforces it.
+**Layout.** Phone (build 83): a search field and one card of sections (Radio, Messages, Driving, Map & display, Sharing & privacy,
+Account, Storage, About), each with a one-line summary; a tap opens the section on its own page
+(`SettingsSectionScreen`). Wide screens (>= 840 dp, iPad landscape): sections in a left pane, the chosen section on the
+right. **Search** (`settings-search`) matches titles, explanations, keywords and section names (every word must match;
+title hits first); tapping a result clears the search, opens the section (and its page), scrolls to the row and tints it,
+and announces "<row>, in <section>". Rows that are not on screen in the current state (no key, no site-config yet) are
+never offered. The index lives in `ui/settings/settings_index.dart`. **Settings > Radio** holds everything about the
+radio: Set up my radio, MeshSonar radio (MeshSonar Firmware only), My radio's settings, auto-connect, saved radios and
+antennas. No dead ends: every row is actionable, a declared information row, or says why it is unavailable and how to make
+it available; `test/ui/settings_no_dead_end_test.dart` enforces it.
 
 | Section | Item | Behaviour |
 |---|---|---|
@@ -1272,12 +1268,10 @@ meshsonar-infra planning `stream-7-data-collection.md`.
   headers (the live feed, unchanged), motion and altitude, air pressure, phone battery, phone and app details, radio
   health, radio settings, weather (the server looks it up from the uploaded drive; live when the upload server says
   `driveEnv` and accepts v1.2, otherwise "Not available yet on this server").
-- **Disclosure v2** (`lib/ui/telemetry_sheet.dart`): "What MeshSonar collects", one block and one switch per category
-  (packet headers with its full shared / never-shared list), the "saved with your drive" note, the air-temperature
-  note, and two equal buttons, Continue (keeps the switches) and Turn all off. The flag is versioned
-  (`ui_prefs.json` `collection_disclosed_v: 2`): people who saw only the packet-header sheet see it once. Packet headers
-  keep their earlier consent; every new category waits for v2 (`AppState.collectionOn`). Seen mid-drive, collection
-  starts at once.
+- **No disclosure sheet (build 83).** The "What MeshSonar collects" sheet is gone (North America product: opt-out, no
+  up-front consent screen). Finishing the intro, or opening a build 83 app that was installed before, marks the old flags
+  (`telemetry_disclosed`, `collection_disclosed_v`), so `AppState.collectionOn` follows the Settings > Sharing & privacy
+  switches alone. Each category's own sentence is still on its switch.
 - **Settings > Privacy & data sharing**: one switch per category (keys `telemetry-toggle`, `collect-<id>-toggle`),
   subtitle = the category sentence, plus a live status (no barometer support / the last drive got no barometer
   readings / weather not available yet), and one line per category saying where its data goes with the connected

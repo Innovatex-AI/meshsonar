@@ -73,7 +73,7 @@ void main() {
     expect(kit.service.unreadBadge(), expected, reason: 'the app-icon badge is the same number');
     expect(tabBadge(tester), '$expected');
 
-    await tapTab(tester, 'Chat');
+    await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7)); // the in-app banner has gone
     expect(find.byKey(const Key('chat-mark-all-read')), findsOneWidget, reason: 'shown exactly when the count is above zero');
     final pills = rowPills(tester);
@@ -117,7 +117,7 @@ void main() {
     expect(kit.controller.unreadMessages, 120);
     expect(unreadCountLabel(120), '99+');
     expect(tabBadge(tester), '99+');
-    await tapTab(tester, 'Chat');
+    await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
     expect(rowPills(tester), ['99+']);
   });
@@ -141,7 +141,7 @@ void main() {
     await h.pumpApp(tester);
     await tester.pump();
     expect(tabBadge(tester), '1');
-    await tapTab(tester, 'Chat');
+    await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
     expect(rowPills(tester), ['1']);
   });

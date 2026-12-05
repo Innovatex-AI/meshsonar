@@ -1,7 +1,10 @@
-// The Chat tab shell (chat plan 3 and 4.1): large title "Chat" with the New button, a pinned sliding segmented control
-// Chats | Contacts | Channels (build 71: the Radio segment moved to More > Radio), a collapsing search field, a status banner only when something is wrong, and the segment's
-// content as slivers under them. Chats is the default segment and a cold launch always opens it; the chosen segment is
-// remembered for the session only.
+// The Chats and Contacts tabs (chat plan 3 and 4.1; build 83 split them): a large title with its buttons, a pinned
+// sliding segmented control, a collapsing search field, a status banner only when something is wrong, and the segment's
+// content as slivers under them.
+//   Chats tab:    Chats | Channels   (New, Mark all read)
+//   Contacts tab: People | Nodes     (Add contact; Nodes = the radio's repeaters, rooms and sensors and the nodes heard
+//                                     nearby, More > Radio until build 83)
+// The first segment is the default and a cold launch always opens it; the chosen segment is remembered for the session.
 //
 // Wide screens (>= 900 dp of tab width, Split View and Stage Manager included) keep the two-column layout: this shell in a
 // 380 dp sidebar and the open conversation in a detail column ([ConversationPaneScope]).
@@ -23,29 +26,49 @@ import '../design/tokens.dart';
 import '../drive/drive_controls.dart' show openConnect;
 import 'chat_tab_host.dart';
 
-/// The radio's own network (its card, nodes heard nearby, and the repeaters, rooms and sensors in its contact book with
-/// the radio tools) was a fourth segment, "Radio", until build 71; it is More > Radio now (more_radio_screen.dart).
-enum ChatShellSegment { chats, contacts, channels }
+/// The segments. [contacts] is People on the Contacts tab; [nodes] is the radio's own network (its card, nodes heard
+/// nearby, and the repeaters, rooms and sensors in its contact book).
+enum ChatShellSegment { chats, contacts, channels, nodes }
+
+/// Which of the two tabs a [RedesignedChatTab] is.
+enum ChatTabKind {
+  messages('Chats', AppTab.chat, [ChatShellSegment.chats, ChatShellSegment.channels]),
+  contacts('Contacts', AppTab.contacts, [ChatShellSegment.contacts, ChatShellSegment.nodes]);
+
+  final String title;
+  final AppTab tab;
+  final List<ChatShellSegment> segments;
+  const ChatTabKind(this.title, this.tab, this.segments);
+}
+
+String _segmentLabel(ChatShellSegment s) => switch (s) {
+      ChatShellSegment.chats => 'Chats',
+      ChatShellSegment.channels => 'Channels',
+      ChatShellSegment.contacts => 'People',
+      ChatShellSegment.nodes => 'Nodes',
+    };
 
 class ChatTab extends StatelessWidget {
-  const ChatTab({super.key});
+  final ChatTabKind kind;
+  const ChatTab({super.key, this.kind = ChatTabKind.messages});
   @override
-  Widget build(BuildContext context) => const RedesignedChatTab();
+  Widget build(BuildContext context) => RedesignedChatTab(kind: kind);
 }
 
 class RedesignedChatTab extends StatefulWidget {
-  const RedesignedChatTab({super.key});
+  final ChatTabKind kind;
+  const RedesignedChatTab({super.key, this.kind = ChatTabKind.messages});
   @override
   State<RedesignedChatTab> createState() => RedesignedChatTabState();
 }
 
 class RedesignedChatTabState extends State<RedesignedChatTab> {
-  /// Remembered for the session (process), never saved: a cold launch starts on Chats.
-  static ChatShellSegment _sessionSegment = ChatShellSegment.chats;
+  /// Remembered for the session (process), never saved: a cold launch starts on each tab's first segment.
+  static final Map<ChatTabKind, ChatShellSegment> _sessionSegments = {};
 
   /// Back to a cold launch (tests).
   @visibleForTesting
-  static void resetSession() => _sessionSegment = ChatShellSegment.chats;
+  static void resetSession() => _sessionSegments.clear();
 
   /// From this tab width the Chat tab is two columns.
   static const double splitWidth = 900;
@@ -59,13 +82,15 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
   ShellController? _shell;
   int _seenReselect = 0;
 
-  ChatShellSegment get _segment => _sessionSegment;
+  ChatShellSegment get _segment => _sessionSegments[widget.kind] ?? widget.kind.segments.first;
+  int _seenNodesRequest = 0;
 
   ChatTabProvider? get _provider =>
       ChatTabHost.provider.value ?? (chatFixturesAllowed && ChatTabHost.debugFixtures.value ? _fixture : null);
 
   @override
   void dispose() {
+    _shell?.contactsNodesRequest.removeListener(_onNodesRequest);
     _scroll.dispose();
     _search.dispose();
     _searchFocus.dispose();
@@ -77,23 +102,36 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
     super.didChangeDependencies();
     final shell = ShellScope.maybeOf(context);
     if (!identical(shell, _shell)) {
+      _shell?.contactsNodesRequest.removeListener(_onNodesRequest);
       _shell = shell;
       _seenReselect = shell?.reselectCount ?? 0;
+      if (widget.kind == ChatTabKind.contacts && shell != null) {
+        shell.contactsNodesRequest.addListener(_onNodesRequest);
+        if (shell.contactsNodesRequest.value != _seenNodesRequest) WidgetsBinding.instance.addPostFrameCallback((_) => _onNodesRequest());
+      }
     }
     if (shell != null && shell.reselectCount != _seenReselect) {
       _seenReselect = shell.reselectCount;
-      // Tapping the Chat tab again: back to the top of the list.
-      if (shell.tab == AppTab.chat && _scroll.hasClients && _scroll.offset > 0) {
+      // Tapping the tab again: back to the top of the list.
+      if (shell.tab == widget.kind.tab && _scroll.hasClients && _scroll.offset > 0) {
         _scroll.animateTo(0, duration: Motion.of(context, Motion.sheet), curve: Curves.easeOut);
       }
     }
   }
 
-  void _select(ChatShellSegment s) {
-    if (s == _sessionSegment) return;
-    AppHaptics.selection(); // segment change (plan 2.2)
+  /// Something asked for a Contacts segment (ShellController.showContacts): Nodes for the radio's repeaters and rooms, or People.
+  void _onNodesRequest() {
+    final shell = _shell;
+    if (!mounted || shell == null) return;
+    _seenNodesRequest = shell.contactsNodesRequest.value;
+    _select(shell.contactsWantNodes ? ChatShellSegment.nodes : ChatShellSegment.contacts, haptic: false);
+  }
+
+  void _select(ChatShellSegment s, {bool haptic = true}) {
+    if (s == _segment || !widget.kind.segments.contains(s)) return;
+    if (haptic) AppHaptics.selection(); // segment change (plan 2.2)
     setState(() {
-      _sessionSegment = s;
+      _sessionSegments[widget.kind] = s;
       _search.clear();
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -108,9 +146,8 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
         final c = AppColors.of(context);
         return CallbackShortcuts(
           bindings: {
-            const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => _select(ChatShellSegment.chats),
-            const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(ChatShellSegment.contacts),
-            const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () => _select(ChatShellSegment.channels),
+            const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => _select(widget.kind.segments[0]),
+            const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(widget.kind.segments[1]),
             const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () => _searchFocus.requestFocus(),
             if (p != null) SingleActivator(LogicalKeyboardKey.keyN, meta: true): () => _new(context, p),
             // Quick switcher: iPad width only (the split layout), like the other desktop-style shortcuts.
@@ -130,6 +167,18 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
 
   Widget _noChatYet(BuildContext context) {
     final s = AppScope.of(context);
+    if (widget.kind == ChatTabKind.contacts) {
+      return SafeArea(
+        child: AppEmptyView(
+          key: const Key('contacts-empty'),
+          symbol: AppSymbols.person2,
+          title: s.connected ? 'Contacts are getting ready' : 'Connect a radio to see your contacts',
+          message: s.connected ? 'Your radio is connected. Contacts appear here in a moment.' : 'People, repeaters and rooms come from your MeshCore radio.',
+          actionLabel: s.connected ? null : 'Connect radio',
+          onAction: s.connected ? null : () => openConnect(context),
+        ),
+      );
+    }
     return SafeArea(
       child: AppEmptyView(
         key: const Key('chat-empty'),
@@ -137,7 +186,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
         // Build 76: the same words as the Chats list's own empty state.
         title: s.connected ? 'Chat is getting ready' : 'Connect a radio to start chatting',
         message: s.connected ? 'Your radio is connected. Chats appear here in a moment.' : 'Messages go out over your MeshCore radio.',
-        actionLabel: s.connected ? 'Open Drive' : 'Connect radio',
+        actionLabel: s.connected ? 'Open Map' : 'Connect radio',
         onAction: s.connected ? () => ShellScope.maybeRead(context)?.select(AppTab.drive) : () => openConnect(context),
       ),
     );
@@ -148,7 +197,8 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
       listenable: p.changes,
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
-          if (box.maxWidth < splitWidth) {
+          // The Contacts tab is one column at every width: a profile opens as its own page.
+          if (box.maxWidth < splitWidth || widget.kind == ChatTabKind.contacts) {
             if (_pane != null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) setState(() => _pane = null);
@@ -205,6 +255,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
       focusNode: _searchFocus,
       placeholder: switch (seg) {
         ChatShellSegment.channels => 'Search channels',
+        ChatShellSegment.nodes => 'Search repeaters, rooms and sensors',
         _ => 'Search chats and messages',
       },
       onChanged: (_) => setState(() {}),
@@ -254,7 +305,11 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  Future<void> _new(BuildContext context, ChatTabProvider p) => p.newChat(context, showContacts: () => _select(ChatShellSegment.contacts));
+  /// New chat. Its "pick a contact" step shows the Contacts tab's People list.
+  Future<void> _new(BuildContext context, ChatTabProvider p) => p.newChat(context, showContacts: () {
+        _sessionSegments[ChatTabKind.contacts] = ChatShellSegment.contacts;
+        ShellScope.maybeRead(context)?.showContacts(nodes: false);
+      });
 
   Widget _scrollView(BuildContext context, ChatTabProvider p, {String? selectedKey}) {
     final c = AppColors.of(context);
@@ -275,7 +330,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
       physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       slivers: [
         CupertinoSliverNavigationBar(
-          largeTitle: const Text('Chat'),
+          largeTitle: Text(widget.kind.title),
           transitionBetweenRoutes: false,
           automaticallyImplyLeading: false,
           backgroundColor: translucent ? c.bg.withValues(alpha: Blur.backgroundOpacity) : c.bg,
@@ -315,6 +370,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
                 ),
               ),
             // Build 76: a labelled pill ("New"), not a bare pencil: starting a message is one obvious tap.
+            if (widget.kind == ChatTabKind.messages)
             Semantics(
               label: 'New chat',
               button: true,
@@ -343,7 +399,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
         if (seg != ChatShellSegment.contacts) CupertinoSliverRefreshControl(onRefresh: p.refresh),
         SliverPersistentHeader(
           pinned: true,
-          delegate: _SegmentHeader(selected: seg, onChanged: _select, translucent: translucent, colors: c),
+          delegate: _SegmentHeader(kind: widget.kind, selected: seg, onChanged: _select, translucent: translucent, colors: c),
         ),
         SliverToBoxAdapter(child: _StatusBanner(onConnect: () => openConnect(context))),
         if (seg != ChatShellSegment.contacts)
@@ -369,15 +425,16 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
             child: TipCard(
               tipId: 'chat-network-tip',
               symbol: AppSymbols.antenna,
-              title: 'Repeaters, rooms and your radio',
-              message: 'They live in More, under Radio.',
+              title: 'Repeaters, rooms and sensors',
+              message: 'They are in Contacts, under Nodes.',
             ),
           ),
         switch (seg) {
           ChatShellSegment.chats => p.chatsSliver(context, args),
           ChatShellSegment.channels => p.channelsSliver(context, args),
+          ChatShellSegment.nodes => p.networkSliver(context, args),
           ChatShellSegment.contacts => SliverFillRemaining(
-              hasScrollBody: true, child: p.contactsSegment(context, seeNearby: () => ShellScope.maybeRead(context)?.openMore(MoreItem.radio))),
+              hasScrollBody: true, child: p.contactsSegment(context, seeNearby: () => _select(ChatShellSegment.nodes))),
         },
       ],
     );
@@ -386,13 +443,14 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
 
 /// The pinned segment control: 32 pt visual, 44 pt tall hit area, its own blur and hairline once content scrolls under it.
 class _SegmentHeader extends SliverPersistentHeaderDelegate {
+  final ChatTabKind kind;
   final ChatShellSegment selected;
   final ValueChanged<ChatShellSegment> onChanged;
   final bool translucent;
 
   /// The theme's colours: a light / dark switch redraws the header (the selected segment is teal in both).
   final AppColors colors;
-  const _SegmentHeader({required this.selected, required this.onChanged, required this.translucent, required this.colors});
+  const _SegmentHeader({required this.kind, required this.selected, required this.onChanged, required this.translucent, required this.colors});
 
   static const double extent = 60;
   @override
@@ -415,7 +473,7 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
         child: Semantics(
           container: true,
-          label: 'Chat sections',
+          label: kind == ChatTabKind.contacts ? 'Contact sections' : 'Chat sections',
           child: CupertinoSlidingSegmentedControl<ChatShellSegment>(
             key: const Key('chat-segments'),
             groupValue: selected,
@@ -424,9 +482,7 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
             backgroundColor: c.textMuted.withValues(alpha: 0.16),
             padding: const EdgeInsets.all(2),
             children: {
-              ChatShellSegment.chats: _SegmentLabel('Chats', selected: selected == ChatShellSegment.chats, key: const Key('segment-chats')),
-              ChatShellSegment.contacts: _SegmentLabel('Contacts', selected: selected == ChatShellSegment.contacts, key: const Key('segment-contacts')),
-              ChatShellSegment.channels: _SegmentLabel('Channels', selected: selected == ChatShellSegment.channels, key: const Key('segment-channels')),
+              for (final seg in kind.segments) seg: _SegmentLabel(_segmentLabel(seg), selected: selected == seg, key: Key('segment-${seg.name}')),
             },
             onValueChanged: (v) {
               if (v != null) onChanged(v);
@@ -442,7 +498,7 @@ class _SegmentHeader extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_SegmentHeader old) => old.selected != selected || old.translucent != translucent || !identical(old.colors, colors);
+  bool shouldRebuild(_SegmentHeader old) => old.kind != kind || old.selected != selected || old.translucent != translucent || !identical(old.colors, colors);
 }
 
 /// One banner for every offline wording (audit 2.2): shown only when the radio is not connected.

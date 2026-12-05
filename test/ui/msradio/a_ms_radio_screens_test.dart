@@ -22,7 +22,6 @@ import 'package:meshsonar/ui/msradio/ms_pairing_screen.dart';
 import 'package:meshsonar/ui/msradio/ms_radio_host.dart';
 import 'package:meshsonar/ui/msradio/ms_radio_page.dart';
 import 'package:meshsonar/ui/msradio/ms_sharing_screen.dart';
-import 'package:meshsonar/ui/shell/more_radio_screen.dart';
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
 
@@ -140,12 +139,12 @@ void main() {
     dismissAppToast();
   });
 
-  group('More > Radio entry', () {
+  group('Settings > Radio entry', () {
     testWidgets('stock radio: no MeshSonar row, no controller, no request to any local address', (tester) async {
       final rig = Rig();
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: stockCaps, key: rig.radio.keyHex, sign: rig.radio.sign);
       MsRadioHost.debugMake = (l) => rig.make(caps: l.caps);
-      await pumpHome(tester, MoreRadioScreen(onOpen: (_) {}), h: Harness());
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
       expect(find.byKey(const Key('more-radio-screen')), findsOneWidget);
       expect(find.byKey(const Key('more-meshsonar-radio')), findsNothing);
       expect(find.text('MeshSonar radio'), findsNothing);
@@ -154,7 +153,7 @@ void main() {
     });
 
     testWidgets('the app\'s own link (no MeshSonar radio connected): no row, nothing made', (tester) async {
-      await pumpHome(tester, MoreRadioScreen(onOpen: (_) {}), h: Harness());
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
       expect(find.byKey(const Key('more-meshsonar-radio')), findsNothing);
       expect(MsRadioHost.instance.made, 0);
     });
@@ -163,7 +162,7 @@ void main() {
       final rig = Rig();
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: msCaps, key: rig.radio.keyHex, sign: rig.radio.sign);
       MsRadioHost.debugMake = (l) => rig.make(caps: l.caps);
-      await pumpHome(tester, MoreRadioScreen(onOpen: (_) {}), h: Harness());
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('more-meshsonar-radio')), findsOneWidget);
       expect(find.text('MeshSonar radio'), findsOneWidget);
@@ -183,7 +182,7 @@ void main() {
       final c = await rig.paired(tester);
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: msCaps, key: rig.radio.keyHex);
       MsRadioHost.debugMake = (_) => c;
-      await pumpHome(tester, MoreRadioScreen(onOpen: (_) {}), h: Harness());
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
       expect(find.text('Paired'), findsOneWidget);
       rig.radio.offline = true;
       await settle(tester, c.connect());
@@ -562,15 +561,23 @@ void main() {
       expect(find.byKey(const Key('ms-pair-end-title')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('entry row on More > Radio', (tester) async {
+    testWidgets('entry row on Settings > Radio', (tester) async {
       final rig = Rig();
       final c = await rig.paired(tester);
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: msCaps, key: rig.radio.keyHex);
       MsRadioHost.debugMake = (_) => c;
-      await pumpHome(tester, MoreRadioScreen(onOpen: (_) {}), h: Harness(), size: se, scale: 2.0);
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness(), size: se, scale: 2.0);
       await reveal(tester, find.byKey(const Key('more-meshsonar-radio')));
       expect(find.byKey(const Key('more-meshsonar-radio')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+/// The MeshSonar radio row as Settings > Radio shows it (More > Radio until build 83).
+class _RadioEntryHost extends StatelessWidget {
+  const _RadioEntryHost();
+  @override
+  Widget build(BuildContext context) =>
+      Scaffold(key: const Key('more-radio-screen'), body: ListView(children: const [MsRadioEntryRow()]));
 }

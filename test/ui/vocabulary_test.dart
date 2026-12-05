@@ -18,7 +18,6 @@ import 'package:meshsonar/ui/settings/delete_my_data.dart';
 import 'package:meshsonar/ui/settings/observer_section.dart';
 import 'package:meshsonar/ui/settings/privacy_section.dart' show privacySettingsEntries;
 import 'package:meshsonar/ui/settings/settings_index.dart';
-import 'package:meshsonar/ui/telemetry_sheet.dart' show disclosureHeading, disclosureLead;
 
 /// The retired terms, as they were written (any case).
 final RegExp retired = RegExp(r'home observer|become an observer|drive observer|\bmy radios\b', caseSensitive: false);
@@ -39,7 +38,6 @@ List<File> surfaceFiles() => [
         'lib/ui/settings/data_sharing.dart',
         'lib/ui/settings/delete_my_data.dart',
         'lib/ui/settings/settings_index.dart',
-        'lib/ui/telemetry_sheet.dart',
         'lib/core/data_categories.dart',
         'lib/ui/radios/observer_join_screen.dart',
       ])
@@ -180,8 +178,6 @@ void main() {
       ...telemetryCategory.neverShared,
       for (final c in dataCategories) '${c.title} ${c.summary} ${c.disclosureLead} ${c.destination} ${c.offEffect}',
       for (final f in otherDataFlows) '${f.title} ${f.body}',
-      disclosureHeading,
-      disclosureLead,
       savedWithDriveNote,
       deleteMyDataLead,
       deleteAccountText,
@@ -197,9 +193,10 @@ void main() {
     expect(observerJoinIntro, contains('Settings > '));
     // Build 71: More keeps the guide's row (titled by observerJoinTitle itself); the Observer and Claimed radios rows moved
     // into Settings, so those two names are checked where they live now: the Settings sections.
-    final more = File('lib/ui/shell/more_tab.dart').readAsStringSync();
-    expect(more, contains('row(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle'), reason: 'the More row uses the one title');
-    expect(RegExp(r"row\(MoreItem\.[A-Za-z]+, [A-Za-z_.]+, '(Observer|Claimed radios|My radios|Home observer)'").hasMatch(more), isFalse,
+    // Build 83: the guide's row is in the Tools tab.
+    final more = File('lib/ui/shell/tools_tab.dart').readAsStringSync();
+    expect(more, contains('item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle'), reason: 'the Tools row uses the one title');
+    expect(RegExp(r"(?:row|item)\(MoreItem\.[A-Za-z]+, [A-Za-z_.]+, '(Observer|Claimed radios|My radios|Home observer)'").hasMatch(more), isFalse,
         reason: 'More has no Observer or Claimed radios row under any name (they are Settings sections)');
     expect(settingsEntry('my-radios').title, 'Claimed radios');
     // Build 76: the two sections became pages one level down (Account > Claimed radios, Sharing & privacy > Observer and

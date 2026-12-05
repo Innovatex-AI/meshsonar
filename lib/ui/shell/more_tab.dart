@@ -1,16 +1,12 @@
-// The More tab: everything that is not a daily screen. It has its own Navigator, so Radio, Settings and the rest open
-// inside the tab and the tab bar and mini drive bar stay in view.
+// The Settings tab (was More until build 83). It has its own Navigator, so Settings' pages, Help and About open inside
+// the tab and the tab bar and mini drive bar stay in view. Its root is the Settings list itself (settings_screen.dart).
 //
-// Build 71 (clutter pass): nine rows, no group headers: Drives, Radio, Devices and keys, Leaderboard, Add an observer,
-// Chat settings, Settings, Help, About. Rows that only jumped into a Settings section are gone (Claimed radios,
-// Observer, Wardriving settings, Notifications, Privacy and data sharing: all in Settings; their MoreItem values still
-// open the section for code that asks). Radio (more_radio_screen.dart) holds what was Chat > Radio plus Radio settings,
-// Radio setup, Noise floor and Telemetry. Help (more_help_screen.dart) holds How it works, Method, Colour legend,
-// Report a problem, My reports and the Privacy policy.
-//
-// Build 77 (redesign round 5 M1, decision 2): seven rows. Chat settings moved into Settings > Messages (MoreItem.chat
-// opens it there) and Devices and keys is in Settings > Account only (MoreItem.devices still opens the page). Help holds
-// Map legend and the Terms of service; More > Radio no longer has its own "More tools" group.
+// Build 83 (overhaul pass 1): the More list is gone. What it held now lives where a MeshCore companion keeps it:
+//   Drives, Leaderboard, Observers, Set up a repeater observer and the radio tools -> the Tools tab (tools_tab.dart)
+//   the radio's repeaters, rooms and sensors (More > Radio) -> Contacts > Nodes
+//   Set up my radio, My radio's settings, the MeshSonar radio -> Settings > Radio
+//   Help and About -> Settings > About
+// Every MoreItem still opens its screen: ShellController.openMore sends it to the right tab.
 
 import 'package:flutter/material.dart';
 
@@ -21,23 +17,11 @@ import '../info/method_screens.dart';
 import '../map/legend_sheet.dart' show showMapLegend;
 import '../onboarding/onboarding_screen.dart';
 import '../radio/radio_screen.dart';
-import '../radios/observer_join_screen.dart';
 import '../radios/radio_setup/radio_setup_screen.dart';
-import '../sessions_screen.dart';
-import '../settings/drives_section.dart' show uploadSetupNote;
 import '../settings_screen.dart';
-import '../tools/adverts_screen.dart';
-import '../tools/discover_screen.dart';
 import '../account/devices_screen.dart';
-import '../account/leaderboard_screen.dart';
-import '../account/person_observers_screen.dart';
 import '../account/reports_history_screen.dart';
-import '../tools/noise_screen.dart';
-import '../tools/rx_log_screen.dart';
-import '../tools/telemetry_screen.dart';
-import '../tools/trace_screen.dart';
 import 'more_help_screen.dart';
-import 'more_radio_screen.dart';
 
 class MoreTab extends StatefulWidget {
   const MoreTab({super.key});
@@ -74,40 +58,42 @@ class _MoreTabState extends State<MoreTab> {
   }
 
   Widget _screenFor(MoreItem item) => switch (item) {
-        MoreItem.drives => const SessionsScreen(),
-        MoreItem.radio || MoreItem.repeaters => MoreRadioScreen(onOpen: (i) => _open(i, keep: true)),
         MoreItem.radioSettings => const RadioScreen(),
         MoreItem.help => MoreHelpScreen(onOpen: (i) => _open(i, keep: true)),
-        MoreItem.myRadios => const SettingsScreen(initialSection: 'my-radios-section'),
-        MoreItem.wardriving => const SettingsScreen(initialSection: 'wardriving'),
-        MoreItem.notifications => const SettingsScreen(initialSection: 'notifications'),
-        MoreItem.settings => const SettingsScreen(),
         MoreItem.about => const AboutScreen(),
-        MoreItem.privacy => const SettingsScreen(initialSection: 'privacy'),
-        MoreItem.trace => const TraceScreen(),
-        MoreItem.discover => const DiscoverScreen(),
-        MoreItem.adverts => const AdvertsScreen(),
-        MoreItem.rxLog => const RxLogScreen(),
-        MoreItem.noiseFloor => const NoiseScreen(),
-        MoreItem.telemetry => const TelemetryScreen(),
         MoreItem.radioSetup => const RadioSetupScreen(),
-        MoreItem.observerJoin => const ObserverJoinScreen(),
         MoreItem.method => const MethodScreen(),
         MoreItem.devices => const DevicesScreen(),
-        MoreItem.observers => const PersonObserversScreen(),
         MoreItem.myReports => const ReportsHistoryScreen(),
-        MoreItem.leaderboard => const LeaderboardScreen(),
-        MoreItem.chat => const SettingsScreen(initialSection: 'notifications'), // Settings > Messages since build 77
-        MoreItem.observer => const SettingsScreen(initialSection: 'observer'),
-        MoreItem.legend || MoreItem.howItWorks => const SizedBox.shrink(),
+        _ => const SizedBox.shrink(),
       };
 
-  /// Opens [item] over the More list. [keep] leaves the page it was opened from (Radio, Help) underneath, so Back
-  /// returns there.
+  /// Opens [item] over the Settings list. [keep] leaves the page it was opened from (Help) underneath, so Back
+  /// returns there. Items that live on another tab go there.
   void _open(MoreItem item, {bool keep = false}) {
     final nav = _nav.currentState;
     if (nav == null) return;
+    if (toolsItems.contains(item) || item == MoreItem.radio || item == MoreItem.repeaters) {
+      ShellScope.maybeRead(context)?.openMore(item);
+      return;
+    }
+    // Items that are a place in Settings open its section page (and its page) over the Settings list.
+    final place = switch (item) {
+      MoreItem.myRadios => 'my-radios-section',
+      MoreItem.wardriving => 'wardriving',
+      MoreItem.notifications || MoreItem.chat => 'notifications', // Settings > Messages since build 77
+      MoreItem.privacy => 'privacy',
+      MoreItem.observer => 'observer',
+      _ => null,
+    };
+    if (place != null) {
+      nav.popUntil((r) => r.isFirst);
+      openSettingsTarget(nav, place);
+      return;
+    }
     switch (item) {
+      case MoreItem.settings:
+        nav.popUntil((r) => r.isFirst);
       case MoreItem.legend:
         showMapLegend(nav.context);
       case MoreItem.howItWorks:
@@ -119,8 +105,6 @@ class _MoreTabState extends State<MoreTab> {
           ),
         ));
       default:
-        // The Drives list reads from disk: refresh it whenever it is opened (it lived in the Analyze tab until build 71).
-        if (item == MoreItem.drives) AppScope.read(context).refreshSessions();
         if (!keep) nav.popUntil((r) => r.isFirst);
         nav.push(MaterialPageRoute<void>(builder: (_) => _screenFor(item)));
     }
@@ -142,7 +126,7 @@ class _MoreTabState extends State<MoreTab> {
             key: _nav,
             onGenerateRoute: (settings) => MaterialPageRoute<void>(
               settings: settings,
-              builder: (_) => MoreList(onOpen: _open),
+              builder: (_) => const SettingsScreen(),
             ),
           ),
         ),
@@ -151,7 +135,7 @@ class _MoreTabState extends State<MoreTab> {
   }
 }
 
-/// One row of the More tab and its pages: icon, title, one line, chevron. Key `more-<item name>`.
+/// One row of a menu page (Help): icon, title, one line, chevron. Key `more-<item name>`.
 class MoreRow extends StatelessWidget {
   final MoreItem item;
   final IconData icon;
@@ -170,48 +154,4 @@ class MoreRow extends StatelessWidget {
         trailing: const Icon(Icons.chevron_right),
         onTap: () => onOpen(item),
       );
-}
-
-class MoreList extends StatelessWidget {
-  final void Function(MoreItem) onOpen;
-  const MoreList({super.key, required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    Widget row(MoreItem item, IconData icon, String title, String subtitle) => MoreRow(item, icon, title, subtitle, onOpen: onOpen);
-    return Scaffold(
-      appBar: AppBar(title: const Text('More')),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          key: const Key('more-list'),
-          children: [
-            // Build 76: what people open most first (drives, the radio, settings), then the rest; every line is short
-            // enough for one row at 375 pt. The Radio row says which radio is connected.
-            // A phone whose driver key could not be made yet (no network at first launch) says so here (round 5 O5).
-            row(MoreItem.drives, Icons.list_alt, 'Drives', uploadSetupNote(s) ?? 'Your saved drives and reports'),
-            row(MoreItem.radio, Icons.settings_input_antenna, 'Radio', s.connected ? '${s.connectionLabel} · connected' : 'Not connected'),
-            row(MoreItem.settings, Icons.settings, 'Settings', 'Pings, messages, privacy, maps, storage'),
-            const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
-            if (s.radioProofCapable) row(MoreItem.observers, Icons.cell_tower, 'Observers', 'Your observers and radios'),
-            row(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
-            row(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Make your repeater report in. Free'),
-            const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
-            row(MoreItem.help, Icons.help_outline, 'Help', 'How it works, map legend, report a problem'),
-            ListTile(
-              key: const Key('more-about'),
-              minVerticalPadding: Gap.s,
-              leading: const Icon(Icons.info_outline),
-              title: const Text('About MeshSonar'),
-              subtitle: Text('Version ${s.services.appInfo.version ?? ''}'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => onOpen(MoreItem.about),
-            ),
-            const SizedBox(height: Gap.xl),
-          ],
-        ),
-      ),
-    );
-  }
 }

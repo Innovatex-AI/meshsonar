@@ -64,7 +64,7 @@ void main() {
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
     final toggle = find.byKey(const Key('telemetry-toggle'));
-    await tester.scrollUntilVisible(toggle, 200, scrollable: find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first);
+    await scrollSettingsUntil(tester, toggle, step: 200);
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
     expect(h.state.settings.telemetryEnabled, isTrue);
@@ -74,18 +74,15 @@ void main() {
     expect(h.settings.saved.telemetryEnabled, isFalse);
   });
 
-  testWidgets('first run shows the disclosure sheet once; Turn off opts out', (tester) async {
+  testWidgets('no disclosure sheet on first run (build 83); the telemetry switch alone decides', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.state.init();
     attachUiPrefs(h.state, UiPrefs(seen: true, telemetryDisclosed: false));
     await tester.pumpWidget(MeshSonarApp(state: h.state));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('telemetry-sheet')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('telemetry-off')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
-    expect(h.state.settings.telemetryEnabled, isFalse);
+    expect(h.state.settings.telemetryEnabled, isTrue);
     expect(uiPrefsFor(h.state).telemetryDisclosed, isTrue);
   });
 }

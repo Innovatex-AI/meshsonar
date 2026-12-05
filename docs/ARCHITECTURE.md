@@ -389,12 +389,15 @@ use `settleLive` instead of `pumpAndSettle` on a drive screen.
 
 ### App shell (`lib/ui/shell/`)
 
-`HomeShell` owns a `ShellController` (selected `AppTab`, Analyze view, pending More row), exposed by `ShellScope`. Tabs are
-kept alive in an `IndexedStack` (Map always, others built on first visit) under one `GlobalKey`d content column so rotating
-between bar and rail keeps every tab's state. The More tab has its own `Navigator` (and corrects `MediaQuery.size` for it).
+`HomeShell` owns a `ShellController` (selected `AppTab`, pending Tools and Settings rows, `contactsNodesRequest`), exposed by
+`ShellScope`. Build 83: the bar shows `AppTab.barTabs` (Chats, Contacts, Map, Tools, Settings); `AppTab.network` and
+`AppTab.plan` are full-screen pages opened from Tools whose `barTab` is Tools. Tabs are kept alive in an `IndexedStack` (Map
+always, others built on first visit) under one `GlobalKey`d content column so rotating between bar and rail keeps every tab's
+state. The Tools and Settings tabs each have their own `Navigator` (`tools_tab.dart`, `more_tab.dart`). `openMore(item)` routes a
+`MoreItem` to where it lives now: `toolsItems` to Tools, radio and repeaters to Contacts > Nodes, the rest to Settings.
 `MiniDriveBar` reads `AppState` (status, pingCount, heardCount, recentPings, `pingsPaused`) and nothing else. Chat plugs in
-through `ChatTabHost.provider` (a `ChatTabProvider`); the shell never imports `lib/chat`. The Chat tab (`chat_tab.dart`) is the one redesigned
-shell (Chats | Contacts | Channels | Network since CR1, two columns from 900 pt); the former `chatRedesign` flag and the old Contacts | Channels tab were deleted in Chat WP15.
+through `ChatTabHost.provider` (a `ChatTabProvider`); the shell never imports `lib/chat`. `chat_tab.dart` builds both the Chats
+tab (Chats | Channels) and the Contacts tab (People | Nodes) from `ChatTabKind`; two columns from 900 pt on Chats.
 `AppFlags` keeps only `driveRedesign` and `routeWriteVerified`.
 
 #### Chat redesign structure (Nov 2026)
@@ -684,9 +687,9 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `ui/region/regions_screen.dart` | ui | All regions: grouped list with figures read for rows on screen (three lanes, 429 pause), collapsed comparison card. |
 | `ui/region/preset_info.dart` | ui | Radio preset provenance text and the honest "no preset on file" note. |
 | `ui/settings_screen.dart` | ui | Settings sections, driver key request/status, sliders (`SliderTile`, stop lists), upload status, About/intro links. |
-| `ui/about_screen.dart` | ui | About: version, MIT text, short third-party notices, licence page. |
+| `ui/about_screen.dart` | ui | About: version, GPL notice, short third-party notices, licence page. |
 | `ui/onboarding/first_run_gate.dart` | ui | Shows the intro once, then routes to Connect / Simulator / Settings. |
-| `ui/onboarding/onboarding_screen.dart` | ui | Three-page intro. |
+| `ui/onboarding/onboarding_screen.dart` | ui | Four-page intro (no privacy page since build 83). |
 | `ui/onboarding/illustrations.dart` | ui | Code-drawn intro art; `Brand` colours. |
 | `ui/onboarding/ui_prefs.dart` | ui | `UiPrefs` / `FileUiPrefs` (intro seen; 0.2.x drive names until migrated); `driveLabel`, `migrateLegacyLabels`. |
 

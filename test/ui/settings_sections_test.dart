@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 
 import 'fakes.dart';
+import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
+
 import 'settings_test_kit.dart';
 
 void main() {
@@ -76,6 +78,8 @@ void main() {
     ]) {
       if (page == null) {
         await closeSettingsPage(tester);
+        await openSettingsSectionFor(tester, 'section-$section');
+        await tester.scrollUntilVisible(find.byKey(Key(field)), 200, scrollable: settingsList);
         expect(find.byKey(Key(field)), findsOneWidget, reason: '$field should be on the first level');
         await tester.ensureVisible(find.byKey(Key(field)));
         await tester.pumpAndSettle();
@@ -83,7 +87,9 @@ void main() {
             reason: '$field should be in $section');
       } else {
         await closeSettingsPage(tester);
+        await openSettingsSectionFor(tester, 'section-$section');
         final opener = Key(page == 'units' ? 'units-per-quantity' : 'page-$page'); // units opens from a button in the Units row
+        await tester.scrollUntilVisible(find.byKey(opener), 200, scrollable: settingsList);
         await tester.ensureVisible(find.byKey(opener));
         await tester.pumpAndSettle();
         expect(find.descendant(of: find.byKey(Key('section-$section')), matching: find.byKey(opener)), findsOneWidget,
@@ -93,17 +99,30 @@ void main() {
       }
     }
     await closeSettingsPage(tester);
-    final titles = ['ACCOUNT', 'RADIO', 'DRIVING', 'MAP & DISPLAY', 'SHARING & PRIVACY', 'MESSAGES', 'STORAGE & DIAGNOSTICS', 'ABOUT'];
-    await tester.scrollUntilVisible(find.text(titles.first), -120, scrollable: settingsList);
-    for (final title in titles) {
-      await tester.scrollUntilVisible(find.text(title), 120, scrollable: settingsList);
-      expect(find.text(title), findsOneWidget);
+    // Build 83: the first level is the list of eight sections, each opening on its own page.
+    while (find.byType(SettingsSectionScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    for (final (id, title) in [
+      ('radio', 'Radio'),
+      ('notifications', 'Messages'),
+      ('wardriving', 'Driving'),
+      ('display', 'Map & display'),
+      ('privacy', 'Sharing & privacy'),
+      ('driver', 'Account'),
+      ('storage', 'Storage & diagnostics'),
+      ('about-section', 'About'),
+    ]) {
+      expect(find.descendant(of: find.byKey(Key('section-nav-$id')), matching: find.text(title)), findsOneWidget, reason: id);
     }
     // The removed features left no row behind.
     for (final gone in ['Offline maps', 'Simple basemap while driving', 'Show the welcome tour', 'Heard list hold']) {
       expect(find.textContaining(gone), findsNothing);
     }
     // Build 77: the message log sits directly under the diagnostic log.
+    await openSettingsSectionFor(tester, 'section-storage');
+    await tester.scrollUntilVisible(find.byKey(const Key('message-log')), 200, scrollable: settingsList);
     await tester.ensureVisible(find.byKey(const Key('message-log')));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byKey(const Key('message-log'))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('diagnostics-log'))).dy));
@@ -116,6 +135,7 @@ void main() {
     await h.pumpApp(tester);
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-badge')));
     expect(find.byKey(const Key('key-badge')), findsOneWidget);
     final approved = tester.widget<Text>(find.byKey(const Key('key-status'))).style!.color;
     expect(find.text('Ready to upload'), findsOneWidget);
@@ -138,7 +158,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('settings-search')), 'welcome tour');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('search-result-show-intro')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('More > Help')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('About > Help')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-result-show-intro')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('more-help-list')), findsOneWidget);

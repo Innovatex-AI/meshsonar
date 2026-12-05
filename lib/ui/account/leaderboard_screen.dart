@@ -7,7 +7,7 @@ import '../../core/region_stats_api.dart';
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../region/stats_panel.dart' show LeaderboardView, regionStatsApiFactory;
-import '../settings_screen.dart' show SettingsScreen;
+import '../settings_screen.dart' show openSettingsTarget;
 
 Future<void> openLeaderboard(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LeaderboardScreen()));
@@ -182,8 +182,7 @@ class _JoinLeaderboard extends StatelessWidget {
         FilledButton.tonalIcon(
           key: const Key('leaderboard-join'),
           style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(initialSection: 'profile-leaderboard'))),
+          onPressed: () => openSettingsTarget(Navigator.of(context), 'profile-leaderboard'),
           icon: const Icon(Icons.emoji_events_outlined),
           label: const Text('Join the leaderboard'),
         ),

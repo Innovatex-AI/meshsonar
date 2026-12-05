@@ -41,9 +41,9 @@ pins the plist, manifest and icon facts this document relies on.
   - Export any drive as a file or a PDF report. Delete your data any time from Settings.
   - Works with iPhone and iPad. Dark mode, large text and VoiceOver supported.
 
-  MeshSonar needs a MeshCore companion radio to record a drive. Browse the live mesh around you on the Network tab without one.
+  MeshSonar needs a MeshCore companion radio to record a drive. Browse the live mesh around you from Tools > Network explorer without one.
 
-  Open source (MIT). Not affiliated with MeshCore.
+  Open source (GPL v3). Not affiliated with MeshCore.
 - **Keywords (max 100, comma separated, no spaces):** `meshcore,wardriving,mesh,lora,repeater,coverage,radio,ham,gps,drive test,off-grid,signal` (98)
 - **Support URL:** `https://meshsonar.com` (must carry a support contact: see section 9, item 1)
 - **Marketing URL:** `https://meshsonar.com`

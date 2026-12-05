@@ -53,13 +53,14 @@ void main() {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
-    await tapShellTab(tester, 'More');
+    await tapShellTab(tester, 'Settings');
     // Build 71: More has no "Wardriving settings" row (it only jumped into Settings); code still opens the section.
     expect(find.byKey(const Key('more-wardriving')), findsNothing);
     ShellController.active!.openMore(MoreItem.wardriving);
     await tester.pumpAndSettle();
     // Build 76: the section is titled Driving; four controls on its first level, the listen window on Driving > Advanced.
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    // Build 83: on a phone the section opens on its own page.
+    expect(find.byKey(const Key('settings-section-wardriving')), findsOneWidget);
     expect(find.byType(SettingsPageScreen), findsNothing, reason: 'the section itself, not a page');
     for (final k in ['send-pings', 'interval', 'min-distance']) {
       expect(find.descendant(of: find.byKey(const Key('section-wardriving')), matching: find.byKey(Key(k))), findsOneWidget, reason: k);

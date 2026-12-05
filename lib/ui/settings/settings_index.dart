@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
+import '../msradio/ms_radio_host.dart' show MsRadioLink;
 import 'battery_section.dart' show batterySettingsEntries;
 import 'meshtrack_section.dart' show meshTrackAvailable, meshTrackSettingsEntries;
 import 'observer_section.dart' show observerSettingsEntries;
@@ -26,17 +27,29 @@ class SettingsSectionInfo {
   bool isAvailable(AppState s) => available?.call(s) ?? true;
 }
 
-/// Display order, top to bottom (phone) / the left pane (wide screens). Build 76: eight sections, in the order a person
-/// meets them (who am I, my radio, driving, how it looks, what leaves the phone, messages, housekeeping, about). The ids
+/// One short line under a section's row on the phone's first Settings level (build 83).
+String settingsSectionSummary(String id) => switch (id) {
+      'radio' => 'Set up, auto-connect, saved radios, antenna',
+      'notifications' => 'Delivery, alerts, chat',
+      'wardriving' => 'Pings, uploads, battery',
+      'display' => 'Region, map, units, colours',
+      'privacy' => 'What you share, privacy zones',
+      'driver' => 'Driver key, profile, claimed radios',
+      'storage' => 'Space used, diagnostics',
+      _ => 'Help, version, map legend',
+    };
+
+/// Display order, top to bottom (phone) / the left pane (wide screens). Build 76: eight sections. The ids
 /// are the pre-76 ids of the sections that kept their place; the sections that were merged away are [settingsSectionAliases].
 /// Build 77: "Notifications" is "Messages" (id kept): delivery and the chat rows come first, then the alerts.
 const List<SettingsSectionInfo> settingsSections = [
-  SettingsSectionInfo('driver', 'Account', Icons.badge_outlined),
+  // Build 83: the radio first and messages second, as in a MeshCore companion; the account near the end.
   SettingsSectionInfo('radio', 'Radio', Icons.settings_input_antenna),
+  SettingsSectionInfo('notifications', 'Messages', Icons.forum_outlined),
   SettingsSectionInfo('wardriving', 'Driving', Icons.directions_car_outlined),
   SettingsSectionInfo('display', 'Map & display', Icons.map_outlined),
   SettingsSectionInfo('privacy', 'Sharing & privacy', Icons.privacy_tip_outlined),
-  SettingsSectionInfo('notifications', 'Messages', Icons.forum_outlined),
+  SettingsSectionInfo('driver', 'Account', Icons.badge_outlined),
   SettingsSectionInfo('storage', 'Storage & diagnostics', Icons.storage_outlined),
   SettingsSectionInfo('about-section', 'About', Icons.info_outline),
 ];
@@ -185,6 +198,8 @@ class SettingsEntry {
 
 bool _isAndroid(AppState s) => defaultTargetPlatform == TargetPlatform.android;
 
+bool _msRadioConnected(AppState s) => MsRadioLink.of(s)?.caps.isMeshSonar ?? false;
+
 /// The phone itself has the alert sound and quiet hours on iPhone (lib/alerts/alert_prefs.dart systemSoundAndQuiet).
 bool _appHasSoundAndQuiet(AppState s) => defaultTargetPlatform != TargetPlatform.iOS;
 bool _hasSiteConfig(AppState s) => s.siteConfig != null;
@@ -240,6 +255,12 @@ const List<SettingsEntry> settingsEntries = [
   // Observer: the entries live next to their rows (lib/ui/settings/observer_section.dart).
   ...observerSettingsEntries,
   // Radio
+  SettingsEntry('radio-setup', 'radio', 'Set up my radio', 'Name, position, power and frequency of the connected radio.',
+      keywords: ['radio setup', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora', 'preset', 'spreading factor',
+        'bandwidth', 'coding rate', 'advert', 'contacts', 'auto add'], was: 'Radio'),
+  // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
+  SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
+      keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),
   SettingsEntry('radio-tab', 'radio', 'My radio\'s settings',
       'What the connected radio reports, compared with the region\'s preset. Read-only.',
       was: 'Radio',
@@ -395,8 +416,10 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('terms-of-service-link', 'about-section', 'Terms of service', 'Use of MeshSonar, photos and chat, reports. On the website.',
       was: 'Privacy & data sharing', keywords: ['terms', 'tos', 'legal', 'rules', 'conditions']),
   // Build 77: one name, one place. The Settings row is gone; search still finds it and opens Help.
-  SettingsEntry('show-intro', 'about-section', 'Show the intro again', 'The intro pages from first launch. In More > Help.',
-      was: 'About', keywords: ['intro', 'onboarding', 'tour', 'welcome', 'help', 'show the welcome tour'], elsewhere: 'More > Help'),
+  SettingsEntry('help', 'about-section', 'Help', 'How it works, the method, report a problem, privacy policy.',
+      keywords: ['help', 'how it works', 'method', 'report a problem', 'bug', 'support', 'privacy policy', 'faq'], was: 'More'),
+  SettingsEntry('show-intro', 'about-section', 'Show the intro again', 'The intro pages from first launch.',
+      was: 'About', keywords: ['intro', 'onboarding', 'tour', 'welcome', 'show the welcome tour'], elsewhere: 'About > Help'),
 ];
 
 SettingsEntry settingsEntry(String id) {

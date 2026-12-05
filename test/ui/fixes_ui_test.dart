@@ -154,6 +154,7 @@ void main() {
       final h = Harness()..approveKey();
       await h.pumpApp(tester);
       await openSettings(tester);
+      await scrollSettingsUntil(tester, find.byKey(const Key('masked-key')));
       expect(find.byKey(const Key('masked-key')), findsOneWidget);
 
       Future<void> enterUrl(String url) async {
@@ -256,6 +257,7 @@ void main() {
         );
       await h.pumpApp(tester);
       await openSettings(tester);
+      await scrollSettingsUntil(tester, find.byKey(const Key('account-hint')));
       final hint = tester
           .widget<Text>(find.byKey(const Key('account-hint')))
           .data!;

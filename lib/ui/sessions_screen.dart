@@ -21,7 +21,7 @@ import 'report/drive_report_screen.dart';
 import 'report/drive_share.dart' show showDriveShareSheet;
 import 'report/progress_screen.dart' show ProgressCard;
 import 'report_problem_screen.dart' show openReportProblem;
-import 'settings_screen.dart' show SettingsScreen;
+import 'settings_screen.dart' show openSettingsTarget;
 import 'widgets.dart';
 
 export 'charts/heard_strip.dart' show HeardStrip;
@@ -112,8 +112,7 @@ String uploadBadgeText(UploadBadgeKind kind, SessionSummary x) {
 }
 
 /// Opens Settings at the driver key (Settings > Account > Driver key).
-void openDriverKeySettings(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(initialSection: 'driver-key')));
+void openDriverKeySettings(BuildContext context) => openSettingsTarget(Navigator.of(context), 'driver-key');
 
 /// One drive's upload state as a plain icon and words (no pill: build 76's grey bordered pill read as a disabled
 /// button). Notes for rejected pings, privacy-zone pings and a failed upload follow it.

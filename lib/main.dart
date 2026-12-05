@@ -1,4 +1,4 @@
-// MeshSonar — open-source MeshCore wardriving. MIT licensed; see LICENSE and THIRD_PARTY_NOTICES.md.
+// MeshSonar — open-source MeshCore companion and coverage app. GPL-3.0-or-later; see LICENSE and THIRD_PARTY_NOTICES.md.
 import 'dart:async';
 
 import 'package:flutter/material.dart';

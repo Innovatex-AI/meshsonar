@@ -85,6 +85,9 @@ abstract final class AppSymbols {
   static const clock = AppSymbol('clock', CupertinoIcons.clock, Icons.schedule);
   static const flag = AppSymbol('flag', CupertinoIcons.flag, Icons.flag_outlined);
   static const gear = AppSymbol('gearshape', CupertinoIcons.gear, Icons.settings_outlined);
+  static const gearFill = AppSymbol('gearshape.fill', CupertinoIcons.gear_solid, Icons.settings);
+  static const wrench = AppSymbol('wrench.and.screwdriver', CupertinoIcons.wrench, Icons.handyman_outlined);
+  static const wrenchFill = AppSymbol('wrench.and.screwdriver.fill', CupertinoIcons.wrench_fill, Icons.handyman);
 
   // Radio and location
   static const location = AppSymbol('location', CupertinoIcons.location, Icons.near_me_outlined);
@@ -116,7 +119,7 @@ abstract final class AppSymbols {
     checkmarkCircleFill, ellipsis, magnifyingglass, lineDecrease, layers, squareAndArrowUp, docOnDoc, trash, pin,
     pinFill, paperplaneFill, arrowUpCircleFill, //
     star, starFill, bell, bellSlash, exclamationTriangle, exclamationCircle, infoCircle, lock, lockFill, clock, flag,
-    gear, //
+    gear, gearFill, wrench, wrenchFill, //
     location, locationFill, antenna, wifi, bolt, battery, thermometer, tray, waveform, //
     route, gauge, bubbles, qrcode,
     squareAndPencil, globe, numberSign, exclamationCircleFill, checkmarkBubble, squareAndArrowDown, camera, photo, arrowClockwise,

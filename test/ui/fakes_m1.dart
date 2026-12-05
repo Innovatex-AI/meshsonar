@@ -158,8 +158,7 @@ Future<void> openSettings(WidgetTester tester) async {
 /// the list is several times taller than at 1×. scrollUntilVisible scrolls by drag gestures, which leave a ballistic
 /// scroll running; pumpAndSettle lets it come to rest so the tap that follows lands on the target.
 Future<void> scrollSettingsTo(WidgetTester tester, Finder target, {double step = 400}) async {
-  await tester.scrollUntilVisible(target, step, scrollable: settingsScrollable());
-  await tester.pumpAndSettle();
+  await scrollSettingsUntil(tester, target, step: step);
 }
 
 /// Settings → About → "Report a problem".

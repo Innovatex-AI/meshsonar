@@ -1,6 +1,7 @@
-// Shows the first-run intro once, then the app. Where the intro's buttons lead is decided here.
-// Build 77 (round 5 O1, O2): the intro ends with "What MeshSonar collects" when the phone has not answered it; a radio
-// connected from the intro (or the demo) lands on the Drive tab. The app still opens on Network otherwise (build 71).
+// Shows the first-run intro once, then the app. Where the intro's buttons lead is decided here: a radio connected from
+// the intro (or the demo) lands on Chats (build 83; the Map tab before). Build 83: the intro's last page is the notice of
+// what is shared (opt-out, Andy, Oct 2026), so finishing the intro, or having finished it on an older build, counts as
+// having seen it; there is no separate disclosure page or sheet any more.
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -22,28 +23,38 @@ class _FirstRunGateState extends State<FirstRunGate> {
     final s = AppScope.read(context);
     final prefs = uiPrefsFor(s);
     await prefs.markOnboardingSeen();
+    await _noteShared();
     if (!mounted) return;
     switch (exit) {
       case OnboardingExit.connectRadio:
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           if (!mounted) return;
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
-          if (mounted && s.connected) _toDrive();
+          if (mounted && s.connected) _toChats();
         });
       case OnboardingExit.simulator:
         final ok = await s.connectSimulator();
-        if (ok && mounted) _toDrive();
+        if (ok && mounted) _toChats();
       case OnboardingExit.done:
         break;
     }
   }
 
-  /// The shell is built after the intro closes: select the Drive tab once it is there.
-  void _toDrive() {
+  /// The sharing notice is the intro's last page: mark it seen, so the opt-out switches alone decide what is shared.
+  Future<void> _noteShared() async {
+    final s = AppScope.read(context);
+    final prefs = uiPrefsFor(s);
+    if (prefs.telemetryDisclosed) return;
+    await prefs.markTelemetryDisclosed();
+    s.noteCollectionDisclosed();
+  }
+
+  /// The shell is built after the intro closes: select the Chats tab once it is there.
+  void _toChats() {
     void go(int triesLeft) {
       final shell = ShellController.active;
       if (shell != null) {
-        shell.openDrive();
+        shell.select(AppTab.chat);
       } else if (triesLeft > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) => go(triesLeft - 1));
       }
@@ -59,7 +70,9 @@ class _FirstRunGateState extends State<FirstRunGate> {
       listenable: prefs,
       builder: (context, _) {
         if (!prefs.loaded) return const ColoredBox(color: Brand.deep, child: SizedBox.expand());
-        if (!prefs.onboardingSeen) return OnboardingScreen(onFinish: _finish, withDisclosure: !prefs.telemetryDisclosed);
+        if (!prefs.onboardingSeen) return OnboardingScreen(onFinish: _finish);
+        // A phone that finished the intro on an older build but never answered the old disclosure sheet.
+        if (!prefs.telemetryDisclosed) WidgetsBinding.instance.addPostFrameCallback((_) => _noteShared());
         return widget.builder();
       },
     );

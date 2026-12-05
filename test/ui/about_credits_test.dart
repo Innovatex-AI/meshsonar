@@ -60,12 +60,12 @@ void main() {
     await tester.pumpAndSettle();
     final scroll = find.descendant(of: find.byType(AboutScreen), matching: find.byType(Scrollable)).first;
     // Build 76: the page is rows; the licence text and the credits open on a tap, the long text is not on the page.
-    expect(find.byKey(const Key('mit-license')), findsNothing);
+    expect(find.byKey(const Key('license-notice')), findsNothing);
     expect(find.byKey(const Key('notice-Open-Meteo')), findsNothing);
     expect(find.text('${thirdPartyNotices.length} projects MeshSonar builds on'), findsOneWidget);
     await tester.tap(find.byKey(const Key('about-licence')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('mit-license')), findsOneWidget);
+    expect(find.byKey(const Key('license-notice')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('about-credits')), 200, scrollable: scroll);
     await tester.ensureVisible(find.byKey(const Key('about-credits')));
     await tester.pumpAndSettle();

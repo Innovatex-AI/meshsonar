@@ -83,32 +83,23 @@ void main() {
     });
   });
 
-  testWidgetsT('first-run sheet and Settings say the same words (one source)', (tester) async {
+  testWidgetsT('Settings and What MeshSonar shares say the same words (one source); no first-run sheet (build 83)', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.state.init();
     attachUiPrefs(h.state, UiPrefs(seen: true, telemetryDisclosed: false));
     await tester.pumpWidget(MeshSonarApp(state: h.state));
     await tester.pumpAndSettle();
-    final sheet = find.byKey(const Key('telemetry-sheet'));
-    expect(sheet, findsOneWidget);
-    for (final x in [...telemetryCategory.shared, ...telemetryCategory.neverShared, telemetryCategory.destination]) {
-      expect(find.descendant(of: sheet, matching: find.text(x)), findsOneWidget, reason: x);
-    }
-    expect(find.descendant(of: sheet, matching: find.text(changeYourMindLine)), findsOneWidget);
-    expect(changeYourMindLine, contains(privacySectionTitle));
-    // Both choices are on screen without scrolling.
-    expect(find.byKey(const Key('telemetry-keep')).hitTestable(), findsOneWidget);
-    expect(find.byKey(const Key('telemetry-off')).hitTestable(), findsOneWidget);
-    await tester.tap(find.byKey(const Key('telemetry-keep')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
     expect(h.state.settings.telemetryEnabled, isTrue);
+    expect(changeYourMindLine, contains(privacySectionTitle));
 
     await openSettingsTab(tester);
     // Build 76: the section is "Sharing & privacy"; the sheet's line names it from the same constant.
     expect(sectionInfo('privacy').title, privacySectionTitle);
     await showSetting(tester, 'telemetry-toggle');
-    expect(find.text(privacySectionTitle.toUpperCase()), findsOneWidget, reason: 'the section the sheet points to exists by that name');
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text(privacySectionTitle)), findsOneWidget,
+        reason: 'the section the intro points to exists by that name');
     expect(find.descendant(of: find.byKey(const Key('telemetry-toggle')), matching: find.text(telemetryCategory.title)), findsOneWidget);
     // The switch has one short line now; the registry's words (the ones the sheet showed) are on "What MeshSonar shares".
     expect(find.descendant(of: find.byKey(const Key('telemetry-toggle')), matching: find.text(telemetryCategory.onStatus!(h.state)!)), findsOneWidget);
