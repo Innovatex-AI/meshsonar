@@ -90,14 +90,17 @@ class _HomeShellState extends State<HomeShell> {
       _state?.removeListener(_onState);
       _state?.planInbox.removeListener(_onPlanInbox);
       _state?.networkInbox.removeListener(_onNetworkInbox);
+      _state?.tabRequest.removeListener(_onTabRequest);
       _state = s;
       s.addListener(_onState);
       s.planInbox.addListener(_onPlanInbox);
       s.networkInbox.addListener(_onNetworkInbox);
+      s.tabRequest.addListener(_onTabRequest);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _onState();
         _onPlanInbox();
         _onNetworkInbox();
+        _onTabRequest();
       });
     }
     if (!_restored) {
@@ -129,6 +132,14 @@ class _HomeShellState extends State<HomeShell> {
     final key = _alerts!.coordinator.takePendingOpen();
     final open = ChatTabHost.openConversation;
     if (key != null && open != null) open(context, key);
+  }
+
+  /// Siri, the home-screen widget and a Live Activity tap ask for Chats or the Map (AppState.tabRequest).
+  void _onTabRequest() {
+    if (!mounted) return;
+    final t = _state?.takeTabRequest();
+    if (t == 'chat') _shell.select(AppTab.chat);
+    if (t == 'drive') _shell.select(AppTab.drive);
   }
 
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person
@@ -205,6 +216,7 @@ class _HomeShellState extends State<HomeShell> {
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
+    _state?.tabRequest.removeListener(_onTabRequest);
     _shell.removeListener(_onShell);
     AlertsHost.runtime.removeListener(_bindAlerts);
     _alerts?.coordinator.pendingOpen.removeListener(_onPendingOpen);

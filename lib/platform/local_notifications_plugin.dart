@@ -22,21 +22,39 @@ class PluginLocalNotifications implements LocalNotifications {
   static const _androidChannelId = 'messages';
   bool _ready = false;
 
+  /// The iOS category that carries the Reply text field on message notifications.
+  static const _messageCategory = 'message';
+  static const _replyAction = 'reply';
+
   @override
-  Future<void> init({required void Function(String payload) onTap}) async {
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async {
     if (_ready) return;
-    const darwin = DarwinInitializationSettings(
+    final darwin = DarwinInitializationSettings(
       // Never prompt from init: the person is asked later, at a moment they chose, after our own explanation.
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
+      // Reply from the notification. `foreground`: the reply is sent by the running app over its radio link, so iOS
+      // hands the text to the app itself (a background isolate could not reach the radio).
+      notificationCategories: [
+        DarwinNotificationCategory(_messageCategory, actions: [
+          DarwinNotificationAction.text(_replyAction, 'Reply', buttonTitle: 'Send', placeholder: 'Message',
+              options: {DarwinNotificationActionOption.foreground}),
+        ]),
+      ],
     );
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _p.initialize(
-      settings: const InitializationSettings(android: android, iOS: darwin),
+      settings: InitializationSettings(android: android, iOS: darwin),
       onDidReceiveNotificationResponse: (r) {
         final p = r.payload;
-        if (p != null && p.isNotEmpty) onTap(p);
+        if (p == null || p.isEmpty) return;
+        final text = r.input?.trim();
+        if (r.actionId == _replyAction) {
+          if (text != null && text.isNotEmpty) onReply?.call(p, text);
+          return;
+        }
+        onTap(p);
       },
     );
     _ready = true;
@@ -95,6 +113,11 @@ class PluginLocalNotifications implements LocalNotifications {
       enableVibration: n.vibrate && !n.silent,
       category: AndroidNotificationCategory.message,
       visibility: NotificationVisibility.private,
+      actions: [
+        if (n.canReply)
+          const AndroidNotificationAction(_replyAction, 'Reply',
+              showsUserInterface: true, inputs: [AndroidNotificationActionInput(label: 'Message')]),
+      ],
     );
     final darwin = DarwinNotificationDetails(
       threadIdentifier: n.threadId,
@@ -102,6 +125,7 @@ class PluginLocalNotifications implements LocalNotifications {
       badgeNumber: n.badge,
       // Never time-sensitive or critical: Focus / Do Not Disturb must be able to hold these back.
       interruptionLevel: InterruptionLevel.active,
+      categoryIdentifier: n.canReply ? _messageCategory : null,
     );
     await _p.show(
       id: n.id,

@@ -111,13 +111,36 @@ class AlertCoordinator extends ChangeNotifier {
   Future<void> init() async {
     if (_inited) return;
     _inited = true;
-    await notifications.init(onTap: _onTap);
+    await notifications.init(onTap: _onTap, onReply: _onReply);
     await refreshPermission();
     final launch = await notifications.launchPayload();
     if (launch != null) pendingOpen.value = launch;
   }
 
   void _onTap(String payload) => pendingOpen.value = payload;
+
+  /// Replies typed into a notification that could not be sent (no radio known yet); for tests and the debug screen.
+  int replyFailures = 0;
+
+  /// Reply from the notification: queued like any message typed in the app (it goes out when the radio is there), the
+  /// conversation is marked read and its notification removed. Nothing opens.
+  void _onReply(String convKey, String text) {
+    final c = _chat;
+    final radioId = c?.listRadioId;
+    if (c == null || radioId == null) {
+      replyFailures++;
+      pendingOpen.value = convKey; // open the conversation so the person sees it did not go
+      return;
+    }
+    try {
+      c.send(radioId: radioId, convKey: convKey, text: text);
+      c.markRead(convKey);
+      unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
+    } catch (_) {
+      replyFailures++;
+      pendingOpen.value = convKey;
+    }
+  }
 
   String? takePendingOpen() {
     final v = pendingOpen.value;
@@ -252,6 +275,7 @@ class AlertCoordinator extends ChangeNotifier {
         silent: !prefs.sound || quiet,
         vibrate: prefs.vibrate,
         badge: chat.unreadBadge(),
+        canReply: true,
       ));
       shown++;
     } catch (_) {

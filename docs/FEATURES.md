@@ -1140,8 +1140,9 @@ queue at a class below chat and pings, so tool traffic can never hold up a messa
   another region", or "unscoped". A heard advert is a hint, not proof (no signature check in the app).
 - **Rx log** (`rx-log`). Live list of every packet the radio hears, header-decoded: route, payload type, hops, hash size, path hashes, SNR/RSSI,
   length. Counts by type (tap to filter), filter sheet, pause (counts keep running), clear, copy as CSV (headers only). Privacy, said on screen
-  and enforced in code: message text of other people's channels is never read or stored; a channel the person has joined is only *named* by
-  checking its 2-byte MAC (nothing is decrypted); the last 500 packets are kept in memory only.
+  and enforced in code: a channel the person has joined is recognised by its 2-byte MAC and, since build 86, its text messages are
+  decrypted and shown ("Public: Alice: hi"; the same text Chats shows); other channels and direct messages stay sealed; the export
+  never includes text; the last 500 packets are kept in memory only.
 - **Noise floor and health** (`noise`). Samples the radio's stats while the screen is open (5-60 s, at the lowest command class, skipped while a
   ping is in flight). Line chart with the -100 dBm interference line and spike ticks, min / average / max, **Quiet / Raised / Noisy** with the
   website's wording and thresholds (`core/rf_thresholds.dart`), last RSSI/SNR, queue length, error flags and receive errors in words, radio-

@@ -4,6 +4,7 @@
 // Save-first rule: every ping the engine finishes is appended to the DriveStore before anything else
 // happens to it. If a write fails, the ping stays in memory and is retried on the next ping and at Stop,
 // and the user is told. Sync failures never touch stored pings.
+import '../platform/drive_live_activity.dart';
 import '../core/smart_ping.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -235,8 +236,44 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   final NetworkInbox networkInbox = NetworkInbox();
   StreamSubscription<Uri>? _incomingLinkSub;
 
-  /// Routes one incoming link: a plan link to [planInbox], a Network route to [networkInbox], anything else is ignored.
-  bool offerLink(Uri u) => planInbox.offer(u) || networkInbox.offer(u);
+  /// Routes one incoming link: an app action (Siri, the widget, a Live Activity tap), a plan link to [planInbox], a
+  /// Network route to [networkInbox]; anything else is ignored.
+  bool offerLink(Uri u) => _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u);
+
+  /// The tab an app action asked for ('chat' or 'drive'); the shell takes it ([takeTabRequest]).
+  final ValueNotifier<String?> tabRequest = ValueNotifier<String?>(null);
+
+  String? takeTabRequest() {
+    final v = tabRequest.value;
+    tabRequest.value = null;
+    return v;
+  }
+
+  /// `meshsonar://drive/start`, `meshsonar://drive/stop`, `meshsonar://drive`, `meshsonar://chats`.
+  bool _actionLink(Uri u) {
+    if (u.scheme != 'meshsonar') return false;
+    final path = u.path.replaceAll('/', '');
+    switch (u.host) {
+      case 'chats':
+        tabRequest.value = 'chat';
+        return true;
+      case 'drive':
+        tabRequest.value = 'drive';
+        if (path == 'start') {
+          if (driving) {
+            _say('A drive is already running.');
+          } else if (!connected) {
+            _say('Connect your radio, then press Start drive.');
+          } else {
+            unawaited(startDrive());
+          }
+        } else if (path == 'stop') {
+          if (driving) unawaited(stopDrive());
+        }
+        return true;
+    }
+    return false;
+  }
 
   void _listenForLinks() {
     final links = services.incomingLinks;
@@ -2463,6 +2500,35 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   /// This drive's well-covered cells (smart pinging, Settings > Drive).
   final SmartPingCells _smartCells = SmartPingCells();
+
+  /// The drive's Live Activity (iOS Lock Screen and Dynamic Island). main.dart sets the real one; tests leave this.
+  DriveActivitySink driveActivity = const NoDriveActivity();
+  final Set<String> _actRepeaters = {};
+  double _actDistanceM = 0;
+  DrivePing? _actLastPing;
+  DriveActivityState? _actShown;
+  DateTime? _actShownAt;
+
+  DriveActivityState _activityState() => DriveActivityState(
+        pings: _txCount,
+        heard: _heardCount,
+        repeaters: _actRepeaters.length,
+        distance: units.distance(_actDistanceM),
+        status: statusLine,
+        lastHeard: _actLastPing == null ? null : !_actLastPing!.heardNothing,
+      );
+
+  /// Sends the numbers to the Live Activity when they changed: at once after a ping, else at most every 10 s.
+  void _activityUpdate({bool now = false}) {
+    if (!driving || _actShown == null) return; // not started yet, or already ended
+    final st = _activityState();
+    if (st == _actShown) return;
+    final t = services.clock();
+    if (!now && _actShownAt != null && t.difference(_actShownAt!) < const Duration(seconds: 10)) return;
+    _actShown = st;
+    _actShownAt = t;
+    unawaited(driveActivity.update(st));
+  }
   EngineStatus _status = const EngineStatus(EngineState.idle);
   EngineStatus get status => _status;
 
@@ -2895,6 +2961,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         // second, always-on Geolocator subscription. It is fed on the notify cadence, and on any fix 100 m or more from the
         // last one it saw so a border crossing is never missed; _updateRegion notifies itself, so it is that or ours.
         final notify = _statusWorthNotify(st);
+        if (notify) _activityUpdate();
         final f = st.lastFix;
         final fed = _regionFedFix;
         if (f != null && (notify || fed == null || haversineM(fed.lat, fed.lon, f.lat, f.lon) >= 100)) {
@@ -2925,6 +2992,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           onStatus: notifyListeners);
       unawaited(_ctx?.start());
       _scheduleDriveSync();
+      _actRepeaters.clear();
+      _actDistanceM = 0;
+      _actLastPing = null;
+      _actShown = _activityState();
+      _actShownAt = services.clock();
+      unawaited(driveActivity.start(services.clock(), _actShown!));
       unawaited(_idle?.setDriving(true));
       _mt?.driveStarted();
       diagnostics.add(s.discoveryMode
@@ -2991,6 +3064,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       onTxPing?.call(ping);
       if (!ping.heardNothing) _heardCount++;
       _smartCells.record(ping.lat, ping.lon, {for (final e in ping.echoes) e.repeater}.length);
+      final prev = _actLastPing;
+      if (prev != null) _actDistanceM += haversineM(prev.lat, prev.lon, ping.lat, ping.lon);
+      _actLastPing = ping;
+      for (final e in ping.echoes) {
+        _actRepeaters.add(e.repeater);
+      }
     }
     _recent.insert(0, ping);
     if (_recent.length > recentLimit) _recent.removeLast();
@@ -2999,6 +3078,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // First GPS fix of the drive: make sure the public node directory covers this area (no-op when fresh).
     if (_drivePings.length == 1) unawaited(refreshDirectory(lat: ping.lat, lon: ping.lon));
     notifyListeners();
+    _activityUpdate(now: true);
     _enqueueWrite(sid, ping);
   }
 
@@ -3211,6 +3291,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _statusSub = null;
     _engine = null;
     _mt?.engineStopped(); // no engine, no ping listen window: MeshTrack sends are not held any more
+    _actShown = null;
+    unawaited(driveActivity.end());
   }
 
   String get statusLine {
