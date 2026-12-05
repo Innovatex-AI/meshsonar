@@ -54,26 +54,36 @@ void main() {
       await h.pumpApp(tester);
       expect(find.byKey(const Key('shell-tabs')), findsOneWidget);
       expect(find.byKey(const Key('shell-rail')), findsNothing);
-      for (final t in ['Chat', 'Drive', 'Network', 'Plan', 'More']) {
+      // Build 83 order, left to right, as in a MeshCore companion app: Chats | Contacts | Map | Tools | Settings.
+      const labels = ['Chats', 'Contacts', 'Map', 'Tools', 'Settings'];
+      for (final t in labels) {
         expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text(t)), findsOneWidget, reason: t);
       }
-      // Build 71 order: Network | Drive | Chat | Plan | More, left to right.
-      final xs = [
-        for (final t in ['Network', 'Drive', 'Chat', 'Plan', 'More'])
-          tester.getCenter(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text(t))).dx
-      ];
+      final xs = [for (final t in labels) tester.getCenter(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text(t))).dx];
       expect(xs, [...xs]..sort(), reason: 'tab order');
-      expect(AppTab.values.map((t) => t.name).toList(), ['network', 'drive', 'chat', 'plan', 'more']);
-      // The harness restores a saved 'drive' tab (what every build before 71 opened on).
+      expect(AppTab.barTabs.map((t) => t.name).toList(), ['chat', 'contacts', 'drive', 'tools', 'more'], reason: 'saved names never change');
+      // The harness restores a saved 'drive' tab.
       expect(find.byType(DriveScreen), findsOneWidget);
-      await tapShellTab(tester, 'Chat');
+      await tapShellTab(tester, 'Chats');
       expect(find.byKey(const Key('chat-empty')), findsOneWidget);
-      await tapShellTab(tester, 'Network');
+      await tapShellTab(tester, 'Contacts');
+      expect(ShellController.active!.tab, AppTab.contacts);
+      await tapShellTab(tester, 'Tools');
+      expect(find.byKey(const Key('tools-list')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tools-network')));
+      await settleLive(tester);
       expect(find.byKey(const Key('network-tab')), findsOneWidget);
-      await tapShellTab(tester, 'Plan');
+      expect(ShellController.active!.tab.barTab, AppTab.tools, reason: 'Network explorer is a page of Tools');
+      await tester.tap(find.byKey(const Key('network-back')));
+      await settleLive(tester);
+      await tester.tap(find.byKey(const Key('tools-planner')));
+      await settleLive(tester);
       expect(find.byKey(const Key('planner')), findsOneWidget);
-      await tapShellTab(tester, 'More');
-      expect(find.byKey(const Key('more-list')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('planner-back')));
+      await settleLive(tester);
+      expect(find.byKey(const Key('tools-list')), findsOneWidget);
+      await tapShellTab(tester, 'Settings');
+      expect(find.byKey(const Key('section-nav-radio')), findsOneWidget);
       await drain(tester);
     });
 
@@ -99,7 +109,7 @@ void main() {
       await h.pumpApp(tester);
       expect(find.byKey(const Key('shell-rail')), findsOneWidget);
       expect(find.byKey(const Key('shell-tabs')), findsNothing);
-      for (final t in ['Chat', 'Drive', 'Network', 'Plan', 'More']) {
+      for (final t in ['Chats', 'Contacts', 'Map', 'Tools', 'Settings']) {
         expect(find.descendant(of: find.byKey(const Key('shell-rail')), matching: find.text(t)), findsOneWidget, reason: t);
       }
       await openSettingsTab(tester);
@@ -141,8 +151,9 @@ void main() {
       expect(LegacyTab.fromIndex(0).tab, AppTab.drive);
       expect(LegacyTab.fromIndex(1).tab, AppTab.network);
       expect(LegacyTab.fromIndex(1).network, NetworkSection.live);
-      expect(LegacyTab.fromIndex(2).tab, AppTab.more);
+      expect(LegacyTab.fromIndex(2).tab, AppTab.tools);
       expect(LegacyTab.fromIndex(2).more, MoreItem.drives);
+      expect(LegacyTab.fromIndex(3).tab, AppTab.contacts);
       expect(LegacyTab.fromIndex(3).more, MoreItem.radio);
       expect(LegacyTab.fromIndex(4).more, MoreItem.settings);
       expect(LegacyTab.fromIndex(99).tab, AppTab.drive);
@@ -155,7 +166,7 @@ void main() {
       expect(AppTab.byName('map'), AppTab.drive);
       expect(AppTab.byName('drive'), AppTab.drive);
       expect(AppTab.drive.name, 'drive');
-      expect(AppTab.drive.label, 'Drive');
+      expect(AppTab.drive.label, 'Map', reason: 'build 83: the bar says Map; the saved name stays drive');
       final prefs = UiPrefs(seen: true);
       await prefs.setLastTab('map');
       expect(AppTab.byName(prefs.lastTab), AppTab.drive);
@@ -169,19 +180,19 @@ void main() {
       attachUiPrefs(h.state, prefs);
       await h.pumpApp(tester);
       expect(find.byType(DriveScreen), findsOneWidget);
-      await tapShellTab(tester, 'Plan');
-      await tapShellTab(tester, 'Drive');
+      await tapShellTab(tester, 'Tools');
+      await tapShellTab(tester, 'Map');
       expect(prefs.lastTab, 'drive');
       await drain(tester);
     });
 
-    testWidgets('build 71: a fresh install opens Network; a tab saved by build 70 restores to the same tab by name', (tester) async {
-      expect(ShellController().tab, AppTab.network);
+    testWidgets('build 83: a fresh install opens Chats; a tab saved by an older build restores to the same tab by name', (tester) async {
+      expect(ShellController().tab, AppTab.chat);
       phone(tester);
       final fresh = Harness();
       await fresh.pumpApp(tester, lastTab: null);
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('network-tab')), findsOneWidget, reason: 'fresh install: Network');
+      expect(find.byKey(const Key('chat-empty')), findsOneWidget, reason: 'fresh install: Chats');
       expect(find.byType(DriveScreen), findsNothing, reason: 'Drive is built but not shown');
       await drain(tester);
       // Build 70 saved the tab by name; its order was Chat, Drive, Network, Plan, More (indexes 0..4).
@@ -251,21 +262,21 @@ void main() {
       expect(find.byType(BackdropFilter), findsNothing);
       AccessibilitySignals.reduceTransparency = false;
       addTearDown(() => AccessibilitySignals.reduceTransparency = null);
-      await tapShellTab(tester, 'Plan');
+      await tapShellTab(tester, 'Tools');
       expect(find.byKey(const Key('blur-bar-blurred')), findsOneWidget);
       expect(find.ancestor(of: find.byKey(const Key('shell-tabs')), matching: find.byType(BackdropFilter)), findsOneWidget);
       AccessibilitySignals.reduceTransparency = true;
       await tapShellTab(tester, 'Chat');
       expect(find.byKey(const Key('blur-bar-opaque')), findsOneWidget);
-      // Drive is unselected here (Chat is open): the outline car; selected it is car.fill.
-      // Every tab draws an AppSymbol (Cupertino on Apple platforms, release 0.38); the Drive one is the car.
-      expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.byType(AppSymbolIcon)), findsNWidgets(AppTab.values.length));
-      final car = find.descendant(
+      // Map is unselected here (Chats is open): the outline map; selected it is map.fill.
+      // Every tab on the bar draws an AppSymbol (Cupertino on Apple platforms, release 0.38).
+      expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.byType(AppSymbolIcon)), findsNWidgets(AppTab.barTabs.length));
+      final map = find.descendant(
           of: find.byKey(const Key('shell-tabs')),
-          matching: find.byWidgetPredicate((w) => w is AppSymbolIcon && (w.symbol == AppSymbols.car || w.symbol == AppSymbols.carFill)));
-      expect(tester.widget<AppSymbolIcon>(car).symbol, AppSymbols.car);
-      await tapShellTab(tester, 'Drive');
-      expect(tester.widget<AppSymbolIcon>(car).symbol, AppSymbols.carFill);
+          matching: find.byWidgetPredicate((w) => w is AppSymbolIcon && (w.symbol == AppSymbols.map || w.symbol == AppSymbols.mapFill)));
+      expect(tester.widget<AppSymbolIcon>(map).symbol, AppSymbols.map);
+      await tapShellTab(tester, 'Map');
+      expect(tester.widget<AppSymbolIcon>(map).symbol, AppSymbols.mapFill);
       await drain(tester);
     });
 
@@ -284,7 +295,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('HomeShell(legacyTab: 2) opens More > Drives, (legacyTab: 4) opens Settings', (tester) async {
+    testWidgets('HomeShell(legacyTab: 2) opens Tools > Drives, (legacyTab: 4) opens Settings', (tester) async {
       phone(tester);
       final h = Harness();
       await h.state.init();
@@ -297,7 +308,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('Drives moved from Analyze to More; the Network tab shows the region', (tester) async {
+    testWidgets('Drives and Network explorer are in Tools; Network explorer shows the region', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
@@ -308,36 +319,28 @@ void main() {
       await drain(tester);
     });
 
-    testWidgetsT('More: every row opens something real', (tester) async {
+    testWidgetsT('Settings: the radio, About and Help rows open something real', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
-      Future<void> row(String key) async {
-        await tapShellTab(tester, 'More');
-        final r = find.byKey(Key(key));
-        await tester.scrollUntilVisible(r, 120,
-            scrollable: find.descendant(of: find.byKey(const Key('more-list')), matching: find.byType(Scrollable)).first);
-        Scrollable.ensureVisible(tester.element(r), alignment: 0.4); // clear of the tab bar
-        await tester.pumpAndSettle();
-        await tester.tap(r);
-        await tester.pumpAndSettle();
-      }
-
-      await row('more-radio');
-      expect(find.byKey(const Key('more-radio-screen')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('more-radioSettings')));
+      await openSettingsTab(tester);
+      await scrollSettingsUntil(tester, find.byKey(const Key('radio-tab-link')));
+      await tester.tap(find.byKey(const Key('radio-tab-link')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('radio-list')), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('more-radio-screen')), findsOneWidget, reason: 'Back returns to More > Radio');
-      await row('more-settings'); // More again: back to the list first
-      await tapShellTab(tester, 'More');
-      expect(find.byKey(const Key('more-list')), findsOneWidget);
-      await row('more-about');
+      expect(find.byKey(const Key('settings-section-radio')), findsOneWidget, reason: 'Back returns to Settings > Radio');
+      await tapShellTab(tester, 'Settings'); // re-tap pops to the list
+      expect(find.byKey(const Key('section-nav-radio')), findsOneWidget);
+      await scrollSettingsUntil(tester, find.byKey(const Key('about')));
+      await tester.tap(find.byKey(const Key('about')));
+      await tester.pumpAndSettle();
       expect(find.text('About MeshSonar'), findsWidgets);
-      await tapShellTab(tester, 'More'); // re-tap pops to the list
-      await row('more-help');
+      await tapShellTab(tester, 'Settings');
+      await scrollSettingsUntil(tester, find.byKey(const Key('help')));
+      await tester.tap(find.byKey(const Key('help')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('more-legend')));
       await tester.pumpAndSettle();
       expect(find.byType(MapLegendSheet), findsOneWidget);
@@ -354,12 +357,11 @@ void main() {
       await tester.tap(find.byKey(const Key('onboarding-skip')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('howitworks-list')), findsOneWidget);
-      await tapShellTab(tester, 'More'); // re-tap pops to the list
-      expect(find.byKey(const Key('more-list')), findsOneWidget);
-      expect(find.byKey(const Key('more-privacy')), findsNothing, reason: 'build 71: rows that only jump into Settings are gone');
+      await tapShellTab(tester, 'Settings'); // re-tap pops to the list
+      expect(find.byKey(const Key('section-nav-radio')), findsOneWidget);
       ShellController.active!.openMore(MoreItem.privacy);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-list')), findsOneWidget);
+      expect(find.byKey(const Key('settings-section-privacy')), findsOneWidget);
       await drain(tester);
     });
   });
@@ -378,7 +380,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('connected, no chat services yet: says so and points to Drive', (tester) async {
+    testWidgets('connected, no chat services yet: says so and points to the Map', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
@@ -387,13 +389,13 @@ void main() {
       await tapShellTab(tester, 'Chat');
       expect(find.text('Chat is getting ready'), findsOneWidget);
       expect(find.text('Connect radio'), findsNothing);
-      await tester.tap(find.text('Open Drive'));
+      await tester.tap(find.text('Open Map'));
       await tester.pumpAndSettle();
       expect(find.byType(DriveScreen), findsOneWidget);
       await drain(tester);
     });
 
-    testWidgets('a provider plugged into ChatTabHost shows Chats | Contacts | Channels and the unread badge; its radio lists are at More > Radio', (tester) async {
+    testWidgets('a provider plugged into ChatTabHost shows Chats | Channels and the unread badge; its radio lists are at Contacts > Nodes', (tester) async {
       phone(tester);
       final h = Harness();
       ChatTabHost.provider.value = DebugFixtureChat();
@@ -404,9 +406,9 @@ void main() {
       expect(find.byKey(const Key('chat-segments')), findsOneWidget);
       expect(find.text('Fixture: Alex'), findsOneWidget);
       expect(find.text('Fixture: Public'), findsOneWidget);
-      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'build 71: the Radio segment moved to More > Radio');
-      await tapShellTab(tester, 'More');
-      await tester.tap(find.byKey(const Key('more-radio')));
+      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');
+      await tapShellTab(tester, 'Contacts');
+      await tester.tap(find.byKey(const Key('segment-nodes')));
       await tester.pumpAndSettle();
       expect(find.text('Fixture: North Ridge repeater'), findsOneWidget);
       await drain(tester);
@@ -434,7 +436,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('build 76: each mode says what it is for in one line; tapping the Plan tab again puts the sheet down and back', (tester) async {
+    testWidgets('build 76: each mode says what it is for in one line', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
@@ -452,14 +454,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         expect(what(), line, reason: id);
       }
-      double h0() => tester.getSize(find.byKey(const Key('planner-sheet'))).height;
-      final open = h0();
-      await tapShellTab(tester, 'Plan');
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(h0(), lessThan(open - 40), reason: 'the sheet went down: the whole map shows');
-      await tapShellTab(tester, 'Plan');
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(h0(), closeTo(open, 1), reason: 'and comes back');
       await drain(tester);
     });
   });
@@ -611,7 +605,7 @@ void main() {
       final sem = tester.getSemantics(find.byKey(const Key('mini-bar-open')));
       expect(sem.label, startsWith('Drive in progress, '));
       expect(sem.label, contains('no pings yet'));
-      expect(sem.hint, 'Opens the Drive tab');
+      expect(sem.hint, 'Opens the Map tab');
       expect(tester.getSemantics(find.byKey(const Key('mini-bar-stop'))).tooltip, 'Stop drive');
       expect(find.descendant(of: find.byKey(const Key('mini-bar-stop')), matching: find.text('Stop')), findsOneWidget, reason: 'build 76: Stop is a labelled button');
       handle.dispose();
@@ -651,38 +645,49 @@ void main() {
   });
 
   group('Android system Back', () {
-    testWidgets('closes a More page, then goes to Network, then may leave the app', (tester) async {
+    testWidgets('closes a Settings page, then goes to Chats, then may leave the app', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
-      await tapShellTab(tester, 'More');
-      await tester.tap(find.byKey(const Key('more-settings')));
+      await openSettingsTab(tester);
+      await tester.tap(find.byKey(const Key('section-nav-radio')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('more-settings')), findsNothing, reason: 'Settings page covers the More list');
+      expect(find.byKey(const Key('section-nav-radio')), findsNothing, reason: 'Settings > Radio covers the list');
 
       await tester.binding.handlePopRoute(); // Android Back
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('more-settings')), findsOneWidget, reason: 'back on the More list, still in the app');
+      expect(find.byKey(const Key('section-nav-radio')), findsOneWidget, reason: 'back on the Settings list, still in the app');
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       final bar = tester.widget<NavigationBar>(find.byKey(const Key('shell-tabs')));
-      expect(bar.selectedIndex, AppTab.network.index, reason: 'Back on a tab root goes to Network');
+      expect(bar.selectedIndex, AppTab.chat.barIndex, reason: 'Back on a tab root goes to Chats');
+      expect(ShellController.active!.backLeavesApp, isTrue);
       await drain(tester);
     });
 
-    test('ShellController: Back leaves the app only from Network; More with a page open is left to More', () {
-      final c = ShellController(initial: AppTab.chat);
+    test('ShellController: Back leaves the app only from Chats; a page open in Settings or Tools is left to that tab', () {
+      final c = ShellController(initial: AppTab.drive);
       expect(c.backLeavesApp, isFalse);
       c.onSystemBack();
-      expect(c.tab, AppTab.network);
+      expect(c.tab, AppTab.chat);
       expect(c.backLeavesApp, isTrue);
       final m = ShellController(initial: AppTab.more)..morePageOpen = () => true;
       m.onSystemBack();
       expect(m.tab, AppTab.more);
       m.morePageOpen = () => false;
       m.onSystemBack();
-      expect(m.tab, AppTab.network);
+      expect(m.tab, AppTab.chat);
+      final t = ShellController(initial: AppTab.tools)..toolsPageOpen = () => true;
+      t.onSystemBack();
+      expect(t.tab, AppTab.tools);
+      // Network explorer and the Planner are pages of Tools: Back returns there.
+      final n = ShellController(initial: AppTab.network);
+      n.onSystemBack();
+      expect(n.tab, AppTab.tools);
+      final p = ShellController(initial: AppTab.plan);
+      p.onSystemBack();
+      expect(p.tab, AppTab.tools);
     });
   });
 }

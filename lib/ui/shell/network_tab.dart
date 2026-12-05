@@ -188,6 +188,7 @@ class _NetworkTabState extends State<NetworkTab> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
+    final shell = ShellScope.maybeOf(context);
     final all = _all;
     final region = s.viewingRegion;
     final hub = s.settings.serverUrl;
@@ -197,6 +198,16 @@ class _NetworkTabState extends State<NetworkTab> {
       key: const Key('network-tab'),
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        // Build 83: the Network explorer opens from the Tools tab; Back goes there.
+        leading: shell != null && shell.tab == AppTab.network
+            ? IconButton(
+                key: const Key('network-back'),
+                tooltip: 'Back to Tools',
+                icon: const AppSymbolIcon(AppSymbols.chevronLeft),
+                onPressed: () => shell.select(AppTab.tools),
+              )
+            : null,
+        leadingWidth: shell != null && shell.tab == AppTab.network ? 44 : null,
         titleSpacing: 0,
         toolbarHeight: NetworkHeaderBar.height,
         title: NetworkHeaderBar(

@@ -167,7 +167,7 @@ Future<void> showPresetPrompt(BuildContext context, RegionPresetPrompt p, {requi
               Text('${p.preset.name} (${p.to.code})', style: Theme.of(ctx).textTheme.bodySmall),
               Text(presetLine(p.preset.freqMhz, p.preset.bwKhz, p.preset.sf, p.preset.cr), key: const Key('region-preset-region')),
               const SizedBox(height: 12),
-              const Text('Your radio is not changed. To use it here, change its preset in More > Radio > Set up my radio.', key: Key('region-preset-note')),
+              const Text('Your radio is not changed. To use it here, change its preset in Settings > Radio > Set up my radio.', key: Key('region-preset-note')),
             ],
           ),
         ),

@@ -8,7 +8,7 @@ import 'package:meshsonar/app/app_state.dart' show RadioKind;
 import 'package:meshsonar/radio/airtime.dart';
 import 'package:meshsonar/ui/settings/wardriving_section.dart';
 
-import 'fakes.dart' show settleLive;
+import 'fakes.dart' show scrollSettingsUntil, settleLive;
 import 'settings_controls_test.dart' show openSettings, show;
 
 String textOf(WidgetTester t, String key) => t.widget<Text>(find.byKey(Key(key))).data!;
@@ -69,6 +69,7 @@ void main() {
     h.state.debugOnPing(DrivePing(id: 'b', ts: DateTime.utc(2026, 11, 1), lat: 40, lon: -83, kind: PingKind.tx));
     await settleLive(tester);
     // Build 76: "This drive" is on Driving > Advanced.
+    await scrollSettingsUntil(tester, find.byKey(const Key('page-driving-advanced')));
     await tester.ensureVisible(find.byKey(const Key('page-driving-advanced')));
     await settleLive(tester);
     await tester.tap(find.byKey(const Key('page-driving-advanced')));

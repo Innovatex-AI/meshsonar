@@ -222,7 +222,7 @@ class _MiniDriveBarState extends State<MiniDriveBar> with DriveClock {
                     button: true,
                     container: true,
                     label: hero.spoken,
-                    hint: 'Opens the Drive tab',
+                    hint: 'Opens the Map tab',
                     onTap: widget.onOpen,
                     child: ExcludeSemantics(
                       child: InkWell(

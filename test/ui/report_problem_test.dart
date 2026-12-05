@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/core/api.dart';
+import 'package:meshsonar/ui/settings/settings_index.dart' show settingsSections;
 
 import 'fakes.dart';
 import 'fakes_m1.dart';
@@ -93,12 +94,13 @@ void main() {
       final h = M1Harness()..approveKey();
       await h.pumpApp(tester);
       await openSettings(tester);
-      await scrollSettingsTo(tester, find.byKey(const Key('about')));
       final row = find.byKey(const Key('report-problem'));
+      await scrollSettingsTo(tester, row);
       expect(find.descendant(of: find.byKey(const Key('section-storage')), matching: row), findsOneWidget);
       expect(find.byKey(const Key('section-diagnostics')), findsNothing);
       expect(find.descendant(of: row, matching: find.text('Report a problem')), findsOneWidget);
-      expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.byKey(const Key('about'))).dy));
+      // Build 83: the sections are pages; Storage & diagnostics is listed above About.
+      expect(settingsSections.indexWhere((s) => s.id == 'storage'), lessThan(settingsSections.indexWhere((s) => s.id == 'about-section')));
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('report-screen')), findsOneWidget);

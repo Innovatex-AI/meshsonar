@@ -1,4 +1,4 @@
-// About: what MeshSonar is, its MIT licence, and third-party notices.
+// About: what MeshSonar is, its GPL licence, and third-party notices.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
@@ -7,27 +7,21 @@ import '../core/server_url.dart' show privacyPolicyUrl;
 import 'app.dart';
 import 'design/app_surfaces.dart' show AppToastKind, showAppToast;
 
-const String mitLicenseText = '''MIT License
+/// The licence notice shown in About. The full text is LICENSE in the source and on gnu.org.
+const String licenseNoticeText = '''GNU General Public License, version 3 or later
 
-Copyright (c) 2026 MeshSonar contributors
+Copyright (C) 2026 Innovatex-AI and MeshSonar contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+MeshSonar is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+MeshSonar is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.''';
+Additional permission (GPL section 7): you may convey MeshSonar through the Apple App Store, Google Play or another app store, under that store's terms, as long as you also make the Corresponding Source available under the GPL.
+
+Versions up to 0.50.x were released under the MIT License, and copies of those versions keep it.''';
+
+/// Where the full GPL text lives.
+final Uri gplTextUrl = Uri.parse('https://www.gnu.org/licenses/gpl-3.0.html');
 
 /// Short credits for projects MeshSonar builds on. Full texts: THIRD_PARTY_NOTICES.md in the source.
 /// The licence file is hard-wrapped at about 75 columns; on a phone those line breaks leave ragged short lines. Joins
@@ -140,9 +134,18 @@ class AboutScreen extends StatelessWidget {
             fold(
               id: 'about-licence',
               icon: Icons.gavel_outlined,
-              title: 'MIT License',
-              subtitle: 'Free to use, copy and change',
-              children: [Text(unwrapParagraphs(mitLicenseText), key: const Key('mit-license'), style: muted)],
+              title: 'GNU GPL v3 or later',
+              subtitle: 'Free and open source',
+              children: [
+                Text(unwrapParagraphs(licenseNoticeText), key: const Key('license-notice'), style: muted),
+                ListTile(
+                  key: const Key('about-gpl-text'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Full licence text'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => s.services.openUrl(gplTextUrl),
+                ),
+              ],
             ),
             fold(
               id: 'about-credits',

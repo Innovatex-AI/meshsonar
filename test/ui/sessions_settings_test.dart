@@ -5,7 +5,6 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/about_screen.dart';
 
-import 'package:meshsonar/ui/settings_screen.dart' show SettingsScreen;
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -119,7 +118,7 @@ void main() {
     expect(find.text('1 ping saved on this phone. Uploads start when your driver key is approved.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('check-key')));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byKey(const Key('settings-section-driver')), findsOneWidget);
     expect(h.sync.syncedSessions, isEmpty);
     await drain(tester);
   });
@@ -134,6 +133,7 @@ void main() {
     // The name is optional: left blank, the generic one goes out.
 
     // Build 76: the form is one tap down, on its own page; it closes itself once the key is there.
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-create')));
     await tester.tap(find.byKey(const Key('key-create')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('key-name')), 'Andy');
@@ -168,6 +168,7 @@ void main() {
     h.client.requestError = const CmatException('', status: 503);
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-create')));
     await tester.tap(find.byKey(const Key('key-create')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('key-name')), 'Andy');
@@ -184,6 +185,7 @@ void main() {
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
     // Build 76: the server URL is on Account > Server (advanced); its row on the first level names the server.
+    await scrollSettingsUntil(tester, find.byKey(const Key('page-account-advanced-caption')));
     expect(find.text('https://meshsonar.com'), findsNothing);
     expect(tester.widget<Text>(find.byKey(const Key('page-account-advanced-caption'))).data, 'meshsonar.com');
     await showSetting(tester, 'server-url');
@@ -258,7 +260,7 @@ void main() {
     expect(h2.state.settings.autoSync, isFalse);
   });
 
-  testWidgets('about screen shows MIT licence and notices', (tester) async {
+  testWidgets('about screen shows GPL licence and notices', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
@@ -269,7 +271,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('about')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('MIT License'), findsWidgets);
+    expect(find.textContaining('GNU GPL v3 or later'), findsWidgets);
     await tester.tap(find.byKey(const Key('about-credits'))); // build 76: the credits open on a tap
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('MeshCore Open'), 200,

@@ -1,5 +1,7 @@
-// Settings > Radio: the link to My radio's settings (read-only details), Auto-connect (one switch, build 77), the saved
-// radios list, and each radio's antenna setup. Nothing here writes RF settings to a radio. The pinging controls (channel, discovery, interval, distance, listen window) are Wardriving.
+// Settings > Radio, the one home of everything about your radio (build 83): Set up my radio (name, position, power,
+// frequency: the only screen that writes to it), the MeshSonar radio page for a MeshSonar radio, My radio's settings
+// (what it reports next to the region's preset, and all device settings), Auto-connect, the saved radios list and each
+// radio's antenna setup. The pinging controls (channel, discovery, interval, distance, listen window) are Driving.
 import 'package:flutter/material.dart';
 
 import '../design/app_surfaces.dart' show showAppAlert;
@@ -8,7 +10,9 @@ import '../../alerts/alerts_runtime.dart';
 import '../../core/antenna_profile.dart';
 import '../antenna_sheet.dart';
 import '../app.dart';
+import '../msradio/ms_radio_page.dart' show MsRadioEntryRow;
 import '../radio/radio_screen.dart';
+import '../radios/radio_setup/radio_setup_screen.dart';
 import '../saved_radios_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
@@ -16,12 +20,25 @@ import 'settings_kit.dart';
 /// Under the Auto-connect choices: mid-drive reconnect is not governed by the setting.
 const String autoConnectFooter = 'While driving, a dropped radio is always reconnected.';
 
-const String radioHelp = 'Nothing here changes your radio\'s own settings.';
+const String radioHelp = 'Only Set up my radio changes your radio, and it asks first.';
 
 List<Widget> radioSectionRows(BuildContext context) {
   final s = AppScope.of(context);
   final st = s.settings;
   return [
+    SettingsAnchor(
+      id: 'radio-setup',
+      child: ListTile(
+        key: const Key('radio-setup-link'),
+        leading: const Icon(Icons.tune),
+        title: Text(settingsEntry('radio-setup').title),
+        subtitle: Text(s.connected ? 'Name, position, power, frequency' : 'Connect a radio to change it'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioSetupScreen())),
+      ),
+    ),
+    // A MeshSonar Firmware radio only: nothing for a stock MeshCore radio.
+    const SettingsAnchor(id: 'ms-radio', child: MsRadioEntryRow()),
     SettingsAnchor(
       id: 'radio-tab',
       // Server (advanced) > Radio preset (until build 77) showed the same comparison: its id lands here.
@@ -77,7 +94,7 @@ class AutoConnectTile extends StatelessWidget {
             key: const Key('auto-connect'),
             leading: const Icon(Icons.bluetooth_searching),
             title: Text(settingsEntry('auto-connect').title),
-            subtitle: const SettingsWhyNot('Not available in this build: connect from More > Radio.'),
+            subtitle: const SettingsWhyNot('Not available in this build: connect from the Chats tab.'),
           );
         }
         return ListenableBuilder(
@@ -112,7 +129,7 @@ class SavedRadiosRow extends StatelessWidget {
         key: const Key('saved-radios'),
         leading: const Icon(Icons.bluetooth),
         title: Text(e.title),
-        subtitle: const SettingsWhyNot('Not available in this build: connect from More > Radio.'),
+        subtitle: const SettingsWhyNot('Not available in this build: connect from the Chats tab.'),
       );
     }
     return ListenableBuilder(

@@ -1,0 +1,165 @@
+// The Tools tab (build 83, overhaul pass 1): everything you DO with MeshSonar besides chatting and the map, in one list
+// with its own Navigator (the tab bar and mini drive bar stay in view, as on the Settings tab).
+//
+//   Coverage:    Drives (history and reports), Planner (the Plan tab), Network explorer (the Network tab)
+//   Radio tools: Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry
+//   Community:   Observers (when the server offers radio proof), Leaderboard, Set up a repeater observer
+//
+// The Planner and the Network explorer are full-screen tabs of their own (AppTab.plan, AppTab.network); while one shows,
+// the bar marks Tools and tapping Tools comes back here. Requests for a Tools item from anywhere go through
+// ShellController.openMore (toolsItems).
+import 'package:flutter/material.dart';
+
+import '../account/leaderboard_screen.dart';
+import '../account/person_observers_screen.dart';
+import '../app.dart';
+import '../radios/observer_join_screen.dart';
+import '../sessions_screen.dart';
+import '../settings/drives_section.dart' show uploadSetupNote;
+import '../tools/adverts_screen.dart';
+import '../tools/discover_screen.dart';
+import '../tools/noise_screen.dart';
+import '../tools/rx_log_screen.dart';
+import '../tools/telemetry_screen.dart';
+import '../tools/trace_screen.dart';
+
+class ToolsTab extends StatefulWidget {
+  const ToolsTab({super.key});
+  @override
+  State<ToolsTab> createState() => _ToolsTabState();
+}
+
+class _ToolsTabState extends State<ToolsTab> {
+  final _nav = GlobalKey<NavigatorState>();
+  int _seenReselect = 0;
+  ShellController? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shell = ShellScope.maybeOf(context);
+    if (!identical(shell, _shell)) {
+      _shell = shell;
+      _seenReselect = shell?.reselectCount ?? 0;
+      shell?.toolsPageOpen = () => _nav.currentState?.canPop() ?? false;
+    }
+    if (shell == null) return;
+    // Tapping the Tools tab again pops back to its list.
+    if (shell.reselectCount != _seenReselect) {
+      _seenReselect = shell.reselectCount;
+      if (shell.tab == AppTab.tools) _nav.currentState?.popUntil((r) => r.isFirst);
+    }
+    final pending = shell.tab == AppTab.tools ? shell.takePendingTools() : null;
+    if (pending != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open(pending);
+      });
+    }
+  }
+
+  Widget _screenFor(MoreItem item) => switch (item) {
+        MoreItem.drives => const SessionsScreen(),
+        MoreItem.trace => const TraceScreen(),
+        MoreItem.discover => const DiscoverScreen(),
+        MoreItem.adverts => const AdvertsScreen(),
+        MoreItem.rxLog => const RxLogScreen(),
+        MoreItem.noiseFloor => const NoiseScreen(),
+        MoreItem.telemetry => const TelemetryScreen(),
+        MoreItem.observerJoin => const ObserverJoinScreen(),
+        MoreItem.observers => const PersonObserversScreen(),
+        MoreItem.leaderboard => const LeaderboardScreen(),
+        _ => const SizedBox.shrink(),
+      };
+
+  void _open(MoreItem item) {
+    final nav = _nav.currentState;
+    if (nav == null) return;
+    if (!toolsItems.contains(item)) {
+      ShellScope.maybeRead(context)?.openMore(item);
+      return;
+    }
+    // The Drives list reads from disk: refresh it whenever it is opened.
+    if (item == MoreItem.drives) AppScope.read(context).refreshSessions();
+    nav.popUntil((r) => r.isFirst);
+    nav.push(MaterialPageRoute<void>(builder: (_) => _screenFor(item)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Sheets and dialogs opened inside this Navigator size themselves from MediaQuery.size: give them this tab's area.
+    return LayoutBuilder(
+      builder: (context, box) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(size: Size(box.maxWidth, box.maxHeight)),
+        // Android Back reaches this Navigator first while Tools is the visible tab.
+        child: NavigatorPopHandler<Object?>(
+          enabled: (ShellScope.maybeOf(context)?.tab ?? AppTab.tools) == AppTab.tools,
+          onPopWithResult: (_) => _nav.currentState?.maybePop(),
+          child: Navigator(
+            key: _nav,
+            onGenerateRoute: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => ToolsList(onOpen: _open),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Tools list. Row keys: `tools-<item>` (`tools-planner`, `tools-network` for the two full-screen tabs).
+class ToolsList extends StatelessWidget {
+  final void Function(MoreItem) onOpen;
+  const ToolsList({super.key, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final t = Theme.of(context);
+    final shell = ShellScope.maybeRead(context);
+    final radio = s.connected ? null : 'Needs your radio';
+    Widget header(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
+          child: Semantics(header: true, child: Text(text, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),
+        );
+    Widget row(String key, IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
+          key: Key('tools-$key'),
+          minVerticalPadding: Gap.s,
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        );
+    Widget item(MoreItem i, IconData icon, String title, String subtitle) => row(i.name, icon, title, subtitle, () => onOpen(i));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tools')),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          key: const Key('tools-list'),
+          children: [
+            header('Coverage'),
+            item(MoreItem.drives, Icons.list_alt, 'Drives', uploadSetupNote(s) ?? 'Your saved drives and reports'),
+            row('planner', Icons.architecture, 'Planner', 'Links, line of sight, coverage, where to drive next',
+                () => shell?.select(AppTab.plan)),
+            row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
+                () => shell?.select(AppTab.network)),
+            header('Radio tools'),
+            item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
+            item(MoreItem.discover, Icons.radar, 'Discover nearby', radio ?? 'Repeaters and rooms that hear you directly'),
+            item(MoreItem.adverts, Icons.campaign_outlined, 'Adverts', radio ?? 'Send an advert, see who announced'),
+            item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', radio ?? 'Every packet your radio hears'),
+            item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),
+            item(MoreItem.telemetry, Icons.thermostat_outlined, 'Telemetry', radio ?? 'Battery and sensors of any node'),
+            header('Community'),
+            if (s.radioProofCapable) item(MoreItem.observers, Icons.cell_tower, 'Observers', 'Your observers and radios'),
+            item(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
+            item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Make your repeater report in. Free'),
+            const SizedBox(height: Gap.xl),
+          ],
+        ),
+      ),
+    );
+  }
+}

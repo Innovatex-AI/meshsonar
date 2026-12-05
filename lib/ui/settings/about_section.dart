@@ -1,10 +1,11 @@
-// Settings > About: version and licences, the map legend and the terms. The intro again is in More > Help (build 77: one
-// place; a search for it still finds it there).
+// Settings > About: Help (how it works, the intro, report a problem, privacy policy; build 83), version and licences,
+// the map legend and the terms.
 import 'package:flutter/material.dart';
 
 import '../about_screen.dart';
 import '../app.dart';
 import '../map/legend_sheet.dart' show showMapLegend;
+import '../shell/more_help_screen.dart';
 import 'privacy_section.dart' show termsOfServiceRow;
 import 'settings_index.dart';
 import 'settings_kit.dart';
@@ -12,6 +13,24 @@ import 'settings_kit.dart';
 List<Widget> aboutSectionRows(BuildContext context) {
   final s = AppScope.of(context);
   return [
+    SettingsAnchor(
+      id: 'help',
+      child: ListTile(
+        key: const Key('help'),
+        leading: const Icon(Icons.help_outline),
+        title: Text(settingsEntry('help').title),
+        subtitle: const Text('How it works, map legend, report a problem.'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          final shell = ShellScope.maybeRead(context);
+          if (shell != null) {
+            shell.openMore(MoreItem.help);
+          } else {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MoreHelpScreen(onOpen: (_) {})));
+          }
+        },
+      ),
+    ),
     SettingsAnchor(
       id: 'about',
       child: ListTile(

@@ -291,7 +291,7 @@ void main() {
       expect(find.text('My radios and claims'), findsNothing);
       // Build 76: the Settings row's line is short ("Pings, alerts, privacy, maps, storage") and no longer lists claimed
       // radios; a person still gets there from the Settings row: by the search box, and by Account > Claimed radios below.
-      expect(find.byKey(const Key('more-settings')), findsOneWidget);
+      expect(find.byKey(const Key('section-nav-driver')), findsOneWidget);
       expect(searchSettings('claimed radios').map((e) => e.id), contains('my-radios'));
       await openSettingsTab(tester);
       // Build 76: Claimed radios is a page of Account, behind a row of that name; no section of its own.

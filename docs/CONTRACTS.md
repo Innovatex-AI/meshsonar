@@ -1,6 +1,6 @@
 # MeshSonar build contracts (read first)
 
-MeshSonar is an open-source (MIT) MeshCore wardriving app: Flutter, one codebase for iPhone, iPad, Android, macOS, Linux.
+MeshSonar is an open-source (GPL-3.0-or-later) MeshCore companion and wardriving app: Flutter, one codebase for iPhone, iPad, Android, macOS, Linux.
 It pings a channel from a MeshCore companion radio, listens for repeater echoes, records every ping with GPS, saves
 locally first, exports files, and syncs to CMAT (or any server implementing the spec).
 

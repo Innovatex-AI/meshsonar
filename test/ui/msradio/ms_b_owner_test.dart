@@ -23,7 +23,7 @@ void main() {
         expect(find.byKey(const Key('msb-owner')), findsOneWidget);
         expect(find.text('Not linked'), findsOneWidget);
         expect(find.byKey(const Key('msb-owner-explain')), findsOneWidget);
-        expect(find.textContaining('More > Observers'), findsOneWidget);
+        expect(find.textContaining('Tools > Observers'), findsOneWidget);
         await msBEnd(t, rig);
       });
     });

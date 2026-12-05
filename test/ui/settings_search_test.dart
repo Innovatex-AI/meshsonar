@@ -30,7 +30,7 @@ Future<Harness> openSettings(WidgetTester tester, {bool key = true, bool site = 
 SettingsAnchors anchors(WidgetTester tester) => tester.widget<SettingsAnchors>(find.byType(SettingsAnchors));
 
 Future<void> search(WidgetTester tester, String q) async {
-  await tester.scrollUntilVisible(find.byKey(const Key('settings-search')), -300, scrollable: settingsList);
+  await scrollSettingsUntil(tester, find.byKey(const Key('settings-search')), step: -300);
   await tester.enterText(find.byKey(const Key('settings-search')), q);
   await tester.pumpAndSettle();
 }
@@ -135,7 +135,7 @@ void main() {
       // The welcome tour row is gone from Settings; search still finds it, and it says where it is now.
       final tour = searchSettings('welcome tour');
       expect(tour.map((e) => e.id), contains('show-intro'));
-      expect(settingsEntry('show-intro').where, 'More > Help');
+      expect(settingsEntry('show-intro').where, 'About > Help');
       expect(settingsEntry('show-intro').title, 'Show the intro again');
     });
 
@@ -147,56 +147,53 @@ void main() {
     });
   });
 
-  testWidgets('every available entry has its row: on the first level, or on its page (so a result can always jump to it)',
+  testWidgets('every available entry has its row: on its section page, or on a page of it (so a result can always jump to it)',
       (tester) async {
     useTallScreen(tester);
     final h = await openSettings(tester);
     final avail = settingsEntries.where((e) => e.isAvailable(h.state)).toList();
-    final a = anchors(tester);
-    for (final e in avail.where((e) => e.page == null && e.elsewhere == null)) {
-      expect(a.keys[e.id]?.currentContext, isNotNull, reason: '${e.id} has no SettingsAnchor on the first level');
-    }
-    for (final alias in settingsEntryAliases.keys.where((k) => settingsEntry(k).page == null)) {
-      expect(a.keys[alias]?.currentContext, isNotNull, reason: 'the merged row $alias keeps its anchor');
-    }
-    for (final s in settingsSections) {
-      expect(find.byKey(Key('section-${s.id}')), findsOneWidget, reason: s.id);
-    }
     var firstLevel = 0;
-    for (final s in settingsSections) {
-      firstLevel += settingsSectionRows(tester.element(find.byKey(Key('section-${s.id}'))), s.id).length;
-    }
-    expect(firstLevel, lessThanOrEqualTo(50), reason: 'the first level stays short (it was about 95 rows before build 76)');
-    for (final p in settingsPages.where((p) => p.isAvailable(h.state))) {
-      await openSettingsPageRow(tester, p.id);
-      final pa = anchors(tester);
-      for (final e in avail.where((e) => e.page == p.id)) {
-        expect(pa.keys[e.id]?.currentContext, isNotNull, reason: '${e.id} has no SettingsAnchor on the page ${p.id}');
+    for (final sec in settingsSections) {
+      expect(find.byKey(Key('section-nav-${sec.id}')), findsOneWidget, reason: sec.id);
+      await tester.tap(find.byKey(Key('section-nav-${sec.id}')));
+      await tester.pumpAndSettle();
+      final a = anchors(tester);
+      for (final e in avail.where((e) => e.section == sec.id && e.page == null && e.elsewhere == null)) {
+        expect(a.keys[e.id]?.currentContext, isNotNull, reason: '${e.id} has no SettingsAnchor in section ${sec.id}');
       }
-      expect(tester.takeException(), isNull, reason: p.id);
-      await closeSettingsPage(tester);
+      for (final alias in settingsEntryAliases.keys.where((k) => settingsEntry(k).page == null && settingsEntry(k).section == sec.id)) {
+        expect(a.keys[alias]?.currentContext, isNotNull, reason: 'the merged row $alias keeps its anchor');
+      }
+      firstLevel += settingsSectionRows(tester.element(find.byKey(Key('section-${sec.id}'))), sec.id).length;
+      for (final p in settingsPages.where((p) => p.section == sec.id && p.isAvailable(h.state))) {
+        await openSettingsPageRow(tester, p.id);
+        final pa = anchors(tester);
+        for (final e in avail.where((e) => e.page == p.id)) {
+          expect(pa.keys[e.id]?.currentContext, isNotNull, reason: '${e.id} has no SettingsAnchor on the page ${p.id}');
+        }
+        expect(tester.takeException(), isNull, reason: p.id);
+        await closeSettingsPage(tester);
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
     }
+    expect(firstLevel, lessThanOrEqualTo(50), reason: 'the section pages stay short (about 95 rows were on one page before build 76)');
   });
 
-  testWidgets('typing filters to results; a first-level result jumps to the row, opens its section and tints it',
+  testWidgets('typing filters to results; a section result opens its section at the row and tints it',
       (tester) async {
     useTallScreen(tester);
     await openSettings(tester);
-    // Fold the Driving section first: the jump must open it.
-    await showSetting(tester, 'section-toggle-wardriving');
-    await tester.tap(find.byKey(const Key('section-toggle-wardriving')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('min-distance')), findsNothing);
-
     await search(tester, 'minimum distance');
     expect(find.byKey(const Key('settings-search-results')), findsOneWidget);
-    expect(find.byKey(const Key('section-driver')), findsNothing, reason: 'sections are replaced by the results');
+    expect(find.byKey(const Key('section-nav-driver')), findsNothing, reason: 'the sections are replaced by the results');
     await tester.tap(find.byKey(const Key('search-result-min-distance')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-search-results')), findsNothing);
+    expect(find.byKey(const Key('settings-section-wardriving')), findsOneWidget);
     expect(find.byKey(const Key('min-distance')).hitTestable(), findsOneWidget, reason: 'scrolled into view');
     expect(anchors(tester).highlighted, 'min-distance');
-    expect(tester.widget<TextField>(find.byKey(const Key('settings-search'))).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(find.byKey(const Key('settings-search'), skipOffstage: false)).controller!.text, isEmpty);
   });
 
   testWidgets('a result on a page opens that page with the row tinted; Back returns to the row that opens the page',
@@ -213,7 +210,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('page-uploads')).hitTestable(), findsOneWidget);
-    expect(tester.widget<TextField>(find.byKey(const Key('settings-search'))).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(find.byKey(const Key('settings-search'), skipOffstage: false)).controller!.text, isEmpty);
   });
 
   testWidgets('a link that names a pre-76 section still lands: Observer and Claimed radios open their page', (tester) async {
@@ -258,23 +255,7 @@ void main() {
     expect(find.textContaining('No setting matches "qqqzzz"'), findsOneWidget);
     await tester.tap(find.byKey(const Key('settings-search-clear')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('section-driver')), findsOneWidget);
-  });
-
-  testWidgets('a section folds and unfolds from its header, and says so to screen readers', (tester) async {
-    useTallScreen(tester);
-    final handle = tester.ensureSemantics();
-    await openSettings(tester);
-    await showSetting(tester, 'section-toggle-wardriving');
-    expect(find.byKey(const Key('send-pings')), findsOneWidget);
-    expect(tester.getSemantics(find.byKey(const Key('section-toggle-wardriving'))), isSemantics(isButton: true, isExpanded: true, hasExpandedState: true, isHeader: true, hasTapAction: true, isFocusable: true, label: 'DRIVING'));
-    await tester.tap(find.byKey(const Key('section-toggle-wardriving')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('send-pings')), findsNothing);
-    await tester.tap(find.byKey(const Key('section-toggle-wardriving')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('send-pings')), findsOneWidget);
-    handle.dispose();
+    expect(find.byKey(const Key('section-nav-driver')), findsOneWidget);
   });
 
   for (final (label, size, dpr) in [('phone 320 dp', const Size(960, 1920), 3.0), ('phone 390 dp', const Size(1170, 2532), 3.0)]) {
@@ -286,21 +267,26 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openSettings(tester);
-      for (final s in settingsSections) {
-        await tester.scrollUntilVisible(find.byKey(Key('section-${s.id}')), 300, scrollable: settingsList);
+      expect(tester.takeException(), isNull, reason: 'the list of sections');
+      for (final sec in settingsSections) {
+        await tester.ensureVisible(find.byKey(Key('section-nav-${sec.id}')));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: s.id);
-      }
-      // Walk to the very end so every row has been laid out on screen.
-      await tester.scrollUntilVisible(find.byKey(const Key('terms-of-service-link')), 300, scrollable: settingsList);
-      expect(tester.takeException(), isNull);
-      // Every page one level down, top to bottom, at the same text size.
-      for (final p in settingsPages.where((p) => find.byKey(Key('page-${p.id}')).evaluate().isNotEmpty)) {
-        await openSettingsPageRow(tester, p.id);
+        await tester.tap(find.byKey(Key('section-nav-${sec.id}')));
+        await tester.pumpAndSettle();
+        // Walk to the end of the section so every row has been laid out on screen.
         await tester.drag(settingsList, const Offset(0, -6000));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'page ${p.id}');
-        await closeSettingsPage(tester);
+        expect(tester.takeException(), isNull, reason: sec.id);
+        // Every page one level down, top to bottom, at the same text size.
+        for (final p in settingsPages.where((p) => p.section == sec.id && find.byKey(Key('page-${p.id}')).evaluate().isNotEmpty)) {
+          await openSettingsPageRow(tester, p.id);
+          await tester.drag(settingsList, const Offset(0, -6000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'page ${p.id}');
+          await closeSettingsPage(tester);
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
       }
       await search(tester, 'upload');
       await tester.pumpAndSettle();
@@ -322,7 +308,7 @@ void main() {
       expect(find.byKey(Key('section-nav-${s.id}')), findsOneWidget);
     }
     await tester.scrollUntilVisible(find.byKey(const Key('settings-search')), -80, scrollable: pane);
-    expect(find.byKey(const Key('section-driver')), findsOneWidget);
+    expect(find.byKey(const Key('section-radio')), findsOneWidget, reason: 'build 83: Radio is the first section');
     expect(find.byKey(const Key('section-wardriving')), findsNothing, reason: 'one section at a time');
     await tester.tap(find.byKey(const Key('section-nav-privacy')));
     await tester.pumpAndSettle();

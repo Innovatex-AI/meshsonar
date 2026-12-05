@@ -150,7 +150,7 @@ class RepeaterBatchController extends ChangeNotifier {
           BatchRowState.failed,
           title: claimOutcomeTitleWords(ClaimOutcome.noRadio),
           message:
-              'Connect your radio first (More > Radio). It talks to the repeater for you, so it has to be within reach of the repeater.',
+              'Connect your radio first (Settings > Radio). It talks to the repeater for you, so it has to be within reach of the repeater.',
         ),
       );
       return true;
@@ -162,7 +162,7 @@ class RepeaterBatchController extends ChangeNotifier {
         (x) => x.withState(
           BatchRowState.failed,
           title: claimOutcomeTitleWords(ClaimOutcome.noRadio),
-          message: 'Connect your radio first (More > Radio).',
+          message: 'Connect your radio first (Settings > Radio).',
         ),
       );
       return true;

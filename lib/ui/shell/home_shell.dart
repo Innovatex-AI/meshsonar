@@ -1,5 +1,6 @@
-// The app shell: five tabs (Network, Drive, Chat, Plan, More; build 71 order), a bottom bar on phones and a navigation rail from 700 dp
-// wide (iPad, phones in landscape), and the mini drive bar above the tabs while a drive runs.
+// The app shell: five tabs on the bar (Chats, Contacts, Map, Tools, Settings; build 83 order) plus the two full-screen
+// tabs opened from Tools (Network explorer, Planner), a bottom bar on phones and a navigation rail from 700 dp wide (iPad,
+// phones in landscape), and the mini drive bar above the tabs while a drive runs.
 //
 // Tab API: see shell_controller.dart (ShellScope). Seams for other work: ChatTabHost (chat_tab_host.dart) and
 // MiniDriveBar (mini_drive_bar.dart). The last open tab is remembered (UiPrefs.lastTab, by name). A shared plan link that
@@ -21,7 +22,6 @@ import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart' show AppToastHost, ToastAnchor, dismissAppToast, showAppToast;
 import '../drive_screen.dart';
 import '../onboarding/ui_prefs.dart';
-import '../telemetry_sheet.dart';
 import 'blur_bar.dart';
 import '../../chat/conversation_row.dart' show unreadCountLabel;
 import '../chat/chat_banner_host.dart';
@@ -32,13 +32,14 @@ import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
 import 'shell_controller.dart';
+import 'tools_tab.dart';
 
 /// From this width the tabs sit in a rail on the left instead of a bar at the bottom.
 const double shellRailWidth = 700;
 
 class HomeShell extends StatefulWidget {
-  /// Opens this tab; null restores the last open tab (Network on a fresh install, build 71: the app is a gateway to
-  /// the site data). The saved tab is a name, so one saved by an older build restores to the same tab.
+  /// Opens this tab; null restores the last open tab (Chats on a fresh install, build 83: a MeshCore companion first).
+  /// The saved tab is a name, so one saved by an older build restores to the same tab.
   final AppTab? initialTab;
 
   /// Opens where a pre-0.25 tab index lives now (0 Drive, 1 Region, 2 Drives, 3 Radio, 4 Settings). For old callers.
@@ -53,19 +54,18 @@ class _HomeShellState extends State<HomeShell> {
   AppState? _state;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   bool _antennaSheetScheduled = false;
-  bool _telemetrySheetScheduled = false;
   bool _presetDialogOpen = false;
   bool _restored = false;
 
   /// Keeps every tab's state (map, scroll, More's Navigator) when the layout flips between rail and bar on rotation.
   final _contentKey = GlobalKey();
-  AppTab _lastTab = AppTab.network;
+  AppTab _lastTab = AppTab.chat;
 
   @override
   void initState() {
     super.initState();
     // The Drive screen is always built (its map and the drive engine's wiring), whichever tab shows first.
-    _shell = ShellController(initial: widget.initialTab ?? AppTab.network)..visited.add(AppTab.drive);
+    _shell = ShellController(initial: widget.initialTab ?? AppTab.chat)..visited.add(AppTab.drive);
     ShellController.active = _shell;
     _shell.visited.add(_shell.tab);
     _shell.addListener(_onShell);
@@ -180,13 +180,6 @@ class _HomeShellState extends State<HomeShell> {
         if (mounted && s.takeAntennaPrompt()) showAntennaSheet(context, userInitiated: false);
       });
     }
-    // First run: tell the person what telemetry shares (it is on unless they opt out).
-    if (!_telemetrySheetScheduled && !uiPrefsFor(s).telemetryDisclosed) {
-      _telemetrySheetScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showTelemetryDisclosure(context);
-      });
-    }
     // A border crossing into a region with a different radio preset: ask (never while driving; never touches the radio).
     final prompt = s.presetPrompt;
     if (prompt != null && !s.driving && !_presetDialogOpen) {
@@ -222,13 +215,15 @@ class _HomeShellState extends State<HomeShell> {
 
   /// A tap on the tab bar or the rail: a selection tick when the tab changes (Settings > Haptics switches it off).
   void _onTabTap(int i) {
-    final t = AppTab.values[i];
+    final t = AppTab.barTabs[i];
     if (t != _shell.tab) unawaited(AppHaptics.selection());
     _shell.select(t);
   }
 
   Widget _page(AppTab t) => switch (t) {
         AppTab.chat => const ChatTab(),
+        AppTab.contacts => const ChatTab(kind: ChatTabKind.contacts),
+        AppTab.tools => const ToolsTab(),
         AppTab.drive => const DriveScreen(),
         AppTab.network => const NetworkTab(),
         AppTab.plan => const PlanTab(),
@@ -331,11 +326,11 @@ class _HomeShellState extends State<HomeShell> {
                       right: false,
                       child: NavigationRail(
                         key: const Key('shell-rail'),
-                        selectedIndex: tab.index,
+                        selectedIndex: tab.barIndex,
                         labelType: NavigationRailLabelType.all,
                         onDestinationSelected: _onTabTap,
                         destinations: [
-                          for (final t in AppTab.values)
+                          for (final t in AppTab.barTabs)
                             NavigationRailDestination(
                               icon: _icon(t, selected: false),
                               selectedIcon: _icon(t, selected: true),
@@ -364,10 +359,10 @@ class _HomeShellState extends State<HomeShell> {
                         backgroundColor: Colors.transparent,
                         surfaceTintColor: Colors.transparent,
                         elevation: 0,
-                        selectedIndex: tab.index,
+                        selectedIndex: tab.barIndex,
                         onDestinationSelected: _onTabTap,
                         destinations: [
-                          for (final t in AppTab.values)
+                          for (final t in AppTab.barTabs)
                             NavigationDestination(
                               icon: _icon(t, selected: false),
                               selectedIcon: _icon(t, selected: true),

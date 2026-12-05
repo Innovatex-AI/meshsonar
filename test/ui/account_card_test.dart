@@ -25,11 +25,12 @@ Future<Harness> open(WidgetTester tester, {double w = 402, double h = 874, doubl
   await tester.pump();
   await openSettingsTab(tester);
   await tester.pumpAndSettle();
+  await scrollSettingsUntil(tester, find.byKey(const Key('key-line')));
   return harness;
 }
 
 Future<void> search(WidgetTester tester, String q) async {
-  await tester.scrollUntilVisible(find.byKey(const Key('settings-search')), -300, scrollable: settingsList);
+  await scrollSettingsUntil(tester, find.byKey(const Key('settings-search')), step: -300);
   await tester.enterText(find.byKey(const Key('settings-search')), q);
   await tester.pumpAndSettle();
 }
@@ -69,6 +70,7 @@ void main() {
       // often here: on a phone this is about 290 pt (the form was more than a full screen, 700 pt and up in this font).
       expect(tester.getSize(card).height, lessThan(500));
       // The privacy policy shows once on the first level: its own row under Sharing & privacy.
+      await scrollSettingsUntil(tester, find.text('Privacy policy'));
       expect(find.text('Privacy policy'), findsOneWidget);
       expect(find.byKey(const Key('privacy-policy')), findsOneWidget);
     });

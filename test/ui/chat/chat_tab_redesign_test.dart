@@ -14,7 +14,7 @@ import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTi
 import 'package:meshsonar/ui/design/tokens.dart' show AppColors;
 import 'package:meshsonar/ui/shell/chat_tab.dart';
 import 'package:meshsonar/ui/shell/chat_tab_host.dart';
-import 'package:meshsonar/ui/shell/more_radio_screen.dart';
+import 'package:meshsonar/ui/shell/shell_controller.dart' show AppTab, ShellController, ShellScope;
 import 'package:meshsonar/ui/theme.dart';
 
 import '../fakes.dart' show Harness;
@@ -81,7 +81,7 @@ void main() {
       await seed();
       await pumpTab(tester);
       expect(find.byKey(const Key('chat-segments')), findsOneWidget);
-      expect(find.text('Chat'), findsWidgets);
+      expect(find.text('Chats'), findsWidgets);
       expect(find.byKey(const Key('chat-new')), findsOneWidget);
       final sz = tester.getSize(find.byKey(const Key('chat-new')));
       expect(sz.width, greaterThanOrEqualTo(44));
@@ -129,7 +129,8 @@ void main() {
     testWidgets('segments switch, the choice is kept for the session, a cold launch is Chats again', (tester) async {
       await seed();
       await pumpTab(tester);
-      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'build 71: the Radio segment moved to More > Radio');
+      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');
+      expect(find.byKey(const Key('segment-contacts')), findsNothing, reason: 'build 83: people are the Contacts tab');
       await tester.tap(find.byKey(const Key('segment-channels')));
       await tester.pumpAndSettle();
       // Channels lists channels only. (The sort control shows from two channels besides Public: build 76.)
@@ -139,24 +140,27 @@ void main() {
       await pumpTab(tester);
       expect(find.text('Ohio'), findsOneWidget);
       expect(find.text('Bob'), findsNothing);
-      await tester.tap(find.byKey(const Key('segment-contacts')));
-      await tester.pumpAndSettle();
-      expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts segment is the real contacts list');
+      await pumpTab(tester, home: const Scaffold(body: ChatTab(kind: ChatTabKind.contacts)));
+      expect(find.byKey(const Key('segment-contacts')), findsOneWidget);
+      expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab opens on People, the real contacts list');
       RedesignedChatTabState.resetSession();
       await pumpTab(tester);
       expect(find.text('Ohio'), findsOneWidget);
     });
 
-    testWidgets('the New button opens the New chat sheet; New message goes to Contacts', (tester) async {
+    testWidgets('the New button opens the New chat sheet; New message opens Contacts on People', (tester) async {
       await seed();
-      await pumpTab(tester);
+      final shell = ShellController(initial: AppTab.chat);
+      addTearDown(shell.dispose);
+      await pumpTab(tester, home: ShellScope(controller: shell, child: const Scaffold(body: ChatTab())));
       await tester.tap(find.byKey(const Key('chat-new')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('new-message')), findsOneWidget);
       expect(find.byKey(const Key('add-hashtag')), findsOneWidget);
       await tester.tap(find.byKey(const Key('new-message')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('contacts-list')), findsWidgets);
+      expect(shell.tab, AppTab.contacts);
+      expect(shell.contactsWantNodes, isFalse, reason: 'People, not Nodes');
     });
 
     testWidgets('offline: the banner says so, with the one Connect action', (tester) async {
@@ -422,7 +426,7 @@ void main() {
     });
   });
 
-  group('More > Radio (the Chat tab\'s Radio segment until build 71)', () {
+  group('Contacts > Nodes (More > Radio until build 83)', () {
     testWidgets('lists repeaters, rooms and sensors, five per section with Show all', (tester) async {
       for (var i = 0; i < 7; i++) {
         kit.store.contacts.upsert(Contact(
@@ -430,9 +434,10 @@ void main() {
       }
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'd0d0000000000000000000000000000000000000000000000000000000000001', type: ContactType.sensor, name: 'Garage temp'));
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'e0e0000000000000000000000000000000000000000000000000000000000001', type: ContactType.room, name: 'North room'));
-      await pumpTab(tester, home: MoreRadioScreen(onOpen: (_) {}));
+      await pumpTab(tester, home: const Scaffold(body: ChatTab(kind: ChatTabKind.contacts)));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('more-radio-search')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-nodes')));
+      await tester.pumpAndSettle();
       expect(find.text('REPEATERS'), findsOneWidget);
       expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
       expect(find.text('Ridge 0'), findsOneWidget);

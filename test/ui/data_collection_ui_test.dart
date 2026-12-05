@@ -20,7 +20,6 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/onboarding/ui_prefs.dart';
 import 'package:meshsonar/ui/report/drive_report_screen.dart';
 import 'package:meshsonar/ui/settings/data_sharing.dart';
-import 'package:meshsonar/ui/telemetry_sheet.dart';
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -32,20 +31,20 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('ms_collect_ui_'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  Finder sheet() => find.byKey(const Key('telemetry-sheet'));
-  Finder sheetScroll() => find.descendant(of: sheet(), matching: find.byType(Scrollable)).first;
-
-  Future<Harness> openSheet(WidgetTester tester, {Settings? settings}) async {
+  // Build 83: there is no disclosure sheet. Someone upgrading who never saw it gets no sheet; the Sharing switches
+  // alone decide, and the app marks the old flag so nothing waits on it.
+  testWidgetsT('no disclosure sheet on upgrade; the flag is marked and the switches decide', (tester) async {
     useTallScreen(tester);
     final h = Harness();
-    if (settings != null) h.settings.saved = settings;
     await h.state.init();
-    attachUiPrefs(h.state, UiPrefs(seen: true, telemetryDisclosed: false));
+    final prefs = UiPrefs(seen: true, telemetryDisclosed: false);
+    attachUiPrefs(h.state, prefs);
     await tester.pumpWidget(MeshSonarApp(state: h.state));
     await tester.pumpAndSettle();
-    expect(sheet(), findsOneWidget);
-    return h;
-  }
+    expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
+    expect(prefs.telemetryDisclosed, isTrue);
+    expect(h.state.collectionOn(core.CategoryId.motion), isTrue);
+  });
 
   group('registry', () {
     test('every core category has exactly one Settings entry, in disclosure order, all opt-out', () {
@@ -74,53 +73,6 @@ void main() {
       }
       expect(telemetryCategory.eraseFromServer, isNotNull);
     });
-  });
-
-  testWidgetsT('disclosure v2 lists every category with its own switch; Continue keeps the choices', (tester) async {
-    final h = await openSheet(tester);
-    for (final c in dataCategories) {
-      final sw = find.byKey(Key('disclosure-switch-${c.id}'));
-      await tester.scrollUntilVisible(sw, 150, scrollable: sheetScroll());
-      expect(find.descendant(of: sheet(), matching: find.text(c.title)), findsOneWidget, reason: c.id);
-      expect(tester.widget<Switch>(sw).value, isTrue, reason: '${c.id} starts on');
-    }
-    expect(find.descendant(of: sheet(), matching: find.text(phoneTemperatureNote)), findsOneWidget);
-    expect(find.descendant(of: sheet(), matching: find.text(core.savedWithDriveNote)), findsOneWidget);
-    expect(find.byKey(const Key('telemetry-keep')).hitTestable(), findsOneWidget);
-    expect(find.byKey(const Key('telemetry-off')).hitTestable(), findsOneWidget);
-
-    final baro = find.byKey(const Key('disclosure-switch-barometer'));
-    await tester.scrollUntilVisible(baro, -150, scrollable: sheetScroll());
-    await tester.tap(baro);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('telemetry-keep')));
-    await tester.pumpAndSettle();
-    expect(sheet(), findsNothing);
-    expect(h.state.settings.collectionOff, {'barometer'});
-    expect(h.state.settings.telemetryEnabled, isTrue);
-    expect(h.settings.saved.collectionOff, {'barometer'});
-    expect(uiPrefsFor(h.state).telemetryDisclosed, isTrue);
-    expect(h.state.collectionOn(core.CategoryId.motion), isTrue);
-    expect(h.state.collectionOn(core.CategoryId.barometer), isFalse);
-  });
-
-  testWidgetsT('disclosure v2: Turn all off switches every category off', (tester) async {
-    final h = await openSheet(tester);
-    await tester.tap(find.byKey(const Key('telemetry-off')));
-    await tester.pumpAndSettle();
-    for (final c in dataCategories) {
-      expect(c.isOn(h.state.settings), isFalse, reason: c.id);
-    }
-    expect(h.settings.saved.toJson()['collection_off'], hasLength(dataCategories.length - 1));
-  });
-
-  testWidgetsT('the sheet shows the current state: headers already off stay off unless switched on', (tester) async {
-    final h = await openSheet(tester, settings: const Settings(telemetryEnabled: false));
-    expect(tester.widget<Switch>(find.byKey(const Key('disclosure-switch-telemetry'))).value, isFalse);
-    await tester.tap(find.byKey(const Key('telemetry-keep')));
-    await tester.pumpAndSettle();
-    expect(h.state.settings.telemetryEnabled, isFalse);
-    expect(h.state.settings.collectionOff, isEmpty);
   });
 
   group('versioned disclosure flag', () {
@@ -385,10 +337,5 @@ void main() {
       expect(t, contains('Off right now:'));
       expect(t, contains('Motion and altitude'));
     });
-  });
-
-  test('disclosure heading constants', () {
-    expect(disclosureHeading, 'What MeshSonar collects');
-    expect(disclosureLead, contains('No direct messages, no private channels'));
   });
 }

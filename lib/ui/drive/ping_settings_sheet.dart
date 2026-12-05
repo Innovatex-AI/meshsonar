@@ -10,7 +10,7 @@ import '../design/sheet_detents.dart';
 import 'drive_controls.dart' show DrivePanelRow;
 import '../settings/settings_kit.dart' show distanceStops;
 import '../settings/wardriving_section.dart' show pingCadenceTiles;
-import '../settings_screen.dart' show SettingsScreen;
+import '../settings_screen.dart' show openSettingsTarget;
 
 /// "Ping 30 s / 100 m": what the next drive (or this one) pings by. Opens [showPingSettingsSheet].
 class PingSettingsChip extends StatelessWidget {
@@ -91,9 +91,7 @@ class _PingSettingsSheet extends StatelessWidget {
                   if (shell != null) {
                     shell.openMore(MoreItem.wardriving);
                   } else {
-                    Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(initialSection: 'wardriving')));
+                    openSettingsTarget(Navigator.of(context), 'wardriving');
                   }
                 },
               ),

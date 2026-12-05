@@ -94,7 +94,7 @@ void main() {
     testWidgets('Account section keeps the key reveal row', (tester) async {
       await open(tester, caps: _off, connect: false);
       await openSettingsTab(tester);
-      await tester.scrollUntilVisible(find.byKey(const Key('masked-key')), -100, scrollable: settingsScroll);
+      await scrollSettingsUntil(tester, find.byKey(const Key('masked-key')), step: -100);
       expect(find.byKey(const Key('key-reveal')), findsOneWidget);
       expect(find.byKey(const Key('add-to-account')), findsNothing);
     });
@@ -367,7 +367,7 @@ void main() {
     testWidgets('Account: no key row, Add this phone to my account opens the one-time link in the browser', (tester) async {
       final h = await open(tester, caps: _on, connect: false);
       await openSettingsTab(tester);
-      await tester.scrollUntilVisible(find.byKey(const Key('add-to-account')), -100, scrollable: settingsScroll);
+      await scrollSettingsUntil(tester, find.byKey(const Key('add-to-account')), step: -100);
       expect(find.byKey(const Key('masked-key')), findsNothing);
       expect(find.byKey(const Key('key-reveal')), findsNothing);
       expect(find.byKey(const Key('key-keychain-note')), findsOneWidget);
@@ -382,7 +382,7 @@ void main() {
       final h = await open(tester, caps: _on, connect: false);
       h.proof.linkError = const CmatException('slow', status: 429);
       await openSettingsTab(tester);
-      await tester.scrollUntilVisible(find.byKey(const Key('add-to-account')), -100, scrollable: settingsScroll);
+      await scrollSettingsUntil(tester, find.byKey(const Key('add-to-account')), step: -100);
       await tester.tap(find.byKey(const Key('add-to-account')));
       await settle(tester, () => false);
       expect(h.openedUrls, isEmpty);

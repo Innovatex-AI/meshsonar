@@ -1,13 +1,11 @@
-// Settings shell (build 76: eight sections, rare rows one level down on pages, see settings/settings_pages.dart): a search field, then the sections
-// lib/ui/settings/settings_index.dart. Phone: one scrolling list of collapsible section cards, expanded by default; the
-// app bar has Search (back to the field from anywhere in the list) and Sections (a sheet listing every section, which
-// jumps to it). Design reasoning: _docs/stream-6-settings.md "Build status (Andy decisions)".
-// Wide screens (>= 840 dp, e.g. iPad landscape): sections on the left, the chosen section on the right.
-// Search matches titles, explanations and keywords and jumps to the row (opening its section, tinting the row).
+// Settings shell (eight sections, rare rows one level down on pages, see settings/settings_pages.dart; the sections are
+// in lib/ui/settings/settings_index.dart). Build 83 (overhaul pass 1): on a phone the first level is a search field and
+// one row per section, as iOS Settings does; a section opens as its own page (SettingsSectionScreen), and its rare rows
+// one level further down (SettingsPageScreen). Wide screens (>= 840 dp, e.g. iPad landscape): sections on the left, the
+// chosen section on the right. Search matches titles, explanations and keywords and opens the row's page, tinting it.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import 'design/app_surfaces.dart';
 import 'app.dart';
 import 'settings/display_section.dart' show UnitsTile;
 import 'settings/settings_index.dart';
@@ -39,7 +37,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _searchFocus = FocusNode();
   final _phoneScroll = ScrollController();
   final Map<String, GlobalKey> _anchors = {};
-  final Set<String> _collapsed = {};
   String _query = '';
   String _selected = settingsSections.first.id;
   String? _highlight;
@@ -75,17 +72,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _setQuery(String q) => setState(() => _query = q);
 
+  bool get _isWide => MediaQuery.sizeOf(context).width >= settingsTwoPaneWidth;
+
   /// Opens [section], scrolls [anchorId] into view and tints it (unless [tint] is false, for whole sections); screen
-  /// readers hear where focus went.
+  /// readers hear where focus went. On a phone the section opens as its own page.
   void _jumpTo(String anchorId, String section, String announcement, {bool tint = true}) {
     setState(() {
       _search.clear();
       _query = '';
-      _collapsed.remove(section);
       _selected = section;
       _highlight = tint ? anchorId : null;
     });
     FocusManager.instance.primaryFocus?.unfocus();
+    if (!_isWide) {
+      openSettingsSection(context, section, highlight: anchorId == 'section-$section' ? null : anchorId, tint: tint, announcement: announcement);
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final ctx = _anchors[anchorId]?.currentContext;
@@ -135,43 +137,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _searchFocus.requestFocus();
   }
 
-  /// App bar Sections: every section in one short list; tapping one opens it and scrolls to it.
-  Future<void> _showSectionIndex(BuildContext context) async {
-    final picked = await showAppSheet<String>(
-      context,
-      detents: const [0.8],
-      builder: (ctx, controller) => ListView(
-        key: const Key('settings-section-index'),
-        controller: controller,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Semantics(header: true, child: Text('Jump to a section', style: Theme.of(ctx).textTheme.titleMedium)),
-          ),
-          for (final info in visibleSettingsSections(AppScope.of(context)))
-            ListTile(
-              key: Key('jump-${info.id}'),
-              leading: Icon(info.icon),
-              title: Text(info.title),
-              subtitle: _collapsed.contains(info.id) ? const Text('Folded; opens when you jump to it') : null,
-              onTap: () => Navigator.pop(ctx, info.id),
-            ),
-        ],
-      ),
-    );
-    if (picked == null || !mounted) return;
-    _jumpTo('section-$picked', picked, '${sectionInfo(picked).title} section', tint: false);
-  }
-
-  void _toggle(String id) => setState(() => _collapsed.contains(id) ? _collapsed.remove(id) : _collapsed.add(id));
-
-  Widget _section(BuildContext context, SettingsSectionInfo info, {required bool collapsible}) => SettingsSection(
+  Widget _section(BuildContext context, SettingsSectionInfo info) => SettingsSection(
         id: info.id,
         title: info.title,
         icon: info.icon,
         help: settingsSectionHelp(info.id),
-        collapsed: collapsible && _collapsed.contains(info.id),
-        onToggle: collapsible ? () => _toggle(info.id) : null,
         children: settingsSectionRows(context, info.id),
       );
 
@@ -252,7 +222,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (_query.trim().isNotEmpty)
                 _results(context)
               else ...[
-                for (final info in visibleSettingsSections(AppScope.of(context))) _section(context, info, collapsible: true),
+                const SizedBox(height: 8),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(children: [
+                    for (final (i, info) in visibleSettingsSections(AppScope.of(context)).indexed) ...[
+                      if (i > 0) Divider(height: 1, indent: 56, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5)),
+                      ListTile(
+                        key: Key('section-nav-${info.id}'),
+                        leading: Icon(info.icon),
+                        title: Text(info.title),
+                        subtitle: Text(settingsSectionSummary(info.id)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openSettingsSection(context, info.id),
+                      ),
+                    ],
+                  ]),
+                ),
                 _footer(context),
               ],
             ]),
@@ -293,7 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _section(context, sectionInfo(_selected), collapsible: false),
+                _section(context, sectionInfo(_selected)),
                 _footer(context),
               ]),
             ),
@@ -306,7 +293,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     AppScope.of(context); // rebuild with the app state
-    final wide = MediaQuery.sizeOf(context).width >= settingsTwoPaneWidth;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings'), actions: [
         IconButton(
@@ -315,14 +301,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: const Icon(Icons.search),
           onPressed: _focusSearch,
         ),
-        // Wide screens already list the sections on the left.
-        if (!wide)
-          IconButton(
-            key: const Key('settings-sections-action'),
-            tooltip: 'Jump to a section',
-            icon: const Icon(Icons.toc),
-            onPressed: () => _showSectionIndex(context),
-          ),
       ]),
       body: SafeArea(
         child: SettingsAnchors(
@@ -334,5 +312,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Opens Settings section [id] as its own page (the phone layout, build 83). [highlight] is a row to scroll to and,
+/// with [tint], to tint; [announcement] is what screen readers hear (default: the section's name).
+Future<void> openSettingsSection(BuildContext context, String id, {String? highlight, bool tint = true, String? announcement}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SettingsSectionScreen(sectionId: id, highlight: highlight, tint: tint, announcement: announcement),
+    ));
+
+/// One Settings section on its own page: the same card of rows as on a wide screen, with its own anchors so search and
+/// links land on a row.
+class SettingsSectionScreen extends StatefulWidget {
+  final String sectionId;
+  final String? highlight;
+  final bool tint;
+  final String? announcement;
+  const SettingsSectionScreen({super.key, required this.sectionId, this.highlight, this.tint = true, this.announcement});
+
+  @override
+  State<SettingsSectionScreen> createState() => _SettingsSectionScreenState();
+}
+
+class _SettingsSectionScreenState extends State<SettingsSectionScreen> {
+  final Map<String, GlobalKey> _anchors = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final id = widget.highlight;
+      final ctx = id == null ? null : _anchors[id]?.currentContext;
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(ctx, alignment: 0.05, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+      }
+      final said = widget.announcement;
+      if (said != null) SemanticsService.sendAnnouncement(View.of(context), said, Directionality.of(context));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    AppScope.of(context); // rebuild with the app state
+    final info = sectionInfo(widget.sectionId);
+    return Scaffold(
+      key: Key('settings-section-${info.id}'),
+      appBar: AppBar(title: Text(info.title)),
+      body: SafeArea(
+        child: SettingsAnchors(
+          keys: _anchors,
+          highlighted: widget.tint ? widget.highlight : null,
+          child: SingleChildScrollView(
+            // The same key as the Settings list: only the page in front is on stage.
+            key: const Key('settings-list'),
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: SettingsSection(
+                  id: info.id,
+                  title: info.title,
+                  icon: info.icon,
+                  help: settingsSectionHelp(info.id),
+                  showHeading: false,
+                  children: settingsSectionRows(context, info.id),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens Settings place [id] (a section, page or row id, as [SettingsScreen.initialSection] takes) on [nav], the
+/// Settings tab's own Navigator whose first route is the Settings list: its section page, and its page over that.
+void openSettingsTarget(NavigatorState nav, String id) {
+  final to = resolveSettingsTarget(id);
+  if (to == null) return;
+  final row = to.page != null ? settingsPageRowAnchor(to.page!) : to.anchor;
+  nav.push(MaterialPageRoute<void>(
+    builder: (_) => SettingsSectionScreen(sectionId: to.section, highlight: row, tint: to.page == null),
+  ));
+  if (to.page != null) {
+    nav.push(MaterialPageRoute<void>(builder: (_) => SettingsPageScreen(pageId: to.page!, highlight: to.anchor)));
   }
 }

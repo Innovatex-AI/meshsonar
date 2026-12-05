@@ -243,7 +243,7 @@ class DeliveryRows extends StatelessWidget {
                   key: const Key('delivery-confirm-twice'),
                   leading: const Icon(Icons.done_all),
                   title: Text(settingsEntry('delivery-confirm-twice').title),
-                  subtitle: const Text('A setting of your radio itself, in More > Radio > Set up my radio.'),
+                  subtitle: const Text('A setting of your radio itself, in Settings > Radio > Set up my radio.'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioSetupScreen())),
                 ),

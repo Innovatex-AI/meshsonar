@@ -186,7 +186,7 @@ void main() {
     expect(find.byKey(const Key('details-likely-route')), findsOneWidget);
     await tester.tap(find.byKey(const Key('details-likely-route')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Open the Network tab, then Tools'), findsOneWidget, reason: 'no app shell in this test: it says where to find it');
+    expect(find.textContaining('Open Tools > Network explorer > Tools'), findsOneWidget, reason: 'no app shell in this test: it says where to find it');
   });
 
   tw('other failure reasons use their own sentence', (tester) async {

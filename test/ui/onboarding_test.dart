@@ -18,7 +18,7 @@ void main() {
     attachUiPrefs(h.state, prefs);
     await h.pumpApp(tester);
     expect(find.byKey(const Key('onboarding')), findsOneWidget);
-    expect(find.text('Map where your mesh reaches'), findsOneWidget);
+    expect(find.text('Your mesh, in one app'), findsOneWidget);
 
     // Build 76: the radio page is second, so Connect is one tap from the first page.
     await tester.tap(find.byKey(const Key('onboarding-next')));
@@ -31,10 +31,10 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
     expect(find.text('Find your way around'), findsOneWidget);
-    for (final tab in ['Chat', 'Drive', 'Network', 'Plan', 'More']) {
+    for (final tab in ['Chats', 'Contacts', 'Map', 'Tools', 'Settings']) {
       expect(find.text(tab), findsWidgets);
     }
-    expect(find.text('Record a drive and see coverage'), findsOneWidget, reason: 'one line per tab');
+    expect(find.text('Coverage, and recording a drive'), findsOneWidget, reason: 'one line per tab');
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
     expect(find.text('Nothing to sign up for'), findsOneWidget);
@@ -42,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('onboarding')), findsNothing);
     expect(prefs.onboardingSeen, isTrue);
-    expect(find.text('Drive'), findsWidgets);
+    expect(find.text('Chats'), findsWidgets);
 
     // A fresh app with the same prefs goes straight in.
     final h2 = Harness();
@@ -102,49 +102,38 @@ void main() {
       return (h, prefs);
     }
 
-    testWidgets('"What MeshSonar collects" is the last intro page, answered before the intro closes; no sheet after', (tester) async {
+    testWidgets('build 83: "Nothing to sign up for" is the last page; no privacy page or sheet; the old flag is marked', (tester) async {
       final (_, prefs) = await firstRun(tester);
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.byKey(const Key('onboarding-next')));
         await tester.pumpAndSettle();
       }
       expect(find.text('Nothing to sign up for'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('onboarding-next')), matching: find.text('Next')), findsOneWidget,
-          reason: 'one more page follows');
+      expect(find.textContaining('Settings > Sharing & privacy'), findsOneWidget, reason: 'one line says where to turn sharing off');
+      expect(find.descendant(of: find.byKey(const Key('onboarding-next')), matching: find.text('Get started')), findsOneWidget,
+          reason: 'the last page');
       await tester.tap(find.byKey(const Key('onboarding-next')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('onboarding-page-collects')), findsOneWidget);
-      expect(find.text('What MeshSonar collects'), findsOneWidget);
-      expect(find.byKey(const Key('onboarding-skip')), findsNothing, reason: 'it is answered, not skipped');
-      expect(find.byKey(const Key('onboarding-next')), findsNothing, reason: 'its own two buttons answer it');
-      await tester.tap(find.byKey(const Key('telemetry-keep')));
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('onboarding')), findsNothing);
+      expect(find.byKey(const Key('onboarding-page-collects')), findsNothing);
+      expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
       expect(prefs.onboardingSeen && prefs.telemetryDisclosed, isTrue);
-      expect(find.byKey(const Key('telemetry-sheet')), findsNothing, reason: 'the shell does not raise it again');
     });
 
-    testWidgets('Skip goes to the collects page first, then leaves', (tester) async {
+    testWidgets('Skip leaves at once', (tester) async {
       final (_, prefs) = await firstRun(tester);
       await tester.tap(find.byKey(const Key('onboarding-skip')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('onboarding-page-collects')), findsOneWidget);
-      expect(prefs.onboardingSeen, isFalse);
-      await tester.tap(find.byKey(const Key('telemetry-off')));
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('onboarding')), findsNothing);
+      expect(prefs.onboardingSeen, isTrue);
       expect(prefs.telemetryDisclosed, isTrue);
     });
 
-    testWidgets('Connect radio: the collects page, then the Connect screen alone; a connect lands on Drive', (tester) async {
+    testWidgets('Connect radio: the Connect screen alone; a connect lands on Chats', (tester) async {
       final (h, _) = await firstRun(tester);
       await tester.tap(find.byKey(const Key('onboarding-next')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('onboarding-connect')));
-      await tester.pumpAndSettle();
-      expect(find.byType(ConnectScreen), findsNothing, reason: 'not three things at once');
-      expect(find.byKey(const Key('onboarding-page-collects')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('telemetry-keep')));
       await tester.pumpAndSettle();
       expect(find.byType(ConnectScreen), findsOneWidget);
       expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
@@ -152,19 +141,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.state.connected, isTrue);
       expect(find.byType(ConnectScreen), findsNothing);
-      expect(ShellController.active?.tab, AppTab.drive, reason: 'O2: a radio connected from the intro lands on Drive');
+      expect(ShellController.active?.tab, AppTab.chat, reason: 'a radio connected from the intro lands on Chats');
     });
 
-    testWidgets('Try a demo connects the simulator and lands on Drive', (tester) async {
+    testWidgets('Try a demo connects the simulator and lands on Chats', (tester) async {
       final (h, _) = await firstRun(tester);
       await tester.tap(find.byKey(const Key('onboarding-next')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('onboarding-simulator')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('telemetry-keep')));
-      await tester.pumpAndSettle();
       expect(h.state.radioKind, RadioKind.simulator);
-      expect(ShellController.active?.tab, AppTab.drive);
+      expect(ShellController.active?.tab, AppTab.chat);
     });
 
     testWidgets('the status bar is light on the dark intro, in the light theme too', (tester) async {
@@ -173,19 +160,6 @@ void main() {
           find.ancestor(of: find.byKey(const Key('onboarding')), matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)).first);
       expect(region.value.statusBarBrightness, Brightness.dark, reason: 'iOS: dark bar background = light content');
       expect(region.value.statusBarIconBrightness, Brightness.light);
-    });
-
-    testWidgets('the collects page fits an iPhone SE (375x667) without overflow', (tester) async {
-      tester.view.physicalSize = const Size(375, 667);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final h = Harness();
-      attachUiPrefs(h.state, UiPrefs(telemetryDisclosed: false));
-      await h.pumpApp(tester);
-      await tester.tap(find.byKey(const Key('onboarding-skip')));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('telemetry-keep')).hitTestable(), findsOneWidget);
     });
   });
 

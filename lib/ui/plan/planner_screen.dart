@@ -908,7 +908,7 @@ class PlannerScreenState extends State<PlannerScreen> {
   Widget _titlePill(BuildContext context, PlanController? c) {
     final name = c?.plan.name;
     // The same chip as the Drive map's region chip (Round 1 F4, W2-A), carrying the plan name.
-    return Semantics(
+    final pill = Semantics(
       header: true,
       child: MapChip(
         key: const Key('planner-title-pill'),
@@ -918,6 +918,20 @@ class PlannerScreenState extends State<PlannerScreen> {
         onTap: c == null ? null : () => unawaited(_openSavedList()),
       ),
     );
+    // Build 83: the Planner opens from the Tools tab; this chip goes back there.
+    final shell = ShellScope.maybeOf(context);
+    if (shell == null || shell.tab != AppTab.plan) return pill;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      MapChip(
+        key: const Key('planner-back'),
+        leading: const AppSymbolIcon(AppSymbols.chevronLeft, size: 16),
+        label: const Text('Tools'),
+        semanticsLabel: 'Back to Tools',
+        onTap: () => shell.select(AppTab.tools),
+      ),
+      const SizedBox(width: Gap.s),
+      Flexible(child: pill),
+    ]);
   }
 
   void _pickMode(PlanMode m) {

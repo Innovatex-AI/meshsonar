@@ -18,7 +18,7 @@ void main() {
     await h.pumpApp(tester);
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const Key('key-have')), 100, scrollable: settingsScroll);
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-have')), step: 100);
     await tester.ensureVisible(find.byKey(const Key('key-have')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('key-have')));
@@ -26,7 +26,7 @@ void main() {
     // The privacy-zones link added below "Get a key on the website" (0.8.0) pushes the paste field and its button
     // past the fold on some screens; scroll it clear of the bottom navigation bar so every test below can tap it
     // straight away (scrollUntilVisible alone only guarantees the target's *top* is on screen).
-    await tester.scrollUntilVisible(find.byKey(const Key('key-use')), 100, scrollable: settingsScroll);
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-use')), step: 100);
     await tester.ensureVisible(find.byKey(const Key('key-use')));
     await tester.pumpAndSettle();
     return h;
@@ -47,7 +47,7 @@ void main() {
     expect(h.settings.saved.keyStatus, DriverKeyStatus.approved);
     // The saved status view is shorter than the paste form just scrolled past, so `key-badge` sits above the
     // current viewport and (being a lazily-built sliver list) isn't built at all right now.
-    await tester.scrollUntilVisible(find.byKey(const Key('key-badge')), -100, scrollable: settingsScroll);
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-badge')), step: -100);
     await tester.pumpAndSettle();
     expect(find.text('Ready to upload'), findsOneWidget);
     expect(find.text('Driver key: ••••9876'), findsOneWidget);
@@ -135,7 +135,7 @@ void main() {
     expect(h.settings.saved.driverKey, 'ms_secretfragmentXYZ1234');
     // The saved form (shorter than the paste form just scrolled past) means `forget-key` sits above the current
     // viewport and, being a lazily-built sliver list, isn't built at all right now; scroll back up to reach it.
-    await tester.scrollUntilVisible(find.byKey(const Key('forget-key')), -100, scrollable: settingsScroll);
+    await scrollSettingsUntil(tester, find.byKey(const Key('forget-key')), step: -100);
     await tester.ensureVisible(find.byKey(const Key('forget-key')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('forget-key')));
