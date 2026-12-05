@@ -80,3 +80,6 @@ redistributed.
 | `arrowClockwise` | `arrow.clockwise` | Repeater settings: read one setting again |
 | `undo` | `arrow.uturn.backward` | Plan menu: Undo |
 | `redo` | `arrow.uturn.forward` | Plan menu: Redo |
+| `faceSmiling` | `face.smiling` | Chat: message menu React |
+| `arrowshapeTurnUpLeft` | `arrowshape.turn.up.left` | Chat: message menu Reply |
+| `circle` | `circle` | Contacts: an unpicked row while picking several |

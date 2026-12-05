@@ -135,6 +135,10 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// asks again after [pingSkipRetry].
   PingGate pingGate = const AlwaysGoPingGate();
 
+  /// Smart pinging (lib/core/smart_ping.dart): true = an automatic ping here would add little, so it waits for a new
+  /// area. Manual pings never ask. Null = always ping.
+  bool Function(double lat, double lon)? skipHere;
+
   /// Told the moment a ping is about to go on air (its send time), before the send command. The telemetry uploader holds
   /// packets heard from then for its echo window, so this ping's echoes can be marked own once its hash is known.
   void Function(DateTime sentAt)? onPingSent;
@@ -736,6 +740,13 @@ class DefaultWardriveEngine implements WardriveEngine {
       if (togo > 0) {
         _hold('distance');
         _wait(PingWait.distance, togo, message: 'Move ${math.max(1, togo.round())} m more to ping');
+        return;
+      }
+      final skip = skipHere;
+      if (skip != null && skip(pick.fix.lat, pick.fix.lon)) {
+        _hold('covered');
+        _wait(PingWait.distance, null, message: 'Well covered here: next ping in a new area');
+        _retryMono = _mono() + const Duration(seconds: 5);
         return;
       }
       _hold(null);

@@ -14,6 +14,7 @@ import '../../app/photo_controller.dart';
 import '../../chat/bubble_grouping.dart';
 import '../../chat/delivery_state.dart';
 import '../../chat/message_info.dart';
+import '../../chat/reactions.dart' show ReactionCount;
 import '../../chat/models.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
@@ -196,6 +197,12 @@ class MessageBubble extends StatefulWidget {
   /// A loaded thumbnail was tapped: open the viewer.
   final void Function(String url)? onPhoto;
 
+  /// Emoji reactions on this message (lib/chat/reactions.dart), first-seen order.
+  final List<ReactionCount> reactions;
+
+  /// A reaction chip was tapped: react with the same emoji. Null = chips are not tappable.
+  final void Function(String id, String emoji)? onReact;
+
   const MessageBubble({
     super.key,
     required this.slot,
@@ -223,6 +230,8 @@ class MessageBubble extends StatefulWidget {
     this.stamp,
     this.photos,
     this.onPhoto,
+    this.reactions = const [],
+    this.onReact,
   });
 
   /// A lone bubble (previews, the System traffic list): no grouping, no status line, no menu.
@@ -250,7 +259,9 @@ class MessageBubble extends StatefulWidget {
         onCancel = null,
         stamp = null,
         photos = null,
-        onPhoto = null;
+        onPhoto = null,
+        reactions = const [],
+        onReact = null;
 
   ChatMessage get message => slot.message;
 
@@ -262,6 +273,7 @@ class MessageBubble extends StatefulWidget {
       slot.joinsOlder, slot.joinsNewer, slot.separatorAbove, slot.showSender, //
       delivery?.word, delivery?.detail, showStatus, radioConnected, avatars, wide, expanded, info?.sentence, highlighted, separatorText, selfName,
       photos != null, photos?.autoLoad, onCancel != null, stamp, //
+      for (final r in reactions) '${r.emoji}${r.count}${r.mine}',
     ].join('|');
   }
 
@@ -568,6 +580,11 @@ class _MessageBubbleState extends State<MessageBubble> {
         children: [
           if (s.separatorAbove) _Separator(text: w.separatorText),
           row,
+          if (w.reactions.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(top: 3, left: showAvatar ? kBubbleAvatar + 6 : 0),
+              child: _ReactionChips(id: m.id, reactions: w.reactions, onReact: w.onReact),
+            ),
           if (meta != null) Padding(padding: EdgeInsets.only(top: 2, left: showAvatar ? kBubbleAvatar + 6 + 4 : 4, right: 4), child: meta),
           if (w.expanded && w.info != null) _InfoStrip(
               info: w.info!,
@@ -819,6 +836,46 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(Corners.chip)),
       child: Text(text, style: AppType.footnote.copyWith(color: c.textPrimary)),
+    );
+  }
+}
+
+/// The emoji under a bubble: one chip per emoji with its count. Tapping one adds the same reaction; the long-press menu
+/// lists who reacted (accessibility label too).
+class _ReactionChips extends StatelessWidget {
+  final String id;
+  final List<ReactionCount> reactions;
+  final void Function(String id, String emoji)? onReact;
+  const _ReactionChips({required this.id, required this.reactions, this.onReact});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (final r in reactions)
+          Semantics(
+            button: onReact != null && !r.mine,
+            label: '${r.emoji} from ${r.from.join(', ')}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: Key('reaction-$id-${r.emoji}'),
+              onTap: onReact == null || r.mine ? null : () => onReact!(id, r.emoji),
+              child: Container(
+                  constraints: const BoxConstraints(minHeight: 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: r.mine ? c.accent.withValues(alpha: 0.16) : c.surfaceHigh,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: r.mine ? c.accent : c.outline, width: 1),
+                  ),
+                  child: Text(r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji, style: AppType.footnote.copyWith(color: c.textPrimary)),
+                ),
+            ),
+          ),
+      ],
     );
   }
 }

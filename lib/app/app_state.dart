@@ -4,6 +4,7 @@
 // Save-first rule: every ping the engine finishes is appended to the DriveStore before anything else
 // happens to it. If a write fails, the ping stays in memory and is retried on the next ping and at Stop,
 // and the user is told. Sync failures never touch stored pings.
+import '../core/smart_ping.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Directory, File, Platform;
@@ -2459,6 +2460,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   // ---------- drive ----------
   WardriveEngine? _engine;
+
+  /// This drive's well-covered cells (smart pinging, Settings > Drive).
+  final SmartPingCells _smartCells = SmartPingCells();
   EngineStatus _status = const EngineStatus(EngineState.idle);
   EngineStatus get status => _status;
 
@@ -2900,6 +2904,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           notifyListeners();
         }
       });
+      _smartCells.clear();
+      if (engine is DefaultWardriveEngine) engine.skipHere = (lat, lon) => _settings.smartPing && _smartCells.covered(lat, lon);
       final txW = info?.radio.txDbm == null ? null : _dbmToWatts(info!.radio.txDbm!);
       await engine.start(WardriveConfig(
         channel: s.channel,
@@ -2984,6 +2990,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _txCount++;
       onTxPing?.call(ping);
       if (!ping.heardNothing) _heardCount++;
+      _smartCells.record(ping.lat, ping.lon, {for (final e in ping.echoes) e.repeater}.length);
     }
     _recent.insert(0, ping);
     if (_recent.length > recentLimit) _recent.removeLast();

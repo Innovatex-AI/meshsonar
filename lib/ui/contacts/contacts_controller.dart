@@ -161,8 +161,12 @@ class ContactsController extends ChangeNotifier {
       for (final s in chat.conversations(radioId: id))
         if (s.key.startsWith('d:') || s.key.startsWith('r:')) ConvKey.body(s.key): s,
     };
-    final q = _query.trim().toLowerCase();
+    // "<a1b2" searches by key, as in the official app's contact search.
+    var q = _query.trim().toLowerCase();
+    final keyOnly = q.startsWith('<');
+    if (keyOnly) q = q.substring(1);
     bool matches(Contact c) {
+      if (keyOnly) return c.publicKey.startsWith(q);
       if (q.isEmpty) return true;
       return c.displayName.toLowerCase().contains(q) || c.name.toLowerCase().contains(q) || c.publicKey.startsWith(q) || c.notes.toLowerCase().contains(q);
     }

@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.52.0+84] — 2026-12-05 — App overhaul, pass 2: Wi-Fi radios, reactions, contacts tools, smart pinging
+
+- **Wi-Fi radios.** Connect a radio running the MeshCore Wi-Fi companion firmware by its address (Connect a radio > Connect over Wi-Fi; port 5000 unless you type another). The same companion protocol as Bluetooth, framed as the USB serial companion frames it (`<` + 16-bit little-endian length to the radio, `>` from it). The radio is saved and reconnects like a Bluetooth one, including mid-drive. `lib/radio/tcp_transport.dart`.
+- **Emoji reactions and Reply.** Long-press a message: React (a row of common emojis, or any emoji) and, in channels, Reply (puts `@[name]` in front of your text, as the official app does). Reactions use the MeshCore One wire format, so MeshCore One and meshcore-open users see them and theirs show here: one chip per emoji under the message with a count; tap a chip to add the same. Chats list previews and notifications read "Reacted 👍" instead of the raw code. Rooms are left as they are. `lib/chat/reactions.dart`, `lib/ui/chat/reaction_picker.dart`.
+- **Contacts: pick several.** Long-press a contact to start picking; the bar at the top favourites, unfavourites or removes every picked contact at once. Search with `<` and the start of a key (`<a1b2`) to match keys only.
+- **Smart pinging (Settings > Driving, on by default).** An automatic ping is skipped in any ~250 m cell where this drive already has two pings that two or more repeaters heard: no more pinging the same block in traffic or on a loop. The status line says "Well covered here: next ping in a new area". Manual pings always go. `lib/core/smart_ping.dart`.
+- **First run:** "Look around without a radio" opens the Map; the connect page says where the Bluetooth PIN is (on the radio's screen, or 123456 on radios without one) and that Wi-Fi radios connect from the same page.
+
 ## [0.51.0+83] — 2026-12-05 — App overhaul, pass 1: new tabs, simpler Settings, GPL
 
 - **Five tabs, laid out like a MeshCore companion app: Chats, Contacts, Map, Tools, Settings.** The app opens on Chats. Chats holds direct chats and channels. Contacts holds people and, under Nodes, the radio's repeaters, rooms and sensors (More > Radio until now). Map is the Drive tab. Tools gathers Drives, Planner, Network explorer, Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry, Observers and Leaderboard in one list; Planner and Network explorer open from it with a back button. Settings is the old More tab. `lib/ui/shell/shell_controller.dart`, `lib/ui/shell/tools_tab.dart`, `lib/ui/shell/chat_tab.dart`.

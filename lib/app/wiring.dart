@@ -48,6 +48,7 @@ import '../radio/ble_transport.dart';
 import '../radio/ble_transport_universal.dart';
 import '../radio/companion_link.dart';
 import '../radio/radio_api.dart' show NoRadioScanner;
+import '../radio/tcp_transport.dart' show TcpAwareRadioScanner;
 import '../radio/simulator.dart';
 import 'build_flags.dart';
 import '../radio/wardrive_engine.dart';
@@ -103,8 +104,9 @@ Future<AppServices> buildRealServices() async {
     syncServiceFactory: (client) =>
         DefaultSyncService(store: store, client: client, settings: settingsStore, app: app),
     // The proven engine unless Settings > Diagnostics > Background Bluetooth test switches the experiment on (S1).
-    bluetoothScanner: SwitchableRadioScanner(
-        reactive: BleRadioScanner(), universal: UniversalBleRadioScanner(), useUniversal: () => BleEngineChoice.universal),
+    // Wi-Fi radios (`tcp:` ids from the Connect screen) go over TCP; every other id over Bluetooth.
+    bluetoothScanner: TcpAwareRadioScanner(SwitchableRadioScanner(
+        reactive: BleRadioScanner(), universal: UniversalBleRadioScanner(), useUniversal: () => BleEngineChoice.universal)),
     simulatorScanner: simLocation == null ? const NoRadioScanner() : SimulatedRadioScanner(location: simLocation, ambientTraffic: true, offerMeshSonar: true),
     linkFactory: (transport) => MeshCoreCompanionLink(transport),
     // Real GPS, cleaned: parked jitter is held still, poor fixes dropped (lib/core/position_filter.dart).

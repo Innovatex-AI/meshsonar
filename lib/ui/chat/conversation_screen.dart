@@ -55,6 +55,8 @@ import 'chat_list_actions.dart';
 import 'chat_navigation.dart';
 import '../design/app_widgets.dart' show TipCard, appTipStore;
 import 'composer.dart';
+import 'reaction_picker.dart';
+import '../../chat/reactions.dart';
 import '../../core/photo_api.dart' show anyPhotoIdOf;
 import 'photo_widgets.dart';
 import '../../app/photo_controller.dart';
@@ -146,6 +148,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
   static const int _pageSize = 40;
   List<ChatMessage> _msgs = []; // newest first
   List<BubbleSlot> _slots = const [];
+
+  /// Reactions folded onto their messages (lib/chat/reactions.dart); reaction messages are not in [_slots].
+  Map<String, List<ReactionCount>> _reactions = const {};
+
+  /// Reply puts a mention in the composer.
+  final ComposerInbox _composerInbox = ComposerInbox();
   MessageCursor? _next;
   bool _hasNewer = false;
   bool _loading = true;
@@ -300,7 +308,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   void _regroup() {
-    _slots = groupMessages(_msgs, showSenders: _kind != ConvKind.dm);
+    final folded = foldReactions(_msgs, selfName: c.selfName);
+    _reactions = folded.byMessage;
+    _slots = groupMessages(folded.messages, showSenders: _kind != ConvKind.dm);
     _failedIds = [for (final m in c.store.messages.byState(const [MessageState.failed]) .where((m) => m.convKey == widget.convKey)) m.id];
     _groupPositionRuns();
   }
@@ -521,6 +531,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     if (c.activeConversation == widget.convKey) c.setActiveConversation(null);
     _scroll.dispose();
     _query.dispose();
+    _composerInbox.dispose();
     _navigator?.dispose();
     super.dispose();
   }
@@ -659,10 +670,25 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   ChatMessage? _byId(String id) => _msgs.where((m) => m.id == id).firstOrNull;
 
+  /// Sends a reaction to message [id] (the same as any message: it shows in the bubble's chips once sent).
+  void _react(String id, String emoji) {
+    final m = _byId(id) ?? c.store.messages.get(id);
+    if (m == null) return;
+    AppHaptics.light();
+    final res = c.send(widget.convKey, encodeReaction(m, emoji, selfName: c.selfName));
+    final err = res.error;
+    if (err != null && mounted) showAppToast(context, err);
+  }
+
   Future<void> _perform(String id, MessageMenuEntry e) async {
     final m = _byId(id) ?? c.store.messages.get(id);
     if (m == null || !mounted) return;
     switch (e.id) {
+      case MessageMenuId.react:
+        final emoji = await pickReaction(context);
+        if (emoji != null && mounted) _react(m.id, emoji);
+      case MessageMenuId.reply:
+        _composerInbox.insert(replyPrefix(m));
       case MessageMenuId.copy:
         await copyText(context, m.text);
       case MessageMenuId.retry:
@@ -1066,6 +1092,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           onChannelInfoWhenOffRadio: offRadio ? _openInfo : null,
           photos: _photos,
           peerName: _kind == ConvKind.dm ? (_contact?.displayName ?? _title) : null,
+          inbox: _composerInbox,
         ),
       ],
     );
@@ -1225,6 +1252,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
               onDetails: _details,
               photos: _photos,
               onPhoto: _openPhoto,
+              reactions: _reactions[m.id] ?? const [],
+              onReact: _react,
             );
             final cached = _bubbles[m.id];
             final MessageBubble shown = cached != null && cached.signature == bubble.signature ? cached : (_bubbles[m.id] = bubble);

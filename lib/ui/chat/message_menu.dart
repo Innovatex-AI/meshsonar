@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../chat/chat_service.dart' show ChatService;
-import '../../chat/models.dart' show ChatMessage, MessageState;
+import '../../chat/models.dart' show ChatMessage, ConvKind, MessageState;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../../core/private_photo.dart' show parsePrivatePhotoLink;
 import 'message_format.dart';
 
-enum MessageMenuId { copy, openLink, viewPhoto, savePhoto, sharePhoto, reportPhoto, deletePhoto, pathMap, details, retry, resend, cancel, delete }
+enum MessageMenuId { react, reply, copy, openLink, viewPhoto, savePhoto, sharePhoto, reportPhoto, deletePhoto, pathMap, details, retry, resend, cancel, delete }
 
 class MessageMenuEntry {
   final MessageMenuId id;
@@ -62,7 +62,13 @@ abstract final class MessageMenu {
     final shots = photos ? photoLinksOf(m.text) : const <String>[];
     final many = shots.length > 1;
     String n(int i) => many ? ' ${i + 1}' : '';
+    // React and Reply only on a message that reached the mesh (or came from it): reactions name it by its sender
+    // timestamp, which a message still waiting to go may not keep.
+    final settled = !m.isOutgoing || m.state == MessageState.sent || m.state == MessageState.acked;
     return [
+      if (settled && m.text.isNotEmpty) const MessageMenuEntry(MessageMenuId.react, 'React', AppSymbols.faceSmiling),
+      if (settled && !m.isOutgoing && m.convKind != ConvKind.dm && (m.senderName ?? '').isNotEmpty)
+        const MessageMenuEntry(MessageMenuId.reply, 'Reply', AppSymbols.arrowshapeTurnUpLeft),
       const MessageMenuEntry(MessageMenuId.copy, 'Copy', AppSymbols.docOnDoc),
       for (var i = 0; i < shots.length; i++) ...[
         MessageMenuEntry(MessageMenuId.viewPhoto, 'View photo${n(i)}', AppSymbols.photo, link: shots[i]),
