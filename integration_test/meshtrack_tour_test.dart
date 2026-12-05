@@ -17,7 +17,7 @@ import 'package:meshsonar/radio/simulator.dart' show simulatedFriendsChannelName
 import 'package:meshsonar/ui/app.dart' show AppScope, MoreItem;
 import 'package:meshsonar/ui/map/main_map_focus.dart';
 import 'package:meshsonar/ui/meshtrack/meshtrack_binding.dart';
-import 'package:meshsonar/ui/settings_screen.dart';
+import 'package:meshsonar/ui/settings_screen.dart' hide openSettingsSection;
 
 import 'screens.dart';
 
