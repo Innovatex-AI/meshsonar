@@ -1,7 +1,7 @@
 // The Tools tab (build 83, overhaul pass 1): everything you DO with MeshSonar besides chatting and the map, in one list
 // with its own Navigator (the tab bar and mini drive bar stay in view, as on the Settings tab).
 //
-//   Coverage:    Drives (history and reports), Planner (the Plan tab), Network explorer (the Network tab)
+//   Coverage:    Drives (history and reports), Planner (the Plan tab), Network explorer (the Network tab), Conditions
 //   Radio tools: Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry
 //   Community:   Observers (when the server offers radio proof), Leaderboard, Set up a repeater observer
 //
@@ -17,6 +17,7 @@ import '../radios/observer_join_screen.dart';
 import '../sessions_screen.dart';
 import '../settings/drives_section.dart' show uploadSetupNote;
 import '../tools/adverts_screen.dart';
+import '../tools/conditions_screen.dart';
 import '../tools/discover_screen.dart';
 import '../tools/noise_screen.dart';
 import '../tools/rx_log_screen.dart';
@@ -69,6 +70,7 @@ class _ToolsTabState extends State<ToolsTab> {
         MoreItem.observerJoin => const ObserverJoinScreen(),
         MoreItem.observers => const PersonObserversScreen(),
         MoreItem.leaderboard => const LeaderboardScreen(),
+        MoreItem.conditions => const ConditionsScreen(),
         _ => const SizedBox.shrink(),
       };
 
@@ -146,6 +148,7 @@ class ToolsList extends StatelessWidget {
                 () => shell?.select(AppTab.plan)),
             row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
                 () => shell?.select(AppTab.network)),
+            item(MoreItem.conditions, Icons.waves, 'Conditions', 'Will radio reach further tonight? Tropo and ducting outlook'),
             header('Radio tools'),
             item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
             item(MoreItem.discover, Icons.radar, 'Discover nearby', radio ?? 'Repeaters and rooms that hear you directly'),

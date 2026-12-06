@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
 import '../contacts/add_contact_screen.dart';
+import '../contacts/contacts_map_screen.dart';
 import '../contacts/contacts_tab.dart';
 import '../shell/chat_tab_host.dart';
 import 'chat_list_extras.dart';
@@ -89,6 +90,15 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
   @override
   VoidCallback? addContactAction(BuildContext context) => () =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AddContactScreen(controller: navigator.contacts)));
+
+  @override
+  VoidCallback? contactsMapAction(BuildContext context) => () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ContactsMapScreen(
+          controller: navigator.contacts,
+          onMessage: navigator.openContact,
+          onProfile: navigator.openProfile,
+        ),
+      ));
 
   @override
   Future<void> refresh() => controller.refreshFromRadio();

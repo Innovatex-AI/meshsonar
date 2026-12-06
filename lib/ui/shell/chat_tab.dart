@@ -355,6 +355,20 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
                   child: Text('Mark all read', style: TextStyle(color: c.accent, fontWeight: FontWeight.w600, fontSize: 15)),
                 ),
               ),
+            if (seg == ChatShellSegment.contacts && p.contactsMapAction(context) != null)
+              Semantics(
+                label: 'Contacts map',
+                button: true,
+                excludeSemantics: true,
+                onTap: p.contactsMapAction(context),
+                child: CupertinoButton(
+                  key: const Key('chat-contacts-map'),
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(Hit.min, Hit.min),
+                  onPressed: p.contactsMapAction(context),
+                  child: AppSymbolIcon(AppSymbols.map, size: 22, color: c.accent),
+                ),
+              ),
             if (seg == ChatShellSegment.contacts && p.addContactAction(context) != null)
               Semantics(
                 label: 'Add contact',
