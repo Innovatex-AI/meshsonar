@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.61.0+93] — 2026-12-06 — Conditions map, and the Planner learns from drives
+
+- **Conditions map.** Tools > Conditions now has a map of the US and Canada with the lab's 915 MHz outlook for each hour (a slider runs from the last day's analysis into the forecast), last night's long links as lines, and your spot. The colours are the same as on meshsonar.com/conditions: blue 10-25% further, yellow 45%, red 80% and more, orange-red where a duct traps 915 MHz.
+- **Planner: signal from drive data.** Link checks now show the expected signal from the LoRa Lab model fitted to real drive echoes ("Heard at about -115 dBm, give or take 13 dB, 15 dB above what the radio can decode"). When an end is a repeater we have driven, the estimate uses that repeater's real power, antenna and height. The wording matches meshsonar.com/plan. Shown whenever the server sends it; nothing changes on older servers.
+
 ## [0.60.0+92] — 2026-12-06 — Contacts map and radio Conditions
 
 - **Contacts map.** A map button on the Contacts tab shows every contact that shares a position, with an All / People / Repeaters / Rooms switch. Tap a pin to message the person or room, or to open the profile. Press and hold anywhere on the map to set your radio's advertised position there, as the official app does. Contacts at 0,0 or blocked are left off.

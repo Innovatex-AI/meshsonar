@@ -19,6 +19,24 @@ void main() {
   test('measured link carries measured evidence', () {
     expect(PlanLinkResult.parse(_f('plan-link.measured.response.json')).measured, isNotNull);
   });
+  test('lab (drive-calibrated estimate): parsed, and worded as meshsonar.com/plan words it', () {
+    final est = PlanLinkResult.parse(_f('plan-link.estimate.response.json')).lab!;
+    expect(est.version, startsWith('v1'));
+    expect(est.clutterBasis, 'typical');
+    expect(est.sentence,
+        'Heard at about -115 dBm (give or take 13 dB), 15 dB above what the radio can decode, from the typical repeater in our drive data. '
+        'It allows for typical trees and buildings around the low end.');
+    final meas = PlanLinkResult.parse(_f('plan-link.measured.response.json')).lab!;
+    expect(meas.clutterBasis, 'none');
+    expect(meas.sentence, endsWith('from the typical repeater in our drive data.'));
+    const fitted = PlanLab(version: 'v1', lossDb: 120, rssiDbm: -100.4, spreadDb: 13.2, basis: 'repeater', end: 'b', echoes: 1, marginDb: -3.6, clutterBasis: 'landcover', clutterDb: 7.4);
+    expect(fitted.sentence,
+        'Heard at about -100 dBm (give or take 13 dB), 4 dB below what the radio can decode, from 1 drive echo heard from B, which folds in its real power, antenna and height. '
+        'Trees and buildings around the low end cost about 7 dB.');
+    expect(PlanLab.tryParse(null), isNull);
+    expect(PlanLab.tryParse({'version': 'x'}), isNull);
+  });
+
   test('plan-verify single site response parses', () {
     final r = PlanVerifyResult.parse(_f('plan-verify.site.response.json'));
     expect(r.provenance.model, isNotEmpty);

@@ -741,6 +741,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
         )
       else
         const PlanLine(AppSymbols.waveform, 'Between them: no packets or drives recorded yet.', key: Key('link-measured-none')),
+      if (d.lab != null) PlanLine(AppSymbols.car, 'From drive data: ${d.lab!.sentence}', key: const Key('link-lab')),
       _driveCells(context, rq),
       PlanLine(
         d.provenance.confidence == PlanConfidenceLevel.measured ? AppSymbols.checkmarkCircleFill : AppSymbols.infoCircle,
