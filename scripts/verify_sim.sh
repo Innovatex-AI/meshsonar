@@ -85,7 +85,7 @@ run_flow() {
     echo "-- flow test ($TEST -d $UDID, try $try)"
     : > "$LOG"
     set +e
-    flutter test "$TEST" -d "$UDID" 2>&1 | while IFS= read -r line; do
+    flutter test "$TEST" -d "$UDID" ${FLUTTER_DEFINES:-} 2>&1 | while IFS= read -r line; do
       echo "$line" >> "$LOG"
       case "$line" in
         *"SCREEN "*)
