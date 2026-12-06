@@ -1,0 +1,214 @@
+// Chats for Siri and CarPlay. The iPhone side (ios/Runner/MessagingChannel.swift, MessageIntents.swift and
+// CarPlaySceneDelegate.swift) asks over `app.meshsonar/messaging`; this answers from the same chat store the app shows.
+//
+// Apple's rules for a CarPlay communication app (CarPlay Developer Guide, October 2026) shape what goes over:
+//  * the car screen never shows message text, so [conversations] carries names, unread counts and times only;
+//  * Siri reads messages aloud from [unread] (the same preview text a notification uses, so private photo links and
+//    MeshTrack positions read as words), sends with [send] and marks them read with [markRead];
+//  * the conversation list refreshes no faster than once every [minPush].
+//
+// Methods (all arguments are a map):
+//   conversations {limit?}       -> [{key, title, kind, unread, pinned, lastTsMs}]
+//   find {name}                  -> the same rows (contacts with no messages yet too), best name match first
+//   unread {key?, limit?}        -> [{id, key, conversation, kind, sender, text, tsMs}], oldest first
+//   send {key, text}             -> {ok: bool, error?: String}
+//   markRead {keys: [String]}    -> null
+// and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
+// (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
+// get message alerts instead of popping up on its own).
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+import '../alerts/alert_coordinator.dart';
+import '../chat/models.dart';
+import 'local_notifications.dart' show NotificationPermission;
+
+class CarMessaging {
+  static const channelName = 'app.meshsonar/messaging';
+
+  /// The car list never refreshes faster than this.
+  static const minPush = Duration(seconds: 2);
+
+  /// Rows the car gets at most (a CarPlay list shows about a dozen without scrolling).
+  static const maxConversations = 24;
+
+  final AlertCoordinator alerts;
+  final MethodChannel _channel;
+  StreamSubscription<void>? _sub;
+  Timer? _pushTimer;
+  DateTime? _lastPush;
+  final DateTime Function() _clock;
+
+  CarMessaging(this.alerts, {MethodChannel? channel, DateTime Function()? clock})
+      : _channel = channel ?? const MethodChannel(channelName),
+        _clock = clock ?? DateTime.now;
+
+  void start() {
+    _channel.setMethodCallHandler((call) => handle(call.method, call.arguments));
+    _sub ??= alerts.conversationsChanged.listen((_) => _schedulePush());
+    alerts.addListener(_onAlerts);
+    _onAlerts();
+    _schedulePush();
+  }
+
+  bool _siriAsked = false;
+
+  void _onAlerts() {
+    if (_siriAsked || alerts.permission != NotificationPermission.granted) return;
+    _siriAsked = true;
+    _channel.invokeMethod<void>('requestSiri').catchError((_) {});
+  }
+
+  void stop() {
+    alerts.removeListener(_onAlerts);
+    _channel.setMethodCallHandler(null);
+    unawaited(_sub?.cancel());
+    _sub = null;
+    _pushTimer?.cancel();
+  }
+
+  /// Number of `changed` calls sent to the iPhone side (tests).
+  int pushes = 0;
+
+  void _schedulePush() {
+    if (_pushTimer?.isActive ?? false) return;
+    final last = _lastPush;
+    final wait = last == null ? Duration.zero : minPush - _clock().difference(last);
+    _pushTimer = Timer(wait.isNegative ? Duration.zero : wait, () {
+      _lastPush = _clock();
+      pushes++;
+      _channel.invokeMethod<void>('changed').catchError((_) {});
+    });
+  }
+
+  Future<Object?> handle(String method, Object? arguments) async {
+    final args = arguments is Map ? arguments : const {};
+    switch (method) {
+      case 'conversations':
+        final limit = args['limit'] is int ? args['limit'] as int : maxConversations;
+        return [for (final c in _list().take(limit)) _row(c)];
+      case 'find':
+        final name = args['name'];
+        return name is String ? [for (final c in findConversations(_targets(), name)) _row(c)] : const [];
+      case 'unread':
+        final key = args['key'];
+        final limit = args['limit'] is int ? args['limit'] as int : 20;
+        return _unread(key is String && key.isNotEmpty ? key : null, limit);
+      case 'send':
+        final key = args['key'];
+        final text = args['text'];
+        if (key is! String || text is! String || text.trim().isEmpty) return {'ok': false, 'error': 'nothing to send'};
+        if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio'};
+        if (!_targets().any((c) => c.key == key)) return {'ok': false, 'error': 'no such conversation'};
+        final ok = alerts.sendOutside(key, text.trim());
+        return ok ? {'ok': true} : {'ok': false, 'error': 'no radio'};
+      case 'markRead':
+        final keys = args['keys'];
+        if (keys is List) {
+          for (final k in keys.whereType<String>().toSet()) {
+            alerts.markReadOutside(k);
+          }
+        }
+        return null;
+      default:
+        throw MissingPluginException(method);
+    }
+  }
+
+  /// The chat list as the app shows it; [includeEmpty] adds contacts and channels with no messages yet (Siri can start one).
+  List<ConversationSummary> _list({bool includeEmpty = false}) {
+    final chat = alerts.chat;
+    if (chat == null) return const [];
+    final rows = chat.conversations(radioId: chat.listRadioId, includeEmpty: includeEmpty).where((c) => !c.isSystem).toList();
+    rows.sort((a, b) {
+      if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+      return (b.lastTsMs ?? 0).compareTo(a.lastTsMs ?? 0);
+    });
+    return rows;
+  }
+
+  /// Everything Siri can send to: the chat list, plus people and rooms in the contact book with no conversation yet
+  /// (blocked contacts left out).
+  List<ConversationSummary> _targets() {
+    final chat = alerts.chat;
+    final radioId = chat?.listRadioId;
+    final rows = _list(includeEmpty: true);
+    if (chat == null || radioId == null) return rows;
+    final have = {for (final c in rows) c.key};
+    for (final c in chat.store.contacts.list(radioId, includeBlocked: false)) {
+      final kind = switch (c.type) {
+        ContactType.companion => ConvKind.dm,
+        ContactType.room => ConvKind.room,
+        _ => null,
+      };
+      if (kind == null) continue;
+      final key = kind == ConvKind.dm ? ConvKey.dm(c.prefix) : ConvKey.room(c.prefix);
+      if (have.add(key)) rows.add(ConversationSummary(key: key, kind: kind, radioId: radioId, title: c.displayName));
+    }
+    return rows;
+  }
+
+  static Map<String, Object?> _row(ConversationSummary c) => {
+        'key': c.key,
+        'title': c.title,
+        'kind': c.kind.name,
+        'unread': c.markedUnread && c.unread == 0 ? 1 : c.unread,
+        'pinned': c.pinned,
+        'lastTsMs': c.lastTsMs,
+      };
+
+  List<Map<String, Object?>> _unread(String? key, int limit) {
+    final chat = alerts.chat;
+    if (chat == null) return const [];
+    final convs = key == null ? _list().where((c) => c.unread > 0) : [?chat.conversation(key)];
+    final out = <Map<String, Object?>>[];
+    for (final c in convs) {
+      final n = key == null ? c.unread : (c.unread > 0 ? c.unread : 1);
+      final msgs = chat.page(c.key, limit: n.clamp(1, limit)).messages.where((m) => m.direction == Direction.incoming).toList().reversed;
+      for (final m in msgs) {
+        out.add({
+          'id': m.id,
+          'key': c.key,
+          'conversation': c.title,
+          'kind': c.kind.name,
+          'sender': (m.senderName?.trim().isNotEmpty ?? false) ? m.senderName!.trim() : c.title,
+          'text': alertPreviewText(m.text),
+          'tsMs': m.tsLocalMs,
+        });
+      }
+    }
+    out.sort((a, b) => (a['tsMs'] as int).compareTo(b['tsMs'] as int));
+    return out.length > limit ? out.sublist(out.length - limit) : out;
+  }
+}
+
+/// Conversations whose name matches what the person said to Siri: exact first, then starts-with, then contains, then
+/// every spoken word found in the name. Case, punctuation and a leading "#" or "the" are ignored.
+List<ConversationSummary> findConversations(List<ConversationSummary> all, String spoken) {
+  String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  var q = norm(spoken);
+  for (final lead in const ['the ', 'channel ', 'room ']) {
+    if (q.startsWith(lead)) q = q.substring(lead.length);
+  }
+  for (final tail in const [' channel', ' room']) {
+    if (q.endsWith(tail)) q = q.substring(0, q.length - tail.length);
+  }
+  if (q.isEmpty) return const [];
+  final exact = <ConversationSummary>[], starts = <ConversationSummary>[], contains = <ConversationSummary>[], words = <ConversationSummary>[];
+  final qWords = q.split(' ');
+  for (final c in all) {
+    final t = norm(c.title);
+    if (t == q) {
+      exact.add(c);
+    } else if (t.startsWith(q)) {
+      starts.add(c);
+    } else if (t.contains(q)) {
+      contains.add(c);
+    } else if (qWords.every(t.contains)) {
+      words.add(c);
+    }
+  }
+  if (exact.isNotEmpty) return exact;
+  return [...starts, ...contains, ...words];
+}

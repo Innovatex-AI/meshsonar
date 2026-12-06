@@ -1,0 +1,165 @@
+// The chat bridge for Siri and CarPlay (lib/platform/car_messaging.dart): what the car list and Siri get, that message
+// text never goes into the car list, sending and marking read go through the same path as a notification reply, and the
+// list refresh is throttled.
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/alerts/alert_coordinator.dart';
+import 'package:meshsonar/alerts/alert_prefs.dart';
+import 'package:meshsonar/chat/chat_service.dart' show ChatService;
+import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/chat/radio_bridge.dart';
+import 'package:meshsonar/platform/car_messaging.dart';
+import 'package:meshsonar/platform/local_notifications.dart';
+
+import '../alerts/fakes.dart';
+import '../chat/support.dart';
+
+InboundDirectText _dm(int ts, String text) => InboundDirectText(radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: ts, text: text);
+InboundChannelText _ch(int slot, int ts, String text) =>
+    InboundChannelText(radioId: radioA, channelSlot: slot, timestamp: ts, text: text, snr: 4, pathLen: 1);
+
+Future<void> _settle() => Future<void>.delayed(Duration.zero);
+
+class _Rig {
+  final h = Harness();
+  final n = FakeLocalNotifications(state: NotificationPermission.granted);
+  late final AlertCoordinator alerts = AlertCoordinator(notifications: n, prefs: AlertPrefs());
+  late final CarMessaging car = CarMessaging(alerts, channel: const MethodChannel('test/messaging'));
+
+  Future<void> start({bool radio = true}) async {
+    h.bob();
+    await h.channel(1, 'Columbus Mesh', ChannelKind.hashtag);
+    if (radio) h.store.db.putSetting(ChatService.lastRadioSetting, radioA);
+    await alerts.init();
+    alerts.attachChat(h.service);
+    await _settle();
+  }
+
+  Future<List<Map>> call(String method, [Map<String, Object?> args = const {}]) async => ((await car.handle(method, args)) as List).cast<Map>();
+}
+
+ConversationSummary _conv(String key, String title) => ConversationSummary(key: key, kind: ConvKind.channel, radioId: radioA, title: title);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('the car list has names, kinds and unread counts, never message text', () async {
+    final r = _Rig();
+    await r.start();
+    r.h.service.handleInbound(_dm(100, 'meet at the tower'));
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_ch(1, 101, 'Ann: repeater is up'));
+    await _settle();
+
+    final rows = await r.call('conversations');
+    final bob = rows.firstWhere((m) => m['key'] == r.h.bobConv);
+    expect(bob['title'], 'Bob');
+    expect(bob['kind'], 'dm');
+    expect(bob['unread'], 1);
+    final chan = rows.firstWhere((m) => m['title'] == 'Columbus Mesh');
+    expect(chan['kind'], 'channel');
+    expect(rows.first['title'], 'Columbus Mesh', reason: 'newest first');
+    expect(rows.toString(), isNot(contains('tower')), reason: 'the car screen never shows message text');
+    expect(rows.toString(), isNot(contains('repeater is up')));
+  });
+
+  test('Siri reads unread messages oldest first, with the sender, then marking them read clears the count and notification', () async {
+    final r = _Rig();
+    await r.start();
+    r.h.service.handleInbound(_dm(100, 'first'));
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_ch(1, 101, 'Ann: second'));
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_dm(102, 'third'));
+    await _settle();
+
+    final all = await r.call('unread');
+    expect(all.map((m) => m['text']), ['first', 'second', 'third']);
+    expect(all[1]['sender'], 'Ann');
+    expect(all[1]['conversation'], 'Columbus Mesh');
+    expect(all[0]['sender'], 'Bob');
+
+    final bobOnly = await r.call('unread', {'key': r.h.bobConv});
+    expect(bobOnly.map((m) => m['text']), ['first', 'third']);
+
+    await r.car.handle('markRead', {
+      'keys': [r.h.bobConv]
+    });
+    expect(r.h.service.conversation(r.h.bobConv)!.unread, 0);
+    expect(r.n.cancelled, contains(notificationIdFor(r.h.bobConv)));
+    expect((await r.call('unread')).map((m) => m['text']), ['second']);
+  });
+
+  test('send queues the message like a notification reply; without a radio it says so', () async {
+    final r = _Rig();
+    await r.start();
+    final ok = await r.car.handle('send', {'key': r.h.bobConv, 'text': ' on my way '}) as Map;
+    expect(ok['ok'], isTrue, reason: 'Bob is in the contact book with no conversation yet');
+    final out = r.h.service.page(r.h.bobConv, limit: 5).messages.where((m) => m.isOutgoing).toList();
+    expect(out.single.text, 'on my way');
+
+    expect((await r.car.handle('send', {'key': 'd:000000000000', 'text': 'hi'}) as Map)['ok'], isFalse);
+    expect((await r.car.handle('send', {'key': r.h.bobConv, 'text': '  '}) as Map)['ok'], isFalse);
+
+    final none = _Rig();
+    await none.start(radio: false);
+    final res = await none.car.handle('send', {'key': none.h.bobConv, 'text': 'hi'}) as Map;
+    expect(res, {'ok': false, 'error': 'no radio'});
+  });
+
+  test('find reaches contacts with no conversation yet', () async {
+    final r = _Rig();
+    await r.start();
+    final rows = await r.call('find', {'name': 'bob'});
+    expect(rows.single['key'], r.h.bobConv);
+    expect((await r.call('conversations')).where((m) => m['key'] == r.h.bobConv), isEmpty, reason: 'the car list shows chats only');
+  });
+
+  test('find matches what was said to Siri: exact, then starts-with, contains and all words', () {
+    final all = [_conv('c:1', '#Columbus Mesh'), _conv('c:2', 'Columbus'), _conv('c:3', 'Ohio Columbus Repeaters'), _conv('d:1', 'Bob')];
+    expect(findConversations(all, 'columbus').map((c) => c.key), ['c:2'], reason: 'an exact name wins');
+    expect(findConversations(all, 'the Columbus mesh channel').map((c) => c.key), ['c:1']);
+    expect(findConversations(all, 'repeaters columbus').map((c) => c.key), ['c:3'], reason: 'every word, any order');
+    expect(findConversations(all, 'colum').map((c) => c.key), ['c:1', 'c:2', 'c:3']);
+    expect(findConversations(all, 'nobody'), isEmpty);
+    expect(findConversations(all, '  '), isEmpty);
+  });
+
+  test('Siri is not asked for before notifications are allowed', () async {
+    final r = _Rig();
+    r.n.state = NotificationPermission.notDetermined;
+    await r.start();
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('test/messaging'), (c) async {
+      calls.add(c.method);
+      return null;
+    });
+    r.car.start();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(calls, ['changed']);
+    r.car.stop();
+  });
+
+  test('tells the iPhone side when chats change, at most once every 2 s', () async {
+    final r = _Rig();
+    await r.start();
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('test/messaging'), (c) async {
+      calls.add(c.method);
+      return null;
+    });
+    r.car.start();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(calls, ['requestSiri', 'changed'], reason: 'notifications are allowed, so Siri is asked for');
+    await r.alerts.refreshPermission();
+    expect(calls.where((c) => c == 'requestSiri'), hasLength(1), reason: 'once');
+    calls.remove('requestSiri');
+    r.h.service.handleInbound(_dm(100, 'a'));
+    r.h.service.handleInbound(_dm(101, 'b'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(calls, ['changed'], reason: 'held back until 2 s after the last one');
+    await Future<void>.delayed(CarMessaging.minPush);
+    expect(calls, ['changed', 'changed'], reason: 'two arrivals, one refresh');
+    r.car.stop();
+  });
+}

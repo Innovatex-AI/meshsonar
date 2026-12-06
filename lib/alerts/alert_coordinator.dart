@@ -92,6 +92,7 @@ class AlertCoordinator extends ChangeNotifier {
   bool _inited = false;
   String? _visibleConversation;
   final _banners = StreamController<InAppBanner>.broadcast();
+  final _conversations = StreamController<void>.broadcast();
 
   /// The conversation a person asked to open by tapping a notification. The Chat UI consumes it ([takePendingOpen]).
   final ValueNotifier<String?> pendingOpen = ValueNotifier<String?>(null);
@@ -107,6 +108,9 @@ class AlertCoordinator extends ChangeNotifier {
   NotificationPermission get permission => _permission;
   bool get foreground => _foreground;
   Stream<InAppBanner> get banners => _banners.stream;
+
+  /// Fires when a message arrives or a conversation's read state or history changes (Siri and CarPlay refresh on it).
+  Stream<void> get conversationsChanged => _conversations.stream;
 
   Future<void> init() async {
     if (_inited) return;
@@ -125,21 +129,33 @@ class AlertCoordinator extends ChangeNotifier {
   /// Reply from the notification: queued like any message typed in the app (it goes out when the radio is there), the
   /// conversation is marked read and its notification removed. Nothing opens.
   void _onReply(String convKey, String text) {
-    final c = _chat;
-    final radioId = c?.listRadioId;
-    if (c == null || radioId == null) {
+    if (!sendOutside(convKey, text)) {
       replyFailures++;
       pendingOpen.value = convKey; // open the conversation so the person sees it did not go
-      return;
     }
+  }
+
+  /// A message sent from outside the chat screen (a notification reply, Siri, CarPlay): queued like any message typed in
+  /// the app, then the conversation is marked read. False when there is no radio yet or the chat refused it.
+  bool sendOutside(String convKey, String text) {
+    final c = _chat;
+    final radioId = c?.listRadioId;
+    if (c == null || radioId == null) return false;
     try {
       c.send(radioId: radioId, convKey: convKey, text: text);
-      c.markRead(convKey);
-      unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
+      markReadOutside(convKey);
+      return true;
     } catch (_) {
-      replyFailures++;
-      pendingOpen.value = convKey;
+      return false;
     }
+  }
+
+  /// Marks a conversation read from outside the app's screens (Siri read it aloud) and removes its notification.
+  void markReadOutside(String convKey) {
+    final c = _chat;
+    if (c == null) return;
+    c.markRead(convKey);
+    unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
   }
 
   String? takePendingOpen() {
@@ -213,6 +229,9 @@ class AlertCoordinator extends ChangeNotifier {
   // ------------------------------------------------------------------ events
 
   Future<void> _onEvent(ChatEvent e) async {
+    if (e.kind == ChatEventKind.messageAdded || e.kind == ChatEventKind.conversationChanged || e.kind == ChatEventKind.historyDeleted) {
+      _conversations.add(null);
+    }
     switch (e.kind) {
       case ChatEventKind.messageAdded:
         if (e.notify) await handleIncoming(e.message);
@@ -333,6 +352,7 @@ class AlertCoordinator extends ChangeNotifier {
   void dispose() {
     unawaited(_sub?.cancel());
     unawaited(_banners.close());
+    unawaited(_conversations.close());
     pendingOpen.dispose();
     super.dispose();
   }

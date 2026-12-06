@@ -19,6 +19,7 @@ import 'package:path_provider/path_provider.dart';
 import '../app/app_state.dart';
 import '../chat/chat_service.dart';
 import '../platform/background_link_service.dart';
+import '../platform/car_messaging.dart';
 import '../platform/ios_wake_keeper.dart';
 import '../platform/local_notifications.dart';
 import '../platform/local_notifications_plugin.dart';
@@ -109,6 +110,8 @@ class AlertsRuntime with WidgetsBindingObserver {
     );
     await rt.savedRadios.load();
     await rt.start();
+    // Siri messaging and the CarPlay chat list (iPhone only; the iPhone side answers nothing until the app's engine runs).
+    if (Platform.isIOS) CarMessaging(rt.coordinator).start();
     return rt;
   }
 

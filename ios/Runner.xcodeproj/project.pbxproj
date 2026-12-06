@@ -24,6 +24,9 @@
 		A7C5D0E1F2B3A4C5D6E7F802 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */; };
 		B2C3D4E5F6071829A3B4C5D6 /* HapticsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6071829A3B4C5D7 /* HapticsChannel.swift */; };
 		B4D403A082DD3B001F0CB841 /* DriveIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */; };
+		23F5D43FE19E9010039F9CBD /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */; };
+		9249D67B43E8D200734F2601 /* MessageIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */; };
+		DD626A5C4E653AE32DCFD407 /* MessagingChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */; };
 		C3D4E5F6071829A3B4C5D6E1 /* GeocoderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F6071829A3B4C5D6E2 /* GeocoderChannel.swift */; };
 		CFB5187780A5420D624E894C /* MeshSonarWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFC07C0B3C20CD7480954E64 /* MeshSonarWidgets.swift */; };
 		E2FADD890C09755EC946ED72 /* DriveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDC7828CE1DBD63DA56432F /* DriveActivityChannel.swift */; };
@@ -102,6 +105,9 @@
 		98DD0544A1562F54F1D2E86E /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D4E5F60718293A4B5D /* BleWakeKeeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BleWakeKeeper.swift; sourceTree = "<group>"; };
 		A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingChannel.swift; sourceTree = "<group>"; };
+		462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
+		A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveIntents.swift; sourceTree = "<group>"; };
 		B2C3D4E5F6071829A3B4C5D7 /* HapticsChannel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HapticsChannel.swift; sourceTree = "<group>"; };
 		C3D4E5F6071829A3B4C5D6E2 /* GeocoderChannel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeocoderChannel.swift; sourceTree = "<group>"; };
@@ -220,6 +226,9 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				DCDC7828CE1DBD63DA56432F /* DriveActivityChannel.swift */,
 				B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */,
+				A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */,
+				462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */,
+				7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -523,6 +532,9 @@
 				06D2F8C3BDA11B35B05B82B3 /* DriveActivityAttributes.swift in Sources */,
 				E2FADD890C09755EC946ED72 /* DriveActivityChannel.swift in Sources */,
 				B4D403A082DD3B001F0CB841 /* DriveIntents.swift in Sources */,
+				23F5D43FE19E9010039F9CBD /* CarPlaySceneDelegate.swift in Sources */,
+				9249D67B43E8D200734F2601 /* MessageIntents.swift in Sources */,
+				DD626A5C4E653AE32DCFD407 /* MessagingChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
