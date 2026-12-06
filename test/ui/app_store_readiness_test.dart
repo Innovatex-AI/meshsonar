@@ -233,6 +233,30 @@ void main() {
       expect(plist, contains('<key>FlutterDeepLinkingEnabled</key>\n\t<false/>'), reason: 'app_links, not Flutter, receives the links');
     });
 
+    test('Siri messaging and CarPlay: the three intents Apple requires, the Siri string, the car scene, every file in the build', () {
+      for (final i in ['INSendMessageIntent', 'INSearchForMessagesIntent', 'INSetMessageAttributeIntent']) {
+        expect(plist, contains('<string>$i</string>'), reason: 'a CarPlay communication app must handle $i');
+      }
+      final siri = RegExp(r'NSSiriUsageDescription</key>\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
+      expect(siri, allOf(contains('reads'), contains('sends'), contains('CarPlay')));
+      expect(plist, contains('<key>CPTemplateApplicationSceneSessionRoleApplication</key>'));
+      expect(plist, contains(r'$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate'));
+      final ent = File('ios/Runner/Runner.entitlements').readAsStringSync();
+      expect(ent, contains('<key>com.apple.developer.siri</key>'));
+      final pbx = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      for (final f in ['MessagingChannel.swift', 'MessageIntents.swift', 'CarPlaySceneDelegate.swift']) {
+        expect(File('ios/Runner/$f').existsSync(), isTrue);
+        expect('$f in Sources'.allMatches(pbx).length, 2, reason: '$f is compiled into Runner');
+      }
+      final delegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+      expect(delegate, contains('handlerFor intent: INIntent'));
+      expect(delegate, contains('MessagingChannel.shared.register'));
+      // The car screen never shows message text (Apple's CarPlay rules): the list rows carry names and counts only.
+      final car = File('ios/Runner/CarPlaySceneDelegate.swift').readAsStringSync();
+      expect(car, isNot(contains('lastPreview')));
+      expect(car, isNot(contains('"text"')));
+    });
+
     test('the Always string covers the always-on phone observer; Bluetooth and When-in-use strings match what the app does', () {
       String v(String k) => RegExp('$k</key>\\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
       expect(v('NSLocationAlwaysAndWhenInUseUsageDescription'), contains('Share with MeshSonar'));

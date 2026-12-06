@@ -1,4 +1,5 @@
 import Flutter
+import Intents
 import UIKit
 import UserNotifications
 
@@ -15,6 +16,16 @@ import UserNotifications
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  /// Siri messaging (send, read, mark read), handled in the app: MessageIntents.swift. Also what CarPlay uses.
+  override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+    switch intent {
+    case is INSendMessageIntent, is INSearchForMessagesIntent, is INSetMessageAttributeIntent:
+      return MessageIntentHandler()
+    default:
+      return super.application(application, handlerFor: intent)
+    }
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     guard let messenger = engineBridge.pluginRegistry.registrar(forPlugin: "MeshSonarAlerts")?.messenger() else { return }
@@ -23,6 +34,7 @@ import UserNotifications
     GeocoderChannel.register(messenger: messenger)
     LowPowerModeChannel.register(messenger: messenger)
     DriveActivityChannel.register(messenger: messenger)
+    MessagingChannel.shared.register(messenger: messenger)
 
     // Badge count on the app icon (lib/platform/local_notifications_plugin.dart).
     FlutterMethodChannel(name: "app.meshsonar/alerts", binaryMessenger: messenger).setMethodCallHandler { call, result in

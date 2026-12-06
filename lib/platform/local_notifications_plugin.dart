@@ -37,10 +37,11 @@ class PluginLocalNotifications implements LocalNotifications {
       // Reply from the notification. `foreground`: the reply is sent by the running app over its radio link, so iOS
       // hands the text to the app itself (a background isolate could not reach the radio).
       notificationCategories: [
+        // allowInCarPlay: CarPlay announces these (sender and conversation only; iOS never shows the text there).
         DarwinNotificationCategory(_messageCategory, actions: [
           DarwinNotificationAction.text(_replyAction, 'Reply', buttonTitle: 'Send', placeholder: 'Message',
               options: {DarwinNotificationActionOption.foreground}),
-        ]),
+        ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -90,7 +91,7 @@ class PluginLocalNotifications implements LocalNotifications {
     if (Platform.isIOS) {
       final ok = await _p
           .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(alert: true, badge: true, sound: true);
+          ?.requestPermissions(alert: true, badge: true, sound: true, carPlay: true);
       return ok == true ? NotificationPermission.granted : NotificationPermission.denied;
     }
     if (Platform.isAndroid) {

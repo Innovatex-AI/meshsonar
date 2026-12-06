@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.62.0+94] — 2026-12-06 — Siri messaging, ready for CarPlay
+
+- **Siri reads and sends mesh messages.** "Read my MeshSonar messages" reads the unread ones aloud, oldest first, with who sent them and in which channel or room; "Send a message to Bob with MeshSonar" (or to a channel or room by name) sends what you say over the radio, queued like a message typed in the app. Messages Siri read are marked read and their notifications cleared. iOS asks once for Siri access, at the moment you allow message notifications.
+- **CarPlay (switches on when Apple grants MeshSonar the CarPlay messaging entitlement).** A Chats list on the car screen: each conversation with its unread dot, kind (direct, channel, room), unread count and time, pinned chats first. Tap one and Siri reads it and offers to reply. Message text never appears on the car screen, as Apple requires; message notifications are allowed in CarPlay, where iOS announces the sender only. With no radio connected the list says so.
+- Notification replies, Siri and CarPlay now share one send path, so all three queue the message and mark the chat read the same way.
+
 ## [0.61.0+93] — 2026-12-06 — Conditions map, and the Planner learns from drives
 
 - **Conditions map.** Tools > Conditions now has a map of the US and Canada with the lab's 915 MHz outlook for each hour (a slider runs from the last day's analysis into the forecast), last night's long links as lines, and your spot. The colours are the same as on meshsonar.com/conditions: blue 10-25% further, yellow 45%, red 80% and more, orange-red where a duct traps 915 MHz.
