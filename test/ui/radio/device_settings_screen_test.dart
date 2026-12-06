@@ -3,8 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/protocol.dart';
+import 'package:meshsonar/radio/tools/device_settings.dart' show BatteryChemistry, activeBatteryChemistry;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
-import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
+import 'package:meshsonar/ui/design/app_surfaces.dart' show AppSheetScaffold, dismissAppToast;
 import 'package:meshsonar/ui/radio/device_settings_screen.dart';
 
 import '../../support/device_radio_fake.dart';
@@ -50,6 +51,7 @@ Future<void> done(WidgetTester t) async {
 }
 
 void main() {
+  batteryTypeTests();
   testWidgets('shows every row group for a current radio and no hidden list entries except ignored nodes', (tester) async {
     final r = rig();
     await open(tester, r);
@@ -230,4 +232,44 @@ void main() {
     expect(r.radio.batteryReads, start + 3, reason: 'the timer runs again');
     await done(tester);
   });
+}
+
+// Build 86 battery type, on a small phone at the largest text (build 89 polish).
+void batteryTypeTests() {
+  for (final scale in [1.0, 3.1]) {
+    testWidgets('Battery & storage > Battery type: pick LiFePO4 and the estimate follows; fits an iPhone SE at text x$scale', (tester) async {
+      final r = rig();
+      addTearDown(() => activeBatteryChemistry = BatteryChemistry.liIon);
+      await pumpTool(tester, DeviceSettingsScreen(shareFile: (b, n) async {}, pasteText: () async => null, copyText: (_) async {}), r.host,
+          device: Device.iphoneSmall, textScale: scale);
+      // The smallest phone iOS 18 runs on: iPhone SE, 375 x 667.
+      tester.view.physicalSize = const Size(375 * 2, 667 * 2);
+      tester.view.devicePixelRatio = 2;
+      await tester.pump(const Duration(milliseconds: 100));
+      final battery = find.byKey(const Key('row-battery'));
+      await tester.scrollUntilVisible(battery, 200, scrollable: find.byType(Scrollable).first);
+      await Scrollable.ensureVisible(tester.element(battery), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(battery);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final type = find.byKey(const Key('batt-chemistry'));
+      final sheetList = find.descendant(of: find.byType(AppSheetScaffold), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(type, 80, scrollable: sheetList);
+      await Scrollable.ensureVisible(tester.element(type), alignment: 0.5);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: type, matching: find.text('Li-ion / LiPo')), findsOneWidget);
+      await tester.tap(type);
+      await tester.pumpAndSettle();
+      final lfp = find.byKey(const Key('batt-chem-lifepo4'));
+      expect(lfp, findsOneWidget);
+      if (scale == 1.0) {
+        await tester.tap(lfp);
+        await tester.pumpAndSettle();
+        expect(activeBatteryChemistry, BatteryChemistry.lifepo4);
+      }
+      expect(tester.takeException(), isNull);
+      await done(tester);
+    });
+  }
 }

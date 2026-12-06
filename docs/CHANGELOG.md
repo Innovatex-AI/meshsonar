@@ -3,6 +3,17 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.57.0+89] — 2026-12-05 — App overhaul, pass 7: small phones first
+
+TestFlight build 89 carries 0.54.0 to 0.57.0 (builds 86, 87 and 88 were not uploaded on their own).
+
+- **Small phones first** (Andy: most people use phones; iPad room is a bonus). Checked on an iPhone SE (375 x 667, the smallest iPhone iOS 18 runs on) at normal, 2x and 3.1x text, light and dark:
+  - Contacts: the select bar (press and hold a contact) ran off an iPhone SE even at normal text. It is two lines now: the count with Done, then Favourite and Remove.
+  - Chats: the composer's "Radio not connected" note squeezed into a one-word column that filled the screen at the largest text. The Connect button now goes under the note when there is no room.
+  - Reactions: the chips under a message keep their small look, but each is now a full 44 pt tap.
+  - Connect: at the largest text sizes the rows drop their icon badge (a row was six letters wide and taller than the screen), and a sheet's title scrolls with its body so the title and the button can't fill a short sheet.
+- New tests for the Wi-Fi address sheet, multi-select, reactions, People heard here and Battery type, each on a small phone at large text.
+
 ## [0.56.0+88] — 2026-12-05 — App overhaul, pass 6: native Analytics pages
 
 - **Five Analytics pages are now drawn by the app** instead of website pages in a web view: **RF / Signal** (median SNR and RSSI, packets per hour, the SNR and RSSI spread, packets and signal per kind, noise floor per observer; 24 hours or 7 days), **RF Health** (each observer's noise now and over 24 h, airtime and battery, noisiest first), **Node counts** (by status and role, most active, best heard and most observed nodes, each opening its node page), **Roles** (nodes, heard in 24 h and wrong clocks per role) and **Clock Health** (how many clocks are right or wrong, the worst nodes with "7 min fast" style offsets). Built for small phones first: one column, figures that wrap, bars instead of wide charts; checked at 320 pt wide with 2x text in light and dark. They load when opened and on pull to refresh, and say plainly when offline or when a region has no such figures yet. `lib/core/v1/insights_pages_api.dart`, `lib/ui/network/analytics/insights_pages.dart`.
