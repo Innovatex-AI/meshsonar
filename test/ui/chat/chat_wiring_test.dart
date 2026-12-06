@@ -123,10 +123,10 @@ void main() {
       expect(t.offlineQueueLength, 3);
     };
     expect(await h.state.connectSimulator(), isTrue);
-    await until(() => ctl.service.page(pub.convKey).messages.length >= 2, what: 'stored channel messages saved', timeout: const Duration(seconds: 10));
+    await until(() => ctl.service.page(pub.convKey).messages.length >= 2, what: 'stored channel messages saved', timeout: const Duration(seconds: 20));
     expect(ctl.service.page(pub.convKey).messages.map((m) => m.text), containsAll(['while you were away 1', 'while you were away 2']));
     await until(() => ctl.service.conversations(radioId: ctl.radioId).any((c) => c.lastPreview == 'a direct one while away'),
-        what: 'stored direct message saved', timeout: const Duration(seconds: 10));
+        what: 'stored direct message saved', timeout: const Duration(seconds: 20));
     expect(radio!.offlineQueueLength, 0);
   });
 

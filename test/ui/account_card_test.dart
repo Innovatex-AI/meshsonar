@@ -68,7 +68,8 @@ void main() {
       expect(row.trailing, isNotNull);
       // The whole card with its row. The test font is about twice as wide as the phone's, so the texts wrap twice as
       // often here: on a phone this is about 290 pt (the form was more than a full screen, 700 pt and up in this font).
-      expect(tester.getSize(card).height, lessThan(500));
+      // Build 91: "Driver key" and its badge are a Wrap, so in this wide test font the badge takes its own line (+2 pt).
+      expect(tester.getSize(card).height, lessThan(520));
       // The privacy policy shows once on the first level: its own row under Sharing & privacy.
       await scrollSettingsUntil(tester, find.text('Privacy policy'));
       expect(find.text('Privacy policy'), findsOneWidget);

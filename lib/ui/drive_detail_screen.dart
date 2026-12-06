@@ -20,6 +20,7 @@ import 'report/drive_share.dart' show showDriveShareSheet;
 import 'sessions_screen.dart';
 import 'widgets.dart';
 import 'design/app_symbols.dart';
+import 'design/adaptive_tiles.dart';
 
 void openDriveDetail(BuildContext context, String sessionId) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DriveDetailScreen(sessionId: sessionId)));
@@ -177,7 +178,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                           padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
                           child: Card(
                             margin: EdgeInsets.zero,
-                            child: ListTile(
+                            child: AppListTile(
                               key: const Key('detail-report-row'),
                               leading: const Icon(Icons.insights),
                               title: const Text('Signal, charts and new cells'),
@@ -403,7 +404,7 @@ class _Repeaters extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 12),
         child: Column(children: [
           for (final r in stats.repeaters)
-            ListTile(
+            AppListTile(
               key: ValueKey('repeater-${r.repeater}'),
               dense: false,
               leading: CircleAvatar(

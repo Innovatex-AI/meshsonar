@@ -9,6 +9,7 @@ import '../app.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../report_problem_screen.dart' show openReportProblem;
 import 'more_tab.dart' show MoreRow;
+import '../design/adaptive_tiles.dart';
 
 class MoreHelpScreen extends StatelessWidget {
   /// Opens a More page over this one (the More tab's Navigator).
@@ -27,7 +28,7 @@ class MoreHelpScreen extends StatelessWidget {
           children: [
             MoreRow(MoreItem.howItWorks, Icons.explore_outlined, 'How it works', 'What a ping is, and a tour of the tabs', onOpen: onOpen),
             // Build 76: the intro again in one tap (it was two levels down, inside How it works).
-            ListTile(
+            AppListTile(
               key: const Key('more-tour'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.slideshow_outlined),
@@ -41,7 +42,7 @@ class MoreHelpScreen extends StatelessWidget {
             MoreRow(MoreItem.method, Icons.menu_book_outlined, 'Method', 'How the numbers are worked out', onOpen: onOpen),
             MoreRow(MoreItem.legend, Icons.palette_outlined, 'Map legend', 'What the colours and symbols mean', onOpen: onOpen),
             const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
-            ListTile(
+            AppListTile(
               key: const Key('more-report'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.flag_outlined),
@@ -52,7 +53,7 @@ class MoreHelpScreen extends StatelessWidget {
             ),
             MoreRow(MoreItem.myReports, Icons.report_gmailerrorred_outlined, 'My reports', 'What you sent, and its status', onOpen: onOpen),
             const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
-            ListTile(
+            AppListTile(
               key: const Key('more-privacy-policy'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.policy_outlined),
@@ -61,7 +62,7 @@ class MoreHelpScreen extends StatelessWidget {
               trailing: const Icon(Icons.open_in_new, size: 18),
               onTap: () => s.services.openUrl(Uri.parse(privacyPolicyUrl)),
             ),
-            ListTile(
+            AppListTile(
               key: const Key('more-terms'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.description_outlined),

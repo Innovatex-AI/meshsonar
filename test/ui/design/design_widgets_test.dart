@@ -48,7 +48,9 @@ void main() {
           )));
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(ChatStatusBanner)).height, greaterThan(Hit.min));
-      await tester.tap(find.text('Details'));
+      // Build 91: from AX2 the banner is one strip whose whole area is the action, named at the end of the text.
+      expect(find.textContaining('Details', findRichText: true), findsOneWidget);
+      await tester.tap(find.byType(ChatStatusBanner));
       expect(tapped, 1);
     });
   });

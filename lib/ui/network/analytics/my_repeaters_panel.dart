@@ -21,6 +21,7 @@ import '../network_context.dart';
 import '../nodes/node_routes.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine, readableName;
 import '../packets/packet_ui.dart' show dotJoin, snrText;
+import '../../design/adaptive_tiles.dart';
 
 /// Worst status first, then by name.
 List<RepeaterInsight> myRepeatersInOrder(Iterable<RepeaterInsight> rows) {
@@ -206,7 +207,7 @@ class _RepeaterTile extends StatelessWidget {
       if (r.trafficShare != null) '${(r.trafficShare!.clamp(0.0, 1.0) * 100).toStringAsFixed(1)}% of traffic',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
     ]);
-    return ListTile(
+    return AppListTile(
       key: Key('my-repeater-${r.key}'),
       contentPadding: EdgeInsets.zero,
       minTileHeight: 64,

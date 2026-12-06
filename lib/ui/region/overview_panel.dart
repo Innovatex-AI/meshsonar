@@ -19,6 +19,7 @@ import '../charts/sparkline.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'region_common.dart';
+import '../design/adaptive_tiles.dart';
 
 class OverviewPanel extends StatefulWidget {
   final String baseUrl;
@@ -328,7 +329,7 @@ class OverviewContent extends StatelessWidget {
             const SectionLabel('Recent events'),
             for (final e in o.recentEvents.take(6))
               // The time sits under the text, so a long repeater name keeps the full width of a phone and is not cut.
-              ListTile(
+              AppListTile(
                 contentPadding: EdgeInsets.zero,
                 minLeadingWidth: 24,
                 leading: Icon(

@@ -5,7 +5,7 @@
 //   banner        top edge, full width (the GPS health line)
 //   topLeading    under the banner, left (heard box)
 //   topTrailing   under the banner, right (button column)
-//   toast         under the banner, centred
+//   toast         under the banner and the top-leading chips, centred
 //   controls      bottom-right column of round buttons, directly above the attribution
 //   attribution   bottom-right, the AttributionLine (never clipped, always present). Build 77 (Round 1 decision 5): at ONE fixed
 //                 spot, [MapOverlayHost.attributionClearance] above the bottom (the dock's resting height), so it never rides up
@@ -202,8 +202,11 @@ class _OverlayLayout extends MultiChildLayoutDelegate {
     final leadH = ((bottom.height > 0 ? bottomTop : attrTop) - 4 - topY).clamp(0.0, h);
     final lead = lay(MapSlot.topLeading, BoxConstraints(maxWidth: colW, maxHeight: leadH));
     put(MapSlot.topLeading, Offset(m, topY));
-    final toast = lay(MapSlot.toast, BoxConstraints(maxWidth: colW, maxHeight: leadH));
-    put(MapSlot.toast, Offset((w - toast.width) / 2, topY));
+    // Build 91: the toast (a one-time tip) goes under the top-leading chips, not over them. On an iPhone SE the Planner's
+    // "Press and hold the map…" covered its Tools and plan chips.
+    final toastY = lead.height > 0 ? topY + lead.height + 4 : topY;
+    final toast = lay(MapSlot.toast, BoxConstraints(maxWidth: colW, maxHeight: (leadH - (toastY - topY)).clamp(0.0, h)));
+    put(MapSlot.toast, Offset((w - toast.width) / 2, toastY));
     assert(lead.height >= 0 && toast.height >= 0);
 
     var coveredBottomTop = attrTop;

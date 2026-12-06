@@ -18,6 +18,7 @@ import 'report/drive_report_screen.dart' show openDriveReport;
 import 'report/local_drives.dart';
 import '../core/drive_stats.dart' show signalWords;
 import 'map/node_symbol.dart';
+import 'design/adaptive_tiles.dart';
 
 /// Drives listed under the facts before "and N more".
 const int yourDrivesListed = 5;
@@ -154,7 +155,7 @@ class _YourDrivesSectionState extends State<YourDrivesSection> {
           style: t.textTheme.bodySmall?.copyWith(color: MeshSonarColors.of(context).textMuted)),
       const SizedBox(height: Gap.s),
       for (final d in h.drives.take(yourDrivesListed))
-        ListTile(
+        AppListTile(
           key: Key('your-drives-drive-${d.session.id}'),
           dense: true,
           contentPadding: EdgeInsets.zero,

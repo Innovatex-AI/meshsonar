@@ -13,6 +13,7 @@ import '../app.dart';
 import '../drive_detail_map.dart';
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 Future<void> openServerDrive(BuildContext context, ServerDrive drive) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServerDriveScreen(drive: drive)));
@@ -215,7 +216,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
               Text(d.pings.isEmpty ? 'Pings' : 'Pings (${d.pings.length})', key: const Key('server-drive-pings-title'), style: t.textTheme.titleMedium),
               if (d.pings.isEmpty) const Text('The server holds no pings for this drive.', key: Key('server-drive-nopings')),
               for (final p in d.pings)
-                ListTile(
+                AppListTile(
                   key: ValueKey('server-ping-${p.id}'),
                   dense: true,
                   contentPadding: EdgeInsets.zero,

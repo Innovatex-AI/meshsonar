@@ -16,6 +16,7 @@ import '../app.dart';
 import 'ping_feedback_rows.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String wardrivingHelp = 'An auto-ping goes out when the time has passed and you have moved the distance.';
 
@@ -94,7 +95,7 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
   return [
     SettingsAnchor(
       id: 'send-pings',
-      child: SwitchListTile(
+      child: AppSwitchListTile(
         key: const Key('send-pings'),
         secondary: Icon(s.driving ? Icons.lock_outline : (sending ? Icons.podcasts : Icons.hearing_outlined)),
         title: const Text('Send pings to the mesh'),
@@ -111,7 +112,7 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
     SettingsAnchor(id: 'min-distance', child: tiles[1]),
     SettingsAnchor(
       id: 'smart-ping',
-      child: SwitchListTile(
+      child: AppSwitchListTile(
         key: const Key('smart-ping'),
         secondary: const Icon(Icons.auto_awesome_outlined),
         title: const Text('Smart pinging'),
@@ -141,7 +142,7 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
   return [
     SettingsAnchor(
       id: 'channel',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('channel'),
         leading: const Icon(Icons.tag),
         title: const Text('Wardrive channel'),
@@ -187,7 +188,7 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
 
     SettingsAnchor(
       id: 'ping-message',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('ping-message'),
         leading: const Icon(Icons.chat_bubble_outline),
         title: const Text('What goes on the air'),
@@ -199,7 +200,7 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'ping-airtime',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('ping-airtime'),
         leading: const Icon(Icons.timer_outlined),
         title: const Text('Airtime per ping'),
@@ -236,7 +237,7 @@ class _WardriveCountersTileState extends State<WardriveCountersTile> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
-    return ListTile(
+    return AppListTile(
       key: const Key('wardrive-counters'),
       leading: const Icon(Icons.fact_check_outlined),
       title: const Text('This drive'),

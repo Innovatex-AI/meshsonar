@@ -31,6 +31,7 @@ import '../design/app_symbols.dart';
 import '../design/sheet_detents.dart' show formSheetDetents;
 import '../design/state_views.dart';
 import '../design/tokens.dart';
+import '../design/adaptive_tiles.dart';
 
 // ------------------------------------------------------------------------------------------------ seams
 
@@ -220,7 +221,7 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
                 : encodePlanShare(plan).warning!,
             strong: _exact,
           ),
-          SwitchListTile(
+          AppSwitchListTile(
             key: const Key('plan-share-exact'),
             contentPadding: EdgeInsets.zero,
             secondary: const AppSymbolIcon(AppSymbols.location),
@@ -326,7 +327,7 @@ class _ExportRow extends StatelessWidget {
   final VoidCallback? onTap;
   const _ExportRow({super.key, required this.symbol, required this.title, required this.subtitle, required this.busy, required this.onTap});
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => AppListTile(
         contentPadding: EdgeInsets.zero,
         minTileHeight: Hit.min + 8,
         enabled: onTap != null || busy,

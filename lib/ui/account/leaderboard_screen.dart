@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/region_stats_api.dart';
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
+import '../design/adaptive_tiles.dart';
 import '../region/stats_panel.dart' show LeaderboardView, regionStatsApiFactory;
 import '../settings_screen.dart' show openSettingsTarget;
 
@@ -76,9 +77,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 key: const Key('leaderboard-period'),
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(minimumSize: const Size(48, 48)),
-                segments: const [
-                  ButtonSegment(value: '30d', label: Text('30 days', maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ButtonSegment(value: 'all', label: Text('All time', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                segments: [
+                  ButtonSegment(value: '30d', label: _segText(context, '30 days')),
+                  ButtonSegment(value: 'all', label: _segText(context, 'All time')),
                 ],
                 selected: {_period},
                 onSelectionChanged: (v) {
@@ -96,8 +97,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(minimumSize: const Size(48, 48)),
                   segments: [
-                    ButtonSegment(value: false, label: Text(region ?? 'This region', maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    const ButtonSegment(value: true, label: Text('Every region', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ButtonSegment(value: false, label: _segText(context, region ?? 'This region')),
+                    ButtonSegment(value: true, label: _segText(context, 'Every region')),
                   ],
                   selected: {_everywhere},
                   onSelectionChanged: (v) {
@@ -193,3 +194,8 @@ class _JoinLeaderboard extends StatelessWidget {
     );
   }
 }
+
+/// A segment label: one line normally; at the largest text it wraps instead of being cut to "30 d…" / "All ti…".
+Widget _segText(BuildContext context, String text) => largeAccessibilityText(context)
+    ? Text(text, textAlign: TextAlign.center, softWrap: true)
+    : Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);

@@ -18,6 +18,7 @@ import 'tool_kit.dart';
 import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../network/tools/trace_viewer_screen.dart';
+import '../design/adaptive_tiles.dart';
 
 class TraceScreen extends StatelessWidget {
   /// Opens pre-filled with this contact (a repeater or room as the last hop, or the hops of its saved route).
@@ -484,7 +485,7 @@ class _PickerSheet extends StatelessWidget {
             child: Semantics(header: true, child: Text('Choose a repeater', style: t.textTheme.titleMedium)),
           ),
           for (final c in contacts)
-            ListTile(
+            AppListTile(
               key: Key('trace-pick-${c.publicKeyHex.substring(0, 8)}'),
               minVerticalPadding: Gap.s,
               leading: Icon(c.type == AdvType.room ? Icons.forum_outlined : Icons.cell_tower),

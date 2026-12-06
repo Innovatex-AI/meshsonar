@@ -3,6 +3,19 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.59.0+91] — 2026-12-06 — Largest text on an iPhone SE
+
+The build 90 simulator tour on an iPhone SE looked fine at normal text. At the largest accessibility sizes, words broke
+mid-word and chrome filled the screen. Fixes:
+
+- **List rows** (82 screens, through AppListTile / AppSwitchListTile in lib/ui/design/adaptive_tiles.dart): from AX2 up, a row drops its icon column and its chevron, so titles get the full width ("Leaderbo / ard", "Telemetr / y" and "Auto-connec / t" are whole words again). Status dots, number badges, avatars, values and switches stay. The screens the widget-ban lint still tracks keep plain ListTile until they move to Cupertino rows.
+- **Tab bar**: on phones narrower than 400 pt the labels stay at their normal size, as iOS's own tab bar does ("Contact / s" and "Setting / s" wrapped on every screen).
+- **Not-connected banner**: from AX2 it is one strip, at most 2x text, and the whole strip is the Connect action. It used to take about a third of the screen.
+- **Leaderboard**: at the largest text the rank leads the name and the distance leads the line under it (rows read "S…"). The 30 days / All time and region switches now wrap instead of showing "30 d… / All ti…".
+- **Planner**: the sheet's text stops at 2x (each big button took a whole screen) and the map chips stop at 1.3x (they ran into the status bar). The one-time map tip now sits under the top chips instead of over them, at every text size.
+- **Map panel headers** (Network explorer's Live and others): one line of chrome, with text at 1.5x at most ("Li… 3 pac…").
+- **Account**: the "No key" badge moves under "Driver key" when there is no room ("Driv / er / key").
+
 ## [0.58.0+90] — 2026-12-06 — Core companion basics: reconnects
 
 Andy found that messages stored on the radio were lost on reconnect (fixed in build 89). This build checks the other things a

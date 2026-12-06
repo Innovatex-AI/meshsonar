@@ -10,6 +10,7 @@ import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
 import 'ms_common.dart';
+import '../design/adaptive_tiles.dart';
 
 class MsSharingScreen extends StatelessWidget {
   final MsRadioController c;
@@ -93,7 +94,7 @@ class _SharingBodyState extends State<_SharingBody> {
     final u = d.uplink ?? const MsUplinkState();
     final l = d.log;
     final t = Theme.of(context);
-    Widget sw(String key, String title, String subtitle, bool value, ValueChanged<bool>? onChanged) => SwitchListTile.adaptive(
+    Widget sw(String key, String title, String subtitle, bool value, ValueChanged<bool>? onChanged) => AppSwitchListTile.adaptive(
           key: Key(key),
           title: Text(title),
           subtitle: Text(subtitle),

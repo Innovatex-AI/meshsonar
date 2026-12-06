@@ -11,6 +11,7 @@ import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String drivesHelp = 'Drives are saved on this phone first. Uploads need a driver key.';
 
@@ -73,7 +74,7 @@ List<Widget> drivesSectionRows(BuildContext context) {
       // "Upload during the drive" (until build 77) is part of this choice: its id lands here.
       child: SettingsAnchor(
         id: 'sync-during-drive',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('auto-sync'),
           leading: const Icon(Icons.cloud_upload_outlined),
           title: Text(settingsEntry('auto-sync').title),

@@ -19,6 +19,7 @@ import '../radios/radio_setup/radio_setup_screen.dart';
 import 'settings_index.dart';
 import 'settings_pages.dart' show SettingsPageScreen;
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String deliveryHelp = 'How hard MeshSonar tries to deliver a direct message. A message already on its way keeps '
     'the tries it started with.';
@@ -55,7 +56,7 @@ class MessagesChatRows extends StatelessWidget {
   Widget _row(BuildContext context, String id, ChatController? c, PhotoController? p) => switch (id) {
         'page-delivery' => SettingsAnchor(
             id: 'page-delivery',
-            child: ListTile(
+            child: AppListTile(
               key: const Key('page-delivery'),
               leading: Icon(settingsPage('delivery').icon),
               title: Text(settingsPage('delivery').title),
@@ -100,7 +101,7 @@ class _QuickRepliesRowState extends State<_QuickRepliesRow> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final replies = c == null ? defaultQuickReplies : loadQuickReplies(c.store);
-    return ListTile(
+    return AppListTile(
       key: const Key('chat-quick-replies'),
       leading: const Icon(Icons.bolt_outlined),
       title: Text(settingsEntry('chat-quick-replies').title),
@@ -129,7 +130,7 @@ class _ReturnSendsRowState extends State<_ReturnSendsRow> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return SwitchListTile(
+    return AppSwitchListTile(
       key: const Key('chat-return-sends'),
       secondary: const Icon(Icons.keyboard_return),
       title: Text(settingsEntry('chat-return-sends').title),
@@ -158,7 +159,7 @@ class _PhotosRowState extends State<_PhotosRow> {
   @override
   Widget build(BuildContext context) {
     final p = widget.photos;
-    return SwitchListTile(
+    return AppSwitchListTile(
       key: const Key('chat-photos-autoload'),
       secondary: const Icon(Icons.photo_outlined),
       title: Text(settingsEntry('chat-photos-autoload').title),
@@ -209,7 +210,7 @@ class DeliveryRows extends StatelessWidget {
               divider,
               SettingsAnchor(
                 id: 'delivery-fallback',
-                child: SwitchListTile(
+                child: AppSwitchListTile(
                   key: const Key('delivery-fallback'),
                   secondary: const Icon(Icons.alt_route),
                   title: Text(settingsEntry('delivery-fallback').title),
@@ -239,7 +240,7 @@ class DeliveryRows extends StatelessWidget {
               divider,
               SettingsAnchor(
                 id: 'delivery-confirm-twice',
-                child: ListTile(
+                child: AppListTile(
                   key: const Key('delivery-confirm-twice'),
                   leading: const Icon(Icons.done_all),
                   title: Text(settingsEntry('delivery-confirm-twice').title),
@@ -276,7 +277,7 @@ class _CountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = settingsEntry(id);
-    return ListTile(
+    return AppListTile(
       key: Key(id),
       leading: Icon(icon),
       title: Text(e.title),

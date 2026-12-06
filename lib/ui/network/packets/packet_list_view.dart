@@ -32,6 +32,7 @@ import 'packet_detail_screen.dart';
 import 'packet_filter_sheet.dart';
 import 'packet_ui.dart';
 import 'who_heard.dart';
+import '../../design/adaptive_tiles.dart';
 
 /// The window chips, in order (the contract's list windows without 3h). 30d and 90d need a narrowing filter (contract 3.3).
 final List<String> packetWindowChips = [for (final w in packetWindows.keys) if (w != '3h') w];
@@ -646,7 +647,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         final sub = d == null
             ? (p.problem ?? '')
             : dotJoin([packetRouteLabel(d.route), d.hops == 0 ? 'heard direct' : '${d.hops} hop${d.hops == 1 ? '' : 's'}', '${d.size} bytes', d.hash.substring(0, 8)]);
-        return ListTile(
+        return AppListTile(
           key: ValueKey('myradio-row-${p.entry.seq}'),
           contentPadding: EdgeInsets.zero,
           minTileHeight: 56,

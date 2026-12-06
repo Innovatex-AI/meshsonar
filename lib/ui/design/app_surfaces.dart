@@ -22,6 +22,7 @@ import 'app_haptics.dart';
 import 'app_symbols.dart';
 import 'drive_guard.dart';
 import 'tokens.dart';
+import 'adaptive_tiles.dart';
 
 bool _apple(BuildContext context) {
   final p = Theme.of(context).platform;
@@ -468,7 +469,7 @@ Future<T?> showAppActionSheet<T>(
                     ),
                   ),
                 for (final a in actions)
-                  ListTile(
+                  AppListTile(
                     key: a.key,
                     leading: a.symbol == null ? null : AppSymbolIcon(a.symbol!, size: 22),
                     title: Text(
@@ -481,7 +482,7 @@ Future<T?> showAppActionSheet<T>(
                     trailing: a.checked ? const AppSymbolIcon(AppSymbols.checkmark, size: 20) : null,
                     onTap: () => Navigator.pop(ctx, a.value),
                   ),
-                ListTile(key: cancelKey, title: Text(cancelLabel), onTap: () => Navigator.pop(ctx)),
+                AppListTile(key: cancelKey, title: Text(cancelLabel), onTap: () => Navigator.pop(ctx)),
               ],
             ),
           ),

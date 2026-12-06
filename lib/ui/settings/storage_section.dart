@@ -12,6 +12,7 @@ import '../../core/storage_usage.dart';
 import '../app.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String storageHelp = 'What MeshSonar keeps on this phone, and what clearing each one costs.';
 
@@ -254,7 +255,7 @@ class _StorageRowsState extends State<StorageRows> {
       const Divider(height: 1, indent: 56),
       SettingsAnchor(
         id: 'refresh-repeaters',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('refresh-repeaters'),
           leading: const Icon(Icons.cell_tower),
           title: Text(settingsEntry('refresh-repeaters').title),

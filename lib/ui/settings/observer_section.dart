@@ -38,6 +38,7 @@ import 'data_sharing.dart' show telemetryCategory;
 import 'privacy_section.dart' show setDataCategory;
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The searchable rows of this section, in display order. Each id is a SettingsAnchor in [observerSectionRows].
 const List<SettingsEntry> observerSettingsEntries = [
@@ -107,7 +108,7 @@ class ObserverShareTile extends StatelessWidget {
     final status = on ? telemetryCategory.onStatus?.call(s) : null;
     return KeyedSubtree(
       key: const Key('observer-share-toggle'),
-      child: SwitchListTile(
+      child: AppSwitchListTile(
         key: Key(telemetryCategory.toggleKey),
         secondary: Icon(_icon(context, AppSymbols.antenna)),
         title: Text(telemetryCategory.title),
@@ -441,7 +442,7 @@ class _MqttFeedsBlockState extends State<MqttFeedsBlock> {
             onToggle: (v) => _toggle(slot, v),
             onTap: () => showMqttSlotSheet(context, slot: slot, isNew: false, preset: _catalog?.byId(slot.presetId)),
           ),
-        ListTile(
+        AppListTile(
           key: const Key('mqtt-add-feed'),
           leading: Icon(_icon(context, AppSymbols.plus)),
           title: const Text('Add a feed'),
@@ -488,7 +489,7 @@ class MqttSlotTile extends StatelessWidget {
       if (status.lastError != null && status.lastError!.isNotEmpty)
         fromEngine ? 'Last error: ${status.lastError}' : status.lastError!,
     ];
-    return ListTile(
+    return AppListTile(
       leading: Icon(_icon(context, feedStateSymbol(status.state)), color: _feedStateColor(context, status.state)),
       title: Text(slot.name.isEmpty ? slot.host : slot.name),
       subtitle: Text(lines.join('\n'), key: Key('mqtt-slot-${slot.id}-status')),
@@ -670,7 +671,7 @@ class _PresetPickerState extends State<_PresetPicker> {
             border: const OutlineInputBorder(),
           ),
         ),
-        ListTile(
+        AppListTile(
           key: const Key('mqtt-preset-custom'),
           contentPadding: EdgeInsets.zero,
           leading: AppSymbolIcon(AppSymbols.gear),
@@ -696,7 +697,7 @@ class _PresetRow extends StatelessWidget {
     final t = Theme.of(context);
     final where = [preset.host, ?preset.region].join(' · ');
     return MergeSemantics(
-      child: ListTile(
+      child: AppListTile(
         key: Key('mqtt-preset-${preset.id}'),
         contentPadding: EdgeInsets.zero,
         title: Text(preset.name),
@@ -966,7 +967,7 @@ class _SlotSheetState extends State<_SlotSheet> {
         primaryAction: FilledButton(key: const Key('mqtt-slot-save'), onPressed: _save, child: Text(widget.isNew ? 'Add feed' : 'Save')),
         secondaryAction: TextButton(key: const Key('mqtt-slot-cancel'), onPressed: _cancel, child: const Text('Cancel')),
         children: [
-          SwitchListTile(
+          AppSwitchListTile(
             key: const Key('mqtt-field-enabled'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Feed on'),
@@ -990,7 +991,7 @@ class _SlotSheetState extends State<_SlotSheet> {
           field('mqtt-field-path', _path, 'WebSocket path',
               help: 'Usually / or /mqtt. If Test cannot connect, try the other one.', validator: _pathOk, keyboard: TextInputType.url),
           if (!_isPreset)
-            SwitchListTile(
+            AppSwitchListTile(
               key: const Key('mqtt-field-tls'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Secure connection (TLS)'),

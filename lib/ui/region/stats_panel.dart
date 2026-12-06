@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/region_stats_api.dart';
 import '../app.dart' show AppScope;
 import '../widgets.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Tests replace this to inject a fake HTTP client.
 RegionStatsApi Function(String baseUrl) regionStatsApiFactory = (b) => RegionStatsApi(b);
@@ -29,14 +30,24 @@ class LeaderboardView extends StatelessWidget {
       key: const Key('stats-leaderboard'),
       children: [
         for (final r in board.rows)
-          ListTile(
-            // Full-height rows (they were dense) and a name that is cut with an ellipsis, never wrapped under the distance.
-            selected: highlight != null && r.callsign.toLowerCase() == highlight,
-            leading: CircleAvatar(radius: 14, child: Text('${r.rank}')),
-            title: Text(highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${r.cells} map cells · ${r.repeatersHeard} repeaters heard', maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: Text(AppScope.unitsOf(context).distance(r.km * 1000)),
-          ),
+          if (largeAccessibilityText(context))
+            // Build 91: at the largest text the rank badge and the distance column left the callsign two letters ("S…").
+            // The rank leads the name and the distance leads the line under it.
+            ListTile(
+              selected: highlight != null && r.callsign.toLowerCase() == highlight,
+              title: Text('${r.rank}. ${highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign}'),
+              subtitle: Text('${AppScope.unitsOf(context).distance(r.km * 1000)} · ${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · '
+                  '${r.cells} map cells · ${r.repeatersHeard} repeaters heard'),
+            )
+          else
+            ListTile(
+              // Full-height rows (they were dense) and a name that is cut with an ellipsis, never wrapped under the distance.
+              selected: highlight != null && r.callsign.toLowerCase() == highlight,
+              leading: CircleAvatar(radius: 14, child: Text('${r.rank}')),
+              title: Text(highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${r.cells} map cells · ${r.repeatersHeard} repeaters heard', maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: Text(AppScope.unitsOf(context).distance(r.km * 1000)),
+            ),
       ],
     );
   }

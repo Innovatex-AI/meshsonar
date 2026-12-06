@@ -12,6 +12,7 @@ import 'settings/settings_index.dart';
 import 'settings/settings_kit.dart';
 import 'settings/settings_pages.dart';
 import 'shell/more_help_screen.dart';
+import 'design/adaptive_tiles.dart';
 
 export 'settings/account_section.dart'
     show DriverKeyScreen, KeyStatusBadge, keyStatusLabel, keyStatusHelp, confirmServerChange;
@@ -190,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       for (final e in hits)
-        ListTile(
+        AppListTile(
           key: Key('search-result-${e.id}'),
           leading: Icon(sectionInfo(e.section).icon),
           title: Text(e.title),
@@ -229,7 +230,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(children: [
                     for (final (i, info) in visibleSettingsSections(AppScope.of(context)).indexed) ...[
                       if (i > 0) Divider(height: 1, indent: 56, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5)),
-                      ListTile(
+                      AppListTile(
                         key: Key('section-nav-${info.id}'),
                         leading: Icon(info.icon),
                         title: Text(info.title),
@@ -258,7 +259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _results(context)
           else
             for (final info in visibleSettingsSections(AppScope.of(context)))
-              ListTile(
+              AppListTile(
                 key: Key('section-nav-${info.id}'),
                 leading: Icon(info.icon),
                 title: Text(info.title),

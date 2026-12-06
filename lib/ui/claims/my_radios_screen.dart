@@ -20,6 +20,7 @@ import 'claim_repeater_screen.dart';
 import 'claim_repeaters_screen.dart';
 import 'claim_widgets.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Gives up a claim after a confirm, through the existing release call (Claimed radios and Claim several repeaters share it).
 Future<void> releaseRadioClaim(BuildContext context, AppState s, NodeClaim c) async {
@@ -217,7 +218,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                     title: Text('Past radios (${c.past.length})', style: t.textTheme.titleMedium),
                     children: [
                       for (final p in c.past)
-                        ListTile(
+                        AppListTile(
                           key: ValueKey('past-${p.pubkey}'),
                           contentPadding: EdgeInsets.zero,
                           minVerticalPadding: Gap.s,
@@ -229,7 +230,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                     ],
                   ),
                 const SizedBox(height: Gap.l),
-                ListTile(
+                AppListTile(
                   key: const Key('my-radios-website'),
                   minVerticalPadding: Gap.s,
                   leading: const Icon(Icons.open_in_new),
@@ -306,7 +307,7 @@ class _OfferedCard extends StatelessWidget {
     final t = Theme.of(context);
     return Card(
       key: const Key('offered-card'),
-      child: ListTile(
+      child: AppListTile(
         minVerticalPadding: Gap.s,
         leading: const Icon(Icons.mark_email_unread_outlined),
         title: Text(count == 1 ? 'An observer says it is yours' : '$count observers say they are yours'),

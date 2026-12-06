@@ -16,6 +16,7 @@ import '../../theme.dart';
 import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, WebTwinLine, plainServerText;
 import 'channel_reader.dart';
 import 'channel_search.dart';
+import '../../design/adaptive_tiles.dart';
 
 class ChannelsSection extends StatefulWidget {
   final String baseUrl;
@@ -242,7 +243,7 @@ class _ChannelTile extends StatelessWidget {
     final heardIn = r.regions.isEmpty ? null : 'Heard in ${r.regions.take(3).join(', ')}${r.regions.length > 3 ? ' +${r.regions.length - 3}' : ''}';
     return Opacity(
       opacity: r.private ? 0.55 : 1,
-      child: ListTile(
+      child: AppListTile(
         key: Key('channel-row-${r.id}'),
         enabled: !r.private,
         minTileHeight: 56,

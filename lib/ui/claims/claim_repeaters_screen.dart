@@ -16,6 +16,7 @@ import '../design/app_surfaces.dart';
 import 'claim_proof_label.dart';
 import 'claim_widgets.dart';
 import 'my_radios_screen.dart' show releaseRadioClaim;
+import '../design/adaptive_tiles.dart';
 
 class ClaimRepeatersScreen extends StatefulWidget {
   const ClaimRepeatersScreen({super.key});
@@ -191,7 +192,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
         onChanged: (_) => setState(() {}),
       ),
       for (final r in matches)
-        ListTile(
+        AppListTile(
           key: ValueKey('claim-several-pick-${r.key}'),
           minVerticalPadding: Gap.s,
           leading: const Icon(Icons.cell_tower),

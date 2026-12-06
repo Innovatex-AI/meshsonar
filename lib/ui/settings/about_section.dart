@@ -9,13 +9,14 @@ import '../shell/more_help_screen.dart';
 import 'privacy_section.dart' show termsOfServiceRow;
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 List<Widget> aboutSectionRows(BuildContext context) {
   final s = AppScope.of(context);
   return [
     SettingsAnchor(
       id: 'help',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('help'),
         leading: const Icon(Icons.help_outline),
         title: Text(settingsEntry('help').title),
@@ -33,7 +34,7 @@ List<Widget> aboutSectionRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'about',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('about'),
         leading: const Icon(Icons.info_outline),
         title: Text(settingsEntry('about').title),
@@ -44,7 +45,7 @@ List<Widget> aboutSectionRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'map-legend',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('map-legend'),
         leading: const Icon(Icons.legend_toggle_rounded),
         title: Text(settingsEntry('map-legend').title),

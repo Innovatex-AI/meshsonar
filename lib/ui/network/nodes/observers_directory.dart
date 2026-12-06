@@ -17,6 +17,7 @@ import '../network_context.dart';
 import '../packets/packet_ui.dart' show WebTwinLine, dotJoin, plainServerText;
 import 'node_routes.dart';
 import 'node_ui.dart';
+import '../../design/adaptive_tiles.dart';
 
 /// Favourites first, then the order the rows came in.
 List<T> favouritesFirst<T>(List<T> rows, bool Function(T) fav) => [...rows.where(fav), ...rows.where((r) => !fav(r))];
@@ -227,7 +228,7 @@ class _ObserverTile extends StatelessWidget {
       if (r.nodesHeard24h != null) '${r.nodesHeard24h} node${r.nodesHeard24h == 1 ? '' : 's'} in 24 h',
       if (r.noiseReading != null) 'noise ${r.noiseReading!.round()} dBm',
     ]);
-    return ListTile(
+    return AppListTile(
       key: Key('observer-row-${r.id}'),
       minTileHeight: 72,
       leading: Padding(padding: const EdgeInsets.only(top: 6), child: StatusDot(r.status)),

@@ -16,6 +16,7 @@ import '../radios/radio_setup/radio_setup_screen.dart';
 import '../saved_radios_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Under the Auto-connect choices: mid-drive reconnect is not governed by the setting.
 const String autoConnectFooter = 'While driving, a dropped radio is always reconnected.';
@@ -28,7 +29,7 @@ List<Widget> radioSectionRows(BuildContext context) {
   return [
     SettingsAnchor(
       id: 'radio-setup',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('radio-setup-link'),
         leading: const Icon(Icons.tune),
         title: Text(settingsEntry('radio-setup').title),
@@ -44,7 +45,7 @@ List<Widget> radioSectionRows(BuildContext context) {
       // Server (advanced) > Radio preset (until build 77) showed the same comparison: its id lands here.
       child: SettingsAnchor(
         id: 'site-radio-preset',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('radio-tab-link'),
           leading: const Icon(Icons.settings_input_antenna),
           title: Text(settingsEntry('radio-tab').title),
@@ -64,7 +65,7 @@ List<Widget> radioSectionRows(BuildContext context) {
         key: const Key('antenna-group'),
         children: [
           if (st.antennaProfiles.isEmpty)
-            ListTile(
+            AppListTile(
               key: const Key('antenna-none'),
               leading: const Icon(Icons.info_outline),
               title: const Text('Antenna: no radio set up yet'),
@@ -90,7 +91,7 @@ class AutoConnectTile extends StatelessWidget {
       valueListenable: AlertsHost.runtime,
       builder: (context, rt, _) {
         if (rt == null) {
-          return ListTile(
+          return AppListTile(
             key: const Key('auto-connect'),
             leading: const Icon(Icons.bluetooth_searching),
             title: Text(settingsEntry('auto-connect').title),
@@ -101,7 +102,7 @@ class AutoConnectTile extends StatelessWidget {
           listenable: rt.prefs,
           builder: (context, _) {
             final cur = rt.prefs.autoConnect;
-            return SwitchListTile(
+            return AppSwitchListTile(
               key: const Key('auto-connect'),
               secondary: const Icon(Icons.bluetooth_searching),
               title: Text(settingsEntry('auto-connect').title),
@@ -125,7 +126,7 @@ class SavedRadiosRow extends StatelessWidget {
     final store = AlertsHost.runtime.value?.savedRadios;
     final e = settingsEntry('saved-radios');
     if (store == null) {
-      return ListTile(
+      return AppListTile(
         key: const Key('saved-radios'),
         leading: const Icon(Icons.bluetooth),
         title: Text(e.title),
@@ -137,7 +138,7 @@ class SavedRadiosRow extends StatelessWidget {
       builder: (context, _) {
         final n = store.radios.length;
         final star = store.starred;
-        return ListTile(
+        return AppListTile(
           key: const Key('saved-radios'),
           leading: const Icon(Icons.bluetooth),
           title: Text(e.title),
@@ -181,7 +182,7 @@ class AntennaProfileTile extends StatelessWidget {
     final name = s.radioName(radioKey) ?? 'Radio ${radioKey.length > 8 ? radioKey.substring(0, 8) : radioKey}';
     // The radio in use keeps its antenna until the drive ends (the drive has already recorded it).
     final locked = s.driving && s.selfInfo?.publicKey.toLowerCase() == radioKey;
-    return ListTile(
+    return AppListTile(
       key: ValueKey('antenna-profile-$radioKey'),
       leading: Icon(locked ? Icons.lock_outline : Icons.settings_input_antenna),
       title: Text('Antenna: $name'),

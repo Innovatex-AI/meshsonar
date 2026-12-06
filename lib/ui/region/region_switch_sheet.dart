@@ -15,6 +15,7 @@ import '../app.dart';
 import '../onboarding/ui_prefs.dart';
 import '../design/app_surfaces.dart';
 import 'region_switcher.dart' show showRegionSwitcher;
+import '../design/adaptive_tiles.dart';
 
 /// Switches to [region] at once and says so with an Undo toast; Undo puts back the previous pick (or "Follow my
 /// location" if there was none). Returns true: the region was switched. No confirm sheet.
@@ -68,7 +69,7 @@ Future<void> showNearestRegionsSheet(BuildContext context) {
                   padding: EdgeInsets.all(12),
                   child: Text('No regions loaded yet. Connect to the internet once and they will be remembered.')),
             for (final r in near)
-              ListTile(
+              AppListTile(
                 key: Key('nearest-region-${r.code}'),
                 minTileHeight: 56,
                 leading: const Icon(Icons.map_outlined),
@@ -82,7 +83,7 @@ Future<void> showNearestRegionsSheet(BuildContext context) {
               ),
             // Every other region is one tap away (build 76: the sheet used to end at five rows).
             if (s.regionIndex.length > near.length)
-              ListTile(
+              AppListTile(
                 key: const Key('nearest-regions-all'),
                 minTileHeight: 56,
                 leading: const Icon(Icons.search),

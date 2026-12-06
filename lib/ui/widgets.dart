@@ -6,6 +6,7 @@ import '../app/app_state.dart';
 import '../core/model.dart';
 import '../core/time_format.dart' as tf;
 import 'theme.dart';
+import 'design/adaptive_tiles.dart';
 
 String two(int n) => n.toString().padLeft(2, '0');
 
@@ -302,7 +303,7 @@ class PingTile extends StatelessWidget {
     final names = heard.map(state.repeaterLabel).toList();
     final snr = bestSnr(ping);
     final color = mc.forPing(heard: !nothing, snr: snr);
-    return ListTile(
+    return AppListTile(
       key: ValueKey('ping-${ping.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l),
       leading: Container(

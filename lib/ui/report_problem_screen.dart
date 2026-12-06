@@ -16,6 +16,7 @@ import 'pick_field.dart';
 import 'onboarding/ui_prefs.dart';
 import 'settings_screen.dart' show DriverKeyScreen, keyStatusLabel;
 import 'widgets.dart';
+import 'design/adaptive_tiles.dart';
 
 /// Opens the report form; [driveId] pre-selects that drive to attach.
 void openReportProblem(BuildContext context, {String? driveId}) {
@@ -185,7 +186,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                   ),
                 ),
               ),
-              SwitchListTile(
+              AppSwitchListTile(
                 key: const Key('report-include-log'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Include app log'),

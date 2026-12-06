@@ -17,6 +17,7 @@ import 'privacy_profile_rows.dart' show privacyProfileEntries;
 import 'privacy_zones_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The searchable rows of this section (spread into settingsEntries by settings_index.dart, in this order). Each id is a
 /// SettingsAnchor below.
@@ -75,7 +76,7 @@ bool _privacyHasKey(AppState s) => s.hasKey;
 const String privacyHelp = 'What leaves this phone, and the switch for each part.';
 
 Widget _linkRow(BuildContext context, String id, IconData icon, {String? subtitle, Widget? trailing, required VoidCallback onTap}) =>
-    ListTile(
+    AppListTile(
       key: Key(id),
       leading: Icon(icon),
       title: Text(settingsEntry(id).title),
@@ -175,7 +176,7 @@ List<Widget> observerPrivacyRows(BuildContext context) {
         if (c.eraseFromServer != null)
           SettingsAnchor(
             id: '${c.id}-erase-now',
-            child: ListTile(
+            child: AppListTile(
               key: Key('${c.id}-erase-now'),
               leading: const Icon(Icons.delete_sweep_outlined),
               title: Text('Erase shared ${c.erasedNoun}'),
@@ -251,7 +252,7 @@ class DataCategoryTile extends StatelessWidget {
       final rest = status.split('\n').where((l) => l != where && l.isNotEmpty).join('\n');
       status = rest.isEmpty ? null : rest;
     }
-    return SwitchListTile(
+    return AppSwitchListTile(
       key: Key(c.toggleKey),
       secondary: Icon(categoryIcon(c.coreId)),
       title: Text(c.title),
@@ -466,7 +467,7 @@ class WhatIsSharedScreen extends StatelessWidget {
             Card(
               key: const Key('what-shared-summary'),
               margin: EdgeInsets.zero,
-              child: ListTile(
+              child: AppListTile(
                 leading: const Icon(Icons.toggle_on_outlined),
                 title: Text('${dataCategories.where((c) => c.isOn(s.settings)).length} of ${dataCategories.length} on'),
                 subtitle: const Text('Change them in Settings > Sharing & privacy.'),

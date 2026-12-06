@@ -11,6 +11,7 @@ import '../meshtrack/meshtrack_binding.dart';
 import '../meshtrack/meshtrack_copy.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String meshTrackHelp = 'See friends on the map while you drive. Your position goes only to your group, never to MeshSonar\'s servers.';
 
@@ -60,7 +61,7 @@ class _MeshTrackRows extends StatelessWidget {
         Widget choice<T>(String keyBase, T value, T current, String label, String summary, Future<void> Function(T) set) => Semantics(
               inMutuallyExclusiveGroup: true,
               checked: value == current,
-              child: ListTile(
+              child: AppListTile(
                 key: Key('$keyBase-${(value as Enum).name}'),
                 minTileHeight: 56,
                 leading: Icon(
@@ -76,7 +77,7 @@ class _MeshTrackRows extends StatelessWidget {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SettingsAnchor(
             id: 'meshtrack-groups',
-            child: ListTile(
+            child: AppListTile(
               key: const Key('meshtrack-groups'),
               leading: const Icon(Icons.people_alt_outlined),
               title: Text(settingsEntry('meshtrack-groups').title),
@@ -89,7 +90,7 @@ class _MeshTrackRows extends StatelessWidget {
           SettingsAnchor(
             id: 'meshtrack-position',
             child: Column(key: const Key('meshtrack-position'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ListTile(
+              AppListTile(
                 leading: const Icon(Icons.my_location),
                 title: Text(settingsEntry('meshtrack-position').title),
                 subtitle: Text(settingsEntry('meshtrack-position').summary),
@@ -104,7 +105,7 @@ class _MeshTrackRows extends StatelessWidget {
           SettingsAnchor(
             id: 'meshtrack-rate',
             child: Column(key: const Key('meshtrack-rate'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ListTile(
+              AppListTile(
                 leading: const Icon(Icons.speed),
                 title: Text(settingsEntry('meshtrack-rate').title),
                 subtitle: Text(settingsEntry('meshtrack-rate').summary),
@@ -118,7 +119,7 @@ class _MeshTrackRows extends StatelessWidget {
           const Divider(height: 1),
           SettingsAnchor(
             id: 'meshtrack-answer',
-            child: SwitchListTile(
+            child: AppSwitchListTile(
               key: const Key('meshtrack-answer'),
               secondary: const Icon(Icons.reply),
               title: Text(settingsEntry('meshtrack-answer').title),

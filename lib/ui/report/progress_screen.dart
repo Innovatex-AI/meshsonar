@@ -25,6 +25,7 @@ import '../widgets.dart';
 import 'drive_report_screen.dart' show openDriveReport;
 import 'local_drives.dart';
 import 'server_progress.dart';
+import '../design/adaptive_tiles.dart';
 
 void openProgress(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProgressScreen()));
@@ -404,7 +405,7 @@ class _Records extends StatelessWidget {
       Text('Tap one for its drive report. Best heard % needs at least $minPingsForHeardRecord pings.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       for (final r in progress.records)
-        ListTile(
+        AppListTile(
           key: Key('progress-record-${r.id}'),
           contentPadding: EdgeInsets.zero,
           title: Text(names[r.id] ?? r.id),

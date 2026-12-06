@@ -21,6 +21,7 @@ import 'app.dart';
 import 'design/app_surfaces.dart';
 import 'saved_radios_screen.dart';
 import 'widgets.dart';
+import 'design/adaptive_tiles.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -328,7 +329,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
               ),
             const SectionLabel('Wi-Fi radio'),
             Card(
-              child: ListTile(
+              child: AppListTile(
                 key: const Key('connect-wifi'),
                 minTileHeight: 72,
                 contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
@@ -345,7 +346,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
             if (simulatorAvailable) ...[
                 const SectionLabel('No radio yet?'),
                 Card(
-                  child: ListTile(
+                  child: AppListTile(
                     key: const Key('simulator'),
                     minTileHeight: 72,
                     contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
@@ -363,7 +364,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 // Build 78: the same pretend radio running MeshSonar Firmware (its Wi-Fi side is a fake radio inside the app),
                 // for trying and screenshotting More > Radio > MeshSonar radio. The card above stays the default Simulator.
                 Card(
-                  child: ListTile(
+                  child: AppListTile(
                     key: const Key('simulator-meshsonar'),
                     minTileHeight: 72,
                     contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
@@ -449,7 +450,7 @@ class _DeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Card(
-      child: ListTile(
+      child: AppListTile(
         minTileHeight: 72,
         contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
         leading: _badgeOrNull(context, Icons.bluetooth_rounded, t.colorScheme.primary),

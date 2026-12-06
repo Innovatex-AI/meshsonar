@@ -14,6 +14,7 @@ import '../../core/node_claim.dart';
 import '../app.dart';
 import 'claim_widgets.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 String claimOutcomeTitle(ClaimOutcome o) => switch (o) {
       ClaimOutcome.verified => 'The repeater is yours',
@@ -198,7 +199,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
       const SizedBox(height: Gap.xs),
       if (picked)
         Card(
-          child: ListTile(
+          child: AppListTile(
             key: const Key('claim-picked'),
             minVerticalPadding: Gap.s,
             leading: const Icon(Icons.cell_tower),
@@ -224,7 +225,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
           onChanged: (_) => setState(() {}),
         ),
         for (final r in matches)
-          ListTile(
+          AppListTile(
             key: ValueKey('claim-pick-${r.key}'),
             minVerticalPadding: Gap.s,
             leading: const Icon(Icons.cell_tower),

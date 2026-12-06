@@ -17,6 +17,7 @@ import '../app.dart';
 import '../widgets.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The one line on the no-key card (build 76: it was a line above the card and a second one inside it).
 const String driverKeyLine = 'Lets this phone upload drives. Without one, drives stay on this phone.';
@@ -35,7 +36,7 @@ class ServerUrlTile extends StatelessWidget {
     final s = AppScope.of(context);
     final st = s.settings;
     final e = settingsEntry('server-url');
-    return ListTile(
+    return AppListTile(
       key: const Key('server-url'),
       leading: const Icon(Icons.dns_outlined),
       title: Text(e.title),
@@ -430,8 +431,10 @@ class _DriverKeySectionState extends State<DriverKeySection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(children: [
-                  Expanded(child: Text('Driver key', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                // A Wrap (build 91): at the largest text the badge goes under the title instead of squeezing it to
+                // "Driv / er / key" on an iPhone SE.
+                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
+                  Text('Driver key', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const KeyStatusBadge(status: DriverKeyStatus.none),
                 ]),
                 const SizedBox(height: 6),
@@ -514,7 +517,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
           else ...[
             Divider(height: 1, indent: 56, color: t.colorScheme.outlineVariant.withValues(alpha: 0.5)),
             // A normal row (it was a loose link inside the form).
-            ListTile(
+            AppListTile(
               key: const Key('key-website'),
               leading: const Icon(Icons.devices_outlined),
               title: const Text('Devices and keys'),
