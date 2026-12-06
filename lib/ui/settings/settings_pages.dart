@@ -27,6 +27,7 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import 'storage_section.dart';
 import 'wardriving_section.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The first-level rows of section [id].
 List<Widget> settingsSectionRows(BuildContext context, String id) {
@@ -104,7 +105,7 @@ List<Widget> settingsPageRows(BuildContext context, String id) {
     'storage-items' => storageSectionRows(context),
     'diagnostics-advanced' => diagnosticsAdvancedRows(context),
     'delivery' => const [DeliveryRows()],
-    _ => [ListTile(title: Text('Nothing here: ${s.settings.serverUrl}'))],
+    _ => [AppListTile(title: Text('Nothing here: ${s.settings.serverUrl}'))],
   };
 }
 
@@ -152,7 +153,7 @@ class SettingsPageRow extends StatelessWidget {
     final p = settingsPage(pageId);
     return SettingsAnchor(
       id: 'page-$pageId',
-      child: ListTile(
+      child: AppListTile(
         key: Key('page-$pageId'),
         leading: Icon(p.icon),
         title: Text(p.title),

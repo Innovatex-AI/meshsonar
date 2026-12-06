@@ -20,6 +20,7 @@ import 'ms_common.dart';
 import 'ms_radio_host.dart';
 import 'ms_sections.dart';
 import 'ms_sections_b.dart' show msBOwnerAvailable;
+import '../design/adaptive_tiles.dart';
 
 /// The plain title of each section on the page.
 String msSectionTitle(MsSection s) => switch (s) {
@@ -86,7 +87,7 @@ class _MsRadioEntryRowState extends State<MsRadioEntryRow> {
       initialData: c.state,
       builder: (context, snap) {
         final st = c.state;
-        return ListTile(
+        return AppListTile(
           key: const Key('more-meshsonar-radio'),
           minVerticalPadding: Gap.s,
           leading: const Icon(Icons.wifi_tethering_rounded),
@@ -283,7 +284,7 @@ class _SectionRow extends StatelessWidget {
   const _SectionRow({super.key, required this.icon, required this.title, required this.subtitle, this.onTap});
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => AppListTile(
         minVerticalPadding: Gap.s,
         enabled: onTap != null,
         leading: Icon(icon),

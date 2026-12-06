@@ -26,6 +26,7 @@ import '../../core/time_format.dart' show relativeTime;
 import '../region/region_common.dart' show groupInt;
 import '../shell/shell_controller.dart' show ShellScope;
 import '../theme.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The pulse chip's states (network-pulse-plan section 4).
 enum PulseChipState { hidden, normal, unusual, noFeed }
@@ -363,7 +364,7 @@ class _PulseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final link = pulseLinkOf(e);
     final when = e.endedAt != null && showState ? 'Ended ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Since ${relativeTime(e.startedAt)}' : null);
-    return ListTile(
+    return AppListTile(
       key: ValueKey('pulse-item-${e.id}'),
       contentPadding: EdgeInsets.zero,
       title: Text(e.title),

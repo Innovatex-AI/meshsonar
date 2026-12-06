@@ -11,6 +11,7 @@ import '../../platform/file_pick.dart';
 import '../design/app_surfaces.dart' show showAppAlert;
 import '../design/tokens.dart';
 import '../tools/tool_kit.dart' show NoteCard, NoteKind;
+import '../design/adaptive_tiles.dart';
 
 export '../radio/inset_list.dart' show InsetGroup, InsetRow;
 export '../tools/tool_kit.dart' show NoteCard, NoteKind;
@@ -226,7 +227,7 @@ class MsBSwitchRow extends StatelessWidget {
   final Key? switchKey;
   const MsBSwitchRow({super.key, required this.title, this.subtitle, required this.value, this.onChanged, this.switchKey});
   @override
-  Widget build(BuildContext context) => SwitchListTile.adaptive(
+  Widget build(BuildContext context) => AppSwitchListTile.adaptive(
         key: switchKey,
         contentPadding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
         title: Text(title),

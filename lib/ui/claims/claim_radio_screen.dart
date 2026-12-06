@@ -9,6 +9,7 @@ import '../../core/claim_flow.dart';
 import '../app.dart';
 import 'claim_repeater_screen.dart' show claimOutcomeTitle;
 import 'claim_widgets.dart';
+import '../design/adaptive_tiles.dart';
 
 class ClaimRadioScreen extends StatefulWidget {
   const ClaimRadioScreen({super.key});
@@ -55,7 +56,7 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
         const SizedBox(height: Gap.m),
         if (connected)
           Card(
-            child: ListTile(
+            child: AppListTile(
               key: const Key('claim-radio-connected'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.settings_input_antenna),

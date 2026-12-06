@@ -39,6 +39,7 @@ import 'network_search.dart';
 import 'nodes/nodes_section.dart';
 import 'packets/packet_list_view.dart';
 import 'tools/tools_section.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The section strip: one line of section names that scrolls sideways. The shown one is a filled pill (build 76: obvious
 /// at a glance, in a car mount), and an edge fades wherever more names wait off screen, so the strip reads as scrollable.
@@ -377,7 +378,7 @@ class NetworkAllRegionsBody extends StatelessWidget {
           child: NetworkSearchField(key: const ValueKey('network-search-all'), region: null, hubUrl: hubUrl),
         ),
         if (viewed != null)
-          ListTile(
+          AppListTile(
             key: const Key('all-regions-back'),
             leading: const Icon(Icons.arrow_back),
             title: Text('Back to ${viewed!.name}', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -395,7 +396,7 @@ class NetworkAllRegionsBody extends StatelessWidget {
         ),
         BusiestRegions(hubUrl: hubUrl, onOpen: onOpenRegion),
         const Divider(height: 24),
-        ListTile(
+        AppListTile(
           key: const Key('all-regions-every-region'),
           leading: const Icon(Icons.public),
           title: const Text('Every region'),
@@ -496,7 +497,7 @@ class _BusiestRegionsState extends State<BusiestRegions> {
                 ),
               ),
             for (final r in read.data)
-              ListTile(
+              AppListTile(
                 key: Key('busy-region-${r.slug}'),
                 title: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('${_rate(r.packetsPerMin)} packets a minute · ${r.code}'),

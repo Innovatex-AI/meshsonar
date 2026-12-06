@@ -14,6 +14,7 @@ import '../map/coverage_bands.dart' show CoverageBandColors;
 import '../design/app_widgets.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String displayHelp = 'How the map, numbers and lists look. Stored data is unchanged.';
 
@@ -160,7 +161,7 @@ class UnitsTile extends StatelessWidget {
     final s = AppScope.of(context);
     final pref = s.settings.units;
     final mixed = !s.settings.unitOverrides.isEmpty;
-    return ListTile(
+    return AppListTile(
       key: const Key('units-tile'),
       leading: const Icon(Icons.straighten),
       title: const Text('Units'),
@@ -217,7 +218,7 @@ class TimeZoneTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final pref = s.settings.timeZone;
-    return ListTile(
+    return AppListTile(
       key: const Key('time-zone-tile'),
       leading: const Icon(Icons.schedule),
       title: const Text('Time zone'),
@@ -257,7 +258,7 @@ class UnitOverrideTile extends StatelessWidget {
     final s = AppScope.of(context);
     final q = quantity;
     final e = settingsEntry(q.id);
-    return ListTile(
+    return AppListTile(
       key: Key(q.id),
       leading: Icon(q.icon),
       title: Text(e.title),
@@ -295,7 +296,7 @@ Future<String?> pickUnit(BuildContext context, UnitQuantity q) {
           Semantics(
             inMutuallyExclusiveGroup: true,
             checked: q.values[i] == cur,
-            child: ListTile(
+            child: AppListTile(
               key: Key('${q.id}-option-${q.values[i]}'),
               leading: Icon(q.values[i] == cur ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               title: Text(labels[i]),
@@ -349,7 +350,7 @@ class ColourPaletteTile extends StatelessWidget {
     final s = AppScope.of(context);
     final cur = s.settings.colourPalette;
     final e = settingsEntry('colour-palette');
-    return ListTile(
+    return AppListTile(
       key: const Key('colour-palette'),
       leading: const Icon(Icons.palette_outlined),
       title: Text(e.title),

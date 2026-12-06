@@ -22,6 +22,7 @@ import '../settings_screen.dart';
 import '../account/devices_screen.dart';
 import '../account/reports_history_screen.dart';
 import 'more_help_screen.dart';
+import '../design/adaptive_tiles.dart';
 
 class MoreTab extends StatefulWidget {
   const MoreTab({super.key});
@@ -144,7 +145,7 @@ class MoreRow extends StatelessWidget {
   const MoreRow(this.item, this.icon, this.title, this.subtitle, {super.key, required this.onOpen});
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => AppListTile(
         key: Key('more-${item.name}'),
         minVerticalPadding: Gap.s,
         leading: Icon(icon),

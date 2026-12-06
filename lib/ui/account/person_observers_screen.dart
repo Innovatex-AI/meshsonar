@@ -17,6 +17,7 @@ import '../claims/claim_proof_label.dart';
 import '../design/app_surfaces.dart';
 import '../settings/confirm_sheet.dart';
 import '../widgets.dart';
+import '../design/adaptive_tiles.dart';
 
 const _tap = Size(48, 48);
 
@@ -378,7 +379,7 @@ class _PhoneCard extends StatelessWidget {
                 key: Key('phone-once-${o.key}'),
                 style: dim,
               ),
-            SwitchListTile(
+            AppSwitchListTile(
               key: Key('phone-show-name-${o.key}'),
               contentPadding: EdgeInsets.zero,
               title: Text('Show my radio\'s name in public${can ? ' (${o.radioName})' : ''}'),
@@ -443,7 +444,7 @@ class _EditSheetState extends State<_EditSheet> {
               suffixIcon: IconButton(key: const Key('observer-edit-name-clear'), tooltip: 'Clear', icon: const Icon(Icons.clear), onPressed: _name.clear),
             ),
           ),
-          SwitchListTile(
+          AppSwitchListTile(
             key: const Key('observer-edit-position'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Show its position in public'),

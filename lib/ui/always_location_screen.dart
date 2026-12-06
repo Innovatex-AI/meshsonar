@@ -10,6 +10,7 @@ import 'design/app_surfaces.dart' show showAppSheet, showAppToast;
 import 'design/sheet_detents.dart';
 import 'theme.dart' show Gap;
 import 'settings/data_sharing.dart' show locationPoints;
+import 'design/adaptive_tiles.dart';
 
 const List<IconData> _pointIcons = [Icons.lock_outline, Icons.public, Icons.visibility_off_outlined, Icons.tune];
 
@@ -45,7 +46,7 @@ class AlwaysLocationScreen extends StatelessWidget {
       final (first, rest) = splitFirstSentence(body);
       final icon = Icon(i, color: t.colorScheme.primary);
       final title = Text(head, style: t.textTheme.titleMedium);
-      if (rest.isEmpty) return ListTile(key: Key('always-location-point-$n'), contentPadding: EdgeInsets.zero, leading: icon, title: title, subtitle: Text(first));
+      if (rest.isEmpty) return AppListTile(key: Key('always-location-point-$n'), contentPadding: EdgeInsets.zero, leading: icon, title: title, subtitle: Text(first));
       return ExpansionTile(
         key: Key('always-location-point-$n'),
         tilePadding: EdgeInsets.zero,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../ping_cue.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The row group for the Wardriving page; one anchor so the search lands on it.
 Widget pingFeedbackRows(BuildContext context) {
@@ -14,7 +15,7 @@ Widget pingFeedbackRows(BuildContext context) {
     child: Column(
       key: const Key('ping-feedback'),
       children: [
-        SwitchListTile(
+        AppSwitchListTile(
           key: const Key('ping-haptics'),
           secondary: const Icon(Icons.vibration),
           title: const Text('Tap when a ping finishes'),
@@ -22,7 +23,7 @@ Widget pingFeedbackRows(BuildContext context) {
           value: st.pingHaptics,
           onChanged: (v) => s.updateSettings(st.copyWith(pingHaptics: v)),
         ),
-        SwitchListTile(
+        AppSwitchListTile(
           key: const Key('ping-sound'),
           secondary: const Icon(Icons.volume_up_outlined),
           title: const Text('Ping sound'),

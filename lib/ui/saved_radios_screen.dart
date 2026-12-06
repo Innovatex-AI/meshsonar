@@ -21,6 +21,7 @@ import '../core/time_format.dart' as tf;
 import 'design/app_symbols.dart';
 import 'settings/settings_kit.dart' show editSettingText;
 import 'widgets.dart';
+import 'design/adaptive_tiles.dart';
 
 /// "Last connected 5 min ago", "… 30 h ago", "… 12 d ago" (the app's one wording, lib/core/time_format.dart), "… on Mar 3,
 /// 2026" after 60 days; "Last connection time unknown" when there is no time (only possible for a damaged or hand-edited
@@ -179,7 +180,7 @@ class _SavedRadioCard extends StatelessWidget {
       [if (r.nickname != null) r.name, ?r.model, if (starred) 'Auto-connect'].join(' · '),
     ].where((l) => l.isNotEmpty).join('\n');
     final card = Card(
-      child: ListTile(
+      child: AppListTile(
         minTileHeight: 72,
         contentPadding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.xs, Gap.xs),
         leading: Container(

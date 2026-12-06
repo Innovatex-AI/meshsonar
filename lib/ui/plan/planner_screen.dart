@@ -883,7 +883,11 @@ class PlannerScreenState extends State<PlannerScreen> {
               key: const Key('planner-sheet-offstage'),
               offstage: _hostOpen,
               child: Stack(children: [
-                PlannerSheet(
+                // Build 91: the Planner shares a small phone with its map. At AX5 each of the sheet's big buttons took a whole
+                // SE screen, so the sheet's text grows to 2x at most (AX2); the map chips stop at 1.3x.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 2.0,
+                  child: PlannerSheet(
                   detent: _detent,
                   onDetent: (d) => setState(() => _detent = d),
                   availableHeight: box.maxHeight,
@@ -892,6 +896,7 @@ class PlannerScreenState extends State<PlannerScreen> {
                   children: c == null
                       ? [ConstrainedBox(constraints: const BoxConstraints(minHeight: 160), child: AppLoadingView(key: Key('planner-loading'), label: 'Opening your plan…'))]
                       : _body(context, c),
+                ),
                 ),
               ]),
             ),

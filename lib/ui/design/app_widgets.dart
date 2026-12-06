@@ -105,6 +105,39 @@ class ChatStatusBanner extends StatelessWidget {
       StatusBannerKind.warning => (AppSymbols.exclamationTriangle, c.warning),
       StatusBannerKind.error => (AppSymbols.exclamationCircle, c.danger),
     };
+    // Build 91 (iPhone SE at AX5): the stacked banner, message plus a button row, took about a third of the screen and
+    // stays pinned. At the largest sizes it is one strip, at most 2x text, and the whole strip is the action.
+    final huge = actionLabel != null && onAction != null && MediaQuery.textScalerOf(context).scale(17) >= 17 * 1.9;
+    if (huge) {
+      final lead = message.endsWith('.') || message.endsWith('…') ? '$message ' : '$message. ';
+      return Semantics(
+        liveRegion: true,
+        container: true,
+        button: true,
+        label: '$lead$actionLabel',
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 2.0,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onAction,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: Hit.min),
+              padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
+              color: Color.alphaBlend(tint.withValues(alpha: 0.14), c.surface),
+              child: ExcludeSemantics(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: lead),
+                    TextSpan(text: actionLabel, style: TextStyle(color: c.accent, fontWeight: FontWeight.w600)),
+                  ]),
+                  style: t.textTheme.bodyMedium,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       liveRegion: true,
       container: true,

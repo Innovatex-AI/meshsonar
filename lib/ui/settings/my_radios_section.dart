@@ -9,6 +9,7 @@ import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String myRadiosHelp = 'Claim a radio to manage its name and whether its position is public.';
 
@@ -82,7 +83,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
   return [
     SettingsAnchor(
       id: 'my-radios',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('my-radios'),
         leading: const Icon(Icons.verified_user_outlined),
         title: Text(settingsEntry('my-radios').title),
@@ -97,7 +98,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'claim-my-radio',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('claim-my-radio'),
         leading: const Icon(Icons.settings_input_antenna),
         title: Text(settingsEntry('claim-my-radio').title),
@@ -108,7 +109,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'claim-repeater',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('claim-repeater'),
         leading: const Icon(Icons.cell_tower),
         title: Text(settingsEntry('claim-repeater').title),

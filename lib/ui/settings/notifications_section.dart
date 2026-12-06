@@ -23,6 +23,7 @@ import 'app_time_pick.dart';
 import 'messages_section.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String notificationsHelp = 'Alerts for new messages, made on this phone. Nothing goes through a server.';
 
@@ -115,7 +116,7 @@ List<Widget> notificationsSectionRows(BuildContext context) {
       valueListenable: AlertsHost.runtime,
       builder: (context, rt, _) {
         if (rt == null) {
-          return const ListTile(
+          return const AppListTile(
             key: Key('notif-unavailable'),
             leading: Icon(Icons.notifications_off_outlined),
             title: Text('Alerts are not available in this build'),
@@ -149,7 +150,7 @@ class _NotificationRows extends StatelessWidget {
         final allowed = c.permission == NotificationPermission.granted;
         return Column(
           children: [
-            ListTile(
+            AppListTile(
               key: const Key('notif-state'),
               leading: Icon(status.icon),
               title: Text(status.headline),
@@ -184,7 +185,7 @@ class _NotificationRows extends StatelessWidget {
               ),
             SettingsAnchor(
               id: 'notif-enabled',
-              child: SwitchListTile(
+              child: AppSwitchListTile(
                 key: const Key('notif-enabled'),
                 secondary: const Icon(Icons.notifications_active_outlined),
                 title: Text(settingsEntry('notif-enabled').title),
@@ -199,7 +200,7 @@ class _NotificationRows extends StatelessWidget {
             if (!prefs.systemSoundAndQuiet)
               SettingsAnchor(
                 id: 'notif-sound',
-                child: SwitchListTile(
+                child: AppSwitchListTile(
                   key: const Key('notif-sound'),
                   secondary: const Icon(Icons.volume_up_outlined),
                   title: Text(settingsEntry('notif-sound').title),
@@ -211,7 +212,7 @@ class _NotificationRows extends StatelessWidget {
             if ((defaultTargetPlatform == TargetPlatform.android))
               SettingsAnchor(
                 id: 'notif-vibrate',
-                child: SwitchListTile(
+                child: AppSwitchListTile(
                   key: const Key('notif-vibrate'),
                   secondary: const Icon(Icons.vibration),
                   title: Text(settingsEntry('notif-vibrate').title),
@@ -222,7 +223,7 @@ class _NotificationRows extends StatelessWidget {
               ),
             SettingsAnchor(
               id: 'notif-previews',
-              child: SwitchListTile(
+              child: AppSwitchListTile(
                 key: const Key('notif-previews'),
                 secondary: const Icon(Icons.visibility_outlined),
                 title: Text(settingsEntry('notif-previews').title),
@@ -238,7 +239,7 @@ class _NotificationRows extends StatelessWidget {
             if (!prefs.systemSoundAndQuiet) SettingsAnchor(id: 'notif-quiet', child: _QuietHoursTile(prefs, allowed: allowed)),
             SettingsAnchor(
               id: 'notif-conversations',
-              child: ListTile(
+              child: AppListTile(
                 key: const Key('notif-conversations'),
                 leading: const Icon(Icons.tune),
                 title: Text(settingsEntry('notif-conversations').title),
@@ -249,7 +250,7 @@ class _NotificationRows extends StatelessWidget {
             ),
             SettingsAnchor(
               id: 'notif-test',
-              child: ListTile(
+              child: AppListTile(
                 key: const Key('notif-test'),
                 leading: const Icon(Icons.send_outlined),
                 title: Text(settingsEntry('notif-test').title),
@@ -262,7 +263,7 @@ class _NotificationRows extends StatelessWidget {
               ),
             ),
             if (rt.queue.message != null)
-              ListTile(
+              AppListTile(
                 key: const Key('notif-queue'),
                 leading: const Icon(Icons.warning_amber_rounded),
                 title: const Text('Radio queue warning'),
@@ -296,7 +297,7 @@ class _QuietHoursTile extends StatelessWidget {
     String fmt(int m) => _hm(TimeOfDay(hour: m ~/ 60, minute: m % 60));
     return Column(
       children: [
-        SwitchListTile(
+        AppSwitchListTile(
           key: const Key('notif-quiet'),
           secondary: const Icon(Icons.bedtime_outlined),
           title: Text(settingsEntry('notif-quiet').title),
@@ -407,7 +408,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
                     padding: const EdgeInsets.only(bottom: Gap.xl),
                     children: [
                       for (final c in list)
-                        ListTile(
+                        AppListTile(
                           key: Key('notif-conv-${c.key}'),
                           minTileHeight: 56,
                           // The state reads from the icon too: muted, mentions only, or everything.

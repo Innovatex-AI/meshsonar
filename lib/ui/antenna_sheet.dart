@@ -8,6 +8,7 @@ import '../core/units.dart';
 import 'app.dart';
 import 'design/app_surfaces.dart' show showAppSheet;
 import 'design/sheet_detents.dart';
+import 'design/adaptive_tiles.dart';
 
 /// Opens the antenna sheet for [radioKey] (default: the connected radio), prefilled from its saved profile, or for a
 /// radio set up for the first time from the antenna setting of MeshSonar 0.3.x.
@@ -198,7 +199,7 @@ class _AntennaSheetState extends State<_AntennaSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            SwitchListTile(
+            AppSwitchListTile(
               key: const Key('antenna-gain-unknown'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Don\'t know'),
@@ -257,7 +258,7 @@ class _AntennaSheetState extends State<_AntennaSheet> {
       child: Semantics(
         inMutuallyExclusiveGroup: true,
         checked: selected,
-        child: ListTile(
+        child: AppListTile(
           key: ValueKey('mount-${m.name}'),
           selected: selected,
           selectedTileColor: t.colorScheme.primaryContainer,

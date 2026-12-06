@@ -9,6 +9,7 @@ import '../../core/map_filter.dart';
 import '../app.dart';
 import '../drive/drive_map_model.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 Future<void> showMapFilterSheet(BuildContext context, DriveMapModel model) => showAppSheet<void>(
   context,
@@ -106,7 +107,7 @@ class MapFilterSheet extends StatelessWidget {
                     style: t.textTheme.bodySmall,
                   ),
                 ),
-              SwitchListTile(
+              AppSwitchListTile(
                 key: const Key('filter-own'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('My pings only'),

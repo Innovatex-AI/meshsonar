@@ -17,6 +17,7 @@ import '../settings/settings_kit.dart' show confirmSettingsChange;
 import '../widgets.dart';
 import '../design/app_surfaces.dart';
 import 'person_devices_screen.dart';
+import '../design/adaptive_tiles.dart';
 
 const Duration keyRevealFor = Duration(seconds: 30);
 
@@ -331,7 +332,7 @@ class _Account extends StatelessWidget {
           style: t.textTheme.bodyMedium,
         ),
       Card(
-        child: ListTile(
+        child: AppListTile(
           key: const Key('devices-row-self'),
           leading: const Icon(Icons.smartphone),
           title: Text('${devices.driver.display} (this phone)'),
@@ -386,7 +387,7 @@ class _OtherPhone extends StatelessWidget {
   const _OtherPhone({required this.device});
   @override
   Widget build(BuildContext context) => Card(
-        child: ListTile(
+        child: AppListTile(
           key: ValueKey('devices-row-${device.id}'),
           leading: const Icon(Icons.phone_iphone_outlined),
           title: Text(device.display),
@@ -401,7 +402,7 @@ class _MmKeyTile extends StatelessWidget {
   const _MmKeyTile({required this.k});
   @override
   Widget build(BuildContext context) => Card(
-        child: ListTile(
+        child: AppListTile(
           key: ValueKey('devices-mm-${k.id}'),
           leading: const Icon(Icons.send_outlined),
           title: Text(k.label == null ? 'Forward key' : 'Forward key: ${k.label}'),

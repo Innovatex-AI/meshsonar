@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../region/region_switcher.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Account > Server (advanced): which region the server answers for. The row exists only once
 /// `GET /api/cmh/site-config` has answered; a slow or failing fetch leaves it out and nothing else is affected.
@@ -27,7 +28,7 @@ class RegionTile extends StatelessWidget {
     final region = s.siteConfig!.region;
     // No human-readable region name exists on the wire; the host is the recognisable part.
     final host = Uri.tryParse(region.url)?.host ?? region.url;
-    return ListTile(
+    return AppListTile(
       key: const Key('site-region'),
       leading: const Icon(Icons.public),
       title: const Text('Connected to'),
@@ -46,7 +47,7 @@ class RegionPickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final v = s.viewingRegion;
-    return ListTile(
+    return AppListTile(
       key: const Key('region-pick'),
       leading: const Icon(Icons.map_outlined),
       title: const Text('Region'),

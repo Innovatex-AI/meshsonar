@@ -6,6 +6,7 @@ import '../core/api.dart' show openMeteoCredit;
 import '../core/server_url.dart' show privacyPolicyUrl;
 import 'app.dart';
 import 'design/app_surfaces.dart' show AppToastKind, showAppToast;
+import 'design/adaptive_tiles.dart';
 
 /// The licence notice shown in About. The full text is LICENSE in the source and on gnu.org.
 const String licenseNoticeText = '''GNU General Public License, version 3 or later
@@ -100,7 +101,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 4),
             const Text('Maps MeshCore radio coverage as you drive. Free and open source.', key: Key('about-summary')),
             const SizedBox(height: 8),
-            ListTile(
+            AppListTile(
               key: const Key('about-version'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.info_outline),
@@ -112,7 +113,7 @@ class AboutScreen extends StatelessWidget {
                 if (context.mounted) showAppToast(context, 'Version copied.', kind: AppToastKind.success);
               },
             ),
-            ListTile(
+            AppListTile(
               key: const Key('about-privacy-policy'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.policy_outlined),
@@ -122,7 +123,7 @@ class AboutScreen extends StatelessWidget {
               onTap: () => s.services.openUrl(Uri.parse(privacyPolicyUrl)),
             ),
             // Build 77 (round 5 S12): beside the privacy policy here and in Help (it was only in Settings > About).
-            ListTile(
+            AppListTile(
               key: const Key('about-terms'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.description_outlined),
@@ -138,7 +139,7 @@ class AboutScreen extends StatelessWidget {
               subtitle: 'Free and open source',
               children: [
                 Text(unwrapParagraphs(licenseNoticeText), key: const Key('license-notice'), style: muted),
-                ListTile(
+                AppListTile(
                   key: const Key('about-gpl-text'),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Full licence text'),
@@ -154,7 +155,7 @@ class AboutScreen extends StatelessWidget {
               subtitle: '${thirdPartyNotices.length} projects MeshSonar builds on',
               children: [
                 for (final n in thirdPartyNotices)
-                  ListTile(
+                  AppListTile(
                     contentPadding: EdgeInsets.zero,
                     key: Key('notice-${n.name}'),
                     title: Text(n.name),
@@ -165,7 +166,7 @@ class AboutScreen extends StatelessWidget {
                   ),
               ],
             ),
-            ListTile(
+            AppListTile(
               key: const Key('show-licenses'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.description_outlined),

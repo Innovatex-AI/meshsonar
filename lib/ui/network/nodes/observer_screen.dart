@@ -32,6 +32,7 @@ import '../packets/packet_ui.dart' show WebTwinLine, snrText;
 import 'node_routes.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
 import 'node_ui.dart';
+import '../../design/adaptive_tiles.dart';
 
 class NetworkObserverScreen extends StatefulWidget {
   final String baseUrl, regionSlug, observerId;
@@ -250,7 +251,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
           NodeSection(id: 'observer-neighbours', title: 'Hears directly (${d.neighbours.length})', collapsible: true, summary: 'Nodes in radio range of this observer${d.neighbourReportAt == null ? '' : ' · reported ${relativeTime(d.neighbourReportAt)}'}', children: [
             NodeMoreList(id: 'observer-neighbours', children: [
             for (final n in d.neighbours)
-              ListTile(
+              AppListTile(
                 contentPadding: EdgeInsets.zero,
                 trailing: const Icon(Icons.chevron_right),
                 title: Text(readableName(n.node.label), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -263,7 +264,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
           NodeSection(key: _topKey, controller: _topOpen, id: 'observer-top', title: 'Heard most', collapsible: true, summary: 'Top: ${readableName(d.topNodes.first.$1.label)} · ${d.topNodes.first.$2} ${d.topNodes.first.$2 == 1 ? 'packet' : 'packets'}', children: [
             NodeMoreList(id: 'observer-top', children: [
             for (final (n, c) in d.topNodes)
-              ListTile(
+              AppListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(readableName(n.label), maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text('$c ${c == 1 ? 'packet' : 'packets'}'),

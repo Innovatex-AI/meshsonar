@@ -10,6 +10,7 @@ import '../../core/driver_settings.dart';
 import '../app.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The searchable rows (spread into [privacySettingsEntries]); each id is a SettingsAnchor in [PrivacyProfileRows].
 const List<SettingsEntry> privacyProfileEntries = [
@@ -86,7 +87,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SettingsAnchor(
         id: 'profile-callsign',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('profile-callsign'),
           leading: const Icon(Icons.badge_outlined),
           title: Text(settingsEntry('profile-callsign').title),
@@ -98,7 +99,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
       ),
       SettingsAnchor(
         id: 'profile-display',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('profile-display'),
           leading: const Icon(Icons.person_outline),
           title: Text(settingsEntry('profile-display').title),
@@ -109,7 +110,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
       ),
       SettingsAnchor(
         id: 'profile-anonymous',
-        child: SwitchListTile(
+        child: AppSwitchListTile(
           key: const Key('profile-anonymous'),
           secondary: const Icon(Icons.visibility_off_outlined),
           title: Text(settingsEntry('profile-anonymous').title),
@@ -120,7 +121,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
       ),
       SettingsAnchor(
         id: 'profile-leaderboard',
-        child: SwitchListTile(
+        child: AppSwitchListTile(
           key: const Key('profile-leaderboard'),
           secondary: const Icon(Icons.leaderboard_outlined),
           title: Text(settingsEntry('profile-leaderboard').title),

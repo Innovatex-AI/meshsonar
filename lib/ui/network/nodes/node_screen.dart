@@ -44,6 +44,7 @@ import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLab
 import '../tools/prefix_tool_screen.dart';
 import 'node_routes.dart';
 import 'node_ui.dart';
+import '../../design/adaptive_tiles.dart';
 
 class NetworkNodeScreen extends StatefulWidget {
   final String baseUrl, regionSlug, nodeKey;
@@ -362,7 +363,7 @@ class NodePageBody extends StatelessWidget {
     return NodeSection(id: 'heard-by', title: 'Heard by (${p.heardBy!.length})', collapsible: true, summary: 'Listening stations that heard it · ${p.heardBy!.where((h) => h.direct).length} directly · tap one to open it', children: [
       NodeMoreList(id: 'heard-by', children: [
       for (final h in p.heardBy!)
-        ListTile(
+        AppListTile(
           key: Key('heard-by-${h.observer.id}'),
           contentPadding: EdgeInsets.zero,
           title: Text(readableName(h.observer.name), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -386,7 +387,7 @@ class NodePageBody extends StatelessWidget {
   Widget _neighbours(BuildContext context, List<NeighbourRow> rows) => NodeSection(id: 'neighbours', title: 'Neighbours (${rows.length})', collapsible: true, summary: 'Nodes one radio hop away · tap one to open it', children: [
         NodeMoreList(id: 'neighbours', children: [
         for (final n in rows)
-          ListTile(
+          AppListTile(
             key: Key('neighbour-${n.node?.key ?? n.prefix}'),
             contentPadding: EdgeInsets.zero,
             title: Text(readableName(n.label), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -414,7 +415,7 @@ class NodePageBody extends StatelessWidget {
     return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Routes packets took through this node · tap one for a sample packet', children: [
       NodeMoreList(id: 'paths', children: [
       for (final r in p.paths!)
-        ListTile(
+        AppListTile(
           contentPadding: EdgeInsets.zero,
           trailing: r.sampleHash == null ? null : const Icon(Icons.chevron_right),
           title: Text(r.hops.map(hop).join(' › '), maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -433,7 +434,7 @@ class NodePageBody extends StatelessWidget {
         if (r.directObservers.isNotEmpty) KvRow('Observers in direct range', r.directObservers.map((o) => readableName(o.name)).join(', ')),
         NodeMoreList(id: 'reach', children: [
         for (final l in r.links)
-          ListTile(
+          AppListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(readableName(l.node.label), maxLines: 2, overflow: TextOverflow.ellipsis),
             trailing: const Icon(Icons.chevron_right),
@@ -497,7 +498,7 @@ class NodePageBody extends StatelessWidget {
 
   Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent adverts', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
         for (final a in d.recentAdverts.take(10))
-          ListTile(
+          AppListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(a.at == null ? shortKey(a.hash) : relativeTime(a.at)),
             trailing: const Icon(Icons.chevron_right),

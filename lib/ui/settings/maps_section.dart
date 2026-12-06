@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/map_prefs.dart';
 
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String mapsHelp = 'How the map follows you.';
 
@@ -23,7 +24,7 @@ class MapFollowOptions extends StatelessWidget {
       builder: (context, _) => Column(
         key: const Key('map-follow-options'),
         children: [
-          SwitchListTile(
+          AppSwitchListTile(
             key: const Key('map-heading-up-setting'),
             secondary: const Icon(Icons.navigation_outlined),
             title: const Text('Heading-up map'),
@@ -31,7 +32,7 @@ class MapFollowOptions extends StatelessWidget {
             value: p.headingUp,
             onChanged: (v) => p.headingUp = v,
           ),
-          SwitchListTile(
+          AppSwitchListTile(
             key: const Key('map-zoom-speed-setting'),
             secondary: const Icon(Icons.zoom_out_map_outlined),
             title: const Text('Zoom out at speed'),

@@ -9,6 +9,7 @@
 // button, the status banner, the connect call to action and the empty states around them.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../design/adaptive_tiles.dart';
 
 /// What the host passes to the segment views of the redesigned tab.
 class ChatTabArgs {
@@ -105,21 +106,21 @@ class DebugFixtureChat implements ChatTabProvider {
   Widget chatsSliver(BuildContext context, ChatTabArgs args) => SliverList(
         delegate: SliverChildListDelegate([
           for (final r in const [('Fixture: Alex', '9:41'), ('Fixture: Public', '9:12')])
-            ListTile(title: Text(r.$1), subtitle: const Text('Debug fixture, not a real message'), trailing: Text(r.$2)),
+            AppListTile(title: Text(r.$1), subtitle: const Text('Debug fixture, not a real message'), trailing: Text(r.$2)),
         ]),
       );
 
   @override
   Widget channelsSliver(BuildContext context, ChatTabArgs args) =>
-      const SliverToBoxAdapter(child: ListTile(title: Text('Fixture: Public'), subtitle: Text('Debug fixture, not a real channel')));
+      const SliverToBoxAdapter(child: AppListTile(title: Text('Fixture: Public'), subtitle: Text('Debug fixture, not a real channel')));
 
   @override
   Widget networkSliver(BuildContext context, ChatTabArgs args) =>
-      const SliverToBoxAdapter(child: ListTile(title: Text('Fixture: North Ridge repeater')));
+      const SliverToBoxAdapter(child: AppListTile(title: Text('Fixture: North Ridge repeater')));
 
   @override
   Widget contactsSegment(BuildContext context, {VoidCallback? seeNearby}) =>
-      const Center(child: ListTile(title: Text('Fixture: Alex'), subtitle: Text('Debug fixture, not a real message')));
+      const Center(child: AppListTile(title: Text('Fixture: Alex'), subtitle: Text('Debug fixture, not a real message')));
 
   @override
   Future<void> refresh() async {}

@@ -13,6 +13,7 @@ import '../../core/v1/nodes_api.dart' show nodesApiFactory;
 import '../../core/v1/search_api.dart';
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppSheet;
+import '../design/adaptive_tiles.dart';
 
 /// A full-width search field: a tap opens the search sheet with the keyboard up. The region header uses its search
 /// icon instead (build 71); this field is the global search of "All regions" ([region] null, [hubUrl] the hub).
@@ -312,7 +313,7 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
             ]),
           ),
         for (final h in r?.hits ?? const <SearchHit>[])
-          ListTile(
+          AppListTile(
             key: ValueKey('network-search-hit-${h.kind.name}-${h.title}'),
             contentPadding: EdgeInsets.zero,
             leading: Icon(_icon(h.kind)),

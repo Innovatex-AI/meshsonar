@@ -437,7 +437,11 @@ class _MapPanelState extends State<MapPanel> {
     final order = [MapPanelState.collapsed, MapPanelState.open, if (widget.allowFull) MapPanelState.full];
     final at = order.indexOf(state);
     final canUp = at < order.length - 1, canDown = at > 0;
-    final row = Padding(
+    // Build 91: the header is one line of chrome over the map (title, status, buttons). At AX5 on an iPhone SE it read
+    // "Li… 3 pac…", so its text grows to 1.5x at most, like the iOS tab bar; the panel's body still scales fully.
+    final row = MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.5,
+      child: Padding(
       padding: const EdgeInsets.only(left: Layout.screenMargin, right: 4),
       child: Row(
         children: [
@@ -473,6 +477,7 @@ class _MapPanelState extends State<MapPanel> {
             ),
         ],
       ),
+    ),
     );
     return Semantics(
       container: true,

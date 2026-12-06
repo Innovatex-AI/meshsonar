@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../app.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 // ---------- anchors (search and the section index scroll to these) ----------
 
@@ -145,7 +146,7 @@ class InfoTile extends StatelessWidget {
   const InfoTile({super.key, required this.icon, required this.title, this.subtitle, this.trailing, this.onTap});
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => AppListTile(
         leading: Icon(icon),
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle!),

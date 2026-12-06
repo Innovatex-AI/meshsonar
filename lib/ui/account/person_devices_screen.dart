@@ -13,6 +13,7 @@ import '../app.dart';
 import '../design/app_surfaces.dart';
 import '../settings/confirm_sheet.dart';
 import '../widgets.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Notices shown before "Show all": the newest few, so the device list stays within a thumb's reach.
 const int noticesShownFirst = 3;
@@ -160,7 +161,7 @@ class _PersonDevicesScreenState extends State<PersonDevicesScreen> {
                 for (final d in shown) _DeviceTile(d, onRename: () => _rename(d), onRemove: () => _remove(d)),
               const SizedBox(height: Gap.m),
               // A setting, so it sits under the list it is about (the list and the notices are what people come for).
-              SwitchListTile(
+              AppSwitchListTile(
                 key: const Key('ask-first-switch'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Ask me first'),

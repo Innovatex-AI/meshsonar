@@ -37,6 +37,7 @@ import '../map/region_center.dart';
 import '../map/tools/drive_key.dart';
 import '../map/tools/zone_layer.dart';
 import 'privacy_zones_start.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The copy that says what a zone does. One place, so the screen, the search entry and the docs agree.
 const String privacyZonesExplain = 'Pings inside a zone stay on this phone: they are never uploaded, and the drive log here keeps them. '
@@ -558,7 +559,7 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
           Card(
             margin: const EdgeInsets.only(bottom: Gap.s),
             color: i == _selected ? t.colorScheme.primaryContainer : null,
-            child: ListTile(
+            child: AppListTile(
               key: Key('zone-tile-$i'),
               minVerticalPadding: Gap.s,
               selected: i == _selected,

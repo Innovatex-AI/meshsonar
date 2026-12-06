@@ -21,6 +21,7 @@ import '../nodes/node_actions.dart' show shellControllerFor;
 import '../../core/coverage_v2.dart' show CoverageBand;
 import '../map/coverage_bands.dart' show CoverageBandColors;
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The colour the coverage map draws a "No reply" cell in (band 0), so a target dot matches the map and its key.
 Color _noReply(BuildContext context) =>
@@ -246,7 +247,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         ? 'No reply (${x.pings} ping${x.pings == 1 ? '' : 's'}, no repeater answered)'
         : 'Nobody has driven here yet';
     final show = widget.onShow;
-    return ListTile(
+    return AppListTile(
       key: Key('plan-target-$i'),
       contentPadding: EdgeInsets.zero,
       minVerticalPadding: Gap.s,

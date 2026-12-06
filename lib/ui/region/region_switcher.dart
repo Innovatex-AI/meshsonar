@@ -12,6 +12,7 @@ import '../onboarding/ui_prefs.dart';
 import 'region_switch_sheet.dart' show switchViewedRegion;
 import 'regions_screen.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 Future<void> showRegionSwitcher(BuildContext context) {
   final state = AppScope.read(context);
@@ -244,7 +245,7 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
         _query = '';
       });
 
-  Widget _allRegionsTile(BuildContext context) => ListTile(
+  Widget _allRegionsTile(BuildContext context) => AppListTile(
         key: const Key('region-all'),
         leading: const Icon(Icons.public),
         title: const Text('All regions'),
@@ -266,7 +267,7 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
 
   Widget _followTile(RegionIndexEntry? gps, AppState state) {
     final following = !state.viewingIsManual;
-    return ListTile(
+    return AppListTile(
       key: const Key('region-follow'),
       leading: Icon(following ? Icons.my_location : Icons.location_searching),
       selected: following,
@@ -291,7 +292,7 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
     // The region on screen now carries the tick, whether it was picked by hand or by "Follow my location" (build 76:
     // the empty radio circles marked nothing while following, so the region being viewed looked unpicked).
     final shown = viewing?.code == r.code;
-    return ListTile(
+    return AppListTile(
       key: Key('${switch (kind) { _RowKind.near => 'region-near', _RowKind.recent => 'region-recent', _RowKind.plain => 'region-option' }}-${r.code}'),
       selected: picked || shown,
       title: Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis),

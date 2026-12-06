@@ -34,6 +34,7 @@ import '../settings/settings_kit.dart' show InfoTile, SliderTile;
 import '../shell/drive_next_card.dart' show DriveTargetActions, focusTargetsFromPlanNodes, navigateToPoint;
 import '../nodes/node_ref.dart' show nameHidesPosition;
 import 'plan_modes.dart' show PlanListenable, symbolData;
+import '../design/adaptive_tiles.dart';
 
 /// The words for a spot's status (vocabulary table: "Estimate", "Measured"; round 4: "spot" for a planned place).
 String nodeStatusWords(PlanNodeStatus s) => switch (s) {
@@ -152,7 +153,7 @@ class NodeList extends StatelessWidget {
         ),
       ]),
       for (final n in nodes)
-        ListTile(
+        AppListTile(
           key: Key('plan-list-node-${n.id}'),
           contentPadding: EdgeInsets.zero,
           selected: n.id == selectedId,
@@ -274,7 +275,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               selected: {n.role},
               onSelectionChanged: (v) => _edit((x) => x.copyWith(role: v.first)),
             ),
-            SwitchListTile(
+            AppSwitchListTile(
               key: const Key('node-mine'),
               contentPadding: EdgeInsets.zero,
               secondary: AppSymbolIcon(AppSymbols.person),
@@ -543,7 +544,7 @@ class _NodePickerState extends State<_NodePicker> {
             ),
           ),
         for (final p in rows.take(200))
-          ListTile(
+          AppListTile(
             key: Key('node-pick-${p.key}'),
             contentPadding: EdgeInsets.zero,
             minTileHeight: Hit.min + 8,

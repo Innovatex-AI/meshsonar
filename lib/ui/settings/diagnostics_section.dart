@@ -19,6 +19,7 @@ import '../report_problem_screen.dart';
 import 'ble_diagnostics_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String diagnosticsHelp = 'For explaining a problem. Nothing here is sent unless you put it in a report.';
 
@@ -27,7 +28,7 @@ List<Widget> diagnosticsSectionRows(BuildContext context) {
   return [
     SettingsAnchor(
       id: 'diagnostics-log',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('diagnostics-log'),
         leading: const Icon(Icons.receipt_long_outlined),
         title: Text(settingsEntry('diagnostics-log').title),
@@ -40,7 +41,7 @@ List<Widget> diagnosticsSectionRows(BuildContext context) {
     // Build 77 (round 3 M12, round 5 S3): directly under the diagnostic log, the same read-and-copy page.
     SettingsAnchor(
       id: 'message-log',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('message-log'),
         leading: const Icon(Icons.forum_outlined),
         title: Text(settingsEntry('message-log').title),
@@ -51,7 +52,7 @@ List<Widget> diagnosticsSectionRows(BuildContext context) {
     ),
     SettingsAnchor(
       id: 'report-problem',
-      child: ListTile(
+      child: AppListTile(
         key: const Key('report-problem'),
         leading: const Icon(Icons.bug_report_outlined),
         title: const Text('Report a problem'),
@@ -71,7 +72,7 @@ List<Widget> diagnosticsAdvancedRows(BuildContext context) {
       id: 'map-health-overlay',
       child: ListenableBuilder(
         listenable: MapPrefs.shared,
-        builder: (context, _) => SwitchListTile(
+        builder: (context, _) => AppSwitchListTile(
           key: const Key('map-health-overlay'),
           secondary: const Icon(Icons.speed_outlined),
           title: Text(settingsEntry('map-health-overlay').title),

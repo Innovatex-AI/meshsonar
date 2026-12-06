@@ -13,6 +13,7 @@ import '../../core/time_format.dart' as tf;
 import '../../radio/ble_transport_universal.dart' show BleEngineChoice;
 import '../app.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 const String bleDiagnosticsIntro = 'Do the test steps, then tap Copy log and send it to the developer.';
 
@@ -22,7 +23,7 @@ const String bleDiagnosticsDetail = 'This tests whether MeshSonar keeps your rad
     'no keys, no positions.';
 
 List<Widget> bleDiagnosticsRows(BuildContext context) => [
-      ListTile(
+      AppListTile(
         key: const Key('diagnostics-ble'),
         leading: const Icon(Icons.bluetooth_searching),
         title: const Text('Background Bluetooth test'),
@@ -107,7 +108,7 @@ class _BleDiagnosticsScreenState extends State<BleDiagnosticsScreen> {
                   ),
                   if (defaultTargetPlatform == TargetPlatform.iOS) ...[
                     const Divider(height: 32),
-                    SwitchListTile(
+                    AppSwitchListTile(
                       key: const Key('ble-keeper'),
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Experiment: wake keeper'),
@@ -117,7 +118,7 @@ class _BleDiagnosticsScreenState extends State<BleDiagnosticsScreen> {
                     ),
                   ],
                   const Divider(height: 32),
-                  SwitchListTile(
+                  AppSwitchListTile(
                     key: const Key('ble-engine'),
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Experiment: other Bluetooth engine'),

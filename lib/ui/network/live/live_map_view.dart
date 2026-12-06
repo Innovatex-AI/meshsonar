@@ -70,6 +70,7 @@ import 'live_nodes_layer.dart';
 import 'live_map_focus.dart';
 import 'live_replay_entry.dart';
 import 'packet_type_colors.dart';
+import '../../design/adaptive_tiles.dart';
 
 /// Tests: how many times a Live map built its table of every known repeater position (F12).
 @visibleForTesting
@@ -1460,7 +1461,7 @@ class _FeedRow extends StatelessWidget {
     final text = p.message?.hidden == true
         ? 'Message hidden by a moderator'
         : p.message?.text;
-    return ListTile(
+    return AppListTile(
       key: Key('live-feed-row-${p.hash}'),
       leading: Container(
         width: 12,
@@ -1559,7 +1560,7 @@ class _FilterSheet extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        SwitchListTile(
+        AppSwitchListTile(
           key: const Key('live-filter-mine'),
           contentPadding: EdgeInsets.zero,
           title: const Text('Only my nodes'),

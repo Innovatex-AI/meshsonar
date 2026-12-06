@@ -364,8 +364,11 @@ class _HomeShellState extends State<HomeShell> {
                       // withClampedTextScaling reads the MediaQuery the Scaffold gives its bottom bar (top padding removed).
                       // Copying the outer MediaQuery here put the status-bar inset back, and the bar's SafeArea then added
                       // it above the icons: a blank band as tall as the status bar (62 pt on an iPhone 17 Pro) on every tab.
+                      // Build 91: on a phone as narrow as an iPhone SE (five tabs of 75 pt) even 1.3x broke "Contacts" and
+                      // "Settings" over two lines at AX sizes, so the labels stay at their normal size there, as iOS's own
+                      // tab bar does (it shows the large-content viewer on a long press instead).
                       child: MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
+                        maxScaleFactor: MediaQuery.sizeOf(context).width < 400 ? 1.0 : 1.3,
                         child: NavigationBar(
                         key: const Key('shell-tabs'),
                         backgroundColor: Colors.transparent,

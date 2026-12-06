@@ -13,6 +13,7 @@ import '../design/app_symbols.dart';
 import '../design/sheet_detents.dart' show formSheetDetents;
 import '../design/state_views.dart';
 import '../design/tokens.dart';
+import '../design/adaptive_tiles.dart';
 
 /// What the person picked in the sheet: a plan to open, or Import.
 class SavedPlansChoice {
@@ -241,7 +242,7 @@ class _SavedPlansSheetState extends State<SavedPlansSheet> {
         controller: widget.scroll,
         title: 'Saved plans',
         children: [
-          ListTile(
+          AppListTile(
             key: const Key('saved-plans-import'),
             contentPadding: EdgeInsets.zero,
             minTileHeight: Hit.min + 8,
@@ -304,7 +305,7 @@ class _SavedPlansSheetState extends State<SavedPlansSheet> {
             ),
           if (snap.hasData)
             for (final p in _shown(snap.data!))
-              ListTile(
+              AppListTile(
                 key: Key('saved-plan-${p.id}'),
                 contentPadding: EdgeInsets.zero,
                 minTileHeight: Hit.min + 8,

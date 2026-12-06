@@ -503,10 +503,14 @@ void main() {
       expect(tester.getSize(find.byKey(const Key('leaderboard-retry'))).height, greaterThanOrEqualTo(44));
       fail = false;
       final before = hits;
+      // At large text the wrapped period and region segments push the button below the fold: scroll to it first.
+      await tester.ensureVisible(find.byKey(const Key('leaderboard-retry')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('leaderboard-retry')));
       await tester.pumpAndSettle();
       expect(hits, greaterThan(before));
-      expect(find.text('W8AAA'), findsOneWidget);
+      // At the largest text the row reads "1. W8AAA" (the rank badge moves into the title, build 91).
+      expect(find.textContaining('W8AAA', skipOffstage: false), findsOneWidget);
     } else {
       expect(find.byKey(const Key('leaderboard-offline')), findsOneWidget);
     }

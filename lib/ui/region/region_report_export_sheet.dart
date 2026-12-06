@@ -19,6 +19,7 @@ import '../../core/report_pdf.dart';
 import '../report/pdf_export.dart';
 import '../app.dart';
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 /// Writes [content] to a file called [name] and opens the share sheet.
 typedef ShareText = Future<void> Function(String name, String content);
@@ -166,7 +167,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [LinearProgressIndicator(), SizedBox(height: 4), Text('Preparing the file…')]),
                   ),
                 // Build 76: the format most people want first; each row says what the file is for, not its file name.
-                ListTile(
+                AppListTile(
                   key: const Key('export-pdf'),
                   leading: const Icon(Icons.picture_as_pdf_outlined),
                   title: const Text('PDF report'),
@@ -174,7 +175,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                   trailing: const Icon(Icons.ios_share, size: 18),
                   onTap: _busy ? null : () => _sharePdf(e),
                 ),
-                ListTile(
+                AppListTile(
                   key: const Key('export-text'),
                   leading: const Icon(Icons.notes),
                   title: const Text('Text summary'),
@@ -182,7 +183,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                   trailing: const Icon(Icons.ios_share, size: 18),
                   onTap: _busy ? null : () => _share(e.textName, e.toText),
                 ),
-                ListTile(
+                AppListTile(
                   key: const Key('export-csv-all'),
                   leading: const Icon(Icons.table_chart_outlined),
                   title: const Text('Spreadsheet (CSV)'),
@@ -190,7 +191,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                   trailing: const Icon(Icons.ios_share, size: 18),
                   onTap: _busy ? null : () => _share(e.allTablesName, e.allTablesCsv),
                 ),
-                ListTile(
+                AppListTile(
                   key: const Key('export-json'),
                   leading: const Icon(Icons.data_object),
                   title: const Text('Data file (JSON)'),
@@ -199,7 +200,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                   onTap: _busy ? null : () => _share(e.jsonName, e.toJsonFile),
                 ),
                 const Divider(),
-                ListTile(
+                AppListTile(
                   key: const Key('export-tables-toggle'),
                   leading: const Icon(Icons.view_list_outlined),
                   title: const Text('One table at a time (CSV)'),
@@ -209,7 +210,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
                 ),
                 if (_tablesOpen)
                   for (final x in tables)
-                    ListTile(
+                    AppListTile(
                       key: Key('export-table-${x.id}'),
                       enabled: !x.isEmpty && !_busy,
                       title: Text(x.label),

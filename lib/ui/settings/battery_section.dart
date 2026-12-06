@@ -18,6 +18,7 @@ import 'drives_section.dart' show UploadWhen;
 import 'settings_index.dart';
 import 'settings_pages.dart' show openSettingsPage;
 import 'settings_kit.dart';
+import '../design/adaptive_tiles.dart';
 
 const String batteryHelp = 'Each power setting on its own. Changing one makes the mode Custom.';
 
@@ -265,7 +266,7 @@ Future<void> pickKnob<T>(BuildContext context, PowerKnob<T> k) async {
           Semantics(
             inMutuallyExclusiveGroup: true,
             checked: c.value == cur,
-            child: ListTile(
+            child: AppListTile(
               key: Key('${k.id}-option-${c.value is Enum ? (c.value as Enum).name : c.value}'),
               leading: Icon(c.value == cur ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               title: Text(c.label),
@@ -318,7 +319,7 @@ class _PowerProfileBuilderState extends State<PowerProfileBuilder> {
 List<Widget> batterySectionRows(BuildContext context) => [
       SettingsAnchor(
         id: 'battery-running',
-        child: ListTile(
+        child: AppListTile(
           key: const Key('battery-running'),
           leading: const Icon(Icons.bolt),
           title: Text(settingsEntry('battery-running').title),
@@ -331,7 +332,7 @@ List<Widget> batterySectionRows(BuildContext context) => [
       SettingsAnchor(
         id: 'battery-low-power',
         child: PowerProfileBuilder(
-          builder: (context) => SwitchListTile(
+          builder: (context) => AppSwitchListTile(
             key: const Key('battery-low-power'),
             secondary: const Icon(Icons.battery_saver_outlined),
             title: Text(settingsEntry('battery-low-power').title),
@@ -372,7 +373,7 @@ class BatteryModePicker extends StatelessWidget {
         final chosen = PowerProfile.chosen;
         final cur = chosen.mode;
         // One row: the three modes side by side, and what the picked one does under them. Custom selects none.
-        return ListTile(
+        return AppListTile(
           key: const Key('battery-mode'),
           leading: const Icon(Icons.battery_charging_full),
           title: Text(settingsEntry('battery-mode').title),
@@ -427,7 +428,7 @@ class _DriveUploadRow extends StatelessWidget {
           UploadWhen.atEnd => 'When the drive ends',
           UploadWhen.whileDriving => PowerProfile.chosen.uploadDuringDrive ? 'While driving' : 'Held by this mode until the drive ends',
         };
-        return ListTile(
+        return AppListTile(
           key: const Key('battery-drive-upload'),
           leading: const Icon(Icons.cloud_sync_outlined),
           title: Text('${e.title}: $now'),
@@ -446,7 +447,7 @@ class KnobTile<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PowerProfileBuilder(builder: (context) {
         final e = settingsEntry(knob.id);
-        return ListTile(
+        return AppListTile(
           key: Key(knob.id),
           leading: Icon(knob.icon),
           title: Text(e.title),
@@ -468,7 +469,7 @@ class _KnobPair extends StatelessWidget {
   Widget build(BuildContext context) => PowerProfileBuilder(builder: (context) {
         final e = settingsEntry(id);
         final s = PowerProfile.chosen;
-        Widget sub(PowerKnob<int> k) => ListTile(
+        Widget sub(PowerKnob<int> k) => AppListTile(
               key: Key('$id-${k.subTitle!.toLowerCase().replaceAll(' ', '-')}'),
               contentPadding: const EdgeInsets.only(left: 72, right: 16),
               dense: true,
@@ -478,7 +479,7 @@ class _KnobPair extends StatelessWidget {
               onTap: () => unawaited(pickKnob<int>(context, k)),
             );
         return Column(key: Key(id), crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ListTile(leading: Icon(icon), title: Text(e.title), subtitle: Text(e.summary)),
+          AppListTile(leading: Icon(icon), title: Text(e.title), subtitle: Text(e.summary)),
           sub(a),
           sub(b),
         ]);
@@ -587,7 +588,7 @@ class WhatsRunningScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Semantics(header: true, child: Text(text, key: key, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),
               );
-          Widget line(RunningItem i) => ListTile(
+          Widget line(RunningItem i) => AppListTile(
                 key: Key(i.id),
                 minTileHeight: 56,
                 leading: Icon(i.icon, color: i.active ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),

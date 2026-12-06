@@ -21,6 +21,7 @@ import '../widgets.dart';
 import 'region_common.dart';
 import 'region_switch_sheet.dart' show switchViewedRegion;
 import 'stats_panel.dart' show regionStatsApiFactory;
+import '../design/adaptive_tiles.dart';
 
 /// One region with its figures: [stats] null = unavailable (see [failed]).
 class RegionFigures {
@@ -661,7 +662,7 @@ class _FigureTileState extends State<_FigureTile> {
   Widget build(BuildContext context) {
     final r = widget.region;
     return Card(
-      child: ListTile(
+      child: AppListTile(
         key: Key('regions-tile-${r.code}'),
         title: Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text('${r.code} · ${_line(AppScope.unitsOf(context))}'),

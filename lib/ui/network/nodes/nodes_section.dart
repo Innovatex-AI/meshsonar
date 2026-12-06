@@ -21,6 +21,7 @@ import '../packets/packet_ui.dart' show WebTwinLine, dotJoin, plainServerText, s
 import 'node_routes.dart';
 import 'node_ui.dart';
 import 'observers_directory.dart';
+import '../../design/adaptive_tiles.dart';
 
 export 'observers_directory.dart';
 
@@ -332,7 +333,7 @@ class _NodeTile extends StatelessWidget {
       if (row.usefulnessGrade != null) 'grade ${row.usefulnessGrade}',
     ]);
     final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${row.relayed24h} today' : null;
-    return ListTile(
+    return AppListTile(
       key: Key('node-row-${row.key}'),
       onTap: onTap,
       leading: Padding(padding: const EdgeInsets.only(top: 6), child: StatusDot(row.status)),

@@ -22,6 +22,7 @@ import '../tools/noise_screen.dart';
 import '../tools/rx_log_screen.dart';
 import '../tools/telemetry_screen.dart';
 import '../tools/trace_screen.dart';
+import '../design/adaptive_tiles.dart';
 
 class ToolsTab extends StatefulWidget {
   const ToolsTab({super.key});
@@ -122,7 +123,7 @@ class ToolsList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
           child: Semantics(header: true, child: Text(text, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),
         );
-    Widget row(String key, IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
+    Widget row(String key, IconData icon, String title, String subtitle, VoidCallback onTap) => AppListTile(
           key: Key('tools-$key'),
           minVerticalPadding: Gap.s,
           leading: Icon(icon),

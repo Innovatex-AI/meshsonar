@@ -25,7 +25,9 @@ class MapChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.fromTheme(Theme.of(context));
     final t = Theme.of(context);
-    final chip = Container(
+    // A fixed 36 pt chip on the map: its text grows to 1.3x at most (build 91: at AX5 the label was cut inside the chip and
+    // the Planner's top chips ran into the status bar). VoiceOver reads the full label.
+    final chip = MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(height / 2), border: Border.all(color: c.outline)),
@@ -40,7 +42,7 @@ class MapChip extends StatelessWidget {
           ],
         ],
       ),
-    );
+    ));
     if (onTap == null) return Semantics(label: semanticsLabel, child: chip);
     // The 44 pt target is real layout (4 pt above and below the drawn chip), so it works inside any slot; [tapKey] marks the
     // drawn 36 pt chip.

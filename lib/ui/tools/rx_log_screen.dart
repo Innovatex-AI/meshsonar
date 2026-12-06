@@ -12,6 +12,7 @@ import 'tool_kit.dart';
 import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
+import '../design/adaptive_tiles.dart';
 
 class RxLogScreen extends StatelessWidget {
   const RxLogScreen({super.key});
@@ -274,7 +275,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
                     onSelected: (_) => apply(_filter.copyWith(minHops: h)),
                   ),
               ]),
-              SwitchListTile(
+              AppSwitchListTile(
                 key: const Key('rxlog-filter-known'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Only channels I have joined'),

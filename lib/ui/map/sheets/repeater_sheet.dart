@@ -19,6 +19,7 @@ import '../map_layers.dart' show formatSnrShort;
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
 import '../../design/app_surfaces.dart';
+import '../../design/adaptive_tiles.dart';
 
 /// What the sheet needs from the host besides the point.
 class RepeaterSheetContext {
@@ -265,7 +266,7 @@ class RepeaterListSheet extends StatelessWidget {
             shrinkWrap: true,
             children: [
               for (final p in points)
-                ListTile(
+                AppListTile(
                   key: ValueKey('repeater-list-${p.key}'),
                   leading: Icon(p.isRoom ? Icons.meeting_room_outlined : Icons.cell_tower, color: _dotColor(context, p)),
                   minTileHeight: 56,

@@ -11,9 +11,12 @@ import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/settings/settings_index.dart';
 import 'package:meshsonar/ui/app.dart';
 
+import 'chat_harness.dart' show closeAntennaSheet;
 import 'screens.dart';
 
 final _text = double.tryParse(const String.fromEnvironment('TOUR_TEXT')) ?? 0;
+// TOUR_RADIO=1 connects the debug Simulator radio first, so Chats, Contacts and the radio tools have content.
+const _radio = String.fromEnvironment('TOUR_RADIO') == '1';
 const _toolRows = ['drives', 'planner', 'network', 'trace', 'discover', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'leaderboard', 'observerJoin'];
 
 void _say(String s) {
@@ -85,6 +88,16 @@ void main() {
       }
     }
     expect(await waitFor(t, find.byKey(const Key('shell-tabs'))), isTrue, reason: 'home shell');
+
+    if (_radio) {
+      await _step('connect-simulator', () async {
+        final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
+        if (!await state.connectSimulator()) throw StateError('simulated radio did not connect');
+        await pumpFor(t, const Duration(seconds: 3));
+        await closeAntennaSheet(t);
+        await pumpFor(t, const Duration(seconds: 2));
+      });
+    }
 
     for (final tab in ['Chats', 'Contacts', 'Map', 'Tools', 'Settings']) {
       await _step('tab-$tab', () async {

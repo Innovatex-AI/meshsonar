@@ -21,6 +21,7 @@ import '../account/server_drive_screen.dart' show openServerDrive;
 import 'drive_report_screen.dart' show openDriveReport;
 import 'progress_screen.dart' show ProgressTile, chartWeeks;
 import '../design/app_surfaces.dart';
+import '../design/adaptive_tiles.dart';
 
 /// The summary plus the ids of the drives stored on this phone (for "on this phone" and the compare line).
 class ServerLoad {
@@ -325,7 +326,7 @@ class _DriveRow extends StatelessWidget {
     final x = drive;
     final t = Theme.of(context);
     final review = x.reviewWords;
-    return ListTile(
+    return AppListTile(
       key: Key('progress-server-drive-${x.id}'),
       contentPadding: EdgeInsets.zero,
       minVerticalPadding: 12,
