@@ -23,7 +23,7 @@ class SimChatHarness extends Harness {
         syncServiceFactory: (_) => sync,
         bluetoothScanner: bt,
         simulatorScanner: scanner,
-        linkFactory: (t) => MeshCoreCompanionLink(t),
+        linkFactory: (t) => MeshCoreCompanionLink(t, holdMessagesUntilSaved: true), // as the app (lib/app/wiring.dart)
         location: location,
         simulatedLocation: simLocation,
         engineFactory: makeEngine,

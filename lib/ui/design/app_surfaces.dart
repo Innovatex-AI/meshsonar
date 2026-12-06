@@ -120,15 +120,23 @@ class AppSheetScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    return Column(
-      children: [
-        if (title != null)
-          Padding(
+    final heading = title == null
+        ? null
+        : Padding(
             padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.s),
             child: Semantics(header: true, child: Text(title!, style: t.textTheme.titleLarge, textAlign: TextAlign.center)),
-          ),
+          );
+    // At large text sizes a fixed title and the pinned button could take a short sheet's whole height on a small phone
+    // (a medium sheet on an iPhone SE at AX5 overflowed): the title then scrolls with the body and only the button stays.
+    final scrollTitle = heading != null && MediaQuery.textScalerOf(context).scale(10) > 16;
+    return Column(
+      children: [
+        if (heading != null && !scrollTitle) heading,
         Expanded(
-          child: ListView(controller: controller, padding: padding, children: children),
+          child: ListView(controller: controller, padding: padding, children: [
+            if (scrollTitle) heading,
+            ...children,
+          ]),
         ),
         if (primaryAction != null || secondaryAction != null)
           Container(

@@ -332,7 +332,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 key: const Key('connect-wifi'),
                 minTileHeight: 72,
                 contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
-                leading: _IconBadge(icon: Icons.wifi_rounded, color: t.colorScheme.onSurfaceVariant),
+                leading: _badgeOrNull(context, Icons.wifi_rounded, t.colorScheme.onSurfaceVariant),
                 title: const Text('Connect over Wi-Fi'),
                 subtitle: const Text('For radios running the MeshCore Wi-Fi companion firmware.'),
                 trailing: _connectingId != null && TcpRadioAddress.isTcpId(_connectingId!) && s.connecting
@@ -349,7 +349,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                     key: const Key('simulator'),
                     minTileHeight: 72,
                     contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
-                    leading: _IconBadge(icon: Icons.science_rounded, color: t.colorScheme.onSurfaceVariant),
+                    leading: _badgeOrNull(context, Icons.science_rounded, t.colorScheme.onSurfaceVariant),
                     title: const Text('Simulator (no radio)'),
                     subtitle: const Text('Try the app with a pretend drive. Nothing is uploaded.'),
                     trailing: _connectingId == 'simulator' && s.connecting
@@ -367,7 +367,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                     key: const Key('simulator-meshsonar'),
                     minTileHeight: 72,
                     contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
-                    leading: _IconBadge(icon: Icons.wifi_tethering_rounded, color: t.colorScheme.onSurfaceVariant),
+                    leading: _badgeOrNull(context, Icons.wifi_tethering_rounded, t.colorScheme.onSurfaceVariant),
                     title: const Text('Simulator with a MeshSonar radio'),
                     subtitle: const Text('The pretend radio runs MeshSonar Firmware, with a pretend Wi-Fi side.'),
                     trailing: _connectingId == SimulatedRadioScanner.meshSonarDevice.id && s.connecting
@@ -452,7 +452,7 @@ class _DeviceCard extends StatelessWidget {
       child: ListTile(
         minTileHeight: 72,
         contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
-        leading: _IconBadge(icon: Icons.bluetooth_rounded, color: t.colorScheme.primary),
+        leading: _badgeOrNull(context, Icons.bluetooth_rounded, t.colorScheme.primary),
         title: Text(device.name.isEmpty ? 'Unnamed radio' : device.name),
         subtitle: Text(connecting ? 'Connecting…' : (current ? 'Connected' : subtitle)),
         trailing: connecting
@@ -464,6 +464,11 @@ class _DeviceCard extends StatelessWidget {
     );
   }
 }
+
+/// The leading badge of a row, or null at large text sizes, where its 60 pt (badge and gap) is better spent on the words:
+/// with it, an AX5 row on an iPhone SE was six letters wide and taller than the screen.
+Widget? _badgeOrNull(BuildContext context, IconData icon, Color color) =>
+    MediaQuery.textScalerOf(context).scale(10) > 16 ? null : _IconBadge(icon: icon, color: color);
 
 class _IconBadge extends StatelessWidget {
   final IconData icon;

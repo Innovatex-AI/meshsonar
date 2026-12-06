@@ -8,6 +8,7 @@
 //    ChatEventKind.systemChanged.
 //  * Registered [ChannelTextTap]s see every inbound channel text before it is stored; one that consumes it takes it out of
 //    chat entirely (MeshTrack positions). With no tap registered nothing changes.
+import 'blocked_senders.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -148,7 +149,12 @@ class ChatService {
         // ignore: prefer_initializing_formals
         _random = random {
     contacts = contactManager ?? ContactManager(store: store, nowMs: this.nowMs, onChanged: () => _emit(const ChatEvent.contacts()), shouldDefer: deferContactSync);
+    blockedSenders = BlockedSenders(store);
+    _taps.add(blockedSenders);
   }
+
+  /// Channel senders the person hid (lib/chat/blocked_senders.dart). First in the tap chain.
+  late final BlockedSenders blockedSenders;
 
   static final Random _rng = Random.secure();
   static String _randomId() {

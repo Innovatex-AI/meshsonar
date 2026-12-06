@@ -30,6 +30,7 @@ import '../region/analyze_panel.dart';
 import '../region/region_panels.dart';
 import '../region/regions_screen.dart';
 import 'analytics/analytics_section.dart';
+import 'analytics/insights_pages.dart' show insightsNativeRows;
 import 'analytics/my_repeaters_panel.dart';
 import 'channels/channels_section.dart';
 import 'live/live_map_view.dart';
@@ -310,6 +311,8 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
         about: 'The repeaters you starred or claimed in the app',
         builder: (_) => KeyedSubtree(key: const Key('network-my-repeaters'), child: MyRepeatersPanel(baseUrl: r.url, regionSlug: r.slug)),
       ),
+      // Native since build 88: RF / Signal, RF Health, Node counts, Roles and Clock Health (they were website pages).
+      ...insightsNativeRows(baseUrl: r.url, regionSlug: r.slug),
     ];
 
 /// Channels, Analytics or Tools for a host: the region's ([regionSlug] set) or the hub's (null, "All regions").

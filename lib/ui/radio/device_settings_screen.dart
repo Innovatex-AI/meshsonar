@@ -22,6 +22,7 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_widgets.dart';
 import '../design/tokens.dart';
+import '../app.dart' show AppScope;
 import '../radios/radio_setup/radio_setup_screen.dart';
 import '../tools/adverts_screen.dart';
 import '../tools/discover_screen.dart';
@@ -347,6 +348,25 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         InsetGroup(rows: [
           InsetRow(key: const Key('batt-volts'), title: 'Voltage', value: '${(b.batteryMv / 1000).toStringAsFixed(2)} V'),
           InsetRow(key: const Key('batt-percent'), title: 'Charge (estimated)', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
+          InsetRow(
+            key: const Key('batt-chemistry'),
+            title: 'Battery type',
+            value: batteryChemistryLabel(activeBatteryChemistry),
+            onTap: () async {
+              final app = AppScope.maybeOf(context);
+              final pick = await showAppActionSheet<BatteryChemistry>(ctx,
+                  title: 'Battery type',
+                  message: 'Sets the curve that turns the voltage into a percentage. Most boards use Li-ion or LiPo.',
+                  actions: [for (final c in BatteryChemistry.values) AppAction(batteryChemistryLabel(c), c, key: Key('batt-chem-${c.name}'))]);
+              if (pick == null) return;
+              if (app != null) {
+                await app.updateSettings(app.settings.copyWith(lifepo4: pick == BatteryChemistry.lifepo4));
+              } else {
+                activeBatteryChemistry = pick; // no app around (a test host): this run only
+              }
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+          ),
           if (used != null && total != null) InsetRow(key: const Key('batt-storage'), title: 'Radio storage', value: '${(used / 1024).toStringAsFixed(1)} of ${(total / 1024).toStringAsFixed(1)} MB used'),
         ]),
         Text('The percentage is a guess from the voltage; the voltage is what the radio measures.', style: Theme.of(ctx).textTheme.bodySmall),

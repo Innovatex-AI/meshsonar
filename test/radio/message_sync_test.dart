@@ -215,6 +215,36 @@ void main() {
     expect(splitSenderPrefix('no prefix here'), (null, 'no prefix here'));
     expect(splitSenderPrefix(': leading'), (null, ': leading'));
   });
+
+  test('requirePersister: nothing leaves the radio until the chat store is bound, then the held drain runs (Andy, 2026-12-06)', () async {
+    sync.requirePersister = true;
+    src.queue.addAll([
+      encodeChannelMsg(0, 'Ann: stored while away', timestamp: 1700000010),
+      encodeContactText(aKey, 'dm while away', txtType: txtTypePlain, timestamp: 1700000011),
+    ]);
+    sync.requestDrain(); // what the link does at the end of every connect handshake
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(src.log, isEmpty, reason: 'no SYNC_NEXT_MESSAGE without somewhere to save the message');
+    expect(src.queue, hasLength(2));
+    expect(sync.heldForPersister, isTrue);
+    final saved = <String>[];
+    sync.persist = (m) async => saved.add(m.text);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await (sync.draining ? sync.drain() : Future<void>.value());
+    expect(saved, ['stored while away', 'dm while away']);
+    expect(src.queue, isEmpty);
+    expect(sync.heldForPersister, isFalse);
+  });
+
+  test('requirePersister: the store going away mid-session leaves later messages on the radio', () async {
+    sync.requirePersister = true;
+    sync.persist = (m) async {};
+    sync.persist = null;
+    src.queue.add(encodeChannelMsg(0, 'Bob: later', timestamp: 1700000020));
+    await sync.drain();
+    expect(src.queue, hasLength(1));
+    expect(sync.heldForPersister, isTrue);
+  });
 }
 
 class _Spy implements MessageSource {
@@ -227,5 +257,5 @@ class _Spy implements MessageSource {
   Future<Frame> syncNextMessage() {
     log.add('syncNext');
     return inner.syncNextMessage();
-  }
+    }
 }

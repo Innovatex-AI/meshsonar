@@ -67,6 +67,28 @@ void main() {
     expect(find.text('Get started'), findsOneWidget);
   });
 
+  for (final scale in [2.0, 3.1]) {
+    testWidgets('build 89: every page fits an iPhone SE at text x$scale (phones first), Next and Skip stay reachable', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final h = Harness();
+      attachUiPrefs(h.state, UiPrefs());
+      await h.pumpApp(tester);
+      for (var i = 0; i < 3; i++) {
+        final ex = tester.takeException();
+        expect(ex, isNull, reason: 'page ${i + 1}: ${ex is FlutterError ? ex.diagnostics.first : ex}');
+        final next = find.byKey(const Key('onboarding-next'));
+        expect(tester.getRect(next).bottom, lessThanOrEqualTo(667), reason: 'Next on screen, page ${i + 1}');
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('intro is skippable', (tester) async {
     useTallScreen(tester);
     final h = Harness();

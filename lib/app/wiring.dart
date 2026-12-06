@@ -108,7 +108,8 @@ Future<AppServices> buildRealServices() async {
     bluetoothScanner: TcpAwareRadioScanner(SwitchableRadioScanner(
         reactive: BleRadioScanner(), universal: UniversalBleRadioScanner(), useUniversal: () => BleEngineChoice.universal)),
     simulatorScanner: simLocation == null ? const NoRadioScanner() : SimulatedRadioScanner(location: simLocation, ambientTraffic: true, offerMeshSonar: true),
-    linkFactory: (transport) => MeshCoreCompanionLink(transport),
+    // The chat store must be bound before anything leaves the radio's offline queue (see MessageSync.requirePersister).
+    linkFactory: (transport) => MeshCoreCompanionLink(transport, holdMessagesUntilSaved: true),
     // Real GPS, cleaned: parked jitter is held still, poor fixes dropped (lib/core/position_filter.dart).
     location: realLocation,
     simulatedLocation: simLocation ?? realLocation,

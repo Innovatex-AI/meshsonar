@@ -851,9 +851,11 @@ class _ReactionChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    // The chip is drawn small (28 pt) but its tap area is the full 44 pt: the transparent band above and below is part of
+    // the target.
     return Wrap(
       spacing: 4,
-      runSpacing: 4,
+      runSpacing: 0,
       children: [
         for (final r in reactions)
           Semantics(
@@ -862,8 +864,11 @@ class _ReactionChips extends StatelessWidget {
             excludeSemantics: true,
             child: GestureDetector(
               key: Key('reaction-$id-${r.emoji}'),
+              behavior: HitTestBehavior.opaque,
               onTap: onReact == null || r.mine ? null : () => onReact!(id, r.emoji),
-              child: Container(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Hit.min),
+                child: Center(widthFactor: 1, heightFactor: 1, child: Container(
                   constraints: const BoxConstraints(minHeight: 28),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -872,7 +877,8 @@ class _ReactionChips extends StatelessWidget {
                     border: Border.all(color: r.mine ? c.accent : c.outline, width: 1),
                   ),
                   child: Text(r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji, style: AppType.footnote.copyWith(color: c.textPrimary)),
-                ),
+                )),
+              ),
             ),
           ),
       ],

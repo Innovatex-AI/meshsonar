@@ -142,29 +142,35 @@ class _ContactsViewState extends State<ContactsView> {
       key: const Key('contacts-select-bar'),
       color: col.surfaceHigh,
       padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
-      child: Row(children: [
-        Expanded(child: Text('${_picked.length} selected', style: AppType.headline.copyWith(color: col.textPrimary))),
-        CupertinoButton(
-          key: const Key('contacts-select-favourite'),
-          minimumSize: const Size(Hit.min, Hit.min),
-          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-          onPressed: _favouritePicked,
-          child: Text(fav ? 'Favourite' : 'Unfavourite'),
-        ),
-        CupertinoButton(
-          key: const Key('contacts-select-remove'),
-          minimumSize: const Size(Hit.min, Hit.min),
-          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-          onPressed: () => unawaited(_removePicked()),
-          child: Text('Remove', style: TextStyle(color: col.danger)),
-        ),
-        CupertinoButton(
-          key: const Key('contacts-select-done'),
-          minimumSize: const Size(Hit.min, Hit.min),
-          padding: const EdgeInsets.only(left: Gap.s),
-          onPressed: _endSelect,
-          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w600)),
-        ),
+      // Two lines, as iOS does it: the count with Done, then the actions. One row of four did not fit a 375 pt phone
+      // even at normal text; at the largest text each action keeps a full line of its own if it needs one.
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(child: Text('${_picked.length} selected', style: AppType.headline.copyWith(color: col.textPrimary))),
+          CupertinoButton(
+            key: const Key('contacts-select-done'),
+            minimumSize: const Size(Hit.min, Hit.min),
+            padding: const EdgeInsets.only(left: Gap.s),
+            onPressed: _endSelect,
+            child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Gap.m, children: [
+          CupertinoButton(
+            key: const Key('contacts-select-favourite'),
+            minimumSize: const Size(Hit.min, Hit.min),
+            padding: EdgeInsets.zero,
+            onPressed: _favouritePicked,
+            child: Text(fav ? 'Favourite' : 'Unfavourite'),
+          ),
+          CupertinoButton(
+            key: const Key('contacts-select-remove'),
+            minimumSize: const Size(Hit.min, Hit.min),
+            padding: EdgeInsets.zero,
+            onPressed: () => unawaited(_removePicked()),
+            child: Text('Remove', style: TextStyle(color: col.danger)),
+          ),
+        ]),
       ]),
     );
   }
