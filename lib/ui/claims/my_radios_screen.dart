@@ -462,7 +462,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
               key: const Key('edit-radio-name'),
               controller: _name,
               maxLength: 60,
-              decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Your name for this radio. Empty uses the name it advertises.'),
+              decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Your name for this radio. Empty uses the name it announces.'),
             ),
             const SizedBox(height: Gap.s),
             Text('Position on the public map', style: t.textTheme.labelLarge),

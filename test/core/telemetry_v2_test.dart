@@ -166,7 +166,7 @@ void main() {
     expect(r.toJsonV2()['cell'], '872a1072bffffff', reason: 'a phone sitting still keeps its ~5 km cell');
   });
 
-  test('the own radio\'s advert is dropped entirely; other adverts keep their raw', () {
+  test('the own radio\'s announce is dropped entirely; other announces keep their raw', () {
     final own = List<int>.generate(32, (i) => i + 1);
     final payload = buildAdvertPayload(own, 1000, AdvType.chat, 'My Radio');
     expect(TelemetryRecord.fromRx(_pkt(PayloadType.advert, payload), ownPublicKey: _hex(own).toUpperCase()), isNull);

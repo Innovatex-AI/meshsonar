@@ -131,7 +131,7 @@ void main() {
     });
   });
 
-  group('Path Inspector map', () {
+  group('Path inspector map', () {
     final nodes = [_n(kA1, 'Porta', 40.0, -83.0), _n(kRoom, 'Room', 40.1, -83.1, role: 'room')];
 
     testWidgets('the open route is on the numbered map with its key', (tester) async {
@@ -178,7 +178,7 @@ void main() {
     });
   });
 
-  group('Trace Viewer map', () {
+  group('Trace viewer map', () {
     // trace fixture: a1 unique (named), 3f ambiguous (no node), c4 unknown (no node)
     final nodes = [_n(kTraceA1, 'Nagglepuss2', 40.0, -83.0), _n('3f${'1' * 62}', 'Three-F', 40.05, -83.05), _n('3f${'2' * 62}', 'Three-F two', 40.5, -83.5)];
 

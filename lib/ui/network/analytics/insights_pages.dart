@@ -597,7 +597,7 @@ class ClockHealthPanel extends StatelessWidget {
               InsightFigure(id: 'wrong', label: 'Clock wrong', value: groupInt(wrong)),
               if (c['no_clock'] != null) InsightFigure(id: 'no-clock', label: 'No clock seen', value: groupInt(c['no_clock']!)),
             ]),
-            _note(context, 'A node with a wrong clock stamps its adverts and messages with the wrong time. Set it from a companion app or the repeater’s admin page.'),
+            _note(context, 'A node with a wrong clock stamps its announces and messages with the wrong time. Set it from a companion app or the repeater’s admin page.'),
             if (rows.isEmpty)
               Padding(padding: const EdgeInsets.only(top: Gap.l), child: Text('No node has a wrong clock.', key: const Key('insights-clocks-none'), style: t.textTheme.bodyMedium))
             else ...[

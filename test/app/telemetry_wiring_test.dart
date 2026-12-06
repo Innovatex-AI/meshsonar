@@ -264,7 +264,7 @@ void main() {
       expect(h3!.getResolution(BigInt.parse(pk['cell'] as String, radix: 16)), 7);
       expect(h.tele.bodies.last.contains('39.96'), isFalse);
       expect(h.tele.bodies.last.contains('-82.99'), isFalse);
-      expect(pk['raw'], isA<String>(), reason: 'adverts are public: raw allowed');
+      expect(pk['raw'], isA<String>(), reason: 'announces are public: raw allowed');
       expect(pk.containsKey('channel'), isFalse);
     }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
 
@@ -293,7 +293,7 @@ void main() {
       expect(body.contains('secretkey'), isFalse);
     });
 
-    test('an advert of the connected radio itself is never shared (it would carry its key and name)', () async {
+    test('an announce of the connected radio itself is never shared (it would carry its key and name)', () async {
       final h = _H()..approveKey();
       final own = List<int>.generate(32, (i) => i + 1);
       h.selfInfo = SelfInfo(
@@ -517,7 +517,7 @@ void main() {
       expect(pk.containsKey('cell'), isFalse);
     });
 
-    test('APP-6: a heard advert is kept and queued in drive mode with its raw bytes; a forged-short advert is not', () async {
+    test('APP-6: a heard announce is kept and queued in drive mode with its raw bytes; a forged-short announce is not', () async {
       final h = await drivingReady();
       expect(h.state.observerMode, ObserverMode.drive);
       final short = RxPacket(

@@ -206,17 +206,17 @@ class AdvertTool with ToolChanges {
     if (!radio.isConnected) return const AdvertSendResult(AdvertSendStatus.notConnected, 'No radio is connected.');
     final wait = cooldown(flood: flood);
     if (wait != null) {
-      return AdvertSendResult(AdvertSendStatus.cooldown, 'Wait ${_fmt(wait)} before sending another ${flood ? 'mesh-wide' : 'local'} advert.', wait: wait);
+      return AdvertSendResult(AdvertSendStatus.cooldown, 'Wait ${_fmt(wait)} before sending another ${flood ? 'mesh-wide' : 'local'} announce.', wait: wait);
     }
     try {
       final f = await radio.send(encodeSendSelfAdvert(flood: flood), priority: CommandPriority.advert);
       if (f is ErrFrame) {
         return AdvertSendResult(AdvertSendStatus.refused,
-            f.code == ErrCode.tableFull ? 'The radio is too busy to send an advert now. Try again in a moment.' : 'The radio refused the advert.');
+            f.code == ErrCode.tableFull ? 'The radio is too busy to send an announce now. Try again in a moment.' : 'The radio refused the announce.');
       }
       if (f is! OkFrame) return const AdvertSendResult(AdvertSendStatus.refused, 'The radio gave an unexpected answer.');
     } on TimeoutException {
-      return const AdvertSendResult(AdvertSendStatus.refused, 'The radio did not answer. It may still have sent the advert.');
+      return const AdvertSendResult(AdvertSendStatus.refused, 'The radio did not answer. It may still have sent the announce.');
     } on StateError {
       return const AdvertSendResult(AdvertSendStatus.notConnected, 'The radio disconnected.');
     }
@@ -229,7 +229,7 @@ class AdvertTool with ToolChanges {
     arbiter.recordTx(TxPriority.advert, estimateAirtimeMs());
     notifyChanged();
     return AdvertSendResult(AdvertSendStatus.sent,
-        flood ? 'Advert sent to the whole mesh. Repeaters will pass it on.' : 'Local advert sent. Only radios in direct range hear it.');
+        flood ? 'Announced to the whole mesh. Repeaters will pass it on.' : 'Local announce sent. Only radios in direct range hear it.');
   }
 
   static String _fmt(Duration d) {

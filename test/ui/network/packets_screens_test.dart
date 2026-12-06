@@ -1,7 +1,7 @@
 // Network > Packets (AZ-3.2) widget tests, dark theme: the list (grouping, paging with infinite scroll, expand to the
 // observations, window chips, active filter chips, filter sheet, live pause/resume and the battery rules), the three
 // server states (v1, fallback with the unapplied-filter banner, offline), My radio with matching by hash, the packet
-// detail for every contract fixture, the byte inspector's two-way highlighting, Decode a packet, and large text.
+// detail for every contract fixture, the byte inspector's two-way highlighting, Packet decoder, and large text.
 import 'dart:convert';
 import 'dart:io';
 
@@ -248,7 +248,7 @@ void main() {
       expect(q['window'], '6h');
       expect(find.byKey(const ValueKey('packets-chip-type:ADVERT')), findsOneWidget);
       expect(find.byKey(const ValueKey('packets-chip-hops')), findsOneWidget);
-      await t.tap(find.byTooltip('Remove Advert'));
+      await t.tap(find.byTooltip('Remove Announce'));
       await settle(t);
       expect(s.seen.last.queryParameters.containsKey('type'), isFalse);
       expect(s.seen.last.queryParameters['channel'], 'public');
@@ -432,11 +432,11 @@ void main() {
     Future<void> scrollTo(WidgetTester t, Finder f) =>
         t.scrollUntilVisible(f, 300, scrollable: find.descendant(of: find.byKey(const Key('packet-detail-body')), matching: find.byType(Scrollable)).first);
 
-    testWidgets('advert: header, decoded fields, unique hop, observers, inspector, sources', (t) async {
+    testWidgets('announce: header, decoded fields, unique hop, observers, inspector, sources', (t) async {
       tall(t);
       final s = Server();
       await open(t, s, '1add53ffce368256');
-      expect(find.text('Advert: Library Room'), findsOneWidget);
+      expect(find.text('Announce: Library Room'), findsOneWidget);
       expect(find.text('room'), findsOneWidget);
       expect(find.text('Valid'), findsWidgets);
       await scrollTo(t, find.byKey(const ValueKey('packet-hop-p1-0')));
@@ -513,7 +513,7 @@ void main() {
     testWidgets('Round 2 N-U3, N-U5, N-U1: tool links next to the data; a private channel has one name; Replay on map passes the copy', (t) async {
       tall(t);
       final s = Server();
-      // A trace: "Open in Trace Viewer" under its hops.
+      // A trace: "Open in Trace viewer" under its hops.
       await open(t, s, '50b835a910da5aac');
       expect(find.byKey(const Key('packet-open-trace-viewer')), findsOneWidget);
       await t.pumpWidget(const SizedBox());

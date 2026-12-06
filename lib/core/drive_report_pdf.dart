@@ -38,7 +38,7 @@ class DrivePdfColors {
           : snr >= -5
               ? 0xFFF9A825
               : 0xFFD84315;
-  static const DrivePdfColors standard = DrivePdfColors(signal: _signal, neutral: 0xFF4A6270, warning: 0xFFA14B00);
+  static const DrivePdfColors standard = DrivePdfColors(signal: _signal, neutral: 0xFF4A6270, warning: 0xFF8A6500);
 }
 
 ReportDoc driveReportPdf(

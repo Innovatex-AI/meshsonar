@@ -297,7 +297,7 @@ void main() {
       await r.close();
     });
 
-    test('validation: ranges, bad characters, byte limits, odd advert minutes', () async {
+    test('validation: ranges, bad characters, byte limits, odd announce minutes', () async {
       final r = await rig();
       for (final bad in [
         ('name', 'Bad[Name'),
@@ -473,7 +473,7 @@ void main() {
   });
 
   group('actions', () {
-    test('adverts: confirmed, exact strings, 30 s cooldown', () async {
+    test('announces: confirmed, exact strings, 30 s cooldown', () async {
       var now = DateTime(2026, 11, 1, 12);
       final r = await rig();
       final s = RepeaterAdminSession(radio: r.link, keyHex: r.rep.keyHex, clock: () => now, delay: (d) async {});

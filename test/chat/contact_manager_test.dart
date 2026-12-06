@@ -350,7 +350,7 @@ void main() {
       final r = await cm.addNearby(cm.nearby().single);
       expect(r.ok, isTrue);
       expect(r.onRadio, isTrue);
-      expect(port.table[keyN(1)]!.lastAdvertTs, 1760000500, reason: 'never the phone clock, or the radio would reject the next real advert as a replay');
+      expect(port.table[keyN(1)]!.lastAdvertTs, 1760000500, reason: 'never the phone clock, or the radio would reject the next real announce as a replay');
       expect(cm.nearby(), isEmpty);
       expect(store.contacts.get(radioA, keyN(1))!.source, ContactSource.discovered);
     });
@@ -406,7 +406,7 @@ void main() {
       expect(r.contact!.publicKey, keyN(0xab));
     });
 
-    test('advert link: parsed, saved with the advert\'s name and time, handed to the radio to verify', () async {
+    test('announce link: parsed, saved with the announce\'s name and time, handed to the radio to verify', () async {
       cm.attach(port);
       final raw = buildUnsignedAdvertPacket(Uint8List.fromList(List.filled(32, 0x44)), type: 2, name: 'Ridge', timestamp: 1760000600, lat: 40, lon: -83);
       final r = await cm.addFromLink('meshcore://${raw.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}');
@@ -415,7 +415,7 @@ void main() {
       expect(r.contact!.lastAdvertTs, 1760000600);
       expect(port.imports, hasLength(1));
       final bad = await cm.addFromLink('meshcore://${'11' * 120}');
-      expect(bad.error, contains('valid MeshCore advert'));
+      expect(bad.error, contains('valid MeshCore announce'));
     });
 
     test('before any radio was ever connected there is nowhere to put a contact: says so', () async {
@@ -474,7 +474,7 @@ void main() {
       // An edit: the radio's copy is read first and goes back with only the flag changed (rule 15).
       expect(port.fetches.last, keyN(1));
       expect(port.written.single.routeIds, ['42', '43'], reason: 'the radio\'s current route, not the phone\'s stale copy');
-      expect(port.written.single.lastAdvertTs, 1770000000, reason: 'the radio\'s last-advert time, not the phone\'s');
+      expect(port.written.single.lastAdvertTs, 1770000000, reason: 'the radio\'s last-announce time, not the phone\'s');
       cm.setFavourite(keyN(1), false);
       await Future<void>.delayed(Duration.zero);
       expect(port.table[keyN(1)]!.radioFlags & 1, 0);
@@ -502,7 +502,7 @@ void main() {
       cm2.dispose();
     });
 
-    test('share to nearby radios needs a link; says no when the radio holds no advert for the contact', () async {
+    test('share to nearby radios needs a link; says no when the radio holds no announce for the contact', () async {
       port.radioAdd(radioContact(1));
       await attachAndSync();
       expect(await cm.shareToNearbyRadios(keyN(1)), isFalse);

@@ -37,7 +37,7 @@ void main() {
       expect(MeshLinks.parse('  meshcore://contact/add?public_key=${'ab' * 32}  '), isA<ContactLink>());
     });
 
-    test('legacy advert hex link', () {
+    test('legacy announce hex link', () {
       final packet = Uint8List.fromList(List.generate(120, (i) => i));
       final r = MeshLinks.parse(MeshLinks.encodeAdvert(packet)) as AdvertLink;
       expect(r.packet, packet);

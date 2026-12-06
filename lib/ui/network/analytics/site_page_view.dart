@@ -1,4 +1,4 @@
-// One page of the website shown inside the app (build 71, stream D): Analytics tabs, Scope Audit, Compare observers,
+// One page of the website shown inside the app (build 71, stream D): Analytics tabs, Scope audit, Compare observers,
 // Region definition. It loads `<baseUrl><path>` with `embed=1` (the site then leaves its own bars out), the app's
 // theme (`theme=dark|light`) and its time setting (`tz=local|utc`) on the app's own background, with a progress bar,
 // an offline / error page with Retry, and "Open in browser". When the phone changes theme or the person changes the

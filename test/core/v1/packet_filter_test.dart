@@ -165,7 +165,7 @@ void main() {
 
     test('chips list every active filter and remove one at a time', () {
       const f = PacketFilter(types: {'ADVERT'}, channels: {'tag:wardriving'}, hopsMin: 2, source: PacketSourceFilter.ours, text: 'age < 1h');
-      expect([for (final c in f.chips) c.label], ['Advert', '#wardriving', 'Our observers', 'Hops 2+', 'age < 1h']);
+      expect([for (final c in f.chips) c.label], ['Announce', '#wardriving', 'Our observers', 'Hops 2+', 'age < 1h']);
       var g = f;
       for (final c in f.chips) {
         g = g.without(c.id);

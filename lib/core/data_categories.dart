@@ -103,7 +103,7 @@ const List<DataCategory> dataCategories = [
     // Same facts as lib/ui/settings/data_sharing.dart telemetryCategory ("Shared" / "Never shared" bullets).
     disclosure: 'Whenever your radio is connected and the app is open, your phone is an observer and shares what your '
         'radio hears: packet type, the repeaters it passed through, signal strength (SNR, RSSI), time, region and '
-        '(unless you choose Region only) the ~5 km area you were in; public packets (adverts, path, trace, Public and # '
+        '(unless you choose Region only) the ~5 km area you were in; public packets (announces, path, trace, Public and # '
         'channel messages) in full; repeats of your own pings, marked as yours; during a drive the drive\'s exact position '
         'after your drive privacy; your radio\'s settings and a status every 5 minutes; a random observer number. Shared '
         'to the live map. Never direct messages or private channels, never your name or radio key, never your exact '

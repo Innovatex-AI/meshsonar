@@ -121,7 +121,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
   Future<void> _setDefault(BuildContext context, String name) async {
     final ok = await confirmAction(context,
         title: 'Make $name the default region?',
-        body: 'This repeater\'s own flood adverts will carry the $name scope, and the setting is saved at once. Only change this if the other repeaters around you use the same scope.',
+        body: 'This repeater\'s own flood announces will carry the $name scope, and the setting is saved at once. Only change this if the other repeaters around you use the same scope.',
         confirmLabel: 'Make default',
         confirmKey: const Key('default-confirm'));
     if (!ok || !context.mounted) return;

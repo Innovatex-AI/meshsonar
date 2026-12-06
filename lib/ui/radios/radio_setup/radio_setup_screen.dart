@@ -240,7 +240,7 @@ class _SetupBodyState extends State<_SetupBody> {
       if (cut)
         const Padding(
           padding: EdgeInsets.only(top: Gap.s),
-          child: NoteCard('Adverts that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', kind: NoteKind.info),
+          child: NoteCard('Announces that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', kind: NoteKind.info),
         ),
       const SizedBox(height: Gap.m),
       Align(
@@ -334,10 +334,10 @@ class _SetupBodyState extends State<_SetupBody> {
       SwitchListTile(
         key: const Key('setup-advert-position'),
         contentPadding: EdgeInsets.zero,
-        title: const Text('Include the position in adverts'),
+        title: const Text('Include the position in announces'),
         subtitle: Text(c.advertSharesPosition
-            ? 'On: your adverts tell everyone who hears them where this radio is.'
-            : 'Off: your adverts carry no position. The stored position stays on the radio.'),
+            ? 'On: your announces tell everyone who hears them where this radio is.'
+            : 'Off: your announces carry no position. The stored position stays on the radio.'),
         value: c.advertSharesPosition,
         onChanged: _busy ? null : (on) => _togglePositionPolicy(on),
       ),
@@ -348,8 +348,8 @@ class _SetupBodyState extends State<_SetupBody> {
     if (on) {
       final ok = await showAppAlert(
         context,
-        title: 'Share this radio’s position in adverts?',
-        message: 'Every advert will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
+        title: 'Share this radio’s position in announces?',
+        message: 'Every announce will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
         confirmLabel: 'Share position',
         dialogKey: const Key('setup-advert-position-confirm'),
         confirmKey: const Key('setup-advert-position-ok'),

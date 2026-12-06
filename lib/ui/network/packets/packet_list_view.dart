@@ -1,5 +1,5 @@
 // Network > Packets > List (AZ-3.2). Website twin: `/packets` (with the same query: `?type=&route=&observer=&node=
-// &hash=&channel=&scope=&source=&filter=&window=`), and `/tools/decode` for "Decode a packet".
+// &hash=&channel=&scope=&source=&filter=&window=`), and `/tools/decode` for "Packet decoder".
 //
 // - Network: `GET /v1/packets` grouped by hash (observer count and best SNR on each row, tap the arrow for the
 //   observations), cursor paging with infinite scroll and no row cap, pull to refresh, live updates (newer rows every
@@ -423,7 +423,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
                 style: TextButton.styleFrom(foregroundColor: _live ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
               ),
               Tooltip(
-                message: 'Decode a packet',
+                message: 'Packet decoder',
                 child: TextButton.icon(key: const Key('packets-decode'), onPressed: _openDecode, icon: const Icon(Icons.data_object), label: const Text('Decode')),
               ),
             ]),

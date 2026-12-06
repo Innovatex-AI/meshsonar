@@ -107,7 +107,7 @@ void main() {
     expect([for (final h in d.paths.single.hops) h.snrDb], [10.0, 6.5, -2.5]);
   });
 
-  test('an advert decodes name, role, position; the signature is said to be unchecked', () {
+  test('an announce decodes name, role, position; the signature is said to be unchecked', () {
     final d = decodePacketLocally(fromHex(detail('advert-first-party')['raw'] as String));
     final f = d.decodedFields;
     expect(f['name'], 'Library Room');
@@ -115,7 +115,7 @@ void main() {
     expect((f['position'] as Map)['lat'], closeTo(39.98701, 1e-6));
     expect((f['signature'] as Map)['checked'], isFalse);
     expect(d.origin!.key, '91f7b953529576091add8a19f9105e6572e43ea95429c60ed79ee1c4bf547ea4');
-    expect(d.missing, contains('The advert signature is not checked on the phone.'));
+    expect(d.missing, contains('The announce signature is not checked on the phone.'));
   });
 
   Uint8List pkt(int type, List<int> payload, {int route = RouteType.flood, List<int> path = const []}) =>

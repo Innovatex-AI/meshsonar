@@ -294,12 +294,12 @@ void main() {
     expect(h.store.contacts.get(radioA, bobKey)!.outPathLen, 2);
   });
 
-  test('adverts: known contacts update, unknown ones only land in the Discover list', () async {
+  test('announces: known contacts update, unknown ones only land in the Discover list', () async {
     s.eventsC.add(r.AdvertHeardEvent(DateTime.now(), carolKey, isNew: true, contact: r.RadioContact(publicKeyHex: carolKey, type: 2, name: 'Hill', outPath: Uint8List(0), lat: 1, lon: 2, lastAdvert: 10)));
     expect(h.store.adverts.list(radioA).single.name, 'Hill');
     expect(h.store.contacts.get(radioA, carolKey), isNull);
     s.eventsC.add(r.AdvertHeardEvent(DateTime.now(), bobKey, isNew: false));
-    expect(h.store.contacts.get(radioA, bobKey)!.name, 'Bob', reason: 'an empty name from a bare advert push must not wipe the stored name');
+    expect(h.store.contacts.get(radioA, bobKey)!.name, 'Bob', reason: 'an empty name from a bare announce push must not wipe the stored name');
   });
 }
 

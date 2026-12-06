@@ -52,6 +52,9 @@ import '../map_layers.dart' show PingColorMode;
 import '../map_tools.dart' show showMapFilterSheet;
 import '../overlays/credits_sheet.dart' show showMapCredits;
 import 'map_layer.dart';
+import '../../app.dart' show AppScope;
+import '../../../core/api.dart' show RadioPreset;
+import '../../network/nodes/node_ui.dart' show trimNumber;
 import 'registry.dart';
 import 'repeater_map_source.dart';
 
@@ -193,6 +196,9 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
           shrinkWrap: true,
           padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
           children: [
+            // As on meshsonar.com since Dec 6 2026: the region's radio settings first (radios on other settings cannot hear
+            // each other, and this map shows this one).
+            if (AppScope.maybeOf(context)?.viewingPreset case final p?) _RadioSettingsLine(p),
             _SectionLabel(title('style', 'Map style'), key: const Key('layers-group-base')),
             _BaseMapPicker(model: model),
             if (coverage.isNotEmpty || backup.isNotEmpty) ...[
@@ -525,6 +531,35 @@ class _TextAction extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(color: t.colorScheme.primary))),
+        ],
+      ),
+    );
+  }
+}
+
+/// "RADIO SETTINGS 910.525 MHz / 62.5 kHz / SF7" at the top of Layers, worded as on the website.
+class _RadioSettingsLine extends StatelessWidget {
+  final RadioPreset preset;
+  const _RadioSettingsLine(this.preset);
+
+  static String text(RadioPreset p) => '${trimNumber(p.freqMhz, 3)} MHz / ${trimNumber(p.bwKhz, 1)} kHz / SF${p.sf}';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Padding(
+      key: const Key('layers-radio'),
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('RADIO SETTINGS', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, letterSpacing: 0.6)),
+          ),
+          Text(text(preset), key: const Key('layers-radio-value'), style: t.textTheme.titleSmall),
+          Text('Radios on other settings cannot hear each other; this map shows this one.',
+              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -866,7 +901,7 @@ class NetworkAgeLegend extends StatelessWidget {
       runSpacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (!dense) Text('Last advert:', style: style),
+        if (!dense) Text('Last announce:', style: style),
         for (final item in repeaterFreshnessKey(context, hours: true))
           Row(
             mainAxisSize: MainAxisSize.min,

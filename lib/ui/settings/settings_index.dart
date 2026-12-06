@@ -257,7 +257,7 @@ const List<SettingsEntry> settingsEntries = [
   // Radio
   SettingsEntry('radio-setup', 'radio', 'Set up my radio', 'Name, position, power and frequency of the connected radio.',
       keywords: ['radio setup', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora', 'preset', 'spreading factor',
-        'bandwidth', 'coding rate', 'advert', 'contacts', 'auto add'], was: 'Radio'),
+        'bandwidth', 'coding rate', 'announce', 'advert', 'contacts', 'auto add'], was: 'Radio'),
   // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
   SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
       keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),

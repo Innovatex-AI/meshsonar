@@ -4,7 +4,7 @@
 // works; the Settings tour row is gone) and the terms beside the privacy policy.
 import 'package:flutter/material.dart';
 
-import '../../core/server_url.dart' show privacyPolicyUrl;
+import '../../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import '../app.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../report_problem_screen.dart' show openReportProblem;
@@ -52,6 +52,15 @@ class MoreHelpScreen extends StatelessWidget {
               onTap: () => openReportProblem(context),
             ),
             MoreRow(MoreItem.myReports, Icons.report_gmailerrorred_outlined, 'My reports', 'What you sent, and its status', onOpen: onOpen),
+            AppListTile(
+              key: const Key('more-discord'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.forum_outlined),
+              title: const Text('Discord'),
+              subtitle: const Text('Talk with drivers and operators'),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => s.services.openUrl(Uri.parse(discordInviteUrl)),
+            ),
             const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
             AppListTile(
               key: const Key('more-privacy-policy'),

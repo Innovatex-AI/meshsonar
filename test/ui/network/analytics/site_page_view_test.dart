@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('links: native ones go to the app, other sites to the browser, a dropped embed is put back once', (tester) async {
     final native = <Uri>[];
-    await pump(tester, SitePageView(baseUrl: base, path: '/scope-audit', title: 'Scope Audit', onNativeLink: (u) {
+    await pump(tester, SitePageView(baseUrl: base, path: '/scope-audit', title: 'Scope audit', onNativeLink: (u) {
       native.add(u);
       return true;
     }));

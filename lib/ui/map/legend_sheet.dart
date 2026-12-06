@@ -423,7 +423,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
   List<Widget> _repeaters(BuildContext context, MeshSonarColors mc) {
     final t = Theme.of(context);
     final states = repeaterFreshnessKey(context, hours: true);
-    const details = ['Advertised in the last 24 hours. Region repeaters: active or new.', 'Advertised in the last 7 days. Region repeaters: quiet.', 'Older than 7 days, or never advertised. Region repeaters: stale.'];
+    const details = ['Announced in the last 24 hours. Region repeaters: active or new.', 'Announced in the last 7 days. Region repeaters: quiet.', 'Older than 7 days, or never announced. Region repeaters: stale.'];
     // Build 77 (Round 1 N2): the symbol is a neutral disc with a mast; the RING says how recently it was heard, never its signal.
     const titles = ['Solid ring: heard in 24 hours', 'Dashed ring: heard this week', 'No ring, faded: older'];
     return [

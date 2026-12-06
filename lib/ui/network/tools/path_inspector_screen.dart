@@ -1,4 +1,4 @@
-// Path Inspector (build 71, stream D; website twin `/tools/path`): type a packet's hop prefixes and see the full routes
+// Path inspector (build 71, stream D; website twin `/tools/path`): type a packet's hop prefixes and see the full routes
 // they most likely stand for, best first (POST /v1/tools/path-inspect). Hops may be separated by spaces, commas or
 // arrows; a parse error shows under the field. A candidate under the server's threshold is labelled Speculative in
 // words. Tapping a hop opens the node.
@@ -110,7 +110,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
     final r = _result;
     return ToolFrame(
       frameKey: const Key('tool-path'),
-      title: 'Path Inspector',
+      title: 'Path inspector',
       onClose: widget.onClose,
       body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           TextField(

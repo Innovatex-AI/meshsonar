@@ -1,4 +1,4 @@
-// The route of a Path Inspector candidate or a trace as the ONE path map's spec (MAP slice 5, app half, build 75; the website's
+// The route of a Path inspector candidate or a trace as the ONE path map's spec (MAP slice 5, app half, build 75; the website's
 // path-inspector.tsx and trace-viewer.tsx). The `/v1` answers carry no hop positions (`ToolNode` is key, name and role), so each hop's
 // place comes from the region's already-loaded repeater list ([StillNode]), looked up by the node's key; no network call. A hop the
 // server could not name is looked up by its prefix in that list: one match is certain, several are likely (the nearest to the hop

@@ -9,7 +9,7 @@ class Brand {
   static const Color deep = Color(0xFF062A2C); // icon / launch background
   static const Color teal = Color(0xFF0E4D4F);
   static const Color glow = Color(0xFF3EE0CF); // sonar arcs (theme accent, dark)
-  static const Color ping = Color(0xFFFFB547); // the ping, the Bluetooth glyph and the key (brand art; not repeaters)
+  static const Color ping = Color(0xFFFFC857); // the ping, the Bluetooth glyph and the key (brand art; not repeaters)
 }
 
 /// Concentric sonar arcs sweeping out from a ping, with repeaters lighting up. Animates gently.

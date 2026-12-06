@@ -1,7 +1,7 @@
 // The phone's own packet decoder for the inspector (AZ-3.2): raw MeshCore bytes -> the same [PacketDetail] shape the
 // `/v1/packets/{hash}` answer has (contract 8.2): hash, byte ranges covering every byte with the contract's colour
 // groups and field ids, and `decoded` per type. Used for packets the connected radio heard ("My radio") and for pasted
-// hex ("Decode a packet"), with no network.
+// hex ("Packet decoder"), with no network.
 //
 // Wire layout (firmware, see lib/radio/packet.dart and research 04 A1-A2): [header][transport x4 if TRANSPORT_*]
 // [path_len][path][payload]. Payloads:
@@ -147,11 +147,11 @@ PacketDetail decodePacketLocally(
 
   switch (type) {
     case PayloadType.advert:
-      if (pl.length < 101) throw const LocalDecodeError('This advert is cut short (it needs at least 101 payload bytes).');
+      if (pl.length < 101) throw const LocalDecodeError('This announce is cut short (it needs at least 101 payload bytes).');
       final key = toHex(pl.sublist(0, 32));
       final ts = bd.getUint32(32, Endian.little);
       pAdd(0, 32, ByteGroup.payload, 'advert.publicKey', 'Public key', key);
-      pAdd(32, 36, ByteGroup.payload, 'advert.timestamp', 'Advert time', _iso(ts));
+      pAdd(32, 36, ByteGroup.payload, 'advert.timestamp', 'Announce time', _iso(ts));
       pAdd(36, 100, ByteGroup.signature, 'advert.signature', 'Ed25519 signature', 'not_checked');
       final flags = pl[100];
       final roleN = flags & 0x0F;
@@ -199,7 +199,7 @@ PacketDetail decodePacketLocally(
         }
       };
       origin = PacketNode(key: key, name: name, role: role);
-      notes.add('The advert signature is not checked on the phone.');
+      notes.add('The announce signature is not checked on the phone.');
     case PayloadType.grpTxt:
     case PayloadType.grpData:
       if (pl.length < 3) throw const LocalDecodeError('This channel packet is cut short.');

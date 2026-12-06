@@ -129,5 +129,9 @@ void main() {
     await tester.tap(find.byKey(const Key('about-terms')));
     await tester.pump();
     expect(h.openedUrls.map((u) => u.path), contains('/terms'));
+    // The same permanent Discord invite as the website's menu.
+    await tester.tap(find.byKey(const Key('about-discord')));
+    await tester.pump();
+    expect(h.openedUrls.map((u) => u.toString()), contains('https://discord.gg/bqwxT2pNJg'));
   });
 }

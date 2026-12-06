@@ -88,7 +88,7 @@ void main() {
       expect(freshnessOfRosterBand(99), RepeaterFreshness.stale);
     });
 
-    test('from an age: the website boundaries 24 h and 7 d, never advertised is Stale', () {
+    test('from an age: the website boundaries 24 h and 7 d, never announced is Stale', () {
       expect(freshnessOfAge(_now.subtract(const Duration(hours: 24)), _now), RepeaterFreshness.fresh);
       expect(freshnessOfAge(_now.subtract(const Duration(hours: 24, seconds: 1)), _now), RepeaterFreshness.recent);
       expect(freshnessOfAge(_now.subtract(const Duration(days: 7)), _now), RepeaterFreshness.recent);
@@ -247,7 +247,7 @@ void main() {
       walk(nodes);
       expect(labels.length, lessThanOrEqualTo(kRepeaterProxyCount));
       expect(labels, isNotEmpty);
-      expect(labels, contains('Repeater Drive tower, advertised in the last 24 hours, heard this drive'), reason: '$labels');
+      expect(labels, contains('Repeater Drive tower, announced in the last 24 hours, heard this drive'), reason: '$labels');
       h.dispose();
     });
 
@@ -270,8 +270,8 @@ void main() {
         pointIndex: 0,
         badge: null,
       );
-      expect(repeaterSemanticsLabel(item()), 'Repeater Hill, not advertised for over 7 days');
-      expect(repeaterSemanticsLabel(item(room: true, f: RepeaterFreshness.recent, heard: true)), 'Room server Hill, advertised in the last 7 days, heard this drive');
+      expect(repeaterSemanticsLabel(item()), 'Repeater Hill, not announced for over 7 days');
+      expect(repeaterSemanticsLabel(item(room: true, f: RepeaterFreshness.recent, heard: true)), 'Room server Hill, announced in the last 7 days, heard this drive');
     });
   });
 

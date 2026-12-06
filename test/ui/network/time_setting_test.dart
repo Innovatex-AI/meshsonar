@@ -15,7 +15,7 @@ void main() {
   });
   final at = DateTime.utc(2026, 11, 25, 23, 13, 45);
 
-  testWidgets('UTC setting: channel messages, radio tools and Trace Viewer times say UTC once', (t) async {
+  testWidgets('UTC setting: channel messages, radio tools and Trace viewer times say UTC once', (t) async {
     activeTimeZone = TimeZonePreference.utc;
     late BuildContext ctx;
     await t.pumpWidget(MaterialApp(home: Builder(builder: (c) {

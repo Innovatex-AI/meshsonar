@@ -35,7 +35,7 @@ class SnrTrendCard extends StatelessWidget {
       final pts = [for (final d in daily) if (d.meanDb != null) (d.day, d.meanDb!)];
       final first = daily.first.day, last = daily.last.day;
       final latest = s.latest!;
-      final summary = '${s.daysWithData} of ${s.days} days with readings, ${s.readings} adverts. '
+      final summary = '${s.daysWithData} of ${s.days} days with readings, ${s.readings} announces. '
           'Latest ${_db(latest.meanDb!)} on ${_day(latest.day)} (UTC), lowest ${_db(s.minDb!)} on ${_day(s.minDay!.day)}, '
           'highest ${_db(s.maxDb!)} on ${_day(s.maxDay!.day)}.${s.sentence == null ? '' : ' ${s.sentence}'}';
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -201,7 +201,7 @@ class _MessageDetailsState extends State<MessageDetails> {
         else if (info.chips.length > 1)
           _HopDiagram(info: info),
         if (info.nodes.any((n) => n.ambiguous))
-          // Round 2 N-U3: which repeater was it? Path Inspector works it out from the whole route.
+          // Round 2 N-U3: which repeater was it? Path inspector works it out from the whole route.
           CupertinoButton(
             key: const Key('details-likely-route'),
             padding: EdgeInsets.zero,

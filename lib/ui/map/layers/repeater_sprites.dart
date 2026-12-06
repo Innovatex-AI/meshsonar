@@ -52,9 +52,9 @@ RepeaterFreshness freshnessOfAge(DateTime? lastSeen, DateTime now) {
 
 /// Screen reader word for a state.
 String freshnessWord(RepeaterFreshness f) => switch (f) {
-  RepeaterFreshness.fresh => 'advertised in the last 24 hours',
-  RepeaterFreshness.recent => 'advertised in the last 7 days',
-  RepeaterFreshness.stale => 'not advertised for over 7 days',
+  RepeaterFreshness.fresh => 'announced in the last 24 hours',
+  RepeaterFreshness.recent => 'announced in the last 7 days',
+  RepeaterFreshness.stale => 'not announced for over 7 days',
 };
 
 /// Fill colour of a state in [b] (the tokens of plan 6.3).

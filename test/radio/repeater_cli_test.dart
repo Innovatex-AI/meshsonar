@@ -19,7 +19,7 @@ void main() {
     });
 
     test('firmware prefix traps are not sent: only the exact word counts', () {
-      for (final c in ['advertXYZ', 'advert now', 'rebootnow', 'reboot now', 'verbose', 'boardx', 'clockwork', 'neighborsx', 'regionx', 'advert.zerohopx', 'discover.neighbors now']) {
+      for (final c in ['advertXYZ', 'announce now', 'rebootnow', 'reboot now', 'verbose', 'boardx', 'clockwork', 'neighborsx', 'regionx', 'advert.zerohopx', 'discover.neighbors now']) {
         expect(classifyCommand(c).sendable, isFalse, reason: c);
       }
       expect(classifyCommand('reboot').reason, 'reboot');
@@ -143,7 +143,7 @@ void main() {
       expect(d.matches('910.525,62.5,7,5', '910.525,62.5,8,5'), isFalse);
     });
 
-    test('advert interval rules', () {
+    test('announce interval rules', () {
       final d = settingFor('advert.interval')!;
       for (final ok in ['0', '60', '180', '240']) {
         expect(d.validate(ok, limits), isNull, reason: ok);

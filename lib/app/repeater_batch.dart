@@ -63,7 +63,7 @@ class BatchRow {
 String batchFailureReason(ClaimFlowState st) {
   if (st.serverStatus == 409) {
     return 'Someone else claimed this repeater recently. An admin login can replace another login claim only after 24 hours, '
-        'and never one proven by a signature or an advert.';
+        'and never one proven by a signature or an announce.';
   }
   return st.message;
 }

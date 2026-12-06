@@ -10,7 +10,7 @@
 //   Unknown         "5e · unknown repeater"
 //   No resolved path for the copy: the code alone, "5e · not named"
 // Each copy has "Replay on map" (Network > Live draws and plays that one reception) and, when a hop is unnamed or
-// shared, "Work out the likely route" (Path Inspector with the copy's hops and observer).
+// shared, "Work out the likely route" (Path inspector with the copy's hops and observer).
 // The detail inlines the first 50 receptions only; when more exist, opening an observer fetches that observer's own
 // copies (`/v1/packets/{hash}/observations?observer=`).
 import '../../design/app_surfaces.dart';
@@ -93,7 +93,7 @@ class RouteStep {
   final PacketHop? hop;
   const RouteStep(this.kind, this.text, {this.prefix, this.hop});
 
-  /// A hop nobody has pinned to one repeater: Path Inspector can help.
+  /// A hop nobody has pinned to one repeater: Path inspector can help.
   bool get unsure => kind == RouteStepKind.shared || kind == RouteStepKind.unknown || kind == RouteStepKind.raw;
 }
 

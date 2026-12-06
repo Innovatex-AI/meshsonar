@@ -54,7 +54,7 @@ void main() {
     await scrollSettingsUntil(tester, find.byKey(const Key('help')));
     await tester.tap(find.byKey(const Key('help')));
     await tester.pumpAndSettle();
-    for (final k in ['more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-privacy-policy', 'more-terms']) {
+    for (final k in ['more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-discord', 'more-privacy-policy', 'more-terms']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: '$k is under Help');
     }
     // One name per thing (round 5 S7): the legend is "Map legend" here as in Settings.

@@ -87,7 +87,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   }
 
-  test('a heard advert survives the radio stream, even while the Rx log screen is paused, and is uploaded raw in drive mode', () async {
+  test('a heard announce survives the radio stream, even while the Rx log screen is paused, and is uploaded raw in drive mode', () async {
     link.rxLogPaused = true; // a remote request is in flight: the in-app Rx log pauses, the observer must not
     final inApp = <RxPacket>[];
     final s2 = link.rxPackets.listen(inApp.add);
@@ -113,7 +113,7 @@ void main() {
     expect(decodeAdvertPacket(raw)!.name, 'Hilltop RPT');
   });
 
-  test('several adverts from different repeaters (1b52, d82f, 550c, 7417 style keys) all queue and go in one batch', () async {
+  test('several announces from different repeaters (1b52, d82f, 550c, 7417 style keys) all queue and go in one batch', () async {
     final keys = [
       [0x1b, 0x52, ...List.filled(30, 1)],
       [0xd8, 0x2f, ...List.filled(30, 2)],
@@ -135,7 +135,7 @@ void main() {
     }
   });
 
-  test('negative: junk, forged-short and non-advert frames neither crash the link nor identify the phone', () async {
+  test('negative: junk, forged-short and non-announce frames neither crash the link nor identify the phone', () async {
     await hear(Uint8List.fromList([0x11])); // header only
     await hear(Uint8List.fromList([0x11, 0x00])); // no payload
     await hear(Uint8List.fromList([0x11, 0x00, 0x01, 0x02])); // forged advert: 3 payload bytes
@@ -157,7 +157,7 @@ void main() {
     }
   });
 
-  test('an advert of the connected radio itself is not uploaded', () {
+  test('an announce of the connected radio itself is not uploaded', () {
     final own = List<int>.generate(32, (i) => i + 1);
     final rx = RxPacket(at: at, raw: _advertRaw(own, 'Truck'), snrDb: 5, rssiDbm: -90);
     final hex = [for (final b in own) b.toRadixString(16).padLeft(2, '0')].join();

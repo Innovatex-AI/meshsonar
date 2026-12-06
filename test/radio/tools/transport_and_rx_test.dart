@@ -15,7 +15,7 @@ void main() {
     final scoped = MeshPacket.tryParse(advertScopedFlood)!;
     final zero = MeshPacket.tryParse(advertZeroHop)!;
 
-    test('the live scoped advert: header 0x10, code 0x7a41, 2-byte hash, 0 hops', () {
+    test('the live scoped announce: header 0x10, code 0x7a41, 2-byte hash, 0 hops', () {
       expect(scoped.header, 0x10);
       expect(scoped.routeType, RouteType.transportFlood);
       expect(scoped.transportCode1, 0x7a41);
@@ -39,7 +39,7 @@ void main() {
       expect(r.label, 'in scope: #cmh');
     });
 
-    test('scoped but not to a region we know = otherScope; plain direct advert = unscoped', () {
+    test('scoped but not to a region we know = otherScope; plain direct announce = unscoped', () {
       expect(checkScope(scoped, ['#swoh']).verdict, ScopeVerdict.otherScope);
       expect(checkScope(scoped, const []).verdict, ScopeVerdict.otherScope);
       expect(checkScope(zero, ['#cmh']).verdict, ScopeVerdict.unscoped);
@@ -61,8 +61,8 @@ void main() {
     });
   });
 
-  group('advert decode', () {
-    test('zero-hop advert: INNO-OB-2, repeater, its published position, key starts df0136c2', () {
+  group('announce decode', () {
+    test('zero-hop announce: INNO-OB-2, repeater, its published position, key starts df0136c2', () {
       final a = AdvertInfo.tryParse(MeshPacket.tryParse(advertZeroHop)!)!;
       expect(a.name, repeaterName);
       expect(a.nodeType, 2);
@@ -72,13 +72,13 @@ void main() {
       expect(a.hash1, 'df');
     });
 
-    test('scoped advert decodes the same node', () {
+    test('scoped announce decodes the same node', () {
       final a = AdvertInfo.tryParse(MeshPacket.tryParse(advertScopedFlood)!)!;
       expect(a.name, repeaterName);
       expect(a.publicKeyHex, AdvertInfo.tryParse(MeshPacket.tryParse(advertZeroHop)!)!.publicKeyHex);
     });
 
-    test('built advert round trips with a position; (0,0) and out-of-range positions are dropped; hostile names are cleaned', () {
+    test('built announce round trips with a position; (0,0) and out-of-range positions are dropped; hostile names are cleaned', () {
       final key = Uint8List(32)..[0] = 9;
       final p = buildAdvertPayload(key, 1000, 3, 'Room\u0001 Seven', lat: 39.96, lon: -82.99);
       final a = AdvertInfo.tryParsePayload(p)!;
@@ -97,7 +97,7 @@ void main() {
       return MeshPacket(header: makeHeader(RouteType.flood, PayloadType.grpTxt), pathLenByte: encodePathLen(1, path.length), path: [for (final h in path) Uint8List.fromList([h])], payload: payload).toBytes();
     }
 
-    test('decodes the live adverts: type, route, hops, hash size, SNR/RSSI', () {
+    test('decodes the live announces: type, route, hops, hash size, SNR/RSSI', () {
       final log = RxLog();
       final e1 = log.add(advertZeroHop, snrDb: -2.5, rssiDbm: -122)!;
       final e2 = log.add(advertScopedFlood, snrDb: -1.5, rssiDbm: -122)!;
@@ -105,7 +105,7 @@ void main() {
       expect(e1.routeType, RouteType.direct);
       expect(e1.hops, 0);
       expect(e1.advert!.name, repeaterName);
-      expect(e1.summary, 'Advert from INNO-OB-2 (repeater)');
+      expect(e1.summary, 'Announce from INNO-OB-2 (repeater)');
       expect(e2.routeType, RouteType.transportFlood);
       expect(e2.packet!.pathHashSize, 2);
       expect(log.countsByType[PayloadType.advert], 2);
@@ -192,11 +192,11 @@ void main() {
       expect([log.length, log.total, log.missedWhilePaused, log.countsByType.length], [0, 0, 0, 0]);
     });
 
-    test('CSV: header fields only, adverts carry the public name but no position', () {
+    test('CSV: header fields only, announces carry the public name but no position', () {
       final log = RxLog(clock: () => DateTime.utc(2026, 11, 1, 12))..add(advertScopedFlood, snrDb: -1.5, rssiDbm: -122);
       final csv = log.exportCsv();
       expect(csv.split('\n').first, startsWith('time_utc,route,payload_type'));
-      expect(csv, contains('2026-11-01T12:00:00.000Z,Scoped flood,Advert,2,0,,-1.50,-122,124,,INNO-OB-2,repeater'));
+      expect(csv, contains('2026-11-01T12:00:00.000Z,Scoped flood,Announce,2,0,,-1.50,-122,124,,INNO-OB-2,repeater'));
       expect(csv.contains('40.128'), isFalse, reason: 'positions are not exported');
     });
 

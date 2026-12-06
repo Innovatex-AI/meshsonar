@@ -241,7 +241,7 @@ void main() {
       expect(rig.radio.sentAdverts, [false, true, false, true]);
     });
 
-    test('a send is airtime in the ledger, class advert', () async {
+    test('a send is airtime in the ledger, class announce', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter);
       final before = rig.tools.arbiter.snapshot().totalMsInCapWindow;
       await a.send(flood: true);
@@ -272,7 +272,7 @@ void main() {
       await a.dispose();
     });
 
-    test('an unscoped advert says unscoped; non-adverts are ignored', () async {
+    test('an unscoped announce says unscoped; non-announces are ignored', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh'];
       a.hear(advertZeroHop, snrDb: -2.5, rssiDbm: -122);
       expect(a.heard.single.scope.label, 'unscoped');

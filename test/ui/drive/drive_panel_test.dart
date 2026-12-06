@@ -361,5 +361,5 @@ void main() {
 
 /// The warning colour the dock uses, read the same way the dock reads it.
 class AppColorsProbe {
-  static Color warning(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? const Color(0xFFFFA14A) : const Color(0xFFA14B00);
+  static Color warning(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? const Color(0xFFE8B10C) : const Color(0xFF8A6500);
 }

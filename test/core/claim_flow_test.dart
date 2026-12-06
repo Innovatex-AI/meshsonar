@@ -45,7 +45,7 @@ class _Rig {
 
 void main() {
   group('composeClaimName', () {
-    test('short names keep everything, long names are cut so the code fits an advert with a position (23 bytes)', () {
+    test('short names keep everything, long names are cut so the code fits an announce with a position (23 bytes)', () {
       expect(composeClaimName('Hilltop', 'MS7K12'), 'Hilltop MS7K12');
       final long = composeClaimName('A' * 31, 'MS7K12');
       expect(long, '${'A' * 16} MS7K12');
@@ -166,7 +166,7 @@ void main() {
       expect(res.claim!.method, ClaimMethod.login);
       expect(r.rep.name, 'Hilltop', reason: 'the repeater was not touched');
       expect(r.rep.cliLog, isEmpty, reason: 'not a single CLI command');
-      expect(r.rep.adverts, isEmpty, reason: 'no advert');
+      expect(r.rep.adverts, isEmpty, reason: 'no announce');
       expect(r.radio.sentFrames.where((f) => f[0] == Cmd.sendTxtMsg), isEmpty);
       expect(states, containsAllInOrder([ClaimStep.starting, ClaimStep.loggingIn, ClaimStep.completing, ClaimStep.done]));
       expect(r.server.startedKinds, ['login']);

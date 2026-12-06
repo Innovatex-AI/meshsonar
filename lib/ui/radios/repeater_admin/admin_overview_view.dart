@@ -87,7 +87,7 @@ class AdminOverviewView extends StatelessWidget {
         if (id?.firmware != null) KeyValueRow('Firmware', id!.firmware!, valueKey: const Key('v-firmware')),
         if (id?.board != null) KeyValueRow('Board', id!.board!),
         KeyValueRow('Key', '${keyHex.substring(0, 12)}...'),
-        KeyValueRow('Last advert you heard', heard == null || heard == 0 ? 'not heard yet' : agoText(nowSecs - heard)),
+        KeyValueRow('Last announce you heard', heard == null || heard == 0 ? 'not heard yet' : agoText(nowSecs - heard)),
         if (id?.isObserverBuild ?? false)
           Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text('Observer firmware: it also sends what it hears to the internet.', style: t.textTheme.bodySmall)),
       ]),
@@ -181,7 +181,7 @@ class AdminOverviewView extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           c.isAdmin
-              ? 'Checks the clock, radio settings, power, adverts and neighbours. It only reads; nothing is changed.'
+              ? 'Checks the clock, radio settings, power, announces and neighbours. It only reads; nothing is changed.'
               : 'Checks what a guest can read: the clock, battery and noise. Log in as admin for the full check.',
           style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
@@ -229,10 +229,10 @@ class AdminOverviewView extends StatelessWidget {
     final t = Theme.of(context);
     return AdminCard(
       cardKey: const Key('card-adverts'),
-      title: 'Adverts',
+      title: 'Announce',
       icon: Icons.campaign_outlined,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('An advert tells other radios this repeater exists. Local reaches its direct neighbours; flood crosses the whole mesh and uses airtime on every repeater.',
+        Text('An announce tells other radios this repeater exists. Local reaches its direct neighbours; flood crosses the whole mesh and uses airtime on every repeater.',
             style: t.textTheme.bodyMedium?.copyWith(height: 1.3)),
         const SizedBox(height: Gap.s),
         Wrap(spacing: Gap.m, runSpacing: Gap.s, children: [
@@ -240,14 +240,14 @@ class AdminOverviewView extends StatelessWidget {
             key: const Key('advert-flood'),
             style: FilledButton.styleFrom(minimumSize: kTarget),
             icon: const Icon(Icons.public),
-            label: const Text('Send flood advert'),
+            label: const Text('Announce to the mesh'),
             onPressed: () => _advert(context, flood: true),
           ),
           FilledButton.tonalIcon(
             key: const Key('advert-local'),
             style: FilledButton.styleFrom(minimumSize: kTarget),
             icon: const Icon(Icons.near_me_outlined),
-            label: const Text('Send local advert'),
+            label: const Text('Announce nearby'),
             onPressed: () => _advert(context, flood: false),
           ),
         ]),
@@ -257,7 +257,7 @@ class AdminOverviewView extends StatelessWidget {
 
   Future<void> _advert(BuildContext context, {required bool flood}) async {
     final ok = await confirmAction(context,
-        title: flood ? 'Send a flood advert?' : 'Send a local advert?',
+        title: flood ? 'Announce to the whole mesh?' : 'Announce nearby?',
         body: flood
             ? 'The whole mesh will hear it and every repeater that passes it on uses airtime (about 0.35 s each). You can send one every 30 seconds.'
             : 'Only radios that hear this repeater directly will get it. You can send one every 30 seconds.',
@@ -266,7 +266,7 @@ class AdminOverviewView extends StatelessWidget {
     if (!ok || !context.mounted) return;
     try {
       final r = await (flood ? c.sendAdvert(flood: true) : c.sendAdvert(flood: false));
-      if (context.mounted) showSnack(context, r.ok ? 'Advert sent.' : r.message);
+      if (context.mounted) showSnack(context, r.ok ? 'Announced.' : r.message);
     } on AdminException catch (e) {
       if (context.mounted) showSnack(context, e.message);
     }

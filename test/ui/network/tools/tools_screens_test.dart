@@ -1,5 +1,5 @@
 // Network > Tools (build 71, stream D), dark theme, 375 pt wide: the list and its three groups, initialTool / initialArg,
-// Path Inspector (parse error inline, results, speculative in words), Trace Viewer (recent list, detail, "no server
+// Path inspector (parse error inline, results, speculative in words), Trace viewer (recent list, detail, "no server
 // copy" on 404, the radio's own result), Prefix Tool (overview, a taken prefix with its conflicts, a suggestion chip).
 import 'package:meshsonar/radio/session.dart' show LinkState;
 import 'package:meshsonar/ui/tools/tools_host.dart';
@@ -102,7 +102,7 @@ void main() {
       expect(find.byKey(Key('tool-row-${e.id}')), findsOneWidget);
       expect(tester.getSize(find.byKey(Key('tool-row-${e.id}'))).height, greaterThanOrEqualTo(44));
     }
-    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Send a trace', 'Discover', 'Adverts', 'Rx log', 'Noise floor', 'Telemetry']);
+    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Send a trace', 'Discover', 'Announce', 'Rx log', 'Noise floor', 'Telemetry']);
     // Build 77 (Round 2 W6): the three site tools locked to site admins are gone; Status is native.
     for (final gone in ['airtime', 'link', 'painter']) {
       expect(find.byKey(Key('tool-row-$gone')), findsNothing, reason: gone);
@@ -131,7 +131,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('build 76: Path Inspector asks the hop length only for a run with no spaces, and an error has Try again', (tester) async {
+  testWidgets('build 76: Path inspector asks the hop length only for a run with no spaces, and an error has Try again', (tester) async {
     await pump(tester, PathInspectorScreen(baseUrl: base, regionSlug: 'cmh', api: server.api));
     expect(find.byKey(const Key('path-idle')), findsOneWidget);
     expect(find.byKey(const Key('path-paste')), findsOneWidget);
@@ -273,7 +273,7 @@ void main() {
     expect(find.byType(SitePageView), findsNothing);
   });
 
-  testWidgets('Path Inspector: inline parse error, then ranked routes with Speculative in words', (tester) async {
+  testWidgets('Path inspector: inline parse error, then ranked routes with Speculative in words', (tester) async {
     await pump(tester, PathInspectorScreen(baseUrl: base, regionSlug: 'cmh', api: server.api));
     await tapKey(tester, 'path-inspect');
     expect(find.text('Type at least one hop prefix.'), findsOneWidget);
@@ -297,7 +297,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Path Inspector: a hop list from a link runs at once; no route and offline say so', (tester) async {
+  testWidgets('Path inspector: a hop list from a link runs at once; no route and offline say so', (tester) async {
     await pump(tester, PathInspectorScreen(baseUrl: base, regionSlug: 'cmh', initialHops: 'ff,a1', api: server.api));
     await tester.pump();
     expect(find.byKey(const Key('path-none')), findsOneWidget);
@@ -307,7 +307,7 @@ void main() {
     expect(find.textContaining('No connection'), findsOneWidget);
   });
 
-  testWidgets('Trace Viewer: recent list, a trace with hops and observers, back to the list', (tester) async {
+  testWidgets('Trace viewer: recent list, a trace with hops and observers, back to the list', (tester) async {
     await pump(tester, TraceViewerScreen(baseUrl: base, regionSlug: 'cmh', api: server.api, clock: () => DateTime.utc(2026, 11, 20, 15)));
     expect(find.byKey(const Key('trace-recent-$traceHash')), findsOneWidget);
     await tapKey(tester, 'trace-recent-$traceHash');
@@ -330,7 +330,7 @@ void main() {
     expect(find.byKey(const Key('trace-recent-$traceHash')), findsOneWidget);
   });
 
-  testWidgets('Trace Viewer: a bad hash is an inline error; an unknown one is "No server copy", not an error', (tester) async {
+  testWidgets('Trace viewer: a bad hash is an inline error; an unknown one is "No server copy", not an error', (tester) async {
     server.recent = false;
     await pump(tester, TraceViewerScreen(baseUrl: base, regionSlug: 'cmh', api: server.api));
     expect(find.byKey(const Key('trace-recent-none')), findsOneWidget);
@@ -347,7 +347,7 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
   });
 
-  testWidgets('Trace Viewer shows the radio\'s own result and asks the server nothing', (tester) async {
+  testWidgets('Trace viewer shows the radio\'s own result and asks the server nothing', (tester) async {
     final r = TraceResult(
       id: '1',
       at: DateTime(2026, 11, 1, 12, 1),

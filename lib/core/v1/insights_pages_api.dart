@@ -293,7 +293,7 @@ String clockSeverityLabel(String s) => switch (s) {
 
 /// Readable packet type: "TXT_MSG" -> "Direct messages".
 String packetTypeLabel(String t) => switch (t.toUpperCase()) {
-      'ADVERT' => 'Adverts',
+      'ADVERT' => 'Announce',
       'GRP_TXT' => 'Channel messages',
       'TXT_MSG' => 'Direct messages',
       'REQ' => 'Requests',

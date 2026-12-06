@@ -37,7 +37,7 @@ List<Map<String, dynamic>> sample() => [
       node(_k('ee00'), name: 'Cleveland', lat: 41.5, lon: -81.7), // ~190 km, dropped
       node(_k('ff00'), name: 'No position', lat: null, lon: null), // dropped
       node(_k('0a00'), name: 'Ancient', lastAdvert: '2024-05-01T00:00:00.000Z'), // too old, dropped
-      node(_k('0b00'), name: 'Never advertised', lastAdvert: '1970-01-01T00:00:00.000Z'), // kept (unknown age)
+      node(_k('0b00'), name: 'Never announced', lastAdvert: '1970-01-01T00:00:00.000Z'), // kept (unknown age)
       node('zz-not-hex', name: 'Bad key'), // dropped
     ];
 
@@ -53,7 +53,7 @@ void main() {
 
   test('parseNodes: repeaters with a position within the radius, nearest first, lower-case keys', () {
     final list = RepeaterDirectory.parseNodes(sample(), lat: lat, lon: lon, now: now, maxAdvertAge: const Duration(days: 180));
-    expect(list.map((r) => r.name), ['Uptown {"x"} \\ tricky', 'Never advertised', 'Polaris Tower', 'Dayton']);
+    expect(list.map((r) => r.name), ['Uptown {"x"} \\ tricky', 'Never announced', 'Polaris Tower', 'Dayton']);
     expect(list.first.key, _k('ab12'));
     expect(list[2].key, _k('df01'));
     expect(RepeaterDirectory.parseNodes({'nodes': sample()}, lat: lat, lon: lon).length, 5); // also no age filter
@@ -184,6 +184,6 @@ void main() {
       clock: () => now,
     );
     final s = await d.refresh(lat: lat, lon: lon);
-    expect(s!.repeaters.map((r) => r.name), ['Uptown {"x"} \\ tricky', 'Never advertised']);
+    expect(s!.repeaters.map((r) => r.name), ['Uptown {"x"} \\ tricky', 'Never announced']);
   });
 }

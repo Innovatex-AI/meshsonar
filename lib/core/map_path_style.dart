@@ -1,5 +1,5 @@
 // THE path style (Map Definition v2 `symbols.path`, plan unified-map-engine section 4.3; the website's src/lib/map/path-style.ts):
-// one numbered, named route on every map that shows one (a packet's route, a trace, the Path Inspector, Discover, a chat message's
+// one numbered, named route on every map that shows one (a packet's route, a trace, the Path inspector, Discover, a chat message's
 // path). The numbers in the definition are the only place a path's colour, width or dash is written. Reads null when the
 // definition has no `symbols.path` block (the bundled copy, a version 1 answer), which leaves every caller on what build 73
 // drew. Pure Dart: no Flutter imports.

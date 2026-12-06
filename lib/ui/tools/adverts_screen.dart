@@ -20,8 +20,8 @@ class AdvertsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ToolPage(
         id: 'adverts',
-        title: 'Adverts',
-        about: 'Adverts announces your radio to others and lists every radio that has announced itself to yours.',
+        title: 'Announce',
+        about: 'Announce tells radios nearby or across the mesh that yours exists, and lists every radio that has announced itself to yours.',
         builder: (context, host, tools) => _AdvertsBody(host: host, tools: tools),
       );
 }
@@ -82,7 +82,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CooldownButton(
           key: const Key('adverts-send-local'),
-          label: 'Send local advert',
+          label: 'Announce nearby',
           icon: Icons.podcasts,
           cooldown: () => _adverts.cooldown(flood: false),
           busy: _sending,
@@ -107,7 +107,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ),
       ]),
       const SizedBox(height: Gap.m),
-      AirtimeNote(tools: widget.tools, ms: _adverts.estimateAirtimeMs(), action: 'An advert'),
+      AirtimeNote(tools: widget.tools, ms: _adverts.estimateAirtimeMs(), action: 'An announce'),
       const SizedBox(height: Gap.xs),
       Text('It carries your radio’s stored position only if Radio setup says so.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
@@ -117,7 +117,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
           key: const Key('adverts-result'),
           child: NoteCard(r.message,
               kind: r.ok ? NoteKind.good : (r.status == AdvertSendStatus.cooldown ? NoteKind.info : NoteKind.problem),
-              title: r.ok ? 'Advert sent' : (r.status == AdvertSendStatus.cooldown ? 'Not yet' : 'Not sent')),
+              title: r.ok ? 'Announced' : (r.status == AdvertSendStatus.cooldown ? 'Not yet' : 'Not sent')),
         ),
       ],
       const ToolHeading('Heard by your radio'),
@@ -125,7 +125,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ToolMap(
           pins: pins,
           height: 200,
-          semanticLabel: pins.isEmpty ? 'None of the adverts heard carries a position.' : 'Map of ${heard.where((a) => a.hasPosition).length} advertising nodes with a known position.',
+          semanticLabel: pins.isEmpty ? 'None of the announces heard carries a position.' : 'Map of ${heard.where((a) => a.hasPosition).length} announcing nodes with a known position.',
         ),
         const SizedBox(height: Gap.s),
         Row(key: const Key('adverts-header'), children: [
@@ -143,7 +143,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
             label: const Text('Clear'),
           ),
         ]),
-        Text('Tap a node for its details. A heard advert is a hint, not proof of who sent it.',
+        Text('Tap a node for its details. A heard announce is a hint, not proof of who sent it.',
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         const SizedBox(height: Gap.s),
       ] else
@@ -249,7 +249,7 @@ class _AdvertRow extends StatelessWidget {
   void _scopeSheet(BuildContext context) {
     final names = host.scopeNames;
     showToolSheet(context, key: const Key('adverts-scope-sheet'), title: 'Region scope check', children: [
-      Text('A scoped advert carries a 2-byte code worked out from the region’s name. MeshSonar recomputes that code for '
+      Text('A scoped announce carries a 2-byte code worked out from the region’s name. MeshSonar recomputes that code for '
           '${names.isEmpty ? 'the region you are viewing (none is selected)' : names.join(', ')} and compares.'),
       const SizedBox(height: Gap.s),
       Text('Result for ${advert.displayName}: ${advert.scope.label}.', style: Theme.of(context).textTheme.titleSmall),

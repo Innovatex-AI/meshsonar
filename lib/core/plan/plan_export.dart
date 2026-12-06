@@ -299,7 +299,7 @@ String meshcoreSetupText(Plan plan, {bool exactPositions = false}) {
     ..writeln('# MeshSonar plan "${plan.name}": MeshCore repeater setup')
     ..writeln('# Log in to each repeater as admin (MeshSonar: the repeater\'s Admin page, or any MeshCore console) and send')
     ..writeln('# its lines one at a time. Lines starting with # are notes: do not send them.')
-    ..writeln('# Every advert publishes the repeater\'s name and position, on public maps too.');
+    ..writeln('# Every announce publishes the repeater\'s name and position, on public maps too.');
   if (blocks.isEmpty) {
     b
       ..writeln('#')

@@ -11,6 +11,9 @@ const String defaultServerUrl = 'https://meshsonar.com';
 /// server the person configured: it is the publisher's policy for this app.
 const String privacyPolicyUrl = 'https://meshsonar.com/privacy';
 
+/// The permanent MeshSonar Discord invite, the same one the website's menu links (Contribute > Discord).
+const String discordInviteUrl = 'https://discord.gg/bqwxT2pNJg';
+
 /// Hosts that serve the same MeshSonar server (same API and database). Moving between two of these keeps the driver
 /// key; any other server change removes it. Deliberately an explicit list (not "any *.meshsonar.com"): a key only
 /// works on the database that issued it.

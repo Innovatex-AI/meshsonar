@@ -102,7 +102,7 @@ void main() {
     });
   });
 
-  group('adverts, telemetry, settings', () {
+  group('announces, telemetry, settings', () {
     test('SEND_SELF_ADVERT: [7][0|1]', () {
       expect(encodeSendSelfAdvert(flood: false), [7, 0]);
       expect(encodeSendSelfAdvert(flood: true), [7, 1]);

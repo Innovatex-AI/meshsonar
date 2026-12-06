@@ -91,7 +91,7 @@ const _methodSections = <_Section>[
   ], fold: true),
   _Section('Claiming a radio', [
     'Claim means manage, never required to feed data. Repeaters, observers and drivers count whether or not anyone has claimed them. An owner who proves control of a '
-        'radio (a signature from the radio, or a one-time code that an observer hears it advertise) can set the name shown for it and hide its position. We never ask for '
+        'radio (a signature from the radio, or a one-time code that an observer hears it announce) can set the name shown for it and hide its position. We never ask for '
         'or see a radio\'s admin password, and a claim, or a moderator ending one, never changes what is collected or counted.',
   ], fold: true),
   _Section('Open data and code', [

@@ -125,7 +125,7 @@ void main() {
     );
   });
 
-  group('advert-age bands', () {
+  group('announce-age bands', () {
     testWidgets('recomputed when the same rows are confirmed later (304) and by refreshAges when they got old', (
       t,
     ) async {

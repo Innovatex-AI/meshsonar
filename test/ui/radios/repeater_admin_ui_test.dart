@@ -31,7 +31,7 @@ void main() {
       expect(find.textContaining('193 bad packets'), findsOneWidget);
       expect(find.text('Right (within 2 s)'), findsOneWidget);
       expect(find.byKey(const Key('sync-clock')), findsNothing);
-      expect(find.textContaining('Last advert you heard'), findsOneWidget);
+      expect(find.textContaining('Last announce you heard'), findsOneWidget);
     });
 
     adminTest('a clock that is behind offers Sync clock behind a confirm, and fixes it', (tester) async {
@@ -74,7 +74,7 @@ void main() {
       expect(rig.rep.received.where((c) => c.startsWith('set ')), isEmpty);
     });
 
-    adminTest('advert buttons confirm first and say what the airtime cost is', (tester) async {
+    adminTest('announce buttons confirm first and say what the airtime cost is', (tester) async {
       final rig = await openAdmin(tester);
       await tester.ensureVisible(find.byKey(const Key('advert-flood')));
       await tester.tap(find.byKey(const Key('advert-flood')));

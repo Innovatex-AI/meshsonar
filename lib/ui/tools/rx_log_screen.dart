@@ -381,10 +381,10 @@ class _RxRow extends StatelessWidget {
         ('RSSI', e.rssiDbm == null ? 'unknown' : '${e.rssiDbm!.toStringAsFixed(0)} dBm'),
         ('Length', '${e.length} bytes'),
         if (a != null) ...[
-          ('Advert name', a.name.isEmpty ? '(none)' : a.name),
-          ('Advert type', advertTypeName(a.nodeType)),
-          ('Advert key', a.publicKeyHex),
-          if (a.hasPosition) ('Advert position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
+          ('Announce name', a.name.isEmpty ? '(none)' : a.name),
+          ('Announce type', advertTypeName(a.nodeType)),
+          ('Announce key', a.publicKeyHex),
+          if (a.hasPosition) ('Announce position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
         ],
       ]),
       if (e.isGroup)

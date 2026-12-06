@@ -1,7 +1,7 @@
 // The Tools reads of the public `/v1` API (build 71, stream D), on the shared [V1Client]:
-//   POST /v1/tools/path-inspect      Path Inspector: the full routes a list of hop prefixes most likely stands for
-//   GET  /v1/traces/{hash}           Trace Viewer: targets, per-hop SNR, who heard it
-//   GET  /v1/packets?type=TRACE      the region's recent traces (the Trace Viewer's list)
+//   POST /v1/tools/path-inspect      Path inspector: the full routes a list of hop prefixes most likely stands for
+//   GET  /v1/traces/{hash}           Trace viewer: targets, per-hop SNR, who heard it
+//   GET  /v1/packets?type=TRACE      the region's recent traces (the Trace viewer's list)
 //   GET  /v1/insights/hashes/prefix  Prefix Tool: is a hash prefix free, what is taken nearby, suggestions
 // Shapes follow the site (meshcore-insights src/server/v1/endpoints/tools.ts, src/lib/analyzer/insights-types.ts and
 // src/components/tools/path-inspector.tsx). Parsers are tolerant: a missing or oddly typed field becomes null or an

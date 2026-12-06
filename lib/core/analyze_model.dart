@@ -527,7 +527,7 @@ const Map<int, String> _typeNames = {
   1: 'Response',
   2: 'Direct message',
   3: 'Ack',
-  4: 'Advert',
+  4: 'Announce',
   5: 'Group text',
   6: 'Group data',
   7: 'Anonymous request',

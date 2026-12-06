@@ -76,7 +76,7 @@ abstract final class MeshLinks {
   }
 
   static String encodeAdvert(List<int> packet) {
-    if (packet.length < minAdvertBytes || packet.length > maxAdvertBytes) throw ArgumentError('advert packet size');
+    if (packet.length < minAdvertBytes || packet.length > maxAdvertBytes) throw ArgumentError('announce packet size');
     return 'meshcore://${toHex(packet)}';
   }
 

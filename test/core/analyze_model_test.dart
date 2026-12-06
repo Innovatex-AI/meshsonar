@@ -57,7 +57,7 @@ void main() {
     test('packets by type uses the packet-type table', () {
       final t = packetsByType(traffic.rows);
       expect(t, {4: 120, 5: 80});
-      expect(packetTypeName(4), 'Advert');
+      expect(packetTypeName(4), 'Announce');
       expect(packetTypeName(5), 'Group text');
       expect(packetTypeName(12), 'Type 12');
     });

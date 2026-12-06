@@ -39,7 +39,7 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('empty: honest words, airtime note, the hint-not-proof line is not shown without adverts', (tester) async {
+  testWidgets('empty: honest words, airtime note, the hint-not-proof line is not shown without announces', (tester) async {
     final (_, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     expect(find.byKey(const Key('adverts-empty')), findsOneWidget);
@@ -51,30 +51,30 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('send local advert: the frame reaches the radio, a calm note shows, the button counts down', (tester) async {
+  testWidgets('send local announce: the frame reaches the radio, a calm note shows, the button counts down', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     await tester.tap(find.byKey(const Key('adverts-send-local')));
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [false]);
     expect(find.byKey(const Key('adverts-result')), findsOneWidget);
-    expect(find.textContaining('Local advert sent'), findsOneWidget);
+    expect(find.textContaining('Local announce sent'), findsOneWidget);
     expect(find.textContaining('Wait'), findsOneWidget);
     await end(tester);
   });
 
-  testWidgets('whole-mesh advert sends straight away and the 5 minute cooldown applies', (tester) async {
+  testWidgets('whole-mesh announce sends straight away and the 5 minute cooldown applies', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     await tester.tap(find.byKey(const Key('adverts-send-flood')));
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [true]);
-    expect(find.textContaining('Advert sent to the whole mesh'), findsOneWidget);
+    expect(find.textContaining('Announced to the whole mesh'), findsOneWidget);
     expect(find.text('Wait 5 min'), findsOneWidget);
     await end(tester);
   });
 
-  testWidgets('heard adverts: scope chips, path, position and distance, clock skew, details, scope sheet, clear', (tester) async {
+  testWidgets('heard announces: scope chips, path, position and distance, clock skew, details, scope sheet, clear', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     final nowSecs = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -84,7 +84,7 @@ void main() {
     });
 
     expect(find.textContaining('2 nodes heard since'), findsOneWidget);
-    expect(find.textContaining('A heard advert is a hint, not proof of who sent it.'), findsOneWidget);
+    expect(find.textContaining('A heard announce is a hint, not proof of who sent it.'), findsOneWidget);
     final hill = shortKeyOf('Hill Top'), plain = shortKeyOf('Plain Node');
     await scrollTo(tester, find.byKey(Key('adverts-row-$hill')));
     expect(find.descendant(of: find.byKey(Key('adverts-scope-$hill')), matching: find.text('Region: in scope: #cmh')), findsOneWidget);

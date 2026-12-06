@@ -139,7 +139,7 @@ void main() {
   });
 
   group('new nodes (the radio asks first)', () {
-    test('ask-first radio: a new node is offered, never added to the radio; Add puts it on with the advert\'s own time; Ignore hides it', () async {
+    test('ask-first radio: a new node is offered, never added to the radio; Add puts it on with the announce\'s own time; Ignore hides it', () async {
       final rig = Rig();
       await rig.connect();
       await until(() => rig.cm.state.lastSyncMs != null);
@@ -234,7 +234,7 @@ void main() {
       await rig.close();
     });
 
-    test('export and share need an advert the radio heard itself; a contact the phone wrote has none', () async {
+    test('export and share need an announce the radio heard itself; a contact the phone wrote has none', () async {
       final rig = Rig();
       await rig.connect(bindAdapter: false);
       final ann = keyOf('Ann KE8ANN');
@@ -249,7 +249,7 @@ void main() {
       await rig.close();
     });
 
-    test('importing an advert in ask-first mode is answered OK and then pushed as a new node, not added', () async {
+    test('importing an announce in ask-first mode is answered OK and then pushed as a new node, not added', () async {
       final rig = Rig();
       await rig.connect(bindAdapter: false);
       await rig.session.setContactPolicy((await rig.session.getContactPolicy()).copyWith(askBeforeAdding: true));

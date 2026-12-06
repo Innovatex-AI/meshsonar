@@ -1,14 +1,14 @@
 // MeshSonar design system: colours, type, shapes and the map palette.
 //
 // Direction: an in-car instrument, not a web dashboard. Deep "sonar water" navy in dark mode (the default at night),
-// a cool chart-paper grey in light mode and one strong sonar-teal accent. Type is the system font (SF Pro on Apple
+// a cool chart-paper grey in light mode and one strong orange accent (tokens.json v2). Type is the system font (SF Pro on Apple
 // platforms; see design/app_type.dart): numbers use tabular figures, big enough to read at arm's length.
 //
 // One meaning per colour (build 77, Round 1 N4 / Round 2 N-V3 / Round 5 S4 and decision 10):
-//   teal            you, and anything selected (chips, segments, tonal buttons, the status strip, the tab bar)
+//   orange          you, and anything selected (chips, segments, tonal buttons, the status strip, the tab bar)
 //   amber           a warning, and nothing else: `MeshSonarColors.warning`
 //   neutral slate   repeaters: `MeshSonarColors.repeater` (no longer amber)
-//   signal ramp     signal strength only (Map Definition bands); percent heard has its own teal scale (`heardStops`)
+//   signal ramp     signal strength only (Map Definition bands); percent heard has its own accent-orange scale (`heardStops`)
 // The tokens are on [MeshSonarColors] (values in [ColourLanguage]). `beacon` is the OLD amber, kept only so call sites
 // that have not moved yet still compile: a repeater takes `repeater`, a warning takes `warning`.
 //
@@ -35,18 +35,20 @@ abstract final class Gap {
 
 /// Corner radii: big things are rounder than small things.
 abstract final class Corners {
-  static const double card = 20;
-  static const double button = 18;
-  static const double chip = 14;
-  static const double small = 10;
+  // Platform tokens (tokens.json shape): 4 pt cards and controls, hairline borders, no shadows. Chat bubbles keep their
+  // own rounder shape (a chat convention people read at a glance).
+  static const double card = 4;
+  static const double button = 4;
+  static const double chip = 4;
+  static const double small = 4;
 
   /// Chat bubbles: outer corner, and the corner joining a grouped run.
   static const double bubble = 18;
   static const double bubbleInner = 6;
 
   /// Quick-action tiles and channel avatars (rounded square).
-  static const double tile = 16;
-  static const double channelAvatar = 14;
+  static const double tile = 4;
+  static const double channelAvatar = 4;
 }
 
 
@@ -100,57 +102,60 @@ const List<double> _lightTiles = [
   0, 0, 0, 1, 0,
 ];
 
+// The platform tokens (meshcore-insights docs/design/tokens.json v2, Dec 6 2026): graphite neutrals, one orange accent that
+// means "act here", white (dark) or ink (light) for a selection, the status colours. No purple or teal outside the logo.
+// Shared with the site and the firmware.
 const _dark = _Palette(
-  bg: Color(0xFF0A1620),
-  surface: Color(0xFF0F1E2A),
-  surfaceHigh: Color(0xFF152836),
-  surfaceHighest: Color(0xFF1D3343),
-  outline: Color(0xFF5D7A8A),
-  outlineVariant: Color(0xFF263E4E),
-  text: Color(0xFFE8F1F4),
-  textMuted: Color(0xFF9FB6C2),
-  accent: Color(0xFF3EE0CF),
-  onAccent: Color(0xFF00201C),
-  accentContainer: Color(0xFF0E4B47),
-  onAccentContainer: Color(0xFFA8F5EB),
-  danger: Color(0xFFFF6B5B),
-  onDanger: Color(0xFF2D0500),
-  dangerContainer: Color(0xFF5A1A12),
-  onDangerContainer: Color(0xFFFFDAD3),
-  beacon: Color(0xFFFFB547),
-  onBeacon: Color(0xFF2A1700),
-  mapBg: Color(0xFF0D1B26),
-  mapGrid: Color(0xFF3EE0CF),
+  bg: Color(0xFF0A0E13), // paper
+  surface: Color(0xFF11161D), // surface
+  surfaceHigh: Color(0xFF161C24), // muted
+  surfaceHighest: Color(0xFF1C232D),
+  outline: Color(0xFF5A6573), // control
+  outlineVariant: Color(0xFF222A35), // hairline
+  text: Color(0xFFE3E8EE), // ink
+  textMuted: Color(0xFF8D98A6), // slate
+  accent: Color(0xFFFF7A00),
+  onAccent: Color(0xFF1A0B00),
+  accentContainer: Color(0xFF4A2508),
+  onAccentContainer: Color(0xFFFFD7B5),
+  danger: Color(0xFFF2545B), // bad
+  onDanger: Color(0xFF2A0507),
+  dangerContainer: Color(0xFF4A1519),
+  onDangerContainer: Color(0xFFFFDADB),
+  beacon: Color(0xFFFFFFFF), // ping: a selection on a map
+  onBeacon: Color(0xFF0A0E13),
+  mapBg: Color(0xFF0A0E13),
+  mapGrid: Color(0xFFFF7A00),
   tileMatrix: _darkTiles,
 );
 
 const _light = _Palette(
-  bg: Color(0xFFF1F5F6),
+  bg: Color(0xFFF3F5F8), // paper
   surface: Color(0xFFFFFFFF),
-  surfaceHigh: Color(0xFFE7EEF0),
-  surfaceHighest: Color(0xFFDCE6E9),
-  outline: Color(0xFF6B8290),
-  outlineVariant: Color(0xFFC6D4DA),
-  text: Color(0xFF0C1E28),
-  textMuted: Color(0xFF4A6270),
-  accent: Color(0xFF00796E),
+  surfaceHigh: Color(0xFFEAEEF3), // muted
+  surfaceHighest: Color(0xFFDFE4EB),
+  outline: Color(0xFF7D8896), // tokens control #8792a0 is 2.9:1 on paper; darkened to 3.3:1 for borders and icons
+  outlineVariant: Color(0xFFD9DEE5), // hairline
+  text: Color(0xFF0E141B), // ink
+  textMuted: Color(0xFF4F5B69), // slate
+  accent: Color(0xFFC2410C),
   onAccent: Color(0xFFFFFFFF),
-  accentContainer: Color(0xFFB9EEE6),
-  onAccentContainer: Color(0xFF00201C),
-  danger: Color(0xFFC62F22),
+  accentContainer: Color(0xFFFFE0CC),
+  onAccentContainer: Color(0xFF3A1300),
+  danger: Color(0xFFC42B33), // bad
   onDanger: Color(0xFFFFFFFF),
-  dangerContainer: Color(0xFFFFDAD4),
-  onDangerContainer: Color(0xFF410001),
-  beacon: Color(0xFFB86E00),
+  dangerContainer: Color(0xFFFFDADB),
+  onDangerContainer: Color(0xFF410006),
+  beacon: Color(0xFF0E141B), // ping: a selection on a map
   onBeacon: Color(0xFFFFFFFF),
-  mapBg: Color(0xFFE9EFF1),
-  mapGrid: Color(0xFF00796E),
+  mapBg: Color(0xFFF3F5F8),
+  mapGrid: Color(0xFFC2410C),
   tileMatrix: _lightTiles,
 );
 
 // ------------------------------------------------------- colour language
 /// The build 77 colour language (Round 1 N4, Round 5 decision 10): the colours that are NOT signal strength and NOT the
-/// teal accent, one meaning each. Read them through [MeshSonarColors] (`MeshSonarColors.of(context).repeater`, ...).
+/// orange accent, one meaning each. Read them through [MeshSonarColors] (`MeshSonarColors.of(context).repeater`, ...).
 /// None of these is a Map Definition signal colour (test/lint/no_signal_colours_test.dart) and none is amber except
 /// [warning].
 @immutable
@@ -162,7 +167,7 @@ class ColourLanguage {
   final Color onWarning;
 
   /// Repeaters wherever one is drawn as an icon, bar, rank number or chip: a neutral slate, never amber and never the
-  /// accent teal. [onRepeater] is text or a glyph on a solid [repeater] fill. For a soft badge use [repeaterTint].
+  /// accent orange. [onRepeater] is text or a glyph on a solid [repeater] fill. For a soft badge use [repeaterTint].
   final Color repeater, onRepeater;
 
   /// The soft fill behind a repeater icon (avatar circle, row badge): [repeater] at low strength, already blended for
@@ -177,12 +182,12 @@ class ColourLanguage {
   /// and is never a signal hue (the old line was orange, the Weak band's family).
   final Color linkNeutral, linkNeutralCasing;
 
-  /// Friend pins (MeshTrack). Magenta, so a friend is never mistaken for your own position (teal). [onFriend] is the
-  /// initials or glyph on the pin. (Close to the TXT_MSG packet orchid by hue; a pin with initials and a packet line
-  /// are told apart by shape.)
+  /// Friend pins (MeshTrack). Cobalt blue, opposite the orange accent, so a friend is never mistaken for your own
+  /// position. [onFriend] is the initials or glyph on the pin. (Near the ADVERT packet blue by hue; a pin with initials
+  /// and a packet line are told apart by shape.) No purple or teal (platform rule).
   final Color friend, onFriend;
 
-  /// Percent heard, low (first) to high (last): one teal hue, five steps. Use for heard %, "Best spot", heard per
+  /// Percent heard, low (first) to high (last): one accent hue, five steps. Use for heard %, "Best spot", heard per
   /// week and the hop mix tints. Never the signal ramp. 0 % itself is [noReply].
   final List<Color> heardStops;
 
@@ -212,17 +217,17 @@ class ColourLanguage {
   static ColourLanguage of(Brightness b) => b == Brightness.dark ? dark : light;
 
   static const ColourLanguage dark = ColourLanguage(
-    warning: Color(0xFFFFA14A),
-    onWarning: Color(0xFF2A1700),
+    warning: Color(0xFFE8B10C), // warn
+    onWarning: Color(0xFF261C00),
     repeater: Color(0xFFB4C6D0),
     onRepeater: Color(0xFF0C1E28),
     repeaterTint: Color(0xFF24394A),
     noReply: Color(0xFF35425D),
     linkNeutral: Color(0xFFFFFFFF),
     linkNeutralCasing: Color(0xD9081219),
-    friend: Color(0xFFFF7AD9),
-    onFriend: Color(0xFF3A0030),
-    heardStops: [Color(0xFF1B5A56), Color(0xFF1F7C75), Color(0xFF27A096), Color(0xFF31C2B4), Color(0xFF3EE0CF)],
+    friend: Color(0xFF6B8CFF),
+    onFriend: Color(0xFF0A1433),
+    heardStops: [Color(0xFF5A2C06), Color(0xFF834004), Color(0xFFAC5303), Color(0xFFD66602), Color(0xFFFF7A00)],
     packetTypes: [
       Color(0xFF3987E5), // ADVERT    blue
       Color(0xFF5CC8F0), // GRP_TXT   sky
@@ -237,7 +242,8 @@ class ColourLanguage {
   );
 
   static const ColourLanguage light = ColourLanguage(
-    warning: Color(0xFFA14B00),
+    // tokens.json light warn is #a67a00 (3.9:1 on white); this is the same hue darkened to 5.3:1 so warning text stays readable.
+    warning: Color(0xFF8A6500),
     onWarning: Color(0xFFFFFFFF),
     repeater: Color(0xFF3F5663),
     onRepeater: Color(0xFFFFFFFF),
@@ -245,9 +251,9 @@ class ColourLanguage {
     noReply: Color(0xFF0E1B2B),
     linkNeutral: Color(0xFFFFFFFF),
     linkNeutralCasing: Color(0xD90C1E28),
-    friend: Color(0xFFB4238F),
+    friend: Color(0xFF2F54D6),
     onFriend: Color(0xFFFFFFFF),
-    heardStops: [Color(0xFFBFE9E2), Color(0xFF86D3C8), Color(0xFF45B3A6), Color(0xFF14948A), Color(0xFF00796E)],
+    heardStops: [Color(0xFFF6D3BC), Color(0xFFE9AE90), Color(0xFFDC8A64), Color(0xFFCF6638), Color(0xFFC2410C)],
     packetTypes: [
       Color(0xFF2A78D6), // ADVERT    blue
       Color(0xFF0A86B0), // GRP_TXT   sky
@@ -395,14 +401,14 @@ class MeshSonarColors extends ThemeExtension<MeshSonarColors> {
   Color get linkNeutral => language.linkNeutral;
   Color get linkNeutralCasing => language.linkNeutralCasing;
 
-  /// Friend pins: magenta, distinct from your own position (teal).
+  /// Friend pins: magenta, distinct from your own position (the accent).
   Color get friend => language.friend;
   Color get onFriend => language.onFriend;
 
-  /// Percent heard, low to high, in one teal hue; see [heardAt].
+  /// Percent heard, low to high, in the accent hue; see [heardAt].
   List<Color> get heardStops => language.heardStops;
 
-  /// The percent-heard teal at [fraction] (0 = lowest step, 1 = everything heard). Not a signal colour.
+  /// The percent-heard orange at [fraction] (0 = lowest step, 1 = everything heard). Not a signal colour.
   Color heardAt(double fraction) {
     final s = heardStops;
     final x = (fraction.isNaN ? 0.0 : fraction.clamp(0.0, 1.0)) * (s.length - 1);
@@ -551,7 +557,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     onPrimaryContainer: p.onAccentContainer,
     // Build 77 (S4 / N-V3): the secondary container is what Material paints behind every SELECTED control (segments,
     // filter and choice chips), tonal buttons and the status strip. It used to be a blend of the amber, so selection
-    // read as a warning. It is now the teal container; amber is only `MeshSonarColors.warning`.
+    // read as a warning. It is now the accent container; amber is only `MeshSonarColors.warning`.
     // `secondary` is the accent too (build 77 lead, after every call site moved): no Material widget paints amber by default.
     secondary: p.accent,
     onSecondary: p.onAccent,
@@ -657,7 +663,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
         textStyle: buttonText.copyWith(fontSize: 16),
         shape: buttonShape,
         foregroundColor: p.text,
-        side: BorderSide(color: p.outline, width: 1.5),
+        side: BorderSide(color: p.outline),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -669,10 +675,13 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: p.surfaceHigh,
       foregroundColor: p.text,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.chip)),
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.chip), side: BorderSide(color: p.outlineVariant)),
     ),
-    // Selected segment = teal, stated here as well as through the scheme so it cannot drift (S4, D-16).
+    // Selected segment = the accent, stated here as well as through the scheme so it cannot drift (S4, D-16).
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
@@ -690,7 +699,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     ),
     chipTheme: ChipThemeData(
       backgroundColor: p.surfaceHigh,
-      // Selected chip = teal on every tab (N-V3).
+      // Selected chip = the accent on every tab (N-V3).
       selectedColor: p.accentContainer,
       secondarySelectedColor: p.accentContainer,
       checkmarkColor: p.onAccentContainer,

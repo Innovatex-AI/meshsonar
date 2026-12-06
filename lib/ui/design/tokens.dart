@@ -97,7 +97,7 @@ class AppColors {
   /// Repeaters: neutral slate (not amber). [repeaterTint] is the soft fill behind a repeater icon.
   final Color repeater, repeaterTint;
 
-  /// Friend pins and friend rows: magenta, distinct from your own position ([accent]).
+  /// Friend pins and friend rows: cobalt blue, distinct from your own position ([accent]).
   final Color friend;
 
   /// The fill and text of a selected control (chip, segment, tonal button): the teal container.

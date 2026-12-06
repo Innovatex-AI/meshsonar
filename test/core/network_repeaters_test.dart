@@ -66,7 +66,7 @@ void main() {
     expect(r.dropped, 10);
   });
 
-  test('duplicate keys keep the newest advert; maxRows keeps the newest', () {
+  test('duplicate keys keep the newest announce; maxRows keeps the newest', () {
     final r = NetworkRepeaters.parse([
       [k1, 'old', 40.0, -83.0, 2, 100],
       [k1, 'new', 40.0, -83.0, 2, 200],
@@ -87,7 +87,7 @@ void main() {
     expect(() => NetworkRepeaters.parse({'v': 2, 'rows': []}), throwsA(isA<NetworkRepeatersFormatException>()));
   });
 
-  test('compact row round trip and nearby (radius, advert age, nearest first)', () {
+  test('compact row round trip and nearby (radius, announce age, nearest first)', () {
     final now = DateTime.utc(2026, 10, 24);
     final r = NetworkRepeaters.parse([
       [k1, 'near', 40.0, -83.0, 2, now.subtract(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000],

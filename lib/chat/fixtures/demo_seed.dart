@@ -99,7 +99,7 @@ Future<DemoChat> seedDemoChat(ChatService service, {required int nowMs, int seed
   at(30);
   chan(0, 'Lena', 'Net tonight 8pm, 146.52 simplex for the ham folks and mesh for everyone else', hops: 2);
   at(29);
-  chan(0, 'Ravi', 'Reminder: keep adverts to once an hour, the mesh is busy enough');
+  chan(0, 'Ravi', 'Reminder: keep announces to once an hour, the mesh is busy enough');
   mine(channels['Public']!.convKey, 'Thanks Ravi, copy that', MessageState.heard, repeats: 3);
 
   // ---- #ohio hashtag

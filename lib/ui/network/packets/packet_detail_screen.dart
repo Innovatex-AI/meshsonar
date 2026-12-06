@@ -1,4 +1,4 @@
-// Packet detail (AZ-3.2), opened from the Packets list, from My radio, from "Decode a packet" and from a
+// Packet detail (AZ-3.2), opened from the Packets list, from My radio, from "Packet decoder" and from a
 // `…/packets/<hash>` link. Website twin: `/packets/:hash` (analyzer-api-contract.md route table).
 //
 // States: loading; ready from `/v1` (every field, bytes, inspector); ready from today's region read while `/v1` is not
@@ -141,7 +141,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
             PathInspectorScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialHops: o.path.join(' '), initialObserver: o.observer.id), '/tools/path'),
         onSharedId: (prefix) => _push(PrefixToolScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialPrefix: prefix), '/tools/prefix'),
         onTraceViewer: d.type == 9 ? () => _push(TraceViewerScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialHash: d.hash), '/tools/trace') : null,
-        onScopeAudit: (scope) => _push(SitePageView(baseUrl: widget.baseUrl, path: sitePathOfTool('scope-audit', scopeAuditArg(scope)), title: 'Scope Audit'), '/tools/scope-audit'),
+        onScopeAudit: (scope) => _push(SitePageView(baseUrl: widget.baseUrl, path: sitePathOfTool('scope-audit', scopeAuditArg(scope)), title: 'Scope audit'), '/tools/scope-audit'),
       );
 
   NetworkRequest get _request => NetworkRequest.packet(widget.hash, region: widget.regionSlug);
@@ -279,7 +279,7 @@ void replayCopyOnLiveMap(BuildContext context, {required String hash, required S
 
 final RegExp _scopeTag = RegExp(r'^#[a-z0-9-]{1,32}$');
 
-/// The Scope Audit page's `scope=` for a region tag, as the site reads it (`#cmh`); null when the tag has no name the
+/// The Scope audit page's `scope=` for a region tag, as the site reads it (`#cmh`); null when the tag has no name the
 /// site would accept (the page then opens on every tag).
 String? scopeAuditArg(PacketScope scope) {
   final n = (scope.name ?? '').trim().toLowerCase();

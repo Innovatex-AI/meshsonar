@@ -436,7 +436,7 @@ class DeviceSettingsTool with ToolChanges {
 
   /// "Share location in adverts": 0 = no, 1 = yes.
   Future<DeviceResult> setShareLocation(bool on) => _setOther(
-        what: 'location sharing in adverts',
+        what: 'location sharing in announces',
         change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: on ? 1 : 0, acks: f.multiAcks),
         verify: (a, w) => a.advertLocPolicy == w.policy && a.telemetryModes == w.tel && a.manualAdd == w.manual && a.multiAcks == w.acks,
       );

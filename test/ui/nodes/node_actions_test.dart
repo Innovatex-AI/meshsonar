@@ -104,7 +104,7 @@ void main() {
     test('the non-plan actions stay (a hidden repeater can still be pinged and administered)', () {
       expect(ids(node(NodeKind.repeater, hidden: true), _all), [NodeActionId.ping, NodeActionId.openPage, NodeActionId.claim, NodeActionId.admin]);
     });
-    test('a contact whose advertised name carries the mark is hidden even with a custom name', () {
+    test('a contact whose announced name carries the mark is hidden even with a custom name', () {
       final c = radioContact(3, type: ContactType.repeater, name: 'Tower $kNoPositionMark').copyWith(customName: 'My tower');
       final n = NodeRef.fromContact(c);
       expect(n.name, 'My tower');
