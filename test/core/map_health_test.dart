@@ -97,12 +97,18 @@ void main() {
       final sink = DriveStoreHealthSink(store, () => s.id);
       sink.write({'kind': 'map_health', 'n': 1});
       sink.write({'kind': 'map_health', 'n': 2});
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      final f = (await store.mapHealthFile(s.id))!;
-      final lines = f.readAsLinesSync();
+      // The sink writes in the background: wait for both lines (up to 5 s) instead of a fixed delay, which flaked under load.
+      File? f;
+      var lines = <String>[];
+      for (var i = 0; i < 100; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        f = await store.mapHealthFile(s.id);
+        lines = f == null ? <String>[] : f.readAsLinesSync();
+        if (lines.length >= 2) break;
+      }
       expect(lines, hasLength(2));
       expect(jsonDecode(lines[1]), {'kind': 'map_health', 'n': 2});
-      expect(f.path.endsWith('map_health.jsonl'), isTrue);
+      expect(f!.path.endsWith('map_health.jsonl'), isTrue);
     });
 
     test('a drive that does not exist, or no running drive, writes nothing', () async {
