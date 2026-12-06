@@ -50,8 +50,29 @@ class MessageSync {
   /// Called for EVERY contact text frame including CLI replies (txt_type 1), for the claim flows.
   void Function(ContactTextFrame frame)? onContactText;
 
-  /// Persist-first hook: awaited for every message before the next is requested.
-  Future<void> Function(InboundMessage message)? persist;
+  /// Persist-first hook: awaited for every message before the next is requested. With [requirePersister], setting one
+  /// starts the drain that was held back for it.
+  Future<void> Function(InboundMessage message)? get persist => _persist;
+  set persist(Future<void> Function(InboundMessage message)? p) {
+    _persist = p;
+    if (p != null && _heldForPersister) {
+      _heldForPersister = false;
+      requestDrain();
+    }
+  }
+
+  Future<void> Function(InboundMessage message)? _persist;
+
+  /// Take nothing out of the radio until a persister is set (the app's chat store). SYNC_NEXT_MESSAGE is destructive: a
+  /// drain with no persister hands the messages to whoever listens right then and the radio no longer has them. On every
+  /// connect the link asks for a drain as soon as the handshake ends, which is BEFORE the app has bound its chat store to
+  /// the new session, so without this the messages the radio stored while the phone was away were taken and lost on every
+  /// reconnect (Andy, 2026-12-06). A drain asked for meanwhile waits and runs when the persister arrives.
+  bool requirePersister = false;
+  bool _heldForPersister = false;
+
+  /// A drain is waiting for a persister ([requirePersister]).
+  bool get heldForPersister => _heldForPersister;
 
   /// Called when persisting a message failed after the retries (it is still emitted; the radio no longer has it).
   void Function(InboundMessage message, Object error)? onPersistError;
@@ -161,6 +182,10 @@ class MessageSync {
   /// completes when that is done.
   Future<void> drain() {
     if (_disposed) return Future.value();
+    if (requirePersister && _persist == null) {
+      _heldForPersister = true;
+      return Future.value();
+    }
     final running = _run;
     if (running != null) {
       _again = true; // a message was queued while we were finishing: go round once more
@@ -191,6 +216,10 @@ class MessageSync {
   Future<void> _drainOnce() async {
     try {
       for (var n = 0; n < maxPerDrain && source.isConnected && !_disposed; n++) {
+        if (requirePersister && _persist == null) {
+          _heldForPersister = true; // the chat store went away mid-drain: leave the rest on the radio
+          break;
+        }
         final f = await source.syncNextMessage();
         if (f is ChannelMsgFrame || f is ContactTextFrame || f is ContactMsgFrame || f is ChannelDataFrame) _runFrames++;
         if (f is ChannelMsgFrame) {
@@ -217,7 +246,7 @@ class MessageSync {
     }
     if (_seen.length > _seenMax) _seen.remove(_seen.first);
     drained++;
-    final p = persist;
+    final p = _persist;
     if (p != null) {
       Object? error;
       for (var attempt = 0; attempt < 3; attempt++) {

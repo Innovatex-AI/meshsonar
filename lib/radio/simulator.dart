@@ -566,10 +566,11 @@ class SimulatedTransport implements ByteTransport {
 
   /// A message "from the mesh" on channel slot [channelIdx]: queued in the radio's offline queue like a real one, with the
   /// PUSH_MSG_WAITING tickle (unless [dropMsgWaiting]). [sender] becomes the "name: " text prefix. Returns false when the
-  /// slot does not exist.
+  /// slot does not exist. [whileAway]: the phone is not connected, the radio still hears and stores it (the message waits
+  /// in the offline queue for the next connect, like a real radio).
   bool injectChannelMessage(int channelIdx, String sender, String text,
-      {int? timestamp, int pathLen = 1, double snrDb = 6.5}) {
-    if (!_connected || channelIdx < 0 || channelIdx >= _slots.length) return false;
+      {int? timestamp, int pathLen = 1, double snrDb = 6.5, bool whileAway = false}) {
+    if ((!_connected && !whileAway) || channelIdx < 0 || channelIdx >= _slots.length) return false;
     final ts = timestamp ?? _clock().toUtc().millisecondsSinceEpoch ~/ 1000;
     _enqueueOffline(encodeChannelMsg(channelIdx, '$sender: $text', timestamp: ts, pathLen: pathLen, snrDb: snrDb, v3: _appTargetVer >= 3), isChannel: true);
     return true;
@@ -577,8 +578,9 @@ class SimulatedTransport implements ByteTransport {
 
   /// A direct message from the contact [fromKeyHex] (or a name from [defaultSimulatedContacts]). Returns false for an
   /// unknown contact (a real radio would have dropped a DM from a stranger it cannot decrypt).
-  bool injectDirectMessage(String from, String text, {int? timestamp, int pathLen = 0xFF, double snrDb = 5.0, int txtType = txtTypePlain}) {
-    if (!_connected) return false;
+  bool injectDirectMessage(String from, String text,
+      {int? timestamp, int pathLen = 0xFF, double snrDb = 5.0, int txtType = txtTypePlain, bool whileAway = false}) {
+    if (!_connected && !whileAway) return false;
     final c = _contacts.where((c) => toHex(c.key) == from.toLowerCase() || c.name == from).firstOrNull;
     if (c == null) return false;
     final ts = timestamp ?? _clock().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -1619,6 +1621,11 @@ class SimulatedRadioScanner implements RadioScanner {
         ambientTraffic: ambientTraffic,
         meshTrackFriends: meshTrackFriends);
     lastTransport = t;
+    beforeConnect?.call(t);
     return t;
   }
+
+  /// Called with each new radio before the app talks to it: a test puts messages in its offline queue here (with
+  /// `whileAway: true`), the way a real radio holds what it heard while the phone was away.
+  void Function(SimulatedTransport radio)? beforeConnect;
 }

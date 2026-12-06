@@ -161,9 +161,11 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
       DateTime Function()? clock,
       this.appName = 'MeshSonar',
       this.claimReplyTimeout,
-      Duration? messagePollInterval})
+      Duration? messagePollInterval,
+      bool holdMessagesUntilSaved = false})
       : _clock = clock ?? DateTime.now {
     sync = MessageSync(this, clock: _clock, pollInterval: messagePollInterval)
+      ..requirePersister = holdMessagesUntilSaved
       ..onContactText = _onContactText
       ..rxFacts = ((at, snr, hops) => _rxCorrelator.take(at: at, snrDb: snr, hops: hops))
       ..airMsFor = _airMsFor

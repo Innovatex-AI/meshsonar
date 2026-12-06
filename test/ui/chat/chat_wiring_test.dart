@@ -1,3 +1,4 @@
+import 'package:meshsonar/radio/simulator.dart';
 import 'dart:typed_data';
 // Chat wiring against the simulated radio and an in-memory database.
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +104,30 @@ void main() {
     expect(ctl.service.page(pub.convKey).messages.first.isPending, isTrue, reason: 'waits in the outbox');
     expect(await h.state.connectSimulator(), isTrue);
     await until(() => h.scanner.lastTransport!.sentChannel.any((e) => e.text == 'sent while away'), what: 'queued message delivered', timeout: const Duration(seconds: 20));
+  });
+
+  test('reconnect: messages the radio stored while the phone was away are pulled in and saved (Andy, 2026-12-06)', () async {
+    final ctl = (await ChatWiring.attach(h.state))!;
+    await h.state.connectSimulator();
+    await until(() => ctl.store.channels.list(ctl.radioId ?? '').isNotEmpty, what: 'channel row');
+    final pub = ctl.store.channels.list(ctl.radioId!).single;
+    await h.state.disconnect(quiet: true);
+    await until(() => !ctl.radioConnected, what: 'unbound');
+    SimulatedTransport? radio;
+    h.scanner.beforeConnect = (t) {
+      radio = t;
+      // The new radio's slots and contacts are set up when it is made; its offline queue fills before the app connects.
+      expect(t.injectChannelMessage(0, 'Ann', 'while you were away 1', whileAway: true), isTrue);
+      expect(t.injectChannelMessage(0, 'Bob', 'while you were away 2', whileAway: true), isTrue);
+      expect(t.injectDirectMessage(t.contactKeys.first, 'a direct one while away', whileAway: true), isTrue);
+      expect(t.offlineQueueLength, 3);
+    };
+    expect(await h.state.connectSimulator(), isTrue);
+    await until(() => ctl.service.page(pub.convKey).messages.length >= 2, what: 'stored channel messages saved', timeout: const Duration(seconds: 10));
+    expect(ctl.service.page(pub.convKey).messages.map((m) => m.text), containsAll(['while you were away 1', 'while you were away 2']));
+    await until(() => ctl.service.conversations(radioId: ctl.radioId).any((c) => c.lastPreview == 'a direct one while away'),
+        what: 'stored direct message saved', timeout: const Duration(seconds: 10));
+    expect(radio!.offlineQueueLength, 0);
   });
 
   test('chat send never starved by pings: the user send is admitted at once, a ping right after is skipped (not delayed)', () async {

@@ -7,6 +7,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 TestFlight build 89 carries 0.54.0 to 0.57.0 (builds 86, 87 and 88 were not uploaded on their own).
 
+- **Fixed: messages your radio stored while the phone was away were lost on reconnect** (Andy, 2026-12-06). The app asked the radio for its stored messages (SYNC_NEXT_MESSAGE, which removes each one from the radio as it hands it over) the moment the connect handshake ended. That was before the chat store was bound to the new connection, so the messages were taken off the radio with nowhere to save them. Now nothing leaves the radio until the chat store is ready. The drain asked for at connect waits for it, then pulls every stored message (channels and direct) into Chats. A test reconnects to a simulated radio holding two channel messages and a direct message and checks all three are saved and the radio's queue is empty.
+
 - **Small phones first** (Andy: most people use phones; iPad room is a bonus). Checked on an iPhone SE (375 x 667, the smallest iPhone iOS 18 runs on) at normal, 2x and 3.1x text, light and dark:
   - Contacts: the select bar (press and hold a contact) ran off an iPhone SE even at normal text. It is two lines now: the count with Done, then Favourite and Remove.
   - Chats: the composer's "Radio not connected" note squeezed into a one-word column that filled the screen at the largest text. The Connect button now goes under the note when there is no room.
