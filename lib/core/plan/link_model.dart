@@ -15,6 +15,7 @@ import 'dart:math' as math;
 
 import '../plan_contract.dart';
 import '../units.dart' show metresPerFoot;
+import 'lab_model.dart' show labEstimate;
 
 const double _rad = math.pi / 180;
 const double _ln10 = 2.302585092994046;
@@ -514,6 +515,8 @@ PlanLinkResult localPlanLink(
     verdict: verdictOf(margin),
     marginDb: margin,
     measured: measured,
+    // The drive-calibrated estimate, as the server adds it (lab_model.dart, the site's lab-estimate.ts on the phone).
+    lab: labEstimate(req.a, req.b, req.haM, req.hbM, elev, req.radio.freqMHz, radioSensitivityDbm(req.radio)),
     provenance: PlanProvenance(
       model: onDeviceModelName,
       terrain: terrain,
