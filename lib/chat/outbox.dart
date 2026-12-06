@@ -10,7 +10,8 @@
 //     app reads which one it was from the radio's SENT reply and shows that. It never decides or assumes it.
 //   * Tries: [DeliverySettings.directTries] (4), then ONE reset path, then [DeliverySettings.floodTries] (4). When the
 //     radio has no route every try is a flood by the radio's own decision and no reset is sent.
-//   * After each try the wait for the confirmation is the radio's own estimate x 1.2. No minimums, no padding of ours.
+//   * After each try the wait for the confirmation is the radio's own estimate x 1.2, plus a random 0..1 s before the next
+//     try (official app v1.51: "additional random delay between retry attempts"). No minimums of ours.
 //   * The confirmation code of each try is computed on the phone BEFORE the try goes out (protocol.dart expectedDmAck), so
 //     a confirmation is matched even when the radio's reply to the send was lost, and one that arrives late.
 //   * A confirmation for ANY try of a message means delivered: an earlier try, or after the message was marked failed.
@@ -40,7 +41,9 @@ class RetryPolicy {
   /// the message has one either.
   final int noEstimateWaitMs;
 
-  /// Extra random wait added to each confirmation wait, 0..jitterMs. 0 = none (the default).
+  /// Extra random wait after each confirmation wait, before the next try: 0..jitterMs. The official app added this in
+  /// v1.51 ("direct messages now have additional random delay between retry attempts") so a retry does not land on top
+  /// of the recipient's confirmation coming back. 1 s by default; tests that pin exact times pass 0.
   final int jitterMs;
 
   /// The radio said "busy" (no free packet): ask again after base, 2 x base, 4 x base, then give up (MeshCore One
@@ -60,7 +63,7 @@ class RetryPolicy {
   const RetryPolicy({
     this.ackWaitFactor = 1.2,
     this.noEstimateWaitMs = 5000,
-    this.jitterMs = 0,
+    this.jitterMs = 1000,
     this.busyBaseMs = 500,
     this.maxBusyRetries = 3,
     this.notConnectedRecheckMs = 10000,
@@ -634,6 +637,16 @@ class Outbox {
   bool retryFailed(String messageId, {bool forceFlood = false}) {
     final m = store.messages.get(messageId);
     if (m == null || m.state != MessageState.failed) return false;
+    if (!sink.canSend) {
+      // Official app v1.51: "messages are now marked as failed if trying to resend when disconnected". The message stays
+      // failed, with the reason that it can be retried once the radio is back.
+      if (m.failReason != FailReason.notConnected) {
+        store.messages.update(m.id, state: MessageState.failed, failReason: FailReason.notConnected);
+        notify(ChatEvent.updated(m.convKey, m.id));
+      }
+      _say('try again while the radio is not connected: stays failed (not connected)', id: m.id);
+      return false;
+    }
     final now = nowMs();
     store.db.transaction(() {
       if (m.convKind == ConvKind.channel) {
