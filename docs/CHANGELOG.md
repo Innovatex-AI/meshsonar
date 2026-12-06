@@ -7,6 +7,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **Conditions map.** Tools > Conditions now has a map of the US and Canada with the lab's 915 MHz outlook for each hour (a slider runs from the last day's analysis into the forecast), last night's long links as lines, and your spot. The colours are the same as on meshsonar.com/conditions: blue 10-25% further, yellow 45%, red 80% and more, orange-red where a duct traps 915 MHz.
 - **Planner: signal from drive data.** Link checks now show the expected signal from the LoRa Lab model fitted to real drive echoes ("Heard at about -115 dBm, give or take 13 dB, 15 dB above what the radio can decode"). When an end is a repeater we have driven, the estimate uses that repeater's real power, antenna and height. The wording matches meshsonar.com/plan. Shown whenever the server sends it; nothing changes on older servers.
+- **Planner: the mesh route.** When two known nodes have not heard each other directly but the mesh already joins them, the link check says how: "Not heard directly, but packets get there in 3 hops: A → X → Y → B (weakest hop −8 dB SNR)."
 
 ## [0.60.0+92] — 2026-12-06 — Contacts map and radio Conditions
 

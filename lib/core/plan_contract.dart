@@ -311,6 +311,37 @@ class PlanLab {
   }
 }
 
+/// How the mesh already joins two known nodes that have not heard each other directly (plan-link `route`, site Planner):
+/// the fewest hops over neighbour reports and observed hop pairs of the last 30 days.
+class PlanRoute {
+  final int hops;
+
+  /// From A through the repeaters to B.
+  final List<({String? key, String name, double? lat, double? lon})> path;
+  final double? weakestSnr;
+  const PlanRoute({required this.hops, required this.path, this.weakestSnr});
+
+  static PlanRoute? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final hops = _i(v['hops']);
+    final raw = v['path'];
+    if (hops == null || raw is! List || raw.length < 2) return null;
+    final path = [
+      for (final e in raw)
+        if (e is Map) (key: _s(e['key']), name: _s(e['name']) ?? '?', lat: _n(e['lat']), lon: _n(e['lon'])),
+    ];
+    return PlanRoute(hops: hops, path: path, weakestSnr: _n(v['weakestSnr']));
+  }
+
+  /// The website's wording.
+  String get sentence {
+    final names = path.map((p) => p.name).join(' → ');
+    final snr = weakestSnr;
+    final weak = snr == null ? '' : ' (weakest hop ${snr < 0 ? '−' : ''}${snr.abs().round()} dB SNR)';
+    return 'The mesh already connects them. Not heard directly, but packets get there in $hops ${hops == 1 ? 'hop' : 'hops'}: $names$weak.';
+  }
+}
+
 class PlanLinkResult {
   final double km;
   final PlanProfile profile;
@@ -330,6 +361,9 @@ class PlanLinkResult {
 
   /// The drive-calibrated estimate, when the server sends one.
   final PlanLab? lab;
+
+  /// The mesh route between two known nodes that do not hear each other directly, when there is one.
+  final PlanRoute? route;
   final PlanProvenance provenance;
   final bool cached;
   const PlanLinkResult({
@@ -343,6 +377,7 @@ class PlanLinkResult {
     this.marginDb,
     this.measured,
     this.lab,
+    this.route,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -361,6 +396,7 @@ class PlanLinkResult {
       marginDb: _n(j['marginDb']),
       measured: PlanMeasured.tryParse(j['measured']),
       lab: PlanLab.tryParse(j['lab']),
+      route: PlanRoute.tryParse(j['route']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );

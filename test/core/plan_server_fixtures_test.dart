@@ -37,6 +37,22 @@ void main() {
     expect(PlanLab.tryParse({'version': 'x'}), isNull);
   });
 
+  test('route: absent in the fixtures, worded as the website words it when present', () {
+    expect(PlanLinkResult.parse(_f('plan-link.measured.response.json')).route, isNull);
+    final r = PlanRoute.tryParse({
+      'hops': 3,
+      'path': [
+        {'key': 'aa', 'name': 'A', 'lat': 40.0, 'lon': -83.0},
+        {'name': 'X'},
+        {'name': 'Y'},
+        {'key': 'bb', 'name': 'B'},
+      ],
+      'weakestSnr': -8.2,
+    })!;
+    expect(r.sentence, 'The mesh already connects them. Not heard directly, but packets get there in 3 hops: A → X → Y → B (weakest hop −8 dB SNR).');
+    expect(PlanRoute.tryParse({'hops': 2, 'path': []}), isNull);
+  });
+
   test('plan-verify single site response parses', () {
     final r = PlanVerifyResult.parse(_f('plan-verify.site.response.json'));
     expect(r.provenance.model, isNotEmpty);
