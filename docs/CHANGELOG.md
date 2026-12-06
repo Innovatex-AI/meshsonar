@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.58.0+90] — 2026-12-06 — Core companion basics: reconnects
+
+Andy found that messages stored on the radio were lost on reconnect (fixed in build 89). This build checks the other things a
+standard MeshCore companion does by itself when the link comes and goes.
+
+- **Reconnects after a Bluetooth drop.** Walk out of range or reboot the radio and the app now reconnects to your starred radio by itself (the same 1 to 30 s retries as at launch, about two minutes, then "Could not reach…" with a Reconnect button). Before, it waited until you left the app and came back, unless a drive was running. Settings > Radio > Auto-connect Off turns it off. Pressing Disconnect never triggers it.
+- **Rooms log in again by themselves.** Opening a room you logged in to before logs in again with the saved password ("Logging in with your saved password…"), so its posts come in without a tap. Not when the saved password is behind Face ID, so there is never a surprise prompt. If it fails, the bar offers Log in to post as before.
+- Tests: a drop reconnects (Always), not when Off, not after Disconnect, not during a drive's own reconnect; the room bar joins with a saved password and falls back when the login fails.
+
 ## [0.57.0+89] — 2026-12-05 — App overhaul, pass 7: small phones first
 
 TestFlight build 89 carries 0.54.0 to 0.57.0 (builds 86, 87 and 88 were not uploaded on their own).

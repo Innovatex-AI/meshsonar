@@ -266,6 +266,39 @@ void main() {
     expect(r.tried.length, before);
   });
 
+  test('build 90: a drop while the app runs reconnects by itself (Always); not when Off or released on purpose', () async {
+    final r = Rig()..results.add(true);
+    await r.lr.onDropped();
+    expect(r.tried, ['uuid-1']);
+    expect(r.lr.state, LaunchReconnectState.connected);
+
+    final off = Rig()
+      ..mode = AutoConnectMode.off
+      ..results.add(true);
+    await off.lr.onDropped();
+    expect(off.tried, isEmpty);
+
+    final held = Rig()..results.add(true);
+    await held.store.holdAutoConnect();
+    await held.lr.onDropped();
+    expect(held.tried, isEmpty, reason: 'the person disconnected on purpose');
+
+    final cancelled = Rig()..results.add(true);
+    cancelled.lr.cancel(); // the person pressed Disconnect; the store's hold is still being written
+    await cancelled.lr.onDropped();
+    expect(cancelled.tried, isEmpty, reason: 'a Disconnect is never undone by the drop it causes');
+    cancelled.lr.radioConnected(); // connected again by hand: later drops reconnect again
+    cancelled.connected = false;
+    await cancelled.lr.onDropped();
+    expect(cancelled.tried, ['uuid-1']);
+
+    final busy = Rig()
+      ..blocked = true
+      ..results.add(true);
+    await busy.lr.onDropped();
+    expect(busy.tried, isEmpty, reason: "a drive's own reconnect loop or a manual connect is running");
+  });
+
   test('the attempts are written to the lifecycle log', () async {
     final r = Rig()..results.add(true);
     await r.lr.run();
