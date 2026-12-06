@@ -5,6 +5,9 @@
 //
 // Keys: 'tool-conditions', 'conditions-now', 'conditions-hour-<i>', 'conditions-last-night', 'conditions-unavailable',
 // 'conditions-retry'.
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -148,6 +151,10 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
               subtitle: Text([if (l.region != null) l.region!, if (l.hour != null) tf.hourLabel(l.hour!.toLocal())].join(', ')),
             ),
         ],
+        if (cur != null) ...[
+          _heading('How it is worked out'),
+          ConditionsMath(hour: cur, band: band),
+        ],
         _heading('About this outlook'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.l),
@@ -226,6 +233,12 @@ class _HourRow extends StatelessWidget {
       if (hour.extraRangePct != null) '${_signed(hour.extraRangePct!)}% range',
       if (duct) 'duct',
     ];
+    // At the largest text an hour is one or two lines: the time and the word, plus "Duct" when there is one.
+    if (largeAccessibilityText(context)) {
+      return AppListTile(
+        title: Text('${tf.hourLabel(hour.t.toLocal())}: ${outlookWord(hour.outlook)}${duct ? '. Duct' : ''}'),
+      );
+    }
     return AppListTile(
       title: Text('${tf.hourLabel(hour.t.toLocal())}  ${outlookWord(hour.outlook)}'),
       subtitle: Text(parts.join(', ')),
@@ -376,4 +389,123 @@ class _Swatch extends StatelessWidget {
         const SizedBox(width: Gap.xs),
         Flexible(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
       ]);
+}
+
+/// "Show the math" (Andy, Dec 6): the numbers behind the outlook for the hour on screen, with a picture of what k does to
+/// the radio horizon. Formulas are the lab's (bin/build_app.py): extra range = (sqrt(k / (4/3)) - 1) x 100, a duct when the
+/// refractivity gradient below 1 km reaches -157 N/km, outlook = extra range / 12 (at least 8 with a duct at the band).
+class ConditionsMath extends StatelessWidget {
+  final ConditionsHour hour;
+  final String band;
+
+  /// Antenna height for the horizon example (a typical repeater).
+  final double antennaM;
+  const ConditionsMath({super.key, required this.hour, required this.band, this.antennaM = 10});
+
+  static const double earthKm = 6371;
+  static const double standardK = 4 / 3;
+
+  /// Radio horizon of an antenna [hM] metres up for effective earth-radius factor [k], km: sqrt(2 k R h).
+  static double horizonKm(double k, double hM) => math.sqrt(2 * k * earthKm * hM / 1000);
+
+  /// Extra range over standard air, percent.
+  static double extraPct(double k) => (math.sqrt(k / standardK) - 1) * 100;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final units = AppScope.unitsOf(context);
+    final k = hour.k ?? standardK;
+    final h0 = horizonKm(standardK, antennaM), h1 = horizonKm(k, antennaM);
+    final extra = extraPct(k);
+    final duct = hour.ductOn(band);
+    final g = hour.gminNPerKm;
+    final fromRange = (extra.clamp(0, 120) / 12).round();
+    final mono = t.textTheme.bodyMedium?.copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]);
+    Widget step(String title, String body, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(top: Gap.s),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: t.textTheme.titleSmall),
+            Text(body, style: mono),
+          ]),
+        );
+    return Padding(
+      key: const Key('conditions-math'),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          label: 'Picture: a ${units.height(antennaM)} antenna reaches ${units.distance(h0 * 1000)} in standard air and ${units.distance(h1 * 1000)} now.',
+          excludeSemantics: true,
+          child: SizedBox(height: 120, child: CustomPaint(painter: _HorizonPainter(k: k, colors: t.colorScheme, ducting: duct))),
+        ),
+        Wrap(spacing: Gap.m, runSpacing: Gap.xs, children: [
+          _Swatch(t.colorScheme.outline, 'Standard air, k 1.33', line: true),
+          _Swatch(t.colorScheme.primary, 'Now, k ${k.toStringAsFixed(2)}', line: true),
+        ]),
+        step('1. Bending (k)',
+            'The weather model gives k = ${k.toStringAsFixed(2)} for this hour. 1.33 is standard air; more bends the signal further round the earth.'),
+        step('2. Horizon',
+            'Horizon = √(2 × k × earth radius × height). For a ${units.height(antennaM)} antenna: ${units.distance(h0 * 1000)} in standard air, ${units.distance(h1 * 1000)} now.'),
+        step('3. Extra range', '(√(k ÷ 1.33) − 1) × 100 = ${extra >= 0 ? '+' : ''}${extra.toStringAsFixed(0)}%'),
+        step(
+            '4. Duct',
+            g == null
+                ? 'A duct forms when refractivity falls by 157 N-units per km or faster in the lowest kilometre.'
+                : 'Sharpest drop in the lowest km: $g N/km. A duct needs −157 or steeper: ${duct ? 'there is one at $band MHz' : 'no duct at $band MHz'}.'),
+        step('5. Outlook', 'Extra range ÷ 12 = $fromRange${duct ? ', raised to at least 8 for the duct' : ''}. Outlook ${hour.outlook} of 10.',
+            key: const Key('conditions-math-outlook')),
+      ]),
+    );
+  }
+}
+
+/// The earth's curve with an antenna on the left, a standard-air ray and this hour's ray, each ending at its horizon.
+class _HorizonPainter extends CustomPainter {
+  final double k;
+  final ColorScheme colors;
+  final bool ducting;
+  _HorizonPainter({required this.k, required this.colors, required this.ducting});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    // Ground: a gentle arc (exaggerated curvature).
+    double groundY(double x) => h * 0.55 + (x / w) * (x / w) * h * 0.4;
+    final ground = ui.Path()..moveTo(0, groundY(0));
+    for (var x = 0.0; x <= w; x += 4) {
+      ground.lineTo(x, groundY(x));
+    }
+    canvas.drawPath(ground, Paint()
+      ..color = colors.outlineVariant
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+    // Antenna.
+    final ax = w * 0.06, top = groundY(ax) - h * 0.28;
+    canvas.drawLine(Offset(ax, groundY(ax)), Offset(ax, top), Paint()
+      ..color = colors.onSurface
+      ..strokeWidth = 2);
+    void ray(double kk, Color c, double width) {
+      // Horizon scales with sqrt(k); standard air ends at 45% of the width. A duct is drawn reaching the far edge.
+      final reach = (ducting && kk == k) ? w * 0.98 : (w * 0.45 * math.sqrt(kk / (4 / 3))).clamp(w * 0.12, w * 0.98);
+      final end = Offset(reach, groundY(reach) - 2);
+      // More bending (higher k) bows the ray down toward the ground.
+      final bow = (kk / (4 / 3) - 1).clamp(-0.5, 2.0) * h * 0.12;
+      final mid = Offset((ax + reach) / 2, (top + end.dy) / 2 + bow);
+      final p = ui.Path()
+        ..moveTo(ax, top)
+        ..quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy);
+      canvas.drawPath(p, Paint()
+        ..color = c
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width);
+      canvas.drawCircle(end, 3.5, Paint()..color = c);
+    }
+
+    ray(4 / 3, colors.outline, 2);
+    ray(k, colors.primary, 3);
+  }
+
+  @override
+  bool shouldRepaint(_HorizonPainter old) => old.k != k || old.ducting != ducting || old.colors != colors;
 }

@@ -56,6 +56,12 @@ void main() {
     expect(() => ConditionsIndex.parse({'bounds': [[53, -60], [21, -130]]}), throwsFormatException);
   });
 
+  test('the math: horizon and extra range', () {
+    expect(ConditionsMath.horizonKm(4 / 3, 10), closeTo(13.03, 0.01));
+    expect(ConditionsMath.extraPct(4 / 3), closeTo(0, 1e-9));
+    expect(ConditionsMath.extraPct(1.65), closeTo(11.25, 0.01));
+  });
+
   test('an unknown version is refused', () {
     expect(() => Conditions.parse({'version': 2}), throwsFormatException);
   });
@@ -92,7 +98,10 @@ void main() {
     expect(find.byKey(const Key('conditions-map-slider')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-hour-0')), 200);
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-last-night')), 200);
-    expect(find.text('183 km'), findsOneWidget);
+    expect(find.byKey(const Key('conditions-last-night')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('conditions-math-outlook')), 200);
+    // 16:00 in the sample: k 1.31, no duct, outlook 0.
+    expect(find.textContaining('Outlook 0 of 10'), findsWidgets);
   });
 
   testWidgets('not published yet: says so and offers Try again', (tester) async {

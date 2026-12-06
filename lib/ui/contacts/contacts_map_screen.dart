@@ -12,6 +12,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../chat/models.dart';
 import '../../core/time_format.dart' as tf;
+import '../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/tokens.dart';
@@ -132,7 +133,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
                     onValueChanged: (f) => setState(() => _filter = f ?? ContactsMapFilter.all),
                     children: {
                       for (final f in ContactsMapFilter.values)
-                        f: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(f.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        f: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: FittedBox(fit: BoxFit.scaleDown, child: Text(f.label, maxLines: 1))),
                     },
                   ),
                 ),
@@ -142,7 +143,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
                 child: MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 2.0,
                   child: Text(
-                    _countText(shown.length, placed, all.length),
+                    _countText(shown.length, placed, all.length, hint: !largeAccessibilityText(context)),
                     key: const Key('contacts-map-count'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -158,10 +159,12 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     );
   }
 
-  String _countText(int shown, int placed, int total) {
+  /// The line over the map. [hint] adds "Hold the map…"; at the largest text there is room for the count only (the hold
+  /// action is still announced by the map's Semantics hint).
+  String _countText(int shown, int placed, int total, {bool hint = true}) {
     if (total == 0) return 'No contacts yet.';
     final what = _filter == ContactsMapFilter.all ? '' : ' ${_filter.label.toLowerCase()}';
-    return '$shown$what on the map, $placed of $total share a position. Hold the map to set your radio\'s position.';
+    return '$shown$what on the map, $placed of $total share a position.${hint ? ' Hold the map to set your radio\'s position.' : ''}';
   }
 
   Widget _empty(BuildContext context, int total, int placed) {
@@ -184,6 +187,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final fit = pts.length < 2 ? null : CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.all(48), maxZoom: 14);
     return Semantics(
       label: '${shown.length} contacts on a map',
+      hint: 'Press and hold to set your radio\'s position',
       child: MapPreview(
         key: ValueKey('contacts-map-${_filter.name}'),
         controller: _map,
