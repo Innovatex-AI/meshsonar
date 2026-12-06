@@ -22,6 +22,7 @@ import UserNotifications
     HapticsChannel.register(messenger: messenger)
     GeocoderChannel.register(messenger: messenger)
     LowPowerModeChannel.register(messenger: messenger)
+    DriveActivityChannel.register(messenger: messenger)
 
     // Badge count on the app icon (lib/platform/local_notifications_plugin.dart).
     FlutterMethodChannel(name: "app.meshsonar/alerts", binaryMessenger: messenger).setMethodCallHandler { call, result in

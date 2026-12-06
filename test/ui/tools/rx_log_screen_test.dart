@@ -38,13 +38,14 @@ void main() {
     await pumpTool(tester, const RxLogScreen(), host, device: Device.ipad);
     expect(find.byKey(const Key('rxlog-privacy')), findsOneWidget);
     // Build 76: one line on the screen; the whole statement opens from "Privacy".
-    expect(find.textContaining('headers only'), findsOneWidget);
+    expect(find.textContaining('Headers only'), findsOneWidget);
     expect(find.textContaining('Your own radio\u2019s sends and replies appear here too'), findsOneWidget);
     await tester.tap(find.byKey(const Key('rxlog-privacy-more')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('rxlog-privacy-sheet')), findsOneWidget);
-    expect(find.textContaining('never read or stored'), findsOneWidget);
-    expect(find.textContaining('nothing is decrypted'), findsOneWidget);
+    expect(find.textContaining('same text you see in Chats'), findsOneWidget);
+    expect(find.textContaining('stay sealed'), findsOneWidget);
+    expect(find.textContaining('never includes message text'), findsOneWidget);
     expect(find.textContaining('last ${rig.tools.rxLog.capacity} packets'), findsOneWidget);
     Navigator.of(tester.element(find.byKey(const Key('rxlog-privacy-sheet')))).pop();
     await tester.pumpAndSettle();
@@ -77,7 +78,7 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('known channel is named only for a channel you joined; another one says so; no message text anywhere', (tester) async {
+  testWidgets('a joined channel shows its text; another channel stays sealed', (tester) async {
     final (rig, host) = await connectedRig(tester);
     host.channels = [KnownChannel('Public', Uint8List.fromList(publicChannelSecret))];
     await pumpTool(tester, const RxLogScreen(), host, device: Device.ipad);
@@ -86,11 +87,10 @@ void main() {
       rig.radio.injectChatter('Ann', 'secret words here', slot: 0);
       rig.radio.injectChatter('Bob', 'other words there', slot: 1);
     });
-    expect(find.textContaining('known channel: Public'), findsOneWidget);
+    expect(find.textContaining('Public: Ann: secret words here'), findsOneWidget);
     expect(find.textContaining('Channel message on another channel'), findsOneWidget);
-    expect(find.textContaining('secret words'), findsNothing);
     expect(find.textContaining('other words'), findsNothing);
-    expect(find.textContaining('Ann'), findsNothing);
+    expect(find.textContaining('Bob'), findsNothing);
 
     await tester.tap(find.byKey(const Key('rxlog-filter')));
     await tester.pumpAndSettle();
@@ -99,7 +99,7 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('Filter on: 1 shown of 2 kept'), findsOneWidget);
-    expect(find.textContaining('known channel: Public'), findsOneWidget);
+    expect(find.textContaining('Public: Ann'), findsOneWidget);
     await end(tester);
   });
 

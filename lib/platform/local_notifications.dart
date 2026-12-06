@@ -42,6 +42,9 @@ class AlertNotification {
 
   /// Android only: also vibrate.
   final bool vibrate;
+
+  /// Offer a Reply field on the notification (a conversation the radio can send to).
+  final bool canReply;
   const AlertNotification({
     required this.id,
     required this.threadId,
@@ -51,13 +54,15 @@ class AlertNotification {
     this.silent = false,
     this.badge = 0,
     this.vibrate = false,
+    this.canReply = false,
   });
 }
 
 abstract class LocalNotifications {
   /// Prepares the plugin. Must NOT trigger any permission prompt. [onTap] gets the payload of a tapped notification
-  /// (the conversation key) while the app runs. Safe to call more than once.
-  Future<void> init({required void Function(String payload) onTap});
+  /// (the conversation key) while the app runs. [onReply] gets the payload and the text typed into the notification's
+  /// Reply field. Safe to call more than once.
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply});
 
   /// Payload of the notification that launched the app from killed, or null. Read once at start.
   Future<String?> launchPayload();
@@ -101,7 +106,7 @@ const int foregroundServiceNotificationId = 1;
 class UnavailableLocalNotifications implements LocalNotifications {
   const UnavailableLocalNotifications();
   @override
-  Future<void> init({required void Function(String payload) onTap}) async {}
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async {}
   @override
   Future<String?> launchPayload() async => null;
   @override

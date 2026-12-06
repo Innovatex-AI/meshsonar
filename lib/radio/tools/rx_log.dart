@@ -1,13 +1,15 @@
 // Rx log: a bounded, live list of every packet the radio hears (PUSH_CODE_LOG_RX_DATA 0x88), decoded to its header only.
 //
 // Privacy, in this file and in the UI: the log keeps header fields (route, payload type, hops, path hashes, SNR, RSSI,
-// length) and, for ADVERTs, the sender's public name/type/position (an advert is a public broadcast). It NEVER keeps or
-// shows other people's message text. For group traffic it can label "known channel: <name>", but ONLY for a channel the
-// user has joined (the caller passes those secrets) and only by checking the 2-byte MAC: no packet is decrypted, nothing
-// is stored. Memory is bounded: a ring of [capacity] entries (default 500). Export writes the same header fields.
+// length) and, for ADVERTs, the sender's public name/type/position (an advert is a public broadcast). For group traffic
+// on a channel the user has joined (the caller passes those secrets, MAC verified) it decrypts the text, which the
+// person can already read in Chats (build 86, overhaul plan phase 4). Other channels and direct messages stay sealed.
+// Memory is bounded: a ring of [capacity] entries (default 500), gone when the app closes. Export writes header fields
+// only, never the text.
 // Pure Dart.
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert' show Utf8Decoder;
 import 'dart:typed_data';
 
 import '../crypto.dart';
@@ -21,6 +23,23 @@ class KnownChannel {
   final Uint8List secret16;
   const KnownChannel(this.name, this.secret16);
   int get hashByte => channelHash(secret16);
+}
+
+/// The sender and text of a joined channel's group text packet ([payload] = hash byte, MAC x2, ciphertext), or null.
+/// Plaintext: timestamp (4, LE), flags (1), then "name: text" padded with zeros.
+String? decryptGroupText(List<int> secret16, List<int> payload) {
+  if (payload.length < 3 + 16) return null;
+  final plain = meshMacThenDecrypt(secret16, payload.sublist(1));
+  if (plain == null || plain.length < 6) return null;
+  var end = plain.length;
+  while (end > 5 && plain[end - 1] == 0) {
+    end--;
+  }
+  try {
+    return const Utf8Decoder(allowMalformed: true).convert(plain.sublist(5, end));
+  } catch (_) {
+    return null;
+  }
 }
 
 /// True when [payload] (hash byte, MAC x2, ciphertext) is a group packet of the channel with [secret16]: the hash byte
@@ -72,6 +91,9 @@ class RxLogEntry {
   /// Name of a joined channel this group packet belongs to (MAC verified); null otherwise.
   final String? knownChannel;
 
+  /// "Name: text" of a joined channel's text message (decrypted with the channel's key); null otherwise.
+  final String? channelText;
+
   /// ADVERT contents (public broadcast); null for other types.
   final AdvertInfo? advert;
   const RxLogEntry({
@@ -82,6 +104,7 @@ class RxLogEntry {
     required this.length,
     required this.packet,
     this.knownChannel,
+    this.channelText,
     this.advert,
   });
 
@@ -101,6 +124,7 @@ class RxLogEntry {
     final t = payloadTypeName(p.payloadType);
     if (advert != null) return '$t from ${advert!.name.isEmpty ? advert!.publicKeyHex.substring(0, 8) : advert!.name} (${advertTypeName(advert!.nodeType)})';
     if (isGroup) {
+      if (channelText != null) return '$knownChannel: $channelText';
       return knownChannel != null ? '$t, known channel: $knownChannel' : '$t on another channel';
     }
     return t;
@@ -206,12 +230,14 @@ class RxLog with ToolChanges {
       return null;
     }
     String? known;
+    String? text;
     AdvertInfo? advert;
     if (p != null) {
       if (p.payloadType == PayloadType.grpTxt || p.payloadType == PayloadType.grpData) {
         for (final c in _channels) {
           if (groupPayloadBelongsTo(c.secret16, p.payload)) {
             known = c.name;
+            if (p.payloadType == PayloadType.grpTxt) text = decryptGroupText(c.secret16, p.payload);
             break;
           }
         }
@@ -227,6 +253,7 @@ class RxLog with ToolChanges {
         length: raw.length,
         packet: p,
         knownChannel: known,
+        channelText: text,
         advert: advert);
     _ring.addLast(e);
     while (_ring.length > capacity) {

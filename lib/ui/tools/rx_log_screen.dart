@@ -78,7 +78,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
       // One line, not a card that fills a third of a phone screen; the whole statement is one tap away.
       Semantics(
         button: true,
-        label: 'Privacy: packet headers only. Message text is never read. Opens the details.',
+        label: 'Privacy: headers only, except text on channels you have joined. Opens the details.',
         excludeSemantics: true,
         child: InkWell(
           key: const Key('rxlog-privacy-more'),
@@ -88,7 +88,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
             child: Row(key: const Key('rxlog-privacy'), children: [
               Icon(Icons.lock_outline, size: 18, color: t.colorScheme.onSurfaceVariant),
               const SizedBox(width: Gap.s),
-              Expanded(child: Text('Packet headers only. Message text is never read.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+              Expanded(child: Text('Headers only, except text on channels you have joined.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
               Icon(Icons.chevron_right, size: 20, color: t.colorScheme.onSurfaceVariant),
             ]),
           ),
@@ -202,9 +202,9 @@ class _RxLogBodyState extends State<_RxLogBody> {
 
   void _privacy() {
     showToolSheet(context, key: const Key('rxlog-privacy-sheet'), title: 'Privacy', children: [
-      Text('This shows packet headers only. The text of channel messages is never read or stored. Channels you have joined are only '
-          'named, by checking a short code; nothing is decrypted. The log keeps the last ${_log.capacity} packets in memory and '
-          'forgets them when the app closes.'),
+      Text('Messages on channels you have joined show their text, the same text you see in Chats. Other channels and direct '
+          'messages stay sealed: only their headers show. The log keeps the last ${_log.capacity} packets in memory, forgets them '
+          'when the app closes, and its export never includes message text.'),
     ]);
   }
 
@@ -374,6 +374,7 @@ class _RxRow extends StatelessWidget {
           ?(_scopeWords(e, host.scopeNames) == null ? null : ('Region scope', _scopeWords(e, host.scopeNames)!)),
           if (e.isGroup) ('Channel hash byte', e.channelHashHex ?? 'none'),
           if (e.isGroup) ('Channel', e.knownChannel == null ? 'another channel (not one you have joined)' : 'known channel: ${e.knownChannel}'),
+          if (e.channelText != null) ('Message', e.channelText!),
         ],
         ('SNR', fmtSnr(e.snrDb)),
         ('RSSI', e.rssiDbm == null ? 'unknown' : '${e.rssiDbm!.toStringAsFixed(0)} dBm'),

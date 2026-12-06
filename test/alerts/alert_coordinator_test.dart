@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/alerts/alert_coordinator.dart';
 import 'package:meshsonar/alerts/alert_prefs.dart';
+import 'package:meshsonar/chat/chat_service.dart' show ChatService;
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/platform/local_notifications.dart';
@@ -31,6 +32,32 @@ class Rig {
 }
 
 void main() {
+  group('reply from the notification', () {
+    test('queues the reply in that conversation, marks it read, clears its notification', () async {
+      final r = Rig();
+      r.h.bob();
+      r.h.store.db.putSetting(ChatService.lastRadioSetting, radioA);
+      await r.start();
+      r.h.service.handleInbound(dm(100, 'hi'));
+      await settle();
+      expect(r.n.shown.single.canReply, isTrue);
+      r.n.onReply!(r.h.bobConv, 'on my way');
+      final out = r.h.service.page(r.h.bobConv, limit: 5).messages.where((m) => m.isOutgoing).toList();
+      expect(out.single.text, 'on my way');
+      expect(r.n.cancelled, contains(notificationIdFor(r.h.bobConv)));
+      expect(r.c.pendingOpen.value, isNull, reason: 'nothing opens');
+    });
+
+    test('with no radio known it opens the conversation instead', () async {
+      final r = Rig();
+      r.h.bob();
+      await r.start();
+      r.n.onReply!(r.h.bobConv, 'hello');
+      expect(r.c.replyFailures, 1);
+      expect(r.c.pendingOpen.value, r.h.bobConv);
+    });
+  });
+
   group('what alerts and what does not', () {
     test('background DM -> one notification with hidden text, conversation thread and badge', () async {
       final r = Rig();

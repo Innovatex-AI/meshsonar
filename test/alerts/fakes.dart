@@ -13,13 +13,15 @@ class FakeLocalNotifications implements LocalNotifications {
   bool settingsOpened = false;
   String? launch;
   void Function(String payload)? onTap;
+  void Function(String payload, String text)? onReply;
 
   FakeLocalNotifications({this.state = NotificationPermission.notDetermined, this.promptResult = NotificationPermission.granted});
 
   @override
-  Future<void> init({required void Function(String payload) onTap}) async {
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async {
     initCalls++;
     this.onTap = onTap;
+    this.onReply = onReply;
   }
 
   @override

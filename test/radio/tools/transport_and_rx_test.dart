@@ -113,20 +113,22 @@ void main() {
       expect(log.total, 2);
     });
 
-    test('known channel: labelled only for a joined channel, by MAC, with no text kept', () {
+    test('known channel: a joined channel shows its text; other channels stay sealed; the export never has text', () {
       final pub = Uint8List.fromList(publicChannelSecret);
       final other = hashtagChannelSecret('#private-club');
       final log = RxLog()..knownChannels = [KnownChannel('Public', pub)];
       final a = log.add(grp(pub, 'hello mesh'), snrDb: 3)!;
       final b = log.add(grp(other, 'secret club talk'), snrDb: 3)!;
       expect(a.knownChannel, 'Public');
-      expect(a.summary, 'Channel message, known channel: Public');
+      expect(a.channelText, 'Ann: hello mesh');
+      expect(a.summary, 'Public: Ann: hello mesh');
       expect(b.knownChannel, isNull);
+      expect(b.channelText, isNull);
       expect(b.summary, 'Channel message on another channel');
-      final dump = '${log.exportCsv()} ${a.summary} ${b.summary}';
+      final dump = '${log.exportCsv()} ${b.summary}';
       expect(dump.contains('hello mesh'), isFalse);
       expect(dump.contains('secret club talk'), isFalse);
-      expect(dump.contains('Ann'), isFalse, reason: 'the sender name is inside the encrypted text');
+      expect(dump.contains('Ann'), isFalse, reason: 'the export carries headers only');
     });
 
     test('a joined channel with the same hash byte but another key is NOT labelled (MAC check)', () {

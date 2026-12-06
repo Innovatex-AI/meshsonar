@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.53.0+85] — 2026-12-05 — App overhaul, pass 3: Live Activity, Siri, widget, reply from notifications
+
+- **Drive Live Activity.** While driving, the Lock Screen and Dynamic Island show the drive time, pings heard of sent, repeaters heard, distance and the status line; it updates after every ping and ends with the drive. Tapping it opens the Map. `ios/MeshSonarWidgets`, `ios/Runner/DriveActivityChannel.swift`, `lib/platform/drive_live_activity.dart`.
+- **Siri and Shortcuts.** "Start a drive in MeshSonar", "Stop the drive in MeshSonar", "Open MeshSonar chats" (App Shortcuts, no setup). They open the app on the Map or Chats; Start needs a connected radio and says so when there is none. `ios/Runner/DriveIntents.swift`.
+- **Home-screen widget.** Start drive and Chats buttons (small, medium, and a Lock Screen circle).
+- **Reply from a notification.** Message notifications have a Reply field (iOS and Android). The reply is queued like one typed in the app, the conversation is marked read and its notification removed.
+- **Rx log shows text on your own channels.** A channel message on a channel you have joined reads "Public: Alice: hi"; other channels and direct messages stay sealed, and the export still carries headers only.
+- `meshsonar://drive/start`, `meshsonar://drive/stop`, `meshsonar://drive` and `meshsonar://chats` links do the same as the Siri phrases.
+
 ## [0.52.0+84] — 2026-12-05 — App overhaul, pass 2: Wi-Fi radios, reactions, contacts tools, smart pinging
 
 - **Wi-Fi radios.** Connect a radio running the MeshCore Wi-Fi companion firmware by its address (Connect a radio > Connect over Wi-Fi; port 5000 unless you type another). The same companion protocol as Bluetooth, framed as the USB serial companion frames it (`<` + 16-bit little-endian length to the radio, `>` from it). The radio is saved and reconnects like a Bluetooth one, including mid-drive. `lib/radio/tcp_transport.dart`.
