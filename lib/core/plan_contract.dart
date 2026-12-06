@@ -364,6 +364,14 @@ class PlanLinkResult {
 
   /// The mesh route between two known nodes that do not hear each other directly, when there is one.
   final PlanRoute? route;
+
+  /// What [verdict] and [marginDb] rest on: `drive-model` (the LoRa Lab estimate) or `profile` (the terrain profile model,
+  /// as before PR #447). Null on older servers, which means `profile`.
+  final String? verdictBasis;
+
+  /// The profile model's margin when the verdict is from the drive model.
+  final double? profileMarginDb;
+  bool get fromDriveModel => verdictBasis == 'drive-model';
   final PlanProvenance provenance;
   final bool cached;
   const PlanLinkResult({
@@ -378,6 +386,8 @@ class PlanLinkResult {
     this.measured,
     this.lab,
     this.route,
+    this.verdictBasis,
+    this.profileMarginDb,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -397,6 +407,8 @@ class PlanLinkResult {
       measured: PlanMeasured.tryParse(j['measured']),
       lab: PlanLab.tryParse(j['lab']),
       route: PlanRoute.tryParse(j['route']),
+      verdictBasis: _s(j['verdictBasis']),
+      profileMarginDb: _n(j['profileMarginDb']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );

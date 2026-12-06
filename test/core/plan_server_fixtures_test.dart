@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
+import 'package:meshsonar/core/plan/link_model.dart' show labVerdictMargin;
 import 'package:meshsonar/core/plan/plan_api.dart' show planLinkResultJson, planSuggestResultJson;
 
 Map<String, dynamic> _f(String n) => jsonDecode(File('test/fixtures/plan_server/$n').readAsStringSync()) as Map<String, dynamic>;
@@ -88,6 +89,20 @@ void main() {
     final old = PlanSuggestResult.parse({'sites': <Object>[]});
     expect(old.critical, isEmpty);
     expect(old.plan, isNull);
+  });
+
+  test('verdict basis (site PR #447): drive-model verdicts carry the older profile margin; labVerdictMargin is the site labVerdict', () {
+    final r = PlanLinkResult.parse(_f('plan-link.estimate.response.json'));
+    expect(r.fromDriveModel, isTrue);
+    expect(r.profileMarginDb, isNotNull);
+    // A typical-basis estimate at the default power and gains: lab margin minus the fade margin.
+    expect(labVerdictMargin(PlanDirection.both, r.lab), r.marginDb);
+    const lab = PlanLab(version: 'v1', lossDb: 130, rssiDbm: -110, spreadDb: 13, basis: 'typical', marginDb: 15);
+    expect(labVerdictMargin(PlanDirection.down, lab, aTxDbm: 30), 13.0);
+    expect(labVerdictMargin(PlanDirection.both, lab, aTxDbm: 30), 5.0);
+    const fitted = PlanLab(version: 'v1', lossDb: 130, rssiDbm: -110, spreadDb: 13, basis: 'repeater', end: 'a', marginDb: 15);
+    expect(labVerdictMargin(PlanDirection.down, fitted, aTxDbm: 30), 5.0);
+    expect(labVerdictMargin(PlanDirection.both, const PlanLab(version: 'v1', lossDb: 1, rssiDbm: 1, spreadDb: 1)), isNull);
   });
 
   test('plan-link lab and route survive the stored copy', () {

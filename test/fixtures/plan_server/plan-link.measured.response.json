@@ -226,8 +226,8 @@
   "odds": 0.001,
   "tier": "Stretch",
   "verdict": "likely",
-  "modelVerdict": "unlikely",
-  "marginDb": -126,
+  "modelVerdict": "likely",
+  "marginDb": 1.8,
   "fadeMarginDb": 10,
   "downDb": -116,
   "upDb": -116,
@@ -250,7 +250,7 @@
   "measured": {
     "echoes": 41,
     "meanSnr": 2.5,
-    "lastAt": "2026-12-05T17:00:42.278Z",
+    "lastAt": "2026-12-05T19:31:08.493Z",
     "source": "packets our observers heard",
     "kind": "observed"
   },
@@ -293,12 +293,14 @@
     "source": "AWS Terrain Tiles (test)",
     "samples": 101
   },
-  "asOf": "2026-12-06T17:00:42.280Z",
+  "asOf": "2026-12-06T19:31:08.495Z",
   "confidence": {
     "level": "measured",
     "note": "heard 41 times in packets our observers heard, last 2026-12-05"
   },
   "cached": false,
+  "verdictBasis": "drive-model",
+  "profileMarginDb": -126,
   "lab": {
     "version": "v1-2026-12-06",
     "lossDb": 135.2,
@@ -311,5 +313,6 @@
     "clutterBasis": "none",
     "marginDb": 11.8
   },
+  "route": null,
   "computeMs": 0
 }

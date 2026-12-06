@@ -433,6 +433,8 @@ Map<String, dynamic> planLinkResultJson(PlanLinkResult r) => {
           'path': [for (final p in r.route!.path) {'key': p.key, 'name': p.name, 'lat': p.lat, 'lon': p.lon}],
           'weakestSnr': r.route!.weakestSnr,
         },
+      'verdictBasis': ?r.verdictBasis,
+      'profileMarginDb': ?r.profileMarginDb,
       ...provenanceJson(r.provenance),
       'cached': r.cached,
     };

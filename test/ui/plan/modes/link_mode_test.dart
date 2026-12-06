@@ -19,7 +19,10 @@ import '../planner_test.dart' show openPlanner, tapIn, settle;
 
 Map<String, dynamic> _fixture(String name) => jsonDecode(File('test/fixtures/plan_server/$name.json').readAsStringSync()) as Map<String, dynamic>;
 
-PlanLinkResult _answer(String kind) => PlanLinkResult.parse(_fixture('plan-link.$kind.response'));
+// The UI cases below use the answers from before the server judged from drive data (site PR #447), where the terrain
+// model and the packets disagree; [_driveAnswer] is today's answer.
+PlanLinkResult _answer(String kind) => PlanLinkResult.parse(_fixture('plan-link.$kind.profile.response'));
+PlanLinkResult _driveAnswer(String kind) => PlanLinkResult.parse(_fixture('plan-link.$kind.response'));
 
 const _aKey = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const _bKey = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -56,6 +59,25 @@ void main() {
       expect(st.overlayForTest.plan.links.single.verdict.name, 'likely');
       final ridge = st.overlayForTest.targets.singleWhere((t) => t.id == 'link-ridge');
       expect(ridge.at.latitude, 37.29);
+      await drain(tester);
+    });
+
+    testWidgets('today\'s server answer judges from drive data: no disagreement, the terrain-only margin is labelled older', (tester) async {
+      phone(tester, h: 1400);
+      final h = Harness();
+      h.client.planLinkResult = _driveAnswer('measured');
+      final st = await openPlanner(tester, h);
+      final c = st.controller!;
+      c.addNode(name: 'Ridge Top', lat: 37.25, lon: -79.93, status: PlanNodeStatus.existing, existingKey: _aKey, heightM: 8);
+      c.addNode(name: 'Valley', lat: 37.33, lon: -79.95, status: PlanNodeStatus.existing, existingKey: _bKey, heightM: 8);
+      await settle(tester);
+
+      expect(find.text('Works (Estimate)'), findsOneWidget);
+      expect(find.byKey(const Key('link-disagree')), findsNothing, reason: 'the drive model and the 41 packets agree');
+      expect(find.textContaining('from drive data'), findsWidgets);
+      expect(find.byKey(const Key('link-profile-margin')), findsOneWidget);
+      expect(find.text('Older terrain-only model (not used for the verdict)'), findsOneWidget);
+      expect(st.overlayForTest.plan.links.single.verdict.name, 'likely');
       await drain(tester);
     });
 
