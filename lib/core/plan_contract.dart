@@ -665,6 +665,65 @@ class PlanSite {
   }
 }
 
+/// A repeater whose loss strands others (plan-suggest `critical`, worst first): [stranded] repeaters would lose the mesh.
+class PlanCritical {
+  final String key, name;
+  final int stranded;
+  final PlanPoint? at;
+  const PlanCritical({required this.key, required this.name, required this.stranded, this.at});
+
+  static PlanCritical? tryParse(Map<String, dynamic> j) {
+    final key = _s(j['key']), n = _i(j['stranded']);
+    if (key == null || n == null) return null;
+    final lat = _n(j['lat']), lon = _n(j['lon']);
+    return PlanCritical(key: key, name: _s(j['name']) ?? key.substring(0, key.length < 8 ? key.length : 8), stranded: n, at: lat == null || lon == null ? null : PlanPoint(lat, lon));
+  }
+
+  /// The box the site searches for a backup: ±0.15° latitude, ±0.2° longitude.
+  PlanBounds? get backupBox => at == null ? null : PlanBounds(south: at!.lat - 0.15, north: at!.lat + 0.15, west: at!.lon - 0.2, east: at!.lon + 0.2);
+}
+
+/// The best few of the returned sites to build together, overlap taken out (plan-suggest `plan`).
+class PlanBuildTogether {
+  final int k;
+  final List<({String id, double addsKm2, int? addsPeople, String? via})> sites;
+  final double newAreaKm2, overlapKm2;
+  final int? newPeople;
+
+  /// Whether every chosen site joins the existing mesh (the server's `joined`; a count is read as "all joined" when it
+  /// equals [k]).
+  final bool joined;
+  const PlanBuildTogether({required this.k, required this.sites, required this.newAreaKm2, required this.overlapKm2, this.newPeople, this.joined = false});
+
+  static PlanBuildTogether? tryParse(Object? v) {
+    if (v is! Map<String, dynamic>) return null;
+    final sites = [
+      for (final s in _ms(v['sites']))
+        if (_s(s['id']) != null) (id: _s(s['id'])!, addsKm2: _n(s['addsKm2']) ?? 0, addsPeople: _i(s['addsPeople']), via: _s(s['via'])),
+    ];
+    if (sites.isEmpty) return null;
+    final k = _i(v['k']) ?? sites.length;
+    final j = v['joined'];
+    return PlanBuildTogether(
+      k: k,
+      sites: sites,
+      newAreaKm2: _n(v['newAreaKm2']) ?? 0,
+      overlapKm2: _n(v['overlapKm2']) ?? 0,
+      newPeople: _i(v['newPeople']),
+      joined: j == true || (j is num && j >= k),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'k': k,
+        'sites': [for (final s in sites) {'id': s.id, 'addsKm2': s.addsKm2, 'addsPeople': s.addsPeople, 'via': s.via}],
+        'newAreaKm2': newAreaKm2,
+        'newPeople': newPeople,
+        'overlapKm2': overlapKm2,
+        'joined': joined,
+      };
+}
+
 class PlanSuggestResult {
   /// How many candidates the region's table holds.
   final int pool;
@@ -673,6 +732,12 @@ class PlanSuggestResult {
 
   /// The region's candidate table is being built (first request in a region): try again shortly.
   final bool preparing;
+
+  /// Repeaters whose loss strands others, worst first (up to 5); empty on older servers.
+  final List<PlanCritical> critical;
+
+  /// The best set to build together, or null.
+  final PlanBuildTogether? plan;
   final PlanProvenance provenance;
   final bool cached;
   const PlanSuggestResult({
@@ -680,6 +745,8 @@ class PlanSuggestResult {
     this.sites = const [],
     this.notes = const [],
     this.preparing = false,
+    this.critical = const [],
+    this.plan,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -691,6 +758,8 @@ class PlanSuggestResult {
       sites: [for (final s in _ms(j['sites'])) ?PlanSite.tryParse(s)],
       notes: [for (final n in (j['notes'] is List ? j['notes'] as List : const [])) if (n is String && n.isNotEmpty) n],
       preparing: j['preparing'] == true,
+      critical: [for (final c in _ms(j['critical'])) ?PlanCritical.tryParse(c)],
+      plan: PlanBuildTogether.tryParse(j['plan']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );

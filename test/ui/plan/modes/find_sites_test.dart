@@ -136,6 +136,42 @@ void main() {
       await drain(tester);
     });
 
+    testWidgets('build together and weak spots: the best set by Spot number, Find a backup searches redundancy around it', (tester) async {
+      phone(tester, h: 1100);
+      final h = Harness();
+      final base = jsonDecode(kPlanSuggestResponseJson) as Map<String, dynamic>;
+      final ids = [for (final s in base['sites'] as List) (s as Map)['id']];
+      base['plan'] = {
+        'k': 2,
+        'sites': [
+          {'id': ids[0], 'addsKm2': 30, 'addsPeople': 1200, 'via': 'East'},
+          {'id': ids[2], 'addsKm2': 12, 'addsPeople': null, 'via': null},
+        ],
+        'newAreaKm2': 40,
+        'newPeople': 1500,
+        'overlapKm2': 2,
+        'joined': true,
+      };
+      base['critical'] = [
+        {'key': 'abcdef0123456789', 'name': 'Hilltop', 'stranded': 3, 'lat': 39.96, 'lon': -83.0},
+      ];
+      h.client.planSuggestResult = PlanSuggestResult.parse(base);
+      await openFindSites(tester, h);
+      await tapIn(tester, find.byKey(const Key('sites-run')));
+      await settle(tester);
+      expect(find.textContaining('Best 2 to build together: Spot 1 and Spot 3'), findsOneWidget);
+      expect(find.textContaining('Spot 1 joins through East'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('sites-backup-abcdef01')), 300, scrollable: find.byType(Scrollable).last);
+      expect(find.textContaining('If Hilltop goes down, 3 repeaters lose'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sites-backup-abcdef01')));
+      await settle(tester);
+      final ask = h.client.planSuggestAsks.last;
+      expect(ask.goal, PlanGoal.redundancy);
+      expect(ask.bounds.south, closeTo(39.81, 1e-6));
+      expect(ask.bounds.west, closeTo(-83.2, 1e-6));
+      await drain(tester);
+    });
+
     testWidgets('changing the goal with a list on screen re-ranks at once', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();

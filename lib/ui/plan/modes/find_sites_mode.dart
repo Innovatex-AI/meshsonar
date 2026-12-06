@@ -546,9 +546,9 @@ class _FindSitesBodyState extends State<FindSitesBody> {
     _publish();
   }
 
-  Future<void> _run({bool auto = false}) async {
+  Future<void> _run({bool auto = false, PlanBounds? box}) async {
     _again?.cancel();
-    final b = ctx.visibleBounds();
+    final b = box ?? ctx.visibleBounds();
     if (b == null) {
       setState(() => _noView = 'The map has not opened yet. Try again in a moment.');
       return;
@@ -584,6 +584,15 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       });
     }
     _publish();
+  }
+
+  /// "Find a backup" for a critical repeater: redundancy sites in the box around it, as the website does.
+  void _findBackup(PlanCritical c) {
+    final box = c.backupBox;
+    if (box == null) return;
+    ctx.controller.setGoal(PlanGoal.redundancy);
+    ctx.focusMap(c.at!, zoom: 11);
+    unawaited(_run(box: box));
   }
 
   void _pickGoal(PlanGoal g) {
@@ -699,6 +708,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         ),
       ),
       ...resultNotes(context, r),
+      if (d.plan != null) _together(context, d.plan!),
       sitesPrimaryButton(
         key: const Key('sites-verify'),
         label: c.busy
@@ -740,6 +750,50 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
       for (final n in d.notes) Text(n, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      if (d.critical.isNotEmpty) ..._critical(context, d.critical),
     ];
   }
+
+  /// "Build these together": the server's best set, overlap taken out, named by their Spot numbers.
+  Widget _together(BuildContext context, PlanBuildTogether p) {
+    final units = AppScope.unitsOf(context);
+    String spot(String id) {
+      final i = _sites.indexWhere((s) => s.id == id);
+      return i < 0 ? 'a site' : 'Spot ${i + 1}';
+    }
+
+    final names = [for (final s in p.sites) spot(s.id)];
+    final list = names.length <= 1 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+    final people = p.newPeople == null ? '' : ', about ${p.newPeople} people';
+    final vias = [for (final s in p.sites) if (s.via != null) '${spot(s.id)} joins through ${s.via}'];
+    return PlanLine(
+      AppSymbols.checkmarkCircleFill,
+      'Best ${p.sites.length} to build together: $list. Together they add ${units.area(p.newAreaKm2)} of new coverage$people, '
+      'with ${units.area(p.overlapKm2)} of overlap taken out.'
+      '${vias.isEmpty ? '' : ' ${vias.join('; ')}.'}${p.joined ? ' Every one joins the mesh.' : ''}',
+      key: const Key('sites-together'),
+    );
+  }
+
+  /// Repeaters whose loss would strand others, with "Find a backup".
+  List<Widget> _critical(BuildContext context, List<PlanCritical> list) => [
+        const SizedBox(height: Gap.m),
+        Text('Weak spots in this mesh', style: Theme.of(context).textTheme.titleSmall),
+        for (final c in list)
+          Padding(
+            key: Key('sites-critical-${c.key.substring(0, c.key.length < 8 ? c.key.length : 8)}'),
+            padding: const EdgeInsets.only(top: Gap.xs),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              PlanLine(AppSymbols.exclamationCircle,
+                  'If ${c.name} goes down, ${c.stranded} ${c.stranded == 1 ? 'repeater loses' : 'repeaters lose'} the rest of the mesh.'),
+              if (c.backupBox != null)
+                sitesSecondaryButton(
+                  key: Key('sites-backup-${c.key.substring(0, c.key.length < 8 ? c.key.length : 8)}'),
+                  label: 'Find a backup near ${c.name}',
+                  symbol: AppSymbols.antenna,
+                  onPressed: () => _findBackup(c),
+                ),
+            ]),
+          ),
+      ];
 }

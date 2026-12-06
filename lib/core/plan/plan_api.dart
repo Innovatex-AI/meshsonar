@@ -453,6 +453,9 @@ Map<String, dynamic> planSuggestResultJson(PlanSuggestResult r) => {
       'pool': r.pool,
       'preparing': r.preparing,
       'notes': r.notes,
+      if (r.critical.isNotEmpty)
+        'critical': [for (final c in r.critical) {'key': c.key, 'name': c.name, 'stranded': c.stranded, 'lat': c.at?.lat, 'lon': c.at?.lon}],
+      if (r.plan != null) 'plan': r.plan!.toJson(),
       'sites': [
         for (final s in r.sites)
           {

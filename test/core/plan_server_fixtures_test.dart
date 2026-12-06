@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
+import 'package:meshsonar/core/plan/plan_api.dart' show planLinkResultJson, planSuggestResultJson;
 
 Map<String, dynamic> _f(String n) => jsonDecode(File('test/fixtures/plan_server/$n').readAsStringSync()) as Map<String, dynamic>;
 
@@ -51,6 +52,49 @@ void main() {
     })!;
     expect(r.sentence, 'The mesh already connects them. Not heard directly, but packets get there in 3 hops: A → X → Y → B (weakest hop −8 dB SNR).');
     expect(PlanRoute.tryParse({'hops': 2, 'path': []}), isNull);
+  });
+
+  test('plan-suggest critical and plan (additive): parsed, cached round trip, absent on older answers', () {
+    final j = {
+      'pool': 40,
+      'sites': <Object>[],
+      'critical': [
+        {'key': 'abcdef0123', 'name': 'Hilltop', 'stranded': 4, 'lat': 40.0, 'lon': -83.0},
+        {'key': 'ffff', 'name': 'NoPos', 'stranded': 1, 'lat': null, 'lon': null},
+      ],
+      'plan': {
+        'k': 2,
+        'sites': [
+          {'id': 's1', 'addsKm2': 30.5, 'addsPeople': 1200, 'via': 'Hilltop'},
+          {'id': 's2', 'addsKm2': 12.0, 'addsPeople': null, 'via': null},
+        ],
+        'newAreaKm2': 40.1,
+        'newPeople': null,
+        'overlapKm2': 2.4,
+        'joined': true,
+      },
+    };
+    final r = PlanSuggestResult.parse(j);
+    expect(r.critical.map((c) => c.stranded), [4, 1]);
+    expect(r.critical.first.backupBox!.south, closeTo(39.85, 1e-9));
+    expect(r.critical.first.backupBox!.east, closeTo(-82.8, 1e-9));
+    expect(r.critical.last.backupBox, isNull);
+    expect(r.plan!.k, 2);
+    expect(r.plan!.sites.first.via, 'Hilltop');
+    expect(r.plan!.joined, isTrue);
+    final again = PlanSuggestResult.parse(planSuggestResultJson(r));
+    expect(again.critical.length, 2);
+    expect(again.plan!.newAreaKm2, 40.1);
+    final old = PlanSuggestResult.parse({'sites': <Object>[]});
+    expect(old.critical, isEmpty);
+    expect(old.plan, isNull);
+  });
+
+  test('plan-link lab and route survive the stored copy', () {
+    final r = PlanLinkResult.parse(_f('plan-link.estimate.response.json'));
+    final again = PlanLinkResult.parse(planLinkResultJson(r));
+    expect(again.lab!.rssiDbm, r.lab!.rssiDbm);
+    expect(again.lab!.clutterBasis, r.lab!.clutterBasis);
   });
 
   test('plan-verify single site response parses', () {
