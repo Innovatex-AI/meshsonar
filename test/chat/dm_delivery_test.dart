@@ -85,16 +85,17 @@ void main() {
       expect(a.failReason, isNull);
     });
 
-    test('a late confirmation of the first send while the manual retry is still queued confirms it and sends nothing more', () async {
+    test('Try again while the radio is away stays failed (official v1.51); a late confirmation of the first send still confirms it', () async {
       h.bob();
       final m = sendDm('hi');
       await runFor(60000);
       expect(get(m.id).state, MessageState.failed);
       final sends = h.sink.directs.length;
-      h.sink.connected = false; // Retry while the radio is away: it waits in the queue
-      expect(h.service.retryFailed(m.id), isTrue);
+      h.sink.connected = false;
+      expect(h.service.retryFailed(m.id), isFalse);
       await h.service.pump();
-      expect(get(m.id).state, MessageState.queued);
+      expect(get(m.id).state, MessageState.failed);
+      expect(get(m.id).failReason, FailReason.notConnected);
       h.service.handleInbound(const InboundAck(radioId: radioA, ackCode: 1000));
       expect(get(m.id).state, MessageState.acked);
       h.sink.connected = true;
