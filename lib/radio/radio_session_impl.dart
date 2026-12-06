@@ -23,6 +23,7 @@ import 'repeater_radio.dart';
 import 'session.dart';
 import 'tools/link_tools_radio.dart';
 import 'tools/radio_tools.dart';
+import 'tools/telemetry_history.dart' show TelemetryHistory;
 import 'tools/trace_tool.dart' show TraceStore;
 import 'tx_arbiter.dart';
 
@@ -468,6 +469,9 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
   /// Where saved traces live (null = memory). Set by the app before the first use of [tools].
   TraceStore? traceStore;
 
+  /// Where telemetry history lives (null = memory). Set by the app before the first use of [tools].
+  TelemetryHistory? telemetryHistory;
+
   /// This session's Tools (trace, discovery, adverts, RX log, noise floor, telemetry, radio setup), sharing this session's
   /// airtime ledger. Null when the link is not a MeshCore companion link (a test fake).
   RadioTools? get tools {
@@ -475,6 +479,8 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
     if (mc == null) return null;
     final t = _tools ??= RadioTools(LinkToolsRadio(mc, this), arbiter, clock: _clock, pingBusy: () => pingBusy?.call() ?? false, traceStore: traceStore);
     t.telemetry.queue ??= remoteQueue;
+    final h = telemetryHistory;
+    if (h != null && !identical(t.telemetry.saved, h)) t.telemetry.saved = h;
     return t;
   }
 

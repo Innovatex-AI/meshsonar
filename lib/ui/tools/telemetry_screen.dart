@@ -8,10 +8,12 @@ import '../../radio/inbound.dart';
 import '../../radio/protocol.dart' show AdvType;
 import '../../radio/tools/lpp.dart';
 import '../../radio/tools/radio_tools.dart';
+import '../../radio/tools/telemetry_history.dart';
 import '../../radio/tools/telemetry_tool.dart';
 import '../app.dart';
 import 'contact_ref.dart';
 import 'discover_screen.dart';
+import 'telemetry_history_card.dart';
 import 'tool_kit.dart';
 import 'tools_host.dart';
 
@@ -158,6 +160,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
               const SizedBox(height: Gap.m),
               _ResultCard(result: shown, host: widget.host),
             ],
+            _history(context),
             _latest(context),
           ],
         );
@@ -263,6 +266,26 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
         AirtimeNote(tools: widget.tools, ms: _t.estimateAirtimeMs(), action: 'A telemetry request'),
       ],
     ];
+  }
+
+  /// The kept answers of the radio or contact picked now.
+  Widget _history(BuildContext context) {
+    final key = _self ? TelemetryHistory.selfKey : _picked;
+    if (key == null) return const SizedBox.shrink();
+    final pts = _t.saved.pointsFor(key);
+    // One answer is already on screen as the result; history starts to say something from the second.
+    if (pts.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.m),
+      child: TelemetryHistoryCard(
+        points: pts,
+        imperial: AppScope.unitsOf(context).temperatureImperial,
+        onClear: () async {
+          await _t.saved.clear(key);
+          if (mounted) setState(() {});
+        },
+      ),
+    );
   }
 
   Widget _latest(BuildContext context) {

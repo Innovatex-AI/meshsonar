@@ -105,6 +105,7 @@ class AppStateToolsHost implements ToolsHost {
     final session = s.radioSession;
     if (session == null || !session.isConnected) return null;
     session.traceStore ??= _traceStore();
+    session.telemetryHistory ??= s.telemetryHistory;
     session.pingBusy ??= () => s.pinging;
     return session.tools;
   }

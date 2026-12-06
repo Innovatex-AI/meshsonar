@@ -16,6 +16,7 @@ import '../protocol.dart';
 import '../remote_request_queue.dart';
 import '../tx_arbiter.dart';
 import 'lpp.dart';
+import 'telemetry_history.dart';
 import 'tool_frames.dart';
 import 'tool_state.dart';
 import 'tools_radio.dart';
@@ -148,6 +149,10 @@ class TelemetryTool with ToolChanges {
   /// The radio's shared remote-request queue (one remote request in flight at a time). Set by the session; null in tests
   /// that do not need it, where [requestContactQueued] runs the request directly.
   RemoteRequestQueue? queue;
+
+  /// Battery and sensor answers kept across restarts (Tools > Telemetry history). Set by the app before the first request;
+  /// memory only by default.
+  TelemetryHistory saved = TelemetryHistory();
   DateTime? _lastAt;
   bool _busy = false;
 
@@ -168,6 +173,7 @@ class TelemetryTool with ToolChanges {
   void _remember(String key, TelemetryResult r) {
     _latest[key] = r;
     if (!r.ok) return;
+    if (saved.add(key, r.who, r.at, r.readings)) notifyChanged();
     final h = _history.putIfAbsent(key, () => []);
     h.add(r);
     if (h.length > historyLimit) h.removeRange(0, h.length - historyLimit);
@@ -235,7 +241,7 @@ class TelemetryTool with ToolChanges {
       final r = t == null
           ? TelemetryResult(TelemetryStatus.empty, 'This radio', now, isSelf: true, detail: 'This radio did not report any sensor readings.')
           : _fromLpp('This radio', null, true, now, t.lpp);
-      _remember('self', r);
+      _remember(TelemetryHistory.selfKey, r);
       return r;
     } finally {
       _busy = false;
@@ -332,6 +338,7 @@ class TelemetryTool with ToolChanges {
   void clearHistory() {
     _latest.clear();
     _history.clear();
+    saved.clearAll();
     notifyChanged();
   }
 

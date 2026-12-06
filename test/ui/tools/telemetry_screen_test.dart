@@ -58,6 +58,14 @@ void main() {
     expect(find.textContaining('°C'), findsWidgets);
     expect(find.byKey(const Key('telemetry-latest')), findsOneWidget);
     expect(rig.tools.telemetry.latest, contains('self'));
+    // Build 87: answers are kept; the history card shows from the second one.
+    expect(rig.tools.telemetry.saved.pointsFor('self'), hasLength(1));
+    expect(find.byKey(const Key('telemetry-history')), findsNothing);
+    await tester.tap(find.byKey(const Key('telemetry-read-self')));
+    await alternate(tester);
+    expect(rig.tools.telemetry.saved.pointsFor('self'), hasLength(2));
+    expect(find.byKey(const Key('telemetry-history')), findsOneWidget);
+    expect(find.byKey(const Key('telemetry-history-volts')), findsOneWidget);
     await leave(tester);
     await pumpTool(tester, const TelemetryScreen(), host);
     tall(tester);
@@ -155,9 +163,16 @@ void main() {
     final sem = tester.ensureSemantics();
     final (rig, host) = await connectedRig(tester);
     await tester.runAsync(() => rig.tools.telemetry.requestSelf());
+    await tester.runAsync(() => rig.tools.telemetry.requestSelf()); // two answers: the history card is in every look too
     await forEachLook(tester, () => const TelemetryScreen(), () => host, (t) async {
       await t.drag(find.byKey(const Key('telemetry-list')), const Offset(0, 6000)); // state carries over between looks: back to the top
       await t.pump();
+      if (find.text('Read this radio').evaluate().isNotEmpty) {
+        await t.scrollUntilVisible(find.byKey(const Key('telemetry-history-clear')), 200, scrollable: find.descendant(of: find.byKey(const Key('telemetry-list')), matching: find.byType(Scrollable)).first);
+        expectTapTargets(t);
+        await t.drag(find.byKey(const Key('telemetry-list')), const Offset(0, 6000));
+        await t.pump();
+      }
       await t.tap(find.text('A contact'));
       await alternate(t, rounds: 4);
       await t.scrollUntilVisible(find.byKey(const Key('telemetry-contacts')), 200, scrollable: find.descendant(of: find.byKey(const Key('telemetry-list')), matching: find.byType(Scrollable)).first);

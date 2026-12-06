@@ -5,6 +5,7 @@
 // happens to it. If a write fails, the ping stays in memory and is retried on the next ping and at Stop,
 // and the user is told. Sync failures never touch stored pings.
 import '../radio/tools/device_settings.dart' show BatteryChemistry, activeBatteryChemistry;
+import '../radio/tools/telemetry_history.dart';
 import '../platform/drive_live_activity.dart';
 import '../core/smart_ping.dart';
 import 'dart:async';
@@ -1688,8 +1689,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// without MeshTrack in the build.
   Future<int> clearMeshTrackLocal() async {
     radioSession?.tools?.forgetPositions();
+    await telemetryHistory.clearAll();
     return await _mt?.clearLocal() ?? 0;
   }
+
+  /// Battery and sensor answers kept across restarts (Tools > Telemetry history); beside the UI prefs, memory only in tests.
+  late final TelemetryHistory telemetryHistory = () {
+    final dir = services.uiPrefsFile?.parent;
+    return dir == null ? TelemetryHistory() : FileTelemetryHistory.openSync(File('${dir.path}${Platform.pathSeparator}telemetry_history.json'));
+  }();
 
   // ---------- radio ----------
   RadioKind _radioKind = RadioKind.none;

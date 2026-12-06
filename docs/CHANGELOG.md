@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.55.0+87] — 2026-12-05 — App overhaul, pass 5: telemetry history
+
+- **Telemetry history.** Every battery and sensor answer from your radio or a contact is kept on the phone (up to 200 per node, 100 nodes, 90 days) and survives a restart. Tools > Telemetry shows a History card from the second answer: battery, temperature, humidity and pressure, each with the latest value, the range and a small chart, plus Clear history. Positions are never kept, and Delete my data clears it all. `lib/radio/tools/telemetry_history.dart`, `lib/ui/tools/telemetry_history_card.dart`.
+
 ## [0.54.0+86] — 2026-12-05 — App overhaul, pass 4: hide senders, battery type
 
 - **Channel info > People heard here.** The people who wrote in a channel lately, most active first. Tap one to hide their messages: from then on their channel messages are dropped as they arrive, on every channel, with no unread count and no notification; what was already stored is hidden too. Tap again to show them. `lib/chat/blocked_senders.dart`.
