@@ -8,8 +8,20 @@ import 'package:http/testing.dart';
 import 'package:meshsonar/core/conditions_api.dart';
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/conditions_screen.dart';
+import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
 
 String sample() => File('test/fixtures/conditions/sample-v1.json').readAsStringSync();
+
+const indexJson = '{"bounds":[[21,-130],[53,-60]],"frames":[{"t":"2026-12-06T15:00Z","kind":"analysis","run":"x","has_png":true},'
+    '{"t":"2026-12-06T16:00Z","kind":"analysis","run":"x","has_png":true},{"t":"2026-12-06T17:00Z","kind":"forecast","run":"x","has_png":true},'
+    '{"t":"2026-12-06T18:00Z","kind":"forecast","run":"x","has_png":false}],'
+    '"last_night":{"links":[{"a":[33.58,-86.77],"b":[34.9,-85.1],"km":183,"hour":"2026-12-06T06:00Z","region":"Tarrant, US"}]}}';
+
+http.Response route(http.Request r, {int status = 200}) =>
+    r.url.queryParameters.isEmpty ? http.Response(indexJson, 200) : http.Response(status == 200 ? sample() : '{}', status);
+
+// A 1x1 transparent PNG.
+final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
 
 void main() {
   final now = DateTime.utc(2026, 12, 6, 16, 30);
@@ -33,13 +45,30 @@ void main() {
     expect(outlookWord(9), startsWith('Ducting'));
   });
 
+  test('index: corners, drawable frames, frame stamp and URL', () {
+    final ix = ConditionsIndex.parse(jsonDecodeMap(indexJson));
+    expect([ix.south, ix.west, ix.north, ix.east], [21, -130, 53, -60]);
+    expect(ix.drawable, hasLength(3));
+    expect(ix.indexAt(now), 1);
+    expect(ix.indexAt(DateTime.utc(2026, 12, 6, 1)), 0);
+    expect(ConditionsApi('https://x/').frameUri(ix.drawable.first).toString(), 'https://x/api/public/conditions-frame/2026120615.png');
+    expect(ix.lastNight.single.km, 183);
+    expect(() => ConditionsIndex.parse({'bounds': [[53, -60], [21, -130]]}), throwsFormatException);
+  });
+
   test('an unknown version is refused', () {
     expect(() => Conditions.parse({'version': 2}), throwsFormatException);
   });
 
   Future<void> pump(WidgetTester tester, http.Client client, {double w = 390, double h = 844, double scale = 1}) async {
     conditionsApiFactory = (b) => ConditionsApi(b, client: client);
-    addTearDown(() => conditionsApiFactory = (b) => ConditionsApi(b));
+    conditionsFrameImage = (u) => MemoryImage(png);
+    ToolMap.tilesEnabled = false;
+    addTearDown(() {
+      conditionsApiFactory = (b) => ConditionsApi(b);
+      conditionsFrameImage = (u) => NetworkImage(u.toString());
+      ToolMap.tilesEnabled = true;
+    });
     tester.view.physicalSize = Size(w, h);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -54,10 +83,14 @@ void main() {
   }
 
   testWidgets('shows now, the next hours and last night', (tester) async {
-    await pump(tester, MockClient((r) async => http.Response(sample(), 200)));
+    await pump(tester, MockClient((r) async => route(r)));
     expect(find.byKey(const Key('conditions-now')), findsOneWidget);
     expect(find.textContaining('No duct at 915 MHz'), findsOneWidget);
-    expect(find.byKey(const Key('conditions-hour-0')), findsOneWidget);
+    expect(find.byKey(const Key('conditions-map')), findsOneWidget);
+    // 16:30 UTC: the 16:00 analysis frame is shown; 18:00 has no picture, so the slider has 3 stops.
+    expect(find.byKey(const ValueKey('conditions-frame-2026120616')), findsOneWidget);
+    expect(find.byKey(const Key('conditions-map-slider')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('conditions-hour-0')), 200);
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-last-night')), 200);
     expect(find.text('183 km'), findsOneWidget);
   });
@@ -72,12 +105,12 @@ void main() {
     expect(find.textContaining('aren\'t published'), findsOneWidget);
     await tester.tap(find.byKey(const Key('conditions-retry')));
     await tester.pumpAndSettle();
-    expect(calls, 2);
+    expect(calls, 4, reason: "two requests per load: the spot and the map index");
   });
 
   for (final scale in [1.0, 3.1]) {
     testWidgets('fits an iPhone SE at ${scale}x text', (tester) async {
-      await pump(tester, MockClient((r) async => http.Response(sample(), 200)), w: 375, h: 667, scale: scale);
+      await pump(tester, MockClient((r) async => route(r)), w: 375, h: 667, scale: scale);
       expect(tester.takeException(), isNull);
     });
   }

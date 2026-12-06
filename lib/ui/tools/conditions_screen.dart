@@ -6,6 +6,8 @@
 // Keys: 'tool-conditions', 'conditions-now', 'conditions-hour-<i>', 'conditions-last-night', 'conditions-unavailable',
 // 'conditions-retry'.
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/conditions_api.dart';
 import '../../core/region_dataset_fetch.dart' show RegionFetch;
@@ -13,9 +15,14 @@ import '../../core/startup_location.dart' show MapStartKind;
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/adaptive_tiles.dart';
+import '../map/map_preview.dart';
+import 'tool_kit.dart' show ToolMap;
 
 /// Tests replace it.
 ConditionsApi Function(String baseUrl) conditionsApiFactory = (b) => ConditionsApi(b);
+
+/// The picture for a frame URL. Tests replace it (no network).
+ImageProvider Function(Uri url) conditionsFrameImage = (u) => NetworkImage(u.toString());
 
 class ConditionsScreen extends StatefulWidget {
   /// Where to ask about; null = the phone, else the viewed region's centre.
@@ -32,6 +39,9 @@ class ConditionsScreen extends StatefulWidget {
 
 class _ConditionsScreenState extends State<ConditionsScreen> {
   RegionFetch<Conditions>? _res;
+  ConditionsIndex? _index;
+  ConditionsApi? _api;
+  ({double lat, double lon})? _at;
   bool _loading = false;
   String _where = '';
 
@@ -60,10 +70,14 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
       return;
     }
     setState(() => _loading = true);
-    final r = await conditionsApiFactory(widget.baseUrl ?? AppScope.read(context).settings.serverUrl).fetch(spot.lat, spot.lon);
+    final api = _api = conditionsApiFactory(widget.baseUrl ?? AppScope.read(context).settings.serverUrl);
+    _at = spot;
+    final rs = await Future.wait([api.fetch(spot.lat, spot.lon), api.fetchIndex()]);
     if (!mounted) return;
     setState(() {
-      _res = r;
+      _res = rs[0] as RegionFetch<Conditions>;
+      // The map is extra: without the index the page still shows the numbers.
+      _index = (rs[1] as RegionFetch<ConditionsIndex>).data;
       _loading = false;
     });
   }
@@ -115,6 +129,10 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
             child: Text('Best ahead: ${outlookWord(best.outlook).toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
           ),
+        if (_index != null && _api != null && _index!.drawable.isNotEmpty) ...[
+          _heading('Map'),
+          ConditionsMap(index: _index!, api: _api!, at: _at, now: now),
+        ],
         if (ahead.isNotEmpty) ...[
           _heading('Next hours'),
           for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band),
@@ -239,4 +257,123 @@ Color _outlookColor(BuildContext context, int o) {
   if (o <= 4) return m.levelGood;
   if (o <= 7) return m.levelStrong;
   return Theme.of(context).colorScheme.primary;
+}
+
+/// The outlook map: the lab's 915 MHz picture for one hour over the whole US and Canada frame, last night's long links as
+/// lines, your spot as a dot, and a slider through the hours that have a picture (analysis then forecast).
+class ConditionsMap extends StatefulWidget {
+  final ConditionsIndex index;
+  final ConditionsApi api;
+  final ({double lat, double lon})? at;
+  final DateTime now;
+  const ConditionsMap({super.key, required this.index, required this.api, required this.now, this.at});
+
+  @override
+  State<ConditionsMap> createState() => _ConditionsMapState();
+}
+
+class _ConditionsMapState extends State<ConditionsMap> {
+  late int _i = widget.index.indexAt(widget.now) ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final frames = widget.index.drawable;
+    final f = frames[_i.clamp(0, frames.length - 1)];
+    final ix = widget.index;
+    final bounds = LatLngBounds(LatLng(ix.south, ix.west), LatLng(ix.north, ix.east));
+    final at = widget.at;
+    final center = at == null ? bounds.center : LatLng(at.lat, at.lon);
+    // The website's colours (lab bin/build_app.py), so the app and meshsonar.com/conditions read the same.
+    const linkColor = Color(0xFFC2410C);
+    final label = '${f.forecast ? 'Forecast' : 'Analysis'}, ${tf.dateTime(f.t.toLocal())}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+        child: Semantics(
+          label: 'Conditions map, $label',
+          excludeSemantics: true,
+          child: ClipRRect(
+            key: const Key('conditions-map'),
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              height: 260,
+              child: MapPreview(
+                center: center,
+                zoom: at == null ? 3 : 5,
+                minZoom: 3,
+                maxZoom: 9,
+                interaction: MapPreviewInteraction.pan,
+                tiles: ToolMap.tilesEnabled,
+                overlays: [
+                  OverlayImageLayer(overlayImages: [
+                    OverlayImage(
+                      key: ValueKey('conditions-frame-${f.stamp}'),
+                      bounds: bounds,
+                      opacity: 0.8,
+                      imageProvider: conditionsFrameImage(widget.api.frameUri(f)),
+                    ),
+                  ]),
+                  if (ix.lastNight.isNotEmpty)
+                    PolylineLayer(polylines: [
+                      for (final l in ix.lastNight)
+                        Polyline(points: [LatLng(l.aLat, l.aLon), LatLng(l.bLat, l.bLon)], strokeWidth: 2.5, color: linkColor),
+                    ]),
+                  if (at != null)
+                    MarkerLayer(markers: [
+                      Marker(
+                        point: LatLng(at.lat, at.lon),
+                        width: 18,
+                        height: 18,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: linkColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                        ),
+                      ),
+                    ]),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+        child: Text(label, key: const Key('conditions-map-time'), style: t.textTheme.bodyMedium),
+      ),
+      if (frames.length > 1)
+        Slider.adaptive(
+          key: const Key('conditions-map-slider'),
+          value: _i.toDouble().clamp(0, frames.length - 1.0),
+          min: 0,
+          max: frames.length - 1.0,
+          divisions: frames.length - 1,
+          semanticFormatterCallback: (_) => label,
+          onChanged: (v) => setState(() => _i = v.round()),
+        ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+        child: Wrap(key: const Key('conditions-map-key'), spacing: Gap.m, runSpacing: Gap.xs, children: const [
+          _Swatch(Color(0xFF2878A5), '10-25% further'),
+          _Swatch(Color(0xFFE6D250), '45%'),
+          _Swatch(Color(0xFFDC323C), '80%+'),
+          _Swatch(Color(0xFFFF4628), 'Duct'),
+          _Swatch(linkColor, 'Long link last night', line: true),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  final Color color;
+  final String label;
+  final bool line;
+  const _Swatch(this.color, this.label, {this.line = false});
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 14, height: line ? 3 : 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+        const SizedBox(width: Gap.xs),
+        Flexible(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+      ]);
 }
