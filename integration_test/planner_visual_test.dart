@@ -139,10 +139,15 @@ Future<void> _newPlan(WidgetTester t) async {
   if (!await _until(t, () => _plan(t).nodes.isEmpty, timeout: const Duration(seconds: 8))) _fail('New plan did not open an empty plan');
 }
 
+// PLAN_ONLY_A=true stops after flow A (the Link check); PLAN_TEXT=3.1 runs it at that text scale (build 93 SE shots).
+const _onlyA = bool.fromEnvironment('PLAN_ONLY_A');
+final _planText = double.tryParse(const String.fromEnvironment('PLAN_TEXT')) ?? 0;
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('planner flows A-E and J1-J8 against the deployed server', (t) async {
+    if (_planText > 0) t.platformDispatcher.textScaleFactorTestValue = _planText;
     await app.main();
     final info = await PackageInfo.fromPlatform();
     // ignore: avoid_print
@@ -242,6 +247,14 @@ void main() {
         if (_key('link-confidence').evaluate().isEmpty) _fail('A: no calibration-confidence line (improvement 16)');
         await _show(t, _key('link-confidence'));
         await shot(t, 'planner-05-link-measured');
+        // Build 93: the expected signal from real drive data.
+        if (_key('link-lab').evaluate().isNotEmpty) {
+          await _show(t, _key('link-lab'));
+          await shot(t, 'planner-05b-link-from-drive-data');
+          _ok('A93 from drive data', _words(t, 'link-lab'));
+        } else {
+          _ok('A93 from drive data', 'no "From drive data" line for this pair');
+        }
         // A5 direction-aware: Up re-checks.
         if (await _tap(t, _key('link-dir-up'), what: 'link-dir-up')) {
           final r2 = await _firstOf(t, ['link-verdict', 'link-error'], timeout: const Duration(seconds: 60));
@@ -256,6 +269,19 @@ void main() {
       }
     } else {
       _fail('A: fewer than two nodes in the plan after the picker');
+    }
+
+    if (_onlyA) {
+      // ignore: avoid_print
+      print('RUN_INFO planner (flow A only) notes=${_notes.length} fails=${_fails.length}');
+      for (final n in _notes) {
+        // ignore: avoid_print
+        print('NOTE $n');
+      }
+      // ignore: avoid_print
+      print('VERIFY_DONE');
+      expect(_fails, isEmpty, reason: _fails.join('\n'));
+      return;
     }
 
     // ------------------------------------------------------------------------------------------ B: what would one here cover
