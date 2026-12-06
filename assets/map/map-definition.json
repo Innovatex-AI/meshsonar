@@ -157,8 +157,8 @@
         },
         "overrides": {
           "light": {
-            "background": "#E9E2CE",
-            "earth": "#EFE9D6",
+            "background": "#E6EAE3",
+            "earth": "#EDF0E9",
             "park_a": "#CFE3B4",
             "park_b": "#C2DBA6",
             "wood_a": "#BCD6A0",
@@ -174,21 +174,21 @@
             "hospital": "#EAD9CF",
             "school": "#EBDDC2",
             "pedestrian": "#EFE6D2",
-            "minor_a": "#FBF8EF",
-            "minor_b": "#F5F0E0",
-            "minor_casing": "#C8BB9F",
-            "minor_service": "#F5F0E0",
-            "minor_service_casing": "#CFC3A8",
-            "link": "#F4E3B4",
-            "link_casing": "#B79F6B",
-            "major": "#F4D58B",
-            "major_casing_early": "#B79F6B",
-            "major_casing_late": "#B79F6B",
-            "highway": "#EDA95A",
-            "highway_casing_early": "#A9783A",
-            "highway_casing_late": "#A9783A",
-            "railway": "#7B6F5A",
-            "boundaries": "#8A6F4E",
+            "minor_a": "#FFFFFF",
+            "minor_b": "#F7F8F6",
+            "minor_casing": "#C3C9CF",
+            "minor_service": "#F7F8F6",
+            "minor_service_casing": "#C9CED3",
+            "link": "#FFFFFF",
+            "link_casing": "#AEB6BF",
+            "major": "#FFFFFF",
+            "major_casing_early": "#98A2AD",
+            "major_casing_late": "#98A2AD",
+            "highway": "#F7F8F9",
+            "highway_casing_early": "#76818E",
+            "highway_casing_late": "#76818E",
+            "railway": "#7A828C",
+            "boundaries": "#7C8794",
             "landcover": {
               "barren": "#E2D8BE",
               "farmland": "#E3E6C4",
@@ -222,16 +222,16 @@
             "minor_casing": "#161814",
             "minor_service": "#30322A",
             "minor_service_casing": "#161814",
-            "link": "#5A4C2C",
+            "link": "#3A424D",
             "link_casing": "#161814",
-            "major": "#6D5A2E",
+            "major": "#47515E",
             "major_casing_early": "#161814",
             "major_casing_late": "#161814",
-            "highway": "#8A5F2A",
+            "highway": "#5B6676",
             "highway_casing_early": "#161814",
             "highway_casing_late": "#161814",
-            "railway": "#8C8672",
-            "boundaries": "#9C876A",
+            "railway": "#6E7782",
+            "boundaries": "#7C8794",
             "landcover": {
               "barren": "#2A2A22",
               "farmland": "#242A20",
@@ -1124,16 +1124,16 @@
       "opacity": 0.72,
       "colours": {
         "light": [
-          "#D9C8F0",
-          "#B496DD",
-          "#8A5FC4",
-          "#5B2E94"
+          "#C42B33",
+          "#A67A00",
+          "#4E9A3A",
+          "#178A54"
         ],
         "dark": [
-          "#4A3470",
-          "#7A55B0",
-          "#A98ADB",
-          "#D9C8F7"
+          "#F2545B",
+          "#E8B10C",
+          "#7FC96B",
+          "#2FC27D"
         ]
       },
       "labels": [
@@ -1240,8 +1240,8 @@
           "id": "degraded",
           "opacity": 1,
           "colours": {
-            "light": "#C77800",
-            "dark": "#F0B440"
+            "light": "#A67A00",
+            "dark": "#E8B10C"
           },
           "label": "Degraded: heard, but less often than usual"
         },
@@ -1280,16 +1280,16 @@
         {
           "id": "one",
           "colours": {
-            "light": "#C2410C",
-            "dark": "#FF8A5C"
+            "light": "#C42B33",
+            "dark": "#F2545B"
           },
           "label": "Uses a 1-byte hash: its hops can be confused with others"
         },
         {
           "id": "mixed",
           "colours": {
-            "light": "#A16207",
-            "dark": "#E8C547"
+            "light": "#A67A00",
+            "dark": "#E8B10C"
           },
           "label": "Seen with more than one hash size"
         },
@@ -1337,8 +1337,8 @@
       },
       "neighbour": {
         "colours": {
-          "light": "#0F766E",
-          "dark": "#2DD4BF"
+          "light": "#C2410C",
+          "dark": "#FF7A00"
         },
         "widthPx": 2.2,
         "fadeOthers": 0.18,
@@ -1662,5 +1662,5 @@
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "f8ca36f8"
+  "version": "5abf80fa"
 }

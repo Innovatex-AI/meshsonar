@@ -12,8 +12,8 @@ Color byteGroupColor(BuildContext context, ByteGroup g) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   final base = switch (g) {
     ByteGroup.header => const Color(0xFF4F8DF7),
-    ByteGroup.transport => const Color(0xFFA77BF3),
-    ByteGroup.pathLen => const Color(0xFF2EC4D6),
+    ByteGroup.transport => const Color(0xFFC9D84A),
+    ByteGroup.pathLen => const Color(0xFF6AAEE0),
     ByteGroup.path => const Color(0xFF3CC27A),
     ByteGroup.payload => const Color(0xFFE8B33A),
     ByteGroup.mac => const Color(0xFFEF6FA4),
@@ -27,8 +27,8 @@ Color byteGroupColor(BuildContext context, ByteGroup g) {
 /// The solid colour of a group (outlines and the legend swatch).
 Color byteGroupSolid(ByteGroup g) => switch (g) {
       ByteGroup.header => const Color(0xFF4F8DF7),
-      ByteGroup.transport => const Color(0xFFA77BF3),
-      ByteGroup.pathLen => const Color(0xFF2EC4D6),
+      ByteGroup.transport => const Color(0xFFC9D84A),
+      ByteGroup.pathLen => const Color(0xFF6AAEE0),
       ByteGroup.path => const Color(0xFF3CC27A),
       ByteGroup.payload => const Color(0xFFE8B33A),
       ByteGroup.mac => const Color(0xFFEF6FA4),

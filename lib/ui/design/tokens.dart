@@ -135,8 +135,8 @@ class AppColors {
     required this.ok,
   });
 
-  static const Color _bubbleLight = Color(0xFF00685E);
-  static const Color _bubbleDark = Color(0xFF0A5C54);
+  static const Color _bubbleLight = Color(0xFFC2410C); // tokens v2 light accent (4.7:1 under white text)
+  static const Color _bubbleDark = Color(0xFF9A3B00); // a deeper accent orange, so long threads are not a wall of #ff7a00
 
   factory AppColors.fromTheme(ThemeData t) {
     final cs = t.colorScheme;

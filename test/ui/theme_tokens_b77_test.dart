@@ -139,7 +139,8 @@ void main() {
             'friend': mc.friend,
             'packetOther': mc.packetType(null),
             for (var i = 0; i < mc.heardStops.length; i++) 'heard$i': mc.heardStops[i],
-            for (var i = 0; i < 8; i++) 'packet$i': mc.packetType(i),
+            // Packet colours follow the site's Map Definition v2 packetTypes (Direct message is gold there), so they are
+            // checked against the site below, not kept off amber.
             'selected': app.selected,
           };
           others.forEach((name, c) {
@@ -205,24 +206,15 @@ void main() {
           expect(mc.heardAt(7), s.last);
         });
 
-        test('${pal.id}: packet types are eight distinct colours off the signal hues', () {
+        test('${pal.id}: packet types are eight distinct, readable colours (the site\'s Map Definition v2 packetTypes)', () {
           final p = [for (var i = 0; i < 8; i++) mc.packetType(i)];
           expect(p.toSet(), hasLength(8));
-          for (final c in p) {
-            expect(_isSignalHue(c), isFalse, reason: 'packet colour $c hue ${_hue(c)} sat ${_sat(c)}');
-          }
           for (var i = 0; i < p.length; i++) {
             for (var j = i + 1; j < p.length; j++) {
               expect(deltaE(p[i], p[j], Vision.normal), greaterThan(10), reason: 'slots $i and $j');
             }
             expect(contrastRatio(p[i], mc.mapBackground), greaterThanOrEqualTo(3.0), reason: 'slot $i');
-            // Against the Standard ramp (red to green). The colour-blind ramp is blue to yellow by design, so a blue
-            // packet cannot be far from it; there the line style and the legend carry the difference.
-            if (pal == ColourPalette.standard) {
-              for (final band in bands) {
-                expect(deltaE(p[i], band, Vision.normal), greaterThan(10), reason: 'slot $i vs a signal band');
-              }
-            }
+            expect(_hue(p[i]) >= 255 && _hue(p[i]) <= 320 && _sat(p[i]) > 0.25, isFalse, reason: 'slot $i is purple');
           }
           expect(mc.packetType(-1), mc.packetType(null));
           expect(mc.packetType(8), mc.packetType(null));

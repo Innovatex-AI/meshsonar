@@ -27,7 +27,7 @@ Color redundancyColour(MapDefinition d, int step, {required bool dark}) {
     final i = (step - 1).clamp(0, list.length - 1);
     return Color(parseHexColour(list[i] as String));
   }
-  return const Color(0xFF8A5FC4); // a definition without the ramp has no Redundancy layer, so this is never drawn
+  return const Color(0xFF8D98A6); // a definition without the ramp has no Redundancy layer, so this is never drawn
 }
 
 /// The cell raster data of the Redundancy layer: one style per step, hexagons from the H3 engine (cells it cannot read are left out).

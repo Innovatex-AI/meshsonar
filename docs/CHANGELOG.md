@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.64.0+96] — 2026-12-06 — Siri phrases, and the site's map colours
+
+- **Siri:** the app now ships example phrases for sending, reading and marking messages ("Send a message to Bob with MeshSonar", "Read my MeshSonar messages"), which Apple asked for after builds 94 and 95 (ITMS-90626).
+- **Map colours match meshsonar.com:** the backup (redundancy) layer runs red for one repeater to green for four or more; packet lines use the site's colours (Group text green, Direct message gold, Path orange); the topo map uses the site's new neutral greys.
+- **No teal left:** your own chat bubbles are orange; the packet inspector and plan markers lost their violet and cyan.
+
 ## [0.63.0+95] — 2026-12-06 — The new MeshSonar look, and the same words as the site and radio
 
 - **New look.** The platform colours from meshsonar.com: one signal orange accent on graphite (dark) or a burnt orange on light grey (light), white or ink for your own position, square 4 pt corners, hairline borders and no shadows. Percent heard is now an orange ramp. Friend pins are cobalt blue. No purple or teal anywhere except the logo.

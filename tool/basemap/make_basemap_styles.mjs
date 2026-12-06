@@ -40,8 +40,9 @@ const require = createRequire(path.join(web, "package.json"));
 const { layers: pmLayers, namedFlavor } = require("@protomaps/basemaps");
 
 const TOKENS = {
-  light: { paper: "#fafafa", ink: "#1b1f24", slate: "#5b636d", strong: "#2a7035", likely: "#2a6b9c", contour: "#5b636d" },
-  dark: { paper: "#121417", ink: "#e6e8ea", slate: "#9aa2ab", strong: "#79be69", likely: "#6aaee0", contour: "#9aa2ab" },
+  // meshcore-insights docs/design/tokens.json v2 (paper, ink, slate, ok, info).
+  light: { paper: "#f3f5f8", ink: "#0e141b", slate: "#4f5b69", strong: "#178a54", likely: "#2a6b9c", contour: "#4f5b69" },
+  dark: { paper: "#0a0e13", ink: "#e3e8ee", slate: "#8d98a6", strong: "#2fc27d", likely: "#6aaee0", contour: "#8d98a6" },
 };
 const APP_FONT = "CupertinoSystemText";
 

@@ -41,8 +41,8 @@ class PlanSymbolStyle {
     final dash = s['linkDash'];
     final vb = s['verdictBand'];
     return PlanSymbolStyle(
-      disc: Color(def.symbolColour('plan', 'disc', dark: dark, fallback: dark ? 0xFFCE93D8 : 0xFF6A1B9A)),
-      ring: Color(def.symbolColour('plan', 'ring', dark: dark, fallback: dark ? 0xFFCE93D8 : 0xFF6A1B9A)),
+      disc: Color(def.symbolColour('plan', 'disc', dark: dark, fallback: dark ? 0xFFFF7A00 : 0xFFC2410C)),
+      ring: Color(def.symbolColour('plan', 'ring', dark: dark, fallback: dark ? 0xFFFF7A00 : 0xFFC2410C)),
       icon: Color(def.symbolColour('plan', 'icon', dark: dark, fallback: dark ? 0xFF12161B : 0xFFFFFFFF)),
       sizePx: num0(s['sizePx'], 24),
       linkWidthPx: num0(s['linkWidthPx'], 3),
