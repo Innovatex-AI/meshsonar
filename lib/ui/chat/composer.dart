@@ -599,8 +599,10 @@ class _ComposerState extends State<Composer> {
               if (note != null)
                 Padding(
                   padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.xs),
-                  child: Row(children: [
-                    Flexible(child: Text(note, key: const Key('composer-offline'), style: AppType.footnote.copyWith(color: colors.textMuted))),
+                  // A Wrap, not a Row: at the largest text sizes the button moves under the note instead of squeezing it
+                  // into a one-word-wide column that filled the screen (SE, AX5).
+                  child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(note, key: const Key('composer-offline'), style: AppType.footnote.copyWith(color: colors.textMuted)),
                     if (offAir)
                       CupertinoButton(
                         key: const Key('composer-channel-info'),
