@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Discord.** About and Help link to the MeshSonar Discord, to talk with drivers and operators.
 - **Map layers show the radio settings first** (for example "910.525 MHz / 62.5 kHz / SF7"), since radios on other settings cannot hear each other and the map shows this one.
 - **Planner radio model matches the site.** The link budget, sensitivity, airtime and mesh analysis (groups, cut stations, bridges, routes) now run on the same formulas as meshsonar.com/plan, checked against the site's own results.
+- **No more lost messages on a slow link.** A message the radio sends after the app stopped waiting is now kept, not dropped. With radio firmware 2.1.2 the radio also keeps every message until the app has it, across Bluetooth drops, app switches and restarts.
 - Fixed a rare crash when the app closed while it was reconnecting to the radio.
 
 ## [0.62.0+94] — 2026-12-06 — Siri messaging, ready for CarPlay
