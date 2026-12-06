@@ -177,7 +177,11 @@ class AlertsRuntime with WidgetsBindingObserver {
     final c = _app?.connected ?? false;
     if (c == _wasConnected) return;
     _wasConnected = c;
-    if (!c) log.add('link', 'app sees the radio gone');
+    if (!c) {
+      log.add('link', 'app sees the radio gone');
+      // Not released on purpose (that holds auto-connect, and _onReleased cancels a loop started here): try to get it back.
+      unawaited(reconnect?.onDropped());
+    }
     // Connected by any path (build 77, round 5 R1): the strip's "Could not reach" goes away.
     if (c) reconnect?.radioConnected();
   }

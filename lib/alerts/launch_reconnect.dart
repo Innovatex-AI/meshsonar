@@ -2,7 +2,7 @@
 // the link gone, connect to the starred saved radio (saved_radios_store.dart), without the person doing anything.
 //
 //  * Settings > Radio > Auto-connect ([mode]) decides when: On = at launch and on every return to the front (default);
-//    Off = never by itself. The Reconnect button (reason 'button') is the person asking, so it runs in every mode.
+//    Off = never by itself. On also reconnects when the link drops by itself while the app runs ([onDropped], build 90). The Reconnect button (reason 'button') is the person asking, so it runs in every mode.
 //    Mid-drive reconnect is AppState's own loop and is not affected.
 //  * Build 77 (round 5 R1): a radio connected any other way (by hand, from the connect screen) ends the "Could not reach"
 //    state at once ([radioConnected]), and the person can [dismiss] it.
@@ -61,6 +61,11 @@ class LaunchReconnect extends ChangeNotifier {
   SavedRadio? _radio;
   int _attempt = 0;
   bool _cancel = false;
+
+  /// The person disconnected (or picked another radio) since the last connect: a drop that follows is theirs, not the
+  /// radio's. Set by [cancel], cleared by [radioConnected]. The saved-radios hold is written a moment later (async), so
+  /// [onDropped] cannot rely on it alone.
+  bool _released = false;
   Future<void>? _running;
 
   LaunchReconnectState get state => _state;
@@ -89,7 +94,7 @@ class LaunchReconnect extends ChangeNotifier {
   Future<void> _run(String reason) async {
     _cancel = false;
     final m = mode();
-    if ((reason == 'launch' && !m.atLaunch) || (reason == 'foreground' && !m.onForeground)) {
+    if ((reason == 'launch' && !m.atLaunch) || ((reason == 'foreground' || reason == 'dropped') && !m.onForeground)) {
       log?.add('reconnect', 'skip ($reason): auto-connect ${m.label}');
       return;
     }
@@ -148,6 +153,7 @@ class LaunchReconnect extends ChangeNotifier {
   /// A radio is connected (by this loop, by hand, by the drive's own reconnect): nothing is left to say. A "Could not
   /// reach" line goes at once; a loop still waiting ends at its next check.
   void radioConnected() {
+    _released = false;
     if (_state == LaunchReconnectState.gaveUp) {
       log?.add('reconnect', 'cleared: a radio is connected');
       _set(LaunchReconnectState.idle);
@@ -164,6 +170,7 @@ class LaunchReconnect extends ChangeNotifier {
   /// The person did something that decides it (disconnected, picked another radio): stop.
   void cancel() {
     _cancel = true;
+    _released = true;
     _set(LaunchReconnectState.idle); // the Dock's Cancel must show at once, not after the current wait ends
   }
 
@@ -173,6 +180,17 @@ class LaunchReconnect extends ChangeNotifier {
     if (mode() != AutoConnectMode.off) return;
     _cancel = true;
     if (!active) _set(LaunchReconnectState.idle);
+  }
+
+  /// The link dropped by itself while the app runs (walked out of range, the radio rebooted or its battery sagged). A
+  /// standard companion app reconnects then without being asked; before build 90 this app waited for the next return to
+  /// the front. Same rules as [onForeground]: mode Always, not when released on purpose (the store holds auto-connect),
+  /// not while a drive's own reconnect or a manual connect runs ([blocked]).
+  Future<void> onDropped() async {
+    if (_released || !mode().onForeground) return;
+    if (_running != null || isConnected()) return;
+    if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
+    await run(reason: 'dropped');
   }
 
   /// The app came to the front. If the link is gone, we are not already trying and the mode is Always, try again.

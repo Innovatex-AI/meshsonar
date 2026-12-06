@@ -1,5 +1,7 @@
 // Room join flow (chat plan 4.2 / 4.9): the bar offers [Log in to post], the login sheet joins, the bar and the list row show
 // the joined state. The old stand-alone room screen is gone.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/claim_radio.dart';
@@ -63,6 +65,27 @@ void main() {
     expect(find.byKey(const Key('room-joined')), findsOneWidget);
     expect(find.text('Joined'), findsOneWidget);
     expect(find.byKey(const Key('room-manage-chat')), findsNothing, reason: 'Manage is for admins');
+  });
+
+  testWidgets('build 90: opening a room logged in to before joins again by itself with the saved password', (t) async {
+    final done = Completer<RemoteLogin?>();
+    await t.pumpWidget(app(RoomJoinBar(keyHex: key, name: 'Valley Room', autoJoin: () => done.future)));
+    await t.pump();
+    expect(find.byKey(const Key('room-bar-auto')), findsOneWidget);
+    expect(find.text('Logging in with your saved password…'), findsOneWidget);
+    done.complete(const RemoteLogin(isAdmin: false, aclPermissions: 2));
+    await t.pump();
+    await t.pump();
+    expect(RoomJoins.of(key), isNotNull);
+    expect(find.text('Joined'), findsOneWidget);
+  });
+
+  testWidgets('build 90: nothing saved, or the silent login fails: the bar offers Log in to post', (t) async {
+    await t.pumpWidget(app(RoomJoinBar(keyHex: key, name: 'Valley Room', autoJoin: () async => throw StateError('no answer'))));
+    await t.pump();
+    await t.pump();
+    expect(RoomJoins.of(key), isNull);
+    expect(find.byKey(const Key('room-bar-login')), findsOneWidget);
   });
 
   testWidgets('joined as admin shows Manage; read-only guest says so', (t) async {
