@@ -126,7 +126,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
           for (final l in c.lastNight.take(10))
             AppListTile(
               key: l == c.lastNight.first ? const Key('conditions-last-night') : null,
-              title: Text('${l.km} km'),
+              title: Text(AppScope.unitsOf(context).distance(l.km * 1000.0)),
               subtitle: Text([if (l.region != null) l.region!, if (l.hour != null) tf.hourLabel(l.hour!.toLocal())].join(', ')),
             ),
         ],

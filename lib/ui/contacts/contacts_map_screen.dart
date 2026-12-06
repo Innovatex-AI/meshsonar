@@ -13,6 +13,7 @@ import 'package:latlong2/latlong.dart';
 import '../../chat/models.dart';
 import '../../core/time_format.dart' as tf;
 import '../design/app_surfaces.dart';
+import '../design/app_symbols.dart';
 import '../design/tokens.dart';
 import '../map/map_preview.dart';
 import '../map/node_symbol.dart';
@@ -167,7 +168,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final text = total == 0
         ? 'Contacts you add appear here once they share their position.'
         : placed == 0
-            ? 'None of your contacts has shared a position yet. Contacts appear here when their advert carries one.'
+            ? 'None of your contacts has shared a position yet. Contacts appear here when they announce themselves with a position.'
             : 'No ${_filter.label.toLowerCase()} with a position.';
     return Center(
       key: const Key('contacts-map-empty'),
@@ -210,7 +211,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
                       child: Stack(alignment: Alignment.center, children: [
                         NodeSymbol(role: contactMapRole(c.type)),
                         if (c.favourite)
-                          const Positioned(right: 2, top: 2, child: Icon(CupertinoIcons.star_fill, size: 12, color: Color(0xFFFFB300))),
+                          Positioned(right: 2, top: 2, child: AppSymbolIcon(AppSymbols.starFill, size: 12, color: AppColors.of(context).warning, scaleWithText: false)),
                       ]),
                     ),
                   ),
@@ -244,7 +245,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final ok = await showAppConfirm(
       context,
       title: 'Set your radio\'s position here?',
-      message: '${at.latitude.toStringAsFixed(5)}, ${at.longitude.toStringAsFixed(5)}. Your radio sends this position in its adverts.',
+      message: '${at.latitude.toStringAsFixed(5)}, ${at.longitude.toStringAsFixed(5)}. Your radio sends this position when it announces itself.',
       confirmLabel: 'Set position',
       confirmKey: const Key('contacts-map-set-position'),
     );

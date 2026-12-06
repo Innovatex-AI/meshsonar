@@ -18,6 +18,8 @@ void main() {
     final h = await rp.open(tester, caps: _on, connect: false);
     expect(h.state.radioProofCapable, isTrue);
     await tapShellTab(tester, 'Tools');
+    // Build 92 added Conditions under Coverage: scroll the list until the Observers row is built.
+    await tester.scrollUntilVisible(find.byKey(const Key('tools-observers')), 200, scrollable: find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first);
     await rp.settle(tester, () => find.byKey(const Key('tools-observers')).evaluate().isNotEmpty);
     final row = find.byKey(const Key('tools-observers'));
     expect(row, findsOneWidget);

@@ -17,7 +17,9 @@ import 'screens.dart';
 final _text = double.tryParse(const String.fromEnvironment('TOUR_TEXT')) ?? 0;
 // TOUR_RADIO=1 connects the debug Simulator radio first, so Chats, Contacts and the radio tools have content.
 const _radio = String.fromEnvironment('TOUR_RADIO') == '1';
-const _toolRows = ['drives', 'planner', 'network', 'trace', 'discover', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'leaderboard', 'observerJoin'];
+const _toolRows = ['drives', 'planner', 'network', 'trace', 'discover', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'leaderboard', 'observerJoin', 'conditions'];
+// TOUR_ONLY=step1,step2 runs only those steps (e.g. TOUR_ONLY=contacts-map,tools-conditions); empty runs everything.
+const _only = String.fromEnvironment('TOUR_ONLY');
 
 void _say(String s) {
   // ignore: avoid_print
@@ -49,6 +51,7 @@ Future<void> _tab(WidgetTester t, String label) async {
 }
 
 Future<void> _step(String name, Future<void> Function() body) async {
+  if (_only.isNotEmpty && !_only.split(',').contains(name)) return;
   try {
     await body();
     _say('STEP $name ok');
@@ -116,6 +119,17 @@ void main() {
       await t.tap(row.first);
       await pumpFor(t, const Duration(seconds: 2));
       await shot(t, 'conversation');
+      await popToRoots(t);
+    });
+
+    // Contacts > map button (build 92): everyone who shares a position, with the kind filter.
+    await _step('contacts-map', () async {
+      await _tab(t, 'Contacts');
+      final b = find.byKey(const Key('chat-contacts-map'));
+      if (!await waitFor(t, b, timeout: const Duration(seconds: 5))) throw StateError('no map button on Contacts');
+      await t.tap(b.first);
+      await pumpFor(t, const Duration(seconds: 4));
+      await shot(t, 'contacts-map-1');
       await popToRoots(t);
     });
 
