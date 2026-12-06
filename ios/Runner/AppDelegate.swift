@@ -17,12 +17,12 @@ import UserNotifications
   }
 
   /// Siri messaging (send, read, mark read), handled in the app: MessageIntents.swift. Also what CarPlay uses.
-  func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+  override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
     switch intent {
     case is INSendMessageIntent, is INSearchForMessagesIntent, is INSetMessageAttributeIntent:
       return MessageIntentHandler()
     default:
-      return nil
+      return super.application(application, handlerFor: intent)
     }
   }
 
