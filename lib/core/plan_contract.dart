@@ -234,6 +234,83 @@ class PlanMeasured {
   }
 }
 
+/// The LoRa Lab's drive-calibrated estimate on a plan-link answer (`lab`, site Planner phase 3, model v1): the expected
+/// signal from the terrain model fitted to real drive echoes. Optional: older servers and some regions send none.
+class PlanLab {
+  final String version;
+  final double lossDb;
+
+  /// Expected signal, dBm.
+  final double rssiDbm;
+
+  /// 1 SD of held-out drive residuals ("give or take").
+  final double spreadDb;
+
+  /// `repeater` when an end is within 100 m of a drive-fitted repeater, else `typical`.
+  final String basis;
+
+  /// Which end is the fitted repeater (`a`, `b`) or null.
+  final String? end;
+  final int echoes;
+  final double clutterDb;
+
+  /// `landcover`, `typical` or `none`.
+  final String clutterBasis;
+
+  /// dB above what the radio can decode; null when unknown.
+  final double? marginDb;
+  const PlanLab({
+    required this.version,
+    required this.lossDb,
+    required this.rssiDbm,
+    required this.spreadDb,
+    this.basis = 'typical',
+    this.end,
+    this.echoes = 0,
+    this.clutterDb = 0,
+    this.clutterBasis = 'none',
+    this.marginDb,
+  });
+
+  static PlanLab? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final rssi = _n(v['rssiDbm']), loss = _n(v['lossDb']);
+    if (rssi == null || loss == null) return null;
+    return PlanLab(
+      version: _s(v['version']) ?? '',
+      lossDb: loss,
+      rssiDbm: rssi,
+      spreadDb: _n(v['spreadDb']) ?? 0,
+      basis: _s(v['basis']) ?? 'typical',
+      end: _s(v['end']),
+      echoes: _i(v['echoes']) ?? 0,
+      clutterDb: _n(v['clutterDb']) ?? 0,
+      clutterBasis: _s(v['clutterBasis']) ?? 'none',
+      marginDb: _n(v['marginDb']),
+    );
+  }
+
+  /// The website's sentence (meshcore-insights planner.tsx labSentence), so the app and meshsonar.com/plan say the same.
+  String get sentence {
+    final lvl = 'about ${rssiDbm.round()} dBm (give or take ${spreadDb.round()} dB)';
+    final m = marginDb;
+    final margin = m == null
+        ? ''
+        : m >= 0
+            ? ', ${m.round()} dB above what the radio can decode'
+            : ', ${(-m).round()} dB below what the radio can decode';
+    final from = basis == 'repeater'
+        ? 'from $echoes drive ${echoes == 1 ? 'echo' : 'echoes'} heard from ${end == 'a' ? 'A' : 'B'}, which folds in its real power, antenna and height'
+        : 'from the typical repeater in our drive data';
+    final cover = clutterBasis == 'typical'
+        ? ' It allows for typical trees and buildings around the low end.'
+        : clutterBasis == 'landcover'
+            ? ' Trees and buildings around the low end cost about ${clutterDb.round()} dB.'
+            : '';
+    return 'Heard at $lvl$margin, $from.$cover';
+  }
+}
+
 class PlanLinkResult {
   final double km;
   final PlanProfile profile;
@@ -250,6 +327,9 @@ class PlanLinkResult {
   /// Link margin above the receiver's sensitivity (after the 10 dB fade margin), dB.
   final double? marginDb;
   final PlanMeasured? measured;
+
+  /// The drive-calibrated estimate, when the server sends one.
+  final PlanLab? lab;
   final PlanProvenance provenance;
   final bool cached;
   const PlanLinkResult({
@@ -262,6 +342,7 @@ class PlanLinkResult {
     this.verdict,
     this.marginDb,
     this.measured,
+    this.lab,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -279,6 +360,7 @@ class PlanLinkResult {
       verdict: PlanVerdict.tryParse(j['verdict']),
       marginDb: _n(j['marginDb']),
       measured: PlanMeasured.tryParse(j['measured']),
+      lab: PlanLab.tryParse(j['lab']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );
