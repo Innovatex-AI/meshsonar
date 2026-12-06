@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.56.0+88] — 2026-12-05 — App overhaul, pass 6: native Analytics pages
+
+- **Five Analytics pages are now drawn by the app** instead of website pages in a web view: **RF / Signal** (median SNR and RSSI, packets per hour, the SNR and RSSI spread, packets and signal per kind, noise floor per observer; 24 hours or 7 days), **RF Health** (each observer's noise now and over 24 h, airtime and battery, noisiest first), **Node counts** (by status and role, most active, best heard and most observed nodes, each opening its node page), **Roles** (nodes, heard in 24 h and wrong clocks per role) and **Clock Health** (how many clocks are right or wrong, the worst nodes with "7 min fast" style offsets). Built for small phones first: one column, figures that wrap, bars instead of wide charts; checked at 320 pt wide with 2x text in light and dark. They load when opened and on pull to refresh, and say plainly when offline or when a region has no such figures yet. `lib/core/v1/insights_pages_api.dart`, `lib/ui/network/analytics/insights_pages.dart`.
+
 ## [0.55.0+87] — 2026-12-05 — App overhaul, pass 5: telemetry history
 
 - **Telemetry history.** Every battery and sensor answer from your radio or a contact is kept on the phone (up to 200 per node, 100 nodes, 90 days) and survives a restart. Tools > Telemetry shows a History card from the second answer: battery, temperature, humidity and pressure, each with the latest value, the range and a small chart, plus Clear history. Positions are never kept, and Delete my data clears it all. `lib/radio/tools/telemetry_history.dart`, `lib/ui/tools/telemetry_history_card.dart`.
