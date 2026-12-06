@@ -2,6 +2,7 @@
 // answer kept on this phone, the latest value and the range. Shown under Tools > Telemetry for the radio or contact picked.
 import 'package:flutter/material.dart';
 
+import '../../core/units.dart' show Units;
 import '../../radio/tools/telemetry_history.dart';
 import '../design/sparkline.dart';
 import '../theme.dart' show Gap, numberStyle;
@@ -18,16 +19,16 @@ String historySince(DateTime first, DateTime now) {
 
 class TelemetryHistoryCard extends StatelessWidget {
   final List<TelemetryPoint> points;
-  final bool imperial;
+  final Units units;
   final VoidCallback onClear;
   final DateTime Function() now;
-  const TelemetryHistoryCard({super.key, required this.points, required this.imperial, required this.onClear, this.now = DateTime.now});
+  const TelemetryHistoryCard({super.key, required this.points, required this.units, required this.onClear, this.now = DateTime.now});
 
   String _fmt(TelemetrySeries s, double v) => switch (s) {
         TelemetrySeries.volts => '${v.toStringAsFixed(2)} V',
-        TelemetrySeries.tempC => formatTemperature(v, imperial: imperial),
+        TelemetrySeries.tempC => formatTemperature(v, imperial: units.temperatureImperial),
         TelemetrySeries.humidity => '${v.toStringAsFixed(0)} %',
-        TelemetrySeries.pressure => '${v.toStringAsFixed(0)} hPa',
+        TelemetrySeries.pressure => units.pressure(v),
       };
 
   static String _label(TelemetrySeries s) => switch (s) {

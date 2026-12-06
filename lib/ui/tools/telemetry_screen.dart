@@ -279,7 +279,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
       padding: const EdgeInsets.only(top: Gap.m),
       child: TelemetryHistoryCard(
         points: pts,
-        imperial: AppScope.unitsOf(context).temperatureImperial,
+        units: AppScope.unitsOf(context),
         onClear: () async {
           await _t.saved.clear(key);
           if (mounted) setState(() {});

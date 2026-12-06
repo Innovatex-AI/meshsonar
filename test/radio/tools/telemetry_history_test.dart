@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/units.dart' show Units;
 import 'package:meshsonar/radio/tools/lpp.dart';
 import 'package:meshsonar/radio/tools/telemetry_history.dart';
 import 'package:meshsonar/ui/tools/telemetry_history_card.dart';
@@ -81,7 +82,7 @@ void main() {
         ..add('a', 'A', t0.add(const Duration(hours: 1)), [volts(4.10)]);
       var cleared = false;
       await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: TelemetryHistoryCard(points: h.pointsFor('a'), imperial: false, onClear: () => cleared = true)),
+        home: Scaffold(body: TelemetryHistoryCard(points: h.pointsFor('a'), units: Units.metric, onClear: () => cleared = true)),
       ));
       expect(find.text('4.10 V'), findsOneWidget);
       expect(find.text('3.90 V to 4.10 V'), findsOneWidget);
