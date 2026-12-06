@@ -61,6 +61,9 @@ abstract class ChatTabProvider {
   /// Add contact (QR code, link or key), shown as the nav button on the Contacts segment. Null = no such button.
   VoidCallback? addContactAction(BuildContext context) => null;
 
+  /// The contacts map (build 92), shown as a nav button on the Contacts segment. Null = no such button.
+  VoidCallback? contactsMapAction(BuildContext context) => null;
+
   /// Pull to refresh: reads the radio again.
   Future<void> refresh();
 
@@ -94,6 +97,8 @@ class ChatTabHost {
 class DebugFixtureChat implements ChatTabProvider {
   @override
   VoidCallback? addContactAction(BuildContext context) => null;
+  @override
+  VoidCallback? contactsMapAction(BuildContext context) => null;
   @override
   Listenable get changes => ChangeNotifier();
   @override

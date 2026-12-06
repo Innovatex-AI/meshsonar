@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.60.0+92] — 2026-12-06 — Contacts map and radio Conditions
+
+- **Contacts map.** A map button on the Contacts tab shows every contact that shares a position, with an All / People / Repeaters / Rooms switch. Tap a pin to message the person or room, or to open the profile. Press and hold anywhere on the map to set your radio's advertised position there, as the official app does. Contacts at 0,0 or blocked are left off.
+- **Conditions** (Tools > Coverage). Will radio reach further than usual tonight? The tropospheric outlook for where you are, from NOAA HRRR weather through the MeshSonar LoRa Lab: now (outlook 0 to 10, k factor, extra range, whether a duct traps 915 MHz), the next hours, last night's long links, and how often the outlook matched what our observers heard. Needs the internet, not the radio. Until the site publishes the data for your area, the page says so.
+
 ## [0.59.0+91] — 2026-12-06 — Largest text on an iPhone SE
 
 The build 90 simulator tour on an iPhone SE looked fine at normal text. At the largest accessibility sizes, words broke

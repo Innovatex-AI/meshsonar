@@ -27,7 +27,7 @@ void main() {
     await Harness().pumpApp(tester);
     await tapShellTab(tester, 'Tools');
     const rows = [
-      'tools-drives', 'tools-planner', 'tools-network', // Coverage
+      'tools-drives', 'tools-planner', 'tools-network', 'tools-conditions', // Coverage (Conditions: build 92)
       'tools-trace', 'tools-discover', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', // Radio tools
       'tools-leaderboard', 'tools-observerJoin', // Community (Observers only with radio proof)
     ];
