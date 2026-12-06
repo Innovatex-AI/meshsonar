@@ -85,7 +85,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: CooldownButton(
-            label: 'Send local advert',
+            label: 'Announce nearby',
             icon: Icons.campaign,
             cooldown: () => now.isBefore(until) ? until.difference(now) : null,
             onPressed: () => taps++,
@@ -100,7 +100,7 @@ void main() {
       now = now.add(const Duration(seconds: 4));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
-      expect(find.text('Send local advert'), findsOneWidget);
+      expect(find.text('Announce nearby'), findsOneWidget);
       await tester.tap(find.byType(FilledButton));
       expect(taps, 1);
       expect(tester.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(48));

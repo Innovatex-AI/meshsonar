@@ -189,7 +189,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
         AppAction('Trace a route', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
         AppAction('Discover nearby', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
         AppAction('Rx log', NetworkTool.rxLog, key: Key('tools-rxlog'), symbol: AppSymbols.waveform),
-        AppAction('Adverts', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
+        AppAction('Announce', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
       ],
     );
     if (t == null || !mounted) return;

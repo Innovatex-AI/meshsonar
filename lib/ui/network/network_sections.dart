@@ -3,7 +3,7 @@
 //   Live · Packets · Nodes · Channels · Observers · Analytics · Tools
 // and the body of the shown section. No second bottom bar.
 //   Live      : the live packet map with replay (AZ-3.3, lib/ui/network/live/live_map_view.dart). The tab opens here.
-//   Packets   : /v1/packets with filters, My radio, Decode a packet (AZ-3.2)
+//   Packets   : /v1/packets with filters, My radio, Packet decoder (AZ-3.2)
 //   Nodes     : the node directory, every role (AZ-3.4)
 //   Channels  : lib/ui/network/channels/channels_section.dart
 //   Observers : the observer list

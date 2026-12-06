@@ -197,7 +197,7 @@ void main() {
     });
   });
 
-  group('adverts and settings', () {
+  group('announces and settings', () {
     test('adverts_seen counts repeats and keeps the first time', () {
       for (var i = 0; i < 3; i++) {
         s.adverts.record(AdvertSeen(radioId: radioA, publicKey: bobKey, name: 'Bob', firstTsMs: 100 + i, lastTsMs: 100 + i, type: ContactType.repeater));

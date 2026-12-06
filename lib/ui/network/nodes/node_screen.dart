@@ -229,8 +229,8 @@ class NodePageBody extends StatelessWidget {
             ? '${pos.lat.toStringAsFixed(4)}, ${pos.lon.toStringAsFixed(4)}${pos.precision.startsWith('rounded') ? ' (rounded)' : ''}'
             : switch (d.positionReason) {
                 'hidden_by_owner' => 'Position hidden by the owner',
-                'invalid' => 'The advertised position is not valid',
-                _ => 'Never advertised a position',
+                'invalid' => 'The announced position is not valid',
+                _ => 'Never announced a position',
               };
     final heard = d.lastHeardAt ?? d.health?.lastHeardAt;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -256,7 +256,7 @@ class NodePageBody extends StatelessWidget {
     final col = d.hashSize == null ? null : d.collisions[(d.hashSize ?? 1).toString()];
     // The ID this node uses on air: its own size when known, else the one-byte one.
     final shortId = d.prefixes['${d.hashSize ?? 1}'] ?? d.prefixes['1'] ?? d.prefix;
-    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last advert', children: [
+    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last announce', children: [
       KvRow('Short ID in packets', [d.prefixes['1'] ?? d.prefix, ?d.prefixes['2'], ?d.prefixes['3']].join(' · ')),
       if (shortId.isNotEmpty)
         PageLink(
@@ -270,7 +270,7 @@ class NodePageBody extends StatelessWidget {
         KvRow('Short ID size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
       if (col != null) KvRow('Shares its short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
-      if (d.lastAdvertAt != null) KvRow('Last advert', relativeTime(d.lastAdvertAt)),
+      if (d.lastAdvertAt != null) KvRow('Last announce', relativeTime(d.lastAdvertAt)),
       if (d.claimed == true) const KvRow('Claimed', 'Claimed by its owner'),
     ]);
   }
@@ -456,7 +456,7 @@ class NodePageBody extends StatelessWidget {
       KvRow('Clock', clockSeverityLabel(sev), valueKey: const Key('node-clock')),
       if (skew != null) KvRow('Offset', skewText(skew)),
       if (drift != null) KvRow('Drift', driftText(drift)),
-      if (c?.bimodal == true) const KvRow('Note', 'Two different clocks seem to advertise this key'),
+      if (c?.bimodal == true) const KvRow('Note', 'Two different clocks seem to announce this key'),
     ]);
   }
 

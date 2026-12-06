@@ -1,6 +1,6 @@
-// Build 77, package W1-A: one meaning per colour.
-//   Round 2 N-V3 / Round 5 S4 / D-16: every selected control (chips, segments, tonal buttons, the status strip) is teal;
-//   the theme value they share is no longer a blend of the amber.
+// Build 77, package W1-A: one meaning per colour. Since tokens.json v2 (Dec 6 2026) the accent is orange.
+//   Round 2 N-V3 / Round 5 S4 / D-16: every selected control (chips, segments, tonal buttons, the status strip) is the
+//   accent; the theme value they share is never the warning amber.
 //   Round 1 N4 / Round 5 decision 10 (tokens): amber is the warning colour only; repeaters, No reply, the link line,
 //   friend pins, percent heard and packet types each have their own token, off the amber and off the signal hues.
 import 'package:flutter/material.dart';
@@ -15,14 +15,14 @@ import '../support/colour_science.dart';
 double _hue(Color c) => HSLColor.fromColor(c).hue;
 double _sat(Color c) => HSLColor.fromColor(c).saturation;
 
-/// Teal as this app means it: the accent family.
-bool _isTeal(Color c) => _hue(c) >= 160 && _hue(c) <= 185;
+/// The accent family (tokens.json v2 orange, #ff7a00 / #c2410c).
+bool _isAccentHue(Color c) => _hue(c) >= 15 && _hue(c) <= 33;
 
 /// Red through green (0..150 deg) with real colour in it: the signal ramp and the amber.
 bool _isSignalHue(Color c) => _sat(c) > 0.25 && (_hue(c) < 12 || _hue(c) > 348 || (_hue(c) >= 12 && _hue(c) <= 150));
 
-/// Amber / orange.
-bool _isAmber(Color c) => _sat(c) > 0.25 && _hue(c) >= 15 && _hue(c) <= 50;
+/// The warning amber (tokens warn #e8b10c / #a67a00), kept apart from the orange accent by hue.
+bool _isAmber(Color c) => _sat(c) > 0.25 && _hue(c) > 36 && _hue(c) <= 55;
 
 Future<ThemeData> _pump(WidgetTester tester, Brightness b, Widget child) async {
   final theme = meshSonarTheme(b);
@@ -39,14 +39,14 @@ Set<Color> _fills(WidgetTester tester, Finder finder) => {
 
 void main() {
   for (final b in Brightness.values) {
-    group('selected is teal (${b.name})', () {
+    group('selected is the accent (${b.name})', () {
       final theme = meshSonarTheme(b);
       final cs = theme.colorScheme;
 
-      test('the shared selected fill is the teal container, not an amber blend', () {
+      test('the shared selected fill is the accent container, not the warning amber', () {
         expect(cs.secondaryContainer, cs.primaryContainer);
         expect(cs.onSecondaryContainer, cs.onPrimaryContainer);
-        expect(_isTeal(cs.secondaryContainer), isTrue, reason: 'hue ${_hue(cs.secondaryContainer)}');
+        expect(_isAccentHue(cs.secondaryContainer), isTrue, reason: 'hue ${_hue(cs.secondaryContainer)}');
         expect(_isAmber(cs.secondaryContainer), isFalse);
         expect(contrastRatio(cs.onSecondaryContainer, cs.secondaryContainer), greaterThanOrEqualTo(4.5));
         // The status strip puts the accent spinner and the error icon on this fill.
@@ -71,7 +71,7 @@ void main() {
         expect(style.foregroundColor!.resolve({}), cs.onSurface);
       });
 
-      testWidgets('a selected segment (Chart / Table, Units, Battery mode) paints teal', (tester) async {
+      testWidgets('a selected segment (Chart / Table, Units, Battery mode) paints the accent', (tester) async {
         await _pump(
           tester,
           b,
@@ -88,7 +88,7 @@ void main() {
         expect(label.text.style?.color, cs.onPrimaryContainer);
       });
 
-      testWidgets('a tonal button ("Allow notifications", "Open Settings") paints teal', (tester) async {
+      testWidgets('a tonal button ("Allow notifications", "Open Settings") paints the accent', (tester) async {
         await _pump(tester, b, FilledButton.tonal(onPressed: () {}, child: const Text('Open Settings')));
         final fills = _fills(tester, find.byType(FilledButton));
         expect(fills, {cs.primaryContainer});
@@ -150,7 +150,7 @@ void main() {
 
         test('${pal.id}: repeaters are neutral, readable, and not the accent', () {
           expect(_sat(mc.repeater), lessThan(0.25));
-          expect(_isTeal(mc.repeater) && _sat(mc.repeater) > 0.25, isFalse);
+          expect(_isAccentHue(mc.repeater) && _sat(mc.repeater) > 0.25, isFalse);
           expect(contrastRatio(mc.repeater, cs.surface), greaterThanOrEqualTo(3.0));
           expect(contrastRatio(mc.repeater, cs.surfaceDim), greaterThanOrEqualTo(3.0));
           expect(contrastRatio(mc.onRepeater, mc.repeater), greaterThanOrEqualTo(4.5));
@@ -179,7 +179,7 @@ void main() {
           expect(mc.linkNeutralCasing.a, greaterThan(0.7));
         });
 
-        test('${pal.id}: friend pins are not your-position teal', () {
+        test('${pal.id}: friend pins are not your-position orange', () {
           final d = (_hue(mc.friend) - _hue(cs.primary)).abs();
           expect(d > 180 ? 360 - d : d, greaterThan(90));
           expect(_isSignalHue(mc.friend), isFalse);
@@ -189,10 +189,10 @@ void main() {
           expect(app.friend, mc.friend);
         });
 
-        test('${pal.id}: percent heard is one teal hue, stepping steadily to the accent', () {
+        test('${pal.id}: percent heard is one accent hue, stepping steadily to the accent', () {
           final s = mc.heardStops;
           expect(s, hasLength(5));
-          expect(s.every(_isTeal), isTrue, reason: '${s.map(_hue).toList()}');
+          expect(s.every(_isAccentHue), isTrue, reason: '${s.map(_hue).toList()}');
           expect(s.last, cs.primary);
           final towardsAccent = [for (final c in s) contrastRatio(c, cs.surface)];
           for (var i = 1; i < s.length; i++) {

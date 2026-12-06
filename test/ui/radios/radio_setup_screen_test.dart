@@ -163,7 +163,7 @@ void main() {
       expect(count(rig, ToolCmd.setAdvertLatLon), 0);
     });
 
-    testWidgets('advert position policy: turning it on asks first, off does not', (tester) async {
+    testWidgets('announce position policy: turning it on asks first, off does not', (tester) async {
       final (rig, host) = await connectedRig(tester);
       await openScreen(tester, host);
       await tapAndWait(tester, find.byKey(const Key('setup-advert-position')));
@@ -378,7 +378,7 @@ void main() {
       final sem = tester.ensureSemantics();
       await openScreen(tester, host);
       expect(find.bySemanticsLabel('Name'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('Include the position in adverts')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Include the position in announces')), findsWidgets);
       expect(find.bySemanticsLabel(RegExp('Apply frequency settings')), findsWidgets);
       expect(rig.radio.sentFrames, isNotEmpty);
       sem.dispose();

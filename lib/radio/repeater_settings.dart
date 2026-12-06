@@ -330,11 +330,11 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     kind: SettingKind.text,
     danger: Danger.reversible,
     maxBytes: 31,
-    help: 'Shown to everyone who hears this repeater. Others see a new name after its next advert. Only the first 23 bytes fit in an advert that carries a position.',
+    help: 'Shown to everyone who hears this repeater. Others see a new name after its next announce. Only the first 23 bytes fit in an announce that carries a position.',
     validate: (raw, _) => validateNodeName(raw),
     command: (n) => 'set name $n',
-    consequence: (c, n) => 'Renames the repeater${c == null ? '' : ' from "$c"'} to "$n". Maps and contact lists show the new name after its next advert. A claim on this repeater stays yours.',
-    warnings: (c, n, l) => [if (utf8Length(n) > 23) 'Longer than 23 bytes: adverts that carry a position cut the name.'],
+    consequence: (c, n) => 'Renames the repeater${c == null ? '' : ' from "$c"'} to "$n". Maps and contact lists show the new name after its next announce. A claim on this repeater stays yours.',
+    warnings: (c, n, l) => [if (utf8Length(n) > 23) 'Longer than 23 bytes: announces that carry a position cut the name.'],
   ),
   SettingDef._(
     key: 'lat',
@@ -345,7 +345,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     unit: 'degrees',
     min: -90,
     max: 90,
-    help: 'Published in every advert, so anyone can see where this repeater is.',
+    help: 'Published in every announce, so anyone can see where this repeater is.',
     validate: (raw, _) {
       final v = _num(raw);
       if (v == null) return 'Enter a number such as 39.9612.';
@@ -355,7 +355,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     normalize: (r) => _num(r)!.toStringAsFixed(6),
     command: (n) => 'set lat $n',
     same: (read, want) => _numEq(read, want, 0.00005),
-    consequence: (c, n) => 'Moves the repeater\'s published position${c == null ? '' : ' from $c'} to $n. Every advert shows it, on the public map too.',
+    consequence: (c, n) => 'Moves the repeater\'s published position${c == null ? '' : ' from $c'} to $n. Every announce shows it, on the public map too.',
   ),
   SettingDef._(
     key: 'lon',
@@ -366,7 +366,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     unit: 'degrees',
     min: -180,
     max: 180,
-    help: 'Published in every advert, so anyone can see where this repeater is.',
+    help: 'Published in every announce, so anyone can see where this repeater is.',
     validate: (raw, _) {
       final v = _num(raw);
       if (v == null) return 'Enter a number such as -82.9988.';
@@ -376,7 +376,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     normalize: (r) => _num(r)!.toStringAsFixed(6),
     command: (n) => 'set lon $n',
     same: (read, want) => _numEq(read, want, 0.00005),
-    consequence: (c, n) => 'Moves the repeater\'s published position${c == null ? '' : ' from $c'} to $n. Every advert shows it, on the public map too.',
+    consequence: (c, n) => 'Moves the repeater\'s published position${c == null ? '' : ' from $c'} to $n. Every announce shows it, on the public map too.',
   ),
   SettingDef._(
     key: 'owner.info',
@@ -395,20 +395,20 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     command: (n) => 'set owner.info $n',
     consequence: (c, n) => 'Replaces the owner note. It is public: anyone who asks the repeater can read it.',
   ),
-  _intSetting('advert.interval', 'Local advert interval', SettingGroup.identity, 0, 240,
+  _intSetting('advert.interval', 'Local announce interval', SettingGroup.identity, 0, 240,
       unit: 'min',
       step: 2,
       valid: (v) => v == 0 || v >= 60,
       invalidMessage: '0 (off) or 60 to 240 minutes.',
-      help: 'How often the repeater sends a zero-hop advert to its direct neighbours. 0 turns it off; otherwise 60 to 240, in even minutes.',
-      consequence: (c, n) => 'Sets the zero-hop advert interval to ${n == '0' ? 'off' : '$n minutes'}${c == null ? '' : ' (now $c)'}.',
+      help: 'How often the repeater sends a zero-hop announce to its direct neighbours. 0 turns it off; otherwise 60 to 240, in even minutes.',
+      consequence: (c, n) => 'Sets the zero-hop announce interval to ${n == '0' ? 'off' : '$n minutes'}${c == null ? '' : ' (now $c)'}.',
       warnings: (c, n, l) => [if (int.parse(n) != 0 && int.parse(n) < 60) 'Under 60 minutes: the repeater turns this off.']),
-  _intSetting('flood.advert.interval', 'Flood advert interval', SettingGroup.identity, 0, 168,
+  _intSetting('flood.advert.interval', 'Flood announce interval', SettingGroup.identity, 0, 168,
       unit: 'h',
       valid: (v) => v == 0 || v >= 3,
       invalidMessage: '0 (off) or 3 to 168 hours.',
       help: 'How often the repeater tells the whole mesh it exists. 0 turns it off; otherwise 3 to 168 hours.',
-      consequence: (c, n) => 'Sets the flood advert interval to ${n == '0' ? 'off' : '$n hours'}${c == null ? '' : ' (now $c)'}. Every flood advert uses airtime on every repeater that passes it on.',
+      consequence: (c, n) => 'Sets the flood announce interval to ${n == '0' ? 'off' : '$n hours'}${c == null ? '' : ' (now $c)'}. Every flood announce uses airtime on every repeater that passes it on.',
       warnings: (c, n, l) => [if (int.parse(n) > 0 && int.parse(n) < 3) 'The repeater accepts 0 or 3 to 168 hours.']),
 
   // ---------------------------------------------------------------- radio
@@ -488,14 +488,14 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       warnings: (c, n, l) => [if (int.parse(n) < 3) 'Under 3 hops this repeater passes on almost nothing from farther away.']),
   _intSetting('flood.max.unscoped', 'Hop limit, unscoped floods', SettingGroup.routing, 0, 64,
       unit: 'hops', expert: true, help: 'Hop limit for floods that carry no region scope.'),
-  _intSetting('flood.max.advert', 'Hop limit, adverts', SettingGroup.routing, 0, 64,
-      unit: 'hops', expert: true, help: 'Hop limit for adverts.'),
+  _intSetting('flood.max.advert', 'Hop limit, announces', SettingGroup.routing, 0, 64,
+      unit: 'hops', expert: true, help: 'Hop limit for announces.'),
   _intSetting('path.hash.mode', 'Path hash size', SettingGroup.routing, 0, 2,
       expert: true,
-      help: '0 is 1 byte, 1 is 2 bytes, 2 is 3 bytes per hop in the repeater\'s own adverts.',
+      help: '0 is 1 byte, 1 is 2 bytes, 2 is 3 bytes per hop in the repeater\'s own announces.',
       consequence: (c, n) =>
-          'Sets the hash size of this repeater\'s own flood adverts to ${int.parse(n) + 1} byte(s)${c == null ? '' : ' (now $c)'}. Repeaters running firmware older than 1.14 drop multi-byte-hash floods, so this can hide the repeater from them.',
-      warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbours (firmware before 1.14) will not forward this repeater\'s adverts.']),
+          'Sets the hash size of this repeater\'s own flood announces to ${int.parse(n) + 1} byte(s)${c == null ? '' : ' (now $c)'}. Repeaters running firmware older than 1.14 drop multi-byte-hash floods, so this can hide the repeater from them.',
+      warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbours (firmware before 1.14) will not forward this repeater\'s announces.']),
   _choiceSetting('loop.detect', 'Loop detection', SettingGroup.routing, const ['off', 'minimal', 'moderate', 'strict'],
       expert: true,
       help: 'How hard the repeater tries to drop packets that come back around.',

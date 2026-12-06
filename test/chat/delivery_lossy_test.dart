@@ -453,7 +453,7 @@ void main() {
       expect(store.contacts.get(radio.publicKeyHex, carol)!.hasPath, isFalse);
     });
 
-    test('rule 15: an edit (favourite) reads the radio\'s copy first and writes its route, advert time and position back unchanged', () async {
+    test('rule 15: an edit (favourite) reads the radio\'s copy first and writes its route, announce time and position back unchanged', () async {
       radio.addContact(bob, route: [0x42, 0x43], lastAdvert: 1770000000, lat: 39.5, lon: -82.5, flags: 0x10);
       await rig.start();
       // The phone's copy goes stale behind the app's back.

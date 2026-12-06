@@ -27,7 +27,7 @@ void main() {
       expect(find.textContaining('13 of 14 days with readings'), findsOneWidget);
       expect(find.byKey(const Key('snrtrend-sentence')), findsOneWidget);
       expect(find.textContaining('about 3.0 dB stronger'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp(r'Average signal per day \(SNR, dB\)\. 13 of 14 days with readings, 39 adverts')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'Average signal per day \(SNR, dB\)\. 13 of 14 days with readings, 39 announces')), findsOneWidget);
       expect(find.textContaining('a gap is a day with no reading'), findsOneWidget);
       await tester.tap(find.text('Table'));
       await tester.pumpAndSettle();

@@ -53,7 +53,7 @@ const double kMapPanelMinMap = 150;
 /// From this width up a panel is a floating card (iPad, landscape phone) and may start open.
 const double kMapPanelWide = 700;
 const double kMapPanelCardWidth = 380;
-const double kMapPanelRadius = 20;
+const double kMapPanelRadius = 8;
 
 /// The header height for the text size in [context].
 double mapPanelHeaderHeight(BuildContext context) =>

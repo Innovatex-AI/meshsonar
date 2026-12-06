@@ -189,13 +189,13 @@ void main() {
       expect(link.isConnected, isFalse);
     });
 
-    test('CLI: get name / set name / advert echo through the offline queue', () async {
+    test('CLI: get name / set name / announce echo through the offline queue', () async {
       await link.ensureContact(keyHex, nodeType: AdvType.repeater);
       await link.login(keyHex, 'secret');
       expect(await link.runCli(keyHex, 'get name'), '> Hilltop');
       expect(await link.runCli(keyHex, 'set name Hilltop MS7K12'), 'OK');
       expect(rep.name, 'Hilltop MS7K12');
-      expect(await link.runCli(keyHex, 'advert'), 'OK - Advert sent');
+      expect(await link.runCli(keyHex, 'advert'), 'OK - Announced');
       expect(rep.adverts, ['Hilltop MS7K12']);
       final cli = radio.sentFrames.where((f) => f[0] == Cmd.sendTxtMsg).first;
       expect(cli[1], txtTypeCliData, reason: 'a real companion radio answers type 3 with ERR 1 and only passes CLI_DATA on');
@@ -237,7 +237,7 @@ void main() {
       await expectLater(link.sign(Uint8List(9000)), throwsA(isA<ClaimRadioException>()));
     });
 
-    test('exportSelfAdvert returns the radio\'s advert packet', () async {
+    test('exportSelfAdvert returns the radio\'s announce packet', () async {
       final p = await link.exportSelfAdvert();
       expect(p.sublist(2), radio.publicKey);
     });

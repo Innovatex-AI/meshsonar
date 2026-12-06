@@ -134,7 +134,7 @@ class RepeaterSheet extends StatelessWidget {
     );
     final pos = ctx.position;
     final distance = pos == null ? null : haversineM(pos.latitude, pos.longitude, p.lat, p.lon);
-    final seenVerb = p.source == RepeaterPointSource.global ? 'Last advert' : 'Last heard';
+    final seenVerb = p.source == RepeaterPointSource.global ? 'Last announce' : 'Last heard';
     final open = ctx.openRegionPage;
     final content = Padding(
         key: const Key('repeater-sheet'),
@@ -185,7 +185,7 @@ class RepeaterSheet extends StatelessWidget {
               stat('Status', rosterStatusText(r.status), key: const Key('repeater-sheet-status')),
               if (r.snrMeanDb != null) stat('Mean SNR (24 h)', '${formatSnrShort(r.snrMeanDb!)} dB'),
               if (r.signalGrade != null) stat('Signal grade', r.signalGrade!),
-              if (r.adverts24h != null) stat('Adverts (24 h)', '${r.adverts24h}'),
+              if (r.adverts24h != null) stat('Announces (24 h)', '${r.adverts24h}'),
               if (r.neighbours != null) stat('Neighbours', '${r.neighbours}'),
               stat('Short ID', r.hashPrefix.toUpperCase() + (r.ambiguous ? ' (shared)' : '')),
             ],

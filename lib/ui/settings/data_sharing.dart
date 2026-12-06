@@ -160,7 +160,7 @@ const DataCategory telemetryCategory = DataCategory(
   shared: [
     'For every packet: its packet type, route type, the repeaters it passed through (short path codes), signal strength (SNR, '
         'RSSI), the time it was heard and a fingerprint (a hash) so copies heard by others are counted once',
-    'Public packets in full: adverts (what repeaters and radios announce about themselves), path and trace packets, and '
+    'Public packets in full: announces (what repeaters and radios announce about themselves), path and trace packets, and '
         'Public channel and # channel messages, which anyone with a radio can already read. Only after checking the '
         'packet really belongs to Public or a # channel',
     'Your region code (for example CMH) and, unless you choose "Region only", the ~5 km area (a hexagon about '
@@ -178,7 +178,7 @@ const DataCategory telemetryCategory = DataCategory(
   ],
   neverShared: [
     'Direct messages and private channels (those packets are never recorded at all)',
-    'Your name, your radio\'s name or public key, and adverts your own radio sends',
+    'Your name, your radio\'s name or public key, and announces your own radio sends',
     'Your exact position outside a drive (only the ~5 km area, or the region)',
     'The contents of your own pings that you keep off the public map (their repeats go as header and signal only)',
     'Anything to other sites: an MQTT feed gets packets only if you add one yourself in Settings > Sharing & privacy',

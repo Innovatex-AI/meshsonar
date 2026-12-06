@@ -221,7 +221,8 @@ class ChatService {
   }
 
   void _rearm() {
-    if (!autoTimer || _disposed) return;
+    // The store can be closed under a running pump (a restore swaps it, a test tears it down): nothing to schedule then.
+    if (!autoTimer || _disposed || store.db.isClosed) return;
     _timer?.cancel();
     final due = _ob?.nextDueMs;
     if (due == null) return;

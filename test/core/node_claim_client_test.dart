@@ -71,7 +71,7 @@ void main() {
       expect(normalizePublicKey('zz${_key.substring(2)}'), isNull);
     });
 
-    test('ClaimChallenge sign: message is hex of the UTF-8 bytes; advert: code MS + 4 characters', () {
+    test('ClaimChallenge sign: message is hex of the UTF-8 bytes; announce: code MS + 4 characters', () {
       final msg = utf8.encode('meshsonar-claim:v1:abc');
       final hex = msg.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
       final s = ClaimChallenge.parse({'challengeId': 'c1', 'kind': 'sign', 'message': hex, 'expiresAt': '2026-10-31T12:02:00Z'}, asked: ClaimKind.sign);
@@ -105,7 +105,7 @@ void main() {
       expect(jsonDecode(r.body), {'pubkey': _key, 'kind': 'sign'});
     });
 
-    test('claim-start advert: returns the code', () async {
+    test('claim-start announce: returns the code', () async {
       final t = make((r) => json(201, {'challengeId': 'c2', 'kind': 'advert', 'code': 'MS7K2Q', 'expiresAt': '2026-10-31T12:15:00Z', 'instructions': 'i'}));
       final ch = await t.client.claimStart('k', _key, ClaimKind.advert);
       expect(ch.code, 'MS7K2Q');

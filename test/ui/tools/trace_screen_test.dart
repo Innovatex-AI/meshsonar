@@ -277,7 +277,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('a trace result opens in the native Trace Viewer (build 71)', (tester) async {
+    testWidgets('a trace result opens in the native Trace viewer (build 71)', (tester) async {
       final (tools, _) = fakeTools(store: [saved('02', 'Hill', k, 2.0, 1.0, lat: 40.13, lon: -82.97)]);
       final host = FakeToolsHost()..toolsValue = tools;
       await pumpTool(tester, const TraceScreen(), host);

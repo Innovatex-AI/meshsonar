@@ -254,8 +254,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         InsetGroup(header: 'Privacy', rows: [
           AppSwitchTile(
             key: const Key('row-location'),
-            title: 'Share location in adverts',
-            subtitle: 'Adverts carry the position stored on the radio.',
+            title: 'Share location in announces',
+            subtitle: 'Announces carry the position stored on the radio.',
             value: cfg.advertLocPolicy != 0,
             onChanged: (v) => _write(() => d.setShareLocation(v)),
             switchKey: const Key('row-location-switch'),
@@ -479,7 +479,7 @@ class _ToolsList extends StatelessWidget {
             // Build 76: each tool says what it is for, in the same words as Network > Tools (tools_section.dart).
             InsetRow(key: const Key('tool-trace'), title: 'Send a trace', subtitle: 'Send a test packet along repeaters you choose', onTap: () => open(const TraceScreen())),
             InsetRow(key: const Key('tool-discover'), title: 'Discover', subtitle: 'Find repeaters in direct range of your radio', onTap: () => open(const DiscoverScreen())),
-            InsetRow(key: const Key('tool-adverts'), title: 'Adverts', subtitle: 'Announce your radio and see who else announced', onTap: () => open(const AdvertsScreen())),
+            InsetRow(key: const Key('tool-adverts'), title: 'Announce', subtitle: 'Announce your radio and see who else announced', onTap: () => open(const AdvertsScreen())),
             InsetRow(key: const Key('tool-rxlog'), title: 'Rx log', subtitle: 'Every packet your radio hears, live', onTap: () => open(const RxLogScreen())),
             InsetRow(key: const Key('tool-noise'), title: 'Noise floor', subtitle: 'How quiet the channel is at your radio', onTap: () => open(const NoiseScreen())),
             InsetRow(key: const Key('tool-telemetry'), title: 'Telemetry', subtitle: 'Battery and sensor readings from a node', onTap: () => open(const TelemetryScreen())),

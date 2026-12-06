@@ -1,4 +1,4 @@
-// "Decode a packet" (AZ-3.2), in Network > Packets: paste hex, decode it on the phone (no network needed), and see the
+// "Packet decoder" (AZ-3.2), in Network > Packets: paste hex, decode it on the phone (no network needed), and see the
 // same fields and byte inspector as a packet detail. `POST /v1/decode` is used only when the phone's decoder cannot
 // handle the bytes (an unknown type, RAW_CUSTOM, or bytes it does not accept), or when the person asks the server to
 // try its hashtag list on a channel packet the phone has no key for. Nothing pasted is stored.
@@ -123,7 +123,7 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
     final noKey = r != null && r.decodedFields['decodeStatus'] == 'no_key' && r.source == PacketSource.pasted;
     return Scaffold(
       key: const Key('decode-packet-screen'),
-      appBar: AppBar(title: const Text('Decode a packet')),
+      appBar: AppBar(title: const Text('Packet decoder')),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),

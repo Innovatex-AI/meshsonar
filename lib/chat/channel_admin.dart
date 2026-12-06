@@ -166,7 +166,7 @@ class ChannelAdmin {
         LinkError.badName => 'The name in the link has characters the radio cannot store.',
         LinkError.badType => 'The link has a type MeshSonar does not know.',
         LinkError.badScope => 'The region in the link is not valid.',
-        LinkError.badAdvert => 'That advert link looks damaged.',
+        LinkError.badAdvert => 'That announce link looks damaged.',
       };
 
   Future<ChannelJoin> _join(String radioId, {required String name, required Uint8List secret, required ChannelKind kind, String? regionScope}) async {

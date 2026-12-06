@@ -137,7 +137,7 @@ class ScriptedLink extends FakeLink implements ClaimRadio {
     }
     if (command == 'advert') {
       if (goQuietAfterAdvert) _quiet = true;
-      return 'OK - Advert sent';
+      return 'OK - Announced';
     }
     return 'Unknown command';
   }
@@ -440,7 +440,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The repeater is yours'), findsOneWidget);
       expect(h.link!.name, 'Hilltop');
-      expect(h.link!.log, ['login:hunter2-admin'], reason: 'only a login: no get/set name, no advert');
+      expect(h.link!.log, ['login:hunter2-admin'], reason: 'only a login: no get/set name, no announce');
       expect(h.state.ownsRadio(k('b')), isTrue);
       expect(find.text('hunter2-admin'), findsNothing);
       await tester.tap(find.byKey(const Key('claim-done')));

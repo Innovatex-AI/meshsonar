@@ -368,7 +368,7 @@ class _LegendCardState extends State<LegendCard> {
     final types = def.packetTypes;
     final dark = t.brightness == Brightness.dark;
     final lang = ColourLanguage.of(t.brightness);
-    const builtInNames = {4: 'Advert', 5: 'Group text', 2: 'Direct message', 3: 'Ack', 1: 'Response', 9: 'Trace', 8: 'Path', 0: 'Request'};
+    const builtInNames = {4: 'Announce', 5: 'Group text', 2: 'Direct message', 3: 'Ack', 1: 'Response', 9: 'Trace', 8: 'Path', 0: 'Request'};
     const order = [4, 5, 2, 3, 1, 9, 8, 0];
     Color colourOf(int type, int slot) {
       if (types != null) {

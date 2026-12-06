@@ -1,4 +1,4 @@
-// Trace Viewer (build 71, stream D; website twin `/tools/trace`): one TRACE end to end. Two ways in:
+// Trace viewer (build 71, stream D; website twin `/tools/trace`): one TRACE end to end. Two ways in:
 // - a packet hash (typed, from a link, or picked from the region's recent traces): GET /v1/traces/{hash} gives the
 //   targets, the SNR each hop heard, and who heard the trace when. A hash the server does not have says
 //   "No server copy of this trace yet", which is normal for a trace nobody's observer heard.
@@ -154,7 +154,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     final local = widget.local;
     return ToolFrame(
       frameKey: const Key('tool-trace-viewer'),
-      title: local != null ? 'Your trace' : 'Trace Viewer',
+      title: local != null ? 'Your trace' : 'Trace viewer',
       onClose: widget.onClose,
       body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: local != null ? _localBody(context, local) : _serverBody(context)),
     );
@@ -494,7 +494,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
           ),
       ],
       const SizedBox(height: Gap.l),
-      Text('This is your radio\'s own answer. Once an observer hears the trace, the network\'s copy is in Tools, Trace Viewer.', style: dim),
+      Text('This is your radio\'s own answer. Once an observer hears the trace, the network\'s copy is in Tools, Trace viewer.', style: dim),
     ];
   }
 }

@@ -149,7 +149,7 @@ void main() {
       expect(d.segments.single.a, const GeoPoint(41, -83));
     });
 
-    test('an advert origin starts the path', () {
+    test('an announce origin starts the path', () {
       final p = LiveV2Packet(
         hash: 'h4',
         type: 4,

@@ -413,11 +413,11 @@ class FakeAdminRepeater {
     }
     if (c.startsWith('advert.zerohop') && (c.length == 14 || c[14] == ' ')) {
       adverts.add('zerohop');
-      return 'OK - zerohop advert sent';
+      return 'OK - zerohop announce sent';
     }
     if (c.startsWith('advert')) {
       adverts.add('flood');
-      return 'OK - Advert sent';
+      return 'OK - Announced';
     }
     if (c.startsWith('clock sync')) {
       final radioClock = ts0;

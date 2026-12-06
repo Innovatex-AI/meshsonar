@@ -362,7 +362,7 @@ void main() {
     expect(radioText('LongFast preset'), 'LongFast preset');
     expect(
         plainServerText('Some figures are missing: relay figures and hop-based activity (the node list is incomplete, so hop codes cannot be tied to this node). '
-            'Radio, scope, usefulness, battery, clock, claim and recent adverts arrive with AZ-1.5 to AZ-1.8.'),
+            'Radio, scope, usefulness, battery, clock, claim and recent announces arrive with AZ-1.5 to AZ-1.8.'),
         'Some figures are missing: relay figures and hop-based activity (the node list is incomplete, so hop codes cannot be tied to this node).');
     expect(plainServerText('Comes with AZ-3.11.'), isNull);
     expect(plainServerText('No observers report to this region yet.'), 'No observers report to this region yet.');
@@ -388,7 +388,7 @@ void main() {
   testWidgets('node page (Round 2 W7): the server\'s "not on this page yet" footer of a partial answer is not printed', (t) async {
     tall(t);
     final j = jsonDecode(fixture('node-detail')) as Map<String, dynamic>;
-    (j['meta'] as Map)['status'] = {'state': 'partial', 'reason': 'Radio settings, scopes, usefulness, battery, clock, claim and recent adverts are not on this page yet.'};
+    (j['meta'] as Map)['status'] = {'state': 'partial', 'reason': 'Radio settings, scopes, usefulness, battery, clock, claim and recent announces are not on this page yet.'};
     nodesApiFactory = (b) => NodesApi(b,
         client: MockClient((r) async => r.url.path == '/v1/nodes/$hilltop' ? json(jsonEncode(j)) : json('{"error":{"code":"not_found","message":"none","requestId":"r"}}', 404)));
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
@@ -423,7 +423,7 @@ void main() {
     tall(t);
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: kestrel)));
     await settle(t);
-    expect(find.text('Never advertised a position'), findsOneWidget);
+    expect(find.text('Never announced a position'), findsOneWidget);
     expect(find.byKey(const Key('node-section-health')), findsOneWidget);
     for (final id in ['activity', 'snr', 'heard-by', 'neighbours', 'paths', 'reach', 'clock', 'battery', 'radio']) {
       expect(find.byKey(Key('node-section-$id')), findsNothing, reason: id);

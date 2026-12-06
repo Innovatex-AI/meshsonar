@@ -219,7 +219,7 @@ void main() {
   });
 
   group('map key follows the view', () {
-    testWidgets('the key names what is drawn: pings by SNR or heard/not, nothing for a layer that is off, repeater dots as "last advert"', (tester) async {
+    testWidgets('the key names what is drawn: pings by SNR or heard/not, nothing for a layer that is off, repeater dots as "last announce"', (tester) async {
       final h = await driving(tester, pings: [heardPing('p1', const [Echo(repeater: 'a1', snrDb: 6)]), silentPing('p2')]);
       final model = DriveMapModel(h.state);
       addTearDown(model.dispose);
@@ -228,7 +228,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('map-key-pings')), findsOneWidget);
       expect(find.text('+10 dB'), findsOneWidget, reason: 'default ping colours are by SNR');
-      expect(find.textContaining('last advert'), findsNothing, reason: 'no repeater layer data: no repeater line');
+      expect(find.textContaining('last announce'), findsNothing, reason: 'no repeater layer data: no repeater line');
       model.pingColors = PingColorMode.result;
       await tester.pump();
       expect(find.text('+10 dB'), findsNothing);

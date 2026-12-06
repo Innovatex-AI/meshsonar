@@ -1188,7 +1188,7 @@ final List<ScreenStep> screens = [
     final hops = keys.length >= 2 ? '${keys[0].substring(0, 2)} ${keys[1].substring(0, 2)}' : 'a1 3f';
     final prefix = keys.isNotEmpty ? keys[0].substring(0, 2) : 'a1';
 
-    // Path Inspector.
+    // Path inspector.
     await openTool('path', 'tool-path');
     await t.enterText(find.byKey(const Key('path-hops')), hops);
     await pumpFor(t, const Duration(milliseconds: 400));
@@ -1202,7 +1202,7 @@ final List<ScreenStep> screens = [
     if (pathState == 'none') _stepFail('tool-path: Inspect "$hops" gave no answer in 25 s');
     _stepNote('tool-path', 'query "$hops" -> $pathState');
 
-    // Trace Viewer: the recent traces of the region; the first one opened when there is one.
+    // Trace viewer: the recent traces of the region; the first one opened when there is one.
     await openTool('trace', 'tool-trace-viewer');
     await _until(t, () => _prefixed('trace-recent-', not: ['trace-recent-error', 'trace-recent-none']).evaluate().isNotEmpty || _firstKeyOf(t, ['trace-recent-none', 'trace-recent-error']) != 'none',
         const Duration(seconds: 25));
@@ -1243,11 +1243,11 @@ final List<ScreenStep> screens = [
     await shot(t, 'tool-status');
     if (find.byKey(const Key('status-error')).evaluate().isNotEmpty) _stepFail('tool-status: shows an error (${_text(t, 'status-error') ?? ''})');
     if (find.byKey(const Key('status-page')).evaluate().isEmpty) _stepFail('tool-status: no answer in 25 s');
-    // One site page: Scope Audit.
+    // One site page: Scope audit.
     await popToRoots(t);
     await openNetworkSection(t, 'tools');
     final audit = find.byKey(const Key('tool-row-scope-audit'));
-    if (!await scrollToFind(t, audit, list, wait: const Duration(seconds: 6))) _stepFail('network-tools: no Scope Audit row');
+    if (!await scrollToFind(t, audit, list, wait: const Duration(seconds: 6))) _stepFail('network-tools: no Scope audit row');
     await t.tap(audit.first, warnIfMissed: false);
     final problem = await sitePageProblem(t);
     await shot(t, 'tool-scope-audit');

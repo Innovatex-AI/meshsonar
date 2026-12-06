@@ -5,6 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/api.dart';
+import 'package:meshsonar/core/region_lookup.dart' show RegionIndexEntry;
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/design/map_panel.dart';
 import 'package:meshsonar/ui/drive/panel/drive_panel.dart';
@@ -19,12 +21,13 @@ const _size = Size(402, 874);
 const _dockTop = 680.0; // 874 - (106 tab bar zone + 88 dock)
 const _barTop = 768.0; // 874 - 106 tab bar zone: where Layers and the Legend sit (Round 1 F5)
 
-Future<Harness> _pump(WidgetTester tester) async {
+Future<Harness> _pump(WidgetTester tester, {void Function(Harness h)? setup}) async {
   tester.view.physicalSize = _size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   MapPanelStore.clear();
   final h = Harness();
+  setup?.call(h);
   await h.state.init();
   await tester.pumpWidget(AppScope(
     state: h.state,
@@ -78,6 +81,31 @@ void main() {
     await _settle(tester);
     expect(_p('drive.layers'), findsNothing);
     expect(_driveTop(tester), closeTo(_dockTop, 1), reason: 'the Drive panel never moved');
+  });
+
+  testWidgets('Layers opens with the region\'s radio settings, as on meshsonar.com', (tester) async {
+    final h = await _pump(tester, setup: (h) {
+      h.client.siteConfigResult =
+          const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), radioPreset: RadioPreset(name: 'USA/Canada (Recommended)', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5));
+      h.client.regionsIndexResult = [
+        const RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus, OH', url: 'https://cmh.meshsonar.com', bbox: [-180, -90, 180, 90])
+      ];
+    });
+    await _settle(tester);
+    expect(h.state.viewingPreset, isNotNull);
+    await tester.tap(find.byKey(const Key('drive-map-layers')));
+    await _settle(tester);
+    expect(find.byKey(const Key('layers-radio')), findsOneWidget);
+    expect(find.text('910.525 MHz / 62.5 kHz / SF7'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('layers-radio'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('layers-group-base'))).dy), reason: 'first in the panel');
+  });
+
+  testWidgets('no radio settings line when the region has no preset on file (never a default)', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const Key('drive-map-layers')));
+    await _settle(tester);
+    expect(find.byKey(const Key('layers-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('layers-radio')), findsNothing);
   });
 
   testWidgets('one open panel: opening the legend sends the Drive panel from Open back to Collapsed and puts the legend in its place', (tester) async {

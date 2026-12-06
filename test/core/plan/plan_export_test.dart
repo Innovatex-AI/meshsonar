@@ -135,7 +135,7 @@ void main() {
       expect(a.notes.join(' '), contains('about 1 km'));
     });
 
-    test('names are cut to the 23 bytes an advert with a position carries', () {
+    test('names are cut to the 23 bytes an announce with a position carries', () {
       expect(cliNodeName('A very long repeater name that goes on'), 'A very long repeater na');
       expect(cliNodeName('???'), '');
       expect(cliNodeName('Café ☕ North'), 'Café ☕ North');

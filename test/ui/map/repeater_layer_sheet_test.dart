@@ -215,7 +215,7 @@ void main() {
       return t.element(find.byType(SizedBox).last);
     }
 
-    testWidgets('global repeater: name, role, key, last advert, metric distance, source; no page link', (t) async {
+    testWidgets('global repeater: name, role, key, last announce, metric distance, source; no page link', (t) async {
       final ctx = await app(t);
       showRepeaterSheet(ctx, pt(), ctx: RepeaterSheetContext(position: const LatLng(40, -83), clock: () => now, openRegionPage: (_, _) {}));
       await t.pumpAndSettle();
@@ -223,7 +223,7 @@ void main() {
       expect(find.text('Repeater'), findsOneWidget);
       // Build 77: the one time formatter (the person's own day).
       expect(find.text('3 h ago (${tf.dateOnly(now.subtract(const Duration(hours: 3)))})'), findsOneWidget);
-      expect(find.text('Last advert'), findsOneWidget);
+      expect(find.text('Last announce'), findsOneWidget);
       expect(find.text('1.1 km'), findsOneWidget);
       expect(find.text(attribution), findsOneWidget);
       final keyText = t.widget<RichText>(find.descendant(of: find.byKey(const Key('repeater-sheet-key')), matching: find.byType(RichText)));
@@ -291,7 +291,7 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    testWidgets('unknown last advert reads "Not reported"', (t) async {
+    testWidgets('unknown last announce reads "Not reported"', (t) async {
       final ctx = await app(t);
       final p = RepeaterPoint(layerId: 'network', source: RepeaterPointSource.global, key: k('d'), name: 'dddddddd', isRoom: false, lat: 1, lon: 1, band: 3);
       showRepeaterSheet(ctx, p, ctx: RepeaterSheetContext(clock: () => now));

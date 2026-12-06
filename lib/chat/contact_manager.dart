@@ -637,7 +637,7 @@ class ContactManager {
       case AdvertLink():
         final info = decodeAdvertPacket(p.packet);
         if (info == null || info.name.isEmpty) {
-          return const AddContactResult(error: 'That link does not hold a valid MeshCore advert, so there is nobody to add.');
+          return const AddContactResult(error: 'That link does not hold a valid MeshCore announce, so there is nobody to add.');
         }
         final r = await _add(
             publicKey: toHex(info.publicKey),
@@ -664,7 +664,7 @@ class ContactManager {
         LinkError.notMeshcore => 'That is not a MeshCore link. It should start with meshcore://',
         LinkError.badPublicKey => 'The key in that link is not valid. A contact key is 64 characters, 0-9 and a-f.',
         LinkError.badName => 'The name in that link has characters we cannot use.',
-        LinkError.badAdvert => 'That advert link is damaged or the wrong size.',
+        LinkError.badAdvert => 'That announce link is damaged or the wrong size.',
         _ => 'That link is not one we understand. Ask for a fresh contact link or QR code.',
       };
 

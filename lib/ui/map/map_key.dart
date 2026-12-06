@@ -97,7 +97,7 @@ class MapKey extends StatelessWidget {
                     key: const Key('map-key-repeaters'),
                     padding: const EdgeInsets.only(bottom: 2),
                     child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text('Repeater dots · last advert:', style: head),
+                      Text('Repeater dots · last announce:', style: head),
                       NetworkAgeLegend(set: set, dense: true),
                     ]),
                   ),

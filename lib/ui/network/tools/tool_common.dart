@@ -1,4 +1,4 @@
-// Small shared pieces of the native Network tools (Path Inspector, Trace Viewer, Prefix Tool): the page padding, the
+// Small shared pieces of the native Network tools (Path inspector, Trace viewer, Prefix Tool): the page padding, the
 // error line for a `/v1` failure, a node row that opens the node page, and the SNR bar. One column, 44 pt targets.
 import 'package:flutter/material.dart';
 

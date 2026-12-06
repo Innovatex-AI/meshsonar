@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.63.0+95] — 2026-12-06 — The new MeshSonar look, and the same words as the site and radio
+
+- **New look.** The platform colours from meshsonar.com: one signal orange accent on graphite (dark) or a burnt orange on light grey (light), white or ink for your own position, square 4 pt corners, hairline borders and no shadows. Percent heard is now an orange ramp. Friend pins are cobalt blue. No purple or teal anywhere except the logo.
+- **Same words everywhere.** "Advert" is now "Announce", as on the radio's own screen in firmware 2.1 ("Announce nearby", "Announce to the mesh"). Tools use the site's page names: Path inspector, Trace viewer, Packet decoder, Scope audit and LoRa conditions. Times follow the phone's 12 or 24-hour setting, and units follow the phone's region unless you pick them in Settings.
+- **Discord.** About and Help link to the MeshSonar Discord, to talk with drivers and operators.
+- **Map layers show the radio settings first** (for example "910.525 MHz / 62.5 kHz / SF7"), since radios on other settings cannot hear each other and the map shows this one.
+- **Planner radio model matches the site.** The link budget, sensitivity, airtime and mesh analysis (groups, cut stations, bridges, routes) now run on the same formulas as meshsonar.com/plan, checked against the site's own results.
+- Fixed a rare crash when the app closed while it was reconnecting to the radio.
+
 ## [0.62.0+94] — 2026-12-06 — Siri messaging, ready for CarPlay
 
 - **Siri reads and sends mesh messages.** "Read my MeshSonar messages" reads the unread ones aloud, oldest first, with who sent them and in which channel or room; "Send a message to Bob with MeshSonar" (or to a channel or room by name) sends what you say over the radio, queued like a message typed in the app. Messages Siri read are marked read and their notifications cleared. iOS asks once for Siri access, at the moment you allow message notifications.

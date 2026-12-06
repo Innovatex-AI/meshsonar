@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../core/api.dart' show openMeteoCredit;
-import '../core/server_url.dart' show privacyPolicyUrl;
+import '../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import 'app.dart';
 import 'design/app_surfaces.dart' show AppToastKind, showAppToast;
 import 'design/adaptive_tiles.dart';
@@ -112,6 +112,15 @@ class AboutScreen extends StatelessWidget {
                 await Clipboard.setData(ClipboardData(text: 'MeshSonar ${version ?? 'unknown version'}'));
                 if (context.mounted) showAppToast(context, 'Version copied.', kind: AppToastKind.success);
               },
+            ),
+            AppListTile(
+              key: const Key('about-discord'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.forum_outlined),
+              title: const Text('Discord'),
+              subtitle: const Text('Talk with drivers and operators'),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => s.services.openUrl(Uri.parse(discordInviteUrl)),
             ),
             AppListTile(
               key: const Key('about-privacy-policy'),

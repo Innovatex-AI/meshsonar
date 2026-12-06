@@ -59,7 +59,7 @@ bool openHop(BuildContext context, {required ChatStore store, required String? r
 }
 
 /// Round 2 N-U3, Chat row: "Work out the likely route" for a route with a hop two known repeaters share. Opens Network >
-/// Tools > Path Inspector with the message's hops filled in (the same entry the Tools list and a shared link use).
+/// Tools > Path inspector with the message's hops filled in (the same entry the Tools list and a shared link use).
 bool openPathInspector(BuildContext context, List<HopNode> nodes) {
   final shell = shellControllerFor(context);
   if (shell == null || nodes.isEmpty) return false;

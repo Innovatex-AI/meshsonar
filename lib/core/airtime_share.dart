@@ -48,7 +48,7 @@ const defaultPayloadAssumptions = <PayloadAssumption>[
   PayloadAssumption(1, 'Response', 20, 'dest, src, MAC and one 16 B cipher block'),
   PayloadAssumption(2, 'Direct message', 52, 'direct text of 40 characters'),
   PayloadAssumption(3, 'Ack', 4, 'ack CRC'),
-  PayloadAssumption(4, 'Advert', 121, 'advert with a 12 byte name and a position'),
+  PayloadAssumption(4, 'Announce', 121, 'announce with a 12 byte name and a position'),
   PayloadAssumption(5, 'Group text', 35, 'a ping-sized group text; chat is longer, so this is a floor'),
   PayloadAssumption(6, 'Group data', 35, 'sized like a ping-sized group text'),
   PayloadAssumption(7, 'Anonymous request', 51, 'dest, sender key, MAC and one 16 B cipher block'),

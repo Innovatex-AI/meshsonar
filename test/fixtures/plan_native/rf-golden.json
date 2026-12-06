@@ -1,0 +1,8061 @@
+{
+ "budgets": [
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 15.6,
+    "rssiDbm": -111.9,
+    "snrDb": 8.1,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -111.9,
+     "marginDb": 15.6,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -111.9,
+      "marginDb": 15.6,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -111.9,
+      "marginDb": 15.6,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 18.8,
+    "rssiDbm": -108.7,
+    "snrDb": 11.3,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -108.7,
+     "marginDb": 18.8,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -108.7,
+      "marginDb": 18.8,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -108.7,
+      "marginDb": 18.8,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 15,
+    "rssiDbm": -112.5,
+    "snrDb": 7.5,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -112.5,
+     "marginDb": 15,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -104.5,
+      "marginDb": 23,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -112.5,
+      "marginDb": 15,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 19.4,
+    "rssiDbm": -108.1,
+    "snrDb": 11.9,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -108.1,
+     "marginDb": 19.4,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 21,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -107.1,
+      "marginDb": 20.4,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -108.1,
+      "marginDb": 19.4,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 20.1,
+    "rssiDbm": -107.9,
+    "snrDb": 5.1,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -107.9,
+     "marginDb": 20.1,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -107.9,
+      "marginDb": 20.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -107.9,
+      "marginDb": 20.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 23.3,
+    "rssiDbm": -104.7,
+    "snrDb": 8.3,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -104.7,
+     "marginDb": 23.3,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -104.7,
+      "marginDb": 23.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -104.7,
+      "marginDb": 23.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 19.5,
+    "rssiDbm": -108.5,
+    "snrDb": 4.5,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -108.5,
+     "marginDb": 19.5,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -100.5,
+      "marginDb": 27.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -108.5,
+      "marginDb": 19.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 23.9,
+    "rssiDbm": -104.1,
+    "snrDb": 8.9,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -104.1,
+     "marginDb": 23.9,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 21,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -103.1,
+      "marginDb": 24.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -104.1,
+      "marginDb": 23.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 18.1,
+    "rssiDbm": -111.9,
+    "snrDb": 8.1,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -111.9,
+     "marginDb": 18.1,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -111.9,
+      "marginDb": 18.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -111.9,
+      "marginDb": 18.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 21.3,
+    "rssiDbm": -108.7,
+    "snrDb": 11.3,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -108.7,
+     "marginDb": 21.3,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -108.7,
+      "marginDb": 21.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -108.7,
+      "marginDb": 21.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 17.5,
+    "rssiDbm": -112.5,
+    "snrDb": 7.5,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -112.5,
+     "marginDb": 17.5,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -104.5,
+      "marginDb": 25.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -112.5,
+      "marginDb": 17.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 128.4,
+    "fsplDb": 112.3,
+    "diffractionDb": 9,
+    "clutterDb": 7.1,
+    "offsetDb": 19.5,
+    "basis": "typical",
+    "fitEchoes": 0,
+    "fitEnd": null
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 21.9,
+    "rssiDbm": -108.1,
+    "snrDb": 11.9,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -108.1,
+     "marginDb": 21.9,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 21,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -112.3,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -9,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -7.1,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Real-world correction from drives",
+       "db": -8.5,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -107.1,
+      "marginDb": 22.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -108.1,
+      "marginDb": 21.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -112.3,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -9,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -7.1,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Real-world correction from drives",
+        "db": -8.5,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "marginal",
+    "marginDb": 7.6,
+    "rssiDbm": -119.9,
+    "snrDb": 0.1,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -119.9,
+     "marginDb": 7.6,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -119.9,
+      "marginDb": 7.6,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -119.9,
+      "marginDb": 7.6,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "marginal",
+    "marginDb": 9.6,
+    "rssiDbm": -117.9,
+    "snrDb": 2.1,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -117.9,
+     "marginDb": 9.6,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -117.9,
+      "marginDb": 9.6,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -116.7,
+      "marginDb": 10.8,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "marginal",
+    "marginDb": 5.4,
+    "rssiDbm": -122.1,
+    "snrDb": -2.1,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -122.1,
+     "marginDb": 5.4,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -122.1,
+      "marginDb": 5.4,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -120.5,
+      "marginDb": 7,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "marginal",
+    "marginDb": 5.6,
+    "rssiDbm": -121.9,
+    "snrDb": -1.9,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -121.9,
+     "marginDb": 5.6,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -121.9,
+      "marginDb": 5.6,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -116.1,
+      "marginDb": 11.4,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 12.1,
+    "rssiDbm": -115.9,
+    "snrDb": -2.9,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -115.9,
+     "marginDb": 12.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -115.9,
+      "marginDb": 12.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -115.9,
+      "marginDb": 12.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 14.1,
+    "rssiDbm": -113.9,
+    "snrDb": -0.9,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -113.9,
+     "marginDb": 14.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -113.9,
+      "marginDb": 14.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -112.7,
+      "marginDb": 15.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 9.9,
+    "rssiDbm": -118.1,
+    "snrDb": -5.1,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -118.1,
+     "marginDb": 9.9,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -118.1,
+      "marginDb": 9.9,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -116.5,
+      "marginDb": 11.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 10.1,
+    "rssiDbm": -117.9,
+    "snrDb": -4.9,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -117.9,
+     "marginDb": 10.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -117.9,
+      "marginDb": 10.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -112.1,
+      "marginDb": 15.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 10.1,
+    "rssiDbm": -119.9,
+    "snrDb": 0.1,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -119.9,
+     "marginDb": 10.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -119.9,
+      "marginDb": 10.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -119.9,
+      "marginDb": 10.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 12.1,
+    "rssiDbm": -117.9,
+    "snrDb": 2.1,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -117.9,
+     "marginDb": 12.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -117.9,
+      "marginDb": 12.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -116.7,
+      "marginDb": 13.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 7.9,
+    "rssiDbm": -122.1,
+    "snrDb": -2.1,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -122.1,
+     "marginDb": 7.9,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -8,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -122.1,
+      "marginDb": 7.9,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -120.5,
+      "marginDb": 9.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 141.2,
+    "fsplDb": 118,
+    "diffractionDb": 20.15,
+    "clutterDb": 3.05,
+    "offsetDb": 24.3,
+    "basis": "repeater",
+    "fitEchoes": 41,
+    "fitEnd": "a"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "likely",
+    "marginDb": 8.1,
+    "rssiDbm": -121.9,
+    "snrDb": -1.9,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -121.9,
+     "marginDb": 8.1,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -118,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -20.1,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -3,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (41 echoes of this repeater)",
+       "db": -3.7,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -121.9,
+      "marginDb": 8.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -116.1,
+      "marginDb": 13.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 21,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -118,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -20.1,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -3,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (41 echoes of this repeater)",
+        "db": -3.7,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -18.8,
+    "rssiDbm": -146.3,
+    "snrDb": -26.3,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -146.3,
+     "marginDb": -18.8,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -146.3,
+      "marginDb": -18.8,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -143.3,
+      "marginDb": -15.8,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -15.6,
+    "rssiDbm": -143.1,
+    "snrDb": -23.1,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -143.1,
+     "marginDb": -15.6,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -143.1,
+      "marginDb": -15.6,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -142.1,
+      "marginDb": -14.6,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -14.2,
+    "rssiDbm": -141.7,
+    "snrDb": -21.7,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -141.7,
+     "marginDb": -14.2,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -138.9,
+      "marginDb": -11.4,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -141.7,
+      "marginDb": -14.2,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 10,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -14,
+    "rssiDbm": -141.5,
+    "snrDb": -21.5,
+    "sensitivityDbm": -127.5,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -141.5,
+     "marginDb": -14,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -141.5,
+      "marginDb": -14,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -136.5,
+      "marginDb": -9,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -14.3,
+    "rssiDbm": -142.3,
+    "snrDb": -29.3,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -142.3,
+     "marginDb": -14.3,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -142.3,
+      "marginDb": -14.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -139.3,
+      "marginDb": -11.3,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -11.1,
+    "rssiDbm": -139.1,
+    "snrDb": -26.1,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -139.1,
+     "marginDb": -11.1,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -139.1,
+      "marginDb": -11.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -138.1,
+      "marginDb": -10.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -9.7,
+    "rssiDbm": -137.7,
+    "snrDb": -24.7,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -137.7,
+     "marginDb": -9.7,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -134.9,
+      "marginDb": -6.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -137.7,
+      "marginDb": -9.7,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 910.525,
+    "bwKHz": 250,
+    "sf": 10,
+    "cr": 5,
+    "noiseFigureDb": 7,
+    "fadeMarginDb": 6,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 4,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -9.5,
+    "rssiDbm": -137.5,
+    "snrDb": -24.5,
+    "sensitivityDbm": -128,
+    "noiseDbm": -113,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -137.5,
+     "marginDb": -9.5,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Tropo lift",
+       "db": 4,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -137.5,
+      "marginDb": -9.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -132.5,
+      "marginDb": -4.5,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Tropo lift",
+        "db": 4,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 3,
+    "cableDb": 0
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 0,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -16.3,
+    "rssiDbm": -146.3,
+    "snrDb": -26.3,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -146.3,
+     "marginDb": -16.3,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 0,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -146.3,
+      "marginDb": -16.3,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 0,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -143.3,
+      "marginDb": -13.3,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 1.6
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -13.1,
+    "rssiDbm": -143.1,
+    "snrDb": -23.1,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -143.1,
+     "marginDb": -13.1,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.6,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -143.1,
+      "marginDb": -13.1,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -142.1,
+      "marginDb": -12.1,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.6,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 30,
+    "gainDbi": 5.8,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 22,
+    "gainDbi": 5.8,
+    "cableDb": 8
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -11.7,
+    "rssiDbm": -141.7,
+    "snrDb": -21.7,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "b",
+     "rssiDbm": -141.7,
+     "marginDb": -11.7,
+     "rows": [
+      {
+       "label": "Transmitter power (measured on drives)",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 3,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": 5.8,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -138.9,
+      "marginDb": -8.9,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 30,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -8,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -141.7,
+      "marginDb": -11.7,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 5.8,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "loss": {
+    "totalDb": 155.55,
+    "fsplDb": 121.7,
+    "diffractionDb": 22.4,
+    "clutterDb": 11.45,
+    "offsetDb": 12.2,
+    "basis": "repeater",
+    "fitEchoes": 7,
+    "fitEnd": "b"
+   },
+   "radio": {
+    "preset": "meshcore-us",
+    "freqMHz": 869.618,
+    "bwKHz": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "noiseFigureDb": 6,
+    "fadeMarginDb": 0,
+    "kFactor": 1.33,
+    "clutter": true,
+    "liftDb": 0,
+    "marginalCounts": false
+   },
+   "a": {
+    "txDbm": 22,
+    "gainDbi": 11,
+    "cableDb": 1.2
+   },
+   "b": {
+    "txDbm": 21,
+    "gainDbi": -2,
+    "cableDb": 0
+   },
+   "out": {
+    "verdict": "unlikely",
+    "marginDb": -11.5,
+    "rssiDbm": -141.5,
+    "snrDb": -21.5,
+    "sensitivityDbm": -130,
+    "noiseDbm": -120,
+    "worst": {
+     "from": "a",
+     "rssiDbm": -141.5,
+     "marginDb": -11.5,
+     "rows": [
+      {
+       "label": "Transmitter power",
+       "db": 22,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit antenna",
+       "db": 11,
+       "kind": "gain"
+      },
+      {
+       "label": "Transmit cable and connectors",
+       "db": -1.2,
+       "kind": "loss"
+      },
+      {
+       "label": "Free-space loss",
+       "db": -121.7,
+       "kind": "loss",
+       "hint": "distance and frequency"
+      },
+      {
+       "label": "Terrain (diffraction)",
+       "db": -22.4,
+       "kind": "loss",
+       "hint": "hills and earth curve between the ends"
+      },
+      {
+       "label": "Trees and buildings",
+       "db": -11.4,
+       "kind": "loss",
+       "hint": "around an end at or under 10 ft"
+      },
+      {
+       "label": "Measured on drives (7 echoes of this repeater)",
+       "db": -15.8,
+       "kind": "loss",
+       "hint": "what MeshSonar drives heard against the textbook budget"
+      },
+      {
+       "label": "Receive antenna",
+       "db": -2,
+       "kind": "gain"
+      },
+      {
+       "label": "Receive cable and connectors",
+       "db": 0,
+       "kind": "loss"
+      }
+     ]
+    },
+    "both": [
+     {
+      "from": "a",
+      "rssiDbm": -141.5,
+      "marginDb": -11.5,
+      "rows": [
+       {
+        "label": "Transmitter power",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": -2,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       }
+      ]
+     },
+     {
+      "from": "b",
+      "rssiDbm": -136.5,
+      "marginDb": -6.5,
+      "rows": [
+       {
+        "label": "Transmitter power (measured on drives)",
+        "db": 22,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit antenna",
+        "db": 3,
+        "kind": "gain"
+       },
+       {
+        "label": "Transmit cable and connectors",
+        "db": 0,
+        "kind": "loss"
+       },
+       {
+        "label": "Free-space loss",
+        "db": -121.7,
+        "kind": "loss",
+        "hint": "distance and frequency"
+       },
+       {
+        "label": "Terrain (diffraction)",
+        "db": -22.4,
+        "kind": "loss",
+        "hint": "hills and earth curve between the ends"
+       },
+       {
+        "label": "Trees and buildings",
+        "db": -11.4,
+        "kind": "loss",
+        "hint": "around an end at or under 10 ft"
+       },
+       {
+        "label": "Measured on drives (7 echoes of this repeater)",
+        "db": -15.8,
+        "kind": "loss",
+        "hint": "what MeshSonar drives heard against the textbook budget"
+       },
+       {
+        "label": "Receive antenna",
+        "db": 11,
+        "kind": "gain"
+       },
+       {
+        "label": "Receive cable and connectors",
+        "db": -1.2,
+        "kind": "loss"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "ids": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G"
+ ],
+ "edges": [
+  {
+   "a": "A",
+   "b": "B",
+   "verdict": "likely",
+   "marginDb": 12
+  },
+  {
+   "a": "B",
+   "b": "C",
+   "verdict": "likely",
+   "marginDb": 15
+  },
+  {
+   "a": "C",
+   "b": "A",
+   "verdict": "marginal",
+   "marginDb": 3
+  },
+  {
+   "a": "C",
+   "b": "D",
+   "verdict": "likely",
+   "marginDb": 11
+  },
+  {
+   "a": "D",
+   "b": "E",
+   "verdict": "marginal",
+   "marginDb": 2
+  },
+  {
+   "a": "E",
+   "b": "F",
+   "verdict": "likely",
+   "marginDb": 20
+  },
+  {
+   "a": "F",
+   "b": "G",
+   "verdict": "unlikely",
+   "marginDb": -4
+  }
+ ],
+ "nets": [
+  {
+   "marginalCounts": false,
+   "out": {
+    "groups": [
+     [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     [
+      "E",
+      "F"
+     ],
+     [
+      "G"
+     ]
+    ],
+    "cutStations": [
+     "C",
+     "B"
+    ],
+    "cutLinks": [
+     [
+      "C",
+      "D"
+     ],
+     [
+      "B",
+      "C"
+     ],
+     [
+      "A",
+      "B"
+     ],
+     [
+      "E",
+      "F"
+     ]
+    ],
+    "diameterHops": 3,
+    "avgNeighbours": 1.1,
+    "neighbours": {
+     "A": 1,
+     "B": 2,
+     "C": 2,
+     "D": 1,
+     "E": 1,
+     "F": 1,
+     "G": 0
+    }
+   },
+   "route": null,
+   "routeG": null
+  },
+  {
+   "marginalCounts": true,
+   "out": {
+    "groups": [
+     [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+     ],
+     [
+      "G"
+     ]
+    ],
+    "cutStations": [
+     "E",
+     "D",
+     "C"
+    ],
+    "cutLinks": [
+     [
+      "E",
+      "F"
+     ],
+     [
+      "D",
+      "E"
+     ],
+     [
+      "C",
+      "D"
+     ]
+    ],
+    "diameterHops": 4,
+    "avgNeighbours": 1.7,
+    "neighbours": {
+     "A": 2,
+     "B": 2,
+     "C": 3,
+     "D": 2,
+     "E": 2,
+     "F": 1,
+     "G": 0
+    }
+   },
+   "route": [
+    "A",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "routeG": null
+  }
+ ],
+ "air": [
+  {
+   "id": "meshcore-us",
+   "ms": 180.73600000000002,
+   "sens": -127.54119982655925
+  },
+  {
+   "id": "meshcore-us-sf8",
+   "ms": 340.992,
+   "sens": -130.04119982655925
+  },
+  {
+   "id": "meshcore-us-250",
+   "ms": 300.032,
+   "sens": -129.02059991327963
+  },
+  {
+   "id": "meshcore-us-500",
+   "ms": 22.592000000000002,
+   "sens": -118.51029995663981
+  },
+  {
+   "id": "meshcore-eu",
+   "ms": 476.16,
+   "sens": -130.04119982655925
+  },
+  {
+   "id": "meshtastic-longfast",
+   "ms": 559.104,
+   "sens": -131.52059991327963
+  },
+  {
+   "id": "meshtastic-mediumfast",
+   "ms": 160.256,
+   "sens": -126.52059991327963
+  },
+  {
+   "id": "meshtastic-shortfast",
+   "ms": 45.184000000000005,
+   "sens": -121.52059991327963
+  }
+ ],
+ "maxLoss": 137.24119982655924
+}

@@ -6,7 +6,7 @@
 // message, then "Who heard it" grouped by observer (who_heard.dart; the first [packetObserversShown] observers, the
 // rest behind "Show all"; each copy shows its whole route and "Replay on map"). The long parts (every
 // hop of every path, the byte inspector) sit behind tappable headers, closed until asked for ([expandSections] opens
-// them from the start, for "Decode a packet" where the bytes are the point).
+// them from the start, for "Packet decoder" where the bytes are the point).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
@@ -111,16 +111,16 @@ class PacketLinks {
   /// "Replay on map" on one copy: Network > Live draws and plays that one reception.
   final void Function(PacketObservation copy)? onReplay;
 
-  /// "Work out the likely route" under a copy with an unnamed or shared hop: Path Inspector with its hops and observer.
+  /// "Work out the likely route" under a copy with an unnamed or shared hop: Path inspector with its hops and observer.
   final void Function(PacketObservation copy)? onInspectRoute;
 
   /// "See who shares 5e" on a shared-ID hop: the Prefix Tool with that ID.
   final void Function(String prefix)? onSharedId;
 
-  /// "Open in Trace Viewer" under Trace hops (a TRACE packet).
+  /// "Open in Trace viewer" under Trace hops (a TRACE packet).
   final VoidCallback? onTraceViewer;
 
-  /// "Who passes this on" beside the region tag: Scope Audit for that tag.
+  /// "Who passes this on" beside the region tag: Scope audit for that tag.
   final void Function(PacketScope scope)? onScopeAudit;
 
   /// Every copy of one observer (the copies past the 50 the detail inlines).
@@ -383,8 +383,8 @@ class PacketDetailBody extends StatelessWidget {
           if (s('name') != null) ('Name', s('name')!),
           ('Role', s('role') ?? 'unknown'),
           if (s('publicKey') != null) ('Public key', s('publicKey')!),
-          ('Position', pos == null ? 'not advertised' : '${pos['lat']}, ${pos['lon']}'),
-          if (s('timestamp') != null) ('Advert time', tf.shortDateTime(DateTime.tryParse(s('timestamp')!), seconds: true, ifNull: 'unknown')),
+          ('Position', pos == null ? 'not announced' : '${pos['lat']}, ${pos['lon']}'),
+          if (s('timestamp') != null) ('Announce time', tf.shortDateTime(DateTime.tryParse(s('timestamp')!), seconds: true, ifNull: 'unknown')),
           ('Signature', sig['checked'] == true ? (sig['valid'] == true ? 'Valid' : 'Not valid') : 'Not checked on the phone'),
           if (f['clockSkewS'] is num) ('Clock', '${(f['clockSkewS'] as num).round()} s ${(f['clockSkewS'] as num) >= 0 ? 'ahead' : 'behind'}'),
           if (f['battery'] is num) ('Battery', '${f['battery']} mV'),
@@ -482,7 +482,7 @@ class PacketDetailBody extends StatelessWidget {
             key: const Key('packet-open-trace-viewer'),
             style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: Gap.s)),
             icon: const Icon(Icons.timeline, size: 18),
-            label: const Text('Open in Trace Viewer'),
+            label: const Text('Open in Trace viewer'),
             onPressed: links.onTraceViewer,
           ),
         ),

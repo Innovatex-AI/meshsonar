@@ -206,14 +206,14 @@ class RadioSetupTool with ToolChanges {
     final newAcks = multiAcks ?? c.multiAcks;
     final newPolicy = advertLocPolicy ?? c.advertLocPolicy;
     if (newAcks < 0 || newAcks > 1) return const SetupResult(false, 'Extra acknowledgements are on or off.');
-    if (newPolicy < 0 || newPolicy > 2) return const SetupResult(false, 'Unknown advert position setting.');
+    if (newPolicy < 0 || newPolicy > 2) return const SetupResult(false, 'Unknown announce position setting.');
     return _write(
       what: 'behaviour',
       frame: encodeSetOtherParams(manualAdd: newManual ? 1 : 0, telemetryModes: c.telemetryModes, advertLocPolicy: newPolicy, multiAcks: newAcks),
       verify: (r) => [
         if (r.manualAdd != newManual) 'manual add',
         if (r.multiAcks != newAcks) 'extra acknowledgements',
-        if (r.advertLocPolicy != newPolicy) 'advert position',
+        if (r.advertLocPolicy != newPolicy) 'announce position',
         if (r.telemetryModes != c.telemetryModes) 'telemetry sharing',
       ],
       undo: _Undo('behaviour', () => setBehaviour(manualAdd: c.manualAdd, multiAcks: c.multiAcks, advertLocPolicy: c.advertLocPolicy)),

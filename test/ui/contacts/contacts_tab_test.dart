@@ -133,7 +133,7 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
 
-    testWidgets('an advert link is added too, and a second time says it is already there', (tester) async {
+    testWidgets('an announce link is added too, and a second time says it is already there', (tester) async {
       kitlib.setSize(tester);
       port = FakeRadioPort(capacity: 100);
       kit.service.contacts.attach(port);

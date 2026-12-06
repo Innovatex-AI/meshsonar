@@ -253,7 +253,7 @@ void main() {
       expect(find.byKey(const Key('contact-profile')), findsNothing, reason: 'back to the shell');
     });
 
-    tw('position: static map when advertised, "Not shared" when not; hold copies coordinates', (tester) async {
+    tw('position: static map when announced, "Not shared" when not; hold copies coordinates', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
@@ -472,7 +472,7 @@ void main() {
       expect(find.text('Mum'), findsOneWidget);
     });
 
-    tw('"Use advertised name" resets the custom name', (tester) async {
+    tw('"Use announced name" resets the custom name', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       rig.chat.contacts.rename(keyN(1), 'Mum');

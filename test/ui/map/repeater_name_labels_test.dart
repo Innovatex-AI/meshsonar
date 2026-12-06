@@ -167,7 +167,7 @@ void main() {
       expect([for (final p in placed) (p.candidate.id, p.rect)], [for (final p in ref) (p.candidate.id, p.rect)]);
     });
 
-    test('priority: selected, heard on the last ping, heard, fresh advert, then the rest by distance', () {
+    test('priority: selected, heard on the last ping, heard, fresh announce, then the rest by distance', () {
       final cs = [
         cand('rest', 100, 100, distance: 1),
         cand('fresh', 100, 104, priority: LabelPriority.freshAdvert, distance: 9),

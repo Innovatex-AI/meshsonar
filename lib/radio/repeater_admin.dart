@@ -1145,8 +1145,8 @@ class RepeaterAdminSession {
   }
 
   static String _actionText(String c) => switch (c) {
-        'advert' => 'Sends a flood advert: the whole mesh hears it, using airtime on every repeater that passes it on.',
-        'advert.zerohop' => 'Sends a zero-hop advert: only direct neighbours hear it.',
+        'advert' => 'Sends a flood announce: the whole mesh hears it, using airtime on every repeater that passes it on.',
+        'advert.zerohop' => 'Sends a zero-hop announce: only direct neighbours hear it.',
         'discover.neighbors' => 'Asks the repeater to look for neighbours. It fills its table for about a minute.',
         'clock sync' => 'Sets the repeater\'s clock to your radio\'s clock, if that is later than its own.',
         _ => c,

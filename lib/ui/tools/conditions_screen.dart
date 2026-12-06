@@ -90,7 +90,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     final r = _res;
     return Scaffold(
       key: const Key('tool-conditions'),
-      appBar: AppBar(title: const Text('Conditions')),
+      appBar: AppBar(title: const Text('LoRa conditions')),
       body: SafeArea(
         child: r == null || (_loading && r.data == null)
             ? const Center(child: CircularProgressIndicator.adaptive())

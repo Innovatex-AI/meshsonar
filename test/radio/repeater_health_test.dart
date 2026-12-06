@@ -56,7 +56,7 @@ void main() {
     expect(t('2', 22).severity, Severity.warn);
   });
 
-  test('adverts, repeat, flood limit, neighbours', () {
+  test('announces, repeat, flood limit, neighbours', () {
     final f = by(evaluateHealth(const HealthInput(settings: {'flood.advert.interval': '0', 'repeat': 'off', 'flood.max': '2'}, neighbourCount: 0)));
     expect(f['advert']!.severity, Severity.warn);
     expect(f['repeat']!.severity, Severity.warn);

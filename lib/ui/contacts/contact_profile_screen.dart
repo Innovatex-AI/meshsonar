@@ -287,7 +287,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         ContactAvatar(c, size: 88),
         const SizedBox(height: Gap.m),
         Semantics(header: true, child: Text(c.displayName, key: const Key('contact-name'), textAlign: TextAlign.center, style: AppType.title2.copyWith(color: col.textPrimary))),
-        if (custom) Text('Advertises as ${c.name}', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
+        if (custom) Text('Announces as ${c.name}', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
         const SizedBox(height: 2),
         Text('${contactTypeLabel(c.type)} · ${routeCaption(c)}',
             key: const Key('contact-type-route'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: col.textMuted)),

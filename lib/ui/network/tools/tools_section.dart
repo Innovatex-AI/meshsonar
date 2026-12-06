@@ -1,13 +1,13 @@
 // Network > Tools (build 71, stream D; build 76: a "Find a tool" field, plain descriptions, the radio group second and
 // saying whether a radio is connected). One list, three groups:
-// - Network tools, native on `/v1`: Path Inspector, Trace Viewer, Prefix Tool, Decode a packet, Status (native since
+// - Network tools, native on `/v1`: Path inspector, Trace viewer, Prefix Tool, Packet decoder, Status (native since
 //   build 77, Round 2 W9).
-// - Site pages shown inside the app ([SitePageView]): Scope Audit, Compare observers, Region definition. Build 77
+// - Site pages shown inside the app ([SitePageView]): Scope audit, Compare observers, Region definition. Build 77
 //   (Round 2 W6) removed the rows of the three site tools locked to site admins (Airtime and load, Point-to-point link,
 //   Coverage painter): every person saw a "Sign in with email" page there.
 // - Radio tools (lib/ui/tools): Send a trace (named "Trace path" until build 77, so it is not mixed up with Trace
 //   Viewer), Discover, Adverts, Rx log, Noise floor, Telemetry. They live here once; each says so itself when no
-//   radio is connected. A radio trace's result opens in the native Trace Viewer.
+//   radio is connected. A radio trace's result opens in the native Trace viewer.
 // `initialTool` (from a `/tools/<id>` link) shows that tool in place inside the section with `initialArg`, under a back
 // arrow to the list; an unknown id shows the list. A row tapped in the list opens the tool as its own page.
 import 'package:flutter/material.dart';
@@ -42,17 +42,17 @@ class ToolEntry {
 }
 
 const List<ToolEntry> toolEntries = [
-  ToolEntry('path', 'Path Inspector', 'See which repeaters a packet went through', ToolGroup.network, aliases: ['path-inspector']),
-  ToolEntry('trace', 'Trace Viewer', 'How far a trace got and the signal at each repeater', ToolGroup.network, aliases: ['trace-viewer']),
+  ToolEntry('path', 'Path inspector', 'See which repeaters a packet went through', ToolGroup.network, aliases: ['path-inspector']),
+  ToolEntry('trace', 'Trace viewer', 'How far a trace got and the signal at each repeater', ToolGroup.network, aliases: ['trace-viewer']),
   ToolEntry('prefix', 'Prefix Tool', 'Find an unused ID for a new repeater', ToolGroup.network, aliases: ['prefix-tool']),
-  ToolEntry('decode', 'Decode a packet', 'Paste a packet and read what is in it', ToolGroup.network),
+  ToolEntry('decode', 'Packet decoder', 'Paste a packet and read what is in it', ToolGroup.network),
   ToolEntry('status', 'Status', 'Is the network data arriving and up to date', ToolGroup.network),
-  ToolEntry('scope-audit', 'Scope Audit', 'Which repeaters pass on which regions', ToolGroup.site),
+  ToolEntry('scope-audit', 'Scope audit', 'Which repeaters pass on which regions', ToolGroup.site),
   ToolEntry('compare', 'Compare observers', 'What two observers both hear, and what only one does', ToolGroup.site, aliases: ['observers-compare']),
   ToolEntry('definition', 'Region definition', 'Which regions cover a spot on the map', ToolGroup.site, aliases: ['region', 'region-def']),
   ToolEntry('radio-trace', 'Send a trace', 'Send a test packet along repeaters you choose', ToolGroup.radio, aliases: ['trace-path', 'send-trace']),
   ToolEntry('discover', 'Discover', 'Find repeaters in direct range of your radio', ToolGroup.radio),
-  ToolEntry('adverts', 'Adverts', 'Announce your radio and see who else announced', ToolGroup.radio),
+  ToolEntry('adverts', 'Announce', 'Announce your radio and see who else announced', ToolGroup.radio),
   ToolEntry('rx-log', 'Rx log', 'Every packet your radio hears, live', ToolGroup.radio, aliases: ['rxlog', 'rx_log']),
   ToolEntry('noise', 'Noise floor', 'How quiet the channel is at your radio', ToolGroup.radio, aliases: ['noise-floor']),
   ToolEntry('telemetry', 'Telemetry', 'Battery and sensor readings from a node', ToolGroup.radio),

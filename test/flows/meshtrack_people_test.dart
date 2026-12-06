@@ -557,7 +557,7 @@ void main() {
 
   // ============================================================================================ U4
   group('U4 a friend on MeshCore-TEAM', () {
-    test('their #TEL: message appears as a pin and not as a chat bubble; their #CAP: advert is hidden too', () {
+    test('their #TEL: message appears as a pin and not as a chat bubble; their #CAP: announce is hidden too', () {
       fakeAsync((a) {
         final w = MtWorld(() => worldT0.add(a.elapsed));
         final andy = w.phone('Andy', introSeen: true);

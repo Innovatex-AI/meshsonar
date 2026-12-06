@@ -29,7 +29,7 @@ void main() {
     });
   });
 
-  group('IMPORT_CONTACT 18 (1409): [18][advert packet...], needs len > 2 + 32 + 64', () {
+  group('IMPORT_CONTACT 18 (1409): [18][announce packet...], needs len > 2 + 32 + 64', () {
     test('wraps the packet bytes after the code', () {
       final pkt = List<int>.generate(120, (i) => i);
       expect(encodeImportContact(pkt), [18, ...pkt]);
@@ -118,7 +118,7 @@ void main() {
     });
   });
 
-  group('advert packets (Mesh.cpp 252-290, AdvertDataHelpers.cpp)', () {
+  group('announce packets (Mesh.cpp 252-290, AdvertDataHelpers.cpp)', () {
     test('build -> parse round trip: key, time, type, name, position', () {
       final raw = buildUnsignedAdvertPacket(key, type: 2, name: 'Hilltop', timestamp: 1730000000, lat: 40.1, lon: -82.9);
       final a = decodeAdvertPacket(raw)!;
@@ -137,9 +137,9 @@ void main() {
       final noPos = decodeAdvertPacket(b([0x11, 0, ...key, ...le32(7), ...List.filled(64, 0), 0x81, 0x41]))!;
       expect((noPos.type, noPos.name, noPos.lat), (1, 'A', null));
     });
-    test('hostile input never throws: not an advert, cut short, absurd coordinates, junk', () {
+    test('hostile input never throws: not an announce, cut short, absurd coordinates, junk', () {
       expect(decodeAdvertPacket(const []), isNull);
-      expect(decodeAdvertPacket(b([0x15, 0, 1, 2, 3])), isNull, reason: 'a group text, not an advert');
+      expect(decodeAdvertPacket(b([0x15, 0, 1, 2, 3])), isNull, reason: 'a group text, not an announce');
       expect(decodeAdvertPacket(b([0x11, 0, ...key])), isNull, reason: 'payload shorter than key + time + signature');
       final crazy = b([0x11, 0, ...key, ...le32(1), ...List.filled(64, 0), 0x90, ...le32(2000000000), ...le32(2000000000)]);
       expect(decodeAdvertPacket(crazy)?.lat, isNull, reason: 'out of range coordinates are dropped, not trusted');

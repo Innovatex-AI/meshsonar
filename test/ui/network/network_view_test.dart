@@ -51,7 +51,7 @@ class FakeNetworkRadio implements NetworkRadio {
   @override
   Future<({bool ok, String message})> announce({required bool wide}) async {
     announces.add(wide);
-    return (ok: true, message: wide ? 'Advert sent to the whole mesh.' : 'Local advert sent.');
+    return (ok: true, message: wide ? 'Announced to the whole mesh.' : 'Local announce sent.');
   }
 
   @override
@@ -272,7 +272,7 @@ void main() {
       dismissAppToast();
     });
 
-    testWidgets('Tools lists Trace, Discover, Rx log and Adverts', (tester) async {
+    testWidgets('Tools lists Trace, Discover, Rx log and Announces', (tester) async {
       await pump(tester);
       await tester.tap(find.byKey(const Key('network-tools')));
       await tester.pumpAndSettle();

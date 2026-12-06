@@ -49,12 +49,12 @@ int advertAgeBand(DateTime? lastSeen, DateTime now) {
 }
 
 /// Labels for the age bands, in band order (the legend).
-const List<String> kAdvertAgeBandLabels = ['Advert in the last 24 h', 'Last 7 days', 'Last 30 days', 'Older'];
+const List<String> kAdvertAgeBandLabels = ['Announced in the last 24 h', 'Last 7 days', 'Last 30 days', 'Older'];
 
 /// "Last advert 3 h ago (Oct 24, 2026)", or "No advert time reported". Build 77: the one time formatter (core/time_format.dart):
 /// the day is the person's own (local by default, or UTC by the setting), no longer an unlabelled UTC date.
-String advertText(DateTime? lastSeen, DateTime now, {String verb = 'Last advert'}) {
-  if (lastSeen == null) return 'No advert time reported';
+String advertText(DateTime? lastSeen, DateTime now, {String verb = 'Last announce'}) {
+  if (lastSeen == null) return 'No announce time reported';
   return '$verb ${tf.relativeTime(lastSeen, now: now)} (${tf.dateOnly(lastSeen)})';
 }
 
