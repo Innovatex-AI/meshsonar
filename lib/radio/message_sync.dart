@@ -55,6 +55,7 @@ class MessageSync {
   Future<void> Function(InboundMessage message)? get persist => _persist;
   set persist(Future<void> Function(InboundMessage message)? p) {
     _persist = p;
+    if (p != null && _late.isNotEmpty) unawaited(_flushLate());
     if (p != null && _heldForPersister) {
       _heldForPersister = false;
       requestDrain();
@@ -221,22 +222,57 @@ class MessageSync {
           break;
         }
         final f = await source.syncNextMessage();
-        if (f is ChannelMsgFrame || f is ContactTextFrame || f is ContactMsgFrame || f is ChannelDataFrame) _runFrames++;
-        if (f is ChannelMsgFrame) {
-          await _deliver(_fromChannel(f));
-          continue;
-        }
-        if (f is ContactTextFrame) {
-          onContactText?.call(f);
-          if (f.txtType != txtTypeCliData && f.txtType != txtTypeCliCommand) await _deliver(_fromContact(f));
-          continue;
-        }
-        if (f is ContactMsgFrame || f is ChannelDataFrame) continue; // undecodable or binary: step over it
-        break; // NO_MORE_MESSAGES, an error, or anything else
+        if (!await _handle(f)) break; // NO_MORE_MESSAGES, an error, or anything else
+        _runFrames++;
       }
     } catch (_) {
       // best effort: the next push or poll tries again
     }
+  }
+
+  /// One frame from the radio's queue. False when it is not a message (NO_MORE_MESSAGES, an error...).
+  Future<bool> _handle(Frame f) async {
+    if (f is ChannelMsgFrame) {
+      await _deliver(_fromChannel(f));
+      return true;
+    }
+    if (f is ContactTextFrame) {
+      onContactText?.call(f);
+      if (f.txtType != txtTypeCliData && f.txtType != txtTypeCliCommand) await _deliver(_fromContact(f));
+      return true;
+    }
+    return f is ContactMsgFrame || f is ChannelDataFrame; // undecodable or binary: step over it
+  }
+
+  final List<Frame> _late = [];
+  bool _flushingLate = false;
+
+  /// Message frames that arrived after their SYNC_NEXT_MESSAGE had timed out (the link calls this instead of dropping
+  /// them as strays). The radio has already handed them out, and on MeshSonar firmware 2.1.1+ the next SYNC confirms
+  /// them, so dropping one lost it (Andy, 2026-12-06). Kept in order, persisted like any other, then the drain resumes.
+  int lateFrames = 0;
+  void acceptLate(Frame f) {
+    if (_disposed) return;
+    lateFrames++;
+    _late.add(f);
+    unawaited(_flushLate());
+  }
+
+  Future<void> _flushLate() async {
+    if (_flushingLate) return;
+    _flushingLate = true;
+    try {
+      while (_late.isNotEmpty && !_disposed) {
+        if (requirePersister && _persist == null) {
+          _heldForPersister = true; // kept until the chat store is bound again
+          return;
+        }
+        await _handle(_late.removeAt(0));
+      }
+    } finally {
+      _flushingLate = false;
+    }
+    if (source.isConnected) requestDrain(); // the timeout ended the drain: the rest is still on the radio
   }
 
   Future<void> _deliver(InboundMessage m) async {
