@@ -1,5 +1,5 @@
 // Emoji reactions in the MeshCore One wire format, which other MeshCore apps (meshcore-open, MC1) read too.
-// https://github.com/Avi0n/MeshCoreOne/blob/main/docs/Reactions.md
+// Spec: MeshCoreOne docs/Reactions.md (github.com/Avi0n/MeshCoreOne).
 //
 // A reaction is an ordinary text message:
 //   channel:        @[{target sender name}]{emoji}\n{hash}   (older clients: {emoji}@[{name}]\n{hash})

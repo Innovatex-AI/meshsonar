@@ -1,20 +1,24 @@
 // The React sheet: one row of the common emojis, and the full keyboard for any other.
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../chat/reactions.dart' show quickReactions;
+import '../design/app_surfaces.dart';
+import '../design/app_symbols.dart';
 import '../design/tokens.dart';
 
 /// Returns the chosen emoji, or null when dismissed.
 Future<String?> pickReaction(BuildContext context) {
-  return showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => const _ReactionPicker(),
+  return showAppSheet<String>(
+    context,
+    detents: const [0.35, 0.6],
+    builder: (context, scroll) => _ReactionPicker(scroll: scroll),
   );
 }
 
 class _ReactionPicker extends StatefulWidget {
-  const _ReactionPicker();
+  final ScrollController scroll;
+  const _ReactionPicker({required this.scroll});
   @override
   State<_ReactionPicker> createState() => _ReactionPickerState();
 }
@@ -33,11 +37,9 @@ class _ReactionPickerState extends State<_ReactionPicker> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ListView(
+        controller: widget.scroll,
+        padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
           children: [
             Wrap(
               alignment: WrapAlignment.center,
@@ -64,7 +66,7 @@ class _ReactionPickerState extends State<_ReactionPicker> {
                     key: const Key('react-more'),
                     radius: 28,
                     onTap: () => setState(() => _typing = true),
-                    child: SizedBox(width: 48, height: 48, child: Icon(Icons.add_reaction_outlined, color: c.textMuted)),
+                    child: SizedBox(width: 48, height: 48, child: AppSymbolIcon(AppSymbols.faceSmiling, color: c.textMuted)),
                   ),
                 ),
               ],
@@ -72,13 +74,13 @@ class _ReactionPickerState extends State<_ReactionPicker> {
             if (_typing)
               Padding(
                 padding: const EdgeInsets.only(top: Gap.m),
-                child: TextField(
+                child: CupertinoTextField(
                   key: const Key('react-field'),
                   controller: _field,
                   autofocus: true,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 28),
-                  decoration: const InputDecoration(hintText: 'Pick one emoji'),
+                  style: TextStyle(fontSize: 28, color: c.textPrimary),
+                  placeholder: 'Pick one emoji',
                   onChanged: (v) {
                     final chars = v.characters;
                     if (chars.isEmpty) return;
@@ -88,7 +90,6 @@ class _ReactionPickerState extends State<_ReactionPicker> {
                 ),
               ),
           ],
-        ),
       ),
     );
   }

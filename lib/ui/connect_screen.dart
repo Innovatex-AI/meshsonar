@@ -18,6 +18,7 @@ import '../radio/simulator.dart' show SimulatedRadioScanner;
 import '../radio/tcp_transport.dart';
 import '../platform/open_url.dart' show openAppSettingsPage;
 import 'app.dart';
+import 'design/app_surfaces.dart';
 import 'saved_radios_screen.dart';
 import 'widgets.dart';
 
@@ -179,7 +180,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
   /// Asks for the radio's address on the local network, then connects over TCP. The radio is saved like any other, so
   /// it shows under Saved radios next time.
   Future<void> _askWifi() async {
-    final a = await showDialog<TcpRadioAddress>(context: context, builder: (_) => const WifiAddressDialog());
+    final a = await showAppSheet<TcpRadioAddress>(context, detents: const [0.6], builder: (_, scroll) => WifiAddressSheet(scroll: scroll));
     if (a == null || !mounted) return;
     await _connect(RadioDevice(id: a.id, name: a.label), RadioKind.bluetooth);
   }
@@ -514,13 +515,14 @@ class _InfoCard extends StatelessWidget {
 }
 
 /// The address of a Wi-Fi companion radio: an IP address or host name, with an optional port (5000 if left out).
-class WifiAddressDialog extends StatefulWidget {
-  const WifiAddressDialog({super.key});
+class WifiAddressSheet extends StatefulWidget {
+  final ScrollController scroll;
+  const WifiAddressSheet({super.key, required this.scroll});
   @override
-  State<WifiAddressDialog> createState() => _WifiAddressDialogState();
+  State<WifiAddressSheet> createState() => _WifiAddressSheetState();
 }
 
-class _WifiAddressDialogState extends State<WifiAddressDialog> {
+class _WifiAddressSheetState extends State<WifiAddressSheet> {
   final _c = TextEditingController();
   String? _error;
 
@@ -541,11 +543,10 @@ class _WifiAddressDialogState extends State<WifiAddressDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Connect over Wi-Fi'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return AppSheetScaffold(
+      controller: widget.scroll,
+      title: 'Connect over Wi-Fi',
+      primaryAction: FilledButton(key: const Key('wifi-connect'), onPressed: _submit, child: const Text('Connect')),
         children: [
           TextField(
             key: const Key('wifi-address'),
@@ -561,11 +562,6 @@ class _WifiAddressDialogState extends State<WifiAddressDialog> {
           Text('The radio shows its address on its screen or in its serial log. The phone must be on the same Wi-Fi.',
               style: Theme.of(context).textTheme.bodySmall),
         ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(key: const Key('wifi-connect'), onPressed: _submit, child: const Text('Connect')),
-      ],
     );
   }
 }
