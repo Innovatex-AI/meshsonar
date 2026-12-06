@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.54.0+86] — 2026-12-05 — App overhaul, pass 4: hide senders, battery type
+
+- **Channel info > People heard here.** The people who wrote in a channel lately, most active first. Tap one to hide their messages: from then on their channel messages are dropped as they arrive, on every channel, with no unread count and no notification; what was already stored is hidden too. Tap again to show them. `lib/chat/blocked_senders.dart`.
+- **Battery type.** My radio > Battery & storage > Battery type: Li-ion / LiPo (most boards) or LiFePO4, which has a much flatter curve. The charge estimate everywhere uses it.
+
 ## [0.53.0+85] — 2026-12-05 — App overhaul, pass 3: Live Activity, Siri, widget, reply from notifications
 
 - **Drive Live Activity.** While driving, the Lock Screen and Dynamic Island show the drive time, pings heard of sent, repeaters heard, distance and the status line; it updates after every ping and ends with the drive. Tapping it opens the Map. `ios/MeshSonarWidgets`, `ios/Runner/DriveActivityChannel.swift`, `lib/platform/drive_live_activity.dart`.

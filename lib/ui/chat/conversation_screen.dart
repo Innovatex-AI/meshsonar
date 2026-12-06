@@ -207,6 +207,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     _photosBound = _photos?..addListener(_onPhotos);
     unawaited(_photosBound?.refreshConfig());
     _scroll.addListener(_onScroll);
+    c.service.blockedSenders.addListener(_onBlocked);
     c.addListener(_onController);
     _sub = c.events.listen(_onEvent);
     _refreshRepeaters();
@@ -307,8 +308,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
   }
 
+  void _onBlocked() {
+    if (mounted) setState(_regroup);
+  }
+
   void _regroup() {
-    final folded = foldReactions(_msgs, selfName: c.selfName);
+    final hidden = c.service.blockedSenders;
+    final shown = _kind == ConvKind.channel && hidden.names.isNotEmpty
+        ? [for (final m in _msgs) if (m.isOutgoing || !hidden.isBlocked(m.senderName)) m]
+        : _msgs;
+    final folded = foldReactions(shown, selfName: c.selfName);
     _reactions = folded.byMessage;
     _slots = groupMessages(folded.messages, showSenders: _kind != ConvKind.dm);
     _failedIds = [for (final m in c.store.messages.byState(const [MessageState.failed]) .where((m) => m.convKey == widget.convKey)) m.id];
@@ -529,6 +538,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     _mt?.removeListener(_onMeshTrack);
     _photosBound?.removeListener(_onPhotos);
     if (c.activeConversation == widget.convKey) c.setActiveConversation(null);
+    c.service.blockedSenders.removeListener(_onBlocked);
     _scroll.dispose();
     _query.dispose();
     _composerInbox.dispose();

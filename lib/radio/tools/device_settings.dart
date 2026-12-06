@@ -133,10 +133,22 @@ class DeviceSnapshot {
   int? get pathHashBytes => info?.pathHashMode == null ? null : info!.pathHashMode! + 1;
 }
 
-/// Rough charge from a single-cell LiPo's resting voltage. An ESTIMATE (the curve differs per cell and under load), so the
-/// screen always shows the voltage next to it and calls the percentage estimated.
-int estimateBatteryPercent(int millivolts) {
-  const curve = <(int, int)>[(3300, 0), (3500, 5), (3600, 15), (3700, 30), (3800, 50), (3900, 70), (4000, 82), (4100, 92), (4200, 100)];
+/// The radio's cell type, for the charge estimate (Settings > Radio > the radio > Battery & storage). App-wide, set by
+/// AppState from the settings, like `activeTimeZone`.
+enum BatteryChemistry { liIon, lifepo4 }
+
+BatteryChemistry activeBatteryChemistry = BatteryChemistry.liIon;
+
+String batteryChemistryLabel(BatteryChemistry c) => switch (c) { BatteryChemistry.liIon => 'Li-ion / LiPo', BatteryChemistry.lifepo4 => 'LiFePO4' };
+
+/// Rough charge from a single cell's resting voltage: the Li-ion / LiPo curve, or the much flatter LiFePO4 one. An
+/// ESTIMATE (the curve differs per cell and under load), so the screen always shows the voltage next to it and calls the
+/// percentage estimated.
+int estimateBatteryPercent(int millivolts, {BatteryChemistry? chemistry}) {
+  final curve = switch (chemistry ?? activeBatteryChemistry) {
+    BatteryChemistry.liIon => const <(int, int)>[(3300, 0), (3500, 5), (3600, 15), (3700, 30), (3800, 50), (3900, 70), (4000, 82), (4100, 92), (4200, 100)],
+    BatteryChemistry.lifepo4 => const <(int, int)>[(2500, 0), (3000, 10), (3200, 20), (3220, 30), (3250, 40), (3260, 50), (3270, 60), (3300, 70), (3320, 80), (3350, 90), (3400, 100)],
+  };
   if (millivolts <= curve.first.$1) return 0;
   if (millivolts >= curve.last.$1) return 100;
   for (var i = 1; i < curve.length; i++) {

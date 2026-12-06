@@ -171,6 +171,20 @@ void main() {
       expect(r.autoAddHops, 3);
     });
 
+    test('LiFePO4 uses its own flat curve', () {
+      const f = BatteryChemistry.lifepo4;
+      expect(estimateBatteryPercent(2400, chemistry: f), 0);
+      expect(estimateBatteryPercent(3400, chemistry: f), 100);
+      expect(estimateBatteryPercent(3260, chemistry: f), 50);
+      expect(estimateBatteryPercent(3260), 0, reason: 'the same voltage is empty on a Li-ion cell');
+      var last = -1;
+      for (var mv = 2500; mv <= 3450; mv += 10) {
+        final p = estimateBatteryPercent(mv, chemistry: f);
+        expect(p, greaterThanOrEqualTo(last));
+        last = p;
+      }
+    });
+
     test('battery estimate is monotonic and bounded', () {
       expect(estimateBatteryPercent(3000), 0);
       expect(estimateBatteryPercent(4300), 100);

@@ -794,6 +794,9 @@ class Settings {
   /// ~250 m cell). Saves airtime in traffic and on loops. Manual pings always go.
   final bool smartPing;
 
+  /// The radio's cell type for the battery estimate: false = Li-ion / LiPo (most boards), true = LiFePO4.
+  final bool lifepo4;
+
   /// Region the person picked in the switcher (code, e.g. DAY); null = follow the phone's GPS region.
   final String? regionManual;
 
@@ -895,6 +898,7 @@ class Settings {
     this.heardHoldPings = 3,
     this.discoveryMode = false,
     this.smartPing = true,
+    this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
     this.units = UnitsPreference.auto,
@@ -933,6 +937,7 @@ class Settings {
     int? heardHoldPings,
     bool? discoveryMode,
     bool? smartPing,
+    bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
     String? regionLast,
@@ -972,6 +977,7 @@ class Settings {
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
         smartPing: smartPing ?? this.smartPing,
+        lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
         units: units ?? this.units,
@@ -1011,6 +1017,7 @@ class Settings {
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
         if (!smartPing) 'smart_ping': false,
+        if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
         if (units != UnitsPreference.auto) 'units': units.name,
@@ -1051,6 +1058,7 @@ class Settings {
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
         smartPing: j['smart_ping'] is bool ? j['smart_ping'] as bool : true,
+        lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),
         units: UnitsPreference.parse(j['units']),

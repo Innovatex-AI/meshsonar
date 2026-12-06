@@ -297,6 +297,51 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Who wrote here lately (the last 500 messages), most active first; tap one to hide or show their messages.
+  Widget _people(BuildContext context, Channel ch) {
+    final blocked = c.service.blockedSenders;
+    final counts = <String, int>{};
+    for (final m in c.service.page(ch.convKey, limit: 500).messages) {
+      final n = m.senderName;
+      if (m.isOutgoing || n == null || n.isEmpty) continue;
+      counts[n] = (counts[n] ?? 0) + 1;
+    }
+    for (final n in blocked.names) {
+      counts.putIfAbsent(n, () => 0);
+    }
+    if (counts.isEmpty) return const SizedBox.shrink();
+    final names = counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    const most = 12;
+    return InsetGroup(
+      header: 'People heard here',
+      footer: 'Hidden people\'s messages are dropped on every channel, with no notification. Tap a name to hide or show them.',
+      rows: [
+        for (final n in names.take(most))
+          InsetRow(
+            key: Key('person-$n'),
+            title: n,
+            value: blocked.isBlocked(n) ? 'Hidden' : '${counts[n]} ${counts[n] == 1 ? 'message' : 'messages'}',
+            chevron: false,
+            onTap: () => _toggleHidden(n),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _toggleHidden(String name) async {
+    final blocked = c.service.blockedSenders;
+    final hide = !blocked.isBlocked(name);
+    final ok = await showAppActionSheet<bool>(
+      context,
+      title: name,
+      message: hide ? 'Stop seeing their channel messages? You can show them again here.' : 'Show their channel messages again?',
+      actions: [AppAction(hide ? 'Hide their messages' : 'Show their messages', true, destructive: hide, key: const Key('person-toggle'))],
+    );
+    if (ok != true || !mounted) return;
+    blocked.setBlocked(name, hide);
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final ch = _channel;
@@ -420,6 +465,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                 if (!ch.isSystem) ...[
                   ..._meshTrack(context, ch),
                 ],
+                if (!ch.isSystem) _people(context, ch),
                 InsetGroup(
                   header: 'Share',
                   rows: [
