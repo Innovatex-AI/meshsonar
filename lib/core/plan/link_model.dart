@@ -15,6 +15,7 @@ import 'dart:math' as math;
 
 import '../plan_contract.dart';
 import '../units.dart' show metresPerFoot;
+import 'lab_model.dart' show labEstimate;
 
 const double _rad = math.pi / 180;
 const double _ln10 = 2.302585092994046;
@@ -474,6 +475,24 @@ LinkGeometry linkGeometry(PlanPoint a, PlanPoint b, double haM, double hbM, doub
   );
 }
 
+/// The site's `labVerdict` margin (src/lib/plan/link.ts): the lab margin minus the fade margin, shifted by the asked power and
+/// gains against a typical repeater (22 dBm, 3 dBi each end) unless the estimate rests on a fitted repeater. Null without a
+/// lab margin.
+double? labVerdictMargin(PlanDirection direction, PlanLab? lab,
+    {double aTxDbm = existingTxDbm, double bTxDbm = existingTxDbm, double aGainDbi = existingGainDbi, double bGainDbi = existingGainDbi}) {
+  final m = lab?.marginDb;
+  if (lab == null || m == null || !m.isFinite) return null;
+  const typical = existingTxDbm + 2 * existingGainDbi;
+  final ab = aTxDbm + aGainDbi + bGainDbi, ba = bTxDbm + bGainDbi + aGainDbi;
+  final asked = switch (direction) {
+    PlanDirection.down => ab,
+    PlanDirection.up => ba,
+    PlanDirection.both => math.min(ab, ba),
+  };
+  final shift = lab.basis == 'typical' ? asked - typical : 0.0;
+  return jsRound((m + shift - fadeMarginDb) * 10) / 10;
+}
+
 /// The model name the on-device answer carries (the server's is `profile+bullington+clutter v1`, the same maths).
 const String onDeviceModelName = 'profile+bullington+clutter v1 (on this phone)';
 
@@ -498,9 +517,14 @@ PlanLinkResult localPlanLink(
   final geo = linkGeometry(req.a, req.b, req.haM, req.hbM, dKm, elev, lambda: lambda);
   final an = analyseLink(elev, dKm, req.haM, req.hbM,
       radio: req.radio, clutter: req.clutter, txDbm: aTxDbm, gainDbi: aGainDbi, bTxDbm: bTxDbm, bGainDbi: bGainDbi);
-  final margin = an.marginAfterFade(req.direction);
+  final profileMargin = an.marginAfterFade(req.direction);
   final n = elev.length;
   final odds = terrainOdds(dKm, an.diffractionDb);
+  final lab = labEstimate(req.a, req.b, req.haM, req.hbM, elev, req.radio.freqMHz, radioSensitivityDbm(req.radio));
+  // The server now judges from the drive model (site PR #447, [labVerdictMargin]). The phone's own answer keeps the profile
+  // verdict for now: the plan analysis, the multi-site matrix and the website's radio goldens are built on it, and moving them
+  // is its own change. The drive estimate is shown beside it.
+  final margin = profileMargin;
   return PlanLinkResult(
     km: jsRound(dKm * 1000) / 1000,
     profile: PlanProfile(
@@ -514,6 +538,10 @@ PlanLinkResult localPlanLink(
     verdict: verdictOf(margin),
     marginDb: margin,
     measured: measured,
+    // The drive-calibrated estimate, as the server adds it (lab_model.dart, the site's lab-estimate.ts on the phone), and
+    // the verdict from it as the site's labVerdict (meshcore-insights PR #447).
+    lab: lab,
+    verdictBasis: 'profile',
     provenance: PlanProvenance(
       model: onDeviceModelName,
       terrain: terrain,

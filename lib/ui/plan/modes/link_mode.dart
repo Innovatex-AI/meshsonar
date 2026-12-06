@@ -741,6 +741,8 @@ class LinkModeBodyState extends State<LinkModeBody> {
         )
       else
         const PlanLine(AppSymbols.waveform, 'Between them: no packets or drives recorded yet.', key: Key('link-measured-none')),
+      if (d.route != null) PlanLine(AppSymbols.checkmarkCircleFill, d.route!.sentence, key: const Key('link-route')),
+      if (d.lab != null) PlanLine(AppSymbols.car, 'From drive data: ${d.lab!.sentence}', key: const Key('link-lab')),
       _driveCells(context, rq),
       PlanLine(
         d.provenance.confidence == PlanConfidenceLevel.measured ? AppSymbols.checkmarkCircleFill : AppSymbols.infoCircle,
@@ -750,14 +752,17 @@ class LinkModeBodyState extends State<LinkModeBody> {
       // ---- the numbers
       _header(context, 'The numbers (Estimate)'),
       if (d.marginDb != null)
-        PlanFact('Link margin after the ${fadeMarginDb.round()} dB fade margin (${directionWords(rq.direction)})', dbWords(d.marginDb!, signed: true), key: const Key('link-margin')),
+        PlanFact('Link margin${d.fromDriveModel ? ' from drive data' : ''} after the ${fadeMarginDb.round()} dB fade margin (${directionWords(rq.direction)})',
+            dbWords(d.marginDb!, signed: true), key: const Key('link-margin')),
+      if (d.fromDriveModel && d.profileMarginDb != null)
+        PlanFact('Older terrain-only model (not used for the verdict)', dbWords(d.profileMarginDb!, signed: true), key: const Key('link-profile-margin')),
       PlanFact('Distance', units.distance(d.km * 1000)),
       PlanFact('Antennas', '$aName ${units.height(rq.haM)}, $bName ${units.height(rq.hbM)} above ground'),
       if (raise > 0 && raise < raiseMaxM) PlanFact('Raise $raiseName to clear 60 % of the Fresnel zone', units.height(raise)),
       if (ridge?.groundM != null) PlanFact('Ground at the hill', units.height(ridge!.groundM!)),
       if (d.fresnelClearancePct != null)
         PlanFact('Fresnel zone open at the tightest point', d.fresnelClearancePct! < 0 ? 'blocked (${d.fresnelClearancePct!.round()} %)' : '${d.fresnelClearancePct!.round()} %'),
-      if (d.odds != null) PlanFact('Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
+      if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older terrain-only model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
       if (m?.meanSnr != null) PlanFact('Measured mean SNR', dbWords(m!.meanSnr!)),
       ...resultNotes(context, r),
       Text(

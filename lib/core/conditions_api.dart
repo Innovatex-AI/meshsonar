@@ -140,6 +140,59 @@ class Conditions {
   }
 }
 
+/// One map frame of the index: an hour with (maybe) a picture.
+class ConditionsFrame {
+  final DateTime t;
+  final bool forecast;
+  final bool hasPng;
+  const ConditionsFrame({required this.t, required this.forecast, required this.hasPng});
+
+  static ConditionsFrame? parse(Map<String, dynamic> j) {
+    final t = jTime(j['t']);
+    if (t == null) return null;
+    return ConditionsFrame(t: t, forecast: j['kind'] == 'forecast', hasPng: j['has_png'] == true);
+  }
+
+  /// `YYYYMMDDHH` in UTC, as the frame URL wants it.
+  String get stamp {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${t.year}${two(t.month)}${two(t.day)}${two(t.hour)}';
+  }
+}
+
+/// The map index (the endpoint with no position): the frames' corners, the hours that have a picture, last night's links.
+class ConditionsIndex {
+  /// South-west and north-east corners of every frame picture.
+  final double south, west, north, east;
+  final List<ConditionsFrame> frames;
+  final List<ConditionsLink> lastNight;
+  const ConditionsIndex({required this.south, required this.west, required this.north, required this.east, this.frames = const [], this.lastNight = const []});
+
+  static ConditionsIndex parse(Map<String, dynamic> j) {
+    final b = j['bounds'];
+    double? at(int i, int k) => b is List && b.length > i && b[i] is List && (b[i] as List).length > k ? jDbl((b[i] as List)[k]) : null;
+    final s = at(0, 0), w = at(0, 1), n = at(1, 0), e = at(1, 1);
+    if (s == null || w == null || n == null || e == null || s >= n || w >= e) throw const FormatException('bad bounds');
+    final frames = [for (final f in jMaps(j['frames'])) ?ConditionsFrame.parse(f)]..sort((a, b) => a.t.compareTo(b.t));
+    final links = [for (final l in jMaps(jMap(j['last_night'])['links'])) ?ConditionsLink.parse(l)]..sort((a, b) => b.km.compareTo(a.km));
+    return ConditionsIndex(south: s, west: w, north: n, east: e, frames: frames, lastNight: links);
+  }
+
+  /// Frames that have a picture.
+  List<ConditionsFrame> get drawable => [for (final f in frames) if (f.hasPng) f];
+
+  /// The drawable frame for [now]: the newest not after it, else the first; null when none has a picture.
+  int? indexAt(DateTime now) {
+    final d = drawable;
+    if (d.isEmpty) return null;
+    var best = 0;
+    for (var i = 0; i < d.length; i++) {
+      if (!d[i].t.isAfter(now)) best = i;
+    }
+    return best;
+  }
+}
+
 /// The outlook in words.
 String outlookWord(int outlook) => switch (outlook) {
       <= 1 => 'Normal',
@@ -159,4 +212,12 @@ class ConditionsApi {
   }
 
   Future<RegionFetch<Conditions>> fetch(double lat, double lon) => fetchRegionDataset(uriFor(lat, lon), Conditions.parse, client: client);
+
+  String get _base => baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+
+  Uri get indexUri => Uri.parse('$_base/api/public/conditions');
+  Future<RegionFetch<ConditionsIndex>> fetchIndex() => fetchRegionDataset(indexUri, ConditionsIndex.parse, client: client);
+
+  /// The 915 MHz picture for [f] (Mercator-spaced rows over the index's corners).
+  Uri frameUri(ConditionsFrame f) => Uri.parse('$_base/api/public/conditions-frame/${f.stamp}.png');
 }

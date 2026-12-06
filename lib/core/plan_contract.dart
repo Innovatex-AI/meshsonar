@@ -234,6 +234,114 @@ class PlanMeasured {
   }
 }
 
+/// The LoRa Lab's drive-calibrated estimate on a plan-link answer (`lab`, site Planner phase 3, model v1): the expected
+/// signal from the terrain model fitted to real drive echoes. Optional: older servers and some regions send none.
+class PlanLab {
+  final String version;
+  final double lossDb;
+
+  /// Expected signal, dBm.
+  final double rssiDbm;
+
+  /// 1 SD of held-out drive residuals ("give or take").
+  final double spreadDb;
+
+  /// `repeater` when an end is within 100 m of a drive-fitted repeater, else `typical`.
+  final String basis;
+
+  /// Which end is the fitted repeater (`a`, `b`) or null.
+  final String? end;
+  final int echoes;
+  final double clutterDb;
+
+  /// `landcover`, `typical` or `none`.
+  final String clutterBasis;
+
+  /// dB above what the radio can decode; null when unknown.
+  final double? marginDb;
+  const PlanLab({
+    required this.version,
+    required this.lossDb,
+    required this.rssiDbm,
+    required this.spreadDb,
+    this.basis = 'typical',
+    this.end,
+    this.echoes = 0,
+    this.clutterDb = 0,
+    this.clutterBasis = 'none',
+    this.marginDb,
+  });
+
+  static PlanLab? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final rssi = _n(v['rssiDbm']), loss = _n(v['lossDb']);
+    if (rssi == null || loss == null) return null;
+    return PlanLab(
+      version: _s(v['version']) ?? '',
+      lossDb: loss,
+      rssiDbm: rssi,
+      spreadDb: _n(v['spreadDb']) ?? 0,
+      basis: _s(v['basis']) ?? 'typical',
+      end: _s(v['end']),
+      echoes: _i(v['echoes']) ?? 0,
+      clutterDb: _n(v['clutterDb']) ?? 0,
+      clutterBasis: _s(v['clutterBasis']) ?? 'none',
+      marginDb: _n(v['marginDb']),
+    );
+  }
+
+  /// The website's sentence (meshcore-insights planner.tsx labSentence), so the app and meshsonar.com/plan say the same.
+  String get sentence {
+    final lvl = 'about ${rssiDbm.round()} dBm (give or take ${spreadDb.round()} dB)';
+    final m = marginDb;
+    final margin = m == null
+        ? ''
+        : m >= 0
+            ? ', ${m.round()} dB above what the radio can decode'
+            : ', ${(-m).round()} dB below what the radio can decode';
+    final from = basis == 'repeater'
+        ? 'from $echoes drive ${echoes == 1 ? 'echo' : 'echoes'} heard from ${end == 'a' ? 'A' : 'B'}, which folds in its real power, antenna and height'
+        : 'from the typical repeater in our drive data';
+    final cover = clutterBasis == 'typical'
+        ? ' It allows for typical trees and buildings around the low end.'
+        : clutterBasis == 'landcover'
+            ? ' Trees and buildings around the low end cost about ${clutterDb.round()} dB.'
+            : '';
+    return 'Heard at $lvl$margin, $from.$cover';
+  }
+}
+
+/// How the mesh already joins two known nodes that have not heard each other directly (plan-link `route`, site Planner):
+/// the fewest hops over neighbour reports and observed hop pairs of the last 30 days.
+class PlanRoute {
+  final int hops;
+
+  /// From A through the repeaters to B.
+  final List<({String? key, String name, double? lat, double? lon})> path;
+  final double? weakestSnr;
+  const PlanRoute({required this.hops, required this.path, this.weakestSnr});
+
+  static PlanRoute? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final hops = _i(v['hops']);
+    final raw = v['path'];
+    if (hops == null || raw is! List || raw.length < 2) return null;
+    final path = [
+      for (final e in raw)
+        if (e is Map) (key: _s(e['key']), name: _s(e['name']) ?? '?', lat: _n(e['lat']), lon: _n(e['lon'])),
+    ];
+    return PlanRoute(hops: hops, path: path, weakestSnr: _n(v['weakestSnr']));
+  }
+
+  /// The website's wording.
+  String get sentence {
+    final names = path.map((p) => p.name).join(' → ');
+    final snr = weakestSnr;
+    final weak = snr == null ? '' : ' (weakest hop ${snr < 0 ? '−' : ''}${snr.abs().round()} dB SNR)';
+    return 'The mesh already connects them. Not heard directly, but packets get there in $hops ${hops == 1 ? 'hop' : 'hops'}: $names$weak.';
+  }
+}
+
 class PlanLinkResult {
   final double km;
   final PlanProfile profile;
@@ -250,6 +358,20 @@ class PlanLinkResult {
   /// Link margin above the receiver's sensitivity (after the 10 dB fade margin), dB.
   final double? marginDb;
   final PlanMeasured? measured;
+
+  /// The drive-calibrated estimate, when the server sends one.
+  final PlanLab? lab;
+
+  /// The mesh route between two known nodes that do not hear each other directly, when there is one.
+  final PlanRoute? route;
+
+  /// What [verdict] and [marginDb] rest on: `drive-model` (the LoRa Lab estimate) or `profile` (the terrain profile model,
+  /// as before PR #447). Null on older servers, which means `profile`.
+  final String? verdictBasis;
+
+  /// The profile model's margin when the verdict is from the drive model.
+  final double? profileMarginDb;
+  bool get fromDriveModel => verdictBasis == 'drive-model';
   final PlanProvenance provenance;
   final bool cached;
   const PlanLinkResult({
@@ -262,6 +384,10 @@ class PlanLinkResult {
     this.verdict,
     this.marginDb,
     this.measured,
+    this.lab,
+    this.route,
+    this.verdictBasis,
+    this.profileMarginDb,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -279,6 +405,10 @@ class PlanLinkResult {
       verdict: PlanVerdict.tryParse(j['verdict']),
       marginDb: _n(j['marginDb']),
       measured: PlanMeasured.tryParse(j['measured']),
+      lab: PlanLab.tryParse(j['lab']),
+      route: PlanRoute.tryParse(j['route']),
+      verdictBasis: _s(j['verdictBasis']),
+      profileMarginDb: _n(j['profileMarginDb']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );
@@ -547,6 +677,65 @@ class PlanSite {
   }
 }
 
+/// A repeater whose loss strands others (plan-suggest `critical`, worst first): [stranded] repeaters would lose the mesh.
+class PlanCritical {
+  final String key, name;
+  final int stranded;
+  final PlanPoint? at;
+  const PlanCritical({required this.key, required this.name, required this.stranded, this.at});
+
+  static PlanCritical? tryParse(Map<String, dynamic> j) {
+    final key = _s(j['key']), n = _i(j['stranded']);
+    if (key == null || n == null) return null;
+    final lat = _n(j['lat']), lon = _n(j['lon']);
+    return PlanCritical(key: key, name: _s(j['name']) ?? key.substring(0, key.length < 8 ? key.length : 8), stranded: n, at: lat == null || lon == null ? null : PlanPoint(lat, lon));
+  }
+
+  /// The box the site searches for a backup: ±0.15° latitude, ±0.2° longitude.
+  PlanBounds? get backupBox => at == null ? null : PlanBounds(south: at!.lat - 0.15, north: at!.lat + 0.15, west: at!.lon - 0.2, east: at!.lon + 0.2);
+}
+
+/// The best few of the returned sites to build together, overlap taken out (plan-suggest `plan`).
+class PlanBuildTogether {
+  final int k;
+  final List<({String id, double addsKm2, int? addsPeople, String? via})> sites;
+  final double newAreaKm2, overlapKm2;
+  final int? newPeople;
+
+  /// Whether every chosen site joins the existing mesh (the server's `joined`; a count is read as "all joined" when it
+  /// equals [k]).
+  final bool joined;
+  const PlanBuildTogether({required this.k, required this.sites, required this.newAreaKm2, required this.overlapKm2, this.newPeople, this.joined = false});
+
+  static PlanBuildTogether? tryParse(Object? v) {
+    if (v is! Map<String, dynamic>) return null;
+    final sites = [
+      for (final s in _ms(v['sites']))
+        if (_s(s['id']) != null) (id: _s(s['id'])!, addsKm2: _n(s['addsKm2']) ?? 0, addsPeople: _i(s['addsPeople']), via: _s(s['via'])),
+    ];
+    if (sites.isEmpty) return null;
+    final k = _i(v['k']) ?? sites.length;
+    final j = v['joined'];
+    return PlanBuildTogether(
+      k: k,
+      sites: sites,
+      newAreaKm2: _n(v['newAreaKm2']) ?? 0,
+      overlapKm2: _n(v['overlapKm2']) ?? 0,
+      newPeople: _i(v['newPeople']),
+      joined: j == true || (j is num && j >= k),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'k': k,
+        'sites': [for (final s in sites) {'id': s.id, 'addsKm2': s.addsKm2, 'addsPeople': s.addsPeople, 'via': s.via}],
+        'newAreaKm2': newAreaKm2,
+        'newPeople': newPeople,
+        'overlapKm2': overlapKm2,
+        'joined': joined,
+      };
+}
+
 class PlanSuggestResult {
   /// How many candidates the region's table holds.
   final int pool;
@@ -555,6 +744,12 @@ class PlanSuggestResult {
 
   /// The region's candidate table is being built (first request in a region): try again shortly.
   final bool preparing;
+
+  /// Repeaters whose loss strands others, worst first (up to 5); empty on older servers.
+  final List<PlanCritical> critical;
+
+  /// The best set to build together, or null.
+  final PlanBuildTogether? plan;
   final PlanProvenance provenance;
   final bool cached;
   const PlanSuggestResult({
@@ -562,6 +757,8 @@ class PlanSuggestResult {
     this.sites = const [],
     this.notes = const [],
     this.preparing = false,
+    this.critical = const [],
+    this.plan,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -573,6 +770,8 @@ class PlanSuggestResult {
       sites: [for (final s in _ms(j['sites'])) ?PlanSite.tryParse(s)],
       notes: [for (final n in (j['notes'] is List ? j['notes'] as List : const [])) if (n is String && n.isNotEmpty) n],
       preparing: j['preparing'] == true,
+      critical: [for (final c in _ms(j['critical'])) ?PlanCritical.tryParse(c)],
+      plan: PlanBuildTogether.tryParse(j['plan']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );

@@ -414,6 +414,27 @@ Map<String, dynamic> planLinkResultJson(PlanLinkResult r) => {
       'marginDb': ?r.marginDb,
       if (r.measured != null)
         'measured': {'echoes': r.measured!.echoes, 'meanSnr': ?r.measured!.meanSnr, 'lastAt': ?_iso(r.measured!.lastAt), 'source': r.measured!.source},
+      if (r.lab != null)
+        'lab': {
+          'version': r.lab!.version,
+          'lossDb': r.lab!.lossDb,
+          'rssiDbm': r.lab!.rssiDbm,
+          'spreadDb': r.lab!.spreadDb,
+          'basis': r.lab!.basis,
+          'end': r.lab!.end,
+          'echoes': r.lab!.echoes,
+          'clutterDb': r.lab!.clutterDb,
+          'clutterBasis': r.lab!.clutterBasis,
+          'marginDb': r.lab!.marginDb,
+        },
+      if (r.route != null)
+        'route': {
+          'hops': r.route!.hops,
+          'path': [for (final p in r.route!.path) {'key': p.key, 'name': p.name, 'lat': p.lat, 'lon': p.lon}],
+          'weakestSnr': r.route!.weakestSnr,
+        },
+      'verdictBasis': ?r.verdictBasis,
+      'profileMarginDb': ?r.profileMarginDb,
       ...provenanceJson(r.provenance),
       'cached': r.cached,
     };
@@ -434,6 +455,9 @@ Map<String, dynamic> planSuggestResultJson(PlanSuggestResult r) => {
       'pool': r.pool,
       'preparing': r.preparing,
       'notes': r.notes,
+      if (r.critical.isNotEmpty)
+        'critical': [for (final c in r.critical) {'key': c.key, 'name': c.name, 'stranded': c.stranded, 'lat': c.at?.lat, 'lon': c.at?.lon}],
+      if (r.plan != null) 'plan': r.plan!.toJson(),
       'sites': [
         for (final s in r.sites)
           {

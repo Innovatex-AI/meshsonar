@@ -3,6 +3,16 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.61.0+93] — 2026-12-06 — Conditions map, and the Planner learns from drives
+
+- **Conditions map.** Tools > Conditions now has a map of the US and Canada with the lab's 915 MHz outlook for each hour (a slider runs from the last day's analysis into the forecast), last night's long links as lines, and your spot. The colours are the same as on meshsonar.com/conditions: blue 10-25% further, yellow 45%, red 80% and more, orange-red where a duct traps 915 MHz.
+- **Planner: signal from drive data.** Link checks now show the expected signal from the LoRa Lab model fitted to real drive echoes ("Heard at about -115 dBm, give or take 13 dB, 15 dB above what the radio can decode"). When an end is a repeater we have driven, the estimate uses that repeater's real power, antenna and height. The wording matches meshsonar.com/plan. Shown whenever the server sends it; nothing changes on older servers.
+- **Conditions shows the math.** At the bottom of the page, "How it is worked out" steps through this hour's numbers: the bending factor k, the radio horizon of a 10 m antenna in standard air and now (with a picture of both rays over the earth's curve), extra range = (√(k ÷ 1.33) − 1) × 100, the duct test (−157 N/km), and how those make the 0 to 10 outlook.
+- **Largest text** (from the build 92 SE tour): the Contacts map filter labels shrink to fit instead of "Repeat…", the map line keeps the count and drops the hold hint (VoiceOver still announces it), and a Conditions hour is one line.
+- **Find sites: build together, and weak spots.** The best few spots to build as a set, with the overlap taken out and which repeater each joins through. Below the list, repeaters whose loss would cut others off the mesh, each with "Find a backup", which looks for redundancy sites around it as meshsonar.com/plan does.
+- **Planner offline.** The lab's model v1 now runs on the phone too (checked against the lab's 60 reference paths), so a link worked out without the server still shows the drive-data estimate. Saved answers keep the estimate and the mesh route.
+- **Planner: the mesh route.** When two known nodes have not heard each other directly but the mesh already joins them, the link check says how: "Not heard directly, but packets get there in 3 hops: A → X → Y → B (weakest hop −8 dB SNR)."
+
 ## [0.60.0+92] — 2026-12-06 — Contacts map and radio Conditions
 
 - **Contacts map.** A map button on the Contacts tab shows every contact that shares a position, with an All / People / Repeaters / Rooms switch. Tap a pin to message the person or room, or to open the profile. Press and hold anywhere on the map to set your radio's advertised position there, as the official app does. Contacts at 0,0 or blocked are left off.
