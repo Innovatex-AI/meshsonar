@@ -1175,13 +1175,13 @@ const String kBundledMapDefinitionJson = r'''
       "colours": {
         "light": {
           "icon": "#FFFFFF",
-          "disc": "#6A1B9A",
-          "ring": "#6A1B9A"
+          "disc": "#C2410C",
+          "ring": "#C2410C"
         },
         "dark": {
-          "icon": "#12161B",
-          "disc": "#CE93D8",
-          "ring": "#CE93D8"
+          "icon": "#1A0B00",
+          "disc": "#FF7A00",
+          "ring": "#FF7A00"
         }
       },
       "footprintOpacity": 0.45,
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "5abf80fa"
+  "version": "acb40f91"
 }
 ''';
