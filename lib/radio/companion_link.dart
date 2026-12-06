@@ -277,6 +277,18 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
       _onPush(f);
       return;
     }
+    // A message from the radio's queue that no SYNC_NEXT_MESSAGE is waiting for: its sync timed out, but the radio has
+    // handed it out, so it is kept (persisted, in order) instead of dropped as a stray (Andy, 2026-12-06: missed
+    // messages). Checked before a running contact listing too: no sync can be in flight then.
+    if (f is ChannelMsgFrame || f is ContactMsgFrame || f is ChannelDataFrame) {
+      final w = _pending;
+      if (_multi != null || w == null || w.done.isCompleted || !w.takes(data)) {
+        strayFrames++;
+        _log(LinkLogKind.stray, '${describeReplyForLog(data)} arrived after its sync timed out: kept', code: data[0]);
+        sync.acceptLate(f);
+        return;
+      }
+    }
     final multi = _multi;
     if (multi != null) {
       multi(f);
