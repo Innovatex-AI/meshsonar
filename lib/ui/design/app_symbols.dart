@@ -66,6 +66,9 @@ abstract final class AppSymbols {
   static const camera = AppSymbol('camera', CupertinoIcons.camera, Icons.photo_camera_outlined);
   static const photo = AppSymbol('photo', CupertinoIcons.photo, Icons.photo_outlined);
   static const docOnDoc = AppSymbol('doc.on.doc', CupertinoIcons.doc_on_doc, Icons.copy);
+  static const circle = AppSymbol('circle', CupertinoIcons.circle, Icons.radio_button_unchecked);
+  static const faceSmiling = AppSymbol('face.smiling', CupertinoIcons.smiley, Icons.add_reaction_outlined);
+  static const arrowshapeTurnUpLeft = AppSymbol('arrowshape.turn.up.left', CupertinoIcons.reply, Icons.reply);
   static const trash = AppSymbol('trash', CupertinoIcons.trash, Icons.delete_outline);
   static const pin = AppSymbol('pin', CupertinoIcons.pin, Icons.push_pin_outlined);
   static const pinFill = AppSymbol('pin.fill', CupertinoIcons.pin_fill, Icons.push_pin);
@@ -123,7 +126,7 @@ abstract final class AppSymbols {
     location, locationFill, antenna, wifi, bolt, battery, thermometer, tray, waveform, //
     route, gauge, bubbles, qrcode,
     squareAndPencil, globe, numberSign, exclamationCircleFill, checkmarkBubble, squareAndArrowDown, camera, photo, arrowClockwise,
-    undo, redo,
+    undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle,
   ];
 }
 

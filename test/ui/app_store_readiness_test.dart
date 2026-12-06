@@ -193,7 +193,7 @@ void main() {
 
     test('MeshSonar radio over Wi-Fi (build 78): Local Network string, Bonjour type, plain HTTP to local addresses only', () {
       final m = RegExp(r'NSLocalNetworkUsageDescription</key>\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
-      expect(m, 'MeshSonar talks to your MeshSonar radio on your Wi-Fi.');
+      expect(m, 'MeshSonar talks to your radio over your Wi-Fi.');
       final bonjour = RegExp(r'NSBonjourServices</key>\s*<array>(.*?)</array>', dotAll: true).firstMatch(plist)!.group(1)!;
       expect(bonjour.trim(), '<string>_meshsonar._tcp</string>');
       expect(plist, matches(RegExp(r'NSAppTransportSecurity</key>\s*<dict>\s*<key>NSAllowsLocalNetworking</key>\s*<true/>\s*</dict>')));

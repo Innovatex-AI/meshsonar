@@ -35,6 +35,8 @@ class _FirstRunGateState extends State<FirstRunGate> {
       case OnboardingExit.simulator:
         final ok = await s.connectSimulator();
         if (ok && mounted) _toChats();
+      case OnboardingExit.lookAround:
+        _toTab(AppTab.drive);
       case OnboardingExit.done:
         break;
     }
@@ -50,11 +52,13 @@ class _FirstRunGateState extends State<FirstRunGate> {
   }
 
   /// The shell is built after the intro closes: select the Chats tab once it is there.
-  void _toChats() {
+  void _toChats() => _toTab(AppTab.chat);
+
+  void _toTab(AppTab tab) {
     void go(int triesLeft) {
       final shell = ShellController.active;
       if (shell != null) {
-        shell.select(AppTab.chat);
+        shell.select(tab);
       } else if (triesLeft > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) => go(triesLeft - 1));
       }

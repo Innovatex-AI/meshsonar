@@ -10,7 +10,8 @@ import '../shell/shell_controller.dart' show AppTab;
 import 'illustrations.dart';
 
 /// What the person chose on the last pages, so the app can take them there.
-enum OnboardingExit { done, connectRadio, simulator }
+/// lookAround: no radio yet; the app opens on the Map.
+enum OnboardingExit { done, connectRadio, simulator, lookAround }
 
 class OnboardingScreen extends StatefulWidget {
   final ValueChanged<OnboardingExit> onFinish;
@@ -98,7 +99,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         title: 'Connect your radio',
                         body: widget.replay
                             ? 'MeshSonar talks to your radio over Bluetooth. Connect it from the Chats or Map tab.'
-                            : 'Turn your radio on and keep it close. Your phone asks to use Bluetooth: tap Allow.',
+                            : 'Turn your radio on and keep it close. Your phone asks to use Bluetooth: tap Allow. If the radio '
+                                'asks for a PIN, it shows on its screen (no screen: 123456). Wi-Fi radios connect from the same page.',
                         actions: widget.replay
                             ? const []
                             : [
@@ -118,6 +120,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             onPressed: () => _leave(OnboardingExit.simulator),
                             icon: const Icon(Icons.science),
                             label: const Text('No radio? Try a demo'),
+                          ),
+                          TextButton(
+                            key: const Key('onboarding-look-around'),
+                            style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size.fromHeight(44)),
+                            onPressed: () => _leave(OnboardingExit.lookAround),
+                            child: const Text('Look around without a radio'),
                           ),
                         ],
                       ),

@@ -790,6 +790,10 @@ class Settings {
   /// ignoring a mid-drive change) — see [WardriveConfig.listenOnly].
   final bool discoveryMode;
 
+  /// Smart pinging: an automatic ping is skipped where this drive already has two pings that 2+ repeaters heard (the same
+  /// ~250 m cell). Saves airtime in traffic and on loops. Manual pings always go.
+  final bool smartPing;
+
   /// Region the person picked in the switcher (code, e.g. DAY); null = follow the phone's GPS region.
   final String? regionManual;
 
@@ -890,6 +894,7 @@ class Settings {
     this.syncEveryMin = 5,
     this.heardHoldPings = 3,
     this.discoveryMode = false,
+    this.smartPing = true,
     this.regionManual,
     this.regionLast,
     this.units = UnitsPreference.auto,
@@ -927,6 +932,7 @@ class Settings {
     int? syncEveryMin,
     int? heardHoldPings,
     bool? discoveryMode,
+    bool? smartPing,
     String? regionManual,
     bool clearRegionManual = false,
     String? regionLast,
@@ -965,6 +971,7 @@ class Settings {
         syncEveryMin: syncEveryMin ?? this.syncEveryMin,
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
+        smartPing: smartPing ?? this.smartPing,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
         units: units ?? this.units,
@@ -1003,6 +1010,7 @@ class Settings {
         'sync_every_min': syncEveryMin,
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
+        if (!smartPing) 'smart_ping': false,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
         if (units != UnitsPreference.auto) 'units': units.name,
@@ -1042,6 +1050,7 @@ class Settings {
         syncEveryMin: (_int(j['sync_every_min']) ?? 5).clamp(minSyncEveryMin, maxSyncEveryMin),
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
+        smartPing: j['smart_ping'] is bool ? j['smart_ping'] as bool : true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),
         units: UnitsPreference.parse(j['units']),

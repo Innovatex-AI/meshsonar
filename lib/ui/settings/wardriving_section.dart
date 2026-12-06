@@ -109,6 +109,19 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
     ),
     SettingsAnchor(id: 'interval', child: tiles[0]),
     SettingsAnchor(id: 'min-distance', child: tiles[1]),
+    SettingsAnchor(
+      id: 'smart-ping',
+      child: SwitchListTile(
+        key: const Key('smart-ping'),
+        secondary: const Icon(Icons.auto_awesome_outlined),
+        title: const Text('Smart pinging'),
+        subtitle: sending
+            ? const Text('Skips automatic pings where this drive already has good coverage (stuck in traffic, driving a loop).')
+            : const SettingsWhyNot('Listen-only drives send no pings: turn on Send pings to the mesh first.'),
+        value: st.smartPing,
+        onChanged: sending ? (v) => s.updateSettings(st.copyWith(smartPing: v)) : null,
+      ),
+    ),
     pingFeedbackRows(context),
   ];
 }

@@ -7,6 +7,7 @@
 //   * order: pinned first, then newest first (title, then key, break ties so the order never shuffles); the System group
 //     (the wardrive channel) always last;
 //   * badge: unread MESSAGES of unmuted, non-system conversations (D19), summed by [unreadMessageTotal].
+import 'reactions.dart' show reactionReadable;
 import '../core/meshtrack/mt_wire.dart' show mtReadable;
 import 'models.dart';
 
@@ -161,7 +162,7 @@ List<ConversationRow> buildConversationRows({
       title: title,
       avatarSeed: ch != null ? '${ch.id}' : (contact?.publicKey ?? ConvKey.body(key)),
       lastTsMs: s?.lastTsMs,
-      preview: hasDraft ? draft : (lastText == null ? '' : (mtReadable(lastText) ?? lastText)),
+      preview: hasDraft ? draft : (lastText == null ? '' : (mtReadable(lastText) ?? reactionReadable(lastText) ?? lastText)),
       previewSender: sender,
       hasDraft: hasDraft,
       delivery: hasDraft ? RowDelivery.none : deliveryFor(last, isChannel: isChannel),

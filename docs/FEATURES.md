@@ -535,6 +535,9 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
      shorter than one listen window (4–20 s, default 10, setting *Listen window*; extended while repeats still arrive, see PROTOCOL 5.4).
   2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 100) from where the last
      ping was sent (haversine, R = 6,371 km).
+- **Smart pinging** (build 84, Settings > Driving, on by default, `core/smart_ping.dart`): an automatic ping is skipped in a
+  ~250 m cell where this drive already has two pings that two or more repeaters heard. The status reads "Well covered here:
+  next ping in a new area" and checks again every 5 s. Manual pings always go; listen-only drives ignore it.
 - The **first ping goes out as soon as the drive has a fix of 50 m or better** (time and distance are both met at once); until
   then the status says "Waiting for GPS (N s)". After 20 s it takes any fix inside 100 m. A cached first fix is never used.
 - Due times sit on a grid of the interval on a monotonic clock: a ping that goes out late (a slow fix, a busy phone) does not push
@@ -776,6 +779,10 @@ radio at a time".
   radio the scan finds reads "In range" there and is not listed again under Nearby radios. Swipe, hold and the info
   button work as described under [Saved radios](#saved-radios).
 - Connect timeouts: transport 25 s, `start()` 20 s → "The radio didn't answer…".
+- **Connect over Wi-Fi** (build 84, `radio/tcp_transport.dart`): for radios on the MeshCore Wi-Fi companion firmware. Type the
+  radio's address (`192.168.1.40`, or `host:port`; port 5000 by default). Frames are the companion protocol wrapped as on USB
+  serial: `<` + uint16 LE length to the radio, `>` + length from it. The device id is `tcp:host:port`, so the radio is saved,
+  auto-connects and reconnects mid-drive like a Bluetooth one. iOS asks for Local Network access the first time.
 
 ## Simulator (debug builds only)
 
@@ -999,6 +1006,14 @@ goes, and "Change your mind any time in Settings, under Privacy & data sharing";
 Files: `ui/contacts/*` (screens), `app/chat_wiring.dart` (builds `ContactsTab` for the Chat tab), `chat/contact_manager.dart` (the
 book and its sync), `chat/delivery_text.dart` (the words). Nothing here is ever uploaded: contacts, messages and notes live in
 the app's own database on this phone.
+
+**Pick several** (build 84): long-press a contact; the bar at the top favourites, unfavourites or removes all picked
+contacts (one confirmation). Search `<a1b2` matches keys only.
+
+**Reactions and Reply** (build 84, `chat/reactions.dart`): long-press a message > React or Reply. Reactions are sent in the
+MeshCore One format (`@[sender]emoji` + newline + 8-character hash in channels, `emoji` + newline + hash in direct messages;
+hash = Crockford base32 of the first 5 bytes of SHA-256(text + LE32 sender timestamp)) and folded onto their message as
+chips with counts. Previews and notifications read "Reacted 👍". Reply puts `@[name] ` before the text.
 
 **The idea.** Your phone keeps every contact you have. Your radio keeps a copy of the ones it needs (its list holds 100 by
 default). Taking a contact off the radio never deletes it from the phone, and the app puts one back on the radio before you message it.

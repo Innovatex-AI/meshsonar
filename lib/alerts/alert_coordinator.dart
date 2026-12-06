@@ -17,6 +17,7 @@
 //    reads "Photo" or "Photo: caption" (a private photo's address and key never reach the lock screen), a MeshTrack
 //    message reads as words.
 //  * A friend's position update never alerts (round 3 C-U2 / round 5 A2), in any channel: [isPositionUpdate].
+import '../chat/reactions.dart' show reactionReadable;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -235,7 +236,8 @@ class AlertCoordinator extends ChangeNotifier {
     final unread = cv?.unread ?? 1;
     final String body;
     if (prefs.showText) {
-      body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(m.text)}' : _clip(m.text);
+      final text = reactionReadable(m.text) ?? m.text;
+      body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(text)}' : _clip(text);
     } else {
       body = unread > 1 ? '$unread new messages' : 'New message';
     }

@@ -96,6 +96,79 @@ class _ContactsViewState extends State<ContactsView> {
 
   Future<void> _remove(Contact c) => removeContactFlow(context, _c, c);
 
+  /// Multi-select (long-press a row): public keys picked. Empty = normal list.
+  final Set<String> _picked = {};
+  bool get _selecting => _picked.isNotEmpty;
+
+  void _toggle(Contact c) {
+    AppHaptics.selection();
+    setState(() => _picked.contains(c.publicKey) ? _picked.remove(c.publicKey) : _picked.add(c.publicKey));
+  }
+
+  void _endSelect() => setState(_picked.clear);
+
+  void _favouritePicked() {
+    final rows = [for (final r in _c.rows) if (_picked.contains(r.contact.publicKey)) r.contact];
+    final makeFav = rows.any((c) => !c.favourite);
+    for (final c in rows) {
+      if (c.favourite != makeFav) _m.setFavourite(c.publicKey, makeFav);
+    }
+    _endSelect();
+  }
+
+  Future<void> _removePicked() async {
+    final n = _picked.length;
+    final choice = await showAppActionSheet<int>(
+      context,
+      title: 'Remove $n ${n == 1 ? 'contact' : 'contacts'}?',
+      message: 'They are removed from this phone and from your radio. Conversations are kept.',
+      actions: [AppAction('Remove $n', 1, destructive: true, key: const Key('remove-picked-confirm'))],
+      cancelKey: const Key('remove-picked-cancel'),
+    );
+    if (choice != 1 || !mounted) return;
+    final keys = List.of(_picked);
+    _endSelect();
+    for (final k in keys) {
+      await _m.remove(k);
+    }
+    if (mounted) showAppToast(context, '$n ${n == 1 ? 'contact' : 'contacts'} removed.');
+  }
+
+  Widget _selectBar(BuildContext context) {
+    final col = AppColors.of(context);
+    final picked = [for (final r in _c.rows) if (_picked.contains(r.contact.publicKey)) r.contact];
+    final fav = picked.any((c) => !c.favourite);
+    return Container(
+      key: const Key('contacts-select-bar'),
+      color: col.surfaceHigh,
+      padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
+      child: Row(children: [
+        Expanded(child: Text('${_picked.length} selected', style: AppType.headline.copyWith(color: col.textPrimary))),
+        CupertinoButton(
+          key: const Key('contacts-select-favourite'),
+          minimumSize: const Size(Hit.min, Hit.min),
+          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+          onPressed: _favouritePicked,
+          child: Text(fav ? 'Favourite' : 'Unfavourite'),
+        ),
+        CupertinoButton(
+          key: const Key('contacts-select-remove'),
+          minimumSize: const Size(Hit.min, Hit.min),
+          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+          onPressed: () => unawaited(_removePicked()),
+          child: Text('Remove', style: TextStyle(color: col.danger)),
+        ),
+        CupertinoButton(
+          key: const Key('contacts-select-done'),
+          minimumSize: const Size(Hit.min, Hit.min),
+          padding: const EdgeInsets.only(left: Gap.s),
+          onPressed: _endSelect,
+          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+
   void _clearSearch() {
     _search.clear();
     _c.setQuery('');
@@ -120,7 +193,10 @@ class _ContactsViewState extends State<ContactsView> {
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           slivers: [
             CupertinoSliverRefreshControl(onRefresh: () => _m.syncNow(full: true)),
-            SliverToBoxAdapter(child: _searchField(people)),
+            if (_selecting)
+              PinnedHeaderSliver(child: _selectBar(context))
+            else
+              SliverToBoxAdapter(child: _searchField(people)),
             SliverToBoxAdapter(child: _banner(context, total, connected)),
             if (nearby.isNotEmpty) SliverToBoxAdapter(child: _NearbyRow(count: nearby.length, onTap: widget.onSeeAllNearby ?? () => _showNearby(context))),
             if (people == 0)
@@ -280,14 +356,19 @@ class _ContactsViewState extends State<ContactsView> {
     final c = r.contact;
     final col = AppColors.of(context);
     final canMessage = _c.openConversation != null;
-    void open() => _profile(c);
+    void open() => _selecting ? _toggle(c) : _profile(c);
+    final picked = _picked.contains(c.publicKey);
     final tile = _ContactTile(key: Key('contact-${c.publicKey.substring(0, 8)}'), row: r, nowMs: now, onTap: open,
-        onMessage: canMessage && (c.type == ContactType.companion || c.type == ContactType.room) && !c.blocked ? () => _message(c) : null, actions: {
+        onLongPress: () => _toggle(c),
+        picked: _selecting ? picked : null,
+        onMessage: !_selecting && canMessage && (c.type == ContactType.companion || c.type == ContactType.room) && !c.blocked ? () => _message(c) : null, actions: {
+      const CustomSemanticsAction(label: 'Select'): () => _toggle(c),
       if (canMessage) const CustomSemanticsAction(label: 'Message'): () => _message(c),
       CustomSemanticsAction(label: c.favourite ? 'Remove from favourites' : 'Add to favourites'): () => _favourite(c),
       const CustomSemanticsAction(label: 'Ping'): () => unawaited(_ping(c)),
       const CustomSemanticsAction(label: 'Remove'): () => unawaited(_remove(c)),
     });
+    if (_selecting) return tile;
     return Slidable(
       key: ValueKey('slide-${c.publicKey}'),
       startActionPane: ActionPane(motion: const DrawerMotion(), extentRatio: canMessage ? 0.5 : 0.28, children: [
@@ -347,7 +428,13 @@ class _ContactTile extends StatelessWidget {
   /// Opens the conversation: the visible message button at the end of the row (people and rooms).
   final VoidCallback? onMessage;
   final Map<CustomSemanticsAction, VoidCallback> actions;
-  const _ContactTile({super.key, required this.row, required this.nowMs, required this.onTap, this.onMessage, required this.actions});
+
+  /// Long-press starts picking several contacts.
+  final VoidCallback? onLongPress;
+
+  /// Picking: null = not picking; true/false = this row is picked or not (a check circle shows).
+  final bool? picked;
+  const _ContactTile({super.key, required this.row, required this.nowMs, required this.onTap, this.onMessage, required this.actions, this.onLongPress, this.picked});
 
   @override
   Widget build(BuildContext context) {
@@ -362,9 +449,11 @@ class _ContactTile extends StatelessWidget {
     final stacked = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5;
     final heardText = Text(heard, key: Key('contact-heard-${c.publicKey.substring(0, 8)}'), maxLines: stacked ? 2 : 1, style: AppType.footnote.copyWith(color: col.textMuted));
     final label = '${c.displayName}, $route, ${heard == notHeardYet ? 'not heard yet' : 'heard $heard'}${unread > 0 ? ', $unread unread' : ''}';
+    final pick = picked;
     return Semantics(
       button: true,
       container: true,
+      selected: pick ?? false,
       label: label,
       excludeSemantics: true,
       onTap: onTap,
@@ -372,11 +461,16 @@ class _ContactTile extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           color: col.bg,
           constraints: const BoxConstraints(minHeight: _kRowMin),
           padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
           child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            if (pick != null) ...[
+              AppSymbolIcon(pick ? AppSymbols.checkmarkCircleFill : AppSymbols.circle, key: Key('contact-pick-${c.publicKey.substring(0, 8)}'), size: 24, color: pick ? col.accent : col.textMuted),
+              const SizedBox(width: 12),
+            ],
             ContactAvatar(c, size: kContactAvatar),
             const SizedBox(width: 12),
             Expanded(

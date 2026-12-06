@@ -106,7 +106,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>MeshSonar reads air pressure from your phone's barometer during a drive, to explain changes in radio range. It is saved with your drive. You can turn it off in Settings &gt; Sharing &amp; privacy.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MeshSonar talks to your MeshSonar radio on your Wi-Fi.</string>
+	<string>MeshSonar talks to your radio over your Wi-Fi.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_meshsonar._tcp</string>

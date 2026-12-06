@@ -52,6 +52,24 @@ class ByteLimitFormatter extends TextInputFormatter {
 
 }
 
+/// Text another part of the conversation asks the composer to put in front of what is typed (Reply's mention).
+class ComposerInbox extends ChangeNotifier {
+  String? _pending;
+
+  /// Takes the waiting text, once.
+  String? take() {
+    final p = _pending;
+    _pending = null;
+    return p;
+  }
+
+  void insert(String text) {
+    if (text.isEmpty) return;
+    _pending = text;
+    notifyListeners();
+  }
+}
+
 class Composer extends StatefulWidget {
   final ChatController controller;
   final String convKey;
@@ -77,6 +95,9 @@ class Composer extends StatefulWidget {
   /// The other person's name, for the "Share my position" confirmation (D4).
   final String? peerName;
 
+  /// Text to put at the start of the message (Reply).
+  final ComposerInbox? inbox;
+
   const Composer(
       {super.key,
       required this.controller,
@@ -88,7 +109,8 @@ class Composer extends StatefulWidget {
       this.photos,
       this.onConnect,
       this.connecting,
-      this.peerName});
+      this.peerName,
+      this.inbox});
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -118,6 +140,17 @@ class _ComposerState extends State<Composer> {
     _replies = loadQuickReplies(c.store);
     _level = ByteBudget.of(_text.text, c.service.maxTextBytes(widget.convKey)).level;
     _bindPhotos();
+    widget.inbox?.addListener(_onInbox);
+  }
+
+  /// Reply: the mention goes first, once; whatever was typed stays after it.
+  void _onInbox() {
+    final t = widget.inbox?.take();
+    if (t == null || !mounted) return;
+    final rest = _text.text.startsWith(t) ? _text.text.substring(t.length) : _text.text;
+    final v = '$t$rest';
+    _text.value = TextEditingValue(text: v, selection: TextSelection.collapsed(offset: v.length));
+    _focus.requestFocus();
   }
 
   void _bindPhotos() {
@@ -130,6 +163,10 @@ class _ComposerState extends State<Composer> {
   @override
   void didUpdateWidget(Composer old) {
     super.didUpdateWidget(old);
+    if (!identical(old.inbox, widget.inbox)) {
+      old.inbox?.removeListener(_onInbox);
+      widget.inbox?.addListener(_onInbox);
+    }
     _bindPhotos();
   }
 
@@ -163,6 +200,7 @@ class _ComposerState extends State<Composer> {
     _debounce?.cancel();
     _trimTimer?.cancel();
     c.removeListener(_onController);
+    widget.inbox?.removeListener(_onInbox);
     _photosBound?.removeListener(_onController);
     _job?.cancel.cancel();
     try {

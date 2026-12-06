@@ -15,8 +15,10 @@ import '../app/app_state.dart';
 import '../app/build_flags.dart';
 import '../radio/radio_api.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
+import '../radio/tcp_transport.dart';
 import '../platform/open_url.dart' show openAppSettingsPage;
 import 'app.dart';
+import 'design/app_surfaces.dart';
 import 'saved_radios_screen.dart';
 import 'widgets.dart';
 
@@ -175,6 +177,14 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
     if (ok) Navigator.of(context).pop();
   }
 
+  /// Asks for the radio's address on the local network, then connects over TCP. The radio is saved like any other, so
+  /// it shows under Saved radios next time.
+  Future<void> _askWifi() async {
+    final a = await showAppSheet<TcpRadioAddress>(context, detents: const [0.6], builder: (_, scroll) => WifiAddressSheet(scroll: scroll));
+    if (a == null || !mounted) return;
+    await _connect(RadioDevice(id: a.id, name: a.label), RadioKind.bluetooth);
+  }
+
   String _rssiLabel(int? rssi) {
     if (rssi == null) return 'Signal unknown';
     return rssi >= -60 ? 'Strong signal, very close' : (rssi >= -80 ? 'Good signal' : 'Weak signal, move closer');
@@ -316,6 +326,22 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 enabled: !busy,
                 onTap: () => _connect(d, RadioKind.bluetooth),
               ),
+            const SectionLabel('Wi-Fi radio'),
+            Card(
+              child: ListTile(
+                key: const Key('connect-wifi'),
+                minTileHeight: 72,
+                contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
+                leading: _IconBadge(icon: Icons.wifi_rounded, color: t.colorScheme.onSurfaceVariant),
+                title: const Text('Connect over Wi-Fi'),
+                subtitle: const Text('For radios running the MeshCore Wi-Fi companion firmware.'),
+                trailing: _connectingId != null && TcpRadioAddress.isTcpId(_connectingId!) && s.connecting
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : const Icon(Icons.chevron_right_rounded),
+                enabled: !busy && !s.driving,
+                onTap: _askWifi,
+              ),
+            ),
             if (simulatorAvailable) ...[
                 const SectionLabel('No radio yet?'),
                 Card(
@@ -484,6 +510,58 @@ class _InfoCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The address of a Wi-Fi companion radio: an IP address or host name, with an optional port (5000 if left out).
+class WifiAddressSheet extends StatefulWidget {
+  final ScrollController scroll;
+  const WifiAddressSheet({super.key, required this.scroll});
+  @override
+  State<WifiAddressSheet> createState() => _WifiAddressSheetState();
+}
+
+class _WifiAddressSheetState extends State<WifiAddressSheet> {
+  final _c = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final a = TcpRadioAddress.parse(_c.text);
+    if (a == null) {
+      setState(() => _error = 'Enter an address like 192.168.1.40 or 192.168.1.40:5000.');
+      return;
+    }
+    Navigator.of(context).pop(a);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSheetScaffold(
+      controller: widget.scroll,
+      title: 'Connect over Wi-Fi',
+      primaryAction: FilledButton(key: const Key('wifi-connect'), onPressed: _submit, child: const Text('Connect')),
+        children: [
+          TextField(
+            key: const Key('wifi-address'),
+            controller: _c,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            textInputAction: TextInputAction.go,
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(labelText: 'Radio address', hintText: '192.168.1.40', errorText: _error),
+          ),
+          const SizedBox(height: Gap.s),
+          Text('The radio shows its address on its screen or in its serial log. The phone must be on the same Wi-Fi.',
+              style: Theme.of(context).textTheme.bodySmall),
+        ],
     );
   }
 }
