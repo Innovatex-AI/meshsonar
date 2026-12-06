@@ -8,7 +8,7 @@
 // otherwise, or when it fails, the bar offers [Log in to post] as before.
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart' show CupertinoButton;
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../../../radio/claim_radio.dart';
@@ -142,7 +142,7 @@ class _RoomJoinBarState extends State<RoomJoinBar> {
             key: const Key('room-bar-auto'),
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.s, Gap.xs),
             child: Row(children: [
-              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator.adaptive(strokeWidth: 2)),
+              const SizedBox(width: 18, height: 18, child: CupertinoActivityIndicator(radius: 8)),
               const SizedBox(width: Gap.s),
               Expanded(child: Text('Logging in with your saved password…', style: t.textTheme.bodyMedium)),
             ]),
