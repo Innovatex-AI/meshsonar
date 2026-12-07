@@ -24,7 +24,10 @@ Future<void> openRadio(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
 
 class RadioBarButton extends StatelessWidget {
-  const RadioBarButton({super.key = const Key('radio-bar-button')});
+  /// Icon only (44 pt), for a bar that already carries actions (Chats, Contacts): the state shows as the icon's colour
+  /// and a dot, and the words go to VoiceOver.
+  final bool compact;
+  const RadioBarButton({super.key = const Key('radio-bar-button'), this.compact = false});
 
   /// The connected radio's name as the bar shows it: at most this many characters, then an ellipsis.
   static const int maxName = 14;
@@ -64,6 +67,31 @@ class RadioBarButton extends StatelessWidget {
         semantics = 'Radio connected: $name. Radio settings';
         ink = c.textPrimary;
         lead = Container(width: 9, height: 9, decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle));
+    }
+    if (compact) {
+      final Widget icon = link.working
+          ? lead
+          : Stack(clipBehavior: Clip.none, children: [
+              Icon(link.connected ? Icons.bluetooth_connected_rounded : Icons.bluetooth_rounded,
+                  size: 24, color: link.connected ? c.textPrimary : c.accent),
+              if (link.connected)
+                Positioned(right: -2, bottom: -1, child: Container(width: 9, height: 9, decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle))),
+            ]);
+      return Semantics(
+        button: true,
+        label: semantics,
+        excludeSemantics: true,
+        onTap: () => openRadio(context),
+        child: Tooltip(
+          message: link.connected ? text : 'Connect a radio',
+          child: CupertinoButton(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(Hit.min, Hit.min),
+            onPressed: () => openRadio(context),
+            child: icon,
+          ),
+        ),
+      );
     }
     return Semantics(
       button: true,
