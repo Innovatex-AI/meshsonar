@@ -27,6 +27,7 @@ import 'package:flutter/semantics.dart' show SemanticsService;
 import '../../app/chat_controller.dart';
 import '../../chat/bubble_grouping.dart';
 import '../../chat/chat_copy.dart';
+import '../../chat/conversation_row.dart' show unreadCountLabel;
 import '../../chat/db/message_repository.dart';
 import '../../chat/delivery_state.dart';
 import '../../chat/events.dart';
@@ -969,6 +970,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final ch = _channel;
     final hasInfo = ch != null || _contact != null;
     final canPop = Navigator.canPop(context);
+    // Official app v1.52: the back button shows how many unread messages wait in the OTHER conversations.
+    final others = (c.unreadMessages - c.store.messages.unreadCount(widget.convKey)).clamp(0, 1 << 30);
     return CupertinoNavigationBar(
       backgroundColor: colors.surface,
       automaticallyImplyLeading: false,
@@ -976,10 +979,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
           ? Semantics(
               container: true,
               button: true,
-              label: 'Back',
+              label: others == 0 ? 'Back' : 'Back, $others unread',
               excludeSemantics: true,
               onTap: () => Navigator.of(context).maybePop(),
-              child: CupertinoNavigationBarBackButton(key: const Key('conv-back'), onPressed: () => Navigator.of(context).maybePop()),
+              child: CupertinoNavigationBarBackButton(
+                key: const Key('conv-back'),
+                previousPageTitle: others == 0 ? null : unreadCountLabel(others),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
             )
           : null,
       border: Border(bottom: BorderSide(color: colors.outline.withValues(alpha: 0.3), width: 0.5)),
