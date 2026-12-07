@@ -25,6 +25,7 @@ import '../design/state_views.dart';
 import '../design/tokens.dart';
 import '../drive/drive_controls.dart' show openConnect;
 import 'chat_tab_host.dart';
+import '../radio/radio_bar_button.dart';
 
 /// The segments. [contacts] is People on the Contacts tab; [nodes] is the radio's own network (its card, nodes heard
 /// nearby, and the repeaters, rooms and sensors in its contact book).
@@ -333,6 +334,11 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           largeTitle: Text(widget.kind.title),
           transitionBetweenRoutes: false,
           automaticallyImplyLeading: false,
+          // Dec 6 2026: the radio is one tap away on every tab (lib/ui/radio/radio_bar_button.dart). On the left, so the
+          // actions on the right (Mark all read, New, map, add) keep their room on the narrowest phone.
+          // Phones only: on the iPad's wide layout a leading widget took the large title out of the accessibility tree
+          // (the AX matrix test); there the radio stays on the Tools and Settings bars.
+          leading: MediaQuery.sizeOf(context).width < 700 ? const RadioBarButton(compact: true) : null,
           backgroundColor: translucent ? c.bg.withValues(alpha: Blur.backgroundOpacity) : c.bg,
           enableBackgroundFilterBlur: translucent,
           border: Border(bottom: BorderSide(color: c.outline.withValues(alpha: 0.35), width: 0.5)),

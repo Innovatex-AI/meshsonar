@@ -13,6 +13,9 @@
 //   unread {key?, limit?}        -> [{id, key, conversation, kind, sender, text, tsMs}], oldest first
 //   send {key, text}             -> {ok: bool, error?: String}
 //   markRead {keys: [String]}    -> null
+//   messages {key, limit?}       -> [{id, sender, text, tsMs, out, state}], oldest first (the Apple Watch thread view;
+//                                   the watch shows text, unlike the car screen)
+//   status {}                    -> {connected, radio?, driving, pings, heard} (the watch's header line)
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
 // (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
 // get message alerts instead of popping up on its own).
@@ -26,6 +29,9 @@ import 'local_notifications.dart' show NotificationPermission;
 
 class CarMessaging {
   static const channelName = 'app.meshsonar/messaging';
+
+  /// What the watch shows about the radio and the drive; set by the app once it is bound (AlertsRuntime.bindApp).
+  static Map<String, Object?> Function()? status;
 
   /// The car list never refreshes faster than this.
   static const minPush = Duration(seconds: 2);
@@ -103,6 +109,12 @@ class CarMessaging {
         if (!_targets().any((c) => c.key == key)) return {'ok': false, 'error': 'no such conversation'};
         final ok = alerts.sendOutside(key, text.trim());
         return ok ? {'ok': true} : {'ok': false, 'error': 'no radio'};
+      case 'messages':
+        final key = args['key'];
+        final limit = args['limit'] is int ? args['limit'] as int : 30;
+        return key is String && key.isNotEmpty ? _messages(key, limit.clamp(1, 100)) : const [];
+      case 'status':
+        return status?.call() ?? const {'connected': false, 'driving': false, 'pings': 0, 'heard': 0};
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {
@@ -157,6 +169,28 @@ class CarMessaging {
         'pinned': c.pinned,
         'lastTsMs': c.lastTsMs,
       };
+
+  /// The last [limit] messages of one conversation, oldest first, for the watch's thread view. Text goes through the same
+  /// preview as a notification (photo links and MeshTrack positions read as words).
+  List<Map<String, Object?>> _messages(String key, int limit) {
+    final chat = alerts.chat;
+    if (chat == null || chat.conversation(key) == null) return const [];
+    final c = chat.conversation(key)!;
+    final msgs = chat.page(key, limit: limit).messages.toList().reversed;
+    return [
+      for (final m in msgs)
+        {
+          'id': m.id,
+          'sender': m.direction == Direction.outgoing
+              ? 'You'
+              : ((m.senderName?.trim().isNotEmpty ?? false) ? m.senderName!.trim() : c.title),
+          'text': alertPreviewText(m.text),
+          'tsMs': m.tsLocalMs,
+          'out': m.direction == Direction.outgoing,
+          'state': m.state.name,
+        },
+    ];
+  }
 
   List<Map<String, Object?>> _unread(String? key, int limit) {
     final chat = alerts.chat;

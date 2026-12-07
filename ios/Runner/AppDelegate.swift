@@ -11,6 +11,8 @@ import UserNotifications
   ) -> Bool {
     // S1 experiment: only does anything when the person armed it (see BleWakeKeeper.swift).
     BleWakeKeeper.shared.startIfArmed()
+    // Apple Watch app link (WatchBridge.swift): answers the watch from the same chat channel as Siri and CarPlay.
+    WatchBridge.shared.start()
     // flutter_local_notifications: taps and foreground presentation are delivered through the plugin.
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

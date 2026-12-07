@@ -7,29 +7,35 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		005EA519A78A3D426D21B6E4 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAD76D2EEDC50749E2F9C5E /* PhoneLink.swift */; };
 		06D2F8C3BDA11B35B05B82B3 /* DriveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6DA47F75619617A7CEC02 /* DriveActivityAttributes.swift */; };
 		0F0365995C635AD562B86109 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 79062B98666C0E8A595C4282 /* Foundation.framework */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		1ED5D6DD8AFE50F12B7D4189 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7480C46C9FA8FEE3BCBD09 /* Foundation.framework */; };
+		23F5D43FE19E9010039F9CBD /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
+		338FA89FCD6573811743B61D /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A62E0963E93E6F06B0C7B54 /* WatchBridge.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3E1EEAF54EED0D6EE731190A /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84BFC37F5C1F1B70356854D4 /* Pods_RunnerTests.framework */; };
+		41346427B1A4854823FECD3F /* MeshSonarWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 4B0C9C38DDE7E93977E681E5 /* MeshSonarWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		43AF2D91F1A619DC9DF97DFE /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 98DD0544A1562F54F1D2E86E /* Pods_Runner.framework */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
+		7519015374A66D8B5354286E /* MeshSonarWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99CEA3BCEE58C7C2EADD3AF /* MeshSonarWatchApp.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		9249D67B43E8D200734F2601 /* MessageIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D4E5F60718293A4B5C /* BleWakeKeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* BleWakeKeeper.swift */; };
-		B8D6E1F2A3B4C5D6E7F80903 /* AppIntentVocabulary.plist in Resources */ = {isa = PBXBuildFile; fileRef = B8D6E1F2A3B4C5D6E7F80901 /* AppIntentVocabulary.plist */; };
 		A7C5D0E1F2B3A4C5D6E7F802 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */; };
 		B2C3D4E5F6071829A3B4C5D6 /* HapticsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6071829A3B4C5D7 /* HapticsChannel.swift */; };
 		B4D403A082DD3B001F0CB841 /* DriveIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */; };
-		23F5D43FE19E9010039F9CBD /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */; };
-		9249D67B43E8D200734F2601 /* MessageIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */; };
-		DD626A5C4E653AE32DCFD407 /* MessagingChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */; };
+		B8D6E1F2A3B4C5D6E7F80903 /* AppIntentVocabulary.plist in Resources */ = {isa = PBXBuildFile; fileRef = B8D6E1F2A3B4C5D6E7F80901 /* AppIntentVocabulary.plist */; };
 		C3D4E5F6071829A3B4C5D6E1 /* GeocoderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D4E5F6071829A3B4C5D6E2 /* GeocoderChannel.swift */; };
 		CFB5187780A5420D624E894C /* MeshSonarWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFC07C0B3C20CD7480954E64 /* MeshSonarWidgets.swift */; };
+		D5D95F5DF5C9C22A8B205E83 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 85D8135A304FFDEBA58C919E /* Assets.xcassets */; };
+		DD626A5C4E653AE32DCFD407 /* MessagingChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */; };
 		E2FADD890C09755EC946ED72 /* DriveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCDC7828CE1DBD63DA56432F /* DriveActivityChannel.swift */; };
 		E4F27B2F323848667587CF15 /* DriveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDE6DA47F75619617A7CEC02 /* DriveActivityAttributes.swift */; };
 		F0B5D2B94524795B2765494E /* MeshSonarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FCDF560DBD15C09BAB370CA1 /* MeshSonarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -42,6 +48,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		C8093AD94817B996F8FB240F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B63DC51815D49EB6C3F8E387;
+			remoteInfo = MeshSonarWatch;
 		};
 		CD3B6C134B22F47DF1C18CCF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -64,6 +77,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5236AF93E318CEB2623B1AAA /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				41346427B1A4854823FECD3F /* MeshSonarWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -80,12 +104,16 @@
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		23809515C476FD28BE2F3306 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
+		325C521115F3CC30D76CAC78 /* MeshSonarWatch.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MeshSonarWatch.xcconfig; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		333DD55B3F97C86B1CEF5580 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		44DD28E9EFFB6FADA8A5E43A /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
+		4B0C9C38DDE7E93977E681E5 /* MeshSonarWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeshSonarWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		547F78020272EF551167C3AF /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
+		5B7480C46C9FA8FEE3BCBD09 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		69E13376C9C999B9BB9E9BAF /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -93,9 +121,13 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		79062B98666C0E8A595C4282 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingChannel.swift; sourceTree = "<group>"; };
 		82F7EC8ABB28DCE0FEF62504 /* MeshSonarWidgets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = MeshSonarWidgets.xcconfig; sourceTree = "<group>"; };
 		84BFC37F5C1F1B70356854D4 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		85D8135A304FFDEBA58C919E /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		89FED81082B2017E6912C4C5 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		8A62E0963E93E6F06B0C7B54 /* WatchBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
+		8BAD76D2EEDC50749E2F9C5E /* PhoneLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -105,18 +137,18 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		98DD0544A1562F54F1D2E86E /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D4E5F60718293A4B5D /* BleWakeKeeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BleWakeKeeper.swift; sourceTree = "<group>"; };
-		B8D6E1F2A3B4C5D6E7F80902 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = en; path = en.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
-		A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingChannel.swift; sourceTree = "<group>"; };
-		462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
 		A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		A67BE4D9EDDEEEAFCFD0E5D9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveIntents.swift; sourceTree = "<group>"; };
 		B2C3D4E5F6071829A3B4C5D7 /* HapticsChannel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HapticsChannel.swift; sourceTree = "<group>"; };
+		B8D6E1F2A3B4C5D6E7F80902 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = en; path = en.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
 		C3D4E5F6071829A3B4C5D6E2 /* GeocoderChannel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeocoderChannel.swift; sourceTree = "<group>"; };
 		CDE6DA47F75619617A7CEC02 /* DriveActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveActivityAttributes.swift; sourceTree = "<group>"; };
 		DCDC7828CE1DBD63DA56432F /* DriveActivityChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DriveActivityChannel.swift; sourceTree = "<group>"; };
 		DFC07C0B3C20CD7480954E64 /* MeshSonarWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeshSonarWidgets.swift; sourceTree = "<group>"; };
 		E124B55ED949C264D0181240 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
+		E99CEA3BCEE58C7C2EADD3AF /* MeshSonarWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeshSonarWatchApp.swift; sourceTree = "<group>"; };
 		FCDF560DBD15C09BAB370CA1 /* MeshSonarWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeshSonarWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -135,6 +167,14 @@
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
 				43AF2D91F1A619DC9DF97DFE /* Pods_Runner.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C8F7CDCF121DD205DC49EE8E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1ED5D6DD8AFE50F12B7D4189 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -157,12 +197,33 @@
 			name = iOS;
 			sourceTree = "<group>";
 		};
+		15EA390F9BB1E1F42F328C76 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				5B7480C46C9FA8FEE3BCBD09 /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		48B6760009FC7EA95EB8331B /* MeshSonarWatch */ = {
+			isa = PBXGroup;
+			children = (
+				E99CEA3BCEE58C7C2EADD3AF /* MeshSonarWatchApp.swift */,
+				8BAD76D2EEDC50749E2F9C5E /* PhoneLink.swift */,
+				85D8135A304FFDEBA58C919E /* Assets.xcassets */,
+				A67BE4D9EDDEEEAFCFD0E5D9 /* Info.plist */,
+				325C521115F3CC30D76CAC78 /* MeshSonarWatch.xcconfig */,
+			);
+			name = MeshSonarWatch;
+			path = MeshSonarWatch;
 			sourceTree = "<group>";
 		};
 		8A01BBF1CD1AAB1FC5762C97 /* Shared */ = {
@@ -197,6 +258,7 @@
 				BF2398F43A847549492B7011 /* Frameworks */,
 				C7D2B78B1761AFA935D25E6C /* MeshSonarWidgets */,
 				8A01BBF1CD1AAB1FC5762C97 /* Shared */,
+				48B6760009FC7EA95EB8331B /* MeshSonarWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -206,6 +268,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				FCDF560DBD15C09BAB370CA1 /* MeshSonarWidgets.appex */,
+				4B0C9C38DDE7E93977E681E5 /* MeshSonarWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -232,6 +295,7 @@
 				A5CEF330D1F1030031FCA026 /* CarPlaySceneDelegate.swift */,
 				462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */,
 				7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */,
+				8A62E0963E93E6F06B0C7B54 /* WatchBridge.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -242,6 +306,7 @@
 				98DD0544A1562F54F1D2E86E /* Pods_Runner.framework */,
 				84BFC37F5C1F1B70356854D4 /* Pods_RunnerTests.framework */,
 				03E423F2BC634066BE0B95C2 /* iOS */,
+				15EA390F9BB1E1F42F328C76 /* watchOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -321,6 +386,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				1611DD18BC3BCBB30E28ED19 /* Embed Foundation Extensions */,
+				5236AF93E318CEB2623B1AAA /* Embed Watch Content */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				0BEEB1A77DAB076FBA2BF572 /* [CP] Embed Pods Frameworks */,
 			);
@@ -328,6 +394,7 @@
 			);
 			dependencies = (
 				5A930A4D0889757D321F61E4 /* PBXTargetDependency */,
+				5E532AA5DC7773F428700B61 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -335,6 +402,23 @@
 			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B63DC51815D49EB6C3F8E387 /* MeshSonarWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0533B0ACC370A34D86ECB2E /* Build configuration list for PBXNativeTarget "MeshSonarWatch" */;
+			buildPhases = (
+				CF702DF57CA1BF95D33E947B /* Sources */,
+				C8F7CDCF121DD205DC49EE8E /* Frameworks */,
+				2E5B8240CB519F7382FB0BBE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MeshSonarWatch;
+			productName = MeshSonarWatch;
+			productReference = 4B0C9C38DDE7E93977E681E5 /* MeshSonarWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -376,11 +460,20 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				5FD8A9E95B61B0C7CAA21807 /* MeshSonarWidgets */,
+				B63DC51815D49EB6C3F8E387 /* MeshSonarWatch */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		2E5B8240CB519F7382FB0BBE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5D95F5DF5C9C22A8B205E83 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C807F294A63A400263BE5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -539,6 +632,16 @@
 				23F5D43FE19E9010039F9CBD /* CarPlaySceneDelegate.swift in Sources */,
 				9249D67B43E8D200734F2601 /* MessageIntents.swift in Sources */,
 				DD626A5C4E653AE32DCFD407 /* MessagingChannel.swift in Sources */,
+				338FA89FCD6573811743B61D /* WatchBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF702DF57CA1BF95D33E947B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7519015374A66D8B5354286E /* MeshSonarWatchApp.swift in Sources */,
+				005EA519A78A3D426D21B6E4 /* PhoneLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -555,6 +658,12 @@
 			name = MeshSonarWidgets;
 			target = 5FD8A9E95B61B0C7CAA21807 /* MeshSonarWidgets */;
 			targetProxy = CD3B6C134B22F47DF1C18CCF /* PBXContainerItemProxy */;
+		};
+		5E532AA5DC7773F428700B61 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = MeshSonarWatch;
+			target = B63DC51815D49EB6C3F8E387 /* MeshSonarWatch */;
+			targetProxy = C8093AD94817B996F8FB240F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -689,6 +798,35 @@
 			};
 			name = Profile;
 		};
+		310FBCD2767534FC1EAE6FDB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 325C521115F3CC30D76CAC78 /* MeshSonarWatch.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MeshSonarWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MeshSonar;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.meshsonar.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.meshsonar.app.watchkitapp;
+				PRODUCT_NAME = MeshSonarWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		331C8088294A63A400263BE5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 69E13376C9C999B9BB9E9BAF /* Pods-RunnerTests.debug.xcconfig */;
@@ -736,6 +874,66 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = Profile;
+		};
+		4C8DDCFF7006157817CA71F4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 325C521115F3CC30D76CAC78 /* MeshSonarWatch.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MeshSonarWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MeshSonar;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.meshsonar.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.meshsonar.app.watchkitapp;
+				PRODUCT_NAME = MeshSonarWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		519E8DCB8E7E89C9D3ACA0A7 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 325C521115F3CC30D76CAC78 /* MeshSonarWatch.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MeshSonarWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MeshSonar;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.meshsonar.app;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.meshsonar.app.watchkitapp;
+				PRODUCT_NAME = MeshSonarWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Profile;
 		};
@@ -991,6 +1189,16 @@
 				A9FBD98B8C7367FC30A4094F /* Release */,
 				96AC2BD0F8655F1947FF4F5A /* Debug */,
 				20A559A056AC4DFFA8903212 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0533B0ACC370A34D86ECB2E /* Build configuration list for PBXNativeTarget "MeshSonarWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C8DDCFF7006157817CA71F4 /* Release */,
+				310FBCD2767534FC1EAE6FDB /* Debug */,
+				519E8DCB8E7E89C9D3ACA0A7 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
