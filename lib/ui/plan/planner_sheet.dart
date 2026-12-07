@@ -13,6 +13,7 @@
 //
 // Keys: 'planner-sheet', 'planner-sheet-handle', 'planner-sheet-body', 'plan-settings', 'plan-radio-<id>',
 // 'plan-radio-sf', 'plan-radio-bw', 'plan-canopy', 'plan-clutter-loss'.
+import 'landcover_layer.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -391,7 +392,8 @@ class _PlanSettings extends StatelessWidget {
           ),
         const SizedBox(height: Gap.s),
         Semantics(header: true, child: Text('Trees and buildings (Estimate)', style: t.textTheme.titleSmall)),
-        Text('The map data has no trees or buildings. Turn this down for open country.', style: t.textTheme.bodySmall),
+        Text('Online, the estimate reads trees and buildings from satellite land-cover maps. These settings are used on the phone when it works offline. Turn the height down for open country.', style: t.textTheme.bodySmall),
+        const PlanLandcoverControl(),
         SliderTile(
           key: const ValueKey('plan-canopy'),
           sliderKey: const Key('plan-canopy-slider'),

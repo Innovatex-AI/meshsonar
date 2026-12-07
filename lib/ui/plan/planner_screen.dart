@@ -28,6 +28,7 @@
 // connect?"), 'plan-quick-drive', 'plan-selected', 'plan-selected-edit', 'plan-menu-drive-map' (the plan's planned spots on
 // the Drive map), 'planner-move-bar', 'planner-move-set', 'planner-move-cancel', 'planner-crosshair' (moving or adding a
 // spot), 'saved-plans', 'saved-plan-<id>'; Rename uses saved_plans.dart's sheet ('saved-plan-name-field', 'saved-plan-name-save').
+import 'landcover_layer.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -863,7 +864,7 @@ class PlannerScreenState extends State<PlannerScreen> {
                 onLongPress: _onLongPress,
                 onPlanNodeDrag: _onDrag,
                 onPlanNodeDragEnd: _onDragEnd,
-                extraLayers: [PlanFootprintLayer(controller: _footprint)],
+                extraLayers: [PlanLandcoverLayer(serverUrl: s.settings.serverUrl), PlanFootprintLayer(controller: _footprint)],
                 topClearance: topInset,
                 // At Full the map is behind the sheet: its controls and credit stay at the Medium line, clear of the status bar.
                 bottomClearance: _mapSheetHeight,
