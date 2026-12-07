@@ -62,6 +62,12 @@ class MainMapFocus {
       notifier.value = MapFocusRequest(at, zoom.clamp(3, 18).toDouble(), ++_seq,
           showLayers: Set.unmodifiable(showLayers), planId: planId, targets: List.unmodifiable(targets), target: target);
 
+  /// Siri "Zoom in / out on the map" (Dec 7 2026): a step of zoom levels for the main map, applied around its current
+  /// centre. The record's second field makes two equal steps in a row two changes.
+  static final ValueNotifier<(int, int)?> zoomRequest = ValueNotifier<(int, int)?>(null);
+
+  static void zoomBy(int steps) => zoomRequest.value = (steps, ++_seq);
+
   /// The main map took [r]: clears it (only if nothing newer came in).
   static void taken(MapFocusRequest r) {
     if (identical(notifier.value, r)) notifier.value = null;

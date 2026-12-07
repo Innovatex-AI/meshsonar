@@ -19,7 +19,10 @@ import '../always_location_screen.dart';
 import '../antenna_sheet.dart';
 import '../app.dart';
 import '../design/app_haptics.dart';
-import '../design/app_surfaces.dart' show AppToastHost, ToastAnchor, dismissAppToast, showAppToast;
+import '../design/app_surfaces.dart' show AppToastHost, AppToastKind, ToastAnchor, dismissAppToast, showAppToast;
+import '../chat/network_radio.dart' show AppNetworkRadio;
+import '../map/main_map_focus.dart' show MainMapFocus;
+import '../radio/radio_bar_button.dart' show openRadio;
 import '../drive_screen.dart';
 import '../onboarding/ui_prefs.dart';
 import 'blur_bar.dart';
@@ -32,6 +35,7 @@ import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
 import 'shell_controller.dart';
+import 'siri_screens.dart';
 import 'tools_tab.dart';
 
 /// From this width the tabs sit in a rail on the left instead of a bar at the bottom.
@@ -138,8 +142,45 @@ class _HomeShellState extends State<HomeShell> {
   void _onTabRequest() {
     if (!mounted) return;
     final t = _state?.takeTabRequest();
-    if (t == 'chat') _shell.select(AppTab.chat);
-    if (t == 'drive') _shell.select(AppTab.drive);
+    if (t == null) return;
+    if (t == 'chat') return _shell.select(AppTab.chat);
+    if (t == 'drive') return _shell.select(AppTab.drive);
+    if (t.startsWith('zoom:')) {
+      _shell.select(AppTab.drive);
+      MainMapFocus.zoomBy(int.tryParse(t.substring(5)) ?? 1);
+      return;
+    }
+    if (t.startsWith('announce:')) {
+      unawaited(_announce(wide: t.endsWith('wide')));
+      return;
+    }
+    if (t.startsWith('open:')) _openScreen(t.substring(5));
+  }
+
+  /// Siri "Open … in MeshSonar": a screen by its spoken name ([siriScreens]).
+  void _openScreen(String name) {
+    final s = siriScreens[name];
+    if (s == null) return;
+    // A page left open over the shell would hide the screen asked for.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (s) {
+      case AppTab t:
+        _shell.select(t);
+      case MoreItem m:
+        _shell.openMore(m);
+      case 'radio':
+        _shell.select(AppTab.chat);
+        unawaited(openRadio(context));
+    }
+  }
+
+  /// Siri "Announce me in MeshSonar": sends the radio's advert, nearby or through repeaters, and says how it went.
+  Future<void> _announce({required bool wide}) async {
+    final s = _state;
+    if (s == null) return;
+    final r = await AppNetworkRadio(s).announce(wide: wide);
+    if (!mounted) return;
+    showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person

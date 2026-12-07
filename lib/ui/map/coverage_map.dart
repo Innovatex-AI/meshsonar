@@ -1479,7 +1479,10 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     _hits.onNothing = _tapOnNothing;
     _syncPanelHost();
-    if (widget.takesFocusRequests) MainMapFocus.notifier.addListener(_onFocusRequest);
+    if (widget.takesFocusRequests) {
+      MainMapFocus.notifier.addListener(_onFocusRequest);
+      MainMapFocus.zoomRequest.addListener(_onZoomRequest);
+    }
     _prefs.addListener(_onPrefs);
     if (widget.puck != null) unawaited(openSharedMapPrefs());
     if (widget.showTiles ?? CoverageMap.tilesByDefault) _watchNetwork();
@@ -1601,6 +1604,15 @@ class _CoverageMapState extends State<CoverageMap> {
     _controller.move(r.at, r.zoom);
     if (r.hasOverlay) unawaited(_planSource?.applyFocus(r));
     setState(() {});
+  }
+
+  /// Siri asked to zoom the main map in or out: one or more levels around the current centre (following stays on).
+  void _onZoomRequest() {
+    final r = MainMapFocus.zoomRequest.value;
+    if (r == null || !_ready || !mounted) return;
+    MainMapFocus.zoomRequest.value = null;
+    final cam = _controller.camera;
+    _controller.move(cam.center, (cam.zoom + r.$1).clamp(3, 18).toDouble());
   }
 
   /// The plan layer's provider: the host's, else (main map) the shared one.
@@ -1775,6 +1787,7 @@ class _CoverageMapState extends State<CoverageMap> {
     _status.dispose();
     _tipTimer?.cancel();
     MainMapFocus.notifier.removeListener(_onFocusRequest);
+    MainMapFocus.zoomRequest.removeListener(_onZoomRequest);
     _hits.dispose();
     _listenedHost?.removeListener(_onPanelHost);
     _ownHost?.dispose();
@@ -2120,6 +2133,9 @@ class _CoverageMapState extends State<CoverageMap> {
               widget.onMapReady?.call();
               if (widget.takesFocusRequests && MainMapFocus.notifier.value != null) {
                 WidgetsBinding.instance.addPostFrameCallback((_) => _onFocusRequest());
+              }
+              if (widget.takesFocusRequests && MainMapFocus.zoomRequest.value != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) => _onZoomRequest());
               }
               _userZoom = _controller.camera.zoom;
               _headingUpApplied = _prefs.headingUp;

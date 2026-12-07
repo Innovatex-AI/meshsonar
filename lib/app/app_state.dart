@@ -243,7 +243,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Network route to [networkInbox]; anything else is ignored.
   bool offerLink(Uri u) => _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u);
 
-  /// The tab an app action asked for ('chat' or 'drive'); the shell takes it ([takeTabRequest]).
+  /// What an app action asked the shell for: 'chat', 'drive', 'open:SCREEN', 'announce:wide' or 'announce:near', 'zoom:LEVELS'; the
+  /// shell takes it ([takeTabRequest]).
   final ValueNotifier<String?> tabRequest = ValueNotifier<String?>(null);
 
   String? takeTabRequest() {
@@ -252,7 +253,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return v;
   }
 
-  /// `meshsonar://drive/start`, `meshsonar://drive/stop`, `meshsonar://drive`, `meshsonar://chats`.
+  /// `meshsonar://drive/start`, `/stop`, `/ping`, `meshsonar://drive`, `meshsonar://chats`, `meshsonar://open/<screen>`,
+  /// `meshsonar://radio[/announce]`, `meshsonar://map/zoomin|zoomout`.
   bool _actionLink(Uri u) {
     if (u.scheme != 'meshsonar') return false;
     final path = u.path.replaceAll('/', '');
@@ -272,7 +274,26 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           }
         } else if (path == 'stop') {
           if (driving) unawaited(stopDrive());
+        } else if (path == 'ping') {
+          if (driving) {
+            unawaited(pingNow());
+          } else {
+            _say('Start a drive first, then ask for a ping.');
+          }
         }
+        return true;
+      // Siri everywhere (Dec 7 2026, ios/Runner/DriveIntents.swift): the shell takes these (home_shell.dart _onTabRequest).
+      case 'open': // meshsonar://open/<screen>: chats, contacts, map, tools, settings, planner, network, radio, conditions, …
+        if (path.isEmpty) return false;
+        tabRequest.value = 'open:$path';
+        return true;
+      case 'radio': // meshsonar://radio, meshsonar://radio/announce?wide=1
+        tabRequest.value = path == 'announce' ? 'announce:${u.queryParameters['wide'] == '1' ? 'wide' : 'near'}' : 'open:radio';
+        return true;
+      case 'map': // meshsonar://map/zoomin, meshsonar://map/zoomout (?by=2 for more than one level)
+        final by = (int.tryParse(u.queryParameters['by'] ?? '') ?? 1).clamp(1, 6);
+        if (path != 'zoomin' && path != 'zoomout') return false;
+        tabRequest.value = 'zoom:${path == 'zoomin' ? by : -by}';
         return true;
     }
     return false;
