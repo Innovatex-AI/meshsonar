@@ -1,0 +1,483 @@
+// My repeaters (app 1.0, build 100): the repeaters and rooms the person claimed or starred, wherever they are, with one status
+// word each (OK, Weak, Quiet), the figures an owner checks (last heard, relays, uptime, signal, listening stations) and the alert
+// switch. A tap opens the repeater's page (health, neighbours, traffic, reach, battery, clock, and "With your radio" to log in).
+//
+// Data: `GET /v1/insights/repeaters?keys=` on the hub (every region, one call). The list of keys is sent to the server only for
+// that read and, with alerts on, to the repeater watch (lib/app/my_repeater_alerts.dart).
+// Entry points: Contacts (top row), Tools, Settings > Alerts, a repeater alert tap, and the Network tab's Analytics row.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/material.dart';
+
+import '../../app/app_state.dart';
+import '../../app/my_repeater_alerts.dart';
+import '../../core/node_claim.dart';
+import '../../core/repeater_watch_api.dart';
+import '../../core/server_url.dart' show defaultServerUrl;
+import '../../core/time_format.dart';
+import '../../core/v1/insights_api.dart';
+import '../app.dart';
+import '../claims/claim_repeater_screen.dart';
+import '../design/adaptive_tiles.dart';
+import '../design/app_surfaces.dart';
+import '../network/network_context.dart';
+import '../network/nodes/node_routes.dart';
+import '../network/nodes/node_ui.dart' show readableName;
+import '../network/packets/packet_ui.dart' show dotJoin, snrText;
+import '../region/region_common.dart' show groupInt;
+import 'my_repeaters_common.dart';
+
+class MyRepeatersScreen extends StatefulWidget {
+  /// Test seam for "heard 4 min ago".
+  final DateTime Function() clock;
+  const MyRepeatersScreen({super.key, this.clock = DateTime.now});
+
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MyRepeatersScreen(), settings: const RouteSettings(name: 'my-repeaters')));
+
+  @override
+  State<MyRepeatersScreen> createState() => _MyRepeatersScreenState();
+}
+
+enum _Load { loading, ready, offline, failed }
+
+class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
+  _Load _state = _Load.loading;
+  List<RepeaterInsight> _rows = const [];
+  Set<String> _asked = const {};
+  DateTime? _loadedAt;
+  int _gen = 0;
+  MyRepeaterAlerts? _alerts;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final a = myRepeaterAlertsOf(context);
+    if (!identical(a, _alerts)) {
+      _alerts?.removeListener(_changed);
+      _alerts = a..addListener(_changed);
+      unawaited(a.load());
+    }
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _alerts?.removeListener(_changed);
+    super.dispose();
+  }
+
+  Set<String> _keysNow() => myNodesOf(context).keys;
+
+  Future<void> _load() async {
+    final keys = _keysNow();
+    final g = ++_gen;
+    _asked = keys;
+    if (keys.isEmpty) {
+      setState(() => _state = _Load.ready);
+      return;
+    }
+    if (_state != _Load.ready) setState(() => _state = _Load.loading);
+    final api = insightsApiFactory(hubUrlOf(context));
+    try {
+      final rows = await api.repeatersByKeys(keys);
+      if (!mounted || g != _gen) return;
+      setState(() {
+        _rows = myRepeatersRanked(rows.where((r) => r.role == 'repeater' || r.role == 'room'));
+        _loadedAt = widget.clock().toUtc();
+        _state = _Load.ready;
+      });
+      unawaited(_alerts?.setList([for (final r in _rows) (key: r.key, label: _labelOf(r))]));
+    } on V1NotLive {
+      if (mounted && g == _gen) setState(() => _state = _Load.failed);
+    } on V1Error catch (e) {
+      if (mounted && g == _gen) setState(() => _state = e.offline ? _Load.offline : _Load.failed);
+    } catch (_) {
+      if (mounted && g == _gen) setState(() => _state = _Load.failed);
+    } finally {
+      api.close();
+    }
+  }
+
+  /// The owner's own name for a claimed repeater, else the network name.
+  String? _labelOf(RepeaterInsight r) {
+    final AppState? app = AppScope.maybeOf(context);
+    for (final NodeClaim c in app?.claims.active ?? const <NodeClaim>[]) {
+      if (c.pubkey.toLowerCase() == r.key) return c.label;
+    }
+    return r.name;
+  }
+
+  @override
+  Widget build(BuildContext context) => FavouritesListener(builder: (context, _) {
+        final keys = _keysNow();
+        // First build, or the stars or claims changed: read again after this frame.
+        if (_gen == 0 || !setEquals(keys, _asked)) {
+          _asked = keys;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_load());
+          });
+        }
+        return Scaffold(
+          appBar: AppBar(title: const Text('My repeaters')),
+          body: SafeArea(top: false, child: _body(context, keys)),
+        );
+      });
+
+  Widget _body(BuildContext context, Set<String> keys) {
+    if (keys.isEmpty) return _Empty(onClaim: () => _claim(context));
+    switch (_state) {
+      case _Load.loading:
+        return const Center(child: CircularProgressIndicator(key: Key('my-repeaters-loading')));
+      case _Load.offline:
+      case _Load.failed:
+        return _Problem(offline: _state == _Load.offline, onRetry: _load);
+      case _Load.ready:
+        break;
+    }
+    final t = Theme.of(context);
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final a = _alerts;
+    return RefreshIndicator(
+      onRefresh: () async {
+        await _load();
+        if (a != null && a.enabled) await a.sync();
+      },
+      child: ListView(
+        key: const Key('my-repeaters'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
+        children: [
+          if (_rows.isNotEmpty) _Summary(rows: _rows),
+          const SizedBox(height: Gap.m),
+          if (a != null) AlertsCard(alerts: a),
+          const SizedBox(height: Gap.m),
+          if (_rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Gap.l),
+              child: Text(
+                'None of the ${keys.length} radios you starred or claimed is a repeater or room the network has heard.',
+                key: const Key('my-repeaters-none'),
+                style: t.textTheme.bodyMedium,
+              ),
+            )
+          else ...[
+            Text('Worst first. Tap one for its page.', style: muted),
+            const SizedBox(height: Gap.xs),
+            for (final r in _rows)
+              MyRepeaterTile(
+                row: r,
+                name: _labelOf(r) ?? r.label,
+                watch: a?.enabled == true ? a!.watched(r.key) : null,
+                muted: a?.isMuted(r.key) ?? false,
+                alertsOn: a?.enabled ?? false,
+                clock: widget.clock,
+                onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key),
+              ),
+          ],
+          const SizedBox(height: Gap.l),
+          Text(
+            'To add one, tap the star on any repeater\'s page, or claim your own.',
+            style: muted,
+          ),
+          const SizedBox(height: Gap.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('my-repeaters-claim'),
+              onPressed: () => _claim(context),
+              icon: const Icon(Icons.verified_outlined, size: 18),
+              label: const Text('Claim a repeater I run'),
+            ),
+          ),
+          if (_loadedAt != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.xs),
+              child: Text('Updated ${relativeTime(_loadedAt, now: widget.clock())}', key: const Key('my-repeaters-updated'), style: muted),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _claim(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaimRepeaterScreen()));
+}
+
+class _Summary extends StatelessWidget {
+  final List<RepeaterInsight> rows;
+  const _Summary({required this.rows});
+
+  @override
+  Widget build(BuildContext context) {
+    int n(OwnerStatus s) => rows.where((r) => ownerStatusOf(r.status) == s).length;
+    final quiet = n(OwnerStatus.quiet), weak = n(OwnerStatus.weak), ok = n(OwnerStatus.ok);
+    final t = Theme.of(context);
+    final head = quiet > 0
+        ? '$quiet ${quiet == 1 ? 'repeater is' : 'repeaters are'} quiet'
+        : weak > 0
+            ? '$weak ${weak == 1 ? 'repeater is' : 'repeaters are'} heard less often'
+            : 'All ${rows.length} ${rows.length == 1 ? 'repeater is' : 'repeaters are'} on air';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Semantics(header: true, child: Text(head, key: const Key('my-repeaters-head'), style: t.textTheme.titleLarge)),
+      const SizedBox(height: Gap.s),
+      Row(children: [
+        Expanded(child: _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok)),
+        const SizedBox(width: Gap.s),
+        Expanded(child: _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak)),
+        const SizedBox(width: Gap.s),
+        Expanded(child: _Figure(id: 'quiet', label: ownerStatusWord(OwnerStatus.quiet), value: quiet, status: OwnerStatus.quiet)),
+      ]),
+    ]);
+  }
+}
+
+class _Figure extends StatelessWidget {
+  final String id, label;
+  final int value;
+  final OwnerStatus status;
+  const _Figure({required this.id, required this.label, required this.value, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = ownerStatusColor(context, status);
+    return Semantics(
+      label: '$value $label',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
+        decoration: BoxDecoration(
+          color: t.colorScheme.surface,
+          borderRadius: BorderRadius.circular(Corners.card),
+          border: Border.all(color: value > 0 && status != OwnerStatus.ok ? c : t.colorScheme.outlineVariant),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(groupInt(value), key: Key('my-repeaters-figure-$id'), style: numberStyle(context, size: 24)),
+          Row(children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: t.textTheme.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One repeater row: the status word, the name, when it was last heard, and its figures.
+class MyRepeaterTile extends StatelessWidget {
+  final RepeaterInsight row;
+  final String name;
+  final WatchedRepeater? watch;
+  final bool muted, alertsOn;
+  final DateTime Function() clock;
+  final VoidCallback onTap;
+  const MyRepeaterTile({
+    super.key,
+    required this.row,
+    required this.name,
+    required this.onTap,
+    this.watch,
+    this.muted = false,
+    this.alertsOn = false,
+    this.clock = DateTime.now,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final r = row;
+    final s = ownerStatusOf(r.status);
+    final heard = r.lastHeardAt == null ? 'Never heard' : 'Heard ${relativeTime(r.lastHeardAt, now: clock())}';
+    final figures = dotJoin([
+      if (r.relays24h != null) '${groupInt(r.relays24h!)} relayed in 24 h',
+      if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
+      if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'station' : 'stations'}',
+      if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
+    ]);
+    final alertLine = !alertsOn
+        ? null
+        : muted
+            ? 'No alerts for this one'
+            : watch?.quietAfterMin != null
+                ? 'Alert after ${quietWords(watch!.quietAfterMin!)} of silence'
+                : null;
+    return AppListTile(
+      key: Key('my-repeater-${r.key}'),
+      contentPadding: EdgeInsets.zero,
+      minTileHeight: 72,
+      title: Row(children: [
+        Flexible(child: Text(readableName(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleMedium)),
+        const SizedBox(width: Gap.s),
+        OwnerStatusPill(status: s, key: Key('my-repeater-status-${r.key}')),
+      ]),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
+        if (figures.isNotEmpty) Text(figures, style: mutedText),
+        if (alertLine != null)
+          Row(children: [
+            Icon(muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Flexible(child: Text(alertLine, style: mutedText)),
+          ]),
+      ]),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  final VoidCallback onClaim;
+  const _Empty({required this.onClaim});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return ListView(key: const Key('my-repeaters-empty'), padding: const EdgeInsets.all(Gap.xl), children: [
+      Icon(Icons.cell_tower, size: 48, color: t.colorScheme.primary),
+      const SizedBox(height: Gap.m),
+      Text('Keep an eye on your repeaters', style: t.textTheme.titleLarge, textAlign: TextAlign.center),
+      const SizedBox(height: Gap.s),
+      Text(
+        'Claim a repeater you run, or star any repeater on its page. It shows up here with whether it is on air, what it relays, '
+        'who hears it and its neighbours. Turn on alerts and your phone tells you when one goes quiet.',
+        style: t.textTheme.bodyMedium,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: Gap.l),
+      FilledButton.icon(key: const Key('my-repeaters-claim-empty'), onPressed: onClaim, icon: const Icon(Icons.verified_outlined), label: const Text('Claim a repeater I run')),
+      const SizedBox(height: Gap.s),
+      OutlinedButton.icon(
+        key: const Key('my-repeaters-find'),
+        onPressed: () => openNodesDirectory(context),
+        icon: const Icon(Icons.search),
+        label: const Text('Find a repeater to star'),
+      ),
+    ]);
+  }
+}
+
+class _Problem extends StatelessWidget {
+  final bool offline;
+  final Future<void> Function() onRetry;
+  const _Problem({required this.offline, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Gap.xl),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              offline ? 'No connection. Your repeaters load when the phone is back online.' : 'Your repeaters did not load.',
+              key: const Key('my-repeaters-error'),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Gap.m),
+            FilledButton(key: const Key('my-repeaters-retry'), onPressed: onRetry, child: const Text('Try again')),
+          ]),
+        ),
+      );
+}
+
+/// The alerts card: off = what it does and a button; on = the quiet time, with Change and Turn off.
+class AlertsCard extends StatelessWidget {
+  final MyRepeaterAlerts alerts;
+  const AlertsCard({super.key, required this.alerts});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final a = alerts;
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final on = a.enabled;
+    return Container(
+      key: const Key('my-repeaters-alerts'),
+      padding: const EdgeInsets.all(Gap.m),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(Corners.card),
+        border: Border.all(color: t.colorScheme.outlineVariant),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(on ? Icons.notifications_active : Icons.notifications_none, color: on ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
+          const SizedBox(width: Gap.s),
+          Expanded(child: Text(on ? 'Alerts are on' : 'Get an alert when one goes quiet', style: t.textTheme.titleMedium)),
+          if (a.busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        const SizedBox(height: Gap.xs),
+        Text(
+          on
+              ? 'MeshSonar watches them from every listening station, day and night, and tells you when one has been silent for '
+                  '${quietWords(a.quietMin)}, and again when it is back. A repeater that is usually heard less often gets a longer wait.'
+              : 'MeshSonar watches them from every listening station, day and night, even with the app closed.',
+          style: muted,
+        ),
+        if (a.error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Gap.xs),
+            child: Text(a.error!, key: const Key('my-repeaters-alerts-error'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.error)),
+          ),
+        const SizedBox(height: Gap.s),
+        Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+          if (!on)
+            FilledButton(
+              key: const Key('my-repeaters-alerts-on'),
+              onPressed: a.busy || !a.supported ? null : () => _turnOn(context),
+              child: Text(a.supported ? 'Turn on alerts' : 'iPhone only for now'),
+            )
+          else ...[
+            OutlinedButton(key: const Key('my-repeaters-alerts-change'), onPressed: () => showQuietTimeSheet(context, a), child: Text('After ${quietWords(a.quietMin)}')),
+            TextButton(key: const Key('my-repeaters-alerts-off'), onPressed: a.busy ? null : () => a.setEnabled(false), child: const Text('Turn off')),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Future<void> _turnOn(BuildContext context) async {
+    final ok = await alerts.setEnabled(true);
+    if (context.mounted && ok) showAppToast(context, 'Alerts on. You will hear from MeshSonar when a repeater goes quiet.');
+  }
+}
+
+/// Picks how long a repeater must be silent before the alert.
+Future<void> showQuietTimeSheet(BuildContext context, MyRepeaterAlerts a) => showAppSheet<void>(
+      context,
+      detents: const [0.6, 0.92],
+      builder: (ctx, controller) => SafeArea(
+        child: ListView(controller: controller, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
+            child: Text('Alert me when a repeater has been silent for', style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          for (final m in quietChoicesMin)
+            ListTile(
+              key: Key('quiet-$m'),
+              title: Text(quietChoiceLabel(m)),
+              subtitle: m == quietDefaultMin ? const Text('Recommended') : null,
+              trailing: m == a.quietMin ? Icon(Icons.check, color: Theme.of(ctx).colorScheme.primary) : null,
+              selected: m == a.quietMin,
+              onTap: () {
+                unawaited(a.setQuietMin(m));
+                Navigator.of(ctx).pop();
+              },
+            ),
+        ]),
+      ),
+    );
+
+/// The hub (all regions) URL of the server this app talks to.
+String hubUrlOf(BuildContext context) {
+  final AppState? app = AppScope.maybeOf(context);
+  final u = Uri.tryParse(app?.settings.serverUrl ?? defaultServerUrl);
+  if (u == null || u.host.isEmpty) return defaultServerUrl;
+  return u.replace(path: '', query: null, fragment: null).toString();
+}

@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.0+100] — 2026-12-07 — MeshSonar 1.0: My repeaters
+
+- **My repeaters.** One page for the repeaters and rooms you claimed or starred, in every region: a word for each (OK, Weak or Quiet), worst first, with when it was last heard, what it relayed in the last day, its uptime over 7 days, how many listening stations hear it and its signal. Open it from Contacts (top row), Tools > Your network, or a repeater's page. Tap one for its page: health, neighbours, traffic, reach, and "Manage it over your radio" for battery, settings and restart.
+- **Alerts when a repeater goes quiet (iPhone).** Turn them on once and MeshSonar watches your repeaters from every listening station, day and night, even with the app closed. You get one notification when a repeater has been silent for the time you pick (1 to 24 hours, 6 hours by default; a repeater usually heard less often gets a longer wait) and one when it is back on air. Turn it off for any one repeater on its page. Tapping the alert opens that repeater.
+- **Siri everywhere.** Ask Siri to send a ping, check your drive, read or send messages, send an Announce, open any screen, or zoom the map.
+
 ## [0.67.0+99] — 2026-12-07 — MeshSonar notes in wardriving pings
 
 - **A short MeshSonar note now and then on drive pings.** The first ping of a drive, about every 15 minutes (12 to 18), and the last ping carry one line after the ping's tag, such as "Out mapping Columbus coverage. Live map: cmh.meshsonar.com". The drive's region picks the city and the link; with no known region the note names no city and links meshsonar.com. Drives under 10 minutes get only the start note, no note repeats within a drive, and the airtime limit counts the real length, so a busy channel never gets more traffic. On by default; turn it off in Settings > Driving > "Add a MeshSonar note now and then".

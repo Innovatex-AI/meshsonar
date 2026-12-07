@@ -36,7 +36,8 @@ void main() {
       await h.pumpApp(tester);
       await tapShellTab(tester, 'Tools');
       final row = find.byKey(Key('tools-$item'));
-      await tester.ensureVisible(row);
+      await tester.scrollUntilVisible(row, 200,
+          scrollable: find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first);
       await tester.pumpAndSettle();
       await tester.tap(row);
       await tester.pumpAndSettle();

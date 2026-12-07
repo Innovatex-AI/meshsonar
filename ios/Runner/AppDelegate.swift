@@ -18,6 +18,39 @@ import UserNotifications
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  // APNs (My repeaters alerts): the device token goes to PushChannel; a failure answers its waiting call with nil.
+  override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    PushChannel.shared.gotToken(deviceToken)
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    PushChannel.shared.gotToken(nil)
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+
+  // A repeater alert (payload key "ms") is ours; every other notification goes on to flutter_local_notifications.
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if PushChannel.shared.handleTap(response.notification.request.content.userInfo) {
+      completionHandler()
+      return
+    }
+    super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    if PushChannel.isRepeaterAlert(notification.request.content.userInfo) {
+      completionHandler([.banner, .list, .sound])
+      return
+    }
+    super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
+  }
+
   /// Siri messaging (send, read, mark read), handled in the app: MessageIntents.swift. Also what CarPlay uses.
   override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
     switch intent {
@@ -37,6 +70,8 @@ import UserNotifications
     LowPowerModeChannel.register(messenger: messenger)
     DriveActivityChannel.register(messenger: messenger)
     MessagingChannel.shared.register(messenger: messenger)
+    // My repeaters alerts (app 1.0): APNs token and alert taps (lib/platform/push_channel.dart).
+    PushChannel.shared.register(messenger: messenger)
 
     // Badge count on the app icon (lib/platform/local_notifications_plugin.dart).
     FlutterMethodChannel(name: "app.meshsonar/alerts", binaryMessenger: messenger).setMethodCallHandler { call, result in
@@ -109,5 +144,78 @@ final class LowPowerModeChannel: NSObject, FlutterStreamHandler {
     observer = nil
     sink = nil
     return nil
+  }
+}
+
+/// My repeaters alerts (app 1.0, lib/platform/push_channel.dart): asks for notification permission and an APNs token, and hands
+/// alert taps to Flutter ("tap" while running; takeLaunchTap for the tap that opened the app). Payload: {"ms": {"kind": "repeater",
+/// "event": "quiet" | "back" | "test", "key": "<64 hex>"}} (server: meshcore-insights src/lib/platform/repeater-watch.ts).
+final class PushChannel {
+  static let shared = PushChannel()
+  private var channel: FlutterMethodChannel?
+  private var waiting: [FlutterResult] = []
+  private var launchTap: [String: String]?
+
+  static func isRepeaterAlert(_ info: [AnyHashable: Any]) -> Bool {
+    (info["ms"] as? [String: Any])?["kind"] as? String == "repeater"
+  }
+
+  func register(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "app.meshsonar/push", binaryMessenger: messenger)
+    channel = ch
+    ch.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      switch call.method {
+      case "register": self.requestToken(result)
+      case "status":
+        UNUserNotificationCenter.current().getNotificationSettings { s in
+          let word: String
+          switch s.authorizationStatus {
+          case .authorized: word = "authorized"
+          case .denied: word = "denied"
+          case .provisional, .ephemeral: word = "provisional"
+          default: word = "notDetermined"
+          }
+          DispatchQueue.main.async { result(word) }
+        }
+      case "takeLaunchTap":
+        result(self.launchTap)
+        self.launchTap = nil
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func requestToken(_ result: @escaping FlutterResult) {
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+      DispatchQueue.main.async {
+        guard granted else { return result(nil) }
+        self.waiting.append(result)
+        UIApplication.shared.registerForRemoteNotifications()
+      }
+    }
+  }
+
+  func gotToken(_ token: Data?) {
+    #if DEBUG
+    let env = "sandbox"
+    #else
+    let env = "production"
+    #endif
+    let answer: Any? = token.map { ["token": $0.map { String(format: "%02x", $0) }.joined(), "env": env] }
+    let w = waiting
+    waiting.removeAll()
+    for r in w { r(answer) }
+  }
+
+  func handleTap(_ info: [AnyHashable: Any]) -> Bool {
+    guard PushChannel.isRepeaterAlert(info), let ms = info["ms"] as? [String: Any], let key = ms["key"] as? String else { return false }
+    let tap = ["key": key, "event": (ms["event"] as? String) ?? "quiet"]
+    if let ch = channel {
+      ch.invokeMethod("tap", arguments: tap)
+    }
+    // Also kept for a cold start: the Flutter side may not be listening yet; it takes it once.
+    launchTap = tap
+    return true
   }
 }

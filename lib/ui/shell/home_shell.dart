@@ -19,7 +19,10 @@ import '../always_location_screen.dart';
 import '../antenna_sheet.dart';
 import '../app.dart';
 import '../design/app_haptics.dart';
-import '../design/app_surfaces.dart' show AppToastHost, ToastAnchor, dismissAppToast, showAppToast;
+import '../design/app_surfaces.dart' show AppToastHost, AppToastKind, ToastAnchor, dismissAppToast, showAppToast;
+import '../chat/network_radio.dart' show AppNetworkRadio;
+import '../map/main_map_focus.dart' show MainMapFocus;
+import '../radio/radio_bar_button.dart' show openRadio;
 import '../drive_screen.dart';
 import '../onboarding/ui_prefs.dart';
 import 'blur_bar.dart';
@@ -32,6 +35,11 @@ import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
 import 'shell_controller.dart';
+import '../../platform/push_channel.dart';
+import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor;
+import '../my_repeaters/my_repeaters_screen.dart' show hubUrlOf;
+import '../network/nodes/node_routes.dart' show openNetworkNode;
+import 'siri_screens.dart';
 import 'tools_tab.dart';
 
 /// From this width the tabs sit in a rail on the left instead of a bar at the bottom.
@@ -56,6 +64,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _antennaSheetScheduled = false;
   bool _presetDialogOpen = false;
   bool _restored = false;
+  StreamSubscription<PushTap>? _pushTaps;
 
   /// Keeps every tab's state (map, scroll, More's Navigator) when the layout flips between rail and bar on rotation.
   final _contentKey = GlobalKey();
@@ -76,6 +85,19 @@ class _HomeShellState extends State<HomeShell> {
     // (ChatTabHost.openConversation, set by the chat wiring).
     AlertsHost.runtime.addListener(_bindAlerts);
     _bindAlerts();
+    // App 1.0, My repeaters alerts: a tapped repeater alert opens that repeater's page; with alerts on, the push token and list
+    // are sent again at launch (iOS can change the token).
+    _pushTaps = PushChannel.instance.taps.listen(_openRepeaterAlert);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final tap = await PushChannel.instance.takeLaunchTap();
+      if (tap != null && mounted) _openRepeaterAlert(tap);
+      if (!mounted) return;
+      final app = AppScope.maybeOf(context);
+      if (app == null) return;
+      final alerts = myRepeaterAlertsFor(app);
+      await alerts.load();
+      if (alerts.enabled) unawaited(alerts.sync());
+    });
     // iOS only (no-op elsewhere): explain, then ask for "Always" location once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeAskAlwaysLocation(context);
@@ -138,8 +160,45 @@ class _HomeShellState extends State<HomeShell> {
   void _onTabRequest() {
     if (!mounted) return;
     final t = _state?.takeTabRequest();
-    if (t == 'chat') _shell.select(AppTab.chat);
-    if (t == 'drive') _shell.select(AppTab.drive);
+    if (t == null) return;
+    if (t == 'chat') return _shell.select(AppTab.chat);
+    if (t == 'drive') return _shell.select(AppTab.drive);
+    if (t.startsWith('zoom:')) {
+      _shell.select(AppTab.drive);
+      MainMapFocus.zoomBy(int.tryParse(t.substring(5)) ?? 1);
+      return;
+    }
+    if (t.startsWith('announce:')) {
+      unawaited(_announce(wide: t.endsWith('wide')));
+      return;
+    }
+    if (t.startsWith('open:')) _openScreen(t.substring(5));
+  }
+
+  /// Siri "Open … in MeshSonar": a screen by its spoken name ([siriScreens]).
+  void _openScreen(String name) {
+    final s = siriScreens[name];
+    if (s == null) return;
+    // A page left open over the shell would hide the screen asked for.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (s) {
+      case AppTab t:
+        _shell.select(t);
+      case MoreItem m:
+        _shell.openMore(m);
+      case 'radio':
+        _shell.select(AppTab.chat);
+        unawaited(openRadio(context));
+    }
+  }
+
+  /// Siri "Announce me in MeshSonar": sends the radio's advert, nearby or through repeaters, and says how it went.
+  Future<void> _announce({required bool wide}) async {
+    final s = _state;
+    if (s == null) return;
+    final r = await AppNetworkRadio(s).announce(wide: wide);
+    if (!mounted) return;
+    showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person
@@ -210,9 +269,15 @@ class _HomeShellState extends State<HomeShell> {
     showAppToast(_contentKey.currentContext ?? context, msg, duration: const Duration(seconds: 6));
   }
 
+  void _openRepeaterAlert(PushTap tap) {
+    if (!mounted) return;
+    openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, tap.key) ?? 'hub', nodeKey: tap.key);
+  }
+
   @override
   void dispose() {
     dismissAppToast();
+    _pushTaps?.cancel();
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
