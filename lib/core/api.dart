@@ -794,6 +794,10 @@ class Settings {
   /// ~250 m cell). Saves airtime in traffic and on loops. Manual pings always go.
   final bool smartPing;
 
+  /// MeshSonar notes in pings (lib/radio/ping_notes.dart): a short line about MeshSonar on the first and last ping of a
+  /// drive and about every 15 minutes, only after a ping a repeater heard. On unless turned off.
+  final bool pingNotes;
+
   /// The radio's cell type for the battery estimate: false = Li-ion / LiPo (most boards), true = LiFePO4.
   final bool lifepo4;
 
@@ -898,6 +902,7 @@ class Settings {
     this.heardHoldPings = 3,
     this.discoveryMode = false,
     this.smartPing = true,
+    this.pingNotes = true,
     this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
@@ -937,6 +942,7 @@ class Settings {
     int? heardHoldPings,
     bool? discoveryMode,
     bool? smartPing,
+    bool? pingNotes,
     bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
@@ -977,6 +983,7 @@ class Settings {
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
         smartPing: smartPing ?? this.smartPing,
+        pingNotes: pingNotes ?? this.pingNotes,
         lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
@@ -1017,6 +1024,7 @@ class Settings {
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
         if (!smartPing) 'smart_ping': false,
+        if (!pingNotes) 'ping_notes': false,
         if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
@@ -1058,6 +1066,7 @@ class Settings {
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
         smartPing: j['smart_ping'] is bool ? j['smart_ping'] as bool : true,
+        pingNotes: j['ping_notes'] is bool ? j['ping_notes'] as bool : true,
         lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),

@@ -14,6 +14,7 @@
 //    empty; repeater id = first path hop; one entry per repeater, best SNR kept.
 // See packet.dart for where we deliberately differ (transport-flood, multi-byte path hashes, MAC/timestamp check).
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -28,6 +29,8 @@ import 'companion_link.dart';
 import 'ping_gate.dart';
 import 'crypto.dart';
 import 'packet.dart';
+import 'ping_notes.dart';
+import 'tx_arbiter.dart' show TxArbiter;
 import 'protocol.dart';
 import 'radio_api.dart';
 
@@ -138,6 +141,13 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// Smart pinging (lib/core/smart_ping.dart): true = an automatic ping here would add little, so it waits for a new
   /// area. Manual pings never ask. Null = always ping.
   bool Function(double lat, double lon)? skipHere;
+
+  /// MeshSonar notes in pings (lib/radio/ping_notes.dart): now and then an automatic ping carries a short line after its
+  /// tag, and the drive's last ping an end note. Null = plain pings only. Manual pings never carry a note.
+  PingNotes? notes;
+
+  /// The end note for the final ping [stop] sends; consumed by that ping.
+  String? _endNoteText;
 
   /// Told the moment a ping is about to go on air (its send time), before the send command. The telemetry uploader holds
   /// packets heard from then for its echo window, so this ping's echoes can be marked own once its hash is known.
@@ -845,7 +855,10 @@ class DefaultWardriveEngine implements WardriveEngine {
     final idx = _channelIndex!;
     final secret = _secret!;
     final pingTag = newPingTag();
-    final text = formatPingText(pingTag);
+    final endNote = _endNoteText;
+    _endNoteText = null;
+    final note = endNote ?? (manual ? null : notes?.noteForNextPing());
+    final text = note == null ? formatPingText(pingTag) : '${formatPingText(pingTag)} $note';
     final txDbm = _inRange(_config.txDbm, -10, 40); // the power this ping goes out at, before any mid-listen change
     final heard = <_Heard>[];
     final ctl = <_Ctl>[];
@@ -862,7 +875,10 @@ class DefaultWardriveEngine implements WardriveEngine {
     final liveRepeaters = <String>{};
     _heardSoFar = null;
     try {
-      final asked = pingGate.requestPing(manual: manual);
+      // A note makes the ping longer on air: the budget counts its real length (plain pings keep the gate's own estimate).
+      final g = pingGate;
+      final noteAirMs = note == null || g is! TxArbiter ? null : g.estimateChannelMs(utf8.encode(text).length).round();
+      final asked = pingGate.requestPing(manual: manual, airtimeMs: noteAirMs);
       final decision = asked is Future<PingDecision> ? await asked : asked;
       if (!decision.go) {
         // Skipped, never queued late: the cadence check asks again in a moment, at the then-current position.
@@ -902,7 +918,8 @@ class DefaultWardriveEngine implements WardriveEngine {
       _setStatus(EngineState.pinging, 'Pinging');
       await sending;
       ackMs = _clock().difference(sentAt).inMilliseconds; // command queued + written + the radio's OK
-      pingGate.pingSent();
+      pingGate.pingSent(airtimeMs: noteAirMs);
+      if (note != null) notes?.noteSent();
       _lastPingAt = (lat: fix.lat, lon: fix.lon);
       // The next due time sits on the grid of the previous one (see [_nextDue]), so a slow fix, a send that waited behind other commands
       // or a UI isolate that ran a timer late never stretches the cadence.
@@ -936,6 +953,7 @@ class DefaultWardriveEngine implements WardriveEngine {
       _collector = null;
 
       final echoes = _buildEchoes(heard, secret, text, sentTs, sentAt);
+      if (!manual) notes?.recordResult(heardBy: liveRepeaters.length);
       final pktHash = _packetHash(heard, secret, text, sentTs, l is MeshCoreCompanionLink ? l.selfInfo?.name : null);
       final neighbor = tag == null ? null : _bestNeighbor(ctl, tag);
       if (cutShort && echoes.isEmpty && neighbor == null) {
@@ -1240,6 +1258,20 @@ class DefaultWardriveEngine implements WardriveEngine {
     final inflight = _inFlight;
     if (inflight != null) {
       await inflight;
+    }
+    // The drive's end note goes out on one last ping (drives of 10 minutes or more; ping_notes.dart). It is a real ping,
+    // recorded like any other; a missing fix or a slow radio only skips it, the stop never waits more than 25 s for it.
+    final end = wasRunning && !_config.listenOnly ? notes?.endNote() : null;
+    if (end != null) {
+      try {
+        await _serial(() async {
+          final pick = await _selectFix(first: false);
+          if (pick == null) return null;
+          _endNoteText = end;
+          return _ping(pick, manual: true);
+        }).timeout(const Duration(seconds: 25));
+      } catch (_) {}
+      _endNoteText = null;
     }
     _running = false;
     _stopAuto();

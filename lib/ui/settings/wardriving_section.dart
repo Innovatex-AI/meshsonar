@@ -123,6 +123,19 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
         onChanged: sending ? (v) => s.updateSettings(st.copyWith(smartPing: v)) : null,
       ),
     ),
+    SettingsAnchor(
+      id: 'ping-notes',
+      child: AppSwitchListTile(
+        key: const Key('ping-notes'),
+        secondary: const Icon(Icons.campaign_outlined),
+        title: const Text('Add a MeshSonar note now and then'),
+        subtitle: sending
+            ? const Text('The first and last ping of a drive, and about one every 15 minutes, carry a short line with your area\'s map link. Only after a repeater heard you.')
+            : const SettingsWhyNot('Listen-only drives send no pings: turn on Send pings to the mesh first.'),
+        value: st.pingNotes,
+        onChanged: sending ? (v) => s.updateSettings(st.copyWith(pingNotes: v)) : null,
+      ),
+    ),
     pingFeedbackRows(context),
   ];
 }
