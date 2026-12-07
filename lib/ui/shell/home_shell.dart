@@ -226,6 +226,14 @@ class _HomeShellState extends State<HomeShell> {
         if (!s.driving) return (ok: false, message: 'No drive is running.');
         await s.stopDrive();
         return (ok: true, message: 'Drive stopped and saved.');
+      case 'connect':
+        if (s.connected) return (ok: true, message: 'Your radio is connected.');
+        final r = AlertsHost.runtime.value?.reconnect;
+        if (r == null) return (ok: false, message: 'Connect your radio on the iPhone once first.');
+        await r.run(reason: 'carplay');
+        return s.connected
+            ? (ok: true, message: 'Connected to ${s.selfInfo?.name ?? 'your radio'}.')
+            : (ok: false, message: 'Your radio did not answer. Check it is on and nearby.');
       case 'ping':
         if (!s.driving) return (ok: false, message: 'Start a drive first.');
         final p = await s.pingNow();

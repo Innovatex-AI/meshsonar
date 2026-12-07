@@ -2,14 +2,15 @@ import CarPlay
 import UIKit
 
 /// MeshSonar on the car screen (build 101; Apple granted `com.apple.developer.carplay-communication` on 7 Dec 2026).
-/// Four tabs:
+/// Five tabs (Drive folds into Radio on a car that allows only four):
 ///
+///  * Drive: time driving, pings, the share heard, the last ping (how many repeaters heard it, best signal), and Start,
+///    Send a ping and Stop. Refreshes every 5 s while shown. (No map: Apple allows a map on CarPlay only to navigation apps.)
 ///  * Chats: every conversation (people, rooms, channels), newest first, with unread dots. A tap hands it to Siri, which
 ///    reads the unread messages aloud and takes a spoken reply (MessageIntents.swift).
 ///  * Contacts: the people and rooms in the radio's contact book, with or without messages yet. A tap starts a new
 ///    message by voice in the same way.
-///  * Radio: the connected radio and the drive in words, plus buttons: announce nearby, announce through repeaters
-///    (asks first), start or stop a drive, and send a ping during a drive.
+///  * Radio: the connected radio, Connect when none is, and announce nearby or through repeaters (asks first).
 ///  * Repeaters: My repeaters with their status word (OK, Weak or Quiet) and when each was last heard, worst first.
 ///
 /// Apple's rules for a communication app: the car screen never shows message text, only list, tab bar and alert
@@ -22,6 +23,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   private var chats: CPListTemplate?
   private var contacts: CPListTemplate?
   private var radio: CPListTemplate?
+  private var drive: CPListTemplate?
+  /// True when the car allows fewer than five tabs: the Drive sections then sit at the top of the Radio tab.
+  private var driveInRadio = false
   private var repeaters: CPListTemplate?
   private var observer: NSObjectProtocol?
   private var radioTimer: Timer?
@@ -34,13 +38,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     self.interfaceController = interfaceController
     let chats = Self.tab(CPListTemplate(title: "Chats", sections: []), "Chats", "message.fill")
     let contacts = Self.tab(CPListTemplate(title: "Contacts", sections: []), "Contacts", "person.2.fill")
+    let drive = Self.tab(CPListTemplate(title: "Drive", sections: []), "Drive", "car.fill")
     let radio = Self.tab(CPListTemplate(title: "Radio", sections: []), "Radio", "antenna.radiowaves.left.and.right")
     let repeaters = Self.tab(CPListTemplate(title: "Repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
     self.chats = chats
     self.contacts = contacts
     self.radio = radio
     self.repeaters = repeaters
-    let bar = CPTabBarTemplate(templates: [chats, contacts, radio, repeaters])
+    driveInRadio = CPTabBarTemplate.maximumTabCount < 5
+    if driveInRadio {
+      radio.title = "Drive and radio"
+      radio.tabTitle = "Drive"
+      radio.tabImage = UIImage(systemName: "car.fill")
+    } else {
+      self.drive = drive
+    }
+    let bar = CPTabBarTemplate(templates: driveInRadio ? [chats, contacts, radio, repeaters] : [drive, chats, contacts, radio, repeaters])
     bar.delegate = self
     tabs = bar
     interfaceController.setRootTemplate(bar, animated: false, completion: nil)
@@ -69,6 +82,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     chats = nil
     contacts = nil
     radio = nil
+    drive = nil
     repeaters = nil
     tabs = nil
     self.interfaceController = nil
@@ -87,9 +101,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     repeatersTimer?.invalidate()
     radioTimer = nil
     repeatersTimer = nil
-    if selectedTemplate === radio {
+    if selectedTemplate === radio || selectedTemplate === drive {
       reloadRadio()
-      radioTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reloadRadio() }
+      radioTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reloadRadio() }
     } else if selectedTemplate === repeaters {
       reloadRepeaters()
       repeatersTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
@@ -177,34 +191,31 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   // MARK: Radio
 
+  /// Fills the Drive and Radio tabs from one status call (Drive first on the Radio tab when they share it).
   private func reloadRadio() {
     guard radio != nil else { return }
     MessagingChannel.shared.call("status") { [weak self] r in
-      guard let self, let list = self.radio else { return }
+      guard let self, let radioList = self.radio else { return }
       let s = r as? [String: Any] ?? [:]
       let connected = s["connected"] as? Bool ?? false
-      let driving = s["driving"] as? Bool ?? false
-      let pings = (s["pings"] as? NSNumber)?.intValue ?? 0
-      let heard = (s["heard"] as? NSNumber)?.intValue ?? 0
       let name = s["radio"] as? String
+      let driveSections = self.driveSections(r == nil ? nil : s)
 
       var status: [CPListTemplateItem] = []
       if r == nil {
         status.append(CPListItem(text: "MeshSonar is starting", detailText: "Open it on the iPhone once if this stays."))
       } else if connected {
-        status.append(CPListItem(text: name ?? "Radio connected", detailText: "Connected",
-                                 image: UIImage(systemName: "checkmark.circle.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal)))
+        status.append(CPListItem(text: name ?? "Radio connected", detailText: "Connected", image: Self.dot("ok")))
       } else {
-        status.append(CPListItem(text: "No radio connected", detailText: "MeshSonar reconnects your saved radio on its own.",
-                                 image: UIImage(systemName: "xmark.circle")))
+        status.append(CPListItem(text: "No radio connected", detailText: "Turn the radio on, or tap Connect below.",
+                                 image: Self.dot("quiet")))
       }
-      if driving {
-        let p = pings == 1 ? "1 ping" : "\(pings) pings"
-        status.append(CPListItem(text: "Drive running", detailText: "\(p), \(heard) heard by a repeater",
-                                 image: UIImage(systemName: "car.fill")))
-      }
-
       var actions: [CPListTemplateItem] = []
+      if r != nil && !connected {
+        actions.append(self.button("Connect my radio", "Tries your saved radio now", "antenna.radiowaves.left.and.right") {
+          self.run("connect")
+        })
+      }
       if connected {
         actions.append(self.button("Announce me nearby", "Radios in direct range list you", "dot.radiowaves.left.and.right") {
           self.run("announce_near")
@@ -212,19 +223,74 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         actions.append(self.button("Announce me through repeaters", "Wider, uses more airtime", "point.3.connected.trianglepath.dotted") {
           self.confirm("Announce through repeaters?", action: "Announce") { self.run("announce_wide") }
         })
-        if driving {
-          actions.append(self.button("Send a ping", "Checks coverage here now", "scope") { self.run("ping") })
-          actions.append(self.button("Stop drive", "Saves it", "stop.circle") {
-            self.confirm("Stop and save the drive?", action: "Stop drive") { self.run("drive_stop") }
-          })
-        } else {
-          actions.append(self.button("Start drive", "Maps coverage as you go", "play.circle") { self.run("drive_start") })
-        }
       }
-      var sections = [CPListSection(items: status, header: "Status", sectionIndexTitle: nil)]
-      if !actions.isEmpty { sections.append(CPListSection(items: actions, header: "Actions", sectionIndexTitle: nil)) }
-      list.updateSections(sections)
+      var radioSections = [CPListSection(items: status, header: "Radio", sectionIndexTitle: nil)]
+      if !actions.isEmpty { radioSections.append(CPListSection(items: actions, header: nil, sectionIndexTitle: nil)) }
+
+      if self.driveInRadio {
+        radioList.updateSections(driveSections + radioSections)
+      } else {
+        radioList.updateSections(radioSections)
+        self.drive?.updateSections(driveSections)
+      }
     }
+  }
+
+  private static func minutes(since ms: NSNumber?) -> Int? {
+    guard let ms else { return nil }
+    return max(0, Int(Date().timeIntervalSince1970 - ms.doubleValue / 1000) / 60)
+  }
+
+  private static func duration(_ m: Int) -> String {
+    m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
+  }
+
+  /// The drive in words (time, pings, heard share, last ping) and its buttons. Nil status = Dart not up yet.
+  private func driveSections(_ s: [String: Any]?) -> [CPListSection] {
+    guard let s else {
+      return [CPListSection(items: [CPListItem(text: "MeshSonar is starting", detailText: "Open it on the iPhone once if this stays.")])]
+    }
+    let connected = s["connected"] as? Bool ?? false
+    let driving = s["driving"] as? Bool ?? false
+    let pings = (s["pings"] as? NSNumber)?.intValue ?? 0
+    let heard = (s["heard"] as? NSNumber)?.intValue ?? 0
+    let pct = (s["heardPercent"] as? NSNumber)?.intValue
+    var info: [CPListTemplateItem] = []
+    var actions: [CPListTemplateItem] = []
+    if driving {
+      let mins = Self.minutes(since: s["startedAtMs"] as? NSNumber)
+      let p = pings == 1 ? "1 ping" : "\(pings) pings"
+      let share = pct.map { " (\($0)%)" } ?? ""
+      info.append(CPListItem(text: mins.map { "Driving · \(Self.duration($0))" } ?? "Driving",
+                             detailText: "\(p) · \(heard) heard by a repeater\(share)", image: Self.dot("ok")))
+      if let ago = Self.minutes(since: s["lastPingAtMs"] as? NSNumber) {
+        let n = (s["lastPingRepeaters"] as? NSNumber)?.intValue ?? 0
+        let snr = (s["lastPingBestSnr"] as? NSNumber)?.doubleValue
+        let detail = n == 0
+          ? "No repeater heard it"
+          : "Heard by \(n) \(n == 1 ? "repeater" : "repeaters")" + (snr.map { String(format: " · best %.1f dB", $0) } ?? "")
+        info.append(CPListItem(text: ago == 0 ? "Last ping just now" : "Last ping \(ago) min ago", detailText: detail,
+                               image: Self.dot(n == 0 ? "quiet" : "ok")))
+      }
+      actions.append(button("Send a ping now", "Checks coverage right here", "scope") { self.run("ping") })
+      actions.append(button("Stop drive", "Saves it and uploads the coverage", "stop.circle") {
+        self.confirm("Stop and save the drive?", action: "Stop drive") { self.run("drive_stop") }
+      })
+    } else {
+      info.append(CPListItem(text: "No drive running",
+                             detailText: connected ? "Start one to map coverage as you go." : "Connect your radio, then start a drive.",
+                             image: Self.dot(nil)))
+      actions.append(button("Start drive", "Pings as you go and maps what hears you", "play.circle") { self.run("drive_start") })
+      if !connected {
+        actions.append(button("Connect my radio", "Tries your saved radio now", "antenna.radiowaves.left.and.right") {
+          self.run("connect")
+        })
+      }
+    }
+    return [
+      CPListSection(items: info, header: "Drive", sectionIndexTitle: nil),
+      CPListSection(items: actions, header: nil, sectionIndexTitle: nil),
+    ]
   }
 
   private func button(_ text: String, _ detail: String, _ symbol: String, _ tap: @escaping () -> Void) -> CPListItem {
@@ -301,7 +367,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
   }
 
-  private static func dot(_ status: String?) -> UIImage? {
+  private static func dot(_ status: String?) -> UIImage {
     let color: UIColor
     switch status {
     case "ok": color = .systemGreen
@@ -309,6 +375,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     case "quiet": color = .systemRed
     default: color = .systemGray
     }
-    return UIImage(systemName: "circle.fill")?.withTintColor(color, renderingMode: .alwaysOriginal)
+    let key = status ?? ""
+    if let cached = dotImages[key] { return cached }
+    let image = drawDot(color)
+    dotImages[key] = image
+    return image
+  }
+
+  /// CarPlay draws SF Symbols as templates (one colour), so a status dot has to be a real bitmap to keep its colour.
+  private static var dotImages: [String: UIImage] = [:]
+
+  private static func drawDot(_ color: UIColor) -> UIImage {
+    let size = CGSize(width: 22, height: 22)
+    let image = UIGraphicsImageRenderer(size: size).image { _ in
+      color.setFill()
+      UIBezierPath(ovalIn: CGRect(x: 3, y: 3, width: 16, height: 16)).fill()
+    }
+    return image.withRenderingMode(.alwaysOriginal)
   }
 }

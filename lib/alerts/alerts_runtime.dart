@@ -170,6 +170,24 @@ class AlertsRuntime with WidgetsBindingObserver {
           'driving': app.driving,
           'pings': app.pingCount,
           'heard': app.heardCount,
+          // CarPlay Drive tab (build 102): how long, the heard share and the last ping in words.
+          'heardPercent': app.heardPercent,
+          'startedAtMs': app.driving ? app.currentSession?.startedAt.millisecondsSinceEpoch : null,
+          ...() {
+            final pings = app.drivePings;
+            if (!app.driving || pings.isEmpty) return const <String, Object?>{};
+            final last = pings.last;
+            double? best;
+            for (final e in last.echoes) {
+              final snr = e.snrDb;
+              if (snr != null && (best == null || snr > best)) best = snr;
+            }
+            return <String, Object?>{
+              'lastPingAtMs': last.ts.millisecondsSinceEpoch,
+              'lastPingRepeaters': {for (final e in last.echoes) e.repeater}.length,
+              'lastPingBestSnr': best,
+            };
+          }(),
         };
     app.onRadioConnected = _onConnected;
     app.onRadioReleased = _onReleased;
