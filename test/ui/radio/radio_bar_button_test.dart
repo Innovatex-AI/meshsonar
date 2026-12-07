@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/connect_screen.dart';
-import 'package:meshsonar/ui/design/tokens.dart';
 import 'package:meshsonar/ui/radio/radio_bar_button.dart';
 
 import '../fakes.dart';
