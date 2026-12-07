@@ -1,0 +1,200 @@
+// My repeaters (app 1.0, build 100): one hub call with the person's keys, worst first, OK/Weak/Quiet figures, the alerts card
+// (on sends the list, Change picks the quiet time, Turn off), the empty state, and the owner card on a repeater's page.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:meshsonar/app/my_repeater_alerts.dart';
+import 'package:meshsonar/core/repeater_watch_api.dart';
+import 'package:meshsonar/core/v1/insights_api.dart';
+import 'package:meshsonar/core/v1/v1_client.dart' show resetV1NotLive;
+import 'package:meshsonar/ui/my_repeaters/my_repeaters_common.dart';
+import 'package:meshsonar/ui/my_repeaters/my_repeaters_screen.dart';
+import 'package:meshsonar/ui/my_repeaters/owner_card.dart';
+import 'package:meshsonar/ui/network/network_context.dart';
+import 'package:meshsonar/ui/theme.dart';
+
+const k1 = '4f199584624bb836b6236a1becf56c22dc204f37e5775eda542895a88c4c164c';
+const k2 = 'c48e58a12ba6d3040af2806c373e80452ef09c6a06b4d67eb82fa9cd3b69af65';
+const k3 = 'd1a761a8d6478b879df8a2278225f4fc2c10d2f925f537c6cdd7921c7f147a0f';
+const k4 = 'e2b761a8d6478b879df8a2278225f4fc2c10d2f925f537c6cdd7921c7f147a0f';
+
+http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
+
+Map<String, dynamic> repeaters() => {
+      'data': {
+        'columns': ['key', 'name', 'role', 'status', 'lastHeardAt', 'relays1h', 'relays24h', 'relays7d', 'adverts7d', 'snrMean7d', 'observers7d', 'trafficShare', 'bridge', 'uptime7d'],
+        'rows': [
+          [k1, 'Hilltop RPT', 'repeater', 'active', '2026-12-07T05:56:00.000Z', 3, 1843, 9000, 40, 6.25, 4, 0.123, null, 98.4],
+          [k2, 'Kestrel-07', 'companion', 'active', null, null, null, null, null, null, null, null, null, null],
+          [k3, 'Westside RPT', 'repeater', 'silent', '2026-12-01T11:50:00.000Z', 0, 0, 2, 1, null, 1, 0.0, null, 12.0],
+          [k4, 'Library room', 'room', 'degraded', '2026-12-05T20:00:00.000Z', 0, 2, 40, 3, -4.5, 2, 0.0, null, 51.0],
+        ],
+        'total': 4,
+        'truncated': false,
+        'links': null,
+        'missing': [],
+      },
+      'meta': {
+        'apiVersion': '1.0',
+        'generatedAt': '2026-12-07T06:00:00.000Z',
+        'dataAt': '2026-12-07T05:59:00.000Z',
+        'status': {'state': 'ready', 'reason': null},
+      },
+    };
+
+void main() {
+  final seen = <Uri>[];
+  final watchCalls = <http.Request>[];
+  final now = DateTime.utc(2026, 12, 7, 6);
+
+  MyRepeaterAlerts alerts({bool supported = true}) {
+    final c = MockClient((r) async {
+      watchCalls.add(r);
+      if (r.method == 'DELETE') return json({'removed': true});
+      final b = jsonDecode(r.body) as Map;
+      return json({
+        'device': {'quietMin': b['quietMin'], 'enabled': true},
+        'repeaters': [
+          for (final x in b['repeaters'] as List) {'key': x['key'], 'state': 'ok', 'quietAfterMin': x['key'] == k4 ? 720 : b['quietMin']},
+        ],
+      });
+    });
+    return MyRepeaterAlerts(
+      baseUrl: () => Uri.parse('https://meshsonar.com'),
+      driverKey: () => 'drv',
+      registerPush: () async => (token: 'ab12', env: 'sandbox'),
+      apiFactory: (b) => RepeaterWatchApi(b, client: c),
+      pushSupported: () => supported,
+    );
+  }
+
+  setUp(() {
+    resetV1NotLive();
+    seen.clear();
+    watchCalls.clear();
+    debugResetNetworkFavourites();
+    debugSetMyRepeaterAlerts(alerts());
+    insightsApiFactory = (b) => InsightsApi(b, client: MockClient((r) async {
+          seen.add(r.url);
+          return r.url.path == '/v1/insights/repeaters' ? json(repeaters()) : http.Response('<html>', 404);
+        }));
+  });
+  tearDown(() {
+    insightsApiFactory = (b) => InsightsApi(b);
+    debugSetMyRepeaterAlerts(null);
+  });
+
+  Future<void> star(Iterable<String> keys) async {
+    final store = NetworkFavouritesStore();
+    debugResetNetworkFavourites(store);
+    for (final k in keys) {
+      await store.toggleFavourite(FavouriteKind.node, k);
+    }
+  }
+
+  Future<void> pump(WidgetTester t, Widget w, {double width = 375}) async {
+    t.view.physicalSize = Size(width, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.dark), home: w));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('nothing starred or claimed: how to add one, and no call', (t) async {
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    expect(find.byKey(const Key('my-repeaters-empty')), findsOneWidget);
+    expect(find.byKey(const Key('my-repeaters-claim-empty')), findsOneWidget);
+    expect(find.byKey(const Key('my-repeaters-find')), findsOneWidget);
+    expect(seen, isEmpty);
+  });
+
+  testWidgets('one hub call with the keys; repeaters and rooms only, worst first; OK/Weak/Quiet figures', (t) async {
+    await star([k1, k2, k3, k4]);
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    final asked = seen.single;
+    expect(asked.host, 'meshsonar.com');
+    expect(asked.path, '/v1/insights/repeaters');
+    expect(asked.queryParameters['keys']!.split(','), [k1, k2, k3, k4]..sort());
+    expect(find.byKey(Key('my-repeater-$k2')), findsNothing, reason: 'a companion is not a repeater');
+    final y1 = t.getTopLeft(find.byKey(Key('my-repeater-$k1'))).dy;
+    final y3 = t.getTopLeft(find.byKey(Key('my-repeater-$k3'))).dy;
+    final y4 = t.getTopLeft(find.byKey(Key('my-repeater-$k4'))).dy;
+    expect(y3 < y4 && y4 < y1, isTrue, reason: 'Quiet, then Weak, then OK');
+    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-ok'))).data, '1');
+    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-weak'))).data, '1');
+    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-quiet'))).data, '1');
+    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater is quiet');
+    expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Quiet')), findsOneWidget);
+    expect(find.textContaining('1,843 relayed in 24 h'), findsOneWidget);
+    expect(find.textContaining('98% up over 7 days'), findsOneWidget);
+    expect(find.textContaining('· room'), findsOneWidget);
+    expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
+    expect(watchCalls, isEmpty, reason: 'alerts are off: the list stays on the phone');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('alerts: Turn on sends the three repeaters, Change sets 1 hour, Turn off forgets this phone', (t) async {
+    await star([k1, k2, k3, k4]);
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    await t.tap(find.byKey(const Key('my-repeaters-alerts-on')));
+    await t.pumpAndSettle();
+    final put = watchCalls.single;
+    expect(put.method, 'PUT');
+    expect(((jsonDecode(put.body) as Map)['repeaters'] as List).map((e) => (e as Map)['key']).toSet(), {k1, k3, k4});
+    expect(find.text('Alerts are on'), findsOneWidget);
+    expect(find.textContaining('Alert after 12 hours of silence'), findsOneWidget, reason: 'a rarely heard one waits longer');
+    await t.tap(find.byKey(const Key('my-repeaters-alerts-change')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('quiet-60')));
+    await t.pumpAndSettle();
+    expect((jsonDecode(watchCalls.last.body) as Map)['quietMin'], 60);
+    await t.tap(find.byKey(const Key('my-repeaters-alerts-off')));
+    await t.pumpAndSettle();
+    expect(watchCalls.last.method, 'DELETE');
+    expect(find.byKey(const Key('my-repeaters-alerts-on')), findsOneWidget);
+    await t.pump(const Duration(seconds: 3)); // the "Alerts on" toast
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Android: the alerts button says iPhone only and is off', (t) async {
+    debugSetMyRepeaterAlerts(alerts(supported: false));
+    await star([k1]);
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    final b = t.widget<FilledButton>(find.byKey(const Key('my-repeaters-alerts-on')));
+    expect(b.onPressed, isNull);
+    expect(find.text('iPhone only for now'), findsOneWidget);
+  });
+
+  testWidgets('the server is down: plain words and Try again', (t) async {
+    await star([k1]);
+    insightsApiFactory = (b) => InsightsApi(b, client: MockClient((r) async => http.Response('oops', 500)));
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    expect(find.byKey(const Key('my-repeaters-error')), findsOneWidget);
+    expect(find.byKey(const Key('my-repeaters-retry')), findsOneWidget);
+  });
+
+  testWidgets('owner card: only on my repeaters; the switch mutes this one', (t) async {
+    Widget page(String key, String role) => Scaffold(body: SingleChildScrollView(child: MyRepeaterOwnerCard(nodeKey: key, name: 'Hilltop RPT', role: role)));
+    await pump(t, page(k1, 'repeater'));
+    expect(find.byKey(const Key('node-owner-card')), findsNothing, reason: 'not starred or claimed');
+    await star([k1, k2]);
+    await pump(t, page(k2, 'companion'));
+    expect(find.byKey(const Key('node-owner-card')), findsNothing, reason: 'not a repeater');
+    await pump(t, page(k1, 'repeater'));
+    expect(find.byKey(const Key('node-owner-card')), findsOneWidget);
+    expect(find.byKey(const Key('node-owner-manage')), findsOneWidget);
+    expect(find.byKey(const Key('node-owner-all')), findsOneWidget);
+    final a = myRepeaterAlertsOf(t.element(find.byKey(const Key('node-owner-card'))));
+    await a.setList([(key: k1, label: 'Hilltop RPT')]);
+    await a.setEnabled(true);
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('node-owner-alert'))).value, isTrue);
+    await t.tap(find.byKey(const Key('node-owner-alert')));
+    await t.pumpAndSettle();
+    expect(a.isMuted(k1), isTrue);
+    expect((jsonDecode(watchCalls.last.body) as Map)['repeaters'], isEmpty);
+  });
+}

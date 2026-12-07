@@ -1,5 +1,5 @@
 // The Contacts segment of the Chat tab (plan 4.5): people only, Favourites then A-Z under sticky letter headers, one
-// collapsed "New nodes nearby" row, one status banner, swipe actions, and a foot with the contact settings. Repeaters,
+// collapsed "New nodes nearby" row, the "My repeaters" row (app 1.0, only for someone who starred or claimed one), one status banner, swipe actions, and a foot with the contact settings. Repeaters,
 // rooms and sensors live in the Network segment. No Scaffold of its own: it sits inside the Chat tab's.
 //
 // Swipe: leading Message and Favourite, trailing Ping and Remove (action sheet). Tap = the Contact profile, always.
@@ -21,6 +21,7 @@ import '../design/app_widgets.dart';
 import '../design/state_views.dart';
 import '../design/tokens.dart';
 import '../drive/drive_controls.dart' show openConnect;
+import '../my_repeaters/my_repeaters_row.dart';
 import '../tools/adverts_screen.dart';
 import '../tools/ping_result_sheet.dart' show showPingSheet;
 import 'add_contact_screen.dart';
@@ -204,6 +205,7 @@ class _ContactsViewState extends State<ContactsView> {
             else
               SliverToBoxAdapter(child: _searchField(people)),
             SliverToBoxAdapter(child: _banner(context, total, connected)),
+            if (!_selecting) const SliverToBoxAdapter(child: MyRepeatersRow()),
             if (nearby.isNotEmpty) SliverToBoxAdapter(child: _NearbyRow(count: nearby.length, onTap: widget.onSeeAllNearby ?? () => _showNearby(context))),
             if (people == 0)
               SliverFillRemaining(hasScrollBody: false, child: _empty(context, hasOthers: total > 0))

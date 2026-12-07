@@ -22,6 +22,7 @@ import '../../charts/time_line_chart.dart';
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
+import '../../my_repeaters/owner_card.dart';
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
 import '../../../core/repeater_detail_api.dart' show DailySnr;
@@ -179,6 +180,8 @@ class NodePageBody extends StatelessWidget {
           ),
         const SizedBox(height: Gap.s),
         NodeActionBar(node: ref),
+        // App 1.0: the owner's block (alert for this one, manage over the radio) on a repeater they claimed or starred.
+        MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
         NodeKeyRow(d.key),
         if (d.health != null) _health(context, d),
         // Then the rest, one closed row each (a tap opens it): the page is a few screens, not twenty.

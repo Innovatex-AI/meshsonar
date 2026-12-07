@@ -123,6 +123,9 @@ class RepeaterInsight {
   final int? relays1h, relays24h, relays7d, adverts7d, observers7d;
   final double? snrMean7d, trafficShare, bridge, uptime7d;
   final String? grade;
+
+  /// The only link between two parts of the mesh (a cut point), when the server knows.
+  final bool? articulation;
   const RepeaterInsight({
     required this.key,
     this.name,
@@ -139,6 +142,7 @@ class RepeaterInsight {
     this.bridge,
     this.uptime7d,
     this.grade,
+    this.articulation,
   });
 
   /// The name, or the first 8 hex of the key.
@@ -176,6 +180,7 @@ List<RepeaterInsight> parseRepeaterInsights(Object? d) {
           bridge: _d(at(r, 'bridge')),
           uptime7d: _d(at(r, 'uptime7d')),
           grade: _s(at(r, 'grade')),
+          articulation: at(r, 'articulation') is bool ? at(r, 'articulation') as bool : null,
         ),
   ];
 }
@@ -277,6 +282,15 @@ class InsightsApi {
   /// [V1NotLive].
   Future<List<RepeaterInsight>> repeaters() async {
     final env = await v1.get('insights/repeaters', parseRepeaterInsights, query: const {'limit': '2000'});
+    return env.data;
+  }
+
+  /// My repeaters on the hub (app 1.0): the rows of up to 50 keys over every region (`GET /v1/insights/repeaters?keys=`),
+  /// repeaters and rooms only. Throws [V1Error] / [V1NotLive].
+  Future<List<RepeaterInsight>> repeatersByKeys(Iterable<String> keys) async {
+    final k = [for (final x in {for (final y in keys) y.toLowerCase()}) if (RegExp(r'^[0-9a-f]{64}$').hasMatch(x)) x]..sort();
+    if (k.isEmpty) return const [];
+    final env = await v1.get('insights/repeaters', parseRepeaterInsights, query: {'keys': k.take(50).join(',')});
     return env.data;
   }
 

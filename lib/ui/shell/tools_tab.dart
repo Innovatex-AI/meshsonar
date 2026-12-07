@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../account/leaderboard_screen.dart';
 import '../account/person_observers_screen.dart';
 import '../app.dart';
+import '../my_repeaters/my_repeaters_screen.dart';
 import '../radios/observer_join_screen.dart';
 import '../sessions_screen.dart';
 import '../settings/drives_section.dart' show uploadSetupNote;
@@ -143,6 +144,9 @@ class ToolsList extends StatelessWidget {
         child: ListView(
           key: const Key('tools-list'),
           children: [
+            header('Your network'),
+            row('my-repeaters', Icons.cell_tower, 'My repeaters', 'Are your repeaters on air? Alerts when one goes quiet',
+                () => MyRepeatersScreen.open(context)),
             header('Coverage'),
             item(MoreItem.drives, Icons.list_alt, 'Drives', uploadSetupNote(s) ?? 'Your saved drives and reports'),
             row('planner', Icons.architecture, 'Planner', 'Links, line of sight, coverage, where to drive next',

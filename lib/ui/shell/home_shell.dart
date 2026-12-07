@@ -32,6 +32,10 @@ import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
 import 'shell_controller.dart';
+import '../../platform/push_channel.dart';
+import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor;
+import '../my_repeaters/my_repeaters_screen.dart' show hubUrlOf;
+import '../network/nodes/node_routes.dart' show openNetworkNode;
 import 'tools_tab.dart';
 
 /// From this width the tabs sit in a rail on the left instead of a bar at the bottom.
@@ -56,6 +60,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _antennaSheetScheduled = false;
   bool _presetDialogOpen = false;
   bool _restored = false;
+  StreamSubscription<PushTap>? _pushTaps;
 
   /// Keeps every tab's state (map, scroll, More's Navigator) when the layout flips between rail and bar on rotation.
   final _contentKey = GlobalKey();
@@ -76,6 +81,19 @@ class _HomeShellState extends State<HomeShell> {
     // (ChatTabHost.openConversation, set by the chat wiring).
     AlertsHost.runtime.addListener(_bindAlerts);
     _bindAlerts();
+    // App 1.0, My repeaters alerts: a tapped repeater alert opens that repeater's page; with alerts on, the push token and list
+    // are sent again at launch (iOS can change the token).
+    _pushTaps = PushChannel.instance.taps.listen(_openRepeaterAlert);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final tap = await PushChannel.instance.takeLaunchTap();
+      if (tap != null && mounted) _openRepeaterAlert(tap);
+      if (!mounted) return;
+      final app = AppScope.maybeOf(context);
+      if (app == null) return;
+      final alerts = myRepeaterAlertsFor(app);
+      await alerts.load();
+      if (alerts.enabled) unawaited(alerts.sync());
+    });
     // iOS only (no-op elsewhere): explain, then ask for "Always" location once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) maybeAskAlwaysLocation(context);
@@ -210,9 +228,15 @@ class _HomeShellState extends State<HomeShell> {
     showAppToast(_contentKey.currentContext ?? context, msg, duration: const Duration(seconds: 6));
   }
 
+  void _openRepeaterAlert(PushTap tap) {
+    if (!mounted) return;
+    openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, tap.key) ?? 'hub', nodeKey: tap.key);
+  }
+
   @override
   void dispose() {
     dismissAppToast();
+    _pushTaps?.cancel();
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
