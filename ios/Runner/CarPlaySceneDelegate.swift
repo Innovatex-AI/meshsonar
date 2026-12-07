@@ -39,15 +39,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     let chats = Self.tab(CPListTemplate(title: "Chats", sections: []), "Chats", "message.fill")
     let contacts = Self.tab(CPListTemplate(title: "Contacts", sections: []), "Contacts", "person.2.fill")
     let drive = Self.tab(CPListTemplate(title: "Drive", sections: []), "Drive", "car.fill")
-    let radio = Self.tab(CPListTemplate(title: "Radio", sections: []), "Radio", "antenna.radiowaves.left.and.right")
+    driveInRadio = CPTabBarTemplate.maximumTabCount < 5
+    let radio = Self.tab(CPListTemplate(title: driveInRadio ? "Drive and radio" : "Radio", sections: []), "Radio",
+                         "antenna.radiowaves.left.and.right")
     let repeaters = Self.tab(CPListTemplate(title: "Repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
     self.chats = chats
     self.contacts = contacts
     self.radio = radio
     self.repeaters = repeaters
-    driveInRadio = CPTabBarTemplate.maximumTabCount < 5
     if driveInRadio {
-      radio.title = "Drive and radio"
       radio.tabTitle = "Drive"
       radio.tabImage = UIImage(systemName: "car.fill")
     } else {
