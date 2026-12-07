@@ -61,7 +61,7 @@ class Rig {
         store: store,
         sink: adapter,
         selfName: () => 'Me',
-        policy: const RetryPolicy(minGapMs: 0, noEstimateWaitMs: 70, busyBaseMs: 15, notConnectedRecheckMs: 30));
+        policy: const RetryPolicy(jitterMs: 0, minGapMs: 0, noEstimateWaitMs: 70, busyBaseMs: 15, notConnectedRecheckMs: 30));
     if (settings != null) chat.deliverySettings = settings;
     chat.start();
     adapter.bind(chat);

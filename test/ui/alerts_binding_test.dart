@@ -13,6 +13,7 @@ import 'package:meshsonar/alerts/saved_radios_store.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/platform/background_link_service.dart';
 import 'package:meshsonar/platform/ios_wake_keeper.dart';
+import 'package:meshsonar/platform/local_notifications.dart' show LocalNotifications;
 import 'package:meshsonar/radio/radio_api.dart';
 
 import '../alerts/fakes.dart';
@@ -54,7 +55,7 @@ void main() {
   const truck = RadioDevice(id: 'aa:bb', name: 'MeshCore-Truck');
 
   Future<(AlertsRuntime, Harness, SavedRadiosStore, RecordingKeeper, RecordingService)> rig(WidgetTester tester,
-      {SavedRadio? remembered, bool keeper = false, AutoConnectMode mode = AutoConnectMode.always}) async {
+      {SavedRadio? remembered, bool keeper = false, AutoConnectMode mode = AutoConnectMode.always, LocalNotifications? notifications}) async {
     final h = Harness();
     await h.state.init();
     final store = SavedRadiosStore(initial: [?remembered]);
@@ -65,7 +66,7 @@ void main() {
     final svc = RecordingService();
     final rt = AlertsRuntime(
       prefs: prefs,
-      coordinator: AlertCoordinator(notifications: FakeLocalNotifications(), prefs: prefs),
+      coordinator: AlertCoordinator(notifications: notifications ?? FakeLocalNotifications(), prefs: prefs),
       log: BleLifecycleLog(),
       queue: RadioQueueWatch(),
       savedRadios: store,
@@ -127,6 +128,18 @@ void main() {
     await tester.pump();
     expect(h.state.connected, isTrue);
     expect(rt.reconnect!.state, LaunchReconnectState.connected);
+  });
+
+  testWidgets('relaunch: notifications that fail to start do not stop the auto-connect (2026-12-07)', (tester) async {
+    final (rt, h, _, _, _) =
+        await rig(tester, remembered: const SavedRadio(id: 'aa:bb', name: 'MeshCore-Truck'), notifications: _BrokenNotifications());
+    await rt.start();
+    expect(rt.log.entries.map((e) => e.detail), contains('notifications did not start: StateError'));
+    rt.startLaunchReconnect();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump();
+    await tester.pump();
+    expect(h.state.connected, isTrue);
   });
 
   testWidgets('relaunch while driving or connecting is left alone', (tester) async {
@@ -214,4 +227,10 @@ void main() {
     expect(rt.reconnect!.state, LaunchReconnectState.idle);
     expect(rt.reconnect!.statusText, isNull);
   });
+}
+
+class _BrokenNotifications extends FakeLocalNotifications {
+  @override
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async =>
+      throw StateError('no notification settings on this platform');
 }

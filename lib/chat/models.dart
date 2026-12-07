@@ -287,7 +287,7 @@ enum FailReason {
         FailReason.noAck => 'No confirmation came back after every try. They may be out of range or switched off, or they may not have you as a contact.',
         FailReason.radioRejected => 'The radio refused the message.',
         FailReason.radioBusy => 'Your radio stayed busy and could not take the message.',
-        FailReason.notConnected => 'The radio was not connected for too long.',
+        FailReason.notConnected => 'Your radio is not connected. Connect it, then try again.',
         FailReason.expired => 'The message waited too long and was dropped.',
         FailReason.textTooLong => 'The message is too long for one packet.',
         FailReason.unknownContact => 'Your radio does not have this contact. Add them to your radio and send again.',

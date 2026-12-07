@@ -78,11 +78,19 @@ void main() {
     final m = sendDm('hi');
     await h.service.pump();
     expect(h.store.outbox.get(m.id)!.dueAtMs - h.clock.ms, 1200);
-    const p = RetryPolicy();
+    const p = RetryPolicy(jitterMs: 0);
     expect(p.ackWaitMs(4000, Random(1)), 4800);
     expect(p.ackWaitMs(250, Random(1)), 300, reason: 'a short estimate gives a short wait (build 76 had floors of 6, 12 and 30 s)');
     expect(p.ackWaitMs(100000, Random(1)), 120000, reason: 'and a long one is not capped');
     expect(p.ackWaitMs(null, Random(1)), 5000, reason: 'only when the radio gave no estimate at all');
+  });
+
+  test('official v1.51: a random 0..1 s is added before the next try, never taken off', () {
+    const p = RetryPolicy();
+    final r = Random(7);
+    final waits = [for (var i = 0; i < 200; i++) p.ackWaitMs(4000, r)];
+    expect(waits.every((w) => w >= 4800 && w < 5800), isTrue);
+    expect(waits.toSet().length, greaterThan(50), reason: 'the delay is random, not a fixed padding');
   });
 
   test('no route, never confirmed: 8 tries, try numbers 0..7, one timestamp, all floods, NO reset path, then Not delivered', () async {
@@ -395,6 +403,22 @@ void main() {
     h.service.handleInbound(const InboundAck(radioId: radioA, ackCode: 1003)); // try 4 of the FIRST send
     expect(get(m.id).state, MessageState.acked);
     expect(h.service.retryFailed('nope'), isFalse);
+  });
+
+  test('official v1.51: Try again while the radio is not connected leaves it failed (not connected), sends nothing', () async {
+    h.bob();
+    final m = sendDm('hi');
+    await runOut(h);
+    expect(get(m.id).state, MessageState.failed);
+    final sent = h.sink.directs.length;
+    h.sink.connected = false;
+    expect(h.service.retryFailed(m.id), isFalse);
+    await runOut(h, passes: 4);
+    expect(get(m.id).state, MessageState.failed);
+    expect(get(m.id).failReason, FailReason.notConnected);
+    expect(h.sink.directs.length, sent, reason: 'nothing was queued to go out later');
+    h.sink.connected = true;
+    expect(h.service.retryFailed(m.id), isTrue, reason: 'once the radio is back, Try again works');
   });
 
   test('Cancel on a message that is still retrying: no more tries; a confirmation that still arrives marks it delivered', () async {

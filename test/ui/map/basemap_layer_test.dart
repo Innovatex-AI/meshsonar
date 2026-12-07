@@ -111,15 +111,15 @@ void main() {
   });
 
   test('the map background is the style\'s own: a Dark map with a tile missing stays dark', () {
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: true), const Color(0xFF121417));
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: false), const Color(0xFFFAFAFA));
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.topo), const Color(0xFFE9E2CE));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: true), const Color(0xFF0A0E13));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: false), const Color(0xFFF3F5F8));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.topo), const Color(0xFFE6EAE3));
     expect(basemapBackgroundColor(BasemapSource.ours, dark: true, look: BasemapLook.topo), const Color(0xFF161A15));
     expect(basemapBackgroundColor(BasemapSource.ours, dark: true, look: BasemapLook.labels), isNull);
     // Build 77: the data-first map keeps the paper ground; its base half has it, a names pass has none.
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: true, look: BasemapLook.data), const Color(0xFF121417));
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.dataBase), const Color(0xFFFAFAFA));
-    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.topoBase), const Color(0xFFE9E2CE));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: true, look: BasemapLook.data), const Color(0xFF0A0E13));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.dataBase), const Color(0xFFF3F5F8));
+    expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.topoBase), const Color(0xFFE6EAE3));
     expect(basemapBackgroundColor(BasemapSource.ours, dark: true, look: BasemapLook.dataLabels), isNull);
     expect(basemapBackgroundColor(BasemapSource.ours, dark: false, look: BasemapLook.topoLabels), isNull);
     expect(parseStyleColor('rgb(18, 20, 23)'), const Color(0xFF121417));
