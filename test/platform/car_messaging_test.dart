@@ -115,6 +115,39 @@ void main() {
     expect((await r.call('conversations')).where((m) => m['key'] == r.h.bobConv), isEmpty, reason: 'the car list shows chats only');
   });
 
+  test('CarPlay Contacts tab: people and rooms with no chat yet, never channels, never message text', () async {
+    final r = _Rig();
+    await r.start();
+    final rows = await r.call('contacts');
+    expect(rows.map((m) => m['key']), contains(r.h.bobConv));
+    expect(rows.where((m) => m['kind'] == 'channel'), isEmpty);
+    r.h.service.handleInbound(_dm(100, 'meet at the tower'));
+    await _settle();
+    expect((await r.call('contacts')).toString(), isNot(contains('tower')));
+  });
+
+  test('CarPlay Radio buttons and Repeaters go to the shell; before it is up they answer in words', () async {
+    final r = _Rig();
+    await r.start();
+    addTearDown(() {
+      CarMessaging.action = null;
+      CarMessaging.repeaters = null;
+    });
+    expect((await r.car.handle('action', {'name': 'ping'}) as Map)['ok'], isFalse);
+    expect(await r.car.handle('repeaters', const {}), isNull);
+    final asked = <String>[];
+    CarMessaging.action = (n) async {
+      asked.add(n);
+      return (ok: true, message: 'Ping sent.');
+    };
+    CarMessaging.repeaters = () async => [
+          {'key': 'k', 'name': 'Hilltop', 'word': 'OK', 'status': 'ok', 'lastTsMs': 1, 'role': 'repeater'},
+        ];
+    expect(await r.car.handle('action', {'name': 'ping'}), {'ok': true, 'message': 'Ping sent.'});
+    expect(asked, ['ping']);
+    expect((await r.call('repeaters')).single['word'], 'OK');
+  });
+
   test('find matches what was said to Siri: exact, then starts-with, contains and all words', () {
     final all = [_conv('c:1', '#Columbus Mesh'), _conv('c:2', 'Columbus'), _conv('c:3', 'Ohio Columbus Repeaters'), _conv('d:1', 'Bob')];
     expect(findConversations(all, 'columbus').map((c) => c.key), ['c:2'], reason: 'an exact name wins');
