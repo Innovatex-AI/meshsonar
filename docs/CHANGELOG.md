@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.66.0+98] — 2026-12-07 — Apple Watch app, and the radio one tap away on every tab
+
+- **Apple Watch app (version 1, linked to the phone):** your chats with unread counts, a radio and drive line at the top, a thread view with Delivered / Not delivered, and replies by dictation, Scribble or a quick reply. The iPhone keeps the radio; the watch asks the phone. Install it from the Watch app on the iPhone (My Watch > Available Apps).
+- **Radio button on every tab:** Chats, Contacts, Tools and Settings show the radio in the top bar (orange Connect, a spinner while connecting, the radio's name with a green dot when connected). One tap opens the radio page: saved radios, nearby radios, Wi-Fi, and for a connected radio its battery, Radio settings, Announce and Disconnect.
+- **The "They need to add you as a contact" note is gone** (from 97).
+
 ## [0.65.0+97] — 2026-12-07 — Messaging like the official MeshCore app, and a Planner that matches the site
 
 - **Messaging now works like the official MeshCore app:** same retry timing, Copy path and reverse path, keep screen on, unread count on Back.
