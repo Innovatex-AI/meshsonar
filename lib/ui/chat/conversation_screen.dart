@@ -1171,11 +1171,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
           onAction: _manageRadioContacts,
         ));
       }
-      // Rule 16: they have never confirmed a message from us. Their radio can only read and confirm our messages once
-      // it has us as a contact. Gone for good after the first confirmation.
-      if (c.needsToAddYou(widget.convKey)) {
-        out.add(const _ThreadNote(key: Key('needs-add-you'), symbol: AppSymbols.personBadgePlus, text: '$needsToAddYouText.'));
-      }
+      // Rule 16's "They need to add you as a contact" note is gone (Andy, build 97): it showed even when the person had
+      // messaged us first, and the official MeshCore app has no such note. A message that does not get through says Not
+      // delivered, and its details give the likely reasons.
     }
     return out;
   }

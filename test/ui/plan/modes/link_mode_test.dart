@@ -103,6 +103,11 @@ void main() {
           reason: 'B is the lower antenna, the raise goes there; plain words (round 4 P-U4)');
       expect(find.textContaining('Fresnel zone.'), findsNothing, reason: 'the 60 % figure is under The numbers');
       expect(find.byKey(const Key('link-margin')), findsOneWidget, reason: 'the link margin is under The numbers');
+      // Site parity (meshsonar.com/plan, Dec 2026): delivery chance = Phi(margin / 8 dB); line of sight in the site's words.
+      expect(find.byKey(const Key('link-chance')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('link-chance')), matching: find.textContaining(RegExp(r'^(under 1%|over 99%|\d{1,2}%)$'))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('link-los')), matching: find.textContaining(RegExp(r'^(Clear|\d+% open|Blocked \d+%)$'))), findsOneWidget);
+      expect(find.textContaining(RegExp(r'-\d+ ?%')), findsNothing, reason: 'never a negative percent');
       expect(tester.getTopLeft(find.byKey(const Key('link-raise'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('link-margin'))).dy),
           reason: 'advice before the figures');
       // Link no longer repeats the radio and tree settings (they live in Radio and trees).

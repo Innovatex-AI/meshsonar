@@ -25,6 +25,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../core/plan/sim.dart' show clearWords;
 
 import '../../../core/plan/link_model.dart' show ftM, haversineKm, radioNoiseFloorDbm, snrFloorForSf;
 import '../../../core/plan/plan_analysis.dart';
@@ -1012,7 +1013,7 @@ class CoverageBodyState extends State<CoverageBody> {
       title: Text(title),
       subtitle: Text('${v == null ? 'Unknown' : verdictWords(v)} (Estimate) · ${units.distance(r.km * 1000)}${r.marginDb == null ? '' : ' · ${dbWords(r.marginDb!, signed: true)}'}'),
       children: [
-        if (r.fresnelClearancePct != null) PlanFact('Fresnel zone open at the tightest point', '${r.fresnelClearancePct!.toStringAsFixed(0)} %'),
+        if (r.fresnelClearancePct != null) PlanFact('Line of sight (Fresnel zone at the tightest point)', clearWords(r.fresnelClearancePct)),
         if (r.odds != null) PlanFact('Terrain odds (Estimate)', '${(r.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
         if (r.tightest != null && r.tightest!.raiseM > 0)
           PlanLine(AppSymbols.arrowUpCircleFill, 'Raise ${names[l.aId] ?? 'the first end'} ${units.height(r.tightest!.raiseM)} to clear ${r.ridge != null ? 'the hill' : 'the ground in between'}.'),

@@ -130,7 +130,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
         if (best != null && best.outlook > (cur?.outlook ?? 0))
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-            child: Text('Best ahead: ${outlookWord(best.outlook).toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
+            child: Text('Best ahead: ${hourOutlook(best).word.toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
           ),
         if (_index != null && _api != null && _index!.drawable.isNotEmpty) ...[
           _heading('Map'),
@@ -195,7 +195,8 @@ class _NowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final duct = hour.ductOn(band);
-    final color = _outlookColor(context, hour.outlook);
+    final o = hourOutlook(hour);
+    final color = _toneColor(context, o.tone);
     return Card(
       key: const Key('conditions-now'),
       margin: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
@@ -204,7 +205,7 @@ class _NowCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Now, ${where.isEmpty ? 'near you' : where}', style: t.textTheme.labelLarge),
           const SizedBox(height: Gap.xs),
-          Text(outlookWord(hour.outlook), style: t.textTheme.headlineSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
+          Text(o.word, style: t.textTheme.headlineSmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
           const SizedBox(height: Gap.s),
           _Meter(value: hour.outlook, color: color),
           const SizedBox(height: Gap.s),
@@ -214,6 +215,11 @@ class _NowCard extends StatelessWidget {
             if (hour.extraRangePct != null) Text('${_signed(hour.extraRangePct!)}% range', style: t.textTheme.bodyMedium),
             Text(duct ? 'Duct at $band MHz' : 'No duct at $band MHz', style: t.textTheme.bodyMedium?.copyWith(fontWeight: duct ? FontWeight.w600 : null)),
           ]),
+          if (!hour.ductOn('915') && hour.ductPossible) ...[
+            const SizedBox(height: Gap.s),
+            Text('The air low down is bending signals hard enough that a duct may form. This call is re-tuned every day against weather balloons.',
+                key: const Key('conditions-duct-possible'), style: t.textTheme.bodySmall),
+          ],
         ]),
       ),
     );
@@ -231,18 +237,19 @@ class _HourRow extends StatelessWidget {
     final parts = [
       if (hour.k != null) 'k ${hour.k!.toStringAsFixed(2)}',
       if (hour.extraRangePct != null) '${_signed(hour.extraRangePct!)}% range',
-      if (duct) 'duct',
+      if (duct) 'duct' else if (hour.ductPossible && !hour.ductOn('915')) 'duct possible',
     ];
+    final o = hourOutlook(hour);
     // At the largest text an hour is one or two lines: the time and the word, plus "Duct" when there is one.
     if (largeAccessibilityText(context)) {
       return AppListTile(
-        title: Text('${tf.hourLabel(hour.t.toLocal())}: ${outlookWord(hour.outlook)}${duct ? '. Duct' : ''}'),
+        title: Text('${tf.hourLabel(hour.t.toLocal())}: ${o.word}${duct ? '. Duct' : ''}'),
       );
     }
     return AppListTile(
-      title: Text('${tf.hourLabel(hour.t.toLocal())}  ${outlookWord(hour.outlook)}'),
+      title: Text('${tf.hourLabel(hour.t.toLocal())}  ${o.word}'),
       subtitle: Text(parts.join(', ')),
-      trailing: SizedBox(width: 56, child: _Meter(value: hour.outlook, color: _outlookColor(context, hour.outlook))),
+      trailing: SizedBox(width: 56, child: _Meter(value: hour.outlook, color: _toneColor(context, o.tone))),
     );
   }
 }
@@ -264,12 +271,15 @@ class _Meter extends StatelessWidget {
 String _signed(int v) => v > 0 ? '+$v' : '$v';
 
 /// Grey for normal air, then the coverage greens for better reach, the accent for a duct.
-Color _outlookColor(BuildContext context, int o) {
+/// An outlook tone's colour (the site's calm / some / good / duct).
+Color _toneColor(BuildContext context, OutlookTone tone) {
   final m = MeshSonarColors.of(context);
-  if (o <= 1) return Theme.of(context).colorScheme.outline;
-  if (o <= 4) return m.levelGood;
-  if (o <= 7) return m.levelStrong;
-  return Theme.of(context).colorScheme.primary;
+  return switch (tone) {
+    OutlookTone.calm => Theme.of(context).colorScheme.outline,
+    OutlookTone.some => m.levelGood,
+    OutlookTone.good => m.levelStrong,
+    OutlookTone.duct => Theme.of(context).colorScheme.primary,
+  };
 }
 
 /// The outlook map: the lab's 915 MHz picture for one hour over the whole US and Canada frame, last night's long links as

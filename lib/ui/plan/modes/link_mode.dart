@@ -32,6 +32,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../core/plan/sim.dart' show chanceText, clearWords, deliveryOf;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/api.dart' show PublicCoverage;
@@ -761,7 +762,9 @@ class LinkModeBodyState extends State<LinkModeBody> {
       if (raise > 0 && raise < raiseMaxM) PlanFact('Raise $raiseName to clear 60 % of the Fresnel zone', units.height(raise)),
       if (ridge?.groundM != null) PlanFact('Ground at the hill', units.height(ridge!.groundM!)),
       if (d.fresnelClearancePct != null)
-        PlanFact('Fresnel zone open at the tightest point', d.fresnelClearancePct! < 0 ? 'blocked (${d.fresnelClearancePct!.round()} %)' : '${d.fresnelClearancePct!.round()} %'),
+        PlanFact('Line of sight (Fresnel zone at the tightest point)', clearWords(d.fresnelClearancePct), key: const Key('link-los')),
+      if (d.marginDb != null)
+        PlanFact('Chance a packet gets through', chanceText(deliveryOf(d.marginDb!, heard: m?.meanSnr != null)), key: const Key('link-chance')),
       if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older terrain-only model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
       if (m?.meanSnr != null) PlanFact('Measured mean SNR', dbWords(m!.meanSnr!)),
       ...resultNotes(context, r),

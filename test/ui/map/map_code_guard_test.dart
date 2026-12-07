@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files allowed to hard-code a map colour, and why.
 const Map<String, String> kColourAllowlist = {
   'lib/ui/tools/conditions_screen.dart': 'legend swatches and link colour must match the website\'s pre-rendered Conditions raster (lab build_app.py), plus the white ring of the you-are-here dot',
+  'lib/ui/plan/landcover_layer.dart': 'legend swatches must match the server\'s ESA WorldCover tiles (trees, buildings, water, shrubs)',
   'lib/ui/map/layers/clustered_points_layer.dart': 'cluster count ink (near-black or white by the bubble colour); the cluster painter is the old layer, going with MAP slice 7',
   'lib/ui/map/layers/link_lines_layer.dart': 'white outline of the link end cap; the link style moves into the definition with the snrLink layer',
   'lib/ui/map/layers/m3_layers.dart': 'fallback colours for a definition that lacks the ramp (the layer is not drawn then)',
