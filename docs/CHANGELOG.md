@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.1+101] — 2026-12-07 — CarPlay
+
+- **CarPlay**, approved by Apple for messaging. MeshSonar on the car screen has four tabs:
+  - **Chats:** every chat, newest first, with unread dots. Tap one and Siri reads the new messages aloud, then takes your spoken reply.
+  - **Contacts:** the people and rooms on your radio, including ones you have never messaged. Tap one to send a message by voice.
+  - **Radio:** whether your radio is connected and how the drive is going, with buttons to announce yourself nearby or through repeaters, start or stop a drive, and send a ping.
+  - **Repeaters:** My repeaters with OK, Weak or Quiet and when each was last heard, worst first.
+  - As Apple requires, the car screen never shows message text: Siri reads it to you.
+
 ## [1.0.0+100] — 2026-12-07 — MeshSonar 1.0: My repeaters
 
 - **My repeaters.** One page for the repeaters and rooms you claimed or starred, in every region: a word for each (OK, Weak or Quiet), worst first, with when it was last heard, what it relayed in the last day, its uptime over 7 days, how many listening stations hear it and its signal. Open it from Contacts (top row), Tools > Your network, or a repeater's page. Tap one for its page: health, neighbours, traffic, reach, and "Manage it over your radio" for battery, settings and restart.

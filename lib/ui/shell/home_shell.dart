@@ -36,7 +36,11 @@ import 'network_tab.dart';
 import 'plan_tab.dart';
 import 'shell_controller.dart';
 import '../../platform/push_channel.dart';
-import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor;
+import '../../core/v1/insights_api.dart' show insightsApiFactory;
+import '../../platform/car_messaging.dart';
+import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor, myRepeatersRanked, ownerStatusOf, ownerStatusWord;
+import '../network/network_context.dart' show myNodesOf;
+import '../network/nodes/node_ui.dart' show readableName;
 import '../my_repeaters/my_repeaters_screen.dart' show hubUrlOf;
 import '../network/nodes/node_routes.dart' show openNetworkNode;
 import 'siri_screens.dart';
@@ -88,6 +92,9 @@ class _HomeShellState extends State<HomeShell> {
     // App 1.0, My repeaters alerts: a tapped repeater alert opens that repeater's page; with alerts on, the push token and list
     // are sent again at launch (iOS can change the token).
     _pushTaps = PushChannel.instance.taps.listen(_openRepeaterAlert);
+    // Build 101, CarPlay: the car's Radio tab buttons and its Repeaters tab (lib/platform/car_messaging.dart).
+    CarMessaging.action = _carAction;
+    CarMessaging.repeaters = _carRepeaters;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final tap = await PushChannel.instance.takeLaunchTap();
       if (tap != null && mounted) _openRepeaterAlert(tap);
@@ -201,6 +208,58 @@ class _HomeShellState extends State<HomeShell> {
     showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
+  /// A button on the car's Radio tab. Answers in a few words the car shows for two seconds.
+  Future<({bool ok, String message})> _carAction(String name) async {
+    final s = _state;
+    if (s == null || !mounted) return (ok: false, message: 'MeshSonar is still starting.');
+    switch (name) {
+      case 'announce_near':
+      case 'announce_wide':
+        if (!s.connected) return (ok: false, message: 'Connect your radio first.');
+        return AppNetworkRadio(s).announce(wide: name == 'announce_wide');
+      case 'drive_start':
+        if (s.driving) return (ok: false, message: 'A drive is already running.');
+        if (!s.connected) return (ok: false, message: 'Connect your radio first.');
+        await s.startDrive();
+        return s.driving ? (ok: true, message: 'Drive started.') : (ok: false, message: 'The drive did not start. Check the app.');
+      case 'drive_stop':
+        if (!s.driving) return (ok: false, message: 'No drive is running.');
+        await s.stopDrive();
+        return (ok: true, message: 'Drive stopped and saved.');
+      case 'ping':
+        if (!s.driving) return (ok: false, message: 'Start a drive first.');
+        final p = await s.pingNow();
+        return p == null ? (ok: false, message: 'The ping did not go out.') : (ok: true, message: 'Ping sent.');
+    }
+    return (ok: false, message: 'Unknown button.');
+  }
+
+  /// My repeaters for the car's Repeaters tab, worst first; null when they could not load.
+  Future<List<Map<String, Object?>>?> _carRepeaters() async {
+    if (!mounted) return null;
+    final keys = myNodesOf(context).keys;
+    if (keys.isEmpty) return const [];
+    final api = insightsApiFactory(hubUrlOf(context));
+    try {
+      final rows = myRepeatersRanked((await api.repeatersByKeys(keys)).where((r) => r.role == 'repeater' || r.role == 'room'));
+      return [
+        for (final r in rows)
+          {
+            'key': r.key,
+            'name': readableName(r.label),
+            'word': ownerStatusWord(ownerStatusOf(r.status)),
+            'status': ownerStatusOf(r.status).name,
+            'lastTsMs': r.lastHeardAt?.millisecondsSinceEpoch,
+            'role': r.role,
+          },
+      ];
+    } catch (_) {
+      return null;
+    } finally {
+      api.close();
+    }
+  }
+
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person
   /// opened that one last), as a newer request replaces one the Plan tab has not taken yet.
   void _onPlanInbox() {
@@ -278,6 +337,8 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     dismissAppToast();
     _pushTaps?.cancel();
+    if (CarMessaging.action == _carAction) CarMessaging.action = null;
+    if (CarMessaging.repeaters == _carRepeaters) CarMessaging.repeaters = null;
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);

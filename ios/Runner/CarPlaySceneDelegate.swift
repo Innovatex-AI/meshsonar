@@ -1,56 +1,139 @@
 import CarPlay
 import UIKit
 
-/// MeshSonar on the car screen: one list of chats (a CarPlay communication app). Each row is a conversation with its
-/// unread dot; tapping one hands it to Siri, which reads the unread messages and takes a spoken reply through
-/// MessageIntentHandler. Apple's rules: the car screen never shows message text, and nothing asks the driver to pick up
-/// the iPhone. The list refreshes when Dart says chats changed (at most every 2 s).
+/// MeshSonar on the car screen (build 101; Apple granted `com.apple.developer.carplay-communication` on 7 Dec 2026).
+/// Four tabs:
 ///
-/// Shows only once Apple has granted the `com.apple.developer.carplay-communication` entitlement and it is in
-/// Runner.entitlements; until then iOS never connects this scene.
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
+///  * Chats: every conversation (people, rooms, channels), newest first, with unread dots. A tap hands it to Siri, which
+///    reads the unread messages aloud and takes a spoken reply (MessageIntents.swift).
+///  * Contacts: the people and rooms in the radio's contact book, with or without messages yet. A tap starts a new
+///    message by voice in the same way.
+///  * Radio: the connected radio and the drive in words, plus buttons: announce nearby, announce through repeaters
+///    (asks first), start or stop a drive, and send a ping during a drive.
+///  * Repeaters: My repeaters with their status word (OK, Weak or Quiet) and when each was last heard, worst first.
+///
+/// Apple's rules for a communication app: the car screen never shows message text, only list, tab bar and alert
+/// templates, and nothing asks the driver to pick up the iPhone. Data comes from Dart over MessagingChannel
+/// (lib/platform/car_messaging.dart); the lists refresh when Dart says chats changed (at most every 2 s), the Radio tab
+/// every 10 s while shown, and Repeaters every 2 minutes while shown.
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate {
   private var interfaceController: CPInterfaceController?
-  private var list: CPListTemplate?
+  private var tabs: CPTabBarTemplate?
+  private var chats: CPListTemplate?
+  private var contacts: CPListTemplate?
+  private var radio: CPListTemplate?
+  private var repeaters: CPListTemplate?
   private var observer: NSObjectProtocol?
+  private var radioTimer: Timer?
+  private var repeatersTimer: Timer?
+  private var busy = false
 
   func templateApplicationScene(
     _ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController
   ) {
     self.interfaceController = interfaceController
-    let template = CPListTemplate(title: "Chats", sections: [])
-    list = template
-    interfaceController.setRootTemplate(template, animated: false, completion: nil)
+    let chats = Self.tab(CPListTemplate(title: "Chats", sections: []), "Chats", "message.fill")
+    let contacts = Self.tab(CPListTemplate(title: "Contacts", sections: []), "Contacts", "person.2.fill")
+    let radio = Self.tab(CPListTemplate(title: "Radio", sections: []), "Radio", "antenna.radiowaves.left.and.right")
+    let repeaters = Self.tab(CPListTemplate(title: "Repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
+    self.chats = chats
+    self.contacts = contacts
+    self.radio = radio
+    self.repeaters = repeaters
+    let bar = CPTabBarTemplate(templates: [chats, contacts, radio, repeaters])
+    bar.delegate = self
+    tabs = bar
+    interfaceController.setRootTemplate(bar, animated: false, completion: nil)
     observer = NotificationCenter.default.addObserver(forName: MessagingChannel.changed, object: nil, queue: .main) {
-      [weak self] _ in self?.reload()
+      [weak self] _ in
+      self?.reloadChats()
+      self?.reloadContacts()
+      self?.reloadRadio()
     }
-    reload()
+    reloadChats()
+    reloadContacts()
+    reloadRadio()
+    reloadRepeaters()
   }
 
   func templateApplicationScene(
-    _ templateApplicationScene: CPTemplateApplicationScene, didDisconnectInterfaceController interfaceController: CPInterfaceController
+    _ templateApplicationScene: CPTemplateApplicationScene,
+    didDisconnectInterfaceController interfaceController: CPInterfaceController
   ) {
     if let o = observer { NotificationCenter.default.removeObserver(o) }
     observer = nil
-    list = nil
+    radioTimer?.invalidate()
+    repeatersTimer?.invalidate()
+    radioTimer = nil
+    repeatersTimer = nil
+    chats = nil
+    contacts = nil
+    radio = nil
+    repeaters = nil
+    tabs = nil
     self.interfaceController = nil
   }
 
-  private func reload() {
-    guard list != nil else { return }
-    let limit = min(CPListTemplate.maximumItemCount, 24)
-    MessagingChannel.shared.call("conversations", ["limit": limit]) { [weak self] r in
-      guard let self, let list = self.list else { return }
-      if r == nil {
-        list.emptyViewTitleVariants = ["No radio connected"]
-        list.emptyViewSubtitleVariants = ["Chats appear here while MeshSonar is connected to your radio."]
-        list.updateSections([])
-        return
+  // MARK: Tabs
+
+  private static func tab(_ t: CPListTemplate, _ title: String, _ symbol: String) -> CPListTemplate {
+    t.tabTitle = title
+    t.tabImage = UIImage(systemName: symbol)
+    return t
+  }
+
+  func tabBarTemplate(_ tabBarTemplate: CPTabBarTemplate, didSelect selectedTemplate: CPTemplate) {
+    radioTimer?.invalidate()
+    repeatersTimer?.invalidate()
+    radioTimer = nil
+    repeatersTimer = nil
+    if selectedTemplate === radio {
+      reloadRadio()
+      radioTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reloadRadio() }
+    } else if selectedTemplate === repeaters {
+      reloadRepeaters()
+      repeatersTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
+        self?.reloadRepeaters()
       }
+    } else if selectedTemplate === contacts {
+      reloadContacts()
+    } else {
+      reloadChats()
+    }
+  }
+
+  // MARK: Chats and Contacts
+
+  private var listLimit: Int { min(CPListTemplate.maximumItemCount, 24) }
+
+  private func reloadChats() {
+    guard chats != nil else { return }
+    MessagingChannel.shared.call("conversations", ["limit": listLimit]) { [weak self] r in
+      guard let self, let list = self.chats else { return }
+      if r == nil { return self.noRadio(list, "Chats appear here while MeshSonar is connected to your radio.") }
       let rows = CarConversation.list(r)
       list.emptyViewTitleVariants = ["No chats yet"]
-      list.emptyViewSubtitleVariants = []
+      list.emptyViewSubtitleVariants = ["Open Contacts to start one by voice."]
       list.updateSections([CPListSection(items: rows.map(Self.item))])
     }
+  }
+
+  private func reloadContacts() {
+    guard contacts != nil else { return }
+    MessagingChannel.shared.call("contacts", ["limit": min(CPListTemplate.maximumItemCount, 60)]) { [weak self] r in
+      guard let self, let list = self.contacts else { return }
+      if r == nil { return self.noRadio(list, "Your radio's contacts appear here while it is connected.") }
+      let rows = CarConversation.list(r)
+      list.emptyViewTitleVariants = ["No contacts yet"]
+      list.emptyViewSubtitleVariants = ["Radios you add on the iPhone appear here."]
+      list.updateSections([CPListSection(items: rows.map(Self.item))])
+    }
+  }
+
+  private func noRadio(_ list: CPListTemplate, _ subtitle: String) {
+    list.emptyViewTitleVariants = ["No radio connected"]
+    list.emptyViewSubtitleVariants = [subtitle]
+    list.updateSections([])
   }
 
   private static let timeFormat: DateFormatter = {
@@ -59,6 +142,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     f.dateStyle = .none
     return f
   }()
+
+  private static func when(_ d: Date?) -> String? {
+    guard let d else { return nil }
+    if Calendar.current.isDateInToday(d) { return timeFormat.string(from: d) }
+    return RelativeDateTimeFormatter().localizedString(for: d, relativeTo: Date())
+  }
 
   private static func detail(_ c: CarConversation) -> String {
     let kind: String
@@ -75,18 +164,151 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     let leading = CPMessageListItemLeadingConfiguration(
       leadingItem: c.pinned ? .pin : .none, leadingImage: nil, unread: c.unread > 0)
     let trailing = CPMessageListItemTrailingConfiguration(trailingItem: .none, trailingImage: nil)
-    var when: String?
-    if let d = c.lastDate {
-      when = Calendar.current.isDateInToday(d) ? timeFormat.string(from: d) : RelativeDateTimeFormatter().localizedString(for: d, relativeTo: Date())
-    }
-    // conversationIdentifier: the tap starts Siri on this conversation (read unread, then "reply?").
+    // conversationIdentifier: the tap starts Siri on this conversation (read unread, then "reply?" or "what's the message?").
     return CPMessageListItem(
       conversationIdentifier: c.key,
       text: c.title,
       leadingConfiguration: leading,
       trailingConfiguration: trailing,
       detailText: detail(c),
-      trailingText: when
+      trailingText: when(c.lastDate)
     )
+  }
+
+  // MARK: Radio
+
+  private func reloadRadio() {
+    guard radio != nil else { return }
+    MessagingChannel.shared.call("status") { [weak self] r in
+      guard let self, let list = self.radio else { return }
+      let s = r as? [String: Any] ?? [:]
+      let connected = s["connected"] as? Bool ?? false
+      let driving = s["driving"] as? Bool ?? false
+      let pings = (s["pings"] as? NSNumber)?.intValue ?? 0
+      let heard = (s["heard"] as? NSNumber)?.intValue ?? 0
+      let name = s["radio"] as? String
+
+      var status: [CPListTemplateItem] = []
+      if r == nil {
+        status.append(CPListItem(text: "MeshSonar is starting", detailText: "Open it on the iPhone once if this stays."))
+      } else if connected {
+        status.append(CPListItem(text: name ?? "Radio connected", detailText: "Connected",
+                                 image: UIImage(systemName: "checkmark.circle.fill")?.withTintColor(.systemGreen, renderingMode: .alwaysOriginal)))
+      } else {
+        status.append(CPListItem(text: "No radio connected", detailText: "MeshSonar reconnects your saved radio on its own.",
+                                 image: UIImage(systemName: "xmark.circle")))
+      }
+      if driving {
+        let p = pings == 1 ? "1 ping" : "\(pings) pings"
+        status.append(CPListItem(text: "Drive running", detailText: "\(p), \(heard) heard by a repeater",
+                                 image: UIImage(systemName: "car.fill")))
+      }
+
+      var actions: [CPListTemplateItem] = []
+      if connected {
+        actions.append(self.button("Announce me nearby", "Radios in direct range list you", "dot.radiowaves.left.and.right") {
+          self.run("announce_near")
+        })
+        actions.append(self.button("Announce me through repeaters", "Wider, uses more airtime", "point.3.connected.trianglepath.dotted") {
+          self.confirm("Announce through repeaters?", action: "Announce") { self.run("announce_wide") }
+        })
+        if driving {
+          actions.append(self.button("Send a ping", "Checks coverage here now", "scope") { self.run("ping") })
+          actions.append(self.button("Stop drive", "Saves it", "stop.circle") {
+            self.confirm("Stop and save the drive?", action: "Stop drive") { self.run("drive_stop") }
+          })
+        } else {
+          actions.append(self.button("Start drive", "Maps coverage as you go", "play.circle") { self.run("drive_start") })
+        }
+      }
+      var sections = [CPListSection(items: status, header: "Status", sectionIndexTitle: nil)]
+      if !actions.isEmpty { sections.append(CPListSection(items: actions, header: "Actions", sectionIndexTitle: nil)) }
+      list.updateSections(sections)
+    }
+  }
+
+  private func button(_ text: String, _ detail: String, _ symbol: String, _ tap: @escaping () -> Void) -> CPListItem {
+    let item = CPListItem(text: text, detailText: detail, image: UIImage(systemName: symbol))
+    item.handler = { _, completion in
+      tap()
+      completion()
+    }
+    return item
+  }
+
+  private func confirm(_ title: String, action: String, _ go: @escaping () -> Void) {
+    guard let ic = interfaceController else { return }
+    let alert = CPAlertTemplate(titleVariants: [title], actions: [
+      CPAlertAction(title: action, style: .default) { _ in
+        ic.dismissTemplate(animated: true, completion: nil)
+        go()
+      },
+      CPAlertAction(title: "Cancel", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) },
+    ])
+    ic.presentTemplate(alert, animated: true, completion: nil)
+  }
+
+  /// Runs one Radio tab button in Dart and shows its answer for two seconds.
+  private func run(_ name: String) {
+    if busy { return }
+    busy = true
+    MessagingChannel.shared.call("action", ["name": name], timeout: 20) { [weak self] r in
+      guard let self else { return }
+      self.busy = false
+      let m = r as? [String: Any]
+      let text = m?["message"] as? String ?? "MeshSonar didn't answer. Try again in the app."
+      self.flash(text)
+      self.reloadRadio()
+    }
+  }
+
+  private func flash(_ text: String) {
+    guard let ic = interfaceController else { return }
+    let alert = CPAlertTemplate(titleVariants: [text], actions: [
+      CPAlertAction(title: "OK", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) },
+    ])
+    ic.presentTemplate(alert, animated: true, completion: nil)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak ic, weak alert] in
+      guard let ic, let alert, ic.presentedTemplate === alert else { return }
+      ic.dismissTemplate(animated: true, completion: nil)
+    }
+  }
+
+  // MARK: Repeaters
+
+  private func reloadRepeaters() {
+    guard repeaters != nil else { return }
+    MessagingChannel.shared.call("repeaters", [:], timeout: 25) { [weak self] r in
+      guard let self, let list = self.repeaters else { return }
+      guard let rows = r as? [[String: Any]] else {
+        list.emptyViewTitleVariants = ["Your repeaters did not load"]
+        list.emptyViewSubtitleVariants = ["They load again when the phone has a connection."]
+        list.updateSections([])
+        return
+      }
+      list.emptyViewTitleVariants = ["No repeaters yet"]
+      list.emptyViewSubtitleVariants = ["Claim or star repeaters in My repeaters on the iPhone."]
+      let items: [CPListTemplateItem] = rows.prefix(CPListTemplate.maximumItemCount).map { row in
+        let name = row["name"] as? String ?? "Repeater"
+        let word = row["word"] as? String ?? ""
+        let heard = (row["lastTsMs"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+        let heardText = heard.map { "heard " + RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: Date()) } ?? "never heard"
+        let room = (row["role"] as? String) == "room" ? " · room" : ""
+        let item = CPListItem(text: name, detailText: "\(word) · \(heardText)\(room)", image: Self.dot(row["status"] as? String))
+        return item
+      }
+      list.updateSections([CPListSection(items: items)])
+    }
+  }
+
+  private static func dot(_ status: String?) -> UIImage? {
+    let color: UIColor
+    switch status {
+    case "ok": color = .systemGreen
+    case "weak": color = .systemYellow
+    case "quiet": color = .systemRed
+    default: color = .systemGray
+    }
+    return UIImage(systemName: "circle.fill")?.withTintColor(color, renderingMode: .alwaysOriginal)
   }
 }

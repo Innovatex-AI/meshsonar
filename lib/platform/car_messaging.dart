@@ -15,7 +15,13 @@
 //   markRead {keys: [String]}    -> null
 //   messages {key, limit?}       -> [{id, sender, text, tsMs, out, state}], oldest first (the Apple Watch thread view;
 //                                   the watch shows text, unlike the car screen)
-//   status {}                    -> {connected, radio?, driving, pings, heard} (the watch's header line)
+//   status {}                    -> {connected, radio?, driving, pings, heard} (the watch's header line, the car's Radio tab)
+//   contacts {limit?}            -> people and rooms to message (no channels), with or without messages, newest first then
+//                                   by name: the car's Contacts tab
+//   action {name}                -> {ok, message}: the car's Radio tab buttons: announce_near, announce_wide, drive_start,
+//                                   drive_stop, ping (set by the shell, [action])
+//   repeaters {}                 -> [{key, name, word, status, lastTsMs, role}] worst first: the car's Repeaters tab (My
+//                                   repeaters from the hub, set by the shell, [repeaters]); null when it could not load
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
 // (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
 // get message alerts instead of popping up on its own).
@@ -32,6 +38,12 @@ class CarMessaging {
 
   /// What the watch shows about the radio and the drive; set by the app once it is bound (AlertsRuntime.bindApp).
   static Map<String, Object?> Function()? status;
+
+  /// The car's Radio tab buttons (announce_near, announce_wide, drive_start, drive_stop, ping); set by the shell.
+  static Future<({bool ok, String message})> Function(String name)? action;
+
+  /// My repeaters for the car's Repeaters tab; set by the shell. Null answer = could not load.
+  static Future<List<Map<String, Object?>>?> Function()? repeaters;
 
   /// The car list never refreshes faster than this.
   static const minPush = Duration(seconds: 2);
@@ -115,6 +127,23 @@ class CarMessaging {
         return key is String && key.isNotEmpty ? _messages(key, limit.clamp(1, 100)) : const [];
       case 'status':
         return status?.call() ?? const {'connected': false, 'driving': false, 'pings': 0, 'heard': 0};
+      case 'contacts':
+        final limit = args['limit'] is int ? args['limit'] as int : maxConversations;
+        final rows = _targets().where((c) => c.kind != ConvKind.channel).toList()
+          ..sort((a, b) {
+            final t = (b.lastTsMs ?? 0).compareTo(a.lastTsMs ?? 0);
+            return t != 0 ? t : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          });
+        return [for (final c in rows.take(limit)) _row(c)];
+      case 'action':
+        final name = args['name'];
+        final a = action;
+        if (name is! String || a == null) return {'ok': false, 'message': 'MeshSonar is still starting. Try again in a moment.'};
+        final r = await a(name);
+        return {'ok': r.ok, 'message': r.message};
+      case 'repeaters':
+        final f = repeaters;
+        return f == null ? null : await f();
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {
