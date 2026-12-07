@@ -334,6 +334,11 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           largeTitle: Text(widget.kind.title),
           transitionBetweenRoutes: false,
           automaticallyImplyLeading: false,
+          // Dec 6 2026: the radio is one tap away on every tab (lib/ui/radio/radio_bar_button.dart). On the left, so the
+          // actions on the right (Mark all read, New, map, add) keep their room on the narrowest phone.
+          // Phones only: on the iPad's wide layout a leading widget took the large title out of the accessibility tree
+          // (the AX matrix test); there the radio stays on the Tools and Settings bars.
+          leading: MediaQuery.sizeOf(context).width < 700 ? const RadioBarButton(compact: true) : null,
           backgroundColor: translucent ? c.bg.withValues(alpha: Blur.backgroundOpacity) : c.bg,
           enableBackgroundFilterBlur: translucent,
           border: Border(bottom: BorderSide(color: c.outline.withValues(alpha: 0.35), width: 0.5)),
@@ -341,8 +346,6 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           // Viewer instead): "Mark all read" and "New" then fit beside the large title on every width, the iPad sidebar too.
           trailing: MediaQuery.withNoTextScaling(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-            // Dec 6 2026: the radio is one tap away on every tab (lib/ui/radio/radio_bar_button.dart).
-            const RadioBarButton(),
             // C-U5: a labelled action, not a bare check-circle that read as a status light.
             if (seg == ChatShellSegment.chats && p.unreadMessages > 0)
               Semantics(

@@ -168,7 +168,9 @@ void main() {
       await pumpTab(tester);
       expect(find.byKey(const Key('chat-status-banner')), findsOneWidget);
       expect(find.textContaining('Radio not connected'), findsOneWidget);
-      expect(find.text('Connect'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('chat-status-banner')), matching: find.text('Connect')), findsOneWidget);
+      // Dec 6 2026: the radio button sits in the bar on every tab (compact here: icon only, its words for VoiceOver).
+      expect(find.byKey(const Key('radio-bar-button')), findsOneWidget);
     });
   });
 
