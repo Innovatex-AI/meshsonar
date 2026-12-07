@@ -296,7 +296,7 @@ const List<SettingsEntry> settingsEntries = [
       was: 'Wardriving', keywords: ['smart', 'skip', 'covered', 'traffic', 'loop', 'airtime', 'save', 'quiet', 'redundant']),
   SettingsEntry('ping-notes', 'wardriving', 'Add a MeshSonar note now and then',
       'The first and last ping of a drive, and about one every 15 minutes, carry a short line with your area\'s map link.',
-      keywords: ['note', 'message', 'advertise', 'promote', 'link', 'ping text', 'meshsonar note', 'tell others']),
+      was: 'Wardriving', keywords: ['note', 'message', 'advertise', 'promote', 'link', 'ping text', 'meshsonar note', 'tell others']),
   SettingsEntry('listen-window', 'wardriving', 'Listen window',
       'How long each ping waits for repeaters to answer, and the shortest gap between pings.',
       page: 'driving-advanced', was: 'Wardriving', keywords: ['listen', 'window', 'echo', 'wait', 'seconds', 'timeout', 'hear', 'ping duration']),
