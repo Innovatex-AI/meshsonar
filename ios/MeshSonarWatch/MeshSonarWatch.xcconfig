@@ -1,0 +1,6 @@
+// Build settings for the MeshSonar Apple Watch app. The team id stays in the untracked Signing.xcconfig (docs/DEVELOPMENT.md 2.1);
+// the version and build number come from Flutter's Generated.xcconfig so the watch app always matches the iPhone app.
+#include? "../Flutter/Generated.xcconfig"
+#include? "../Flutter/Signing.xcconfig"
+MARKETING_VERSION = $(FLUTTER_BUILD_NAME)
+CURRENT_PROJECT_VERSION = $(FLUTTER_BUILD_NUMBER)
