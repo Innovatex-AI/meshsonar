@@ -71,17 +71,13 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('rule 16: a person who never confirmed a message gets the "add you" note; it goes after their first confirmation', (tester) async {
+    testWidgets('build 97: no "They need to add you as a contact" note, confirmed or not (the official app has none)', (tester) async {
       setSize(tester);
       kit.bob();
       await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: dm())));
       await tester.pump();
-      expect(find.byKey(const Key('needs-add-you')), findsOneWidget);
-      expect(find.text('$needsToAddYouText.'), findsOneWidget);
-      kit.store.contacts.markConfirmed(radioA, bobKey, kit.clockMs);
-      await tester.pumpWidget(host(ConversationScreen(key: UniqueKey(), controller: kit.controller, convKey: dm())));
-      await tester.pump();
       expect(find.byKey(const Key('needs-add-you')), findsNothing);
+      expect(find.text('$needsToAddYouText.'), findsNothing);
     });
 
     testWidgets('no "Probably delivered" and no route-broken card exist any more', (tester) async {
