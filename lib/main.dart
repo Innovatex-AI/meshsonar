@@ -35,7 +35,10 @@ Future<void> main() async {
       // Auto-connect (Always, the default) and a radio the person released on purpose.
       final reconnect = alerts.reconnect;
       if (reconnect != null) state.onRadioDropped = () => unawaited(reconnect.run(reason: 'foreground'));
-    } catch (_) {}
+    } catch (e) {
+      // Without it there are no saved radios and no auto-connect: say so in the diagnostic log instead of failing silently.
+      state.diagnostics.add('alerts and auto-connect failed to start: ${e.runtimeType}');
+    }
     runApp(MeshSonarApp(state: state));
     await state.init();
     // Chat opens after the app is up; a failure here must never take the drive features down with it.
