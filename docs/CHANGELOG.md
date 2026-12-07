@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.65.0+97] — 2026-12-07 — Messaging like the official MeshCore app, and a Planner that matches the site
+
+- **Messaging now works like the official MeshCore app:** same retry timing, Copy path and reverse path, keep screen on, unread count on Back.
+- **Auto-connect at launch keeps working** even when notifications fail to start; the failure goes to the log instead of leaving you with no saved radios.
+- **Planner: chance a packet gets through.** Each link check gives the chance from its margin with normal fading (heard links at least 90%), the same formula as meshsonar.com/plan.
+- **Planner: line of sight in plain words.** "Clear" (60% or more of the Fresnel zone open), "N% open" or "Blocked N%", as on the site; never a negative percent.
+- **Planner: land cover.** Radio and trees can show trees, buildings and water on the map (zoom in), the same land cover map the estimate reads.
+- **LoRa conditions: "Duct possible".** Hours where the lab's balloon-checked signal says a duct may form show as "Duct possible", below "Ducting likely". The outlook words now match the site: Normal range, Some extra range, Good extra range, Ducting likely.
+
 ## [0.64.0+96] — 2026-12-06 — Siri phrases, and the site's map colours
 
 - **Siri:** the app now ships example phrases for sending, reading and marking messages ("Send a message to Bob with MeshSonar", "Read my MeshSonar messages"), which Apple asked for after builds 94 and 95 (ITMS-90626).
