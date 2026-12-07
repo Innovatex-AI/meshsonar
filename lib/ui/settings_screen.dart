@@ -13,6 +13,7 @@ import 'settings/settings_kit.dart';
 import 'settings/settings_pages.dart';
 import 'shell/more_help_screen.dart';
 import 'design/adaptive_tiles.dart';
+import 'radio/radio_bar_button.dart';
 
 export 'settings/account_section.dart'
     show DriverKeyScreen, KeyStatusBadge, keyStatusLabel, keyStatusHelp, confirmServerChange;
@@ -296,6 +297,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     AppScope.of(context); // rebuild with the app state
     return Scaffold(
       appBar: AppBar(title: const Text('Settings'), actions: [
+        const RadioBarButton(),
         IconButton(
           key: const Key('settings-search-action'),
           tooltip: 'Search settings',

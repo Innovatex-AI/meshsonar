@@ -24,6 +24,7 @@ import '../tools/rx_log_screen.dart';
 import '../tools/telemetry_screen.dart';
 import '../tools/trace_screen.dart';
 import '../design/adaptive_tiles.dart';
+import '../radio/radio_bar_button.dart';
 
 class ToolsTab extends StatefulWidget {
   const ToolsTab({super.key});
@@ -136,7 +137,7 @@ class ToolsList extends StatelessWidget {
         );
     Widget item(MoreItem i, IconData icon, String title, String subtitle) => row(i.name, icon, title, subtitle, () => onOpen(i));
     return Scaffold(
-      appBar: AppBar(title: const Text('Tools')),
+      appBar: AppBar(title: const Text('Tools'), actions: const [RadioBarButton()]),
       body: SafeArea(
         top: false,
         child: ListView(
