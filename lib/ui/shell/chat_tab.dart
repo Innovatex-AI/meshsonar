@@ -25,6 +25,7 @@ import '../design/state_views.dart';
 import '../design/tokens.dart';
 import '../drive/drive_controls.dart' show openConnect;
 import 'chat_tab_host.dart';
+import '../radio/radio_bar_button.dart';
 
 /// The segments. [contacts] is People on the Contacts tab; [nodes] is the radio's own network (its card, nodes heard
 /// nearby, and the repeaters, rooms and sensors in its contact book).
@@ -340,6 +341,8 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           // Viewer instead): "Mark all read" and "New" then fit beside the large title on every width, the iPad sidebar too.
           trailing: MediaQuery.withNoTextScaling(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
+            // Dec 6 2026: the radio is one tap away on every tab (lib/ui/radio/radio_bar_button.dart).
+            const RadioBarButton(),
             // C-U5: a labelled action, not a bare check-circle that read as a status light.
             if (seg == ChatShellSegment.chats && p.unreadMessages > 0)
               Semantics(
