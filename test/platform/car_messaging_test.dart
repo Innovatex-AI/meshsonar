@@ -162,4 +162,34 @@ void main() {
     expect(calls, ['changed', 'changed'], reason: 'two arrivals, one refresh');
     r.car.stop();
   });
+
+  test('the watch gets a conversation thread oldest first, with who sent each message and whether it was ours', () async {
+    final r = _Rig();
+    await r.start();
+    r.h.service.handleInbound(_dm(100, 'first'));
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_dm(101, 'second'));
+    await _settle();
+
+    final thread = await r.call('messages', {'key': r.h.bobConv});
+    expect(thread.map((m) => m['text']), ['first', 'second']);
+    expect(thread.first['sender'], 'Bob');
+    expect(thread.first['out'], isFalse);
+    expect(thread.first['state'], 'received');
+    expect(await r.call('messages', {'key': 'd:nobody'}), isEmpty);
+    expect(await r.call('messages', {'limit': 5}), isEmpty, reason: 'no key, no thread');
+    expect((await r.call('messages', {'key': r.h.bobConv, 'limit': 1})).single['text'], 'second', reason: 'the newest when limited');
+  });
+
+  test('the watch status line comes from the app once bound, and says not connected before that', () async {
+    final r = _Rig();
+    await r.start();
+    CarMessaging.status = null;
+    expect(await r.car.handle('status', const {}), {'connected': false, 'driving': false, 'pings': 0, 'heard': 0});
+    CarMessaging.status = () => {'connected': true, 'radio': 'OH.FRA.7E42', 'driving': true, 'pings': 12, 'heard': 9};
+    addTearDown(() => CarMessaging.status = null);
+    final s = await r.car.handle('status', const {}) as Map;
+    expect(s['radio'], 'OH.FRA.7E42');
+    expect(s['heard'], 9);
+  });
 }
