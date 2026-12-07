@@ -35,3 +35,11 @@ const String returnSendsKey = 'return_sends';
 bool loadReturnSends(ChatStore store) => store.db.setting(returnSendsKey) == '1';
 
 void saveReturnSends(ChatStore store, bool on) => store.db.putSetting(returnSendsKey, on ? '1' : null);
+
+/// "Keep screen on in chats" (official MeshCore app v1.41 "keep screen on in conversations"): while a conversation is
+/// open the screen does not dim. Off by default. Stored in the chat `settings` table.
+const String keepScreenOnKey = 'chat_keep_screen_on';
+
+bool loadKeepScreenOn(ChatStore store) => store.db.setting(keepScreenOnKey) == '1';
+
+void saveKeepScreenOn(ChatStore store, bool on) => store.db.putSetting(keepScreenOnKey, on ? '1' : null);

@@ -57,6 +57,8 @@ import '../design/app_widgets.dart' show TipCard, appTipStore;
 import 'composer.dart';
 import 'reaction_picker.dart';
 import '../../chat/reactions.dart';
+import '../../chat/quick_replies.dart' show loadKeepScreenOn;
+import '../device_feedback.dart';
 import '../../core/photo_api.dart' show anyPhotoIdOf;
 import 'photo_widgets.dart';
 import '../../app/photo_controller.dart';
@@ -352,9 +354,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
   /// Contacts changed (a repeater named, moved, added): hop names are worked out again.
   void _refreshRepeaters() => _resolverCache = null;
 
+  /// Holds the screen on while this conversation is open (Settings > Messages > Keep screen on in chats, official v1.41).
+  DeviceFeedback? _awake;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_awake == null && loadKeepScreenOn(c.store)) {
+      _awake = DeviceFeedbackScope.of(context);
+      unawaited(_awake!.keepAwake(true));
+    }
     final roster = rosterOf(context);
     if (roster.length != _roster.length) {
       _roster = roster;
@@ -531,6 +540,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   @override
   void dispose() {
+    if (_awake != null) unawaited(_awake!.keepAwake(false));
     _sub?.cancel();
     _flash?.cancel();
     _deliveryTick?.cancel();

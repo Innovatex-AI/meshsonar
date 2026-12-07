@@ -105,10 +105,15 @@ void main() {
       await tester.tap(find.byKey(const Key('chat-return-sends')));
       await tester.pumpAndSettle();
       expect(loadReturnSends(kit.store), isTrue);
+      // Official app v1.41: keep the screen on in conversations. Off by default.
+      expect(loadKeepScreenOn(kit.store), isFalse);
+      await tester.tap(find.byKey(const Key('chat-keep-screen-on')));
+      await tester.pumpAndSettle();
+      expect(loadKeepScreenOn(kit.store), isTrue);
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('chat-photos-autoload'))).onChanged, isNull,
           reason: 'no photo controller in this test: greyed with the reason');
       // The order of S1: delivery, Quick replies, Return sends, Load photos.
-      final ys = [for (final k in ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-photos-autoload']) tester.getTopLeft(find.byKey(Key(k))).dy];
+      final ys = [for (final k in ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-keep-screen-on', 'chat-photos-autoload']) tester.getTopLeft(find.byKey(Key(k))).dy];
       expect(ys, [...ys]..sort());
     });
   });

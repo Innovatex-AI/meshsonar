@@ -59,6 +59,7 @@ void main() {
       ('notifications', null, 'page-delivery'), // build 77: Messages, delivery and the chat rows first
       ('notifications', null, 'chat-quick-replies'),
       ('notifications', null, 'chat-return-sends'),
+      ('notifications', null, 'chat-keep-screen-on'),
       ('notifications', null, 'chat-photos-autoload'),
       ('notifications', null, 'notif-enabled'),
       ('notifications', 'delivery', 'delivery-direct'),
