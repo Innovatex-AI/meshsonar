@@ -449,11 +449,11 @@ class AlertsCard extends StatelessWidget {
 }
 
 /// Picks how long a repeater must be silent before the alert.
-Future<void> showQuietTimeSheet(BuildContext context, MyRepeaterAlerts a) => showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
+Future<void> showQuietTimeSheet(BuildContext context, MyRepeaterAlerts a) => showAppSheet<void>(
+      context,
+      detents: const [0.6, 0.92],
+      builder: (ctx, controller) => SafeArea(
+        child: ListView(controller: controller, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
             child: Text('Alert me when a repeater has been silent for', style: Theme.of(ctx).textTheme.titleMedium),

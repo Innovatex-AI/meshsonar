@@ -70,7 +70,9 @@ void main() {
   testWidgets('Tools holds the tools once; the radio and settings rows are not in it', (tester) async {
     await openApp(tester);
     await tapShellTab(tester, 'Tools');
-    for (final k in ['tools-drives', 'tools-planner', 'tools-network', 'tools-trace', 'tools-discover', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry']) {
+    final scroller = find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first;
+    for (final k in ['tools-my-repeaters', 'tools-drives', 'tools-planner', 'tools-network', 'tools-trace', 'tools-discover', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry']) {
+      await tester.scrollUntilVisible(find.byKey(Key(k)), 200, scrollable: scroller);
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
     }
     for (final k in ['tools-radio', 'tools-repeaters', 'tools-radioSetup', 'tools-settings', 'more-radio', 'more-list']) {

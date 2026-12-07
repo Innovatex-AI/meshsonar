@@ -20,13 +20,14 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('build 83: Tools is three groups in a fixed order; Help sits under Settings > About', (tester) async {
+  testWidgets('build 83: Tools is four groups (Your network: build 100) in a fixed order; Help sits under Settings > About', (tester) async {
     tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await Harness().pumpApp(tester);
     await tapShellTab(tester, 'Tools');
     const rows = [
+      'tools-my-repeaters', // Your network (build 100)
       'tools-drives', 'tools-planner', 'tools-network', 'tools-conditions', // Coverage (Conditions: build 92)
       'tools-trace', 'tools-discover', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', // Radio tools
       'tools-leaderboard', 'tools-observerJoin', // Community (Observers only with radio proof)
@@ -40,7 +41,7 @@ void main() {
       expect(y, greaterThan(lastY), reason: '$k is in order');
       lastY = y;
     }
-    for (final h in ['Coverage', 'Radio tools', 'Community']) {
+    for (final h in ['Your network', 'Coverage', 'Radio tools', 'Community']) {
       expect(find.descendant(of: list, matching: find.text(h)), findsOneWidget, reason: 'group "$h"');
     }
     // Without a radio, the radio tools say what they need instead of failing on a tap.
