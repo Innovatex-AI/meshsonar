@@ -58,4 +58,28 @@ void main() {
     expect(h.state.takeTabRequest(), isNull);
     expect(h.state.offerLink(Uri.parse('https://example.com/x')), isFalse);
   });
+
+  test('Siri links: ping, open a screen, announce, zoom', () async {
+    final h = Harness();
+    await h.state.init();
+    expect(h.state.offerLink(Uri.parse('meshsonar://drive/ping')), isTrue);
+    expect(h.state.takeTabRequest(), 'drive');
+    expect(h.state.pendingNotice, contains('Start a drive first'));
+    expect(h.state.offerLink(Uri.parse('meshsonar://open/conditions')), isTrue);
+    expect(h.state.takeTabRequest(), 'open:conditions');
+    expect(h.state.offerLink(Uri.parse('meshsonar://open')), isFalse, reason: 'no screen named');
+    expect(h.state.offerLink(Uri.parse('meshsonar://radio')), isTrue);
+    expect(h.state.takeTabRequest(), 'open:radio');
+    expect(h.state.offerLink(Uri.parse('meshsonar://radio/announce?wide=1')), isTrue);
+    expect(h.state.takeTabRequest(), 'announce:wide');
+    expect(h.state.offerLink(Uri.parse('meshsonar://radio/announce?wide=0')), isTrue);
+    expect(h.state.takeTabRequest(), 'announce:near');
+    expect(h.state.offerLink(Uri.parse('meshsonar://map/zoomin')), isTrue);
+    expect(h.state.takeTabRequest(), 'zoom:1');
+    expect(h.state.offerLink(Uri.parse('meshsonar://map/zoomout?by=3')), isTrue);
+    expect(h.state.takeTabRequest(), 'zoom:-3');
+    expect(h.state.offerLink(Uri.parse('meshsonar://map/zoomout?by=40')), isTrue);
+    expect(h.state.takeTabRequest(), 'zoom:-6', reason: 'clamped');
+    expect(h.state.offerLink(Uri.parse('meshsonar://map/spin')), isFalse);
+  });
 }

@@ -1,16 +1,36 @@
-// Siri and Shortcuts: "Start a drive in MeshSonar", "Stop the drive in MeshSonar", "Open MeshSonar chats". Each opens the
-// app with a meshsonar:// link that the Dart side handles like any other incoming link (lib/app/app_state.dart offerLink),
-// so a phrase, the home-screen widget and a link all take the same path.
+// Siri, Shortcuts and Spotlight: MeshSonar by voice (Dec 7 2026, "basically do everything in Siri").
+//
+//  * Drive: start, stop, send a ping, "How's my drive?"
+//  * Radio: announce me (nearby or through repeaters), open the radio page
+//  * Chats: check messages (reads the unread ones), send a message to a person, room or channel
+//  * Screens: open any of them by name (MeshSonarScreen; lib/ui/shell/siri_screens.dart keeps the same names)
+//  * Map: zoom in and out
+//
+// Actions that change the app open it with a meshsonar:// link that Dart handles like any other incoming link
+// (lib/app/app_state.dart _actionLink), so a phrase, the home-screen widget and a link all take the same path. Chats and
+// the drive status ask Dart over the messaging channel (MessagingChannel, lib/platform/car_messaging.dart) and answer in
+// Siri's own voice. The built-in "Send a message to Bob with MeshSonar" (MessageIntents.swift) keeps working beside them.
 import AppIntents
 import UIKit
 
-@available(iOS 16.0, *)
 private func openLink(_ s: String) async {
   guard let url = URL(string: s) else { return }
   await MainActor.run { UIApplication.shared.open(url) }
 }
 
-@available(iOS 16.0, *)
+/// Calls Dart, first waiting up to [wait] seconds for the Flutter engine (it starts with the app the intent opened).
+private func ask(_ method: String, _ args: [String: Any] = [:], wait: TimeInterval = 8) async -> Any? {
+  let deadline = Date().addingTimeInterval(wait)
+  while !(await MainActor.run { MessagingChannel.shared.isReady }) && Date() < deadline {
+    try? await Task.sleep(nanoseconds: 250_000_000)
+  }
+  return await withCheckedContinuation { (c: CheckedContinuation<Any?, Never>) in
+    MessagingChannel.shared.call(method, args) { c.resume(returning: $0) }
+  }
+}
+
+// MARK: Drive
+
 struct StartDriveIntent: AppIntent {
   static var title: LocalizedStringResource = "Start drive"
   static var description = IntentDescription("Starts a coverage drive with your connected radio.")
@@ -21,7 +41,6 @@ struct StartDriveIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
 struct StopDriveIntent: AppIntent {
   static var title: LocalizedStringResource = "Stop drive"
   static var description = IntentDescription("Stops and saves the drive in progress.")
@@ -32,7 +51,134 @@ struct StopDriveIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
+struct SendPingIntent: AppIntent {
+  static var title: LocalizedStringResource = "Send a ping"
+  static var description = IntentDescription("Sends a coverage ping now, during a drive.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult {
+    await openLink("meshsonar://drive/ping")
+    return .result()
+  }
+}
+
+struct DriveStatusIntent: AppIntent {
+  static var title: LocalizedStringResource = "Drive status"
+  static var description = IntentDescription("Says whether a drive is running, how many pings went out and how many repeaters heard them.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    guard let s = await ask("status") as? [String: Any] else {
+      return .result(dialog: "MeshSonar isn't answering yet. Try again in a moment.")
+    }
+    let connected = s["connected"] as? Bool ?? false
+    let driving = s["driving"] as? Bool ?? false
+    let pings = (s["pings"] as? NSNumber)?.intValue ?? 0
+    let heard = (s["heard"] as? NSNumber)?.intValue ?? 0
+    let radio = (s["radio"] as? String).map { " to \($0)" } ?? ""
+    if !connected { return .result(dialog: "No radio is connected.") }
+    if !driving { return .result(dialog: "Connected\(radio). No drive is running.") }
+    let p = pings == 1 ? "1 ping" : "\(pings) pings"
+    let h = heard == 1 ? "1 was heard" : "\(heard) were heard"
+    return .result(dialog: "Driving. \(p) so far, and \(h) by a repeater.")
+  }
+}
+
+// MARK: Radio
+
+struct AnnounceIntent: AppIntent {
+  static var title: LocalizedStringResource = "Announce me"
+  static var description = IntentDescription("Sends your radio's name and position so other radios list you.")
+  static var openAppWhenRun = true
+
+  @Parameter(title: "Through repeaters", description: "Send it wider, through repeaters, instead of only to radios nearby.", default: false)
+  var wide: Bool
+
+  func perform() async throws -> some IntentResult {
+    await openLink("meshsonar://radio/announce?wide=\(wide ? 1 : 0)")
+    return .result()
+  }
+}
+
+// MARK: Chats
+
+struct CheckMessagesIntent: AppIntent {
+  static var title: LocalizedStringResource = "Check messages"
+  static var description = IntentDescription("Reads your unread MeshSonar messages.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    await openLink("meshsonar://chats")
+    let unread = CarMessage.list(await ask("unread", ["limit": 5]))
+    if unread.isEmpty { return .result(dialog: "No new messages.") }
+    let lines = unread.prefix(3).map { m in
+      m.kind == "dm" ? "\(m.sender) says: \(m.text)" : "In \(m.conversation), \(m.sender) says: \(m.text)"
+    }
+    let more = unread.count > 3 ? " And \(unread.count - 3) more." : ""
+    let head = unread.count == 1 ? "One new message." : "\(unread.count) new messages."
+    return .result(dialog: "\(head) \(lines.joined(separator: " "))\(more)")
+  }
+}
+
+struct SendMeshMessageIntent: AppIntent {
+  static var title: LocalizedStringResource = "Send a mesh message"
+  static var description = IntentDescription("Sends a message to a person, room or channel over your radio.")
+  static var openAppWhenRun = true
+
+  @Parameter(title: "To", requestValueDialog: "Who should get it? A person, room or channel.")
+  var to: String
+
+  @Parameter(title: "Message", requestValueDialog: "What's the message?")
+  var message: String
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let found = CarConversation.list(await ask("find", ["name": to]))
+    guard let first = found.first else {
+      return .result(dialog: "I couldn't find \(to) in your MeshSonar chats.")
+    }
+    let exact = found.first { $0.title.lowercased() == to.lowercased() }
+    if found.count > 1 && exact == nil {
+      let names = found.prefix(3).map(\.title).joined(separator: ", ")
+      return .result(dialog: "More than one chat matches \(to): \(names). Say the full name.")
+    }
+    let target = exact ?? first
+    let r = await ask("send", ["key": target.key, "text": message]) as? [String: Any]
+    if r?["ok"] as? Bool == true { return .result(dialog: "Sent to \(target.title).") }
+    return .result(dialog: r?["error"] as? String == "no radio" ? "Connect your radio first." : "It didn't send. Try again in the app.")
+  }
+}
+
+// MARK: Screens and the map
+
+enum MeshSonarScreen: String, AppEnum {
+  case chats, contacts, map, tools, settings, planner, network, radio, radiosettings, repeaters, conditions, drives, trace,
+    discover, adverts, rxlog, noisefloor, telemetry, observers, leaderboard, notifications, help
+
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Screen"
+  static var caseDisplayRepresentations: [MeshSonarScreen: DisplayRepresentation] = [
+    .chats: "Chats", .contacts: "Contacts", .map: "Map", .tools: "Tools", .settings: "Settings",
+    .planner: "Planner", .network: "Network", .radio: "Radio", .radiosettings: "Radio settings",
+    .repeaters: "Repeaters", .conditions: "Conditions", .drives: "Drives", .trace: "Trace",
+    .discover: "Discover", .adverts: "Adverts", .rxlog: "RX log", .noisefloor: "Noise floor",
+    .telemetry: "Telemetry", .observers: "Observers", .leaderboard: "Leaderboard",
+    .notifications: "Notifications", .help: "Help",
+  ]
+}
+
+struct OpenScreenIntent: AppIntent {
+  static var title: LocalizedStringResource = "Open a screen"
+  static var description = IntentDescription("Opens a MeshSonar screen: chats, map, planner, conditions, radio and more.")
+  static var openAppWhenRun = true
+
+  @Parameter(title: "Screen")
+  var screen: MeshSonarScreen
+
+  static var parameterSummary: some ParameterSummary { Summary("Open \(\.$screen)") }
+
+  func perform() async throws -> some IntentResult {
+    await openLink("meshsonar://open/\(screen.rawValue)")
+    return .result()
+  }
+}
+
+/// Kept for shortcuts people already made.
 struct OpenChatsIntent: AppIntent {
   static var title: LocalizedStringResource = "Open chats"
   static var openAppWhenRun = true
@@ -42,14 +188,63 @@ struct OpenChatsIntent: AppIntent {
   }
 }
 
-@available(iOS 16.0, *)
+enum ZoomDirection: String, AppEnum {
+  case zoomin, zoomout
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Zoom"
+  static var caseDisplayRepresentations: [ZoomDirection: DisplayRepresentation] = [.zoomin: "in", .zoomout: "out"]
+}
+
+struct ZoomMapIntent: AppIntent {
+  static var title: LocalizedStringResource = "Zoom the map"
+  static var description = IntentDescription("Zooms the coverage map in or out.")
+  static var openAppWhenRun = true
+
+  @Parameter(title: "Direction", default: .zoomin)
+  var direction: ZoomDirection
+
+  @Parameter(title: "Levels", default: 1, inclusiveRange: (1, 6))
+  var levels: Int
+
+  static var parameterSummary: some ParameterSummary { Summary("Zoom \(\.$direction) \(\.$levels) levels") }
+
+  func perform() async throws -> some IntentResult {
+    await openLink("meshsonar://map/\(direction.rawValue)?by=\(levels)")
+    return .result()
+  }
+}
+
+// MARK: Phrases (Apple allows 10 shortcuts; each phrase names the app)
+
 struct MeshSonarShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
-    AppShortcut(intent: StartDriveIntent(), phrases: ["Start a drive in \(.applicationName)", "Start \(.applicationName) drive"],
+    AppShortcut(intent: StartDriveIntent(),
+                phrases: ["Start a drive in \(.applicationName)", "Start \(.applicationName) drive", "Start wardriving with \(.applicationName)"],
                 shortTitle: "Start drive", systemImageName: "car.fill")
-    AppShortcut(intent: StopDriveIntent(), phrases: ["Stop the drive in \(.applicationName)", "Stop \(.applicationName) drive"],
+    AppShortcut(intent: StopDriveIntent(),
+                phrases: ["Stop the drive in \(.applicationName)", "Stop \(.applicationName) drive", "End my \(.applicationName) drive"],
                 shortTitle: "Stop drive", systemImageName: "stop.circle")
+    AppShortcut(intent: SendPingIntent(),
+                phrases: ["Send a ping with \(.applicationName)", "\(.applicationName) ping", "Ping now in \(.applicationName)"],
+                shortTitle: "Send ping", systemImageName: "dot.radiowaves.left.and.right")
+    AppShortcut(intent: DriveStatusIntent(),
+                phrases: ["How's my \(.applicationName) drive", "\(.applicationName) drive status", "How many pings in \(.applicationName)"],
+                shortTitle: "Drive status", systemImageName: "speedometer")
+    AppShortcut(intent: CheckMessagesIntent(),
+                phrases: ["Check my \(.applicationName) messages", "Read my \(.applicationName) messages", "Any new messages in \(.applicationName)"],
+                shortTitle: "Check messages", systemImageName: "bubble.left.and.bubble.right")
+    AppShortcut(intent: SendMeshMessageIntent(),
+                phrases: ["Send a mesh message with \(.applicationName)", "Message someone on \(.applicationName)"],
+                shortTitle: "Send message", systemImageName: "paperplane")
+    AppShortcut(intent: AnnounceIntent(),
+                phrases: ["Announce me in \(.applicationName)", "Send an advert with \(.applicationName)", "\(.applicationName) announce"],
+                shortTitle: "Announce me", systemImageName: "megaphone")
+    AppShortcut(intent: OpenScreenIntent(),
+                phrases: ["Open \(\.$screen) in \(.applicationName)", "Show \(.applicationName) \(\.$screen)", "Go to \(\.$screen) in \(.applicationName)"],
+                shortTitle: "Open screen", systemImageName: "square.grid.2x2")
+    AppShortcut(intent: ZoomMapIntent(),
+                phrases: ["Zoom \(\.$direction) on the \(.applicationName) map", "\(.applicationName) zoom \(\.$direction)", "Zoom the \(.applicationName) map \(\.$direction)"],
+                shortTitle: "Zoom map", systemImageName: "plus.magnifyingglass")
     AppShortcut(intent: OpenChatsIntent(), phrases: ["Open \(.applicationName) chats"],
-                shortTitle: "Chats", systemImageName: "bubble.left.and.bubble.right")
+                shortTitle: "Chats", systemImageName: "bubble.left")
   }
 }
