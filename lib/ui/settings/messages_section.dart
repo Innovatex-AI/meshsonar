@@ -43,7 +43,7 @@ List<Widget> messagesChatRows(BuildContext context) => [
 /// The delivery row and the chat rows, built against the chat controller of the moment (null until a radio connected
 /// once). With [only] one of them ([rows]); without, all four in a column (tests).
 class MessagesChatRows extends StatelessWidget {
-  static const List<String> rows = ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-photos-autoload'];
+  static const List<String> rows = ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-keep-screen-on', 'chat-photos-autoload'];
 
   /// Tests inject a controller; the app reads [ChatWiring.controller].
   final ChatController? controller;
@@ -68,6 +68,7 @@ class MessagesChatRows extends StatelessWidget {
           ),
         'chat-quick-replies' => SettingsAnchor(id: id, child: _QuickRepliesRow(controller: c)),
         'chat-return-sends' => SettingsAnchor(id: id, child: _ReturnSendsRow(controller: c)),
+        'chat-keep-screen-on' => SettingsAnchor(id: id, child: _KeepScreenOnRow(controller: c)),
         _ => SettingsAnchor(id: id, child: _PhotosRow(photos: p)),
       };
 
@@ -142,6 +143,33 @@ class _ReturnSendsRowState extends State<_ReturnSendsRow> {
           ? null
           : (v) {
               saveReturnSends(c.store, v);
+              setState(() {});
+            },
+    );
+  }
+}
+
+class _KeepScreenOnRow extends StatefulWidget {
+  final ChatController? controller;
+  const _KeepScreenOnRow({required this.controller});
+  @override
+  State<_KeepScreenOnRow> createState() => _KeepScreenOnRowState();
+}
+
+class _KeepScreenOnRowState extends State<_KeepScreenOnRow> {
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    return AppSwitchListTile(
+      key: const Key('chat-keep-screen-on'),
+      secondary: const Icon(Icons.light_mode_outlined),
+      title: Text(settingsEntry('chat-keep-screen-on').title),
+      subtitle: c == null ? const SettingsWhyNot(chatNotReadyReason) : const Text('The screen stays on while a chat is open.'),
+      value: c != null && loadKeepScreenOn(c.store),
+      onChanged: c == null
+          ? null
+          : (v) {
+              saveKeepScreenOn(c.store, v);
               setState(() {});
             },
     );

@@ -1,15 +1,13 @@
-// Chat WP7: the Route screen (find / test / reset, Advanced). Build 77: no route modes, no Undo of a reset and no
+// Chat WP7: the Route screen (copy / copy reverse / reset, Advanced). Build 77: no route modes, no Undo of a reset and no
 // "Choose repeaters yourself" (the radio alone holds the route, as in the official app).
-import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/db/misc_repositories.dart' show PathHistoryEntry;
 import 'package:meshsonar/chat/models.dart' hide fromHex;
-import 'package:meshsonar/radio/crypto.dart';
-import 'package:meshsonar/radio/protocol.dart';
+import 'package:meshsonar/radio/path_tools.dart';
 import 'package:meshsonar/radio/tools/radio_tools.dart';
-import 'package:meshsonar/radio/tools/tool_frames.dart';
 import 'package:meshsonar/ui/contacts/path_manager_screen.dart';
 import 'package:meshsonar/ui/design/hop_chain.dart';
 import 'package:meshsonar/ui/theme.dart';
@@ -83,7 +81,7 @@ void main() {
       for (final k in ['mode-auto', 'mode-fixed', 'mode-flood']) {
         expect(find.byKey(Key(k)), findsNothing, reason: k);
       }
-      expect(find.textContaining('Your radio picks the route'), findsOneWidget);
+      expect(find.textContaining('Your radio learns the route from replies'), findsOneWidget);
     });
 
     testWidgetsT('Reset route: the route is gone at once and the toast says what happens next; there is no Undo', (tester) async {
@@ -110,48 +108,44 @@ void main() {
       expect(rig.port.resets, isEmpty);
     });
 
-    testWidgetsT('Find a route now: result card with the route; nothing to save, it goes into the history', (tester) async {
+    testWidgetsT('no Find a route or Test this route (Andy 2026-12-07: no find-a-path logic, as the official app)', (tester) async {
       await withRoute();
-      fake.onSend = (f) {
-        expect(f[0], 52);
-        Timer(const Duration(milliseconds: 50), () => fake.push(encodePathDiscoveryPush(fromHex(keyN(1)), 2, [0xa1, 0xb2], 1, [0xb2])));
-        return const SentFrame(flood: true, tag: 1, estTimeoutMs: 500);
-      };
       await pumpRoute(tester, keyN(1));
-      await tester.tap(find.byKey(const Key('route-find')));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byKey(const Key('found-card')), findsOneWidget);
-      expect(find.textContaining('Found a route'), findsOneWidget);
-      expect(c(keyN(1)).lastPingOk, isTrue);
-      expect(find.byKey(const Key('found-note')), findsOneWidget);
-      expect(find.byKey(const Key('found-use')), findsNothing, reason: 'no route is pinned or written by the app');
-      expect(rig.store.pathHistory.list(keyN(1)).first.kind, 'discovered');
-      expect(rig.port.uploads, isEmpty);
-    });
-
-    testWidgetsT('Find a route now with no reply says so in words', (tester) async {
-      await withRoute();
-      fake.onSend = (f) => const SentFrame(flood: true, tag: 1, estTimeoutMs: 100);
-      await pumpRoute(tester, keyN(1));
-      await tester.tap(find.byKey(const Key('route-find')));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 50));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Not heard. Out of range, route out of date, or the radio is busy.'), findsOneWidget);
-      expect(c(keyN(1)).lastPingOk, isFalse);
-      expect(rig.store.pingResults.list(keyN(1)).first.failReason, 'noReply');
-    });
-
-    testWidgetsT('radio away: Test this route says so; Find explains', (tester) async {
-      await withRoute();
-      rig.chat.contacts.detach();
-      await pumpRoute(tester, keyN(1));
-      expect(find.text('Radio not connected'), findsNWidgets(2), reason: 'Find and Test both say why');
-      await tester.tap(find.byKey(const Key('route-find')));
+      for (final k in ['route-find', 'route-test', 'found-card']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+      expect(find.text('Find a route now'), findsNothing);
+      expect(find.text('Test this route'), findsNothing);
+      await tester.tap(find.byKey(const Key('route-advanced')));
       await tester.pumpAndSettle();
-      expect(find.text('Connect your radio to look for a route.'), findsOneWidget);
+      expect(find.byKey(const Key('adv-discover')), findsNothing);
+      expect(fake.sent, isEmpty, reason: 'opening the screen sends nothing on air');
+    });
+
+    testWidgetsT('Copy route and Copy reverse route (official v1.52) put the hop IDs on the clipboard', (tester) async {
+      String? clip;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') clip = (call.arguments as Map)['text'] as String?;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      rig.port.radioAdd(radioContact(1, name: 'Maya', path: true));
+      rig.chat.contacts.attach(rig.port);
+      await rig.chat.contacts.syncNow();
+      // Two repeaters (a1 then b2) so the reverse differs from the route out.
+      rig.store.contacts.upsert(c(keyN(1)).copyWith(outPath: Uint8List.fromList([0xa1, 0xb2]), outPathLen: 2));
+      final route = decodePath(c(keyN(1)).outPathLen, c(keyN(1)).outPath ?? const [])!;
+      await pumpRoute(tester, keyN(1));
+      await tester.tap(find.byKey(const Key('route-copy')));
+      await tester.pumpAndSettle();
+      expect(route.hexHops, ['a1', 'b2']);
+      expect(clip, 'a1,b2');
+      expect(find.text('Route copied'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('route-copy-reverse')));
+      await tester.pumpAndSettle();
+      expect(clip, 'b2,a1');
     });
 
     testWidgetsT('Advanced lists recent deliveries and route history', (tester) async {

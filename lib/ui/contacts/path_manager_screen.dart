@@ -1,10 +1,12 @@
-// The Route screen (chat plan 4.7). User-facing title "Route", never "Path". Shows how messages reach a contact (the
-// phone's mirror of the route the radio holds) and lets the person find a route now, test it and reset it.
+// The Route screen (chat plan 4.7), the official MeshCore app's "View Path". User-facing title "Route", never "Path".
+// Shows how messages reach a contact (the phone's mirror of the route the radio holds), copies it or its reverse
+// (official v1.52) and resets it. 2026-12-07: "Find a route now" and "Test this route" are gone (Andy: no find-a-path
+// logic; the official app has neither on this screen). Ping and Trace stay in Tools.
 //
 // Build 77 (round 3, "Removed"): the radio learns and keeps the route; the app never chooses one. The mode picker
 // (Automatic / Keep this route / Always search), "Use this route", the Undo of a reset and "Choose repeaters yourself"
 // are gone with the features behind them. Reset route stays (the official app has it).
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoNavigationBar;
+import 'package:flutter/cupertino.dart' show CupertinoNavigationBar;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,7 +14,6 @@ import '../../chat/contact_manager.dart';
 import '../../chat/models.dart';
 import '../../core/time_format.dart' as tf;
 import '../../radio/path_tools.dart';
-import '../../radio/tools/ping_tool.dart';
 import '../../radio/tools/radio_tools.dart';
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
@@ -20,8 +21,7 @@ import '../design/app_type.dart';
 import '../design/hop_chain.dart';
 import '../design/tokens.dart';
 import '../tools/contact_ref.dart';
-import '../tools/discover_screen.dart';
-import '../tools/ping_result_sheet.dart';
+import '../tools/ping_result_sheet.dart' show formatRtt;
 import '../tools/trace_screen.dart';
 import 'contact_widgets.dart' show routeCaption;
 import 'profile_widgets.dart';
@@ -51,49 +51,17 @@ class PathManagerScreen extends StatefulWidget {
 }
 
 class _PathManagerScreenState extends State<PathManagerScreen> {
-  bool _finding = false;
-  PingResult? _found;
   bool _gone = false;
 
   ContactManager get _m => widget.manager;
   Contact? get _contact => _m.store.contacts.get(_m.radioId ?? '', widget.publicKey);
-  RadioTools? get _tools => widget.tools ?? radioToolsOf(context);
 
-  void _say(String s) {
-    if (mounted) showAppToast(context, s);
-  }
-
-  Future<void> _find(Contact c) async {
-    final tools = _tools;
-    if (tools == null || !_m.connected) {
-      _say('Connect your radio to look for a route.');
-      return;
-    }
-    setState(() {
-      _finding = true;
-      _found = null;
-    });
-    final r = await tools.ping.discover(c.publicKey);
-    if (r.status != PingStatus.tooSoon && r.status != PingStatus.notConnected && r.status != PingStatus.unsupported) {
-      _m.recordPing(c.publicKey,
-          kind: 'discovery', ok: r.ok, rttMs: r.rttMs, hops: r.outRoute?.length, out: r.outRoute?.text, back: r.backRoute?.text, failReason: r.failReason);
-    }
-    // A found route goes into the route history. Nothing is written to the radio: it learns the route by itself.
-    final out = r.outRoute;
-    if (r.ok && out != null) await _m.useDiscoveredRoute(c.publicKey, out, keep: false);
-    if (!mounted) return;
-    setState(() {
-      _finding = false;
-      _found = r;
-    });
-  }
-
-  Future<void> _test(Contact c) async {
-    if (!_m.connected) {
-      _say('Connect your radio to test the route.');
-      return;
-    }
-    await showPingSheet(context, contact: c, manager: _m, tools: _tools);
+  /// Official app v1.52 "Copy reverse path": the route back from the contact is the same repeaters in reverse order.
+  Future<void> _copy(Contact c, PathRoute route, {required bool reverse}) async {
+    final hops = reverse ? route.hexHops.reversed.toList() : route.hexHops;
+    await Clipboard.setData(ClipboardData(text: hops.join(',')));
+    AppHaptics.selection();
+    if (mounted) showAppToast(context, reverse ? 'Reverse route copied' : 'Route copied');
   }
 
   Future<void> _reset(Contact c) async {
@@ -143,7 +111,6 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     final repeaters = _m.store.contacts.list(_m.radioId ?? '');
     final route = decodePath(c.outPathLen, c.outPath ?? const []);
     final nodes = routeNodes(targetName: c.displayName, route: route, repeaters: repeaters);
-    final connected = _m.connected;
     final learned = c.pathLearnedMs;
     final caption = !c.hasPath
         ? 'Your next message goes to everyone nearby, and your radio learns the route from the reply.'
@@ -166,16 +133,21 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
           ),
         ]),
         ProfileGroup(rows: [
+          // Copy rows only when there is a route to copy (no route: Reset says why).
+          if (route != null) ...[
           ProfileRow(
-            key: const Key('route-find'),
-            label: 'Find a route now',
-            valueWidget: _finding ? const CupertinoActivityIndicator() : null,
-            // Says why it will not work before the tap, like the Test row under it.
-            value: _finding || connected ? null : 'Radio not connected',
-            chevron: !_finding,
-            onTap: _finding ? null : () => _find(c),
+            key: const Key('route-copy'),
+            label: 'Copy route',
+            onTap: route.isEmpty ? null : () => _copy(c, route, reverse: false),
+            value: route.isEmpty ? 'Direct' : null,
           ),
-          ProfileRow(key: const Key('route-test'), label: 'Test this route', chevron: true, onTap: connected ? () => _test(c) : null, value: connected ? null : 'Radio not connected'),
+          ProfileRow(
+            key: const Key('route-copy-reverse'),
+            label: 'Copy reverse route',
+            onTap: route.isEmpty ? null : () => _copy(c, route, reverse: true),
+            value: route.isEmpty ? 'Direct' : null,
+          ),
+          ],
           ProfileRow(
             key: const Key('route-reset'),
             label: 'Reset route',
@@ -183,11 +155,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
             onTap: c.hasPath ? () => _reset(c) : null,
             value: c.hasPath ? null : 'No route saved',
           ),
-        ],
-            footer: connected
-                ? 'Your radio picks the route and keeps it up to date. Finding or testing uses a little airtime.'
-                : 'Your radio picks the route and keeps it up to date. Connect it to find or test a route.'),
-        if (_found != null) _foundCard(c, col, repeaters),
+        ], footer: 'Your radio learns the route from replies and keeps it up to date, as in the official MeshCore app.'),
         ProfileGroup(rows: [
           ProfileRow(
             key: const Key('route-advanced'),
@@ -200,45 +168,11 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
       ],
     );
   }
-
-  Widget _foundCard(Contact c, AppColors col, List<Contact> repeaters) {
-    final r = _found!;
-    if (!r.ok) {
-      return ProfileGroup(rows: [
-        Padding(
-          key: const Key('found-card'),
-          padding: const EdgeInsets.all(Layout.screenMargin),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(pingHeadline(r), style: AppType.headline.copyWith(color: col.warning)),
-            const SizedBox(height: Gap.xs),
-            Text(pingFailureBody(r), style: AppType.subhead.copyWith(color: col.textMuted)),
-          ]),
-        ),
-      ]);
-    }
-    final out = r.outRoute ?? PathRoute(1, const []);
-    final nodes = routeNodes(targetName: c.displayName, route: out, repeaters: repeaters);
-    return ProfileGroup(rows: [
-      Padding(
-        key: const Key('found-card'),
-        padding: const EdgeInsets.all(Layout.screenMargin),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Found a route${r.rttMs == null ? '' : ' · ${formatRtt(r.rttMs!)}'}', style: AppType.headline.copyWith(color: col.textPrimary)),
-          const SizedBox(height: Gap.s),
-          HopChain(nodes: nodes, semanticsLabel: describeHopChain(nodes, prefix: 'Route out')),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Layout.screenMargin),
-        child: Text('Your radio learns the route by itself: nothing to save.', key: const Key('found-note'), style: AppType.footnote.copyWith(color: col.textMuted)),
-      ),
-    ]);
-  }
 }
 
 // ------------------------------------------------------------------ Advanced
 
-/// Advanced: hash size, copy route, trace and discover, recent deliveries, route history.
+/// Advanced: hash size, copy route, trace, recent deliveries, route history.
 class RouteAdvancedPage extends StatelessWidget {
   final ContactManager manager;
   final String publicKey;
@@ -302,12 +236,6 @@ class RouteAdvancedPage extends StatelessWidget {
                         label: 'Trace along this route',
                         chevron: true,
                         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TraceScreen(contact: ContactRef.of(c)))),
-                      ),
-                      ProfileRow(
-                        key: const Key('adv-discover'),
-                        label: 'Look for it nearby',
-                        chevron: true,
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiscoverScreen(contact: ContactRef.of(c)))),
                       ),
                     ]),
                   _label(col, 'RECENT DELIVERIES'),

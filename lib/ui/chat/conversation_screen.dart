@@ -27,6 +27,7 @@ import 'package:flutter/semantics.dart' show SemanticsService;
 import '../../app/chat_controller.dart';
 import '../../chat/bubble_grouping.dart';
 import '../../chat/chat_copy.dart';
+import '../../chat/conversation_row.dart' show unreadCountLabel;
 import '../../chat/db/message_repository.dart';
 import '../../chat/delivery_state.dart';
 import '../../chat/events.dart';
@@ -57,6 +58,8 @@ import '../design/app_widgets.dart' show TipCard, appTipStore;
 import 'composer.dart';
 import 'reaction_picker.dart';
 import '../../chat/reactions.dart';
+import '../../chat/quick_replies.dart' show loadKeepScreenOn;
+import '../device_feedback.dart';
 import '../../core/photo_api.dart' show anyPhotoIdOf;
 import 'photo_widgets.dart';
 import '../../app/photo_controller.dart';
@@ -352,9 +355,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
   /// Contacts changed (a repeater named, moved, added): hop names are worked out again.
   void _refreshRepeaters() => _resolverCache = null;
 
+  /// Holds the screen on while this conversation is open (Settings > Messages > Keep screen on in chats, official v1.41).
+  DeviceFeedback? _awake;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_awake == null && loadKeepScreenOn(c.store)) {
+      _awake = DeviceFeedbackScope.of(context);
+      unawaited(_awake!.keepAwake(true));
+    }
     final roster = rosterOf(context);
     if (roster.length != _roster.length) {
       _roster = roster;
@@ -531,6 +541,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   @override
   void dispose() {
+    if (_awake != null) unawaited(_awake!.keepAwake(false));
     _sub?.cancel();
     _flash?.cancel();
     _deliveryTick?.cancel();
@@ -959,6 +970,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final ch = _channel;
     final hasInfo = ch != null || _contact != null;
     final canPop = Navigator.canPop(context);
+    // Official app v1.52: the back button shows how many unread messages wait in the OTHER conversations.
+    final others = (c.unreadMessages - c.store.messages.unreadCount(widget.convKey)).clamp(0, 1 << 30);
     return CupertinoNavigationBar(
       backgroundColor: colors.surface,
       automaticallyImplyLeading: false,
@@ -966,10 +979,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
           ? Semantics(
               container: true,
               button: true,
-              label: 'Back',
+              label: others == 0 ? 'Back' : 'Back, $others unread',
               excludeSemantics: true,
               onTap: () => Navigator.of(context).maybePop(),
-              child: CupertinoNavigationBarBackButton(key: const Key('conv-back'), onPressed: () => Navigator.of(context).maybePop()),
+              child: CupertinoNavigationBarBackButton(
+                key: const Key('conv-back'),
+                previousPageTitle: others == 0 ? null : unreadCountLabel(others),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
             )
           : null,
       border: Border(bottom: BorderSide(color: colors.outline.withValues(alpha: 0.3), width: 0.5)),

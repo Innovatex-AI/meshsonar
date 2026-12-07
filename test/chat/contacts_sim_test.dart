@@ -30,7 +30,7 @@ Future<void> until(bool Function() test, {int ms = 4000, String? why}) async {
 }
 
 // The simulator estimates 1200 ms (direct) and 2500 ms (flood); x 0.08 keeps the waits near 100-200 ms.
-const fast = RetryPolicy(ackWaitFactor: 0.08, minGapMs: 0, busyBaseMs: 30, notConnectedRecheckMs: 50);
+const fast = RetryPolicy(ackWaitFactor: 0.08, jitterMs: 0, minGapMs: 0, busyBaseMs: 30, notConnectedRecheckMs: 50);
 
 class Rig {
   final SimulatedRadioScanner scanner;
