@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.66.0+98] — 2026-12-07 — Apple Watch
+
+- **MeshSonar on your Apple Watch (first version, works with your iPhone).** Your iPhone keeps the radio connected; the watch shows your chats with unread counts, the radio's name (or "No radio") and, while driving, how many pings were heard. Open a chat for its last 30 messages with Delivered or Not delivered, and reply by dictation, Scribble or a quick reply. Install it from the Watch app on your iPhone (Available Apps > MeshSonar), or it appears by itself with automatic app install on. Needs watchOS 10 or later.
+
 ## [0.65.0+97] — 2026-12-07 — Messaging like the official MeshCore app, and a Planner that matches the site
 
 - **Messaging now works like the official MeshCore app:** same retry timing, Copy path and reverse path, keep screen on, unread count on Back.
