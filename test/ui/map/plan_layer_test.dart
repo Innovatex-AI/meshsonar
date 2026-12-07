@@ -76,13 +76,14 @@ void main() {
     });
   });
 
-  test('plan symbol style reads the Map Definition (symbols.plan): purple, dashed links, verdict bands', () {
+  test('plan symbol style reads the Map Definition (symbols.plan): accent orange, dashed links, verdict bands', () {
     final s = PlanSymbolStyle.of(MapDefinition.bundled, dark: true);
-    expect(s.disc, const Color(0xFFCE93D8));
+    expect(s.disc, const Color(0xFFFF7A00));
     expect(s.linkDash, [6, 4]);
     expect(s.verdictBand['likely'], 5);
     final l = PlanSymbolStyle.of(MapDefinition.bundled, dark: false);
-    expect(l.disc, const Color(0xFF6A1B9A));
+    expect(s.icon, const Color(0xFF1A0B00));
+    expect(l.disc, const Color(0xFFC2410C));
   });
 
   group('CoverageMap plan layer, plan-node hits, long-press', () {

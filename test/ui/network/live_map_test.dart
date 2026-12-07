@@ -248,7 +248,7 @@ void main() {
 
   test('packet type palette matches the website', () {
     expect(packetTypeColorFor(4, Brightness.dark), const Color(0xFF3987E5));
-    expect(packetTypeColorFor(5, Brightness.dark), const Color(0xFF5CC8F0), reason: 'build 77: off the signal hues (was orange)');
+    expect(packetTypeColorFor(5, Brightness.dark), const Color(0xFF5FC07A), reason: 'site Map Definition v2 packetTypes: Group text green');
     expect(packetTypeColorFor(9, Brightness.light), const Color(0xFF2B3A47), reason: 'build 77: TRACE is no longer the "good" green');
     expect(packetTypeColorFor(11, Brightness.dark), const Color(0xFF8A929B));
   });

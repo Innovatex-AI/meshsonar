@@ -230,12 +230,12 @@ class ColourLanguage {
     heardStops: [Color(0xFF5A2C06), Color(0xFF834004), Color(0xFFAC5303), Color(0xFFD66602), Color(0xFFFF7A00)],
     packetTypes: [
       Color(0xFF3987E5), // ADVERT    blue
-      Color(0xFF5CC8F0), // GRP_TXT   sky
-      Color(0xFFE08AF0), // TXT_MSG   orchid
+      Color(0xFF5FC07A), // GRP_TXT   green
+      Color(0xFFF2C14E), // TXT_MSG   gold
       Color(0xFF9FB3C8), // ACK       slate
       Color(0xFFD55181), // RESPONSE  pink
       Color(0xFFE6ECF2), // TRACE     near white
-      Color(0xFF8478F0), // PATH      violet
+      Color(0xFFFF8A1F), // PATH      orange
       Color(0xFFB9AFA6), // REQ       stone
     ],
     packetOther: Color(0xFF8A929B),
@@ -256,12 +256,12 @@ class ColourLanguage {
     heardStops: [Color(0xFFF6D3BC), Color(0xFFE9AE90), Color(0xFFDC8A64), Color(0xFFCF6638), Color(0xFFC2410C)],
     packetTypes: [
       Color(0xFF2A78D6), // ADVERT    blue
-      Color(0xFF0A86B0), // GRP_TXT   sky
-      Color(0xFFA53FC4), // TXT_MSG   orchid
+      Color(0xFF2F8A4A), // GRP_TXT   green
+      Color(0xFFA67A00), // TXT_MSG   gold
       Color(0xFF5A6F85), // ACK       slate
       Color(0xFFD9457F), // RESPONSE  pink
       Color(0xFF2B3A47), // TRACE     near black
-      Color(0xFF5B49D6), // PATH      violet
+      Color(0xFFC2410C), // PATH      orange
       Color(0xFF625348), // REQ       stone
     ],
     packetOther: Color(0xFF6F7780),

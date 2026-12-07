@@ -19,7 +19,7 @@ class ChartTable {
 /// Up to six series colours from the theme (series beyond six reuse them; charts cap their series well before that).
 /// Six different colours, none of them a meaning of its own: no signal-ramp colour (that is signal strength), no amber
 /// (that is a warning) and no second copy of one hue (build 76 had the old amber twice). Teal first, then the repeater
-/// slate and the off-signal packet hues (blue, orchid, violet, stone).
+/// slate and the off-signal packet hues (blue, gold, orange, stone; the site's packetTypes).
 List<Color> chartPalette(BuildContext context) {
   final c = Theme.of(context).colorScheme;
   final m = MeshSonarColors.of(context);

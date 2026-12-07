@@ -3082,7 +3082,7 @@
       {
         "type": 4,
         "id": "advert",
-        "name": "Advert",
+        "name": "Announce",
         "light": "#2A78D6",
         "dark": "#3987E5"
       },
@@ -3090,15 +3090,15 @@
         "type": 5,
         "id": "grp-txt",
         "name": "Group text",
-        "light": "#0A86B0",
-        "dark": "#5CC8F0"
+        "light": "#2F8A4A",
+        "dark": "#5FC07A"
       },
       {
         "type": 2,
         "id": "txt-msg",
         "name": "Direct message",
-        "light": "#A53FC4",
-        "dark": "#E08AF0"
+        "light": "#A67A00",
+        "dark": "#F2C14E"
       },
       {
         "type": 3,
@@ -3125,8 +3125,8 @@
         "type": 8,
         "id": "path",
         "name": "Path",
-        "light": "#5B49D6",
-        "dark": "#8478F0"
+        "light": "#C2410C",
+        "dark": "#FF8A1F"
       },
       {
         "type": 0,

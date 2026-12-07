@@ -257,6 +257,20 @@ void main() {
       expect(car, isNot(contains('"text"')));
     });
 
+    test('Siri example phrases (ITMS-90626, build 95 email): every supported intent has an English example, shipped in Runner', () {
+      final vocab = File('ios/Runner/en.lproj/AppIntentVocabulary.plist').readAsStringSync();
+      final intents = RegExp(r'<key>INIntentsSupported</key>\s*<array>(.*?)</array>', dotAll: true).firstMatch(plist)!.group(1)!;
+      for (final m in RegExp(r'<string>(IN\w+Intent)</string>').allMatches(intents)) {
+        final i = m.group(1)!;
+        final block = RegExp('<string>$i</string>\\s*<key>IntentExamples</key>\\s*<array>\\s*<string>([^<]+)</string>').firstMatch(vocab);
+        expect(block, isNotNull, reason: '$i needs an example phrase in en.lproj/AppIntentVocabulary.plist');
+        expect(block!.group(1), contains('MeshSonar'));
+      }
+      final pbx = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      expect(pbx, contains('AppIntentVocabulary.plist in Resources */,'), reason: 'copied into the app bundle');
+      expect(pbx, contains('path = en.lproj/AppIntentVocabulary.plist'));
+    });
+
     test('the Always string covers the always-on phone observer; Bluetooth and When-in-use strings match what the app does', () {
       String v(String k) => RegExp('$k</key>\\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
       expect(v('NSLocationAlwaysAndWhenInUseUsageDescription'), contains('Share with MeshSonar'));

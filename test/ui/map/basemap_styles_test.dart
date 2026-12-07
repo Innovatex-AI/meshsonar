@@ -70,9 +70,9 @@ void main() {
       test('$name: the website palette (paper ground, ink-tinted roads)', () {
         final layers = basemapStyle(source, dark: dark)['layers'] as List;
         final bg = layers.firstWhere((l) => l['type'] == 'background') as Map;
-        expect((bg['paint'] as Map)['background-color'], dark ? 'rgb(18,20,23)' : 'rgb(250,250,250)'); // --paper
+        expect((bg['paint'] as Map)['background-color'], dark ? 'rgb(10,14,19)' : 'rgb(243,245,248)'); // --paper (site styles.css)
         final road = layers.firstWhere((l) => l['type'] == 'line' && RegExp('road|highway').hasMatch(l['id'] as String) && !RegExp('casing|case').hasMatch(l['id'] as String)) as Map;
-        expect((road['paint'] as Map)['line-color'], dark ? 'rgba(230,232,234,0.2)' : 'rgba(27,31,36,0.16)'); // --ink at the road alpha
+        expect((road['paint'] as Map)['line-color'], dark ? 'rgba(227,232,238,0.2)' : 'rgba(14,20,27,0.16)'); // --ink at the road alpha
       });
     }
   }
@@ -241,7 +241,7 @@ void main() {
         expect(data['roads_labels_minor']!['minzoom'], 16);
         expect(data.containsKey('address_label'), isFalse);
         expect(data['roads_labels_major']!['minzoom'], road['roads_labels_major']!['minzoom'], reason: 'main road names are kept');
-        final ink = dark ? '230,232,234' : '27,31,36', paper = dark ? '18,20,23' : '250,250,250';
+        final ink = dark ? '227,232,238' : '14,20,27', paper = dark ? '10,14,19' : '243,245,248';
         final paint = data['roads_labels_major']!['paint'] as Map;
         expect(paint['text-color'], startsWith('rgba($ink,'));
         expect(alpha(paint['text-color']), greaterThanOrEqualTo(0.85));
@@ -253,8 +253,8 @@ void main() {
     }
 
     test('dark road map: street names are ink at 80 %, not slate (grey on grey); light keeps slate', () {
-      expect((byId(BasemapLook.road, true)['roads_labels_major']!['paint'] as Map)['text-color'], 'rgba(230,232,234,0.8)');
-      expect((byId(BasemapLook.road, false)['roads_labels_major']!['paint'] as Map)['text-color'], 'rgb(91,99,109)');
+      expect((byId(BasemapLook.road, true)['roads_labels_major']!['paint'] as Map)['text-color'], 'rgba(227,232,238,0.8)');
+      expect((byId(BasemapLook.road, false)['roads_labels_major']!['paint'] as Map)['text-color'], 'rgb(79,91,105)');
     });
 
     testWidgets('a real downtown tile: the data-first base is a calmer picture than the road map, in both themes', (tester) async {

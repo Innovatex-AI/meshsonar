@@ -75,7 +75,7 @@ extension BasemapSourceX on BasemapSource {
 /// History: 1 = builds 57 to 71, where no style had an id and all seven shared "default / none" (tiles of one style were
 /// served for every other style). 2 = build 72, every style has its own id. 3 = build 77, the dark map's names are brighter and
 /// the data-first, base-only and names-only looks arrive (a phone drops every render build 76 cached).
-const int basemapRenderVersion = 3;
+const int basemapRenderVersion = 4;
 
 /// The identity the renderer caches a style's tiles under: `<id>/v<version>`. Distinct for every style.
 String basemapStyleIdentity(Map<String, dynamic> style) => '${style['id']}/v${(style['metadata'] as Map?)?['version']}';

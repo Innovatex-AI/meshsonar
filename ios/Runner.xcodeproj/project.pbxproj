@@ -21,6 +21,7 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D4E5F60718293A4B5C /* BleWakeKeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* BleWakeKeeper.swift */; };
+		B8D6E1F2A3B4C5D6E7F80903 /* AppIntentVocabulary.plist in Resources */ = {isa = PBXBuildFile; fileRef = B8D6E1F2A3B4C5D6E7F80901 /* AppIntentVocabulary.plist */; };
 		A7C5D0E1F2B3A4C5D6E7F802 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */; };
 		B2C3D4E5F6071829A3B4C5D6 /* HapticsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6071829A3B4C5D7 /* HapticsChannel.swift */; };
 		B4D403A082DD3B001F0CB841 /* DriveIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CEA0A9F9A56E2B26060A1E /* DriveIntents.swift */; };
@@ -104,6 +105,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		98DD0544A1562F54F1D2E86E /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D4E5F60718293A4B5D /* BleWakeKeeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BleWakeKeeper.swift; sourceTree = "<group>"; };
+		B8D6E1F2A3B4C5D6E7F80902 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = en; path = en.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
 		A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7DE1BA1367E020505B4B7225 /* MessagingChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessagingChannel.swift; sourceTree = "<group>"; };
 		462A9454C09D9CBF59DBB7B8 /* MessageIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MessageIntents.swift; sourceTree = "<group>"; };
@@ -216,6 +218,7 @@
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
 				A7C5D0E1F2B3A4C5D6E7F801 /* PrivacyInfo.xcprivacy */,
+				B8D6E1F2A3B4C5D6E7F80901 /* AppIntentVocabulary.plist */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
@@ -401,6 +404,7 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				A7C5D0E1F2B3A4C5D6E7F802 /* PrivacyInfo.xcprivacy in Resources */,
+				B8D6E1F2A3B4C5D6E7F80903 /* AppIntentVocabulary.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -569,6 +573,14 @@
 				97C147001CF9000F007C117D /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		B8D6E1F2A3B4C5D6E7F80901 /* AppIntentVocabulary.plist */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B8D6E1F2A3B4C5D6E7F80902 /* en */,
+			);
+			name = AppIntentVocabulary.plist;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
