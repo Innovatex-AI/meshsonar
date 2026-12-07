@@ -22,6 +22,8 @@ import 'design/app_surfaces.dart';
 import 'saved_radios_screen.dart';
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
+import 'chat/network_radio.dart' show AppNetworkRadio;
+import 'radio/device_settings_screen.dart' show DeviceSettingsScreen;
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -201,7 +203,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
     // A saved radio the scan finds is shown once, in Saved radios ("In range"), not again below.
     final others = _found.where((d) => !savedIds.contains(d.id)).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Connect a radio')),
+      appBar: AppBar(title: Text(s.connected ? 'Radio' : 'Connect a radio')),
       body: SafeArea(
         // Pull down to scan again (build 76), as every iPhone list refreshes.
         child: RefreshIndicator(
@@ -387,40 +389,110 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
   }
 }
 
-class _ConnectedCard extends StatelessWidget {
+/// The connected radio at the top of the radio page: its name, firmware and battery, and the things people reach for
+/// (Radio settings, Announce, Disconnect). Dec 6 2026: the radio page is one tap from every tab (RadioBarButton), so this
+/// card is where the radio's everyday actions live.
+class _ConnectedCard extends StatefulWidget {
   final AppState state;
   const _ConnectedCard({required this.state});
   @override
+  State<_ConnectedCard> createState() => _ConnectedCardState();
+}
+
+class _ConnectedCardState extends State<_ConnectedCard> {
+  String? _battery;
+  bool _announcing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _readBattery();
+  }
+
+  Future<void> _readBattery() async {
+    if (widget.state.driving) return; // the drive owns the radio's airtime and command queue
+    try {
+      final b = await AppNetworkRadio(widget.state).battery();
+      final mv = b?.batteryMv;
+      if (!mounted || mv == null || mv <= 0) return;
+      setState(() => _battery = 'Battery ${(mv / 1000).toStringAsFixed(2)} V');
+    } catch (_) {}
+  }
+
+  Future<void> _announce() async {
+    final wide = await showAppActionSheet<bool>(
+      context,
+      sheetKey: const Key('radio-announce-sheet'),
+      title: 'Announce myself',
+      message: 'Sends your radio’s name and position to other radios so they list you.',
+      actions: const [
+        AppAction('Nearby only', false, key: Key('radio-announce-nearby')),
+        AppAction('Wider, through repeaters', true, key: Key('radio-announce-wide')),
+      ],
+    );
+    if (wide == null || !mounted) return;
+    setState(() => _announcing = true);
+    final r = await AppNetworkRadio(widget.state).announce(wide: wide);
+    if (!mounted) return;
+    setState(() => _announcing = false);
+    showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final s = state;
+    final s = widget.state;
     final t = Theme.of(context);
     final fw = s.selfInfo?.firmware;
     return Card(
+      key: const Key('connected-card'),
       color: t.colorScheme.primaryContainer.withValues(alpha: 0.55),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Corners.card),
         side: BorderSide(color: t.colorScheme.primary.withValues(alpha: 0.6)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.s, Gap.m),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.m, Gap.m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.check_circle_rounded, color: t.colorScheme.primary, size: 32),
-            const SizedBox(width: Gap.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Connected: ${s.connectionLabel}', style: t.textTheme.titleMedium),
-                  if (fw != null) Text('Firmware $fw', style: t.textTheme.bodySmall),
-                  if (s.driving) Text('Stop the drive to change radios.', style: t.textTheme.bodySmall),
-                ],
-              ),
+            Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: t.colorScheme.primary, size: 32),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Connected: ${s.connectionLabel}', style: t.textTheme.titleMedium),
+                      if (fw != null) Text('Firmware $fw', style: t.textTheme.bodySmall),
+                      if (_battery != null) Text(_battery!, key: const Key('connected-battery'), style: t.textTheme.bodySmall),
+                      if (s.driving) Text('Stop the drive to change radios.', style: t.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            TextButton(
-              key: const Key('disconnect'),
-              onPressed: s.driving ? null : () => s.disconnect(),
-              child: const Text('Disconnect'),
+            const SizedBox(height: Gap.s),
+            Wrap(
+              spacing: Gap.s,
+              runSpacing: Gap.xs,
+              children: [
+                FilledButton.tonal(
+                  key: const Key('radio-settings'),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
+                  child: const Text('Radio settings'),
+                ),
+                OutlinedButton(
+                  key: const Key('radio-announce'),
+                  onPressed: _announcing ? null : _announce,
+                  child: Text(_announcing ? 'Announcing…' : 'Announce'),
+                ),
+                TextButton(
+                  key: const Key('disconnect'),
+                  onPressed: s.driving ? null : () => s.disconnect(),
+                  child: const Text('Disconnect'),
+                ),
+              ],
             ),
           ],
         ),
