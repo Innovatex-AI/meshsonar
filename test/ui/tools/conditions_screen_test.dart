@@ -38,11 +38,23 @@ void main() {
     expect(r.attribution, contains('HRRR'));
   });
 
-  test('outlook words', () {
-    expect(outlookWord(0), 'Normal');
-    expect(outlookWord(3), 'A little better than usual');
-    expect(outlookWord(6), 'Better than usual');
-    expect(outlookWord(9), startsWith('Ducting'));
+  test('outlook words and tones match meshsonar.com/conditions', () {
+    expect([for (final o in [0, 2, 3, 5, 6, 7, 8, 10]) outlookWord(o)],
+        ['Normal range', 'Normal range', 'Some extra range', 'Some extra range', 'Good extra range', 'Good extra range', 'Ducting likely', 'Ducting likely']);
+    expect(outlookOf(8).tone, OutlookTone.duct);
+    expect(outlookOf(6).tone, OutlookTone.good);
+  });
+
+  test('duct_possible (balloon-calibrated, additive): "Duct possible" in the good tone, never over a full 915 duct', () {
+    ConditionsHour h(Map<String, dynamic> j) => ConditionsHour.parse({'t': '2026-12-06T22:00:00Z', 'kind': 'forecast', ...j})!;
+    final possible = h({'outlook': 6, 'duct': {'915': false}, 'duct_possible': true});
+    expect(possible.ductPossible, isTrue);
+    expect(hourOutlook(possible), (word: 'Duct possible', tone: OutlookTone.good));
+    final full = h({'outlook': 9, 'duct': {'915': true}, 'duct_possible': true});
+    expect(hourOutlook(full).word, 'Ducting likely');
+    final plain = h({'outlook': 4, 'duct': {'915': false}});
+    expect(plain.ductPossible, isFalse, reason: 'absent on older servers');
+    expect(hourOutlook(plain).word, 'Some extra range');
   });
 
   test('index: corners, drawable frames, frame stamp and URL', () {

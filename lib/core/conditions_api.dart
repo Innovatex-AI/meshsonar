@@ -22,7 +22,11 @@ class ConditionsHour {
 
   /// 0-10.
   final int outlook;
-  const ConditionsHour({required this.t, required this.forecast, this.k, this.extraRangePct, this.gminNPerKm, this.duct = const {}, this.outlook = 0});
+
+  /// The lab's bolder, balloon-calibrated duct signal (contract v1, additive `duct_possible`): fires only without a full 915
+  /// duct and lifts the hour's outlook to 6 or more. Shown as "Duct possible".
+  final bool ductPossible;
+  const ConditionsHour({required this.t, required this.forecast, this.k, this.extraRangePct, this.gminNPerKm, this.duct = const {}, this.outlook = 0, this.ductPossible = false});
 
   bool ductOn(String band) => duct[band] == true;
 
@@ -38,6 +42,7 @@ class ConditionsHour {
       gminNPerKm: jInt(j['gmin_n_per_km']),
       duct: {for (final e in d.entries) if (e.value is bool) e.key: e.value as bool},
       outlook: (jInt(j['outlook']) ?? 0).clamp(0, 10),
+      ductPossible: j['duct_possible'] == true,
     );
   }
 }
@@ -193,13 +198,26 @@ class ConditionsIndex {
   }
 }
 
-/// The outlook in words.
-String outlookWord(int outlook) => switch (outlook) {
-      <= 1 => 'Normal',
-      <= 4 => 'A little better than usual',
-      <= 7 => 'Better than usual',
-      _ => 'Ducting: long links likely',
-    };
+/// How strong an hour is, for its colour: the site's tones (conditions-page.tsx).
+enum OutlookTone { calm, some, good, duct }
+
+/// The outlook in words, as meshsonar.com/conditions says it (0-10; 8+ means a duct deep enough to trap 915 MHz).
+({String word, OutlookTone tone}) outlookOf(int o) {
+  if (o >= 8) return (word: 'Ducting likely', tone: OutlookTone.duct);
+  if (o >= 6) return (word: 'Good extra range', tone: OutlookTone.good);
+  if (o >= 3) return (word: 'Some extra range', tone: OutlookTone.some);
+  return (word: 'Normal range', tone: OutlookTone.calm);
+}
+
+/// The outlook word alone.
+String outlookWord(int outlook) => outlookOf(outlook).word;
+
+/// An hour in words: the outlook, or "Duct possible" when the balloon-calibrated signal fires without a full 915 duct
+/// (the site's `hourOutlook`).
+({String word, OutlookTone tone}) hourOutlook(ConditionsHour h) {
+  final w = outlookOf(h.outlook);
+  return h.ductPossible && !h.ductOn('915') && w.tone != OutlookTone.duct ? (word: 'Duct possible', tone: OutlookTone.good) : w;
+}
 
 class ConditionsApi {
   final String baseUrl;
