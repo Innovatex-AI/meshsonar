@@ -127,7 +127,13 @@ class AlertsRuntime with WidgetsBindingObserver {
     log.setForeground(fg);
     coordinator.setForeground(fg);
     log.add('launch', 'process started, lifecycle=${life?.name ?? 'unknown'}');
-    await coordinator.init();
+    // A notification plugin that fails to start (a platform without its settings, a plugin error) must not take the saved
+    // radios and the auto-connect down with it: they need no notifications.
+    try {
+      await coordinator.init();
+    } catch (e) {
+      log.add('launch', 'notifications did not start: ${e.runtimeType}');
+    }
     if (!_observing) {
       try {
         WidgetsBinding.instance.addObserver(this);
