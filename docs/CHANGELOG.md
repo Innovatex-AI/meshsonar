@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.2+102] — 2026-12-07 — CarPlay polish
+
+- **CarPlay Drive tab, first on the car screen:** how long you have been driving, pings sent and the share heard by a repeater, and the last ping (how many repeaters heard it and the best signal), with Start drive, Send a ping now and Stop drive. It refreshes every 5 seconds.
+- **CarPlay Repeaters:** each repeater now has a green, yellow or red dot for OK, Weak or Quiet (it was a plain black circle).
+- **CarPlay Radio:** with no radio connected, a "Connect my radio" button tries your saved radio from the car screen.
+
 ## [1.0.1+101] — 2026-12-07 — CarPlay
 
 - **CarPlay**, approved by Apple for messaging. MeshSonar on the car screen has four tabs:

@@ -19,7 +19,7 @@
 //   contacts {limit?}            -> people and rooms to message (no channels), with or without messages, newest first then
 //                                   by name: the car's Contacts tab
 //   action {name}                -> {ok, message}: the car's Radio tab buttons: announce_near, announce_wide, drive_start,
-//                                   drive_stop, ping (set by the shell, [action])
+//                                   drive_stop, ping, connect (set by the shell, [action])
 //   repeaters {}                 -> [{key, name, word, status, lastTsMs, role}] worst first: the car's Repeaters tab (My
 //                                   repeaters from the hub, set by the shell, [repeaters]); null when it could not load
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
