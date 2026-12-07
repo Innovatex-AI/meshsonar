@@ -163,6 +163,14 @@ class AlertsRuntime with WidgetsBindingObserver {
   /// Connects the pieces to the app. Call once after `state.init()` started.
   void bindApp(AppState app) {
     _app = app;
+    // The Apple Watch header line (lib/platform/car_messaging.dart `status`).
+    CarMessaging.status = () => {
+          'connected': app.connected,
+          'radio': app.selfInfo?.name,
+          'driving': app.driving,
+          'pings': app.pingCount,
+          'heard': app.heardCount,
+        };
     app.onRadioConnected = _onConnected;
     app.onRadioReleased = _onReleased;
     app.addListener(_onApp);
