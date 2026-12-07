@@ -133,18 +133,21 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
           ),
         ]),
         ProfileGroup(rows: [
+          // Copy rows only when there is a route to copy (no route: Reset says why).
+          if (route != null) ...[
           ProfileRow(
             key: const Key('route-copy'),
             label: 'Copy route',
-            onTap: route == null || route.isEmpty ? null : () => _copy(c, route, reverse: false),
-            value: route == null ? 'No route saved' : (route.isEmpty ? 'Direct' : null),
+            onTap: route.isEmpty ? null : () => _copy(c, route, reverse: false),
+            value: route.isEmpty ? 'Direct' : null,
           ),
           ProfileRow(
             key: const Key('route-copy-reverse'),
             label: 'Copy reverse route',
-            onTap: route == null || route.isEmpty ? null : () => _copy(c, route, reverse: true),
-            value: route == null ? 'No route saved' : (route.isEmpty ? 'Direct' : null),
+            onTap: route.isEmpty ? null : () => _copy(c, route, reverse: true),
+            value: route.isEmpty ? 'Direct' : null,
           ),
+          ],
           ProfileRow(
             key: const Key('route-reset'),
             label: 'Reset route',

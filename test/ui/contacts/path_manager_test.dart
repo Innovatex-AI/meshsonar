@@ -81,7 +81,7 @@ void main() {
       for (final k in ['mode-auto', 'mode-fixed', 'mode-flood']) {
         expect(find.byKey(Key(k)), findsNothing, reason: k);
       }
-      expect(find.textContaining('Your radio picks the route'), findsOneWidget);
+      expect(find.textContaining('Your radio learns the route from replies'), findsOneWidget);
     });
 
     testWidgetsT('Reset route: the route is gone at once and the toast says what happens next; there is no Undo', (tester) async {
