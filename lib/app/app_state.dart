@@ -104,6 +104,7 @@ import 'chat_controller.dart' show ChatController;
 import 'meshtrack_wiring.dart' show FileMtLastKnownStore, MeshTrackGroupOps, MeshTrackService, MeshTrackWiring, MtChatBinding, MtLastKnownStore;
 import 'drive_auto_end_notice.dart';
 import 'drive_power_governor.dart' show DriveAutoEnd;
+import '../radio/ping_notes.dart';
 
 part 'observer_wiring.dart';
 
@@ -2982,6 +2983,17 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       });
       _smartCells.clear();
       if (engine is DefaultWardriveEngine) engine.skipHere = (lat, lon) => _settings.smartPing && _smartCells.covered(lat, lon);
+      // MeshSonar notes in pings: the city and link come from the region the phone is in now (GPS against the region
+      // index), never from the region being viewed; unknown means the notes without a city and meshsonar.com.
+      if (engine is DefaultWardriveEngine) {
+        engine.notes = PingNotes(
+          enabled: () => _settings.pingNotes,
+          place: () {
+            final r = _currentRegion;
+            return r == null ? const PingNotePlace() : PingNotePlace.fromRegion(name: r.name, siteUrl: r.url, slug: r.slug);
+          },
+        );
+      }
       final txW = info?.radio.txDbm == null ? null : _dbmToWatts(info!.radio.txDbm!);
       await engine.start(WardriveConfig(
         channel: s.channel,

@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [0.67.0+99] — 2026-12-07 — MeshSonar notes in wardriving pings
+
+- **A short MeshSonar note now and then on drive pings.** The first ping of a drive, about every 15 minutes (12 to 18), and the last ping carry one line after the ping's tag, such as "Out mapping Columbus coverage. Live map: cmh.meshsonar.com". The drive's region picks the city and the link; with no known region the note names no city and links meshsonar.com. Drives under 10 minutes get only the start note, no note repeats within a drive, and the airtime limit counts the real length, so a busy channel never gets more traffic. On by default; turn it off in Settings > Driving > "Add a MeshSonar note now and then".
+
 ## [0.66.0+98] — 2026-12-07 — Apple Watch app, and the radio one tap away on every tab
 
 - **Apple Watch app (version 1, linked to the phone):** your chats with unread counts, a radio and drive line at the top, a thread view with Delivered / Not delivered, and replies by dictation, Scribble or a quick reply. The iPhone keeps the radio; the watch asks the phone. Install it from the Watch app on the iPhone (My Watch > Available Apps).
