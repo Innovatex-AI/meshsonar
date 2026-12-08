@@ -243,6 +243,9 @@ void main() {
       expect(plist, contains(r'$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate'));
       final ent = File('ios/Runner/Runner.entitlements').readAsStringSync();
       expect(ent, contains('<key>com.apple.developer.siri</key>'));
+      // Build 103: Apple granted CarPlay Driving Task; an app holds one CarPlay category (CarPlay Developer Guide).
+      expect(ent, contains('<key>com.apple.developer.carplay-driving-task</key>'));
+      expect(ent, isNot(contains('carplay-communication')), reason: 'one CarPlay category per app');
       final pbx = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
       for (final f in ['MessagingChannel.swift', 'MessageIntents.swift', 'CarPlaySceneDelegate.swift']) {
         expect(File('ios/Runner/$f').existsSync(), isTrue);
@@ -255,6 +258,8 @@ void main() {
       final car = File('ios/Runner/CarPlaySceneDelegate.swift').readAsStringSync();
       expect(car, isNot(contains('lastPreview')));
       expect(car, isNot(contains('"text"')));
+      expect(car, contains('CPPointOfInterestTemplate'), reason: 'the Map tab (driving task apps get no custom map)');
+      expect(car, isNot(contains('CPMessageListItem')), reason: 'message list items are for communication apps only');
     });
 
     test('Siri example phrases (ITMS-90626, build 95 email): every supported intent has an English example, shipped in Runner', () {

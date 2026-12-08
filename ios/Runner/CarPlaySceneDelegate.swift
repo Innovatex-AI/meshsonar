@@ -1,72 +1,69 @@
 import CarPlay
+import CoreLocation
+import MapKit
 import UIKit
 
-/// MeshSonar on the car screen (build 101; Apple granted `com.apple.developer.carplay-communication` on 7 Dec 2026).
-/// Five tabs (Drive folds into Radio on a car that allows only four):
+/// MeshSonar on the car screen as a CarPlay driving task app (build 103; Apple granted
+/// `com.apple.developer.carplay-driving-task` on 8 Dec 2026 and an app holds one CarPlay category, so the messaging tabs of
+/// builds 101-102 are gone from the car screen; Siri messaging keeps working, MessageIntents.swift). Four tabs:
 ///
-///  * Drive: time driving, pings, the share heard, the last ping (how many repeaters heard it, best signal), and Start,
-///    Send a ping and Stop. Refreshes every 5 s while shown. (No map: Apple allows a map on CarPlay only to navigation apps.)
-///  * Chats: every conversation (people, rooms, channels), newest first, with unread dots. A tap hands it to Siri, which
-///    reads the unread messages aloud and takes a spoken reply (MessageIntents.swift).
-///  * Contacts: the people and rooms in the radio's contact book, with or without messages yet. A tap starts a new
-///    message by voice in the same way.
+///  * Map: Apple's map with the 12 repeaters that matter near the car as coloured pins (the person's own first when close,
+///    then the nearest; green OK or heard a ping of this drive, yellow Weak, red Quiet, grey not heard). A pin's card shows
+///    its status and when it was last heard, with Send a ping and Start or Stop drive. Driving task apps get the point of
+///    interest template only (no custom map, no coverage cells), and its pins may change at most once a minute.
+///  * Drive: time driving, pings, the share heard, the last ping, and Start, Send a ping and Stop.
+///  * Repeaters: My repeaters with their status word and when each was last heard, worst first.
 ///  * Radio: the connected radio, Connect when none is, and announce nearby or through repeaters (asks first).
-///  * Repeaters: My repeaters with their status word (OK, Weak or Quiet) and when each was last heard, worst first.
 ///
-/// Apple's rules for a communication app: the car screen never shows message text, only list, tab bar and alert
-/// templates, and nothing asks the driver to pick up the iPhone. Data comes from Dart over MessagingChannel
-/// (lib/platform/car_messaging.dart); the lists refresh when Dart says chats changed (at most every 2 s), the Radio tab
-/// every 10 s while shown, and Repeaters every 2 minutes while shown.
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate {
+/// Apple's rules for a driving task app (CarPlay Developer Guide, October 2026): only its templates, data refreshed no more
+/// than once every 10 s, points of interest no more than once a minute, at most 3 templates deep. Data comes from Dart over
+/// MessagingChannel (lib/platform/car_messaging.dart, car_map.dart).
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate,
+  CPPointOfInterestTemplateDelegate
+{
   private var interfaceController: CPInterfaceController?
   private var tabs: CPTabBarTemplate?
-  private var chats: CPListTemplate?
-  private var contacts: CPListTemplate?
+  private var map: CPPointOfInterestTemplate?
   private var radio: CPListTemplate?
   private var drive: CPListTemplate?
-  /// True when the car allows fewer than five tabs: the Drive sections then sit at the top of the Radio tab.
-  private var driveInRadio = false
   private var repeaters: CPListTemplate?
   private var observer: NSObjectProtocol?
   private var radioTimer: Timer?
   private var repeatersTimer: Timer?
+  private var mapTimer: Timer?
   private var busy = false
+  /// The map's last centre and when its pins last changed (Apple: at most once a minute).
+  private var mapCenter: CLLocationCoordinate2D?
+  private var mapLoadedAt: Date?
+  private var driving = false
+  private let location = CLLocationManager()
 
   func templateApplicationScene(
     _ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController
   ) {
     self.interfaceController = interfaceController
-    let chats = Self.tab(CPListTemplate(title: "Chats", sections: []), "Chats", "message.fill")
-    let contacts = Self.tab(CPListTemplate(title: "Contacts", sections: []), "Contacts", "person.2.fill")
+    let map = CPPointOfInterestTemplate(title: "Repeaters near you", pointsOfInterest: [], selectedIndex: NSNotFound)
+    map.pointOfInterestDelegate = self
+    map.tabTitle = "Map"
+    map.tabImage = UIImage(systemName: "map.fill")
     let drive = Self.tab(CPListTemplate(title: "Drive", sections: []), "Drive", "car.fill")
-    driveInRadio = CPTabBarTemplate.maximumTabCount < 5
-    let radio = Self.tab(CPListTemplate(title: driveInRadio ? "Drive and radio" : "Radio", sections: []), "Radio",
-                         "antenna.radiowaves.left.and.right")
-    let repeaters = Self.tab(CPListTemplate(title: "Repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
-    self.chats = chats
-    self.contacts = contacts
-    self.radio = radio
+    let repeaters = Self.tab(CPListTemplate(title: "My repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
+    let radio = Self.tab(CPListTemplate(title: "Radio", sections: []), "Radio", "antenna.radiowaves.left.and.right")
+    self.map = map
+    self.drive = drive
     self.repeaters = repeaters
-    if driveInRadio {
-      radio.tabTitle = "Drive"
-      radio.tabImage = UIImage(systemName: "car.fill")
-    } else {
-      self.drive = drive
-    }
-    let bar = CPTabBarTemplate(templates: driveInRadio ? [chats, contacts, radio, repeaters] : [drive, chats, contacts, radio, repeaters])
+    self.radio = radio
+    let bar = CPTabBarTemplate(templates: [map, drive, repeaters, radio])
     bar.delegate = self
     tabs = bar
     interfaceController.setRootTemplate(bar, animated: false, completion: nil)
     observer = NotificationCenter.default.addObserver(forName: MessagingChannel.changed, object: nil, queue: .main) {
-      [weak self] _ in
-      self?.reloadChats()
-      self?.reloadContacts()
-      self?.reloadRadio()
+      [weak self] _ in self?.reloadRadio()
     }
-    reloadChats()
-    reloadContacts()
     reloadRadio()
     reloadRepeaters()
+    reloadMap(force: true)
+    startMapTimer()
   }
 
   func templateApplicationScene(
@@ -75,12 +72,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   ) {
     if let o = observer { NotificationCenter.default.removeObserver(o) }
     observer = nil
-    radioTimer?.invalidate()
-    repeatersTimer?.invalidate()
+    for t in [radioTimer, repeatersTimer, mapTimer] { t?.invalidate() }
     radioTimer = nil
     repeatersTimer = nil
-    chats = nil
-    contacts = nil
+    mapTimer = nil
+    map = nil
     radio = nil
     drive = nil
     repeaters = nil
@@ -103,95 +99,94 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     repeatersTimer = nil
     if selectedTemplate === radio || selectedTemplate === drive {
       reloadRadio()
-      radioTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reloadRadio() }
+      radioTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reloadRadio() }
     } else if selectedTemplate === repeaters {
       reloadRepeaters()
       repeatersTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
         self?.reloadRepeaters()
       }
-    } else if selectedTemplate === contacts {
-      reloadContacts()
-    } else {
-      reloadChats()
+    } else if selectedTemplate === map {
+      reloadMap(force: false)
     }
   }
 
-  // MARK: Chats and Contacts
+  // MARK: Map
 
-  private var listLimit: Int { min(CPListTemplate.maximumItemCount, 24) }
+  /// Pins follow the car: every minute, around where the map is centred (or the phone is).
+  private func startMapTimer() {
+    mapTimer?.invalidate()
+    mapTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.reloadMap(force: false) }
+  }
 
-  private func reloadChats() {
-    guard chats != nil else { return }
-    MessagingChannel.shared.call("conversations", ["limit": listLimit]) { [weak self] r in
-      guard let self, let list = self.chats else { return }
-      if r == nil { return self.noRadio(list, "Chats appear here while MeshSonar is connected to your radio.") }
-      let rows = CarConversation.list(r)
-      list.emptyViewTitleVariants = ["No chats yet"]
-      list.emptyViewSubtitleVariants = ["Open Contacts to start one by voice."]
-      list.updateSections([CPListSection(items: rows.map(Self.item))])
+  func pointOfInterestTemplate(_ template: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
+    mapCenter = region.center
+    reloadMap(force: false)
+  }
+
+  func pointOfInterestTemplate(_ template: CPPointOfInterestTemplate, didSelectPointOfInterest pointOfInterest: CPPointOfInterest) {}
+
+  private func reloadMap(force: Bool) {
+    guard map != nil else { return }
+    if !force, let at = mapLoadedAt, Date().timeIntervalSince(at) < 60 { return }
+    mapLoadedAt = Date()
+    var args: [String: Any] = [:]
+    if let c = mapCenter ?? location.location?.coordinate {
+      args["lat"] = c.latitude
+      args["lon"] = c.longitude
+    }
+    MessagingChannel.shared.call("map", args, timeout: 20) { [weak self] r in
+      guard let self, let map = self.map else { return }
+      let rows = (r as? [[String: Any]]) ?? []
+      let pins = rows.prefix(12).compactMap { self.pin($0) }
+      map.setPointsOfInterest(pins, selectedIndex: NSNotFound)
     }
   }
 
-  private func reloadContacts() {
-    guard contacts != nil else { return }
-    MessagingChannel.shared.call("contacts", ["limit": min(CPListTemplate.maximumItemCount, 60)]) { [weak self] r in
-      guard let self, let list = self.contacts else { return }
-      if r == nil { return self.noRadio(list, "Your radio's contacts appear here while it is connected.") }
-      let rows = CarConversation.list(r)
-      list.emptyViewTitleVariants = ["No contacts yet"]
-      list.emptyViewSubtitleVariants = ["Radios you add on the iPhone appear here."]
-      list.updateSections([CPListSection(items: rows.map(Self.item))])
+  private func pin(_ row: [String: Any]) -> CPPointOfInterest? {
+    guard let lat = (row["lat"] as? NSNumber)?.doubleValue, let lon = (row["lon"] as? NSNumber)?.doubleValue else { return nil }
+    let name = row["name"] as? String ?? "Repeater"
+    let word = row["word"] as? String ?? ""
+    let status = row["status"] as? String
+    let mine = row["mine"] as? Bool ?? false
+    let km = (row["km"] as? NSNumber)?.doubleValue
+    let miles = km.map { String(format: "%.1f mi", $0 * 0.621371) }
+    let heard = (row["lastTsMs"] as? NSNumber).map {
+      "heard " + RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: $0.doubleValue / 1000), relativeTo: Date())
     }
+    let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+    item.name = name
+    let subtitle = [mine ? "Yours" : nil, word.isEmpty ? nil : word].compactMap { $0 }.joined(separator: " · ")
+    let poi = CPPointOfInterest(
+      location: item, title: name, subtitle: subtitle, summary: miles,
+      detailTitle: name, detailSubtitle: [word, heard].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "),
+      detailSummary: miles.map { "\($0) away" }, pinImage: Self.pinImage(status, mine: mine))
+    poi.primaryButton = CPTextButton(title: "Send a ping", textStyle: .confirm) { [weak self] _ in self?.run("ping") }
+    poi.secondaryButton = driving
+      ? CPTextButton(title: "Stop drive", textStyle: .normal) { [weak self] _ in
+        self?.confirm("Stop and save the drive?", action: "Stop drive") { self?.run("drive_stop") }
+      }
+      : CPTextButton(title: "Start drive", textStyle: .normal) { [weak self] _ in self?.run("drive_start") }
+    return poi
   }
 
-  private func noRadio(_ list: CPListTemplate, _ subtitle: String) {
-    list.emptyViewTitleVariants = ["No radio connected"]
-    list.emptyViewSubtitleVariants = [subtitle]
-    list.updateSections([])
-  }
-
-  private static let timeFormat: DateFormatter = {
-    let f = DateFormatter()
-    f.timeStyle = .short
-    f.dateStyle = .none
-    return f
-  }()
-
-  private static func when(_ d: Date?) -> String? {
-    guard let d else { return nil }
-    if Calendar.current.isDateInToday(d) { return timeFormat.string(from: d) }
-    return RelativeDateTimeFormatter().localizedString(for: d, relativeTo: Date())
-  }
-
-  private static func detail(_ c: CarConversation) -> String {
-    let kind: String
-    switch c.kind {
-    case "channel": kind = "Channel"
-    case "room": kind = "Room"
-    default: kind = "Direct"
-    }
-    if c.unread == 0 { return kind }
-    return "\(kind) · \(c.unread) unread"
-  }
-
-  private static func item(_ c: CarConversation) -> CPMessageListItem {
-    let leading = CPMessageListItemLeadingConfiguration(
-      leadingItem: c.pinned ? .pin : .none, leadingImage: nil, unread: c.unread > 0)
-    let trailing = CPMessageListItemTrailingConfiguration(trailingItem: .none, trailingImage: nil)
-    // conversationIdentifier: the tap starts Siri on this conversation (read unread, then "reply?" or "what's the message?").
-    return CPMessageListItem(
-      conversationIdentifier: c.key,
-      text: c.title,
-      leadingConfiguration: leading,
-      trailingConfiguration: trailing,
-      detailText: detail(c),
-      trailingText: when(c.lastDate)
-    )
+  /// A map pin: a status-coloured disc with a white ring (a thicker ring for the person's own repeaters).
+  private static func pinImage(_ status: String?, mine: Bool) -> UIImage {
+    let key = "pin-\(status ?? "")-\(mine)"
+    if let cached = dotImages[key] { return cached }
+    let size = CGSize(width: 34, height: 34)
+    let image = UIGraphicsImageRenderer(size: size).image { _ in
+      UIColor.white.setFill()
+      UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)).fill()
+      color(status).setFill()
+      UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: mine ? 7 : 5, dy: mine ? 7 : 5)).fill()
+    }.withRenderingMode(.alwaysOriginal)
+    dotImages[key] = image
+    return image
   }
 
   // MARK: Radio
 
-  /// Fills the Drive and Radio tabs from one status call (Drive first on the Radio tab when they share it).
+  /// Fills the Drive and Radio tabs from one status call.
   private func reloadRadio() {
     guard radio != nil else { return }
     MessagingChannel.shared.call("status") { [weak self] r in
@@ -227,12 +222,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       var radioSections = [CPListSection(items: status, header: "Radio", sectionIndexTitle: nil)]
       if !actions.isEmpty { radioSections.append(CPListSection(items: actions, header: nil, sectionIndexTitle: nil)) }
 
-      if self.driveInRadio {
-        radioList.updateSections(driveSections + radioSections)
-      } else {
-        radioList.updateSections(radioSections)
-        self.drive?.updateSections(driveSections)
-      }
+      self.driving = s["driving"] as? Bool ?? false
+      radioList.updateSections(radioSections)
+      self.drive?.updateSections(driveSections)
     }
   }
 
@@ -367,17 +359,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
   }
 
-  private static func dot(_ status: String?) -> UIImage {
-    let color: UIColor
+  /// Green OK (or heard a ping of this drive), yellow Weak, red Quiet, grey anything else: the Repeaters tab and the map.
+  private static func color(_ status: String?) -> UIColor {
     switch status {
-    case "ok": color = .systemGreen
-    case "weak": color = .systemYellow
-    case "quiet": color = .systemRed
-    default: color = .systemGray
+    case "ok", "heard": return .systemGreen
+    case "weak": return .systemYellow
+    case "quiet": return .systemRed
+    default: return .systemGray
     }
+  }
+
+  private static func dot(_ status: String?) -> UIImage {
     let key = status ?? ""
     if let cached = dotImages[key] { return cached }
-    let image = drawDot(color)
+    let image = drawDot(color(status))
     dotImages[key] = image
     return image
   }

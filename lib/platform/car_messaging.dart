@@ -22,6 +22,9 @@
 //                                   drive_stop, ping, connect (set by the shell, [action])
 //   repeaters {}                 -> [{key, name, word, status, lastTsMs, role}] worst first: the car's Repeaters tab (My
 //                                   repeaters from the hub, set by the shell, [repeaters]); null when it could not load
+//   map {lat?, lon?}             -> up to 12 pins near the car for the CarPlay Map tab (lib/platform/car_map.dart
+//                                   nearestCarRepeaters; set by the shell, [map]); without a position, near the drive's
+//                                   last ping
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
 // (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
 // get message alerts instead of popping up on its own).
@@ -44,6 +47,9 @@ class CarMessaging {
 
   /// My repeaters for the car's Repeaters tab; set by the shell. Null answer = could not load.
   static Future<List<Map<String, Object?>>?> Function()? repeaters;
+
+  /// The CarPlay Map tab's pins near [lat]/[lon]; set by the shell.
+  static Future<List<Map<String, Object?>>> Function(double? lat, double? lon)? map;
 
   /// The car list never refreshes faster than this.
   static const minPush = Duration(seconds: 2);
@@ -144,6 +150,10 @@ class CarMessaging {
       case 'repeaters':
         final f = repeaters;
         return f == null ? null : await f();
+      case 'map':
+        final f = map;
+        double? n(Object? v) => v is num ? v.toDouble() : null;
+        return f == null ? const [] : await f(n(args['lat']), n(args['lon']));
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {

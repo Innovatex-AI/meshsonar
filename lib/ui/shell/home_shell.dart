@@ -34,6 +34,7 @@ import 'mini_drive_bar.dart';
 import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
+import '../../platform/car_map.dart' show nearestCarRepeaters, heardOnDrive;
 import 'shell_controller.dart';
 import '../../platform/push_channel.dart';
 import '../../core/v1/insights_api.dart' show insightsApiFactory;
@@ -95,6 +96,7 @@ class _HomeShellState extends State<HomeShell> {
     // Build 101, CarPlay: the car's Radio tab buttons and its Repeaters tab (lib/platform/car_messaging.dart).
     CarMessaging.action = _carAction;
     CarMessaging.repeaters = _carRepeaters;
+    CarMessaging.map = _carMap;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final tap = await PushChannel.instance.takeLaunchTap();
       if (tap != null && mounted) _openRepeaterAlert(tap);
@@ -268,6 +270,39 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// My repeaters' statuses for the car's map, kept for two minutes (the map asks at most once a minute).
+  Map<String, Map<String, Object?>> _carMine = const {};
+  DateTime? _carMineAt;
+
+  /// The CarPlay Map tab (build 103): the 12 repeaters that matter near the car (lib/platform/car_map.dart).
+  Future<List<Map<String, Object?>>> _carMap(double? lat, double? lon) async {
+    final s = _state;
+    if (!mounted || s == null) return const [];
+    final pings = s.drivePings.isNotEmpty ? s.drivePings : s.recentPings;
+    if (lat == null || lon == null) {
+      if (pings.isEmpty) return const [];
+      lat = pings.last.lat;
+      lon = pings.last.lon;
+    }
+    final mine = myNodesOf(context).keys.map((k) => k.toLowerCase()).toSet();
+    final at = _carMineAt;
+    if (mine.isNotEmpty && (at == null || DateTime.now().difference(at) > const Duration(minutes: 2))) {
+      final rows = await _carRepeaters();
+      if (rows != null) {
+        _carMine = {for (final r in rows) (r['key'] as String).toLowerCase(): r};
+        _carMineAt = DateTime.now();
+      }
+    }
+    return nearestCarRepeaters(
+      all: s.repeaters,
+      lat: lat,
+      lon: lon,
+      mine: mine,
+      mineStatus: _carMine,
+      heard: heardOnDrive(pings),
+    );
+  }
+
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person
   /// opened that one last), as a newer request replaces one the Plan tab has not taken yet.
   void _onPlanInbox() {
@@ -347,6 +382,7 @@ class _HomeShellState extends State<HomeShell> {
     _pushTaps?.cancel();
     if (CarMessaging.action == _carAction) CarMessaging.action = null;
     if (CarMessaging.repeaters == _carRepeaters) CarMessaging.repeaters = null;
+    if (CarMessaging.map == _carMap) CarMessaging.map = null;
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
