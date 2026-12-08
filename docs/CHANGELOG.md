@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.3+103] — 2026-12-08 — CarPlay map of nearby repeaters
+
+- **CarPlay now shows a map.** Apple approved MeshSonar as a CarPlay driving task app. The Map tab shows Apple's map with the 12 repeaters that matter near you as pins: your own first when they are close, then the nearest. Green means OK or it heard a ping of this drive, yellow Weak, red Quiet, grey not heard yet. Tap a pin for its status, when it was last heard and how far it is, with Send a ping and Start or Stop drive. The pins follow you, updating once a minute (Apple's limit).
+- **Car tabs:** Map, Drive, Repeaters and Radio.
+- **Chats on the car screen are gone**, because Apple lets an app hold one CarPlay category. Siri still reads and sends mesh messages ("Read my MeshSonar messages"), on the phone and in the car.
+- Drive and Radio refresh every 10 seconds while shown (Apple's limit for driving task apps).
+
 ## [1.0.2+102] — 2026-12-07 — CarPlay polish
 
 - **CarPlay Drive tab, first on the car screen:** how long you have been driving, pings sent and the share heard by a repeater, and the last ping (how many repeaters heard it and the best signal), with Start drive, Send a ping now and Stop drive. It refreshes every 5 seconds.
