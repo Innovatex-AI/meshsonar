@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.4+104] — 2026-12-08 — CarPlay: Drive here, map layers, conditions
+
+- **Drive here (new car tab):** the places near you worth driving, nearest first: "Silent spot" (pinged, no repeater answered) and "Not driven yet" (nobody has mapped it), with the distance and direction in your units. Tap one for why it matters, **Directions** (hands off to Apple Maps) and Start drive. The same rules as the site's Drive next.
+- **Map layers:** a Layers button on the car's map switches between Repeaters near you, My repeaters and Spots to drive (orange rings for silent spots, dashed grey rings for places nobody drove). MeshSonar remembers your choice.
+- **Conditions (new car tab):** the radio outlook where you are in meshsonar.com/conditions' words (Normal range, Some extra range, Good extra range, Ducting likely), the score, how much farther signals carry, until when, and the best hour ahead. Refreshes every 10 minutes.
+- **Drive and Radio share one tab** (the radio is there to drive with); the car shows Map, Drive here, Drive, Conditions and My repeaters, dropping the last ones on cars that allow fewer tabs.
+- Distances on the map follow the phone's units (miles in the US).
+
 ## [1.0.3+103] — 2026-12-08 — CarPlay map of nearby repeaters
 
 - **CarPlay now shows a map.** Apple approved MeshSonar as a CarPlay driving task app. The Map tab shows Apple's map with the 12 repeaters that matter near you as pins: your own first when they are close, then the nearest. Green means OK or it heard a ping of this drive, yellow Weak, red Quiet, grey not heard yet. Tap a pin for its status, when it was last heard and how far it is, with Send a ping and Start or Stop drive. The pins follow you, updating once a minute (Apple's limit).

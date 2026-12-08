@@ -7,6 +7,8 @@
 // reached; grey for the rest.
 import 'dart:math' as math;
 
+import '../core/conditions_api.dart';
+import '../core/drive_next.dart';
 import '../core/model.dart';
 
 /// How far (km) the person's own repeaters still count as "near" and are listed first.
@@ -105,4 +107,70 @@ List<Map<String, Object?>> nearestCarRepeaters({
         };
       }(),
   ];
+}
+
+// ---------- Build 104: Drive here (coverage gaps) and Conditions for the car ----------
+
+/// 8 compass points for a car screen ("NE"); 16 would be too fine to read at a glance.
+String carCompass(double deg) {
+  const pts = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  final d = ((deg % 360) + 360) % 360;
+  return pts[((d + 22.5) ~/ 45) % 8];
+}
+
+/// The "Drive here" rows: coverage gaps near the car, nearest first (lib/core/drive_next.dart, the site's rules).
+/// [distance] formats metres in the phone's units ("2.3 mi"). Each row:
+/// {kind: silent|unmapped, lat, lon, metres, title, detail, label}.
+List<Map<String, Object?>> carGapRows(
+  List<DriveTarget> targets, {
+  required double lat,
+  required double lon,
+  required String Function(double metres) distance,
+}) {
+  final rows = [...targets]..sort((a, b) => a.distanceM.compareTo(b.distanceM));
+  return [
+    for (final t in rows)
+      () {
+        final dir = carCompass(bearingDegrees(lat, lon, t.lat, t.lon));
+        final silent = t.kind == DriveTargetKind.silent;
+        final kind = silent ? 'Silent spot' : 'Not driven yet';
+        return <String, Object?>{
+          'kind': silent ? 'silent' : 'unmapped',
+          'lat': t.lat,
+          'lon': t.lon,
+          'metres': t.distanceM.round(),
+          'title': '$kind · ${distance(t.distanceM)} $dir',
+          'detail': silent
+              ? '${t.pings == 1 ? '1 ping' : '${t.pings} pings'} here, no repeater answered'
+              : 'Nobody has driven here yet',
+          'label': silent ? 'MeshSonar: silent spot' : 'MeshSonar: not driven yet',
+        };
+      }(),
+  ];
+}
+
+/// The car's Conditions tab: the radio outlook where the phone is, now and the best hour ahead (meshsonar.com/conditions'
+/// words). Null when [c] has no hours.
+Map<String, Object?>? carConditions(Conditions c, DateTime now) {
+  final h = c.hourAt(now);
+  if (h == null) return null;
+  final w = hourOutlook(h);
+  final best = c.bestAhead(now);
+  final ahead = c.ahead(now);
+  final until = ahead.isEmpty ? null : ahead.first.t;
+  return {
+    'word': w.word,
+    'tone': w.tone.name,
+    'score': h.outlook,
+    if (h.extraRangePct != null) 'extraRangePct': h.extraRangePct,
+    if (h.k != null) 'k': double.parse(h.k!.toStringAsFixed(2)),
+    'ducting915': h.ductOn('915'),
+    if (until != null) 'untilMs': until.millisecondsSinceEpoch,
+    if (best != null && best.outlook > h.outlook) ...{
+      'bestWord': hourOutlook(best).word,
+      'bestAtMs': best.t.millisecondsSinceEpoch,
+      'bestScore': best.outlook,
+    },
+    if (c.generated != null) 'generatedMs': c.generated!.millisecondsSinceEpoch,
+  };
 }
