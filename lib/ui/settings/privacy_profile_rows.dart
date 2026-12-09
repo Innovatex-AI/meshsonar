@@ -66,6 +66,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
       context,
       title: title,
       initial: current ?? '',
+      caps: caps,
       validate: (v) => v.length > maxLength ? 'At most $maxLength characters' : problem?.call(v),
     );
     if (r != null) await _c!.set(f, r);

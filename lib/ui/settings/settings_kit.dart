@@ -378,6 +378,7 @@ Future<String?> editSettingText(
   String? hint,
   String? help,
   TextInputType? keyboard,
+  TextCapitalization caps = TextCapitalization.none,
   String? Function(String)? validate,
 }) {
   final c = TextEditingController(text: initial);
@@ -405,6 +406,7 @@ Future<String?> editSettingText(
               controller: c,
               autofocus: true,
               keyboardType: keyboard,
+              textCapitalization: caps,
               decoration: InputDecoration(hintText: hint),
               validator: (v) {
                 final s = v ?? '';

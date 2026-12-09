@@ -326,6 +326,47 @@ void main() {
       expect(r.height, greaterThan(before), reason: 'grew toward the largest detent');
     });
 
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('short edit sheet (one 0.5 detent) keeps its field fully visible over a tall keyboard: $platform', (tester) async {
+        // Report 12-09: Settings > Display name on Android, the field was squashed to a sliver under the title.
+        await setSize(tester, const Size(360, 740));
+        tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+        addTearDown(tester.view.resetViewPadding);
+        await tester.pumpWidget(designApp(
+          platform: platform,
+          home: (c) => TextButton(
+            key: const Key('open'),
+            onPressed: () => showAppSheet<void>(
+              c,
+              detents: const [0.5],
+              builder: (ctx, sc) => AppSheetScaffold(
+                controller: sc,
+                title: 'Display name',
+                primaryAction: FilledButton(key: const Key('save'), onPressed: () {}, child: const Text('Save')),
+                secondaryAction: TextButton(onPressed: () {}, child: const Text('Cancel')),
+                children: const [TextField(key: Key('field'))],
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ));
+        await tester.tap(find.byKey(const Key('open')));
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 390);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        final field = tester.getRect(find.byKey(const Key('field')));
+        final title = tester.getRect(find.text('Display name'));
+        final save = tester.getRect(find.byKey(const Key('save')));
+        final sheet = tester.getRect(find.byKey(const Key('app-sheet')));
+        expect(sheet.bottom, lessThanOrEqualTo(740 - 390 + 0.5), reason: 'above the keyboard');
+        expect(field.top, greaterThanOrEqualTo(title.bottom), reason: 'field starts below the title');
+        expect(field.bottom, lessThanOrEqualTo(save.top), reason: 'field ends above the buttons');
+        expect(field.height, greaterThanOrEqualTo(40), reason: 'the whole field shows, not a sliver');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('non-modal: no barrier, the page behind still takes taps', (tester) async {
       await setSize(tester, const Size(400, 800));
       var taps = 0;

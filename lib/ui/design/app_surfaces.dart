@@ -120,7 +120,8 @@ class AppSheetScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    // The home indicator is under the keyboard while it is up, so the footer needs no room for it then.
+    final bottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
     final heading = title == null
         ? null
         : Padding(
@@ -130,17 +131,9 @@ class AppSheetScaffold extends StatelessWidget {
     // At large text sizes a fixed title and the pinned button could take a short sheet's whole height on a small phone
     // (a medium sheet on an iPhone SE at AX5 overflowed): the title then scrolls with the body and only the button stays.
     final scrollTitle = heading != null && MediaQuery.textScalerOf(context).scale(10) > 16;
-    return Column(
-      children: [
-        if (heading != null && !scrollTitle) heading,
-        Expanded(
-          child: ListView(controller: controller, padding: padding, children: [
-            if (scrollTitle) heading,
-            ...children,
-          ]),
-        ),
-        if (primaryAction != null || secondaryAction != null)
-          Container(
+    final footer = primaryAction == null && secondaryAction == null
+        ? null
+        : Container(
             decoration: BoxDecoration(border: Border(top: BorderSide(color: t.colorScheme.outlineVariant))),
             padding: EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s + bottom),
             child: Column(
@@ -148,9 +141,30 @@ class AppSheetScaffold extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [?primaryAction, ?secondaryAction],
             ),
+          );
+    return LayoutBuilder(builder: (context, box) {
+      // Too short for a pinned title and footer (mid-animation while the keyboard opens, or a tiny window): everything
+      // scrolls as one list so nothing overflows or gets squashed.
+      if (box.maxHeight < Layout.sheetPinnedMinHeight) {
+        return ListView(controller: controller, padding: EdgeInsets.zero, children: [
+          ?heading,
+          Padding(padding: padding, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+          ?footer,
+        ]);
+      }
+      return Column(
+        children: [
+          if (heading != null && !scrollTitle) heading,
+          Expanded(
+            child: ListView(controller: controller, padding: padding, children: [
+              if (scrollTitle) heading,
+              ...children,
+            ]),
           ),
-      ],
-    );
+          ?footer,
+        ],
+      );
+    });
   }
 }
 
@@ -262,7 +276,9 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
       _grewForKeyboard = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _dsc.isAttached) {
-          _dsc.animateTo(widget.detents.last, duration: Motion.of(context, Motion.sheet), curve: Curves.easeOut);
+          // Full height above the keyboard: a short sheet (one 0.5 detent) squashed its field to a sliver between the
+          // title and the pinned buttons once the keyboard took half the screen (Android report, Display name editor).
+          _dsc.animateTo(1.0, duration: Motion.of(context, Motion.sheet), curve: Curves.easeOut);
         }
       });
     } else if (inset == 0) {
@@ -275,7 +291,11 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
     final t = Theme.of(context);
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     _growForKeyboard(inset);
-    final first = widget.detents.first, last = widget.detents.last;
+    final first = widget.detents.first;
+    final keyboard = widget.keyboardAware && inset > 0;
+    // While the keyboard is up the sheet may use all the height above it (see _growForKeyboard).
+    final last = keyboard ? 1.0 : widget.detents.last;
+    final snaps = keyboard ? {...widget.detents, 1.0}.toList() : widget.detents;
     final dark = t.brightness == Brightness.dark;
     return Align(
       alignment: Alignment.bottomCenter,
@@ -291,7 +311,7 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
               minChildSize: widget.dismissible ? 0.0 : first,
               maxChildSize: last,
               snap: true,
-              snapSizes: widget.detents,
+              snapSizes: snaps,
               shouldCloseOnMinExtent: widget.dismissible,
               builder: (context, controller) => Material(
                 key: const Key('app-sheet'),
