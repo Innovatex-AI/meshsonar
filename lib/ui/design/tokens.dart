@@ -77,6 +77,8 @@ abstract final class Layout {
 
   /// Sheets are a centred form-sheet on tablets.
   static const double sheetMaxWidth = 560;
+  /// Below this height an [AppSheetScaffold] stops pinning its title and buttons and scrolls everything as one list.
+  static const double sheetPinnedMinHeight = 240;
 }
 
 /// Semantic colours for one theme. Names, not hexes: the hexes live in theme.dart palettes and its [ColourLanguage]

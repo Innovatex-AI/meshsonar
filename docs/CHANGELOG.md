@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.5+105] — 2026-12-08 — Name editor fix
+
+- **Editing your callsign or display name** (Settings > How you appear): with the keyboard open the field was squashed to a sliver under the title, while Save and Cancel took the room (reported on Android). Short edit sheets now grow to the full height above the keyboard, so the field always shows whole, and the buttons no longer leave room for the home bar that the keyboard covers. On a very short window the title, field and buttons scroll together instead of overflowing.
+- The callsign keyboard now starts in capitals.
+
 ## [1.0.4+104] — 2026-12-08 — CarPlay: Drive here, map layers, conditions
 
 - **Drive here (new car tab):** the places near you worth driving, nearest first: "Silent spot" (pinged, no repeater answered) and "Not driven yet" (nobody has mapped it), with the distance and direction in your units. Tap one for why it matters, **Directions** (hands off to Apple Maps) and Start drive. The same rules as the site's Drive next.
