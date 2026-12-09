@@ -7,6 +7,8 @@
 // reached; grey for the rest.
 import 'dart:math' as math;
 
+import '../core/conditions_api.dart';
+import '../core/drive_next.dart';
 import '../core/model.dart';
 
 /// How far (km) the person's own repeaters still count as "near" and are listed first.
@@ -37,6 +39,19 @@ Map<String, int> heardOnDrive(Iterable<DrivePing> pings) {
   return out;
 }
 
+/// The repeaters that heard [p] (key or whole-byte prefix, lower case) with their best SNR.
+Map<String, double?> lastPingEchoes(DrivePing? p) {
+  final out = <String, double?>{};
+  if (p == null) return out;
+  for (final e in p.echoes) {
+    final k = e.repeater.toLowerCase();
+    if (k.isEmpty) continue;
+    final was = out[k];
+    if (!out.containsKey(k) || (e.snrDb != null && (was == null || e.snrDb! > was))) out[k] = e.snrDb;
+  }
+  return out;
+}
+
 /// The pins for the car's map, at most [limit], as maps for the platform channel:
 /// {key, name, lat, lon, status (ok|weak|quiet|heard|none), word, lastTsMs?, mine, km}.
 ///
@@ -49,6 +64,7 @@ List<Map<String, Object?>> nearestCarRepeaters({
   Set<String> mine = const {},
   Map<String, Map<String, Object?>> mineStatus = const {},
   Map<String, int> heard = const {},
+  Map<String, double?> lastPing = const {},
   int limit = carMapMaxPins,
 }) {
   final rows = <({RepeaterRef r, double km, bool mine})>[];
@@ -70,12 +86,23 @@ List<Map<String, Object?>> nearestCarRepeaters({
     return best;
   }
 
+  /// The best SNR of the drive's latest ping at [key] (by key prefix); the key is absent when that ping didn't reach it.
+  ({double? snr})? lastPingAt(String key) {
+    ({double? snr})? out;
+    lastPing.forEach((p, snr) {
+      if (!key.startsWith(p)) return;
+      if (out == null || (snr != null && (out!.snr == null || snr > out!.snr!))) out = (snr: snr);
+    });
+    return out;
+  }
+
   return [
     for (final x in rows.take(limit))
       () {
         final k = x.r.key.toLowerCase();
         final own = mineStatus[k];
         final h = heardAt(k);
+        final lp = lastPingAt(k);
         final String status;
         final String word;
         int? last;
@@ -102,7 +129,75 @@ List<Map<String, Object?>> nearestCarRepeaters({
           'mine': x.mine,
           'room': x.r.isRoom,
           'km': double.parse(x.km.toStringAsFixed(2)),
+          'lastPing': lp != null,
+          if (lp?.snr != null) 'snr': double.parse(lp!.snr!.toStringAsFixed(1)),
         };
       }(),
   ];
+}
+
+// ---------- Build 104: Drive here (coverage gaps) and Conditions for the car ----------
+
+/// 8 compass points for a car screen ("NE"); 16 would be too fine to read at a glance.
+String carCompass(double deg) {
+  const pts = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  final d = ((deg % 360) + 360) % 360;
+  return pts[((d + 22.5) ~/ 45) % 8];
+}
+
+/// The "Drive here" rows: coverage gaps near the car, nearest first (lib/core/drive_next.dart, the site's rules).
+/// [distance] formats metres in the phone's units ("2.3 mi"). Each row:
+/// {kind: silent|unmapped, lat, lon, metres, title, detail, label}.
+List<Map<String, Object?>> carGapRows(
+  List<DriveTarget> targets, {
+  required double lat,
+  required double lon,
+  required String Function(double metres) distance,
+}) {
+  final rows = [...targets]..sort((a, b) => a.distanceM.compareTo(b.distanceM));
+  return [
+    for (final t in rows)
+      () {
+        final dir = carCompass(bearingDegrees(lat, lon, t.lat, t.lon));
+        final silent = t.kind == DriveTargetKind.silent;
+        final kind = silent ? 'Silent spot' : 'Not driven yet';
+        return <String, Object?>{
+          'kind': silent ? 'silent' : 'unmapped',
+          'lat': t.lat,
+          'lon': t.lon,
+          'metres': t.distanceM.round(),
+          'title': '$kind · ${distance(t.distanceM)} $dir',
+          'detail': silent
+              ? '${t.pings == 1 ? '1 ping' : '${t.pings} pings'} here, no repeater answered'
+              : 'Nobody has driven here yet',
+          'label': silent ? 'MeshSonar: silent spot' : 'MeshSonar: not driven yet',
+        };
+      }(),
+  ];
+}
+
+/// The car's Conditions tab: the radio outlook where the phone is, now and the best hour ahead (meshsonar.com/conditions'
+/// words). Null when [c] has no hours.
+Map<String, Object?>? carConditions(Conditions c, DateTime now) {
+  final h = c.hourAt(now);
+  if (h == null) return null;
+  final w = hourOutlook(h);
+  final best = c.bestAhead(now);
+  final ahead = c.ahead(now);
+  final until = ahead.isEmpty ? null : ahead.first.t;
+  return {
+    'word': w.word,
+    'tone': w.tone.name,
+    'score': h.outlook,
+    if (h.extraRangePct != null) 'extraRangePct': h.extraRangePct,
+    if (h.k != null) 'k': double.parse(h.k!.toStringAsFixed(2)),
+    'ducting915': h.ductOn('915'),
+    if (until != null) 'untilMs': until.millisecondsSinceEpoch,
+    if (best != null && best.outlook > h.outlook) ...{
+      'bestWord': hourOutlook(best).word,
+      'bestAtMs': best.t.millisecondsSinceEpoch,
+      'bestScore': best.outlook,
+    },
+    if (c.generated != null) 'generatedMs': c.generated!.millisecondsSinceEpoch,
+  };
 }

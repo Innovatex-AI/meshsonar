@@ -34,7 +34,12 @@ import 'mini_drive_bar.dart';
 import 'more_tab.dart';
 import 'network_tab.dart';
 import 'plan_tab.dart';
-import '../../platform/car_map.dart' show nearestCarRepeaters, heardOnDrive;
+import '../../core/conditions_api.dart' show ConditionsApi;
+import '../../core/drive_next.dart' show driveNextTargets;
+import '../../core/hex_cells.dart' show loadHexEngine;
+import '../../platform/car_map.dart';
+import '../../platform/car_speech.dart';
+import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'shell_controller.dart';
 import '../../platform/push_channel.dart';
 import '../../core/v1/insights_api.dart' show insightsApiFactory;
@@ -97,6 +102,9 @@ class _HomeShellState extends State<HomeShell> {
     CarMessaging.action = _carAction;
     CarMessaging.repeaters = _carRepeaters;
     CarMessaging.map = _carMap;
+    CarMessaging.gaps = _carGaps;
+    CarMessaging.conditions = _carConditions;
+    CarMessaging.speak = _carSpeak;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final tap = await PushChannel.instance.takeLaunchTap();
       if (tap != null && mounted) _openRepeaterAlert(tap);
@@ -275,15 +283,142 @@ class _HomeShellState extends State<HomeShell> {
   DateTime? _carMineAt;
 
   /// The CarPlay Map tab (build 103): the 12 repeaters that matter near the car (lib/platform/car_map.dart).
-  Future<List<Map<String, Object?>>> _carMap(double? lat, double? lon) async {
+  /// Where the car is: the position CarPlay sent, else the drive's last ping.
+  ({double lat, double lon})? _carWhere(double? lat, double? lon) {
+    if (lat != null && lon != null) return (lat: lat, lon: lon);
+    final s = _state;
+    if (s == null) return null;
+    final pings = s.drivePings.isNotEmpty ? s.drivePings : s.recentPings;
+    return pings.isEmpty ? null : (lat: pings.last.lat, lon: pings.last.lon);
+  }
+
+  late final H3? _carH3 = loadHexEngine();
+
+  /// Coverage gaps for the car (Drive here tab and the map's Spots layer), nearest first.
+  Future<({String state, List<Map<String, Object?>> rows})> _gapRows(double? lat, double? lon, {int limit = 6}) async {
+    final s = _state;
+    final at = _carWhere(lat, lon);
+    if (!mounted || s == null) return (state: 'loading', rows: const <Map<String, Object?>>[]);
+    if (at == null) return (state: 'nofix', rows: const <Map<String, Object?>>[]);
+    final cov = s.networkCoverage;
+    if (cov == null) {
+      unawaited(s.refreshNetworkCoverage());
+      return (state: s.networkCoverageFailed ? 'failed' : 'loading', rows: const <Map<String, Object?>>[]);
+    }
+    final units = s.units;
+    final targets = driveNextTargets(coverage: cov, lat: at.lat, lon: at.lon, h3: _carH3, limit: limit);
+    return (state: 'ok', rows: carGapRows(targets, lat: at.lat, lon: at.lon, distance: (m) => units.distance(m)));
+  }
+
+  Future<Map<String, Object?>> _carGaps(double? lat, double? lon) async {
+    final r = await _gapRows(lat, lon);
+    return {'state': r.state, 'rows': r.rows};
+  }
+
+  Map<String, Object?>? _carCond;
+  DateTime? _carCondAt;
+  ({double lat, double lon})? _carCondWhere;
+
+  /// The radio outlook where the car is (meshsonar.com/conditions for that spot), cached ten minutes and per ~5 km.
+  Future<Map<String, Object?>> _carConditions(double? lat, double? lon) async {
+    final s = _state;
+    final at = _carWhere(lat, lon);
+    if (!mounted || s == null) return const {'state': 'loading'};
+    if (at == null) return const {'state': 'nofix'};
+    final was = _carCondWhere, when = _carCondAt, cached = _carCond;
+    final near = was != null && (was.lat - at.lat).abs() < 0.05 && (was.lon - at.lon).abs() < 0.05;
+    if (cached != null && near && when != null && DateTime.now().difference(when) < const Duration(minutes: 10)) return cached;
+    final api = ConditionsApi(s.settings.serverUrl);
+    final r = await api.fetch(at.lat, at.lon);
+    final c = r.data;
+    final m = c == null ? null : carConditions(c, DateTime.now());
+    if (m == null) return {'state': r.notFound ? 'none' : 'failed'};
+    _carCond = {'state': 'ok', ...m};
+    _carCondAt = DateTime.now();
+    _carCondWhere = at;
+    return _carCond!;
+  }
+
+  String _clock(DateTime t) {
+    final l = MaterialLocalizations.of(context);
+    final tod = TimeOfDay.fromDateTime(t);
+    final now = DateTime.now();
+    final day = DateTime(t.year, t.month, t.day), today = DateTime(now.year, now.month, now.day);
+    final time = l.formatTimeOfDay(tod);
+    if (day == today) return time;
+    if (day == today.subtract(const Duration(days: 1))) return 'yesterday $time';
+    if (day == today.add(const Duration(days: 1))) return 'tomorrow $time';
+    return '${l.formatShortMonthDay(t)} $time';
+  }
+
+  /// Siri's spoken answers for the hands-free commands (ios/Runner/DriveIntents.swift and the car screen).
+  Future<Map<String, Object?>> _carSpeak(String what, double? lat, double? lon) async {
+    final s = _state;
+    if (s == null || !mounted) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
+    Map<String, String> names() => {for (final r in s.repeaters) r.key.toLowerCase(): r.name};
+    switch (what) {
+      case 'repeaters':
+        final rows = await _carRepeaters();
+        if (!mounted) return const {'ok': false, 'text': ''};
+        return {'ok': rows != null, 'text': repeatersSpeech(rows, clock: _clock)};
+      case 'conditions':
+        final m = await _carConditions(lat, lon);
+        if (!mounted) return const {'ok': false, 'text': ''};
+        return {'ok': m['state'] == 'ok', 'text': conditionsSpeech(m, clock: _clock)};
+      case 'gap':
+        final r = await _gapRows(lat, lon, limit: 4);
+        final row = r.rows.isEmpty ? null : r.rows.first;
+        return {
+          'ok': row != null,
+          'text': gapSpeech(row, state: r.state),
+          if (row != null) ...{'lat': row['lat'], 'lon': row['lon'], 'label': row['label']},
+        };
+      case 'ping':
+        if (!s.connected) return const {'ok': false, 'text': 'Connect your radio first.'};
+        if (!s.driving) return const {'ok': false, 'text': 'Start a drive first, then ask for a ping.'};
+        final p = await s.pingNow();
+        return {'ok': p != null, 'text': pingSpeech(p, names())};
+      case 'lastping':
+        final pings = s.drivePings;
+        if (!s.driving || pings.isEmpty) return const {'ok': false, 'text': ''};
+        final p = pings.last;
+        return {'ok': true, 'text': pingSpeech(p, names()), 'atMs': p.ts.millisecondsSinceEpoch};
+      case 'stop':
+        if (!s.driving) return const {'ok': false, 'text': 'No drive is running.'};
+        final st = CarMessaging.status?.call() ?? const {};
+        final started = st['startedAtMs'];
+        final minutes = started is int ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(started)).inMinutes : 0;
+        final pings = s.pingCount, heard = s.heardCount;
+        await s.stopDrive();
+        return {'ok': true, 'text': driveSummarySpeech(minutes: minutes, pings: pings, heard: heard)};
+    }
+    return const {'ok': false, 'text': "I don't know that one."};
+  }
+
+  Future<List<Map<String, Object?>>> _carMap(double? lat, double? lon, String layer) async {
     final s = _state;
     if (!mounted || s == null) return const [];
-    final pings = s.drivePings.isNotEmpty ? s.drivePings : s.recentPings;
-    if (lat == null || lon == null) {
-      if (pings.isEmpty) return const [];
-      lat = pings.last.lat;
-      lon = pings.last.lon;
+    if (layer == 'spots') {
+      final r = await _gapRows(lat, lon, limit: 6);
+      return [
+        for (final g in r.rows)
+          {
+            'key': 'gap-${g['lat']}-${g['lon']}',
+            'name': (g['kind'] == 'silent') ? 'Silent spot' : 'Not driven yet',
+            'lat': g['lat'],
+            'lon': g['lon'],
+            'status': g['kind'],
+            'word': g['detail'],
+            'km': (g['metres'] as int) / 1000,
+            'gap': true,
+          },
+      ];
     }
+    final pings = s.drivePings.isNotEmpty ? s.drivePings : s.recentPings;
+    final where = _carWhere(lat, lon);
+    if (where == null) return const [];
+    lat = where.lat;
+    lon = where.lon;
     final mine = myNodesOf(context).keys.map((k) => k.toLowerCase()).toSet();
     final at = _carMineAt;
     if (mine.isNotEmpty && (at == null || DateTime.now().difference(at) > const Duration(minutes: 2))) {
@@ -293,14 +428,17 @@ class _HomeShellState extends State<HomeShell> {
         _carMineAt = DateTime.now();
       }
     }
-    return nearestCarRepeaters(
+    final pins = nearestCarRepeaters(
       all: s.repeaters,
       lat: lat,
       lon: lon,
       mine: mine,
       mineStatus: _carMine,
       heard: heardOnDrive(pings),
+      lastPing: s.driving && pings.isNotEmpty ? lastPingEchoes(pings.last) : const {},
+      limit: layer == 'mine' ? 1000 : carMapMaxPins,
     );
+    return layer == 'mine' ? pins.where((p) => p['mine'] == true).take(carMapMaxPins).toList() : pins;
   }
 
   /// Plan links waiting in the inbox open the Plan tab. When several arrived at once only the newest counts (the person
@@ -383,6 +521,9 @@ class _HomeShellState extends State<HomeShell> {
     if (CarMessaging.action == _carAction) CarMessaging.action = null;
     if (CarMessaging.repeaters == _carRepeaters) CarMessaging.repeaters = null;
     if (CarMessaging.map == _carMap) CarMessaging.map = null;
+    if (CarMessaging.gaps == _carGaps) CarMessaging.gaps = null;
+    if (CarMessaging.conditions == _carConditions) CarMessaging.conditions = null;
+    if (CarMessaging.speak == _carSpeak) CarMessaging.speak = null;
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);

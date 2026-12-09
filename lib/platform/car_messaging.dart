@@ -22,9 +22,14 @@
 //                                   drive_stop, ping, connect (set by the shell, [action])
 //   repeaters {}                 -> [{key, name, word, status, lastTsMs, role}] worst first: the car's Repeaters tab (My
 //                                   repeaters from the hub, set by the shell, [repeaters]); null when it could not load
-//   map {lat?, lon?}             -> up to 12 pins near the car for the CarPlay Map tab (lib/platform/car_map.dart
+//   map {lat?, lon?, layer?}     -> up to 12 pins near the car for the CarPlay Map tab (lib/platform/car_map.dart
 //                                   nearestCarRepeaters; set by the shell, [map]); without a position, near the drive's
-//                                   last ping
+//                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins)
+//   gaps {lat?, lon?}            -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab
+//   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
+//   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
+//                                   what: repeaters, conditions, gap (+ the spot), ping (sends one and waits for echoes),
+//                                   stop (stops the drive), lastping (the drive's latest ping, for spoken results)
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
 // (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
 // get message alerts instead of popping up on its own).
@@ -49,7 +54,16 @@ class CarMessaging {
   static Future<List<Map<String, Object?>>?> Function()? repeaters;
 
   /// The CarPlay Map tab's pins near [lat]/[lon]; set by the shell.
-  static Future<List<Map<String, Object?>>> Function(double? lat, double? lon)? map;
+  static Future<List<Map<String, Object?>>> Function(double? lat, double? lon, String layer)? map;
+
+  /// The CarPlay Drive here tab: coverage gaps near [lat]/[lon]; set by the shell.
+  static Future<Map<String, Object?>> Function(double? lat, double? lon)? gaps;
+
+  /// The CarPlay Conditions tab: the radio outlook near [lat]/[lon]; set by the shell.
+  static Future<Map<String, Object?>> Function(double? lat, double? lon)? conditions;
+
+  /// Siri's spoken answers; set by the shell.
+  static Future<Map<String, Object?>> Function(String what, double? lat, double? lon)? speak;
 
   /// The car list never refreshes faster than this.
   static const minPush = Duration(seconds: 2);
@@ -153,7 +167,22 @@ class CarMessaging {
       case 'map':
         final f = map;
         double? n(Object? v) => v is num ? v.toDouble() : null;
-        return f == null ? const [] : await f(n(args['lat']), n(args['lon']));
+        final layer = args['layer'];
+        return f == null ? const [] : await f(n(args['lat']), n(args['lon']), layer is String ? layer : 'repeaters');
+      case 'gaps':
+        final f = gaps;
+        double? n(Object? v) => v is num ? v.toDouble() : null;
+        return f == null ? const {'state': 'loading', 'rows': []} : await f(n(args['lat']), n(args['lon']));
+      case 'speak':
+        final f = speak;
+        final what = args['what'];
+        double? n(Object? v) => v is num ? v.toDouble() : null;
+        if (f == null || what is! String) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
+        return await f(what, n(args['lat']), n(args['lon']));
+      case 'conditions':
+        final f = conditions;
+        double? n(Object? v) => v is num ? v.toDouble() : null;
+        return f == null ? const {'state': 'loading'} : await f(n(args['lat']), n(args['lon']));
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {

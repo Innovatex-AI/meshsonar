@@ -3,6 +3,17 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.4+104] — 2026-12-08 — CarPlay: Drive here, map layers, conditions
+
+- **Drive here (new car tab):** the places near you worth driving, nearest first: "Silent spot" (pinged, no repeater answered) and "Not driven yet" (nobody has mapped it), with the distance and direction in your units. Tap one for why it matters, **Directions** (hands off to Apple Maps) and Start drive. The same rules as the site's Drive next.
+- **Map layers:** a Layers button on the car's map switches between Repeaters near you, My repeaters and Spots to drive (orange rings for silent spots, dashed grey rings for places nobody drove). MeshSonar remembers your choice.
+- **Conditions (new car tab):** the radio outlook where you are in meshsonar.com/conditions' words (Normal range, Some extra range, Good extra range, Ducting likely), the score, how much farther signals carry, until when, and the best hour ahead. Refreshes every 10 minutes.
+- **Drive and Radio share one tab** (the radio is there to drive with); the car shows Map, Drive here, Drive, Conditions and My repeaters, dropping the last ones on cars that allow fewer tabs.
+- Distances on the map follow the phone's units (miles in the US).
+- **Map pins carry their labels** like MeshSonar's own drive map: the repeater's short name under its dot, and after a ping the repeaters that heard it get a bright green ring with the signal ("−7 dB"). (CarPlay driving task apps can't draw lines or their own map; that needs Apple's Navigation category.)
+- **Siri, hands-free:** "How are my repeaters in MeshSonar" (all OK, or which one is quiet and since when), "What's the range tonight in MeshSonar" (the outlook where you are and the best hour ahead), "Take me to a spot that needs coverage in MeshSonar" (says the nearest gap and opens Apple Maps). "Send a ping" now waits for the answers and says who heard it ("Heard by 3 repeaters, best Ridge Top"); "Stop drive" says what the drive did (minutes, pings, percent heard).
+- **CarPlay pings in words:** Send a ping on the car screen shows "Listening for repeaters…" (cars on iOS 26.4 or later), then who heard it, and the map's pins for those repeaters turn green. An optional "Say who heard each ping" switch on the Drive tab reads each ping's result aloud, softly over your audio (off by default).
+
 ## [1.0.3+103] — 2026-12-08 — CarPlay map of nearby repeaters
 
 - **CarPlay now shows a map.** Apple approved MeshSonar as a CarPlay driving task app. The Map tab shows Apple's map with the 12 repeaters that matter near you as pins: your own first when they are close, then the nearest. Green means OK or it heard a ping of this drive, yellow Weak, red Quiet, grey not heard yet. Tap a pin for its status, when it was last heard and how far it is, with Send a ping and Start or Stop drive. The pins follow you, updating once a minute (Apple's limit).

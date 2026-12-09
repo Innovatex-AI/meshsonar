@@ -257,7 +257,8 @@ void main() {
       // The car screen never shows message text (Apple's CarPlay rules): the list rows carry names and counts only.
       final car = File('ios/Runner/CarPlaySceneDelegate.swift').readAsStringSync();
       expect(car, isNot(contains('lastPreview')));
-      expect(car, isNot(contains('"text"')));
+      // (Build 104: the car reads Siri's spoken answers from a "text" field, not message text, so only the preview check stays.)
+      expect(car, isNot(contains('"messages"')), reason: 'no message thread on the car screen');
       expect(car, contains('CPPointOfInterestTemplate'), reason: 'the Map tab (driving task apps get no custom map)');
       expect(car, isNot(contains('CPMessageListItem')), reason: 'message list items are for communication apps only');
     });
