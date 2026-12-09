@@ -26,6 +26,32 @@ final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 void main() {
   final now = DateTime.utc(2026, 12, 6, 16, 30);
 
+  group('nowSentence (site PR 549, word for word)', () {
+    ConditionsHour h({int? pct, bool possible = false, bool d915 = false}) =>
+        ConditionsHour(t: now, forecast: false, outlook: possible ? 6 : 1, extraRangePct: pct, ductPossible: possible, duct: {'915': d915});
+    test('plain hours: the horizon only', () {
+      expect(nowSentence(h(pct: 12)), 'Radio horizon about 12% further than normal.');
+      expect(nowSentence(h(pct: -3)), 'Radio horizon about 3% shorter than normal.');
+      expect(nowSentence(h(pct: 400)), 'Radio horizon about more than 150% further than normal.');
+      expect(nowSentence(h(pct: 40, d915: true)), 'Radio horizon about 40% further than normal, with a duct that can trap 915 MHz.');
+    });
+    test('duct possible with a short horizon says why, with the balloon hit rate', () {
+      expect(
+        nowSentence(h(pct: -3, possible: true), far: 0.62),
+        'On average the air near the ground bends signals about normally (radio horizon about 3% shorter than normal), '
+        'but one thin layer is bending them sharply enough that a duct may form. If it does, repeaters far past the horizon '
+        'can hear each other. Weather balloons confirmed about 4 in 10 of these calls over the last 30 days; the line is re-tuned daily.',
+      );
+      expect(nowSentence(h(pct: 14, possible: true)), allOf(contains('bends signals more than usual (radio horizon about 14% further'), endsWith('The line is re-tuned every day against weather balloons.')));
+    });
+    test('duct_possible_rule.far is parsed', () {
+      final j = jsonDecode(sample()) as Map<String, dynamic>;
+      j['duct_possible_rule'] = {'gmin_below': -120, 'far': 0.62};
+      expect(Conditions.parse(j).ductRuleFar, 0.62);
+      expect(Conditions.parse(jsonDecode(sample()) as Map<String, dynamic>).ductRuleFar, isNull);
+    });
+  });
+
   test('parses contract v1: hours in order, current hour, hours ahead, links by length', () {
     final c = ConditionsApi('https://x').uriFor(39.961, -83.0012);
     expect(c.toString(), 'https://x/api/public/conditions?lat=39.96&lon=-83.00');

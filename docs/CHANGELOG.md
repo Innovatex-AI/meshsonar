@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.7+107] — 2026-12-09 — Propagation Lab wording
+
+- **"Duct possible" next to a short range now makes sense.** The Propagation Lab's top card says the hour in the site's own sentence: extra range is the average bend of the lowest 300 m, while "duct possible" comes from one thin, sharp layer, so an hour can read "3% shorter" and still have a duct possible. It also says how often weather balloons confirmed these calls over the last 30 days ("about 4 in 10"). Same words as meshsonar.com/propagation.
+- CarPlay's Propagation tab adds a "Duct possible" row, and its Range row reads as the radio horizon, like the site. Siri's "What's the range tonight" explains a possible duct the same way.
+
 ## [1.0.6+106] — 2026-12-08 — Propagation Lab
 
 - **LoRa conditions is now Propagation Lab**, matching meshsonar.com/propagation (the site's new name and address; /conditions still works). The Tools entry, the screen title and the "Open Propagation Lab" Siri screen use the new name.

@@ -47,6 +47,8 @@ void main() {
     );
     expect(conditionsSpeech({'state': 'ok', 'word': 'Normal range', 'score': 1, 'extraRangePct': 2}, clock: clock),
         'Normal range right now, 1 out of 10.');
+    expect(conditionsSpeech({'state': 'ok', 'word': 'Duct possible', 'score': 6, 'extraRangePct': -3, 'ductPossible': true}, clock: clock),
+        'Duct possible right now, 6 out of 10. On average signals bend about normally, but one thin layer is bending them sharply, so a duct may form.');
     expect(conditionsSpeech({'state': 'nofix'}, clock: clock), contains("don't know where you are"));
     expect(conditionsSpeech({'state': 'none'}, clock: clock), contains("doesn't have radio conditions"));
   });
