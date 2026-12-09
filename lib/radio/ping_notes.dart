@@ -45,7 +45,7 @@ const List<PingNote> pingNoteCatalogue = [
   PingNote(PingNoteKind.mid, '{city} coverage map, built by drivers like you: {url}'),
   PingNote(PingNoteKind.mid, 'Help fill in the {city} map: drive with MeshSonar. {url}'),
   PingNote(PingNoteKind.mid, 'Is your node heard? Check the {city} mesh map: {url}'),
-  PingNote(PingNoteKind.mid, 'Radio conditions for {city} right now: {url}/conditions'),
+  PingNote(PingNoteKind.mid, 'Propagation for {city} right now: {url}/propagation'),
   PingNote(PingNoteKind.mid, 'Turn a spare radio into an observer. How: {url}'),
   PingNote(PingNoteKind.mid, 'MeshSonar: chats, contacts and coverage for MeshCore. {url}'),
   PingNote(PingNoteKind.mid, 'New to MeshCore in {city}? Start here: {url}'),

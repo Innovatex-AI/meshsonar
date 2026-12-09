@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.6+106] — 2026-12-08 — Propagation Lab
+
+- **LoRa conditions is now Propagation Lab**, matching meshsonar.com/propagation (the site's new name and address; /conditions still works). The Tools entry, the screen title and the "Open Propagation Lab" Siri screen use the new name.
+- The wardriving ping note about tonight's radio outlook now links to /propagation.
+- The CarPlay tab is called Propagation.
+
 ## [1.0.5+105] — 2026-12-08 — Name editor fix
 
 - **Editing your callsign or display name** (Settings > How you appear): with the keyboard open the field was squashed to a sliver under the title, while Save and Cancel took the room (reported on Android). Short edit sheets now grow to the full height above the keyboard, so the field always shows whole, and the buttons no longer leave room for the home bar that the keyboard covers. On a very short window the title, field and buttons scroll together instead of overflowing.

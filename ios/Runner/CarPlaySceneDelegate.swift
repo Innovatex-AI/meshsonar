@@ -72,7 +72,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     let conditions = CPInformationTemplate(title: "Radio conditions", layout: .leading, items: [
       CPInformationItem(title: "Loading", detail: "The outlook where you are"),
     ], actions: [])
-    conditions.tabTitle = "Conditions"
+    conditions.tabTitle = "Propagation"
     conditions.tabImage = UIImage(systemName: "cloud.sun.fill")
     let repeaters = Self.tab(CPListTemplate(title: "My repeaters", sections: []), "Repeaters", "dot.radiowaves.up.forward")
     self.map = map
@@ -297,7 +297,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   // MARK: Conditions
 
-  /// The radio outlook where the car is, in meshsonar.com/conditions' words (refreshed every 10 minutes while shown).
+  /// The radio outlook where the car is, in meshsonar.com/propagation' words (refreshed every 10 minutes while shown).
   private func reloadConditions() {
     guard conditions != nil else { return }
     MessagingChannel.shared.call("conditions", whereArgs(), timeout: 25) { [weak self] r in
@@ -326,7 +326,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       case "none":
         items.append(CPInformationItem(title: "No outlook here", detail: "MeshSonar has no conditions for this area yet."))
       case "failed":
-        items.append(CPInformationItem(title: "Conditions did not load", detail: "They load again when the phone has a connection."))
+        items.append(CPInformationItem(title: "The outlook did not load", detail: "It loads again when the phone has a connection."))
       default:
         items.append(CPInformationItem(title: "Loading", detail: "The outlook where you are"))
       }

@@ -201,7 +201,7 @@ class ConditionsIndex {
 /// How strong an hour is, for its colour: the site's tones (conditions-page.tsx).
 enum OutlookTone { calm, some, good, duct }
 
-/// The outlook in words, as meshsonar.com/conditions says it (0-10; 8+ means a duct deep enough to trap 915 MHz).
+/// The outlook in words, as meshsonar.com/propagation says it (0-10; 8+ means a duct deep enough to trap 915 MHz).
 ({String word, OutlookTone tone}) outlookOf(int o) {
   if (o >= 8) return (word: 'Ducting likely', tone: OutlookTone.duct);
   if (o >= 6) return (word: 'Good extra range', tone: OutlookTone.good);
