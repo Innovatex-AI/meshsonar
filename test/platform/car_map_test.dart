@@ -110,4 +110,19 @@ void main() {
     expect(m['bestAtMs'], DateTime.utc(2026, 12, 9, 2).millisecondsSinceEpoch);
     expect(carConditions(const Conditions(version: 1, hours: []), now), isNull);
   });
+
+  test('the latest ping: repeaters that heard it are flagged with their best SNR', () {
+    final last = lastPingEchoes(DrivePing(id: '9', ts: DateTime.utc(2026), lat: lat, lon: lon,
+        echoes: const [Echo(repeater: 'ab', snrDb: -7.25), Echo(repeater: 'AB', snrDb: -3.0), Echo(repeater: 'cd')]));
+    expect(last, {'ab': -3.0, 'cd': null});
+    final pins = nearestCarRepeaters(all: [_r('abcd', lat, lon, name: 'A'), _r('cdef', lat, lon, name: 'C'), _r('ef01', lat, lon, name: 'E')],
+        lat: lat, lon: lon, lastPing: last);
+    final by = {for (final p in pins) p['name']: p};
+    expect(by['A']!['lastPing'], isTrue);
+    expect(by['A']!['snr'], -3.0);
+    expect(by['C']!['lastPing'], isTrue);
+    expect(by['C']!.containsKey('snr'), isFalse);
+    expect(by['E']!['lastPing'], isFalse);
+    expect(lastPingEchoes(null), isEmpty);
+  });
 }

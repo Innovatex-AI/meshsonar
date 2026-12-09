@@ -435,6 +435,7 @@ class _HomeShellState extends State<HomeShell> {
       mine: mine,
       mineStatus: _carMine,
       heard: heardOnDrive(pings),
+      lastPing: s.driving && pings.isNotEmpty ? lastPingEchoes(pings.last) : const {},
       limit: layer == 'mine' ? 1000 : carMapMaxPins,
     );
     return layer == 'mine' ? pins.where((p) => p['mine'] == true).take(carMapMaxPins).toList() : pins;

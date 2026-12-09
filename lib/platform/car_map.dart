@@ -39,6 +39,19 @@ Map<String, int> heardOnDrive(Iterable<DrivePing> pings) {
   return out;
 }
 
+/// The repeaters that heard [p] (key or whole-byte prefix, lower case) with their best SNR.
+Map<String, double?> lastPingEchoes(DrivePing? p) {
+  final out = <String, double?>{};
+  if (p == null) return out;
+  for (final e in p.echoes) {
+    final k = e.repeater.toLowerCase();
+    if (k.isEmpty) continue;
+    final was = out[k];
+    if (!out.containsKey(k) || (e.snrDb != null && (was == null || e.snrDb! > was))) out[k] = e.snrDb;
+  }
+  return out;
+}
+
 /// The pins for the car's map, at most [limit], as maps for the platform channel:
 /// {key, name, lat, lon, status (ok|weak|quiet|heard|none), word, lastTsMs?, mine, km}.
 ///
@@ -51,6 +64,7 @@ List<Map<String, Object?>> nearestCarRepeaters({
   Set<String> mine = const {},
   Map<String, Map<String, Object?>> mineStatus = const {},
   Map<String, int> heard = const {},
+  Map<String, double?> lastPing = const {},
   int limit = carMapMaxPins,
 }) {
   final rows = <({RepeaterRef r, double km, bool mine})>[];
@@ -72,12 +86,23 @@ List<Map<String, Object?>> nearestCarRepeaters({
     return best;
   }
 
+  /// The best SNR of the drive's latest ping at [key] (by key prefix); the key is absent when that ping didn't reach it.
+  ({double? snr})? lastPingAt(String key) {
+    ({double? snr})? out;
+    lastPing.forEach((p, snr) {
+      if (!key.startsWith(p)) return;
+      if (out == null || (snr != null && (out!.snr == null || snr > out!.snr!))) out = (snr: snr);
+    });
+    return out;
+  }
+
   return [
     for (final x in rows.take(limit))
       () {
         final k = x.r.key.toLowerCase();
         final own = mineStatus[k];
         final h = heardAt(k);
+        final lp = lastPingAt(k);
         final String status;
         final String word;
         int? last;
@@ -104,6 +129,8 @@ List<Map<String, Object?>> nearestCarRepeaters({
           'mine': x.mine,
           'room': x.r.isRoom,
           'km': double.parse(x.km.toStringAsFixed(2)),
+          'lastPing': lp != null,
+          if (lp?.snr != null) 'snr': double.parse(lp!.snr!.toStringAsFixed(1)),
         };
       }(),
   ];

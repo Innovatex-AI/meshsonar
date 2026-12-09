@@ -359,7 +359,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       location: item, title: name, subtitle: subtitle, summary: miles,
       detailTitle: name, detailSubtitle: [word, heard].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "),
       detailSummary: miles.map { "\($0) away" },
-      pinImage: (row["gap"] as? Bool == true) ? Self.gapImage(silent: status == "silent", size: 34) : Self.pinImage(status, mine: mine))
+      pinImage: (row["gap"] as? Bool == true)
+        ? Self.gapImage(silent: status == "silent", size: 34)
+        : Self.labelledPin(name: name, status: (row["lastPing"] as? Bool == true) ? "ok" : status, mine: mine,
+                           heardLastPing: row["lastPing"] as? Bool == true, snr: (row["snr"] as? NSNumber)?.doubleValue))
     if row["gap"] as? Bool == true {
       poi.primaryButton = CPTextButton(title: "Directions", textStyle: .confirm) { [weak self] _ in
         self?.directions(lat, lon, name)
@@ -401,6 +404,51 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       UIColor(white: 0, alpha: 0.35).setFill()
       ring.fill()
       ring.stroke()
+    }.withRenderingMode(.alwaysOriginal)
+    dotImages[key] = image
+    return image
+  }
+
+  /// A map pin with its label drawn in, as on MeshSonar's own drive map: the status dot (a bright ring when it heard the
+  /// last ping), the repeater's short name under it and, after a ping, the signal ("−7 dB"). Drawn for the screen's scale,
+  /// with a dark halo so it reads on light and dark maps.
+  private static func labelledPin(name: String, status: String?, mine: Bool, heardLastPing: Bool, snr: Double?) -> UIImage {
+    let short = name.count > 11 ? String(name.prefix(10)) + "…" : name
+    let snrText = snr.map { String(format: "%@%.0f dB", $0 < 0 ? "−" : "", abs($0)) }
+    let key = "lp-\(short)-\(status ?? "")-\(mine)-\(heardLastPing)-\(snrText ?? "")"
+    if let cached = dotImages[key] { return cached }
+    let width: CGFloat = 84, dot: CGFloat = heardLastPing ? 26 : 22
+    let height: CGFloat = dot + 4 + 13 + (snrText == nil ? 0 : 12)
+    let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { ctx in
+      let dotRect = CGRect(x: (width - dot) / 2, y: 2, width: dot, height: dot)
+      if heardLastPing {
+        UIColor.systemGreen.withAlphaComponent(0.35).setFill()
+        UIBezierPath(ovalIn: dotRect.insetBy(dx: -2, dy: -2)).fill()
+      }
+      UIColor.white.setFill()
+      UIBezierPath(ovalIn: dotRect).fill()
+      color(status).setFill()
+      UIBezierPath(ovalIn: dotRect.insetBy(dx: mine ? 5 : 3, dy: mine ? 5 : 3)).fill()
+      let shadow = NSShadow()
+      shadow.shadowColor = UIColor.black.withAlphaComponent(0.85)
+      shadow.shadowBlurRadius = 3
+      shadow.shadowOffset = .zero
+      let para = NSMutableParagraphStyle()
+      para.alignment = .center
+      para.lineBreakMode = .byTruncatingTail
+      let nameAttrs: [NSAttributedString.Key: Any] = [
+        .font: UIFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: UIColor.white,
+        .shadow: shadow, .paragraphStyle: para,
+      ]
+      (short as NSString).draw(in: CGRect(x: 0, y: dot + 4, width: width, height: 14), withAttributes: nameAttrs)
+      if let snrText {
+        let snrAttrs: [NSAttributedString.Key: Any] = [
+          .font: UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .bold),
+          .foregroundColor: UIColor(red: 0.18, green: 0.76, blue: 0.49, alpha: 1), .shadow: shadow, .paragraphStyle: para,
+        ]
+        (snrText as NSString).draw(in: CGRect(x: 0, y: dot + 17, width: width, height: 12), withAttributes: snrAttrs)
+      }
+      _ = ctx
     }.withRenderingMode(.alwaysOriginal)
     dotImages[key] = image
     return image
