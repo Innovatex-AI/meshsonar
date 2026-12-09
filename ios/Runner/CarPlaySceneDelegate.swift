@@ -1,3 +1,4 @@
+import AVFoundation
 import CarPlay
 import CoreLocation
 import MapKit
@@ -22,7 +23,7 @@ import UIKit
 /// than once every 10 s, points of interest no more than once a minute, at most 3 templates deep. Data comes from Dart over
 /// MessagingChannel (lib/platform/car_messaging.dart, car_map.dart).
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate,
-  CPPointOfInterestTemplateDelegate
+  CPPointOfInterestTemplateDelegate, AVSpeechSynthesizerDelegate
 {
   private var interfaceController: CPInterfaceController?
   private var tabs: CPTabBarTemplate?
@@ -95,6 +96,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     reloadConditions()
     reloadMap(force: true)
     startMapTimer()
+    speech.delegate = self
+    startSpeechTimer()
   }
 
   func templateApplicationScene(
@@ -106,6 +109,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     for t in [radioTimer, repeatersTimer, mapTimer, gapsTimer, conditionsTimer] { t?.invalidate() }
     gapsTimer = nil
     conditionsTimer = nil
+    speechTimer?.invalidate()
+    speechTimer = nil
     gaps = nil
     conditions = nil
     scene = nil
@@ -515,6 +520,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         })
       }
     }
+    let voice = CPListItem(text: speakPings ? "Say who heard each ping: On" : "Say who heard each ping: Off",
+                           detailText: speakPings ? "Reads each ping's result aloud, softly over your audio" : "Tap to hear each ping's result",
+                           image: UIImage(systemName: speakPings ? "speaker.wave.2.fill" : "speaker.slash"))
+    voice.handler = { [weak self] _, done in
+      guard let self else { return done() }
+      self.speakPings.toggle()
+      self.lastSpokenPingMs = 0
+      self.reloadRadio()
+      done()
+    }
+    actions.append(voice)
     return [
       CPListSection(items: info, header: "Drive", sectionIndexTitle: nil),
       CPListSection(items: actions, header: nil, sectionIndexTitle: nil),
@@ -546,6 +562,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   private func run(_ name: String) {
     if busy { return }
     busy = true
+    // Ping and Stop answer in words (who heard the ping; what the drive did), as Siri says them.
+    if name == "ping" || name == "drive_stop" {
+      let listening = name == "ping" ? showListening() : nil
+      MessagingChannel.shared.call("speak", ["what": name == "ping" ? "ping" : "stop"], timeout: 25) { [weak self] r in
+        guard let self else { return }
+        self.busy = false
+        if let listening, self.interfaceController?.presentedTemplate === listening {
+          self.interfaceController?.dismissTemplate(animated: false, completion: nil)
+        }
+        let text = (r as? [String: Any])?["text"] as? String ?? "MeshSonar didn't answer. Try again in the app."
+        self.flash(text)
+        self.reloadRadio()
+        self.reloadMap(force: true)  // the repeaters that heard it turn green
+      }
+      return
+    }
     MessagingChannel.shared.call("action", ["name": name], timeout: 20) { [weak self] r in
       guard let self else { return }
       self.busy = false
@@ -554,6 +586,62 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       self.flash(text)
       self.reloadRadio()
     }
+  }
+
+  /// While a ping listens for answers (about 10 s): Apple's voice control screen on cars that allow it (iOS 26.4+).
+  private func showListening() -> CPTemplate? {
+    guard let ic = interfaceController else { return nil }
+    if #available(iOS 26.4, *) {
+      let state = CPVoiceControlState(identifier: "ping", titleVariants: ["Listening for repeaters…", "Listening…"],
+                                      image: nil, repeats: false)
+      let t = CPVoiceControlTemplate(voiceControlStates: [state])
+      ic.presentTemplate(t, animated: true, completion: nil)
+      return t
+    }
+    return nil
+  }
+
+  // MARK: Spoken ping results
+
+  private var speakPings: Bool {
+    get { UserDefaults.standard.bool(forKey: "carplay.speakPings") }
+    set { UserDefaults.standard.set(newValue, forKey: "carplay.speakPings") }
+  }
+  private var lastSpokenPingMs: Int64 = 0
+  private var speechTimer: Timer?
+  private let speech = AVSpeechSynthesizer()
+
+  /// Every 10 s during a drive (Apple's refresh limit): say who heard the newest ping, ducking the car's audio.
+  private func startSpeechTimer() {
+    speechTimer?.invalidate()
+    speechTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.speakLatestPing() }
+  }
+
+  private func speakLatestPing() {
+    guard speakPings, driving, !busy else { return }
+    MessagingChannel.shared.call("speak", ["what": "lastping"]) { [weak self] r in
+      guard let self, let m = r as? [String: Any], m["ok"] as? Bool == true,
+        let at = (m["atMs"] as? NSNumber)?.int64Value, let text = m["text"] as? String
+      else { return }
+      if self.lastSpokenPingMs == 0 {  // first look: don't read out an old ping
+        self.lastSpokenPingMs = at
+        return
+      }
+      guard at > self.lastSpokenPingMs else { return }
+      self.lastSpokenPingMs = at
+      self.say(text)
+    }
+  }
+
+  private func say(_ text: String) {
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+    try? session.setActive(true)
+    speech.speak(AVSpeechUtterance(string: text))
+  }
+
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
   private func flash(_ text: String) {

@@ -10,6 +10,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Conditions (new car tab):** the radio outlook where you are in meshsonar.com/conditions' words (Normal range, Some extra range, Good extra range, Ducting likely), the score, how much farther signals carry, until when, and the best hour ahead. Refreshes every 10 minutes.
 - **Drive and Radio share one tab** (the radio is there to drive with); the car shows Map, Drive here, Drive, Conditions and My repeaters, dropping the last ones on cars that allow fewer tabs.
 - Distances on the map follow the phone's units (miles in the US).
+- **Siri, hands-free:** "How are my repeaters in MeshSonar" (all OK, or which one is quiet and since when), "What's the range tonight in MeshSonar" (the outlook where you are and the best hour ahead), "Take me to a spot that needs coverage in MeshSonar" (says the nearest gap and opens Apple Maps). "Send a ping" now waits for the answers and says who heard it ("Heard by 3 repeaters, best Ridge Top"); "Stop drive" says what the drive did (minutes, pings, percent heard).
+- **CarPlay pings in words:** Send a ping on the car screen shows "Listening for repeaters…" (cars on iOS 26.4 or later), then who heard it, and the map's pins for those repeaters turn green. An optional "Say who heard each ping" switch on the Drive tab reads each ping's result aloud, softly over your audio (off by default).
 
 ## [1.0.3+103] — 2026-12-08 — CarPlay map of nearby repeaters
 

@@ -11,6 +11,7 @@
 // the drive status ask Dart over the messaging channel (MessagingChannel, lib/platform/car_messaging.dart) and answer in
 // Siri's own voice. The built-in "Send a message to Bob with MeshSonar" (MessageIntents.swift) keeps working beside them.
 import AppIntents
+import CoreLocation
 import UIKit
 
 private func openLink(_ s: String) async {
@@ -41,23 +42,74 @@ struct StartDriveIntent: AppIntent {
   }
 }
 
+/// What Siri says back, computed in Dart (lib/platform/car_speech.dart) so the words are tested.
+private func speak(_ what: String, near: Bool = false) async -> [String: Any] {
+  var args: [String: Any] = ["what": what]
+  if near, let c = CLLocationManager().location?.coordinate {
+    args["lat"] = c.latitude
+    args["lon"] = c.longitude
+  }
+  return await ask("speak", args, wait: 10) as? [String: Any] ?? ["ok": false, "text": "MeshSonar isn't answering yet. Try again in a moment."]
+}
+
+/// Stops the drive and says what it did: "Drive saved. 42 minutes, 118 pings, 61 percent heard by a repeater."
 struct StopDriveIntent: AppIntent {
   static var title: LocalizedStringResource = "Stop drive"
-  static var description = IntentDescription("Stops and saves the drive in progress.")
+  static var description = IntentDescription("Stops and saves the drive in progress, and tells you how it went.")
   static var openAppWhenRun = true
-  func perform() async throws -> some IntentResult {
-    await openLink("meshsonar://drive/stop")
-    return .result()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let r = await speak("stop")
+    return .result(dialog: IntentDialog(stringLiteral: r["text"] as? String ?? "Drive stopped."))
   }
 }
 
+/// Sends a ping, waits for the repeaters' answers and says who heard it: "Heard by 3 repeaters, best Ridge Top."
 struct SendPingIntent: AppIntent {
   static var title: LocalizedStringResource = "Send a ping"
-  static var description = IntentDescription("Sends a coverage ping now, during a drive.")
+  static var description = IntentDescription("Sends a coverage ping now, during a drive, and tells you which repeaters heard it.")
   static var openAppWhenRun = true
-  func perform() async throws -> some IntentResult {
-    await openLink("meshsonar://drive/ping")
-    return .result()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let r = await speak("ping")
+    return .result(dialog: IntentDialog(stringLiteral: r["text"] as? String ?? "Ping sent."))
+  }
+}
+
+/// "How are my repeaters": "All 4 of your repeaters are OK" or which one is quiet and since when.
+struct RepeatersStatusIntent: AppIntent {
+  static var title: LocalizedStringResource = "How are my repeaters"
+  static var description = IntentDescription("Tells you whether your repeaters are on air, and which one is quiet or weak.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let r = await speak("repeaters")
+    return .result(dialog: IntentDialog(stringLiteral: r["text"] as? String ?? "I couldn't check your repeaters."))
+  }
+}
+
+/// "What's the range tonight": the radio outlook where you are, in meshsonar.com/conditions' words.
+struct ConditionsIntent: AppIntent {
+  static var title: LocalizedStringResource = "Radio range tonight"
+  static var description = IntentDescription("Tells you the radio outlook where you are: normal, some extra range, good extra range or ducting.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let r = await speak("conditions", near: true)
+    return .result(dialog: IntentDialog(stringLiteral: r["text"] as? String ?? "I couldn't load the radio conditions."))
+  }
+}
+
+/// "Take me to a spot that needs coverage": the nearest silent or unmapped place, then Apple Maps directions.
+struct DriveToGapIntent: AppIntent {
+  static var title: LocalizedStringResource = "Drive to a coverage gap"
+  static var description = IntentDescription("Finds the nearest place that needs coverage and opens directions in Maps.")
+  static var openAppWhenRun = true
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let r = await speak("gap", near: true)
+    if r["ok"] as? Bool == true, let lat = (r["lat"] as? NSNumber)?.doubleValue, let lon = (r["lon"] as? NSNumber)?.doubleValue {
+      var c = URLComponents(string: "maps://")!
+      c.queryItems = [URLQueryItem(name: "daddr", value: String(format: "%.6f,%.6f", lat, lon)), URLQueryItem(name: "dirflg", value: "d")]
+      if let label = r["label"] as? String { c.queryItems?.append(URLQueryItem(name: "q", value: label)) }
+      if let url = c.url { await MainActor.run { UIApplication.shared.open(url) } }
+    }
+    return .result(dialog: IntentDialog(stringLiteral: r["text"] as? String ?? "I couldn't find a spot to drive."))
   }
 }
 
@@ -229,22 +281,23 @@ struct MeshSonarShortcuts: AppShortcutsProvider {
     AppShortcut(intent: DriveStatusIntent(),
                 phrases: ["How's my \(.applicationName) drive", "\(.applicationName) drive status", "How many pings in \(.applicationName)"],
                 shortTitle: "Drive status", systemImageName: "speedometer")
+    AppShortcut(intent: RepeatersStatusIntent(),
+                phrases: ["How are my repeaters in \(.applicationName)", "Check my repeaters in \(.applicationName)", "Are my \(.applicationName) repeaters up"],
+                shortTitle: "My repeaters", systemImageName: "dot.radiowaves.up.forward")
+    AppShortcut(intent: ConditionsIntent(),
+                phrases: ["What's the range tonight in \(.applicationName)", "\(.applicationName) radio conditions", "How's the range in \(.applicationName)"],
+                shortTitle: "Range tonight", systemImageName: "cloud.sun")
+    AppShortcut(intent: DriveToGapIntent(),
+                phrases: ["Take me to a spot that needs coverage in \(.applicationName)", "Find a coverage gap with \(.applicationName)", "Where should I drive in \(.applicationName)"],
+                shortTitle: "Drive to a gap", systemImageName: "location.north.circle")
     AppShortcut(intent: CheckMessagesIntent(),
                 phrases: ["Check my \(.applicationName) messages", "Read my \(.applicationName) messages", "Any new messages in \(.applicationName)"],
                 shortTitle: "Check messages", systemImageName: "bubble.left.and.bubble.right")
-    AppShortcut(intent: SendMeshMessageIntent(),
-                phrases: ["Send a mesh message with \(.applicationName)", "Message someone on \(.applicationName)"],
-                shortTitle: "Send message", systemImageName: "paperplane")
     AppShortcut(intent: AnnounceIntent(),
                 phrases: ["Announce me in \(.applicationName)", "Send an advert with \(.applicationName)", "\(.applicationName) announce"],
                 shortTitle: "Announce me", systemImageName: "megaphone")
     AppShortcut(intent: OpenScreenIntent(),
                 phrases: ["Open \(\.$screen) in \(.applicationName)", "Show \(.applicationName) \(\.$screen)", "Go to \(\.$screen) in \(.applicationName)"],
                 shortTitle: "Open screen", systemImageName: "square.grid.2x2")
-    AppShortcut(intent: ZoomMapIntent(),
-                phrases: ["Zoom \(\.$direction) on the \(.applicationName) map", "\(.applicationName) zoom \(\.$direction)", "Zoom the \(.applicationName) map \(\.$direction)"],
-                shortTitle: "Zoom map", systemImageName: "plus.magnifyingglass")
-    AppShortcut(intent: OpenChatsIntent(), phrases: ["Open \(.applicationName) chats"],
-                shortTitle: "Chats", systemImageName: "bubble.left")
   }
 }

@@ -27,6 +27,9 @@
 //                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins)
 //   gaps {lat?, lon?}            -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab
 //   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
+//   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
+//                                   what: repeaters, conditions, gap (+ the spot), ping (sends one and waits for echoes),
+//                                   stop (stops the drive), lastping (the drive's latest ping, for spoken results)
 // and it calls `changed` on the iPhone side when a conversation changes, and `requestSiri` once notifications are allowed
 // (iOS asks "Allow MeshSonar to use Siri?" only if the person was never asked, so it rides on the moment they chose to
 // get message alerts instead of popping up on its own).
@@ -58,6 +61,9 @@ class CarMessaging {
 
   /// The CarPlay Conditions tab: the radio outlook near [lat]/[lon]; set by the shell.
   static Future<Map<String, Object?>> Function(double? lat, double? lon)? conditions;
+
+  /// Siri's spoken answers; set by the shell.
+  static Future<Map<String, Object?>> Function(String what, double? lat, double? lon)? speak;
 
   /// The car list never refreshes faster than this.
   static const minPush = Duration(seconds: 2);
@@ -167,6 +173,12 @@ class CarMessaging {
         final f = gaps;
         double? n(Object? v) => v is num ? v.toDouble() : null;
         return f == null ? const {'state': 'loading', 'rows': []} : await f(n(args['lat']), n(args['lon']));
+      case 'speak':
+        final f = speak;
+        final what = args['what'];
+        double? n(Object? v) => v is num ? v.toDouble() : null;
+        if (f == null || what is! String) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
+        return await f(what, n(args['lat']), n(args['lon']));
       case 'conditions':
         final f = conditions;
         double? n(Object? v) => v is num ? v.toDouble() : null;

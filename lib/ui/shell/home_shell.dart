@@ -38,6 +38,7 @@ import '../../core/conditions_api.dart' show ConditionsApi;
 import '../../core/drive_next.dart' show driveNextTargets;
 import '../../core/hex_cells.dart' show loadHexEngine;
 import '../../platform/car_map.dart';
+import '../../platform/car_speech.dart';
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'shell_controller.dart';
 import '../../platform/push_channel.dart';
@@ -103,6 +104,7 @@ class _HomeShellState extends State<HomeShell> {
     CarMessaging.map = _carMap;
     CarMessaging.gaps = _carGaps;
     CarMessaging.conditions = _carConditions;
+    CarMessaging.speak = _carSpeak;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final tap = await PushChannel.instance.takeLaunchTap();
       if (tap != null && mounted) _openRepeaterAlert(tap);
@@ -337,6 +339,62 @@ class _HomeShellState extends State<HomeShell> {
     return _carCond!;
   }
 
+  String _clock(DateTime t) {
+    final l = MaterialLocalizations.of(context);
+    final tod = TimeOfDay.fromDateTime(t);
+    final now = DateTime.now();
+    final day = DateTime(t.year, t.month, t.day), today = DateTime(now.year, now.month, now.day);
+    final time = l.formatTimeOfDay(tod);
+    if (day == today) return time;
+    if (day == today.subtract(const Duration(days: 1))) return 'yesterday $time';
+    if (day == today.add(const Duration(days: 1))) return 'tomorrow $time';
+    return '${l.formatShortMonthDay(t)} $time';
+  }
+
+  /// Siri's spoken answers for the hands-free commands (ios/Runner/DriveIntents.swift and the car screen).
+  Future<Map<String, Object?>> _carSpeak(String what, double? lat, double? lon) async {
+    final s = _state;
+    if (s == null || !mounted) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
+    Map<String, String> names() => {for (final r in s.repeaters) r.key.toLowerCase(): r.name};
+    switch (what) {
+      case 'repeaters':
+        final rows = await _carRepeaters();
+        if (!mounted) return const {'ok': false, 'text': ''};
+        return {'ok': rows != null, 'text': repeatersSpeech(rows, clock: _clock)};
+      case 'conditions':
+        final m = await _carConditions(lat, lon);
+        if (!mounted) return const {'ok': false, 'text': ''};
+        return {'ok': m['state'] == 'ok', 'text': conditionsSpeech(m, clock: _clock)};
+      case 'gap':
+        final r = await _gapRows(lat, lon, limit: 4);
+        final row = r.rows.isEmpty ? null : r.rows.first;
+        return {
+          'ok': row != null,
+          'text': gapSpeech(row, state: r.state),
+          if (row != null) ...{'lat': row['lat'], 'lon': row['lon'], 'label': row['label']},
+        };
+      case 'ping':
+        if (!s.connected) return const {'ok': false, 'text': 'Connect your radio first.'};
+        if (!s.driving) return const {'ok': false, 'text': 'Start a drive first, then ask for a ping.'};
+        final p = await s.pingNow();
+        return {'ok': p != null, 'text': pingSpeech(p, names())};
+      case 'lastping':
+        final pings = s.drivePings;
+        if (!s.driving || pings.isEmpty) return const {'ok': false, 'text': ''};
+        final p = pings.last;
+        return {'ok': true, 'text': pingSpeech(p, names()), 'atMs': p.ts.millisecondsSinceEpoch};
+      case 'stop':
+        if (!s.driving) return const {'ok': false, 'text': 'No drive is running.'};
+        final st = CarMessaging.status?.call() ?? const {};
+        final started = st['startedAtMs'];
+        final minutes = started is int ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(started)).inMinutes : 0;
+        final pings = s.pingCount, heard = s.heardCount;
+        await s.stopDrive();
+        return {'ok': true, 'text': driveSummarySpeech(minutes: minutes, pings: pings, heard: heard)};
+    }
+    return const {'ok': false, 'text': "I don't know that one."};
+  }
+
   Future<List<Map<String, Object?>>> _carMap(double? lat, double? lon, String layer) async {
     final s = _state;
     if (!mounted || s == null) return const [];
@@ -464,6 +522,7 @@ class _HomeShellState extends State<HomeShell> {
     if (CarMessaging.map == _carMap) CarMessaging.map = null;
     if (CarMessaging.gaps == _carGaps) CarMessaging.gaps = null;
     if (CarMessaging.conditions == _carConditions) CarMessaging.conditions = null;
+    if (CarMessaging.speak == _carSpeak) CarMessaging.speak = null;
     _state?.removeListener(_onState);
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
