@@ -153,7 +153,7 @@ class ToolsList extends StatelessWidget {
                 () => shell?.select(AppTab.plan)),
             row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
                 () => shell?.select(AppTab.network)),
-            item(MoreItem.conditions, Icons.waves, 'LoRa conditions', 'Will radio reach further tonight? Tropo and ducting outlook'),
+            item(MoreItem.conditions, Icons.waves, 'Propagation Lab', 'Will radio reach further tonight? Tropo and ducting outlook'),
             header('Radio tools'),
             item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
             item(MoreItem.discover, Icons.radar, 'Discover nearby', radio ?? 'Repeaters and rooms that hear you directly'),

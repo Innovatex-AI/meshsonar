@@ -319,7 +319,7 @@ class _HomeShellState extends State<HomeShell> {
   DateTime? _carCondAt;
   ({double lat, double lon})? _carCondWhere;
 
-  /// The radio outlook where the car is (meshsonar.com/conditions for that spot), cached ten minutes and per ~5 km.
+  /// The radio outlook where the car is (meshsonar.com/propagation for that spot), cached ten minutes and per ~5 km.
   Future<Map<String, Object?>> _carConditions(double? lat, double? lon) async {
     final s = _state;
     final at = _carWhere(lat, lon);

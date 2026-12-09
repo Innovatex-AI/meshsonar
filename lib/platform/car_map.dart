@@ -176,7 +176,7 @@ List<Map<String, Object?>> carGapRows(
   ];
 }
 
-/// The car's Conditions tab: the radio outlook where the phone is, now and the best hour ahead (meshsonar.com/conditions'
+/// The car's Conditions tab: the radio outlook where the phone is, now and the best hour ahead (meshsonar.com/propagation'
 /// words). Null when [c] has no hours.
 Map<String, Object?>? carConditions(Conditions c, DateTime now) {
   final h = c.hourAt(now);

@@ -90,7 +90,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     final r = _res;
     return Scaffold(
       key: const Key('tool-conditions'),
-      appBar: AppBar(title: const Text('LoRa conditions')),
+      appBar: AppBar(title: const Text('Propagation Lab')),
       body: SafeArea(
         child: r == null || (_loading && r.data == null)
             ? const Center(child: CircularProgressIndicator.adaptive())
@@ -307,7 +307,7 @@ class _ConditionsMapState extends State<ConditionsMap> {
     final bounds = LatLngBounds(LatLng(ix.south, ix.west), LatLng(ix.north, ix.east));
     final at = widget.at;
     final center = at == null ? bounds.center : LatLng(at.lat, at.lon);
-    // The website's colours (lab bin/build_app.py), so the app and meshsonar.com/conditions read the same.
+    // The website's colours (lab bin/build_app.py), so the app and meshsonar.com/propagation read the same.
     const linkColor = Color(0xFFC2410C);
     final label = '${f.forecast ? 'Forecast' : 'Analysis'}, ${tf.dateTime(f.t.toLocal())}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -85,7 +85,7 @@ struct RepeatersStatusIntent: AppIntent {
   }
 }
 
-/// "What's the range tonight": the radio outlook where you are, in meshsonar.com/conditions' words.
+/// "What's the range tonight": the radio outlook where you are, in meshsonar.com/propagation' words.
 struct ConditionsIntent: AppIntent {
   static var title: LocalizedStringResource = "Radio range tonight"
   static var description = IntentDescription("Tells you the radio outlook where you are: normal, some extra range, good extra range or ducting.")
@@ -207,7 +207,7 @@ enum MeshSonarScreen: String, AppEnum {
   static var caseDisplayRepresentations: [MeshSonarScreen: DisplayRepresentation] = [
     .chats: "Chats", .contacts: "Contacts", .map: "Map", .tools: "Tools", .settings: "Settings",
     .planner: "Planner", .network: "Network", .radio: "Radio", .radiosettings: "Radio settings",
-    .repeaters: "Repeaters", .conditions: "Conditions", .drives: "Drives", .trace: "Trace",
+    .repeaters: "Repeaters", .conditions: "Propagation Lab", .drives: "Drives", .trace: "Trace",
     .discover: "Discover", .adverts: "Adverts", .rxlog: "RX log", .noisefloor: "Noise floor",
     .telemetry: "Telemetry", .observers: "Observers", .leaderboard: "Leaderboard",
     .notifications: "Notifications", .help: "Help",
