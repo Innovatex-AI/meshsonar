@@ -127,11 +127,38 @@ ON CONFLICT(conv_key) DO UPDATE SET
         m.read ? 1 : 0, m.txtType, m.rssi, m.pathHashes, m.hashSize, m.airMs,
       ]);
       if (db.raw.updatedRows == 0) return false;
+      // The message exists again (an Undo, a restore, a new send): it is no longer one the person deleted.
+      db.raw.execute('DELETE FROM deleted_messages WHERE radio_id = ? AND dedupe_key = ?', [m.radioId, m.dedupeKey]);
       final preview = m.text.length > previewChars ? m.text.substring(0, previewChars) : m.text;
       _upsertConv.execute([m.convKey, m.radioId, m.convKind.name, m.id, m.tsLocalMs, preview, m.read ? 0 : 1]);
       return true;
     });
   }
+
+  /// [insert] for a message that came from the radio: false, and nothing written, when the person deleted this message
+  /// (same radio, conversation, sender time and text) in the last [deletedKeepDays] days. A sender's next try, the radio
+  /// handing a message out again after a dropped link, or a late channel copy must not bring a deleted message back.
+  bool insertInbound(ChatMessage m) => db.transaction(() => isDeleted(m.radioId, m.dedupeKey) ? false : insert(m));
+
+  /// True when the person deleted the message with this key (and it has not come back through Undo or a restore).
+  bool isDeleted(String radioId, String dedupeKey) =>
+      db.raw.select('SELECT 1 FROM deleted_messages WHERE radio_id = ? AND dedupe_key = ? LIMIT 1', [radioId, dedupeKey]).isNotEmpty;
+
+  /// How long a deleted message's key is kept. Every re-delivery path (sender retries, the radio inbox after a dropped
+  /// link, room catch-up) happens within hours; a month is generous.
+  static const int deletedKeepDays = 30;
+
+  /// Forgets deleted-message keys older than [cutoffMs]. Returns how many were forgotten.
+  int pruneDeleted(int cutoffMs) {
+    db.raw.execute('DELETE FROM deleted_messages WHERE deleted_ms < ?', [cutoffMs]);
+    return db.raw.updatedRows;
+  }
+
+  int get deletedCount => db.raw.select('SELECT count(*) AS n FROM deleted_messages').first['n'] as int;
+
+  void _remember(String where, List<Object?> args, int nowMs) => db.raw.execute(
+      'INSERT OR REPLACE INTO deleted_messages(radio_id, dedupe_key, deleted_ms) SELECT radio_id, dedupe_key, ? FROM messages WHERE $where',
+      [nowMs, ...args]);
 
   ChatMessage? get(String id) {
     final r = db.raw.select('SELECT * FROM messages WHERE id = ?', [id]);
@@ -404,8 +431,9 @@ SELECT cv.conv_key k, m.direction d, m.state s, m.sender_name n FROM conversatio
   // ------------------------------------------------------------------ deletion
 
   /// Deletes every message of the conversation (keeps mute/pin settings). Pending outgoing messages are removed from the outbox too.
-  int deleteHistory(String convKey) => db.transaction(() {
+  int deleteHistory(String convKey, {int? nowMs}) => db.transaction(() {
         _dropOutboxFor("conv_key = ?", [convKey]);
+        _remember('conv_key = ?', [convKey], nowMs ?? DateTime.now().millisecondsSinceEpoch);
         db.raw.execute('DELETE FROM messages WHERE conv_key = ?', [convKey]);
         final n = db.raw.updatedRows;
         rebuildConversation(convKey);
@@ -413,18 +441,32 @@ SELECT cv.conv_key k, m.direction d, m.state s, m.sender_name n FROM conversatio
       });
 
   /// Deletes one message (and its outbox entry and attempts). Returns false if it did not exist.
-  bool deleteMessage(String id) => db.transaction(() {
-        final m = get(id);
-        if (m == null) return false;
-        _dropOutboxFor('id = ?', [id]);
-        db.raw.execute('DELETE FROM messages WHERE id = ?', [id]);
-        rebuildConversation(m.convKey);
-        return true;
+  bool deleteMessage(String id, {int? nowMs}) => deleteMessages([id], nowMs: nowMs) == 1;
+
+  /// Deletes several messages in one transaction (Select > Delete). Each is remembered as deleted ([insertInbound]).
+  /// Returns how many existed.
+  int deleteMessages(Iterable<String> ids, {int? nowMs}) => db.transaction(() {
+        final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+        final convs = <String>{};
+        var n = 0;
+        for (final id in ids.toSet()) {
+          final m = get(id);
+          if (m == null) continue;
+          _dropOutboxFor('id = ?', [id]);
+          _remember('id = ?', [id], now);
+          db.raw.execute('DELETE FROM messages WHERE id = ?', [id]);
+          convs.add(m.convKey);
+          n++;
+        }
+        for (final c in convs) {
+          rebuildConversation(c);
+        }
+        return n;
       });
 
   /// Deletes the conversation completely: messages, draft and settings.
-  int deleteConversation(String convKey) => db.transaction(() {
-        final n = deleteHistory(convKey);
+  int deleteConversation(String convKey, {int? nowMs}) => db.transaction(() {
+        final n = deleteHistory(convKey, nowMs: nowMs);
         db.raw.execute('DELETE FROM conversations WHERE conv_key = ?', [convKey]);
         db.raw.execute('DELETE FROM drafts WHERE conv_key = ?', [convKey]);
         return n;

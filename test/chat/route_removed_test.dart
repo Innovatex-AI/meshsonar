@@ -63,7 +63,7 @@ void main() {
           [id, radioA, conv, id == 'm2' ? 5000 : 4000, state, id]);
     }
     final store = ChatStore.open(db, InMemorySecretStore());
-    expect(store.db.schemaVersion, 6);
+    expect(store.db.schemaVersion, chatMigrations.last.version);
     final bob = store.contacts.get(radioA, bobKey)!;
     final cols = store.db.raw.select('SELECT path_mode, force_flood, pinned_path FROM contacts ORDER BY name').map((r) => [r['path_mode'], r['force_flood'], r['pinned_path']]).toList();
     expect(cols, [['auto', 0, null], ['auto', 0, null]]);

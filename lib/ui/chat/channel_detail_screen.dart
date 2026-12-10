@@ -192,9 +192,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     c.refresh();
     if (!mounted) return;
     showAppToast(context, 'Messages cleared.', actionLabel: 'Undo', onAction: () {
-      for (final m in all.reversed) {
-        c.service.restoreMessage(m);
-      }
+      c.service.restoreMessages(all.reversed);
       c.refresh();
     });
   }

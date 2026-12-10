@@ -224,9 +224,7 @@ class ChatListActions {
         r.convKind == ConvKind.room ? 'Room history cleared' : 'Conversation cleared',
         actionLabel: 'Undo',
         onAction: () {
-          for (final m in all.reversed) {
-            chat.store.messages.insert(m);
-          }
+          chat.service.restoreMessages(all.reversed);
           chat.refresh();
         },
       );

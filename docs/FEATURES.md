@@ -297,7 +297,12 @@ Chat UI: the `chatRedesign` switch in More > Developer and the old Contacts | Ch
   channel (QR, link and secret when done), Scan a QR code, Paste a link or key, Add a contact. Failures are one plain sentence inside the form.
 - **Conversation.** Grouped bubbles, five delivery states with a glyph and a word (Waiting, Sent, Heard by N repeaters, Delivered, Not
   delivered; channels never say Delivered), tap a bubble for how it travelled (route, SNR, RSSI, time on air), long-press for the info card and Copy / Open link /
-  Route on map / Full details / Try Again / Delete (see "Message info" below), Retry all, jump-to-latest capsule. Title is one target to the profile or Channel info with Direct / Via N
+  Route on map / Full details / Try Again / Select / Delete (see "Message info" below), Retry all, jump-to-latest capsule.
+  **Deleting (1.0.10):** Delete is on every message (one still being sent stops, then goes; official app v1.44) with Undo; **Select**
+  (long-press or ⋯ > Select messages) ticks several: Select all, Copy, Delete (N) asks first, Undo restores all, Back leaves select mode.
+  Deletes are from this phone only (MeshCore has no recall). A deleted or cleared message is remembered 30 days
+  (`deleted_messages`, chat DB v7) so a sender's retry, the radio inbox re-sending after a dropped link, or a late channel copy does
+  not bring it back; Undo and backup restore do. Title is one target to the profile or Channel info with Direct / Via N
   repeaters / Searching / No route yet; ellipsis menu Search, Route, Mute, Info. Composer: pill, byte ring, quick-reply chips (More > Chat),
   @mention strip, "Trimmed to fit", offline hint with Connect, Cmd-Return. (The "This route may be broken" card is removed in build 77.)
 - **Message info (chat + radio round CR4).** Long-press any message, sent or received: the bubble lifts with an **info card** under it:
