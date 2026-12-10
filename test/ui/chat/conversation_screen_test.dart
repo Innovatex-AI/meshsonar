@@ -248,7 +248,7 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     expect(find.byKey(const Key('select-actions')), findsOneWidget);
     expect(find.byKey(const Key('composer-field')), findsNothing, reason: 'the actions bar takes the composer\'s place');
-    await tester.tap(find.text('anyone on 910?'));
+    await tester.tap(find.byKey(const Key('select-tick-m1'))); // the whole row is the target; the bubble ignores taps
     await tester.pump();
     expect(find.text('2 selected'), findsOneWidget);
     await tester.tap(find.byKey(const Key('select-delete')));
