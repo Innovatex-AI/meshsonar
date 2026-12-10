@@ -16,6 +16,7 @@ import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/radio/simulator.dart';
 import 'package:meshsonar/ui/app.dart';
 
+import 'chat_harness.dart' show closeAntennaSheet;
 import 'screens.dart';
 
 final _hold = Duration(seconds: int.tryParse(Platform.environment['HOLD_SECONDS'] ?? '') ?? 6);
@@ -38,50 +39,26 @@ void main() {
   testWidgets('delete messages', (t) async {
     await app.main();
     if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 10))) {
-      for (var i = 0; i < 4; i++) {
+      for (var i = 2; i <= 6 && find.byKey(const Key('onboarding-next')).evaluate().isNotEmpty; i++) {
         await t.tap(find.byKey(const Key('onboarding-next')));
-        await pumpFor(t, const Duration(milliseconds: 600));
-      }
-    }
-    for (var i = 0; i < 2; i++) {
-      final keep = find.byKey(const Key('telemetry-keep'));
-      if (await waitFor(t, keep, timeout: const Duration(seconds: 5))) {
-        await t.tap(keep);
         await pumpFor(t, const Duration(seconds: 1));
       }
     }
-    expect(await waitFor(t, find.byWidgetPredicate((w) => w.key == const Key('shell-tabs') || w.key == const Key('shell-rail'))), isTrue);
-    final state = AppScope.of(t.element(find.byType(Scaffold).first));
+    for (final k in ['telemetry-keep', 'onboarding-done']) {
+      final f = find.byKey(Key(k));
+      if (await waitFor(t, f, timeout: const Duration(seconds: 3))) {
+        await t.tap(f);
+        await pumpFor(t, const Duration(seconds: 1));
+      }
+    }
+    expect(await waitFor(t, find.byKey(const Key('shell-tabs'))), isTrue, reason: 'home shell');
+    final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
     final scanner = state.services.simulatorScanner as SimulatedRadioScanner;
     expect(await state.connectSimulator(), isTrue);
     await pumpFor(t, const Duration(seconds: 3));
-    if (await waitFor(t, find.byKey(const Key('antenna-sheet')), timeout: const Duration(seconds: 6))) {
-      final mount = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('mount-')).first;
-      await t.tap(mount);
-      await pumpFor(t, const Duration(milliseconds: 500));
-      final height = find.byKey(const Key('antenna-height-field'));
-      if (height.evaluate().isNotEmpty) {
-        await t.ensureVisible(height);
-        await t.enterText(height, '3');
-      }
-      final unknown = find.byKey(const Key('antenna-gain-unknown'));
-      if (unknown.evaluate().isNotEmpty) {
-        await t.ensureVisible(unknown);
-        await t.tap(unknown);
-        await pumpFor(t, const Duration(milliseconds: 500));
-      }
-      final save = find.byKey(const Key('antenna-save'));
-      if (save.evaluate().isNotEmpty) {
-        await t.ensureVisible(save);
-        await t.tap(save);
-        await pumpFor(t, const Duration(seconds: 1));
-      }
-    }
-    while (find.byType(BottomSheet).evaluate().isNotEmpty) {
-      await t.tapAt(const Offset(2, 2));
-      await pumpFor(t, const Duration(seconds: 1));
-    }
-    await openShellTab(t, 'Chat');
+    await closeAntennaSheet(t);
+    await pumpFor(t, const Duration(seconds: 2));
+    await openShellTab(t, 'Chats');
     await pumpFor(t, const Duration(seconds: 2));
 
     final radio = scanner.lastTransport!;
