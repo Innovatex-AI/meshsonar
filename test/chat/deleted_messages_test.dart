@@ -123,6 +123,6 @@ void main() {
     expect(db.select("SELECT name FROM sqlite_master WHERE name = 'deleted_messages'"), isEmpty);
     expect(migrateDatabase(db, chatMigrations), 7);
     expect(db.select("SELECT name FROM sqlite_master WHERE name = 'deleted_messages'"), hasLength(1));
-    db.dispose();
+    db.close();
   });
 }

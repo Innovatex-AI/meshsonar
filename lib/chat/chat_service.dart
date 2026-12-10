@@ -811,6 +811,10 @@ class ChatService {
         store.messages.insert(m.isPending ? _asCancelled(m) : m);
         convs.add(m.convKey);
       }
+      // insert() makes each restored message the conversation's last one; the list must show the newest again.
+      for (final c in convs) {
+        store.messages.rebuildConversation(c);
+      }
     });
     for (final c in convs) {
       _emit(ChatEvent.deleted(c));
@@ -821,10 +825,7 @@ class ChatService {
   ///
   /// Deleting a message that was still waiting to be sent also dropped its outbox entry, so it cannot be sent again from
   /// here: it comes back as failed ("Cancelled."), which the person can retry, never as a queued message that never goes.
-  void restoreMessage(ChatMessage m) {
-    store.messages.insert(m.isPending ? _asCancelled(m) : m);
-    _emit(ChatEvent.deleted(m.convKey));
-  }
+  void restoreMessage(ChatMessage m) => restoreMessages([m]);
 
   static ChatMessage _asCancelled(ChatMessage m) => ChatMessage(
         id: m.id,
