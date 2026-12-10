@@ -226,6 +226,52 @@ void main() {
     await rig.engine.stop();
   });
 
+  group('Hybrid pinging (MeshMapper Hybrid, Andy 2026-12-10)', () {
+    test('a covered spot gets a zero-hop discovery ping, not a #wardriving flood', () async {
+      final rig = Rig(speedMps: 13, gpsScale: 20);
+      await rig.open();
+      rig.engine.discoverHere = (lat, lon) => true;
+      await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(rig.pings, isNotEmpty);
+      final p = rig.pings.first;
+      expect(p.kind, PingKind.tx);
+      expect(p.echoes, isEmpty, reason: 'nothing was flooded, so nothing was repeated');
+      expect(p.neighbor, isNotNull, reason: 'a repeater in direct range answered');
+      expect(p.heardNothing, isFalse);
+      expect(p.pktHash, isNull);
+      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'no channel message went out');
+      expect(rig.radio.sentFrames.where((f) => f[0] == 55), isNotEmpty, reason: 'CMD_SEND_CONTROL_DATA (discover)');
+      expect(rig.engine.discoveryPings, 1);
+      await rig.engine.stop();
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('no repeater answers the discovery: the spot is a gap, so it floods after all', () async {
+      final rig = Rig(speedMps: 13, gpsScale: 20);
+      rig.radio.repeaters.clear();
+      await rig.open();
+      rig.engine.discoverHere = (lat, lon) => true;
+      await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(rig.radio.sentFrames.where((f) => f[0] == 55), isNotEmpty);
+      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isNotEmpty, reason: 'flooded once nobody answered');
+      expect(rig.engine.discoveryMisses, greaterThanOrEqualTo(1));
+      expect(rig.pings.first.neighbor, isNull);
+      await rig.engine.stop();
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('an uncovered spot floods as before; manual pings always flood', () async {
+      final rig = Rig(speedMps: 0);
+      await rig.open();
+      rig.engine.discoverHere = (lat, lon) => false;
+      await rig.engine.start(manual());
+      await rig.engine.pingNow();
+      expect(rig.radio.sentFrames.where((f) => f[0] == 3), hasLength(1));
+      expect(rig.radio.sentFrames.where((f) => f[0] == 55), isEmpty);
+      await rig.engine.stop();
+    });
+  });
+
   test('v1.1: each ping carries pkt_hash, tx_epoch_s and tx_dbm for the exact packet sent', () async {
     final rig = Rig(speedMps: 0);
     await rig.open();

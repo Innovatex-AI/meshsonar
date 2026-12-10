@@ -29,3 +29,60 @@ class SmartPingCells {
 
   void clear() => _good.clear();
 }
+
+/// Hybrid pinging (MeshMapper's Hybrid mode): spots the network map already shows as recently covered. There an automatic
+/// ping checks nearby repeaters with a zero-hop discovery request instead of flooding the #wardriving channel
+/// (lib/radio/wardrive_engine.dart `discoverHere`). Built from the public coverage cells the app already holds: a cell
+/// counts when a repeater heard a ping there within [maxAge]. On the hexagon grid cells are grouped at [hexRes] (about
+/// 170 m across) so a fix matches the cell it is in; on the square grid by the grid's own squares.
+class RecentCoverage {
+  static const Duration maxAge = Duration(days: 14);
+  static const int hexRes = 9;
+
+  final Set<Object> _cells;
+  final int? _res; // null = square grid
+  final double _cellDeg;
+  final Object? Function(double lat, double lon, int res)? _hexOf;
+
+  RecentCoverage._(this._cells, this._res, this._cellDeg, this._hexOf);
+
+  /// [cells] as (lat, lon, heard, lastAt, h3 hex id). [hexOf] maps a point to its H3 cell at a resolution, and [parentOf]
+  /// a cell id to its parent; both null on the square grid or without an H3 engine.
+  factory RecentCoverage.build({
+    required Iterable<({double lat, double lon, int heard, String lastAt, String? h3})> cells,
+    required DateTime now,
+    int? gridRes,
+    required double cellDeg,
+    Object? Function(double lat, double lon, int res)? hexOf,
+    Object? Function(String h3, int res)? parentOf,
+  }) {
+    final cutoff = now.subtract(maxAge);
+    final hex = gridRes != null && hexOf != null && parentOf != null;
+    final res = hex ? math.min(gridRes, hexRes) : null;
+    final out = <Object>{};
+    for (final c in cells) {
+      if (c.heard <= 0) continue;
+      final at = DateTime.tryParse(c.lastAt);
+      if (at == null || at.isBefore(cutoff)) continue;
+      if (res != null) {
+        final id = c.h3 == null ? hexOf!(c.lat, c.lon, res) : parentOf!(c.h3!, res);
+        if (id != null) out.add(id);
+      } else {
+        out.add(((c.lat / cellDeg).floor(), (c.lon / cellDeg).floor()));
+      }
+    }
+    return RecentCoverage._(out, res, cellDeg, hex ? hexOf : null);
+  }
+
+  int get length => _cells.length;
+
+  /// A repeater heard a ping in this spot within [maxAge].
+  bool covered(double lat, double lon) {
+    final res = _res;
+    if (res != null) {
+      final id = _hexOf?.call(lat, lon, res);
+      return id != null && _cells.contains(id);
+    }
+    return _cells.contains(((lat / _cellDeg).floor(), (lon / _cellDeg).floor()));
+  }
+}

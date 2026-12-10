@@ -790,8 +790,10 @@ class Settings {
   /// ignoring a mid-drive change) — see [WardriveConfig.listenOnly].
   final bool discoveryMode;
 
-  /// Smart pinging: an automatic ping is skipped where this drive already has two pings that 2+ repeaters heard (the same
-  /// ~250 m cell). Saves airtime in traffic and on loops. Manual pings always go.
+  /// Smart pinging, Hybrid like MeshMapper (Andy 2026-12-10): where this drive (two pings 2+ repeaters heard in the
+  /// ~250 m cell) or the network map (heard within 14 days) already has coverage, an automatic ping is a zero-hop discovery
+  /// request instead of a #wardriving flood; no answer floods. Radios before firmware v8 skip drive-covered cells instead.
+  /// Manual pings always flood.
   final bool smartPing;
 
   /// MeshSonar notes in pings (lib/radio/ping_notes.dart): a short line about MeshSonar on the first and last ping of a

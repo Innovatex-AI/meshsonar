@@ -117,7 +117,7 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
         secondary: const Icon(Icons.auto_awesome_outlined),
         title: const Text('Smart pinging'),
         subtitle: sending
-            ? const Text('Skips automatic pings where this drive already has good coverage (stuck in traffic, driving a loop).')
+            ? const Text('Where the map already shows recent coverage, checks nearby repeaters with a zero-hop request instead of flooding the mesh. Pings flood only in gaps and new areas, and when no repeater answers.')
             : const SettingsWhyNot('Listen-only drives send no pings: turn on Send pings to the mesh first.'),
         value: st.smartPing,
         onChanged: sending ? (v) => s.updateSettings(st.copyWith(smartPing: v)) : null,

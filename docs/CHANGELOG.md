@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.8+108] — 2026-12-09 — Fewer flood pings (Hybrid pinging)
+
+- **Smart pinging now works like MeshMapper's Hybrid mode.** Where the network map already shows recent coverage (a repeater heard a ping there in the last 14 days) or this drive already covered the spot, an automatic ping sends a zero-hop discovery request instead of a #wardriving channel message. Only repeaters in direct range answer and nothing is re-sent across the mesh. The spot is recorded with the repeater that answered and its signal both ways. If no repeater answers, the spot is a gap after all and the usual flood ping goes out.
+- Gaps and new areas flood as before, because that flood is how repeaters farther away show up. Manual pings always flood.
+- Discovery pings are at least 30 s apart, because repeaters answer only 4 discovery requests every 2 minutes. Needs radio firmware 1.10 or newer; older radios keep the old Smart pinging (skip spots this drive already covered).
+- Settings > Wardriving > Smart pinging explains the new behaviour.
+
 ## [1.0.7+107] — 2026-12-09 — Propagation Lab wording
 
 - **"Duct possible" next to a short range now makes sense.** The Propagation Lab's top card says the hour in the site's own sentence: extra range is the average bend of the lowest 300 m, while "duct possible" comes from one thin, sharp layer, so an hour can read "3% shorter" and still have a duct possible. It also says how often weather balloons confirmed these calls over the last 30 days ("about 4 in 10"). Same words as meshsonar.com/propagation.

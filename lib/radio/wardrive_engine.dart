@@ -133,6 +133,25 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// (examples/simple_repeater/MyMesh.cpp discover_limiter). Only used with a [MeshCoreCompanionLink].
   bool discoverNeighbors = false;
 
+  /// Hybrid pinging (MeshMapper's Hybrid mode, Andy 2026-12-10): true = this spot already has recent coverage, so an
+  /// automatic ping sends a zero-hop NODE_DISCOVER_REQ instead of a #wardriving flood. Only repeaters in direct range
+  /// answer and nothing is re-sent across the mesh. When no repeater answers, the spot is a gap after all and the
+  /// flood goes out as usual. Needs firmware v8+ ([MeshCoreCompanionLink]); older radios keep flooding (and
+  /// [skipHere] still applies). Manual pings always flood. Null = always flood.
+  bool Function(double lat, double lon)? discoverHere;
+
+  /// Repeaters answer at most 4 discovery requests per 2 minutes (simple_repeater MyMesh.cpp discover_limiter), so
+  /// discovery pings are at least this far apart; a covered spot in between waits instead of flooding.
+  static const Duration discoverMinGap = Duration(seconds: 30);
+
+  /// How long a discovery ping listens for answers (MeshMapper listens 7 s), or the base listen window if shorter.
+  static const Duration discoverListen = Duration(seconds: 7);
+
+  Duration? _lastDiscoverMono;
+
+  /// Discovery pings this drive sent instead of a flood, and how many of those found no repeater (and flooded).
+  int discoveryPings = 0, discoveryMisses = 0;
+
   /// Asked before every ping (the session's TxArbiter). The default always says go: the engine's own interval and
   /// distance rule alone decide, as before sessions existed. A skipped ping is not retried late: the cadence check simply
   /// asks again after [pingSkipRetry].
@@ -752,12 +771,24 @@ class DefaultWardriveEngine implements WardriveEngine {
         _wait(PingWait.distance, togo, message: 'Move ${math.max(1, togo.round())} m more to ping');
         return;
       }
-      final skip = skipHere;
-      if (skip != null && skip(pick.fix.lat, pick.fix.lon)) {
-        _hold('covered');
-        _wait(PingWait.distance, null, message: 'Well covered here: next ping in a new area');
-        _retryMono = _mono() + const Duration(seconds: 5);
-        return;
+      final disc = discoverHere;
+      final hybrid = disc != null && _canDiscover && disc(pick.fix.lat, pick.fix.lon);
+      if (hybrid) {
+        final last = _lastDiscoverMono;
+        if (last != null && _mono() - last < discoverMinGap) {
+          _hold('covered');
+          _wait(PingWait.time, null, message: 'Covered here: checking nearby repeaters without a flood');
+          _retryMono = last + discoverMinGap;
+          return;
+        }
+      } else {
+        final skip = skipHere;
+        if (skip != null && skip(pick.fix.lat, pick.fix.lon)) {
+          _hold('covered');
+          _wait(PingWait.distance, null, message: 'Well covered here: next ping in a new area');
+          _retryMono = _mono() + const Duration(seconds: 5);
+          return;
+        }
       }
       _hold(null);
       _waitingFor = null;
@@ -774,6 +805,11 @@ class DefaultWardriveEngine implements WardriveEngine {
         // A manual ping may have gone out while we waited: it moved the due time on and reset the anchor.
         if (_dueMono != dueNow) return null;
         if ((_metresLeft(pick.fix) ?? 1) > 0) return null;
+        if (hybrid) {
+          final d = await _discoverPing(pick, due: dueNow);
+          if (d.ping != null || !d.sent) return d.ping; // answered, or the gate held it: no flood
+          if (!_running || _stopping) return null;
+        }
         return _ping(pick, due: dueNow);
       });
     } catch (_) {
@@ -1028,6 +1064,93 @@ class DefaultWardriveEngine implements WardriveEngine {
     } finally {
       if (_tail == null) _collector = null;
       await ctlSub?.cancel();
+      _busy = false;
+      if (_running && !_stopping && _config.intervalSec > 0) scheduleMicrotask(_evaluate);
+    }
+  }
+
+  bool get _canDiscover {
+    final l = link;
+    return l is MeshCoreCompanionLink && (l.firmwareVerCode ?? 0) >= 8;
+  }
+
+  /// Hybrid: one zero-hop discovery request instead of a flood. [sent] false = the gate held it (nothing went out);
+  /// a null ping after a send = no repeater answered, and the caller floods. An answered one is recorded as a tx ping
+  /// with no echoes and the strongest answer as its `neighbor` (the server's DISC status).
+  Future<({DrivePing? ping, bool sent})> _discoverPing(FixPick pick, {Duration? due}) async {
+    final l = link;
+    if (l is! MeshCoreCompanionLink) return (ping: null, sent: true);
+    final fix = pick.fix;
+    _busy = true;
+    _closeTail();
+    final ctl = <_Ctl>[];
+    StreamSubscription<ControlPacket>? sub;
+    final id = _newId();
+    try {
+      // About 40 bytes on air: far shorter than a channel ping.
+      final asked = pingGate.requestPing(airtimeMs: 60);
+      final decision = asked is Future<PingDecision> ? await asked : asked;
+      if (!decision.go) {
+        _lastSkip = decision;
+        skippedPings[decision.reason!] = (skippedPings[decision.reason!] ?? 0) + 1;
+        _retryMono = _mono() + pingSkipRetry;
+        if (_running && !_stopping) _setStatus(EngineState.driving, decision.message);
+        return (ping: null, sent: false);
+      }
+      final tag = _rng.nextInt(0x7fffffff) + 1;
+      sub = l.controlPackets.listen((c) => ctl.add(_Ctl(c)));
+      final sentAt = _clock();
+      final sendMono = _mono();
+      _lastDiscoverMono = sendMono;
+      discoveryPings++;
+      _setStatus(EngineState.pinging, 'Checking nearby repeaters (no flood)');
+      await l.sendDiscoverRequest(tag);
+      pingGate.pingSent(airtimeMs: 60);
+      double? noise;
+      unawaited(link.noiseFloor().then<void>((v) => noise = v, onError: (Object _) {}));
+      final w = _window < discoverListen ? _window : discoverListen;
+      if (!await _listen(w)) return (ping: null, sent: false);
+      final neighbor = _bestNeighbor(ctl, tag);
+      if (neighbor == null) {
+        discoveryMisses++;
+        _emitTrace({'v': 1, 'discover': id, 'answered': false, 'at': sentAt.toUtc().toIso8601String()});
+        return (ping: null, sent: true);
+      }
+      final ping = DrivePing(
+        id: id,
+        ts: sentAt.toUtc(),
+        lat: fix.lat,
+        lon: fix.lon,
+        gpsAccuracyM: _inRange(fix.accuracyM, 0, 10000),
+        speedMps: _inRange(fix.speedMps, 0, 150),
+        kind: PingKind.tx,
+        noiseFloorDbm: _inRange(noise, -160, 0),
+        neighbor: neighbor,
+        txDbm: _inRange(_config.txDbm, -10, 40),
+        windowMs: w.inMilliseconds,
+      );
+      _emitTrace({'v': 1, 'discover': id, 'answered': true, 'rep': neighbor.repeater, 'at': sentAt.toUtc().toIso8601String()});
+      final lateMs = due == null ? 0 : math.max(0, (sendMono - due).inMilliseconds);
+      timing.sent(sendMono, late: Duration(milliseconds: lateMs), lowAccuracy: pick.lowAccuracy);
+      _lastPingAt = (lat: fix.lat, lon: fix.lon);
+      _lastPingMono = sendMono;
+      _setDue(_nextDue(due, sendMono, manual: false));
+      _retryMono = null;
+      _lastSkipReason = null;
+      if (!_pings.isClosed) _pings.add(ping);
+      if (_running && !_stopping) {
+        if (_config.intervalSec > 0) {
+          _waitingFor = PingWait.time;
+          _metresToGo = _config.minDistanceM.toDouble();
+        }
+        _setStatus(EngineState.driving, 'A nearby repeater answered (no flood needed)');
+      }
+      return (ping: ping, sent: true);
+    } catch (e) {
+      if (!link.isConnected) _onRadioLost();
+      return (ping: null, sent: false);
+    } finally {
+      await sub?.cancel();
       _busy = false;
       if (_running && !_stopping && _config.intervalSec > 0) scheduleMicrotask(_evaluate);
     }
