@@ -25,7 +25,7 @@ void main() {
     final src = GeolocatorLocationSource(tuning: DriveGpsTuning(), platform: TargetPlatform.iOS);
     final want = {
       DriveGpsMode.best: (LocationAccuracy.bestForNavigation, 0),
-      DriveGpsMode.high: (LocationAccuracy.best, 5),
+      DriveGpsMode.high: (LocationAccuracy.best, 0),
       DriveGpsMode.standard: (LocationAccuracy.high, 15),
       DriveGpsMode.parked: (LocationAccuracy.medium, 50),
     };
@@ -78,12 +78,12 @@ void main() {
     final got = <double>[];
     final sub = src.fixes.listen((f) => got.add(f.lat));
     await pumpEventQueue();
-    expect(opened.map((s) => s.distanceFilter), [5]);
+    expect(opened.map((s) => s.distanceFilter), [0]);
     native!.add(pos(1));
     await pumpEventQueue();
     tuning.mode = DriveGpsMode.parked;
     await pumpEventQueue();
-    expect(opened.map((s) => s.distanceFilter), [5, 50]);
+    expect(opened.map((s) => s.distanceFilter), [0, 50]);
     expect(hub.starts, 2);
     expect(src.subscriptions, 2);
     native!.add(pos(2));
@@ -93,7 +93,7 @@ void main() {
     expect(hub.starts, 2);
     tuning.mode = DriveGpsMode.high;
     await pumpEventQueue();
-    expect(opened.map((s) => s.distanceFilter), [5, 50, 5]);
+    expect(opened.map((s) => s.distanceFilter), [0, 50, 0]);
     expect(got, [1, 2]);
     await sub.cancel();
     await pumpEventQueue();

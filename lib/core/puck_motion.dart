@@ -175,6 +175,18 @@ class PuckMotion {
   /// How many fixes the gate has dropped (tests, diagnostics).
   int get rejectedCount => _rejected;
 
+  /// The distance filter (metres) the GPS stream runs with: the phone reports only after moving this far. 0 = every fix.
+  /// With a filter a quiet stream is normal, so `weak` waits for the gap the filter explains (parked: never weak).
+  double distanceFilterM = 0;
+
+  /// Seconds without a fix before the pose is `weak`; infinite while parked under a distance filter (no fix is due).
+  double get weakAfterS {
+    final base = config.weakAfter.inMicroseconds / 1e6;
+    if (distanceFilterM <= 0) return base;
+    if (_parked || _speed < config.stopSpeedMps) return double.infinity;
+    return math.max(base, math.min(8.0, distanceFilterM / _speed + 1.5));
+  }
+
   /// The newest accepted fix (what the dot is heading for), null before the first.
   GeoFix? get lastAccepted => _fix;
 
@@ -384,7 +396,7 @@ class PuckMotion {
     final rawAge = age; // time since arrival (weak / frozen are about this, not the latency)
     age += _latencyS;
     final coast = config.coastMax.inMicroseconds / 1e6;
-    final weak = rawAge >= config.weakAfter.inMicroseconds / 1e6;
+    final weak = rawAge >= weakAfterS;
     final frozen = age >= coast;
 
     if (reducedMotion) {

@@ -38,6 +38,9 @@ const double gpsGoodAccuracyM = 25;
 /// No fix for this long is worth saying so (the engine keeps using the window up to 8 s).
 const Duration gpsNoFixAfter = Duration(seconds: 8);
 
+/// Below this speed (m/s, about 3 mph) the car counts as stopped: with a distance filter on, a quiet stream is expected.
+const double gpsStillSpeedMps = 1.5;
+
 class GpsHealth {
   final GpsHealthKind kind;
 
@@ -86,6 +89,9 @@ String _secs(Duration d) => '${d.inSeconds} s';
 /// [sinceStart] = time since the drive began; [fixAge] / [accuracyM] = the newest fix the stream delivered (null = none yet);
 /// [haveUsableFix] = at least one fix has met the ping policy this drive; [access] / [background] = the permission state;
 /// [distance] formats a length in the person's units (the app passes `Units.shortLength`; the default is whole metres).
+/// [quietExpected] = the stream runs with a distance filter and the car is stopped (or parked), so the phone is SUPPOSED to
+/// send nothing: an old fix then is not "GPS lost" and the health follows the last fix's accuracy instead (Boston driver,
+/// Dec 9 2026: "GPS lost" at every stop while the phone showed 16 ft).
 GpsHealth computeGpsHealth({
   required Duration sinceStart,
   Duration? fixAge,
@@ -95,6 +101,7 @@ GpsHealth computeGpsHealth({
   BackgroundLocation background = BackgroundLocation.notApplicable,
   String Function(double metres)? distance,
   bool android = false,
+  bool quietExpected = false,
 }) {
   final dist = distance ?? _metres;
   // Where the switches are: iOS Settings > MeshSonar > Location; Android Settings > Apps > MeshSonar > Permissions > Location.
@@ -128,7 +135,7 @@ GpsHealth computeGpsHealth({
     return GpsHealth(GpsHealthKind.waiting, 'Waiting for GPS (${_secs(sinceStart)})$tail',
         advice: advice, accuracyM: best, fixAge: fixAge, waited: sinceStart);
   }
-  if (fixAge == null || fixAge >= gpsNoFixAfter) {
+  if (fixAge == null || (fixAge >= gpsNoFixAfter && !quietExpected)) {
     final age = fixAge ?? sinceStart;
     return GpsHealth(GpsHealthKind.noFix, 'No GPS for ${_secs(age)}',
         advice: age >= const Duration(seconds: 20) ? 'Check that Location is on and the phone can see the sky.' : advice,
