@@ -68,6 +68,7 @@ void main() {
   test('Select > Delete removes several messages at once and Undo puts all of them back', () async {
     final ch = await h.channel(1, 'Ohio', ChannelKind.public);
     for (var i = 0; i < 6; i++) {
+      h.clock.advance(1000);
       h.service.handleInbound(InboundChannelText(radioId: radioA, channelSlot: 1, timestamp: 10 + i, text: 'Ann: n$i'));
     }
     final all = thread(ch.convKey);
