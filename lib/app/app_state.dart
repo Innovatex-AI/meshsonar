@@ -1824,6 +1824,49 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   H3? _h3;
   bool _h3Tried = false;
 
+  H3? _hexEngine() {
+    if (!_h3Tried) {
+      _h3Tried = true;
+      _h3 = loadHexEngine();
+    }
+    return _h3;
+  }
+
+  RecentCoverage? _recentCov;
+  PublicCoverage? _recentFrom;
+  DateTime? _recentAt;
+
+  /// Spots the network map shows as recently heard (lib/core/smart_ping.dart), rebuilt when the coverage answer changes or
+  /// hourly. Null until the coverage has loaded.
+  RecentCoverage? _recentCoverage() {
+    final cov = _networkCoverage;
+    if (cov == null) return null;
+    final now = DateTime.now();
+    final at = _recentAt;
+    if (_recentCov != null && identical(cov, _recentFrom) && at != null && now.difference(at) < const Duration(hours: 1)) return _recentCov;
+    final h = cov.grid.kind == CoverageGridKind.h3 ? _hexEngine() : null;
+    _recentCov = RecentCoverage.build(
+      cells: [for (final c in cov.cells) (lat: c.lat, lon: c.lon, heard: c.heard, lastAt: c.lastAt, h3: c.h3)],
+      now: now,
+      gridRes: cov.grid.res,
+      cellDeg: cov.grid.cellDeg,
+      hexOf: h == null ? null : (lat, lon, res) => hexCellOf(h, lat, lon, res: res),
+      parentOf: h == null
+          ? null
+          : (id, res) {
+              try {
+                final idx = BigInt.parse(id, radix: 16);
+                return h.getResolution(idx) > res ? h.cellToParent(idx, res) : idx;
+              } catch (_) {
+                return null;
+              }
+            },
+    );
+    _recentFrom = cov;
+    _recentAt = now;
+    return _recentCov;
+  }
+
   /// For tests: the H3 engine the cell is computed with (the app loads libh3 itself).
   @visibleForTesting
   set debugHexEngine(H3? h) {
@@ -3003,7 +3046,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         }
       });
       _smartCells.clear();
-      if (engine is DefaultWardriveEngine) engine.skipHere = (lat, lon) => _settings.smartPing && _smartCells.covered(lat, lon);
+      if (engine is DefaultWardriveEngine) {
+        engine.skipHere = (lat, lon) => _settings.smartPing && _smartCells.covered(lat, lon);
+        // Hybrid pinging (Andy 2026-12-10, "Hybrid like MeshMapper"): where this drive or the network map already has
+        // recent coverage, a zero-hop discovery request instead of a #wardriving flood; a flood when nobody answers.
+        engine.discoverHere = (lat, lon) => _settings.smartPing && (_smartCells.covered(lat, lon) || (_recentCoverage()?.covered(lat, lon) ?? false));
+      }
       // MeshSonar notes in pings: the city and link come from the region the phone is in now (GPS against the region
       // index), never from the region being viewed; unknown means the notes without a city and meshsonar.com.
       if (engine is DefaultWardriveEngine) {

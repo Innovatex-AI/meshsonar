@@ -310,10 +310,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let score = (m["score"] as? NSNumber)?.intValue ?? 0
         items.append(CPInformationItem(title: word, detail: "Outlook \(score) of 10 for 915 MHz where you are"))
         if let pct = (m["extraRangePct"] as? NSNumber)?.intValue, pct != 0 {
-          items.append(CPInformationItem(title: "Range", detail: pct > 0 ? "About \(pct)% farther than usual" : "About \(-pct)% shorter than usual"))
+          items.append(CPInformationItem(title: "Range", detail: pct > 0 ? "Radio horizon about \(pct)% farther than normal" : "Radio horizon about \(-pct)% shorter than normal"))
         }
         if m["ducting915"] as? Bool == true {
           items.append(CPInformationItem(title: "Ducting", detail: "Signals may carry much farther than normal"))
+        } else if m["ductPossible"] as? Bool == true {
+          // Site wording: the average bend can read normal or short while one thin layer bends sharply.
+          items.append(CPInformationItem(title: "Duct possible", detail: "One thin layer is bending signals sharply. If a duct forms, far repeaters can hear each other."))
         }
         if let until = (m["untilMs"] as? NSNumber).map({ Date(timeIntervalSince1970: $0.doubleValue / 1000) }) {
           items.append(CPInformationItem(title: "Until", detail: Self.clock(until)))

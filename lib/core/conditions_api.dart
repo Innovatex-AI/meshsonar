@@ -80,6 +80,9 @@ class Conditions {
   final int? scoredHours, scoredPairs;
   final String? attribution;
 
+  /// Share of the last 30 days' "duct possible" calls that weather balloons did NOT confirm (`duct_possible_rule.far`).
+  final double? ductRuleFar;
+
   const Conditions({
     required this.version,
     this.model,
@@ -95,6 +98,7 @@ class Conditions {
     this.scoredHours,
     this.scoredPairs,
     this.attribution,
+    this.ductRuleFar,
   });
 
   static Conditions parse(Map<String, dynamic> j) {
@@ -120,6 +124,7 @@ class Conditions {
       scoredHours: jInt(sc['hours']),
       scoredPairs: jInt(sc['pairs']),
       attribution: jStr(j['attribution']),
+      ductRuleFar: jDbl(jMap(j['duct_possible_rule'])['far']),
     );
   }
 
@@ -238,4 +243,25 @@ class ConditionsApi {
 
   /// The 915 MHz picture for [f] (Mercator-spaced rows over the index's corners).
   Uri frameUri(ConditionsFrame f) => Uri.parse('$_base/api/public/conditions-frame/${f.stamp}.png');
+}
+
+/// Past this the horizon figure stops meaning anything (k runs to infinity as the bend nears the Earth's curve).
+const int extraRangeCap = 150;
+
+/// "3% further" / "3% shorter" / "more than 150% further": the site's horizonWords (conditions-page.tsx).
+String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% further' : v >= 0 ? '$v% further' : '${-v}% shorter';
+
+/// The hour in one or two sentences, word for word the site's nowSentence (meshsonar.com/propagation, PR 549). Extra range
+/// is the average bend of the lowest 300 m; "duct possible" is the sharpest single layer below 1 km, so an hour can read
+/// "3% shorter" and still have a duct possible: the sentence says why. [far] is [Conditions.ductRuleFar].
+String nowSentence(ConditionsHour h, {double? far}) {
+  final reach = 'radio horizon about ${horizonWords(h.extraRangePct ?? 0)} than normal';
+  final cap = 'R${reach.substring(1)}';
+  if (h.ductOn('915')) return '$cap, with a duct that can trap 915 MHz.';
+  if (!h.ductPossible) return '$cap.';
+  final avg = (h.extraRangePct ?? 0) >= 10 ? 'bends signals more than usual ($reach)' : 'bends signals about normally ($reach)';
+  final right = far == null ? null : ((1 - far) * 10).round();
+  return 'On average the air near the ground $avg, but one thin layer is bending them sharply enough that a duct may form. '
+      'If it does, repeaters far past the horizon can hear each other.'
+      '${right != null ? ' Weather balloons confirmed about $right in 10 of these calls over the last 30 days; the line is re-tuned daily.' : ' The line is re-tuned every day against weather balloons.'}';
 }

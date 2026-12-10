@@ -192,6 +192,8 @@ Map<String, Object?>? carConditions(Conditions c, DateTime now) {
     if (h.extraRangePct != null) 'extraRangePct': h.extraRangePct,
     if (h.k != null) 'k': double.parse(h.k!.toStringAsFixed(2)),
     'ducting915': h.ductOn('915'),
+    'ductPossible': h.ductPossible && !h.ductOn('915'),
+    'sentence': nowSentence(h, far: c.ductRuleFar),
     if (until != null) 'untilMs': until.millisecondsSinceEpoch,
     if (best != null && best.outlook > h.outlook) ...{
       'bestWord': hourOutlook(best).word,

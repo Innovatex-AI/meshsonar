@@ -77,7 +77,12 @@ String conditionsSpeech(Map<String, Object?> m, {required String Function(DateTi
   final parts = <String>['$word right now${score is int ? ', $score out of 10' : ''}.'];
   final pct = m['extraRangePct'];
   if (pct is int && pct >= 5) parts.add('Signals carry about $pct percent farther than usual.');
-  if (m['ducting915'] == true) parts.add('A duct may carry signals much farther tonight.');
+  if (m['ducting915'] == true) {
+    parts.add('A duct may carry signals much farther tonight.');
+  } else if (m['ductPossible'] == true) {
+    // Site wording (nowSentence): the average bend can be normal while one thin layer bends sharply.
+    parts.add('On average signals bend about normally, but one thin layer is bending them sharply, so a duct may form.');
+  }
   final best = m['bestWord'], at = m['bestAtMs'];
   if (best is String && at is int) parts.add('$best expected around ${clock(DateTime.fromMillisecondsSinceEpoch(at))}.');
   return parts.join(' ');

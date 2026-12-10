@@ -126,7 +126,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: Gap.xl),
       children: [
-        if (cur != null) _NowCard(hour: cur, band: band, where: _where),
+        if (cur != null) _NowCard(hour: cur, band: band, where: _where, far: c.ductRuleFar),
         if (best != null && best.outlook > (cur?.outlook ?? 0))
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
@@ -189,7 +189,8 @@ class _NowCard extends StatelessWidget {
   final ConditionsHour hour;
   final String band;
   final String where;
-  const _NowCard({required this.hour, required this.band, required this.where});
+  final double? far;
+  const _NowCard({required this.hour, required this.band, required this.where, this.far});
 
   @override
   Widget build(BuildContext context) {
@@ -215,11 +216,11 @@ class _NowCard extends StatelessWidget {
             if (hour.extraRangePct != null) Text('${_signed(hour.extraRangePct!)}% range', style: t.textTheme.bodyMedium),
             Text(duct ? 'Duct at $band MHz' : 'No duct at $band MHz', style: t.textTheme.bodyMedium?.copyWith(fontWeight: duct ? FontWeight.w600 : null)),
           ]),
-          if (!hour.ductOn('915') && hour.ductPossible) ...[
-            const SizedBox(height: Gap.s),
-            Text('The air low down is bending signals hard enough that a duct may form. This call is re-tuned every day against weather balloons.',
-                key: const Key('conditions-duct-possible'), style: t.textTheme.bodySmall),
-          ],
+          const SizedBox(height: Gap.s),
+          // The site's sentence (nowSentence): it explains "duct possible" next to a short or shrinking range.
+          Text(nowSentence(hour, far: far),
+              key: Key(!hour.ductOn('915') && hour.ductPossible ? 'conditions-duct-possible' : 'conditions-now-text'),
+              style: t.textTheme.bodySmall),
         ]),
       ),
     );
