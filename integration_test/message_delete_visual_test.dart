@@ -33,6 +33,14 @@ void check(bool ok, String what) {
   print(ok ? 'CHECK ok $what' : 'STEPFAIL $what');
 }
 
+/// A finger's press and hold (the iOS context menu needs the hold to last through its lift animation).
+Future<void> pressAndHold(WidgetTester t, Finder f) async {
+  final g = await t.startGesture(t.getCenter(f.first));
+  await pumpFor(t, const Duration(milliseconds: 1200));
+  await g.up();
+  await pumpFor(t, const Duration(milliseconds: 900));
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -89,8 +97,7 @@ void main() {
 
     // Long-press: the iOS context menu with Select and Delete.
     final test1 = byText(public.convKey, 'Test 1 2 3');
-    await t.longPress(find.text('Test 1 2 3'));
-    await pumpFor(t, const Duration(seconds: 1));
+    await pressAndHold(t, find.text('Test 1 2 3'));
     check(find.byKey(Key('menu-delete-${test1.id}')).evaluate().isNotEmpty, 'long-press menu has Delete');
     check(find.byKey(Key('menu-select-${test1.id}')).evaluate().isNotEmpty, 'long-press menu has Select');
     await hold(t, 'del-02-menu');
@@ -128,8 +135,7 @@ void main() {
     await pumpFor(t, const Duration(seconds: 2));
     final dm = ctl.conversationRows().firstWhere((r) => r.title == 'Ann KE8ANN');
     final wrong = byText(dm.key, 'wrong chat sorry');
-    await t.longPress(find.text('wrong chat sorry'));
-    await pumpFor(t, const Duration(seconds: 1));
+    await pressAndHold(t, find.text('wrong chat sorry'));
     await hold(t, 'del-07-dm-menu');
     await t.tap(find.byKey(Key('menu-delete-${wrong.id}')));
     await pumpFor(t, const Duration(milliseconds: 700));
