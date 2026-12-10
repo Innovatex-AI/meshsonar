@@ -1165,7 +1165,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       children: [
         if (widget.header != null) widget.header!,
         // The tip needs room: not at large text sizes or on short screens, where the composer already takes the height.
-        if (_msgs.isNotEmpty && MediaQuery.textScalerOf(context).scale(17) <= 17 * 1.3 && MediaQuery.sizeOf(context).height >= 600)
+        if (!_selecting && _msgs.isNotEmpty && MediaQuery.textScalerOf(context).scale(17) <= 17 * 1.3 && MediaQuery.sizeOf(context).height >= 600)
           const TipCard(
             tipId: 'conv-details-tip',
             symbol: AppSymbols.infoCircle,
