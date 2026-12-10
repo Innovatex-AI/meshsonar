@@ -3910,7 +3910,23 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// keys at once when registration is open; the name is generic, a callsign or email can be added on the website.
   /// Quiet on failure (offline, rate-limited) and retried with a growing pause; never runs after the person removed
   /// their key ([Settings.autoKey]) or while a request is already in flight.
-  Future<bool> ensureKey() async {
+  ///
+  /// Single flight: launch, app resume and the upload path all call this within the same second on a first launch, and
+  /// the site-config and Keychain checks below await before [requestKey] marks itself busy. Every caller shares the one
+  /// call in flight, so a new phone becomes one driver, not two (seen on the server 2026-12-06..08: same-second pairs).
+  Future<bool> ensureKey() {
+    final inFlight = _ensureKeyInFlight;
+    if (inFlight != null) return inFlight;
+    final run = _ensureKeyOnce();
+    _ensureKeyInFlight = run;
+    return run.whenComplete(() {
+      if (identical(_ensureKeyInFlight, run)) _ensureKeyInFlight = null;
+    });
+  }
+
+  Future<bool>? _ensureKeyInFlight;
+
+  Future<bool> _ensureKeyOnce() async {
     if (!_loaded || hasKey || !_settings.autoKey || _keyBusy) return hasKey;
     if (!services.mayAutoCreateKey(_settings.serverUrl)) return false; // a dev build never makes a driver on production
     final now = DateTime.now();

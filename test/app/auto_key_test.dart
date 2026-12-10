@@ -50,6 +50,27 @@ void main() {
     expect(h.state.keyError, isNull);
   });
 
+  test('calls at the same moment share one request: a new phone becomes one driver, not two', () async {
+    var allow = false; // held shut through launch so the race below starts from a phone with no key
+    final h = Harness()..mayAutoCreateKey = (_) => allow;
+    h.settings.autoKeyOn = true;
+    h.client.requestResult =
+        const KeyRequestResult(driverId: 'd1', key: 'ms_once0123456789abcdef', status: DriverKeyStatus.approved, display: 'Driver 9');
+    await h.state.init();
+    await settle();
+    expect(h.client.requestCalls, 0);
+    allow = true;
+    // Launch, resume, upload and alerts all ask within the same second on a first launch.
+    final results = await Future.wait([h.state.ensureKey(), h.state.ensureKey(), h.state.ensureKey(), h.state.ensureKey()]);
+    await settle();
+    expect(results, everyElement(isTrue));
+    expect(h.client.requestCalls, 1);
+    expect(h.state.settings.driverKey, 'ms_once0123456789abcdef');
+    // Once it is done, a later call starts fresh and, with the key in place, asks for nothing.
+    expect(await h.state.ensureKey(), isTrue);
+    expect(h.client.requestCalls, 1);
+  });
+
   test('an existing key is never replaced; a second call does nothing', () async {
     final h = Harness()..approveKey();
     h.settings.autoKeyOn = true;
