@@ -235,6 +235,60 @@ void main() {
     expect(find.text('good morning everyone'), findsOneWidget);
   });
 
+  testWidgets('select mode: long-press > Select, tick a second one, Delete asks, both go, Undo brings both back', (tester) async {
+    setSize(tester);
+    final ch = await pump(tester);
+    kit.incoming(ch, 'Bea', 'third one', ts: kit.clockMs ~/ 1000 + 2);
+    await tester.pump();
+    await tester.longPress(find.text('good morning everyone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('act-select')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('select-bar')), findsOneWidget);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.byKey(const Key('select-actions')), findsOneWidget);
+    expect(find.byKey(const Key('composer-field')), findsNothing, reason: 'the actions bar takes the composer\'s place');
+    await tester.tap(find.text('anyone on 910?'));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('select-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete 2 messages?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('delete-selected-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('good morning everyone'), findsNothing);
+    expect(find.text('anyone on 910?'), findsNothing);
+    expect(find.text('third one'), findsOneWidget);
+    expect(find.byKey(const Key('select-bar')), findsNothing, reason: 'select mode ends after Delete');
+    expect(find.text('2 messages deleted from this phone.'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('good morning everyone'), findsOneWidget);
+    expect(find.text('anyone on 910?'), findsOneWidget);
+  });
+
+  testWidgets('select mode from the ellipsis menu: Select all, Deselect all, Done leaves without deleting', (tester) async {
+    setSize(tester);
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('conv-menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('menu-select')));
+    await tester.pumpAndSettle();
+    expect(find.text('Select messages'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('select-all')));
+    await tester.pump();
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('Deselect all'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('select-all')));
+    await tester.pump();
+    expect(find.text('Select messages'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('select-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('select-bar')), findsNothing);
+    expect(find.text('good morning everyone'), findsOneWidget);
+    expect(find.text('anyone on 910?'), findsOneWidget);
+  });
+
   testWidgets('ellipsis menu: search in conversation lands on the hit and flashes it', (tester) async {
     setSize(tester);
     final ch = await kit.channel(1, 'Ohio');

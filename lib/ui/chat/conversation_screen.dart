@@ -180,6 +180,10 @@ class _ConversationScreenState extends State<ConversationScreen> {
   List<ChatMessage> _results = const [];
   String? _expandedId;
   String? _highlightId;
+
+  /// Select mode (long-press > Select, or the ellipsis menu): the ids ticked so far; null = not selecting.
+  Set<String>? _selection;
+  bool get _selecting => _selection != null;
   Timer? _flash;
 
   /// Wakes the screen once when a visible message's status changes by the clock alone (Waiting for confirmation gains its try count; No repeater heard it).
@@ -432,6 +436,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           setState(() {
             _expandedId = null;
             _reload();
+            _selection?.removeWhere((id) => c.store.messages.get(id) == null);
           });
         }
       case ChatEventKind.conversationChanged:
@@ -637,6 +642,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       sheetKey: const Key('conv-menu'),
       actions: [
         const AppAction('Search in conversation', _Menu.search, symbol: AppSymbols.magnifyingglass, key: Key('menu-search')),
+        if (_msgs.isNotEmpty) const AppAction('Select messages', _Menu.select, symbol: AppSymbols.checkmarkCircleFill, key: Key('menu-select')),
         if (_kind == ConvKind.dm && contact != null) const AppAction('Route', _Menu.route, symbol: AppSymbols.route, key: Key('menu-route')),
         AppAction(muted ? 'Unmute' : 'Mute', _Menu.mute, symbol: muted ? AppSymbols.bell : AppSymbols.bellSlash, key: const Key('menu-mute')),
         // Pin and delete used to need a swipe or a long-press in the list: here they are one tap away.
@@ -656,6 +662,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
           _query.clear();
           _results = const [];
         });
+      case _Menu.select:
+        _startSelect();
       case _Menu.route:
         await ChatListActions(c, navigator: _nav).openRoute(context, contact?.publicKey);
       case _Menu.mute:
@@ -721,6 +729,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
         _cancel(m.id);
       case MessageMenuId.delete:
         deleteMessageWithUndo(context, c.service, m.id);
+      case MessageMenuId.select:
+        _startSelect(m.id);
       case MessageMenuId.details:
         await _details(m.id);
       case MessageMenuId.pathMap:
@@ -782,6 +792,59 @@ class _ConversationScreenState extends State<ConversationScreen> {
   void _cancel(String id) {
     AppHaptics.light();
     if (c.service.cancel(id)) showAppToast(context, 'Stopped. It is not sent again.');
+  }
+
+  // ------------------------------------------------------------------ select mode
+
+  void _startSelect([String? first]) {
+    AppHaptics.selection();
+    setState(() {
+      _expandedId = null;
+      _selection = {?first};
+    });
+  }
+
+  void _endSelect() => setState(() => _selection = null);
+
+  void _toggleSelected(String id) {
+    final sel = _selection;
+    if (sel == null) return;
+    AppHaptics.selection();
+    setState(() => sel.contains(id) ? sel.remove(id) : sel.add(id));
+  }
+
+  /// The messages this screen can tick: every loaded message bubble (not the folded position-update lines).
+  List<ChatMessage> get _selectable => [for (final m in _msgs) if (!_positionRunHidden.contains(m.id) && !_positionRunHead.containsKey(m.id)) m];
+
+  void _toggleSelectAll() {
+    final sel = _selection;
+    if (sel == null) return;
+    final all = _selectable.map((m) => m.id).toSet();
+    AppHaptics.selection();
+    setState(() => sel.length >= all.length && sel.containsAll(all) ? sel.clear() : sel.addAll(all));
+  }
+
+  /// The ticked messages, oldest first.
+  List<ChatMessage> get _selectedOldestFirst {
+    final sel = _selection ?? const <String>{};
+    return [for (final m in _msgs.reversed) if (sel.contains(m.id)) m];
+  }
+
+  Future<void> _copySelected() async {
+    final ms = _selectedOldestFirst;
+    if (ms.isEmpty) return;
+    final text = ms.length == 1 ? ms.first.text : ms.map((m) => '${m.isOutgoing ? 'You' : (m.senderName ?? _title)}: ${m.text}').join('\n');
+    await copyText(context, text);
+    if (mounted) _endSelect();
+  }
+
+  Future<void> _deleteSelected() async {
+    final ids = _selectedOldestFirst.map((m) => m.id).toList();
+    if (ids.isEmpty) return;
+    if (!await confirmDeleteMessages(context, ids.length) || !mounted) return;
+    AppHaptics.light();
+    _endSelect();
+    deleteMessagesWithUndo(context, c.service, ids);
   }
 
   /// D1: the radio's own contact list, where the person chooses what to remove.
@@ -935,10 +998,17 @@ class _ConversationScreenState extends State<ConversationScreen> {
     // CupertinoPageScaffold gives no Material text style: without this, every Text in the thread fell back to Flutter's
     // debug style (yellow double underline), in release builds too.
     final body = Material(type: MaterialType.transparency, child: _searching ? _searchBody(context, colors) : _chatBody(context));
-    return CupertinoPageScaffold(
-      backgroundColor: colors.surface,
-      navigationBar: _bar(context, colors),
-      child: body,
+    return PopScope(
+      // Back (or the Android back gesture) while selecting leaves select mode, not the conversation.
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selecting) _endSelect();
+      },
+      child: CupertinoPageScaffold(
+        backgroundColor: colors.surface,
+        navigationBar: _bar(context, colors),
+        child: body,
+      ),
     );
   }
 
@@ -964,6 +1034,33 @@ class _ConversationScreenState extends State<ConversationScreen> {
             _results = const [];
           }),
           child: const Text('Cancel'),
+        ),
+      );
+    }
+    final sel = _selection;
+    if (sel != null) {
+      final all = _selectable.length;
+      final everything = all > 0 && sel.length >= all;
+      return CupertinoNavigationBar(
+        key: const Key('select-bar'),
+        backgroundColor: colors.surface,
+        automaticallyImplyLeading: false,
+        border: Border(bottom: BorderSide(color: colors.outline.withValues(alpha: 0.3), width: 0.5)),
+        leading: CupertinoButton(
+          key: const Key('select-all'),
+          padding: EdgeInsets.zero,
+          minimumSize: Size.square(Hit.of(context)),
+          onPressed: all == 0 ? null : _toggleSelectAll,
+          child: Text(everything ? 'Deselect all' : 'Select all'),
+        ),
+        middle: Text(sel.isEmpty ? 'Select messages' : '${sel.length} selected',
+            key: const Key('select-count'), style: AppType.headline.copyWith(color: colors.textPrimary)),
+        trailing: CupertinoButton(
+          key: const Key('select-done'),
+          padding: EdgeInsets.zero,
+          minimumSize: Size.square(Hit.of(context)),
+          onPressed: _endSelect,
+          child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       );
     }
@@ -1091,7 +1188,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
             _ => _list(context),
           },
         ),
-        if (_failedIds.length >= 2)
+        if (_selecting)
+          _SelectionActions(count: _selection!.length, onCopy: _copySelected, onDelete: _deleteSelected)
+        else if (_failedIds.length >= 2)
           Container(
             key: const Key('retry-all-banner'),
             color: colors.surfaceHigh,
@@ -1110,6 +1209,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               ),
             ]),
           ),
+        if (!_selecting)
         Composer(
           controller: c,
           convKey: widget.convKey,
@@ -1282,6 +1382,10 @@ class _ConversationScreenState extends State<ConversationScreen> {
             );
             final cached = _bubbles[m.id];
             final MessageBubble shown = cached != null && cached.signature == bubble.signature ? cached : (_bubbles[m.id] = bubble);
+            final sel = _selection;
+            if (sel != null) {
+              return _SelectRow(key: ValueKey(m.id), id: m.id, selected: sel.contains(m.id), onToggle: _toggleSelected, child: shown);
+            }
             final marked = m.id == _unreadFromId;
             final anchored = m.id == _highlightId && _anchorKey != null;
             if (!marked && !anchored) return shown;
@@ -1326,7 +1430,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 }
 
-enum _Menu { search, route, mute, pin, info, delete }
+enum _Menu { search, select, route, mute, pin, info, delete }
 
 /// Avatar 32 + name (headline) with a small chevron + the subtitle, as ONE 44 pt target.
 class _TitleBlock extends StatelessWidget {
@@ -1555,6 +1659,101 @@ class _ThreadNote extends StatelessWidget {
           ),
         if (actionLabel == null && onDismiss == null) const SizedBox(width: Gap.s),
       ]),
+    );
+  }
+}
+
+
+/// One message in select mode: a tick circle on the leading edge and the bubble, the whole row one tap target that ticks
+/// or unticks it (the bubble's own taps, links and menu are off while selecting).
+class _SelectRow extends StatelessWidget {
+  final String id;
+  final bool selected;
+  final void Function(String id) onToggle;
+  final Widget child;
+  const _SelectRow({super.key, required this.id, required this.selected, required this.onToggle, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Semantics(
+      key: Key('select-row-$id'),
+      button: true,
+      selected: selected,
+      onTap: () => onToggle(id),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onToggle(id),
+        child: Container(
+          color: selected ? colors.accent.withValues(alpha: 0.08) : null,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            SizedBox(
+              width: 44,
+              child: Center(
+                child: AppSymbolIcon(
+                  selected ? AppSymbols.checkmarkCircleFill : AppSymbols.circle,
+                  key: Key('select-tick-$id'),
+                  size: 24,
+                  color: selected ? colors.accent : colors.textMuted,
+                ),
+              ),
+            ),
+            Expanded(child: IgnorePointer(child: child)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bar that takes the composer's place in select mode: Copy and Delete for the ticked messages.
+class _SelectionActions extends StatelessWidget {
+  final int count;
+  final VoidCallback onCopy;
+  final VoidCallback onDelete;
+  const _SelectionActions({required this.count, required this.onCopy, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final none = count == 0;
+    return Container(
+      key: const Key('select-actions'),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outline.withValues(alpha: 0.3), width: 0.5)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
+          child: Row(children: [
+            CupertinoButton(
+              key: const Key('select-copy'),
+              padding: EdgeInsets.zero,
+              minimumSize: Size.square(Hit.of(context)),
+              onPressed: none ? null : onCopy,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                AppSymbolIcon(AppSymbols.docOnDoc, size: 20, color: none ? colors.textMuted : colors.accent),
+                const SizedBox(width: Gap.xs),
+                Text('Copy', style: AppType.body.copyWith(color: none ? colors.textMuted : colors.accent)),
+              ]),
+            ),
+            const Spacer(),
+            CupertinoButton(
+              key: const Key('select-delete'),
+              padding: EdgeInsets.zero,
+              minimumSize: Size.square(Hit.of(context)),
+              onPressed: none ? null : onDelete,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                AppSymbolIcon(AppSymbols.trash, size: 20, color: none ? colors.textMuted : colors.danger),
+                const SizedBox(width: Gap.xs),
+                Text(none ? 'Delete' : 'Delete ($count)', style: AppType.body.copyWith(color: none ? colors.textMuted : colors.danger, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

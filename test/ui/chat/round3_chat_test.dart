@@ -53,7 +53,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('the long-press menu of a message being tried offers Cancel sending instead of Delete', (tester) async {
+    testWidgets('the long-press menu of a message being tried offers Cancel sending and Delete (official app v1.44)', (tester) async {
       setSize(tester);
       kit.bob();
       final m = kit.service.send(radioId: radioA, convKey: dm(), text: 'still trying');
@@ -63,7 +63,7 @@ void main() {
       await tester.longPress(find.text('still trying'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('act-cancel')), findsOneWidget);
-      expect(find.byKey(const Key('act-delete')), findsNothing);
+      expect(find.byKey(const Key('act-delete')), findsOneWidget);
       await tester.tap(find.byKey(const Key('act-cancel')));
       await tester.pumpAndSettle();
       expect(kit.store.messages.get(m.id)!.failReason, FailReason.cancelled);

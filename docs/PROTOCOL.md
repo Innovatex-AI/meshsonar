@@ -466,6 +466,14 @@ from 16, because eviction (oldest channel message, or the new DM) is silent. `De
 front, 5 s poll while connected) is the recovery. What iOS does with the BLE link in the background is spike S1, not protocol:
 `docs/BACKGROUND_BLE_SPIKE.md`.
 
+**Deleting messages (1.0.10).** The companion protocol has no command to list, count or delete messages stored on the radio
+(checked against docs.meshcore.io/companion_protocol and the firmware: only `SYNC_NEXT_MESSAGE`). Stock firmware removes each
+message from its RAM queue as it hands it out; MeshSonar firmware 2.1.2 (`MSInbox`) removes it when the same link asks for the
+next one, and hands it out again after a drop. Either way a message is on the radio only until the app has stored it, so a
+delete in the app is a phone-side delete. The repeat paths (inbox re-send, a sender's DM retry with the same timestamp, a late
+channel copy) are why the app remembers deleted (radio, dedupe key) pairs for 30 days (`MessageRepository.insertInbound`). One
+radio, one collector: a message collected by one app is not offered to another app later, in MeshCore and here alike.
+
 ### 6.4 Chat frames (Nov 2026)
 
 Layouts below are from MeshCore `examples/companion_radio/MyMesh.cpp` at 81dbae5 (MIT), re-read line by line; byte fixtures

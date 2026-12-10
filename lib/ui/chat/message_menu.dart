@@ -12,7 +12,7 @@ import '../design/app_symbols.dart';
 import '../../core/private_photo.dart' show parsePrivatePhotoLink;
 import 'message_format.dart';
 
-enum MessageMenuId { react, reply, copy, openLink, viewPhoto, savePhoto, sharePhoto, reportPhoto, deletePhoto, pathMap, details, retry, resend, cancel, delete }
+enum MessageMenuId { react, reply, copy, openLink, viewPhoto, savePhoto, sharePhoto, reportPhoto, deletePhoto, pathMap, details, retry, resend, cancel, select, delete }
 
 class MessageMenuEntry {
   final MessageMenuId id;
@@ -44,7 +44,8 @@ abstract final class MessageMenu {
   ];
 
   /// Copy, Open link(s), Route on map (when a hop of its path has a known position, [hasMap]), Full details, Try Again
-  /// (failed), Cancel sending (pending), Delete from this phone (last, destructive). The info card above the menu (CR4) is
+  /// (failed), Cancel sending (pending), Select (several messages at once), Delete (last, destructive; on every message,
+  /// a message still being tried included: like the official app v1.44 it stops trying, then goes). The info card above the menu (CR4) is
   /// the summary; Full details is the whole story.
   /// With [photos] on, each photo link adds View photo, Save to Photos, Share photo, Report photo and, for an own upload
   /// ([isOwnPhoto]), Delete photo (destructive group).
@@ -86,7 +87,8 @@ abstract final class MessageMenu {
       for (var i = 0; i < shots.length; i++)
         if (isOwnPhoto?.call(shots[i]) ?? false)
           MessageMenuEntry(MessageMenuId.deletePhoto, 'Delete photo${n(i)}', AppSymbols.trash, destructive: true, link: shots[i], group: 1),
-      if (!m.isPending && !cancel) const MessageMenuEntry(MessageMenuId.delete, 'Delete from this phone', AppSymbols.trash, destructive: true, group: 1),
+      const MessageMenuEntry(MessageMenuId.select, 'Select', AppSymbols.checkmarkCircleFill),
+      const MessageMenuEntry(MessageMenuId.delete, 'Delete', AppSymbols.trash, destructive: true, group: 1),
     ];
   }
 
@@ -136,9 +138,29 @@ Future<void> copyText(BuildContext context, String text) async {
 }
 
 /// Deletes the message from this phone now and offers Undo (people it was sent to keep their copy either way).
-void deleteMessageWithUndo(BuildContext context, ChatService service, String messageId) {
-  final m = service.store.messages.get(messageId);
-  if (m == null) return;
-  service.deleteMessage(messageId);
-  showAppToast(context, 'Message deleted.', actionLabel: 'Undo', onAction: () => service.restoreMessage(m));
+void deleteMessageWithUndo(BuildContext context, ChatService service, String messageId) => deleteMessagesWithUndo(context, service, [messageId]);
+
+/// What the toast says after deleting [n] messages from this phone.
+String deletedToast(int n) => n == 1 ? 'Message deleted from this phone.' : '$n messages deleted from this phone.';
+
+/// Deletes [ids] from this phone now and offers Undo. Returns how many were deleted.
+int deleteMessagesWithUndo(BuildContext context, ChatService service, Iterable<String> ids) {
+  final kept = [for (final id in ids) ?service.store.messages.get(id)];
+  if (kept.isEmpty) return 0;
+  final n = service.deleteMessages(kept.map((m) => m.id));
+  if (n > 0) showAppToast(context, deletedToast(n), actionLabel: 'Undo', onAction: () => service.restoreMessages(kept));
+  return n;
+}
+
+/// Asks before deleting several messages (one goes at once, with Undo). True = delete.
+Future<bool> confirmDeleteMessages(BuildContext context, int n) async {
+  if (n <= 1) return true;
+  final ok = await showAppActionSheet<bool>(
+    context,
+    sheetKey: const Key('delete-selected-sheet'),
+    title: 'Delete $n messages?',
+    message: 'They are removed from this phone. People who got them keep their copy.',
+    actions: [AppAction('Delete $n messages', true, destructive: true, symbol: AppSymbols.trash, key: const Key('delete-selected-confirm'))],
+  );
+  return ok == true;
 }

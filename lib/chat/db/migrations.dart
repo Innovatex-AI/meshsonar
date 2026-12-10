@@ -48,7 +48,24 @@ final List<Migration> chatMigrations = [
   Migration(4, 'message repeats (every heard copy of a channel message), route actually used by a sent DM', _v4),
   Migration(5, 'outbox: send this message by flood (long-press Send)', _v5),
   Migration(6, 'build 77 delivery rebuild: per-try state, message log, confirmed-contact flag, route modes and Probably delivered removed', _v6),
+  Migration(7, 'deleted messages: remember what the person deleted so a late copy from the radio does not bring it back', _v7),
 ];
+
+/// M7 (1.0.10): `deleted_messages` holds the (radio, dedupe key) of each message the person deleted. A message can reach
+/// the phone more than once: a sender's next try carries the same timestamp and text, the radio's inbox hands a message
+/// out again when the link dropped before the app confirmed it, a channel copy is heard late. Without this a deleted
+/// message came straight back. Kept [MessageRepository.deletedKeepDays] days (pruned with retention). Idempotent.
+void _v7(Database db) {
+  db.execute('''
+CREATE TABLE IF NOT EXISTS deleted_messages (
+  radio_id TEXT NOT NULL,
+  dedupe_key TEXT NOT NULL,
+  deleted_ms INTEGER NOT NULL,
+  PRIMARY KEY (radio_id, dedupe_key)
+) WITHOUT ROWID
+''');
+  db.execute('CREATE INDEX IF NOT EXISTS deleted_messages_ms ON deleted_messages (deleted_ms)');
+}
 
 /// M6 (build 77, redesign round 3 part 1: direct-message delivery rebuilt to the official MeshCore flow). Idempotent.
 ///   * delivery_attempts: what each try was, as the radio reported it. `wire_attempt` is the try number given to the radio

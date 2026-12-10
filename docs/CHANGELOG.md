@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.10+110] — 2026-12-10 — Delete single messages, Select, messages stay deleted
+
+- **Delete any one message.** Long-press a message: **Delete** is now on every message, including one still being sent (it stops trying, then goes, like the official MeshCore app since v1.44). It used to read "Delete from this phone" and was left off messages still being tried. The toast says "Message deleted from this phone." with Undo.
+- **Select several messages.** Long-press > **Select**, or the conversation's ⋯ menu > **Select messages**: tick messages, Select all / Deselect all, then **Copy** or **Delete (N)** (asks first) from the bar that takes the composer's place. Undo brings all of them back. Back leaves select mode.
+- **Deleted messages stay deleted.** A message can reach the phone more than once: the sender's next try carries the same time and text, the radio hands out again a message the app had not confirmed when the link dropped (MeshSonar firmware 2.1.2 inbox), a channel copy is heard late. A message deleted on the phone (or cleared with Clear messages) used to come straight back that way. The phone now remembers what was deleted for 30 days and ignores those copies. Undo and a backup restore still bring a message back on purpose.
+- What the radio can do: MeshCore radios have no command to list or delete stored messages. A message waits on the radio only until the app collects it (stock firmware drops it when it hands it out; MeshSonar firmware 2.1.2 keeps it until the app asks for the next one), so after a sync it lives only on the phone, and deleting it there deletes the only copy you hold. Other people keep theirs.
+- **No double sign-up on first launch** (#326): launch, resume, upload and alerts share one driver-key request.
+
 ## [1.0.9+109] — 2026-12-10 — GPS false alarms, report map buttons
 
 - **No more "GPS weak" / "GPS lost - pings paused" at every stop.** The Balanced profile asked the phone for a new position only after the car moved 5 m, so at a red light or in slow traffic nothing arrived and the drive screen called the GPS weak after 2.5 s and lost after 8 s, while the phone itself showed a 16 ft fix. Balanced now takes every fix (the GPS chip runs either way). In Saver (15 m) and while parked (50 m), a quiet GPS on a stopped car is expected: the arrow stays solid and the strip follows the last fix's accuracy instead of saying "lost". A real loss while moving still shows as before.

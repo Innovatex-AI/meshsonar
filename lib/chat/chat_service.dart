@@ -358,7 +358,7 @@ class ChatService {
       hashSize: e.hashSize,
       airMs: e.airMs,
     );
-    if (!store.messages.insert(m)) return; // replay
+    if (!store.messages.insertInbound(m)) return; // replay, or one the person deleted
     if (system) {
       store.systemStats.heard(ch.id!, now);
       if (++_systemInserts % 32 == 0) store.messages.pruneToNewest(convKey, systemTrafficCap);
@@ -406,7 +406,7 @@ class ChatService {
       hashSize: e.hashSize,
       airMs: e.airMs,
     );
-    if (!store.messages.insert(m)) return; // replay, or a sender retry of a DM we already have
+    if (!store.messages.insertInbound(m)) return; // replay, a sender retry of a DM we already have, or one the person deleted
     _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: blocked)));
     // Build 77 (decision D2): a reply from them no longer marks our unconfirmed messages "Probably delivered". Only a
     // confirmation means delivered, and one that arrives late still does (Outbox.onAck).
@@ -773,18 +773,48 @@ class ChatService {
         if (days == null || days <= 0) continue;
         total += store.messages.deleteOlderThan(c.key, now - days * 86400000);
       }
+      store.messages.pruneDeleted(now - MessageRepository.deletedKeepDays * 86400000);
     });
     if (total > 0) _emit(ChatEvent.deleted(null));
     return total;
   }
 
-  /// Removes one message from this phone (it is not recalled from anyone else). A message still waiting to be sent is dropped.
-  bool deleteMessage(String messageId) {
-    final m = store.messages.get(messageId);
-    if (m == null) return false;
-    final ok = store.messages.deleteMessage(messageId);
-    if (ok) _emit(ChatEvent.deleted(m.convKey));
-    return ok;
+  /// Removes one message from this phone (it is not recalled from anyone else). A message still being tried stops first
+  /// (official app v1.44: deleting an outgoing message stops its retries). The message is remembered as deleted, so a
+  /// later copy of it from the radio (a sender's next try, the radio's inbox after a dropped link) does not bring it back.
+  bool deleteMessage(String messageId) => deleteMessages([messageId]) == 1;
+
+  /// [deleteMessage] for several messages at once (Select > Delete). Returns how many were deleted.
+  int deleteMessages(Iterable<String> messageIds) {
+    final ids = messageIds.toSet();
+    final convs = <String>{};
+    for (final id in ids) {
+      final m = store.messages.get(id);
+      if (m == null) continue;
+      convs.add(m.convKey);
+      if (m.isOutgoing && (m.isPending || m.state == MessageState.sent)) _ob?.cancel(id);
+    }
+    final n = store.messages.deleteMessages(ids, nowMs: nowMs());
+    if (n > 0) {
+      for (final c in convs) {
+        _emit(ChatEvent.deleted(c));
+      }
+    }
+    return n;
+  }
+
+  /// Undo of [deleteMessages]: puts every message back (see [restoreMessage]).
+  void restoreMessages(Iterable<ChatMessage> ms) {
+    final convs = <String>{};
+    store.db.transaction(() {
+      for (final m in ms) {
+        store.messages.insert(m.isPending ? _asCancelled(m) : m);
+        convs.add(m.convKey);
+      }
+    });
+    for (final c in convs) {
+      _emit(ChatEvent.deleted(c));
+    }
   }
 
   /// Undo of [deleteMessage]: puts [m] back and tells the open screens (same event as a delete: they re-read the thread).
@@ -821,7 +851,7 @@ class ChatService {
       );
 
   int deleteHistory(String convKey) {
-    final n = store.messages.deleteHistory(convKey);
+    final n = store.messages.deleteHistory(convKey, nowMs: nowMs());
     _emit(ChatEvent.deleted(convKey));
     return n;
   }
@@ -830,7 +860,7 @@ class ChatService {
   Future<void> wipeAll() async {
     final secretRefs = store.db.raw.select('SELECT secret_ref FROM channels WHERE secret_ref IS NOT NULL').map((r) => r['secret_ref'] as String).toList();
     store.db.transaction(() {
-      for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'channels', 'settings']) {
+      for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'deleted_messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'channels', 'settings']) {
         store.db.raw.execute('DELETE FROM $t');
       }
     });
