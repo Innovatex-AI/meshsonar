@@ -26,6 +26,19 @@ void main() {
       expect(computeGpsHealth(sinceStart: s(60), fixAge: s(25), haveUsableFix: true).advice, contains('Location is on'));
     });
 
+    test('stopped under a distance filter: an old fix is expected, not "GPS lost" (Boston driver, Dec 9 2026)', () {
+      final q = computeGpsHealth(sinceStart: s(300), fixAge: s(45), accuracyM: 5, haveUsableFix: true, quietExpected: true);
+      expect(q.kind, GpsHealthKind.good);
+      expect(q.line, 'GPS good (5 m)');
+      // The last fix was poor: still says weak, never lost.
+      expect(computeGpsHealth(sinceStart: s(300), fixAge: s(45), accuracyM: 40, haveUsableFix: true, quietExpected: true).kind,
+          GpsHealthKind.weak);
+      // Moving (or no filter): the same gap is a real loss.
+      expect(computeGpsHealth(sinceStart: s(300), fixAge: s(45), accuracyM: 5, haveUsableFix: true).kind, GpsHealthKind.noFix);
+      // No fix at all is never excused.
+      expect(computeGpsHealth(sinceStart: s(300), haveUsableFix: true, quietExpected: true).kind, GpsHealthKind.noFix);
+    });
+
     test('a fix 7.9 s old is still fine, 8 s is not', () {
       expect(computeGpsHealth(sinceStart: s(60), fixAge: s(7.9), accuracyM: 6, haveUsableFix: true).kind, GpsHealthKind.good);
       expect(computeGpsHealth(sinceStart: s(60), fixAge: s(8), accuracyM: 6, haveUsableFix: true).kind, GpsHealthKind.noFix);

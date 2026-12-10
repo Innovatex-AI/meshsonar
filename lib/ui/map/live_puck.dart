@@ -25,6 +25,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/drive_gps_tuning.dart';
 import '../../core/heading.dart';
 import '../../core/power_profile.dart';
 import '../../core/puck_motion.dart';
@@ -84,9 +85,14 @@ class PuckController extends ChangeNotifier {
   final DateTime Function() clock;
   final PuckMotion motion;
   final HeadingSmoother heading = HeadingSmoother();
-  PuckController({DateTime Function()? clock, PuckConfig config = const PuckConfig()})
+  /// The distance filter the drive GPS stream runs with now (see [PuckMotion.distanceFilterM]).
+  final double Function() distanceFilterM;
+  PuckController({DateTime Function()? clock, PuckConfig config = const PuckConfig(), double Function()? distanceFilterM})
     : clock = clock ?? DateTime.now,
+      distanceFilterM = distanceFilterM ?? _driveFilterM,
       motion = PuckMotion(config);
+
+  static double _driveFilterM() => driveGpsFilterM(DriveGpsTuning.shared.mode).toDouble();
 
   /// Bumped when there is something to animate again; the ticker wakes on it.
   final ValueNotifier<int> wake = ValueNotifier<int>(0);
@@ -145,6 +151,7 @@ class PuckController extends ChangeNotifier {
   /// A GPS fix arrived. Returns whether the dot accepted it (see PuckMotion's outlier gate).
   bool onFix(GeoFix f) {
     final now = clock();
+    motion.distanceFilterM = distanceFilterM();
     final ok = motion.add(f, now);
     if (ok) {
       stats.fixes++;
@@ -205,6 +212,7 @@ class PuckController extends ChangeNotifier {
   bool tick({bool reducedMotion = false}) {
     if (_disposed) return false;
     final now = clock();
+    motion.distanceFilterM = distanceFilterM();
     final p = motion.poseAt(now, reducedMotion: reducedMotion) ?? _pose;
     _pose = p;
     stats.frames++;
@@ -248,7 +256,9 @@ class PuckController extends ChangeNotifier {
   Duration? get untilWeak {
     final p = _pose;
     if (p == null || p.weak) return null;
-    final left = motion.config.weakAfter.inMicroseconds / 1e6 - p.fixAgeS;
+    final after = motion.weakAfterS;
+    if (after.isInfinite) return null;
+    final left = after - p.fixAgeS;
     return Duration(milliseconds: (left * 1000).ceil() + 30);
   }
 

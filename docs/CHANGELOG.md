@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.9+109] — 2026-12-10 — GPS false alarms, report map buttons
+
+- **No more "GPS weak" / "GPS lost - pings paused" at every stop.** The Balanced profile asked the phone for a new position only after the car moved 5 m, so at a red light or in slow traffic nothing arrived and the drive screen called the GPS weak after 2.5 s and lost after 8 s, while the phone itself showed a 16 ft fix. Balanced now takes every fix (the GPS chip runs either way). In Saver (15 m) and while parked (50 m), a quiet GPS on a stopped car is expected: the arrow stays solid and the strip follows the last fix's accuracy instead of saying "lost". A real loss while moving still shows as before.
+- **Best spot / Dead spot "Show on map" works.** The buttons on the drive report did nothing on iPhone and Android (the report opens above the tab bar, where the button could not find it). They now close the report, open the Drive tab and centre the spot.
+
 ## [1.0.8+108] — 2026-12-09 — Fewer flood pings (Hybrid pinging)
 
 - **Smart pinging now works like MeshMapper's Hybrid mode.** Where the network map already shows recent coverage (a repeater heard a ping there in the last 14 days) or this drive already covered the spot, an automatic ping sends a zero-hop discovery request instead of a #wardriving channel message. Only repeaters in direct range answer and nothing is re-sent across the mesh. The spot is recorded with the repeater that answered and its signal both ways. If no repeater answers, the spot is a gap after all and the usual flood ping goes out.

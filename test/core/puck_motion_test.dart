@@ -185,6 +185,25 @@ void main() {
       expect(p.settled, isTrue);
     });
 
+    test('under a distance filter a stopped car is never weak; a slow one waits for the gap the filter explains', () {
+      // Stopped at a light with the Saver 15 m filter: the phone sends nothing, and that is not a weak signal.
+      final m = PuckMotion()..distanceFilterM = 15;
+      m.add(fix(0, 0, speed: 0), at(0));
+      m.add(fix(1, 0, speed: 0), at(1));
+      expect(m.poseAt(at(40))!.weak, isFalse);
+      // Crawling at 3 m/s: 15 m takes 5 s, so weak waits 6.5 s, not 2.5 s.
+      final c = PuckMotion()..distanceFilterM = 15;
+      c.add(fix(0, 0, speed: 3), at(0));
+      c.add(fix(5, 15, speed: 3), at(5));
+      expect(c.poseAt(at(10))!.weak, isFalse);
+      expect(c.poseAt(at(12))!.weak, isTrue);
+      // No filter: the 2.5 s rule as before, stopped or not.
+      final n = PuckMotion();
+      n.add(fix(0, 0, speed: 0), at(0));
+      n.add(fix(1, 0, speed: 0), at(1));
+      expect(n.poseAt(at(4))!.weak, isTrue);
+    });
+
     test('the accuracy ring grows while the signal is down', () {
       final m = PuckMotion();
       m.add(fix(0, 0), at(0));

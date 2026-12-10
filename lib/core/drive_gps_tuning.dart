@@ -5,10 +5,21 @@ import 'power_profile.dart';
 
 /// The drive GPS settings in force.
 ///  * [best]: navigation accuracy, every fix (Max data).
-///  * [high]: best accuracy, 5 m filter (Balanced; also the cap while no radio is connected).
+///  * [high]: best accuracy, every fix (Balanced; also the cap while no radio is connected). No distance filter since 1.0.9:
+///    with a 5 m filter the phone sent nothing while the car was stopped or crawling, so the dot read "GPS weak" and the
+///    strip "GPS lost" at every red light (Boston driver, Dec 9 2026). The GPS chip runs either way; only the reports differ.
 ///  * [standard]: ~10 m accuracy, 15 m filter (Saver).
 ///  * [parked]: the car has not moved for a while: ~100 m accuracy, 50 m filter, until the phone moves 50 m.
 enum DriveGpsMode { best, high, standard, parked }
+
+/// The platform distance filter (metres) each mode runs with: the phone reports a new fix only after moving this far, so a
+/// quiet stream is normal while the car is stopped in a filtered mode (lib/core/gps_health.dart and the puck allow for it).
+int driveGpsFilterM(DriveGpsMode m) => switch (m) {
+      DriveGpsMode.best => 0,
+      DriveGpsMode.high => 0,
+      DriveGpsMode.standard => 15,
+      DriveGpsMode.parked => 50,
+    };
 
 DriveGpsMode driveGpsModeOf(GpsPrecision p) => switch (p) {
       GpsPrecision.best => DriveGpsMode.best,

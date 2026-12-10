@@ -31,6 +31,7 @@ import '../map/layers/repeater_painter_layer.dart' show RepeaterBadge, RepeaterP
 import '../map/layers/repeater_sprites.dart' show RepeaterFreshness;
 import '../map/tools/drive_key.dart';
 import '../map/tools/zone_layer.dart';
+import '../nodes/node_actions.dart' show shellControllerFor;
 import '../onboarding/ui_prefs.dart' show driveLabel;
 import '../widgets.dart';
 import 'drive_context_section.dart';
@@ -757,12 +758,15 @@ class _Tag extends StatelessWidget {
 }
 
 /// Opens the main map (the Drive tab) at [lat], [lon], the way the cell map's "Open the map" does (map_preview.dart).
+/// Best / dead spot "Show on map". The report opens as a sheet (iOS) or a pushed page (Android) on the ROOT navigator, beside
+/// the shell rather than under it, so [ShellScope.maybeOf] found nothing and the button did nothing on either phone (Boston
+/// driver, Dec 9 2026: "the maps links don't work on the report"). [shellControllerFor] also looks under the root navigator.
 void showSpotOnMap(BuildContext context, double lat, double lon) {
-  MainMapFocus.request(LatLng(lat, lon), 16);
-  final shell = ShellScope.maybeOf(context);
+  final shell = shellControllerFor(context) ?? ShellController.active;
   if (shell == null) return;
+  MainMapFocus.request(LatLng(lat, lon), 16);
+  Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
   shell.select(AppTab.drive);
-  Navigator.of(context).popUntil((r) => r.isFirst);
 }
 
 class _Spots extends StatelessWidget {

@@ -47,18 +47,19 @@ class GeolocatorLocationSource implements LocationSource {
 
   /// The stream settings for [mode]:
   ///  * best: navigation accuracy, every fix (today's behaviour, Max data);
-  ///  * high: best accuracy, 5 m filter (Balanced);
+  ///  * high: best accuracy, every fix (Balanced; no filter since 1.0.9, see drive_gps_tuning.dart);
   ///  * standard: kCLLocationAccuracyNearestTenMeters (~10 m), 15 m filter (Saver);
   ///  * parked: kCLLocationAccuracyHundredMeters, 50 m filter, until the phone moves 50 m.
   /// iOS auto-pause stays OFF in every mode, parked included: once iOS pauses a session it does not resume it from the
   /// background on its own, and a locked phone would then never see the car drive off.
   LocationSettings settingsFor(DriveGpsMode mode) {
-    final (LocationAccuracy apple, LocationAccuracy android, int filter) = switch (mode) {
-      DriveGpsMode.best => (LocationAccuracy.bestForNavigation, LocationAccuracy.best, 0),
-      DriveGpsMode.high => (LocationAccuracy.best, LocationAccuracy.best, 5),
-      DriveGpsMode.standard => (LocationAccuracy.high, LocationAccuracy.high, 15),
-      DriveGpsMode.parked => (LocationAccuracy.medium, LocationAccuracy.medium, 50),
+    final (LocationAccuracy apple, LocationAccuracy android) = switch (mode) {
+      DriveGpsMode.best => (LocationAccuracy.bestForNavigation, LocationAccuracy.best),
+      DriveGpsMode.high => (LocationAccuracy.best, LocationAccuracy.best),
+      DriveGpsMode.standard => (LocationAccuracy.high, LocationAccuracy.high),
+      DriveGpsMode.parked => (LocationAccuracy.medium, LocationAccuracy.medium),
     };
+    final filter = driveGpsFilterM(mode);
     if (kIsWeb) return LocationSettings(accuracy: android, distanceFilter: filter);
     switch (_target) {
       case TargetPlatform.android:

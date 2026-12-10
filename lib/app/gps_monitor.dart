@@ -221,8 +221,17 @@ class GpsMonitor {
       background: _background,
       distance: distance,
       android: defaultTargetPlatform == TargetPlatform.android,
+      quietExpected: _quietExpected(newest?.fix),
     );
     _publish(health, force: force);
+  }
+
+  /// The stream has a distance filter and the car is not moving: no new fix is due until it moves the filter's distance.
+  bool _quietExpected(GeoFix? newest) {
+    if (newest == null || driveGpsFilterM(tuning.mode) <= 0) return false;
+    if (governor.parked) return true;
+    final v = newest.speedMps;
+    return v != null && v < gpsStillSpeedMps;
   }
 
   bool _radio() {
