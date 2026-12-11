@@ -24,7 +24,9 @@
 //                                   repeaters from the hub, set by the shell, [repeaters]); null when it could not load
 //   map {lat?, lon?, layer?}     -> up to 12 pins near the car for the CarPlay Map tab (lib/platform/car_map.dart
 //                                   nearestCarRepeaters; set by the shell, [map]); without a position, near the drive's
-//                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins)
+//                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins). {dark?} = the
+//                                   car's appearance: each repeater row carries `icon` (PNG at `iconScale`), the person's
+//                                   Map look (lib/platform/car_pin_image.dart)
 //   gaps {lat?, lon?}            -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab
 //   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
 //   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
@@ -39,6 +41,7 @@ import 'package:flutter/services.dart';
 
 import '../alerts/alert_coordinator.dart';
 import '../chat/models.dart';
+import 'car_pin_image.dart';
 import 'local_notifications.dart' show NotificationPermission;
 
 class CarMessaging {
@@ -168,7 +171,9 @@ class CarMessaging {
         final f = map;
         double? n(Object? v) => v is num ? v.toDouble() : null;
         final layer = args['layer'];
-        return f == null ? const [] : await f(n(args['lat']), n(args['lon']), layer is String ? layer : 'repeaters');
+        if (f == null) return const [];
+        final rows = await f(n(args['lat']), n(args['lon']), layer is String ? layer : 'repeaters');
+        return withCarPinIcons(rows, dark: args['dark'] is bool ? args['dark'] as bool : true);
       case 'gaps':
         final f = gaps;
         double? n(Object? v) => v is num ? v.toDouble() : null;

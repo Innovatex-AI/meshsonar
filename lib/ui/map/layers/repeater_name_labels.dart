@@ -554,25 +554,9 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
   /// The person's name look (Map look): pill unless they chose Outline or Caps; Street and Topo always pill (their own labels sit under).
   bool get _pill => widget.pill || MapPrefs.shared.look.labelStyle == 'pill';
 
-  /// The name colour the person picked; "status" is the active colour (each label's own status would need one ink per label).
-  Color _ink(bool dark) {
-    final look = MapPrefs.shared.look;
-    if (look.labelInk == 'status') return Color(nodeTintArgb('status', 'active', dark: dark) ?? ActiveMapDefinition.current.labelSpec.inkFor(dark));
-    final spec = ActiveMapDefinition.current.mapLook;
-    final ink = spec.inks.where((i) => i.id == look.labelInk).firstOrNull;
-    return Color(ink?.colour.of(dark) ?? ActiveMapDefinition.current.labelSpec.inkFor(dark));
-  }
+  Color _ink(bool dark) => Color(RepeaterNameLabelsInk.ink(MapPrefs.shared.look, dark));
 
-  /// The label text for a repeater: hash prefix and/or name as the person chose, CAPS for the Caps style.
-  static String lookText(String key, String name, MapLookChoice look) {
-    final hash = key.length >= 2 ? key.substring(0, 2).toUpperCase() : '';
-    final n = look.labelStyle == 'caps' ? name.toUpperCase() : name;
-    return switch (look.labelShow) {
-      'name' => n,
-      'hash' => hash.isEmpty ? n : hash,
-      _ => hash.isEmpty ? n : '$hash${LabelPainter.hashMark}$n',
-    };
-  }
+  static String lookText(String key, String name, MapLookChoice look) => RepeaterNameLabelsInk.text(key, name, look);
 
   Color _tagColor(String id) {
     for (final t in widget.linkTags) {
@@ -723,6 +707,28 @@ class DrawnLabel {
 }
 
 /// LRU of laid-out text (1,000 entries; the least recently used goes first, never a wholesale clear).
+/// The name colour and text of the person's Map look, shared by the map's labels and the CarPlay pins (lib/platform/car_pin_image.dart).
+abstract final class RepeaterNameLabelsInk {
+  /// The name colour the person picked (ARGB); "status" is the active colour (each label's own status would need one ink per label).
+  static int ink(MapLookChoice look, bool dark) {
+    final def = ActiveMapDefinition.current;
+    if (look.labelInk == 'status') return nodeTintArgb('status', 'active', dark: dark) ?? def.labelSpec.inkFor(dark);
+    final i = def.mapLook.inks.where((i) => i.id == look.labelInk).firstOrNull;
+    return i?.colour.of(dark) ?? def.labelSpec.inkFor(dark);
+  }
+
+  /// The label text for a repeater: hash prefix and/or name as the person chose, CAPS for the Caps style.
+  static String text(String key, String name, MapLookChoice look) {
+    final hash = key.length >= 2 ? key.substring(0, 2).toUpperCase() : '';
+    final n = look.labelStyle == 'caps' ? name.toUpperCase() : name;
+    return switch (look.labelShow) {
+      'name' => n,
+      'hash' => hash.isEmpty ? n : hash,
+      _ => hash.isEmpty ? n : '$hash${LabelPainter.hashMark}$n',
+    };
+  }
+}
+
 class TextLru {
   final int capacity;
   TextLru([this.capacity = 1000]);
