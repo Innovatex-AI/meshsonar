@@ -1,6 +1,7 @@
 import AVFoundation
 import CarPlay
 import CoreLocation
+import Flutter
 import MapKit
 import UIKit
 
@@ -179,6 +180,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     mapLoadedAt = Date()
     var args = whereArgs(mapCenter)
     args["layer"] = layer
+    // The pins come drawn by the app in the person's Map look; they follow the car's light or dark appearance.
+    args["dark"] = (interfaceController?.carTraitCollection.userInterfaceStyle ?? .dark) != .light
     MessagingChannel.shared.call("map", args, timeout: 20) { [weak self] r in
       guard let self, let map = self.map else { return }
       let rows = (r as? [[String: Any]]) ?? []
@@ -364,7 +367,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       detailSummary: miles.map { "\($0) away" },
       pinImage: (row["gap"] as? Bool == true)
         ? Self.gapImage(silent: status == "silent", size: 34)
-        : Self.labelledPin(name: name, status: (row["lastPing"] as? Bool == true) ? "ok" : status, mine: mine,
+        : Self.lookPin(row) ?? Self.labelledPin(name: name, status: (row["lastPing"] as? Bool == true) ? "ok" : status, mine: mine,
                            heardLastPing: row["lastPing"] as? Bool == true, snr: (row["snr"] as? NSNumber)?.doubleValue))
     if row["gap"] as? Bool == true {
       poi.primaryButton = CPTextButton(title: "Directions", textStyle: .confirm) { [weak self] _ in
@@ -412,7 +415,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     return image
   }
 
-  /// A map pin with its label drawn in, as on MeshSonar's own drive map: the status dot (a bright ring when it heard the
+  /// The pin the app drew in the person's Map look (icon set, name style, font and colour; lib/platform/car_pin_image.dart), so the
+  /// car shows the same Beacon pins, Chart hexagons or Pulse discs as the phone and meshsonar.com. Nil when the row has none.
+  private static func lookPin(_ row: [String: Any]) -> UIImage? {
+    guard let data = (row["icon"] as? FlutterStandardTypedData)?.data else { return nil }
+    let scale = (row["iconScale"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? 3
+    return UIImage(data: data, scale: scale)?.withRenderingMode(.alwaysOriginal)
+  }
+
+  /// The older pin, kept for a row with no drawn icon: a map pin with its label drawn in, as on MeshSonar's own drive map: the status dot (a bright ring when it heard the
   /// last ping), the repeater's short name under it and, after a ping, the signal ("−7 dB"). Drawn for the screen's scale,
   /// with a dark halo so it reads on light and dark maps.
   private static func labelledPin(name: String, status: String?, mine: Bool, heardLastPing: Bool, snr: Double?) -> UIImage {
