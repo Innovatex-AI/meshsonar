@@ -21,13 +21,16 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/map_definition_v2.dart';
+import '../../../core/map_look.dart';
 import '../../../core/map_prefs.dart';
 import '../../../core/map_styles.dart' show BaseMapStyle;
 import '../active_map_definition.dart';
 import 'clustered_points_layer.dart' show visibleSlice;
 import 'repeater_map_source.dart';
 import 'repeater_painter_layer.dart';
-import 'repeater_sprites.dart' show RepeaterFreshness;
+import '../icon_set_painter.dart' show iconHeadLift;
+import '../node_symbol.dart' show nodeTintArgb;
+import 'repeater_sprites.dart' show RepeaterFreshness, lookScale;
 
 /// Below this zoom no label is drawn at all.
 const double kLabelMinZoomHeard = 9;
@@ -468,6 +471,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       widget.selectedKey,
       widget.selectedDetail,
       widget.pill,
+      MapPrefs.shared.look,
+      MapPrefs.shared.iconScale,
       brightness,
       scaler.scale(12),
       widget.inset,
@@ -522,9 +527,9 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
           key: RepeaterNameLabels.paintKey,
           painter: LabelPainter(
             labels: draw,
-            ink: Color(spec.inkFor(dark)),
+            ink: _ink(dark),
             halo: Color(spec.haloFor(dark)),
-            pill: widget.pill,
+            pill: _pill,
             fontSize: fontSize,
             scaler: scaler,
             surface: cs.surface,
@@ -532,7 +537,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
             staleOpacity: spec.staleOpacity,
             pillAlpha: spec.pillAlpha,
             pillRadius: spec.pillRadius,
-            haloPx: spec.haloPx,
+            // Outline and Caps names (Map look): a slimmer halo, as the website draws them (2.5 to 3 px of SDF halo reads lighter).
+            haloPx: math.min(spec.haloPx, 2.2),
             maxWidth: spec.maxWidthPx,
           ),
           size: size,
@@ -544,6 +550,29 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
   void _again() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) setState(() {});
   });
+
+  /// The person's name look (Map look): pill unless they chose Outline or Caps; Street and Topo always pill (their own labels sit under).
+  bool get _pill => widget.pill || MapPrefs.shared.look.labelStyle == 'pill';
+
+  /// The name colour the person picked; "status" is the active colour (each label's own status would need one ink per label).
+  Color _ink(bool dark) {
+    final look = MapPrefs.shared.look;
+    if (look.labelInk == 'status') return Color(nodeTintArgb('status', 'active', dark: dark) ?? ActiveMapDefinition.current.labelSpec.inkFor(dark));
+    final spec = ActiveMapDefinition.current.mapLook;
+    final ink = spec.inks.where((i) => i.id == look.labelInk).firstOrNull;
+    return Color(ink?.colour.of(dark) ?? ActiveMapDefinition.current.labelSpec.inkFor(dark));
+  }
+
+  /// The label text for a repeater: hash prefix and/or name as the person chose, CAPS for the Caps style.
+  static String lookText(String key, String name, MapLookChoice look) {
+    final hash = key.length >= 2 ? key.substring(0, 2).toUpperCase() : '';
+    final n = look.labelStyle == 'caps' ? name.toUpperCase() : name;
+    return switch (look.labelShow) {
+      'name' => n,
+      'hash' => hash.isEmpty ? n : hash,
+      _ => hash.isEmpty ? n : '$hash${LabelPainter.hashMark}$n',
+    };
+  }
 
   Color _tagColor(String id) {
     for (final t in widget.linkTags) {
@@ -583,8 +612,16 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       obstacles.add(Rect.fromCircle(center: c.at, radius: clusterBubbleRadiusFor(c.count) + 3));
     }
     final seen = <String>{};
+    final look = MapPrefs.shared.look;
+    final lookSpec = ActiveMapDefinition.current.mapLook;
+    final iconSet = lookSpec.set(look.iconSet);
+    final lifts = <String, double>{};
     for (final it in scene.singles) {
       if (!seen.add(it.key)) continue;
+      // The name goes beside the symbol's head: above the point for a Beacon pin.
+      final k = lookScale(it.variant) * it.iconScale;
+      final lift = iconHeadLift(iconSet, it.room ? 'room' : 'repeater') * k;
+      lifts[it.key] = lift;
       final isSel = it.selected;
       final onS = onScreen.contains(it.at);
       final int prio;
@@ -601,7 +638,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       }
       // `labels.spec.things`: a repeater (or room) that matters right now is named from its important zoom, the rest from theirs.
       final wantsLabel = widget.showNames && onS && (isSel || spec.names(it.room ? 'room' : 'repeater', zoom, important: prio <= LabelPriority.heard));
-      var text = it.name;
+      var text = lookText(it.key, it.name, look);
       if (isSel && widget.selectedDetail != null) {
         text = '$text\n${widget.selectedDetail}';
       } else if (it.snr != null) {
@@ -610,8 +647,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       cands.add(LabelCandidate(
         id: it.key,
         text: text,
-        anchor: it.at,
-        markerRadius: it.radius,
+        anchor: it.at - Offset(0, lift),
+        markerRadius: math.max(it.radius, iconSet.headR * k + (iconSet.isBeacon ? 3 : 1)),
         priority: prio,
         distance: (it.at - here).distance,
         label: wantsLabel,
@@ -642,8 +679,9 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       size.width - widget.inset.right - 4,
       size.height - widget.inset.bottom - 4,
     );
+    LabelPainter.applyLook(lookSpec, look, brightness == Brightness.dark);
     final style = LabelPainter.styleFor(fontSize);
-    final pad = widget.pill ? const Size(12, 4) : const Size(6, 2);
+    final pad = _pill ? const Size(12, 4) : const Size(6, 2);
     final detail = LabelPainter.detailSize * scale;
     final placed = placeRepeaterLabels(
       candidates: cands,
@@ -658,7 +696,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final plan = [
       for (final p in placed)
         if (p.candidate.slots == null)
-          _PlacedGeo(p, geos[p.candidate.id]!, p.rect.topLeft - p.candidate.anchor)
+          _PlacedGeo(p, geos[p.candidate.id]!, p.rect.topLeft - p.candidate.anchor - Offset(0, lifts[p.candidate.id] ?? 0))
         else
           () {
             final tag = widget.linkTags.firstWhere((t) => t.id == p.candidate.id);
@@ -736,7 +774,28 @@ class LabelPainter extends CustomPainter {
   @visibleForTesting
   static String? fontFamily;
 
-  static TextStyle styleFor(double size) => TextStyle(fontFamily: fontFamily, fontSize: size, fontWeight: FontWeight.w600, height: 1.15);
+  /// The person's name look (Map look), set by the label layer before it measures: font family (null = system), weight, caps
+  /// spacing, and the hash prefix colour, font and scale.
+  static String? lookFamily;
+  static FontWeight lookWeight = FontWeight.w600;
+  static double lookSpacing = 0;
+  static Color? hashColour;
+  static double hashScale = 0.9;
+
+  /// Ends the hash prefix of a label text (an invisible separator): the part before it is drawn in the hash colour and Plex Mono.
+  static const String hashMark = '\u2063';
+
+  static void applyLook(MapLookSpec spec, MapLookChoice look, bool dark) {
+    final f = spec.fonts.where((x) => x.id == look.labelFont).firstOrNull;
+    lookFamily = f?.family;
+    lookWeight = (f?.weight ?? 600) >= 600 ? FontWeight.w600 : FontWeight.w500;
+    lookSpacing = look.labelStyle == 'caps' ? 0.6 : 0;
+    hashColour = Color(spec.hash.of(dark));
+    hashScale = spec.hashScale;
+  }
+
+  static TextStyle styleFor(double size) =>
+      TextStyle(fontFamily: fontFamily ?? lookFamily, fontSize: size, fontWeight: lookWeight, letterSpacing: lookSpacing, height: 1.15);
 
   static final TextLru cache = TextLru();
 
@@ -746,12 +805,27 @@ class LabelPainter extends CustomPainter {
   /// Lays out [text]; a '\n' starts the second line (12 pt, 70% ink).
   static TextPainter measureText(String text, TextStyle style, TextScaler scaler, double fontSize,
       {Color? color, Paint? foreground, double detailPx = detailSize, double maxWidth = kLabelMaxWidth}) {
-    final key = '$text|$fontFamily|$fontSize|${color?.toARGB32()}|${foreground?.color.toARGB32()}|${scaler.scale(12)}|$detailPx|$maxWidth';
+    final key = '$text|${style.fontFamily}|${style.fontWeight}|${style.letterSpacing}|${hashColour?.toARGB32()}|$fontSize|${color?.toARGB32()}|${foreground?.color.toARGB32()}|${scaler.scale(12)}|$detailPx|$maxWidth';
     return cache.get(key, () {
       final nl = text.indexOf('\n');
       TextStyle line1 = style.copyWith(color: foreground == null ? color : null, foreground: foreground);
+      final first = nl < 0 ? text : text.substring(0, nl);
+      final hm = first.indexOf(hashMark);
       final spans = <InlineSpan>[
-        TextSpan(text: nl < 0 ? text : text.substring(0, nl), style: line1),
+        if (hm > 0) ...[
+          TextSpan(
+            text: first.substring(0, hm),
+            style: line1.copyWith(
+              fontFamily: fontFamily ?? 'IBMPlexMono',
+              fontWeight: FontWeight.w500,
+              fontSize: fontSize * hashScale,
+              letterSpacing: 0,
+              color: foreground == null ? (hashColour ?? color) : null,
+            ),
+          ),
+          TextSpan(text: '\u2002${first.substring(hm + 1)}', style: line1),
+        ] else
+          TextSpan(text: first, style: line1),
         if (nl >= 0)
           TextSpan(
             text: '\n${text.substring(nl + 1)}',

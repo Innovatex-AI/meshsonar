@@ -8,9 +8,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/map_definition_v2.dart';
+import '../../core/map_look.dart';
 import '../../core/map_prefs.dart';
 import '../../core/region_repeaters_api.dart' show RegionRepeater, RepeaterActivity;
 import 'active_map_definition.dart';
+import 'icon_set_painter.dart';
 
 /// A minimal SVG path reader: M m L l H h V v Q q C c A a Z z with implicit repeats; what `symbols.set` uses.
 abstract final class SvgPath {
@@ -168,8 +170,10 @@ class NodeSymbolPainter extends CustomPainter {
       o.role != role || o.freshness != freshness || o.dark != dark || o.tint != tint || o.opacity != opacity || o.set != set;
 }
 
-/// One node symbol as a widget (a marker, a legend row, a list leading icon). [size] defaults to the set's size times the
-/// person's Icon size; a legend row passes its own.
+/// One node symbol as a widget (a marker, a legend row, a list leading icon), drawn in the person's icon set (Map look: Beacon,
+/// Chart or Pulse; icon_set_painter.dart). A marker ([scaled]) puts the symbol's POINT (a pin's tip, a disc's centre) at the widget's
+/// centre at the website's marker size (sprite x 0.85 x the person's Icon size), so the Marker's point stays where the node is. A legend
+/// row passes [size] and gets the whole symbol fitted in that square.
 class NodeSymbol extends StatelessWidget {
   final String role;
   final String freshness;
@@ -195,25 +199,72 @@ class NodeSymbol extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final set = ActiveMapDefinition.current.nodeSymbols;
+    final def = ActiveMapDefinition.current;
+    final set = def.nodeSymbols;
     final r = set.role(role) ?? set.role('unknown') ?? set.roles.first;
     final isDark = dark ?? Theme.of(context).brightness == Brightness.dark;
     final tints = tint == null ? null : set.tints[tintVariable]?.where((t) => t.id == tint).firstOrNull;
+    final f = set.fresh(freshness) ?? (set.freshness.isNotEmpty ? set.freshness.first : null);
+    final IconFreshness fresh = (ring: f?.ring ?? 'solid', opacity: f?.opacity ?? 1);
     return Semantics(
       label: r.label,
       excludeSemantics: true,
       child: ListenableBuilder(
         listenable: MapPrefs.shared,
         builder: (context, _) {
-          final px = size ?? set.sizePx * (scaled ? MapPrefs.shared.iconScale : 1.0);
+          final spec = def.mapLook;
+          final iconSet = spec.set(MapPrefs.shared.look.iconSet);
+          final marker = size == null && scaled;
+          final k = marker ? kMarkerSpriteScale * MapPrefs.shared.iconScale : 1.0;
+          final px = size ?? (marker ? 2 * math.max(iconSet.w, iconSet.h) * k : set.sizePx);
           return CustomPaint(
             size: Size.square(px),
-            painter: NodeSymbolPainter(set: set, role: r, freshness: freshness, dark: isDark, tint: tints?.of(isDark), opacity: opacity),
+            painter: LookSymbolPainter(spec: spec, set: iconSet, role: r.id, fresh: fresh, dark: isDark, tint: tints?.of(isDark), opacity: opacity, markerScale: marker ? k : null),
           );
         },
       ),
     );
   }
+}
+
+/// The website draws its sprites at 0.85 (symbols.ts SYMBOL_ICON_SIZE) before the person's Icon size.
+const double kMarkerSpriteScale = 0.85;
+
+/// Paints one symbol of the person's icon set: with [markerScale], its point at the centre of the box at that scale (a map marker);
+/// without, the whole symbol fitted in the box (a legend swatch).
+class LookSymbolPainter extends CustomPainter {
+  final MapLookSpec spec;
+  final IconSetDef set;
+  final String role;
+  final IconFreshness fresh;
+  final bool dark;
+  final int? tint;
+  final double opacity;
+  final double? markerScale;
+  LookSymbolPainter({required this.spec, required this.set, required this.role, required this.fresh, required this.dark, this.tint, this.opacity = 1, this.markerScale});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    if (markerScale != null) {
+      paintIconAt(canvas, c, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, scale: markerScale!, opacity: opacity);
+      return;
+    }
+    // Fit: a dot is small in its sprite, so it is fitted by its own size (a legend row shows a readable dot).
+    final dot = MapLookSpec.dotRoles.contains(role);
+    final extent = dot ? set.dotR * 2 + 4 : math.max(set.w, set.h);
+    final k = size.shortestSide / extent;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(k);
+    canvas.translate(-set.w / 2, -set.h / 2);
+    paintIconSymbol(canvas, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, opacity: opacity);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(LookSymbolPainter o) =>
+      o.set != set || o.role != role || o.fresh != fresh || o.dark != dark || o.tint != tint || o.opacity != opacity || o.markerScale != markerScale || o.spec != spec;
 }
 
 /// The ARGB of tint [id] under "Colour nodes by" [variable] (`status`, `hash`, `role`) in the definition's symbol set, or null

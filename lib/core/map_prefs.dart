@@ -20,9 +20,18 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, immutable, mapEqua
 enum MapSizeChoice {
   small('small', 'Small', 0.85),
   normal('normal', 'Normal', 1.0),
-  large('large', 'Large', 1.25);
+  large('large', 'Large', 1.25),
+  extraLarge('xl', 'Extra large', 1.5);
 
   final String id, label;
+
+  /// The one-letter label on the segmented control (S / M / L / XL; the website's Style tab says the same).
+  String get short => switch (this) {
+    small => 'S',
+    normal => 'M',
+    large => 'L',
+    extraLarge => 'XL',
+  };
 
   /// What sizes are multiplied by.
   final double scale;
@@ -126,6 +135,63 @@ class LayerPrefs {
   int get hashCode => Object.hash(Object.hashAllUnordered(toggles.entries.map((e) => '${e.key}=${e.value}')), Object.hashAllUnordered(modes.entries.map((e) => '${e.key}=${e.value}')), colorBy, res, since, source);
 }
 
+/// The person's Map look, as ids of the Map Definition (`symbols.set.sets`, `labels.spec.look`). An id this app version does not know
+/// is kept as it is and drawn as the default (a newer server may add a set).
+@immutable
+class MapLookChoice {
+  /// `beacon` | `chart` | `pulse`.
+  final String iconSet;
+
+  /// What a name says: `both` (hash + name) | `name` | `hash`.
+  final String labelShow;
+
+  /// `pill` | `outline` | `caps`.
+  final String labelStyle;
+
+  /// `plex-sans` | `plex-mono` | `noto` ("Standard": the system font in the app).
+  final String labelFont;
+
+  /// `white` | `grey` | `warm` | `status`.
+  final String labelInk;
+  const MapLookChoice({this.iconSet = 'beacon', this.labelShow = 'both', this.labelStyle = 'pill', this.labelFont = 'plex-sans', this.labelInk = 'white'});
+
+  static const MapLookChoice standard = MapLookChoice();
+
+  MapLookChoice copyWith({String? iconSet, String? labelShow, String? labelStyle, String? labelFont, String? labelInk}) => MapLookChoice(
+    iconSet: iconSet ?? this.iconSet,
+    labelShow: labelShow ?? this.labelShow,
+    labelStyle: labelStyle ?? this.labelStyle,
+    labelFont: labelFont ?? this.labelFont,
+    labelInk: labelInk ?? this.labelInk,
+  );
+
+  Map<String, Object?> toJson() => {'set': iconSet, 'show': labelShow, 'style': labelStyle, 'font': labelFont, 'ink': labelInk};
+
+  /// Tolerant: a missing or damaged entry falls back field by field (the same keys as the website's `ms.map.look`).
+  static MapLookChoice fromJson(Object? j) {
+    if (j is! Map) return standard;
+    String s(String k, String d) => j[k] is String && (j[k] as String).isNotEmpty ? j[k] as String : d;
+    return MapLookChoice(
+      iconSet: s('set', standard.iconSet),
+      labelShow: s('show', standard.labelShow),
+      labelStyle: s('style', standard.labelStyle),
+      labelFont: s('font', standard.labelFont),
+      labelInk: s('ink', standard.labelInk),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapLookChoice &&
+      other.iconSet == iconSet &&
+      other.labelShow == labelShow &&
+      other.labelStyle == labelStyle &&
+      other.labelFont == labelFont &&
+      other.labelInk == labelInk;
+  @override
+  int get hashCode => Object.hash(iconSet, labelShow, labelStyle, labelFont, labelInk);
+}
+
 class MapPrefs extends ChangeNotifier {
   MapPrefs({this.read, this.write});
 
@@ -140,6 +206,7 @@ class MapPrefs extends ChangeNotifier {
   bool _healthOverlay = false;
   MapSizeChoice _labelSize = MapSizeChoice.normal, _iconSize = MapSizeChoice.normal;
   String? _colourBy;
+  MapLookChoice _look = MapLookChoice.standard;
   int _basemapCachePurged = 0;
   final Map<String, LayerPrefs> _layers = {};
   final Set<String> _tipsSeen = {};
@@ -161,6 +228,22 @@ class MapPrefs extends ChangeNotifier {
   String? get colourBy => _colourBy;
   set colourBy(String? v) => _set(() => _colourBy = v, _colourBy != v);
   double get iconScale => _iconSize.scale;
+
+  /// The Map look (Andy, Dec 11 2026; the website's Style tab): icon set, what a name says, its style, font and colour. One choice for
+  /// every map, saved on the device; never on an account.
+  MapLookChoice get look => _look;
+  set look(MapLookChoice v) => _set(() => _look = v, _look != v);
+
+  /// Picks an icon set. Like the website, a new set brings its own name style and font (`symbols.set.sets[].label`).
+  void pickIconSet(String id, {required String labelStyle, required String labelFont}) =>
+      look = _look.copyWith(iconSet: id, labelStyle: labelStyle, labelFont: labelFont);
+
+  /// Back to the defaults (Beacon, name + hash, pill, Plex Sans, white; sizes Normal).
+  void resetLook() => _set(() {
+    _look = MapLookChoice.standard;
+    _labelSize = MapSizeChoice.normal;
+    _iconSize = MapSizeChoice.normal;
+  }, _look != MapLookChoice.standard || _labelSize != MapSizeChoice.normal || _iconSize != MapSizeChoice.normal);
 
   /// The basemap render version whose old disk renders were already deleted (ui/map/basemap_cache.dart); 0 = never.
   int get basemapCachePurged => _basemapCachePurged;
@@ -214,6 +297,7 @@ class MapPrefs extends ChangeNotifier {
     if (_labelSize != MapSizeChoice.normal) 'label_size': _labelSize.id,
     if (_iconSize != MapSizeChoice.normal) 'icon_size': _iconSize.id,
     if (_colourBy != null) 'colour_by': _colourBy,
+    if (_look != MapLookChoice.standard) 'look': _look.toJson(),
     if (_basemapCachePurged != 0) 'basemap_cache_purged': _basemapCachePurged,
     if (_layers.isNotEmpty) 'layers': {for (final e in _layers.entries) e.key: e.value.toJson()},
     if (_tipsSeen.isNotEmpty) 'tips_seen': (_tipsSeen.toList()..sort()),
@@ -227,6 +311,7 @@ class MapPrefs extends ChangeNotifier {
     _labelSize = MapSizeChoice.parse(j['label_size']);
     _iconSize = MapSizeChoice.parse(j['icon_size']);
     _colourBy = j['colour_by'] is String ? j['colour_by'] as String : null;
+    _look = MapLookChoice.fromJson(j['look']);
     if (j['basemap_cache_purged'] is int) _basemapCachePurged = j['basemap_cache_purged'] as int;
     if (j['tips_seen'] is List) {
       _tipsSeen

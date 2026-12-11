@@ -47,12 +47,14 @@ void main() {
     MapPrefs.shared.labelSize = MapSizeChoice.normal;
     MapPrefs.shared.iconSize = MapSizeChoice.normal;
     MapPrefs.shared.colourBy = null;
+    MapPrefs.shared.look = MapLookChoice.standard;
   });
   tearDown(() {
     ActiveMapDefinition.debugSet();
     MapPrefs.shared.labelSize = MapSizeChoice.normal;
     MapPrefs.shared.iconSize = MapSizeChoice.normal;
     MapPrefs.shared.colourBy = null;
+    MapPrefs.shared.look = MapLookChoice.standard;
   });
 
   group('the one symbol set on observers and phones', () {
@@ -72,10 +74,10 @@ void main() {
       // No triangle painter is left on the observers layer.
       final painters = t.widgetList<CustomPaint>(find.byType(CustomPaint)).map((c) => c.painter.runtimeType.toString()).toSet();
       expect(painters, isNot(contains('ObserverTrianglePainter')));
-      expect(painters, contains('NodeSymbolPainter'));
+      expect(painters, contains('LookSymbolPainter'), reason: 'drawn in the person\'s icon set (Map look)');
     });
 
-    testWidgets('Icon size: the same marker is 0.85 / 1.0 / 1.25 of the set\'s 24 pt', (t) async {
+    testWidgets('Icon size: the same marker is 0.85 / 1.0 / 1.25 / 1.5 of its Normal size; the box holds the pin standing on its centre', (t) async {
       final rows = [RegionObserver.tryParse({'key': 'on1', 'online': true, 'lat': 39.96, 'lon': -83.0})!];
       final sizes = <double>[];
       for (final c in MapSizeChoice.values) {
@@ -84,7 +86,9 @@ void main() {
         final paint = t.widget<CustomPaint>(find.descendant(of: find.byKey(const ValueKey('map-observer-on1-online')), matching: find.byType(CustomPaint)).first);
         sizes.add(paint.size.width);
       }
-      expect(sizes, [closeTo(20.4, 0.01), 24, 30]);
+      // Beacon (the default set): a 35 x 46 pin at the website's 0.85, in a box twice its height so the tip is the box's centre.
+      expect(sizes[1], closeTo(2 * 46 * 0.85, 0.01));
+      expect([for (final s in sizes) s / sizes[1]], [closeTo(0.85, 0.001), 1, closeTo(1.25, 0.001), closeTo(1.5, 0.001)]);
     });
 
     testWidgets('colour by status tints the badge with the definition\'s status colour and puts the glyph on the on-tint ink', (t) async {
@@ -94,7 +98,7 @@ void main() {
           NodeSymbol(key: Key('degraded'), role: 'repeater', tint: 'degraded', tintVariable: 'status'),
         ])),
       ]);
-      NodeSymbolPainter p(String k) => t.widget<CustomPaint>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(CustomPaint)).first).painter! as NodeSymbolPainter;
+      LookSymbolPainter p(String k) => t.widget<CustomPaint>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(CustomPaint)).first).painter! as LookSymbolPainter;
       expect(p('neutral').tint, isNull);
       expect(p('degraded').tint, 0xFFC77800, reason: 'light theme: #C77800');
     });
@@ -144,9 +148,15 @@ void main() {
       final labels = t.widgetList<CustomPaint>(find.byKey(RepeaterNameLabels.paintKey));
       expect(labels, isNotEmpty);
       final lp = labels.first.painter! as LabelPainter;
-      expect([for (final l in lp.labels) l.text], containsAll(['Hilltop', 'Reservoir']));
+      expect([for (final l in lp.labels) l.text], containsAll(['AA${LabelPainter.hashMark}Hilltop', 'BB${LabelPainter.hashMark}Reservoir']),
+          reason: 'Map look default: the hash prefix, then the name');
       expect(lp.fontSize, 13, reason: 'spec size at zoom 12.5');
-      expect(lp.pill, isFalse, reason: 'Chart is the Road map: a halo, not a pill');
+      expect(lp.pill, isTrue, reason: 'Map look default name style: a pill');
+      MapPrefs.shared.look = const MapLookChoice(labelStyle: 'outline', labelShow: 'name');
+      await t.pump();
+      final lp2 = t.widgetList<CustomPaint>(find.byKey(RepeaterNameLabels.paintKey)).first.painter! as LabelPainter;
+      expect([for (final l in lp2.labels) l.text], containsAll(['Hilltop', 'Reservoir']));
+      expect(lp2.pill, isFalse, reason: 'Outline on the Road map: a halo, not a pill');
     });
 
     testWidgets('zoomed out the node in use is still drawn, at full strength', (t) async {
@@ -183,7 +193,7 @@ void main() {
       ),
     ];
 
-    testWidgets('Small / Normal / Large scale the name text 0.85 / 1.0 / 1.25 on top of the spec size (13 at zoom 12.5)', (t) async {
+    testWidgets('S / M / L / XL scale the name text 0.85 / 1.0 / 1.25 / 1.5 on top of the spec size (13 at zoom 12.5)', (t) async {
       final sizes = <double>[];
       for (final c in MapSizeChoice.values) {
         MapPrefs.shared.labelSize = c;
@@ -191,7 +201,7 @@ void main() {
         final lp = t.widget<CustomPaint>(find.byKey(RepeaterNameLabels.paintKey)).painter! as LabelPainter;
         sizes.add(lp.fontSize);
       }
-      expect(sizes, [closeTo(13 * 0.85, 0.001), 13, closeTo(13 * 1.25, 0.001)]);
+      expect(sizes, [closeTo(13 * 0.85, 0.001), 13, closeTo(13 * 1.25, 0.001), closeTo(13 * 1.5, 0.001)]);
     });
 
     testWidgets('names on Topo sit on a pill, on Satellite a pill with light ink, on Light under a dark app dark ink', (t) async {
@@ -205,6 +215,8 @@ void main() {
         return t.widget<CustomPaint>(find.byKey(RepeaterNameLabels.paintKey)).painter! as LabelPainter;
       }
 
+      // Outline names (Map look) so the halo case below is visible; Topo and Satellite stay on a pill whatever the style.
+      MapPrefs.shared.look = const MapLookChoice(labelStyle: 'outline');
       final topo = await painterFor(BaseMapStyle.topo, Brightness.light);
       expect(topo.pill, isTrue);
       final sat = await painterFor(BaseMapStyle.satellite, Brightness.light);
@@ -237,11 +249,11 @@ void main() {
   group('the size and colour rows (Layers sheet)', () {
     testWidgets('Label size and Icon size each offer Small / Normal / Large, Normal selected; a tap saves the choice; colour by lists the definition\'s options', (t) async {
       await t.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: const Scaffold(body: SingleChildScrollView(child: Column(children: [MapSizeControls(), ColourByControl()])))));
-      expect(find.text('Label size'), findsOneWidget);
+      expect(find.text('Text size'), findsOneWidget);
       expect(find.text('Icon size'), findsOneWidget);
       for (final id in ['label', 'icon']) {
         expect(t.widget<CupertinoSlidingSegmentedControl<MapSizeChoice>>(find.byKey(Key('map-$id-size'))).groupValue, MapSizeChoice.normal);
-        for (final c in ['small', 'normal', 'large']) {
+        for (final c in ['small', 'normal', 'large', 'xl']) {
           expect(find.byKey(Key('map-$id-size-$c')), findsOneWidget);
         }
       }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/map_definition_v2.dart';
+import 'package:meshsonar/core/map_look.dart';
 import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/core/map_styles.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
@@ -162,14 +163,46 @@ void main() {
   });
 
   group('size choices (app-next-pass item 7)', () {
-    test('Small 0.85, Normal 1.0, Large 1.25; default Normal; unknown words read as Normal', () {
-      expect([for (final c in MapSizeChoice.values) c.scale], [0.85, 1.0, 1.25]);
+    test('S 0.85, M 1.0, L 1.25, XL 1.5; default Normal; unknown words read as Normal', () {
+      expect([for (final c in MapSizeChoice.values) c.scale], [0.85, 1.0, 1.25, 1.5]);
+      expect([for (final c in MapSizeChoice.values) c.short], ['S', 'M', 'L', 'XL']);
+      expect(MapSizeChoice.parse('xl'), MapSizeChoice.extraLarge);
       final p = MapPrefs();
       expect(p.labelSize, MapSizeChoice.normal);
       expect(p.iconSize, MapSizeChoice.normal);
       expect(p.labelScale, 1.0);
       expect(MapSizeChoice.parse('huge'), MapSizeChoice.normal);
       expect(MapSizeChoice.parse(null), MapSizeChoice.normal);
+    });
+
+    test('Map look: Beacon, name + hash, pill, Plex Sans, white by default; saved with the website\'s keys; a set brings its name style', () async {
+      String? saved;
+      final p = MapPrefs(read: () async => saved, write: (j) async => saved = j);
+      expect(p.look, MapLookChoice.standard);
+      expect((p.look.iconSet, p.look.labelShow, p.look.labelStyle, p.look.labelFont, p.look.labelInk), ('beacon', 'both', 'pill', 'plex-sans', 'white'));
+      final chart = fallbackMapLook.set('chart');
+      p.pickIconSet(chart.id, labelStyle: chart.labelStyle, labelFont: chart.labelFont);
+      expect((p.look.iconSet, p.look.labelStyle, p.look.labelFont), ('chart', 'caps', 'plex-mono'));
+      p.iconSize = MapSizeChoice.extraLarge;
+      await Future<void>.delayed(Duration.zero);
+      final q = MapPrefs(read: () async => saved);
+      await q.load();
+      expect(q.look, p.look);
+      expect(q.iconSize, MapSizeChoice.extraLarge);
+      q.resetLook();
+      expect((q.look, q.iconSize), (MapLookChoice.standard, MapSizeChoice.normal));
+      expect(MapLookChoice.fromJson({'set': 'pulse', 'ink': 7}), const MapLookChoice(iconSet: 'pulse'));
+    });
+
+    test('the icon sets of the website: Beacon pins stand on their tip, Chart and Pulse are centred; unknown ids draw the default', () {
+      final spec = fallbackMapLook;
+      expect([for (final s in spec.sets) s.id], ['beacon', 'chart', 'pulse']);
+      expect(spec.defaultSet, 'beacon');
+      expect(spec.set('nope').id, 'beacon');
+      expect(spec.set('beacon').anchorBottom, isTrue);
+      expect(spec.set('chart').anchorBottom || spec.set('pulse').anchorBottom, isFalse);
+      expect([for (final f in spec.fonts) f.family], ['IBMPlexSans', 'IBMPlexMono', null]);
+      expect(spec.glyph('repeater'), isNotEmpty);
     });
 
     test('saved on the device: written only when changed, read back, and each map listens', () async {

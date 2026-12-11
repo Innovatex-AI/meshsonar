@@ -211,7 +211,8 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
             if (people.isNotEmpty) ...[section('people', 'People and listeners', hintFallback: 'Listening stations, phones and your friends.'), ...people],
             section('appearance', 'Appearance', hintFallback: 'Sizes, colours and outlines.'),
             ...appearance,
-            const MapSizeControls(),
+            const _SubLabel('Icons and names', key: Key('layers-icons-names')),
+            const MapLookControls(),
             const ColourByControl(),
             const Padding(
               padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
