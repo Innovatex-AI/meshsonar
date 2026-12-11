@@ -229,11 +229,14 @@ void main() {
   group('Hybrid pinging (MeshMapper Hybrid, Andy 2026-12-10)', () {
     test('a covered spot gets a zero-hop discovery ping, not a #wardriving flood', () async {
       final rig = Rig(speedMps: 13, gpsScale: 20);
+      // A repeater where the drive starts, so a repeater answers every time: with only the default ones a few km away the
+      // simulated link sometimes drops the answer, the engine (rightly) floods instead, and the test failed about 1 run in 3.
+      final here = rig.radio.location.positionAt(DateTime.now());
+      rig.radio.repeaters.add(SimulatedRepeater('Right Here', here.lat, here.lon));
       await rig.open();
       rig.engine.discoverHere = (lat, lon) => true;
       await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
-      // The first evaluation can run before the radio's firmware version is known (discovery needs v8+), and then floods once;
-      // wait for the discovery ping itself instead of assuming it is first (this made the test fail about 1 run in 3).
+      // Wait for the discovery ping itself instead of assuming it is the first ping.
       for (var i = 0; i < 30 && !rig.pings.any((q) => q.wireTag == null); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
