@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/map_look.dart';
+import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/platform/car_pin_image.dart';
 
 Future<void> _plex() async {

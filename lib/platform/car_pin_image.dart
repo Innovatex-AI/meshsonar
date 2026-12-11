@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../core/map_definition_v2.dart';
 import '../core/map_look.dart';
 import '../core/map_prefs.dart';
 import '../ui/map/active_map_definition.dart';
