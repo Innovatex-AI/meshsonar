@@ -537,7 +537,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
             staleOpacity: spec.staleOpacity,
             pillAlpha: spec.pillAlpha,
             pillRadius: spec.pillRadius,
-            haloPx: spec.haloPx,
+            // Outline and Caps names (Map look): a slimmer halo, as the website draws them (2.5 to 3 px of SDF halo reads lighter).
+            haloPx: math.min(spec.haloPx, 2.2),
             maxWidth: spec.maxWidthPx,
           ),
           size: size,
@@ -822,7 +823,7 @@ class LabelPainter extends CustomPainter {
               color: foreground == null ? (hashColour ?? color) : null,
             ),
           ),
-          TextSpan(text: '  ${first.substring(hm + 1)}', style: line1),
+          TextSpan(text: '\u2002${first.substring(hm + 1)}', style: line1),
         ] else
           TextSpan(text: first, style: line1),
         if (nl >= 0)

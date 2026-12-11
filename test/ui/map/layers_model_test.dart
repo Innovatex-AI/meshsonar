@@ -168,7 +168,8 @@ void main() {
       expect(find.byKey(const Key('base-map-chart'), skipOffstage: false), findsOneWidget);
       expect(find.byKey(const Key('base-map-street'), skipOffstage: false), findsOneWidget);
       expect(find.text('Road', skipOffstage: false), findsOneWidget);
-      expect(find.text('Chart', skipOffstage: false), findsNothing);
+      // The basemap is called Road; "Chart" is only the icon set's card (Map look).
+      expect(find.descendant(of: find.byKey(const Key('base-map-chart'), skipOffstage: false), matching: find.text('Chart', skipOffstage: false)), findsNothing);
       expect(find.text('Light', skipOffstage: false), findsOneWidget);
       await t.tap(find.byKey(const Key('base-map-dark')));
       await t.pumpAndSettle();
@@ -215,7 +216,8 @@ void main() {
       for (final id in ['chart', 'street', 'dark']) {
         expect(find.byKey(Key('base-map-$id'), skipOffstage: false), findsOneWidget, reason: id);
       }
-      expect(find.text('Chart', skipOffstage: false), findsNothing);
+      // The basemap is called Road; "Chart" is only the icon set's card (Map look).
+      expect(find.descendant(of: find.byKey(const Key('base-map-chart'), skipOffstage: false), matching: find.text('Chart', skipOffstage: false)), findsNothing);
       expect(find.text('Light', skipOffstage: false), findsOneWidget);
       expect(find.text('Road', skipOffstage: false), findsOneWidget);
       for (final g in ['activity', 'mine', 'network', 'context']) {
