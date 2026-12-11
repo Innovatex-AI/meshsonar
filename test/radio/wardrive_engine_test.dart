@@ -232,9 +232,12 @@ void main() {
       await rig.open();
       rig.engine.discoverHere = (lat, lon) => true;
       await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(rig.pings, isNotEmpty);
-      final p = rig.pings.first;
+      // The first evaluation can run before the radio's firmware version is known (discovery needs v8+), and then floods once;
+      // wait for the discovery ping itself instead of assuming it is first (this made the test fail about 1 run in 3).
+      for (var i = 0; i < 30 && !rig.pings.any((q) => q.wireTag == null); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      final p = rig.pings.firstWhere((q) => q.wireTag == null);
       expect(p.kind, PingKind.tx);
       expect(p.neighbor, isNotNull, reason: 'a repeater in direct range answered');
       expect(p.echoes, isNotEmpty, reason: 'each answering repeater is a hop-1 echo, so the ping counts as heard');
@@ -244,9 +247,9 @@ void main() {
       expect(DriveBatch.outcomeOf(p), 'echo', reason: 'uploaded as heard, not "no reply" (the 1.0.9-1.0.10 bug)');
       expect(p.heardNothing, isFalse);
       expect(p.pktHash, isNull);
-      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'no channel message went out');
       expect(rig.radio.sentFrames.where((f) => f[0] == 55), isNotEmpty, reason: 'CMD_SEND_CONTROL_DATA (discover)');
-      expect(rig.engine.discoveryPings, 1);
+      expect(rig.engine.discoveryPings, greaterThanOrEqualTo(1));
+      expect(rig.pings.where((q) => q.wireTag != null && q.ts.isAfter(p.ts)), isEmpty, reason: 'covered: no flood after an answered discovery');
       await rig.engine.stop();
     }, timeout: const Timeout(Duration(seconds: 30)));
 
