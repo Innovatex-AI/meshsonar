@@ -12,10 +12,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsProperties;
 import 'package:flutter_map/flutter_map.dart';
 
+import '../../../core/map_look.dart' show MapLookOfDefinition;
 import '../../../core/cluster_index.dart';
 import '../../../core/map_prefs.dart' show MapPrefs;
 import '../../../core/repeater_points.dart' show RepeaterPoints;
 import '../../design/tokens.dart' show AppColors;
+import '../active_map_definition.dart';
 import 'clustered_points_layer.dart' show clusterLod, clusterSemanticsLabel, visibleSlice;
 import 'map_layer.dart';
 import 'repeater_cluster_layer.dart' show repeaterHitFor;
@@ -301,6 +303,8 @@ class _RepeaterPainterLayerState extends State<RepeaterPainterLayer> {
           accent: colors.accent,
           ok: colors.ok,
           highContrast: MediaQuery.highContrastOf(context),
+          look: ActiveMapDefinition.current.mapLook,
+          iconSet: ActiveMapDefinition.current.mapLook.set(MapPrefs.shared.look.iconSet),
         );
         final dpr = MediaQuery.devicePixelRatioOf(context);
         final atlas = RepeaterSprites.instance.atlasFor(RepeaterSpriteKey(theme, dpr, MapPrefs.shared.iconScale));
@@ -421,6 +425,9 @@ class RepeaterPainter extends CustomPainter {
     }
   }
 
+  /// Where a repeater's head is on screen: above its point for a Beacon pin, on it otherwise.
+  Offset _headOf(RepeaterItem it) => it.at - Offset(0, theme.headLift(it.variant, it.iconScale));
+
   /// "Colour nodes by": a ring in the tint around each tinted repeater (drawn over the sprite, so the atlas stays one draw).
   void _paintTints(Canvas canvas) {
     debugTinted = 0;
@@ -434,7 +441,7 @@ class RepeaterPainter extends CustomPainter {
       if (argb == null) continue;
       debugTinted++;
       ring.color = Color(argb).withValues(alpha: it.badge == null && sourceOpacity < 1 ? sourceOpacity : 1);
-      canvas.drawCircle(it.at, it.radius + 1.5, ring);
+      canvas.drawCircle(_headOf(it), theme.iconSet == null ? it.radius + 1.5 : theme.headRadius(it.variant, it.iconScale) + 3.5, ring);
     }
   }
 
@@ -461,8 +468,8 @@ class RepeaterPainter extends CustomPainter {
     // Items: topmost (last painted) first so overlapping badges resolve to the one on top.
     for (var i = scene.singles.length - 1; i >= 0; i--) {
       final it = scene.singles[i];
-      final d = (it.at - local).distance;
-      if (d > math.max(kRepeaterTapRadius, it.radius)) continue;
+      final d = (_headOf(it) - local).distance;
+      if (d > math.max(kRepeaterTapRadius, theme.headRadius(it.variant, it.iconScale))) continue;
       final prio = it.badge != null ? 0 : 1 + (scene.sources.length - 1 - it.sourceIndex);
       final tap = it.badge != null ? null : _singleTap(it);
       cand.add((d, prio, RepeaterPick(item: it, tap: tap, layerId: it.badge != null ? null : scene.sources[it.sourceIndex].layerId)));

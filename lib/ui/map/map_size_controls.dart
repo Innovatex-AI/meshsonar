@@ -6,9 +6,11 @@ import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 
 import '../../core/map_definition_v2.dart';
+import '../../core/map_look.dart';
 import '../../core/map_prefs.dart';
 import '../design/tokens.dart' show Gap;
 import 'active_map_definition.dart';
+import 'icon_set_painter.dart';
 
 /// "Label size" and "Icon size" rows.
 class MapSizeControls extends StatelessWidget {
@@ -29,7 +31,11 @@ class MapSizeControls extends StatelessWidget {
             groupValue: value,
             children: {
               for (final c in MapSizeChoice.values)
-                c: Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.s, vertical: 6), child: Text(c.label, key: Key('map-$keyId-size-${c.id}'))),
+                c: Semantics(
+                  label: c.label,
+                  excludeSemantics: true,
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6), child: Text(c.short, key: Key('map-$keyId-size-${c.id}'))),
+                ),
             },
             onValueChanged: (v) {
               if (v != null) set(v);
@@ -44,8 +50,8 @@ class MapSizeControls extends StatelessWidget {
         key: const Key('map-size-controls'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row('label', 'Label size', p.labelSize, (v) => p.labelSize = v),
           row('icon', 'Icon size', p.iconSize, (v) => p.iconSize = v),
+          row('label', 'Text size', p.labelSize, (v) => p.labelSize = v),
         ],
       ),
     );
@@ -103,4 +109,151 @@ String colourByNow([MapPrefs? prefs]) {
   final c = (prefs ?? MapPrefs.shared).colourBy;
   if (def == null) return 'none';
   return c != null && def.pickable.contains(c) ? c : def.defaultId;
+}
+
+/// "Icons and names" (Map look, Andy Dec 11 2026; the website's Map > Layers > Style tab): the icon set as three cards (Beacon, Chart,
+/// Pulse, each drawn live), then Icon size and Text size, what a name shows, its style, font and colour, and Reset. One choice for
+/// every map, saved on the device, never on an account.
+class MapLookControls extends StatelessWidget {
+  final MapPrefs? prefs;
+  const MapLookControls({super.key, this.prefs});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = prefs ?? MapPrefs.shared;
+    final t = Theme.of(context);
+    final spec = ActiveMapDefinition.current.mapLook;
+    final dark = t.brightness == Brightness.dark;
+    Widget chips(String keyId, String title, List<LookOption> options, String current, void Function(String) pick) => Padding(
+      key: Key('map-look-$keyId'),
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, Gap.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: t.textTheme.bodyLarge),
+          const SizedBox(height: Gap.xs),
+          Wrap(
+            spacing: Gap.s,
+            runSpacing: Gap.xs,
+            children: [
+              for (final o in options)
+                ChoiceChip(key: Key('map-look-$keyId-${o.id}'), label: Text(o.name), selected: current == o.id, onSelected: (_) => pick(o.id)),
+            ],
+          ),
+        ],
+      ),
+    );
+    return ListenableBuilder(
+      listenable: p,
+      builder: (context, _) {
+        final look = p.look;
+        final current = spec.set(look.iconSet);
+        return Column(
+          key: const Key('map-look-controls'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, Gap.s),
+              child: Row(
+                children: [
+                  for (final (i, set) in spec.sets.indexed) ...[
+                    if (i > 0) const SizedBox(width: Gap.s),
+                    Expanded(
+                      child: _IconSetCard(
+                        key: Key('map-look-set-${set.id}'),
+                        spec: spec,
+                        set: set,
+                        dark: dark,
+                        selected: set.id == current.id,
+                        onTap: () => p.pickIconSet(set.id, labelStyle: set.labelStyle, labelFont: set.labelFont),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (current.hint.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs),
+                child: Text(current.hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              ),
+            MapSizeControls(prefs: p),
+            chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name + hash'), LookOption('name', 'Name'), LookOption('hash', 'Hash')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
+            chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
+            chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
+            chips('ink', 'Name colour', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+                child: TextButton(key: const Key('map-look-reset'), onPressed: p.resetLook, child: const Text('Reset icons and names')),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _IconSetCard extends StatelessWidget {
+  final MapLookSpec spec;
+  final IconSetDef set;
+  final bool dark, selected;
+  final VoidCallback onTap;
+  const _IconSetCard({super.key, required this.spec, required this.set, required this.dark, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final cs = t.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${set.name} icons',
+      excludeSemantics: true,
+      child: Material(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? cs.primary : cs.outlineVariant, width: selected ? 2 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gap.s),
+            child: Column(
+              children: [
+                SizedBox(height: 52, child: CustomPaint(size: const Size(double.infinity, 52), painter: _SetPreviewPainter(spec, set, dark))),
+                const SizedBox(height: Gap.xs),
+                Text(set.name, style: t.textTheme.labelLarge?.copyWith(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A repeater, an observer and a person in [set], side by side on their points (the card's preview).
+class _SetPreviewPainter extends CustomPainter {
+  final MapLookSpec spec;
+  final IconSetDef set;
+  final bool dark;
+  _SetPreviewPainter(this.spec, this.set, this.dark);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const k = 0.72;
+    final baseY = set.anchorBottom ? size.height - 4 : size.height / 2;
+    final w = size.width;
+    paintIconAt(canvas, Offset(w * 0.3, baseY), spec: spec, set: set, role: 'repeater', fresh: (ring: 'solid', opacity: 1), dark: dark, scale: k);
+    paintIconAt(canvas, Offset(w * 0.7, baseY), spec: spec, set: set, role: 'observer', fresh: (ring: 'solid', opacity: 1), dark: dark, scale: k);
+    paintIconAt(canvas, Offset(w * 0.5, size.height / 2 + 8), spec: spec, set: set, role: 'companion', fresh: (ring: 'solid', opacity: 1), dark: dark, scale: k);
+  }
+
+  @override
+  bool shouldRepaint(_SetPreviewPainter o) => o.set != set || o.dark != dark || o.spec != spec;
 }

@@ -114,6 +114,19 @@ flutter:
     - assets/map/map-definition.json
     - assets/map/thumbs/
     - assets/mqtt/
+    - assets/fonts/IBMPlex-OFL.txt
+
+  # Map names (Map look, Dec 11 2026): the website's label fonts, SIL OFL 1.1 (assets/fonts/IBMPlex-OFL.txt). Only the map's
+  # name labels and the hash prefix use them; the rest of the app keeps the system font.
+  fonts:
+    - family: IBMPlexSans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Medium.ttf
+          weight: 500
 
   # To add assets to your application, add an assets section, like this:
   # assets:

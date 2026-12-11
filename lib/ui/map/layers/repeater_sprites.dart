@@ -19,8 +19,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/map_definition.dart' show MapDefinition;
 import '../../../core/region_repeaters_api.dart' show RepeaterActivity;
+import '../../../core/map_look.dart';
 import '../../design/map_tokens.dart';
 import '../active_map_definition.dart';
+import '../icon_set_painter.dart';
+import '../node_symbol.dart' show kMarkerSpriteScale;
 
 /// Three-state freshness of a repeater (plan 6.3, D10).
 enum RepeaterFreshness { fresh, recent, stale }
@@ -179,8 +182,27 @@ class RepeaterSpriteTheme {
 
   /// The definition's symbol colours (default: the active definition, [brightness]).
   final RepeaterSymbolStyle symbol;
-  RepeaterSpriteTheme({required this.brightness, required this.accent, required this.ok, this.highContrast = false, RepeaterSymbolStyle? symbol})
+
+  /// The person's icon set (Map look, Dec 11 2026: Beacon pins, Chart hexagons, Pulse discs) and the definition it comes from. Null =
+  /// the older tower-in-a-circle badge (tests that pin it).
+  final MapLookSpec? look;
+  final IconSetDef? iconSet;
+  RepeaterSpriteTheme({required this.brightness, required this.accent, required this.ok, this.highContrast = false, RepeaterSymbolStyle? symbol, this.look, this.iconSet})
     : symbol = symbol ?? RepeaterSymbolStyle.of(brightness);
+
+  /// How far above its point the symbol's head sits for [v] at Icon size [scale] (a Beacon pin's head; 0 for discs, hexagons, badges).
+  double headLift(SpriteVariant v, double scale) {
+    final set = iconSet;
+    if (set == null || v == SpriteVariant.donut) return 0;
+    return iconHeadLift(set, 'repeater') * lookScale(v) * scale;
+  }
+
+  /// The head's radius on screen for [v] at Icon size [scale] (the tint ring and the tap target follow it).
+  double headRadius(SpriteVariant v, double scale) {
+    final set = iconSet;
+    if (set == null || v == SpriteVariant.donut) return v.radius * scale;
+    return set.headR * lookScale(v) * scale;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -189,9 +211,11 @@ class RepeaterSpriteTheme {
       other.highContrast == highContrast &&
       other.accent.toARGB32() == accent.toARGB32() &&
       other.ok.toARGB32() == ok.toARGB32() &&
-      other.symbol == symbol;
+      other.symbol == symbol &&
+      identical(other.look, look) &&
+      other.iconSet?.id == iconSet?.id;
   @override
-  int get hashCode => Object.hash(brightness, highContrast, accent.toARGB32(), ok.toARGB32(), symbol);
+  int get hashCode => Object.hash(brightness, highContrast, accent.toARGB32(), ok.toARGB32(), symbol, iconSet?.id);
 }
 
 /// Atlas cache key: theme + DPR (+ palette, which is part of the theme).
@@ -213,6 +237,17 @@ class RepeaterSpriteKey {
 
 /// Cell edge (logical points) of the atlas grid: the biggest sprite (34 pt + 3 pt halo + keyline) with air around it.
 const double kSpriteCell = 44;
+
+/// The sprite scale of an icon-set symbol for a variant: the website's marker size (0.85) at the 24 pt badge, smaller at 20 pt,
+/// bigger when heard (28) or selected (34).
+double lookScale(SpriteVariant v) => kMarkerSpriteScale * v.diameter / 24;
+
+/// The atlas cell for [theme] at Icon size 1: a pin stands on the cell's centre, so the cell holds twice its height.
+double spriteCellFor(RepeaterSpriteTheme theme) {
+  final set = theme.iconSet;
+  if (set == null) return kSpriteCell;
+  return math.max(kSpriteCell, (2 * math.max(set.w, set.h) + 12) * lookScale(SpriteVariant.selected)).ceilToDouble();
+}
 const int _cols = 6;
 
 Path _shape(Offset c, double r, bool room) => room
@@ -270,6 +305,11 @@ void paintRepeaterSprite(Canvas canvas, Offset c, RepeaterSpriteSpec spec, Repea
   final sym = theme.symbol;
   final r = v.radius;
   final donut = v == SpriteVariant.donut;
+  final look = theme.look, set = theme.iconSet;
+  if (look != null && set != null && !donut && !spec.estimated) {
+    _paintLookSprite(canvas, c, spec, theme, look, set);
+    return;
+  }
   final stale = spec.freshness == RepeaterFreshness.stale;
   // The disc sits inside the ring's track: ring width + a 1 pt gap, so a ring-less (stale) symbol keeps the same disc size.
   final ringW = donut ? 1.5 : (theme.highContrast ? 2.6 : 1.8);
@@ -333,6 +373,52 @@ void paintRepeaterSprite(Canvas canvas, Offset c, RepeaterSpriteSpec spec, Repea
   }
 }
 
+/// One repeater or room in the person's icon set with its point at [c] (a pin's tip, a disc's centre): the selection halo and the
+/// heard tick go round the head.
+void _paintLookSprite(Canvas canvas, Offset c, RepeaterSpriteSpec spec, RepeaterSpriteTheme theme, MapLookSpec look, IconSetDef set) {
+  final v = spec.variant;
+  final k = lookScale(v);
+  final dark = theme.brightness == Brightness.dark;
+  final role = spec.room ? 'room' : 'repeater';
+  final IconFreshness fresh = switch (spec.freshness) {
+    RepeaterFreshness.fresh => (ring: 'solid', opacity: 1.0),
+    RepeaterFreshness.recent => (ring: 'dashed', opacity: 1.0),
+    RepeaterFreshness.stale => (ring: 'none', opacity: theme.symbol.staleOpacity),
+  };
+  final head = c - Offset(0, iconHeadLift(set, role) * k);
+  final hr = set.headR * k;
+  if (v.isSelected) {
+    canvas.drawCircle(head, hr + 5, Paint()..color = theme.symbol.selection.withValues(alpha: 0.28));
+    canvas.drawCircle(
+      head,
+      hr + 4,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..color = theme.symbol.selection,
+    );
+  }
+  paintIconAt(canvas, c, spec: look, set: set, role: role, fresh: fresh, dark: dark, scale: k);
+  if (v.hasTick) {
+    final t = head + Offset(hr * 0.8, -hr * 0.8);
+    canvas.drawCircle(t, 5.5, Paint()..color = Color(look.paper.of(dark)));
+    canvas.drawCircle(t, 4, Paint()..color = theme.ok);
+    final tick = Path()
+      ..moveTo(t.dx - 2, t.dy + 0.1)
+      ..lineTo(t.dx - 0.5, t.dy + 1.6)
+      ..lineTo(t.dx + 2.1, t.dy - 1.4);
+    canvas.drawPath(
+      tick,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Colors.white,
+    );
+  }
+}
+
 /// The rasterised sprites for one [RepeaterSpriteKey].
 class RepeaterSpriteAtlas {
   final RepeaterSpriteKey key;
@@ -346,7 +432,7 @@ class RepeaterSpriteAtlas {
   static Future<RepeaterSpriteAtlas> build(RepeaterSpriteKey key) async {
     final dpr = key.dpr;
     // A bigger Icon size needs a bigger cell (the biggest sprite plus its halo must fit).
-    final cellPx = (kSpriteCell * math.max(1.0, key.scale) * dpr).roundToDouble();
+    final cellPx = (spriteCellFor(key.theme) * math.max(1.0, key.scale) * dpr).roundToDouble();
     final rows = (RepeaterSpriteSpec.count / _cols).ceil();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
