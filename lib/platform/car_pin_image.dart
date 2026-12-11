@@ -110,10 +110,10 @@ Future<Uint8List?> _draw({
   final padX = pill ? 6.0 : 3.0, padY = pill ? 2.0 : 1.0;
   final tp = LabelPainter.measureText(text, style, TextScaler.noScaling, fontSize, color: ink, maxWidth: kCarPinMaxWidth - padX * 2);
   // After a ping: the signal on its own line in the heard green, in Plex Mono figures so the numbers don't jump.
-  final snrStyle = TextStyle(fontFamily: LabelPainter.fontFamily ?? 'IBMPlexMono', fontSize: 12 * labelScale, fontWeight: FontWeight.w500, height: 1.15);
+  final snrStyle = TextStyle(fontFamily: 'IBMPlexMono', fontSize: 12 * labelScale, fontWeight: FontWeight.w500, height: 1.15);
   TextPainter? sp;
   if (snrText != null) {
-    sp = TextPainter(text: TextSpan(text: snrText, style: snrStyle.copyWith(color: const Color(0xFF3DDC84))), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+    sp = TextPainter(text: TextSpan(text: snrText, style: snrStyle.copyWith(color: Color(dark ? 0xFF3DDC84 : 0xFF17834A))), textDirection: TextDirection.ltr, maxLines: 1)..layout();
   }
   final textW = sp == null ? tp.width : (tp.width > sp.width ? tp.width : sp.width);
   final labelSize = Size(textW + padX * 2, tp.height + (sp?.height ?? 0) + padY * 2);
@@ -130,7 +130,7 @@ Future<Uint8List?> _draw({
     canvas.drawCircle(head, headR + 6, Paint()..color = const Color(0xFF3DDC84).withValues(alpha: 0.35));
   }
   paintIconAt(canvas, lay.point, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, scale: symScale);
-  // The person's own repeater: a ring in the platform accent around the head.
+  // The person's own repeater: a second ring in the map's ink (white on dark, graphite on light), clear of every status colour.
   if (mine) {
     canvas.drawCircle(
       head,
@@ -138,7 +138,7 @@ Future<Uint8List?> _draw({
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
-        ..color = Color(spec.accent.of(dark)),
+        ..color = Color(spec.ink.of(dark)),
     );
   }
   final r = lay.label;
