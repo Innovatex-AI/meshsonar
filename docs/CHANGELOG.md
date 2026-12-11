@@ -3,6 +3,20 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.12+112] — 2026-12-11 — Propagation Lab like the site, Apple Watch drive controls
+
+- **Propagation Lab matches meshsonar.com/propagation.** Four figures on top: radio horizon against the normal 11 miles, the best time in the next 48 hours, long links heard last night, and the longest. Tabs for Forecast, Long links, Balloon and How it works.
+- **Balloon tab.** What the nearest weather balloon measured, and whether a duct was deep enough to trap 915 MHz (in feet). Says so when no balloon is launched within 310 miles.
+- **Apple Watch.** Start or stop a drive, Ping now and Announce from the watch, My repeaters (OK, Weak, Quiet, No data, with last heard) and the Propagation outlook, with the CarPlay buttons.
+- **CarPlay map pins use your Map look** (icon set and names), from the map icons work (#329).
+- Node page: "Recent announcements".
+
+## [1.0.11+111] — 2026-12-11 — Map icons and names, your way
+
+- Three icon sets, the same as meshsonar.com: Beacon (map pins, the new default), Chart (hexagons and squares) and Pulse (bold discs that glow when heard today).
+- Repeater names show the hash prefix, then the name, in a clear pill.
+- Map > Layers > Appearance > Icons and names: icon set, icon size and text size (S, M, L, XL), what a name shows, name style (Pill, Outline, Caps), font (IBM Plex, bundled) and colour. Reset puts it all back.
+
 ## [1.0.10+110] — 2026-12-10 — Delete single messages, Select, messages stay deleted
 
 - **Delete any one message.** Long-press a message: **Delete** is now on every message, including one still being sent (it stops trying, then goes, like the official MeshCore app since v1.44). It used to read "Delete from this phone" and was left off messages still being tried. The toast says "Message deleted from this phone." with Undo.
