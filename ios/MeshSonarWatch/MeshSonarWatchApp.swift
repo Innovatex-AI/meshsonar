@@ -1,7 +1,9 @@
 import SwiftUI
+import WatchKit
 
 /// MeshSonar on Apple Watch (version 1, linked to the phone). The iPhone keeps the radio connected; the watch shows the
-/// chats, reads a thread, replies (dictation, Scribble, keyboard or a quick reply) and shows the radio and drive status.
+/// chats, reads a thread, replies (dictation, Scribble, keyboard or a quick reply), shows the radio and drive status, starts
+/// and stops a drive, pings, announces, and shows My repeaters and the Propagation Lab outlook, as CarPlay does.
 /// A standalone mode, with the watch talking to the radio itself, comes later.
 @main
 struct MeshSonarWatchApp: App {
@@ -27,6 +29,15 @@ struct ChatsView: View {
       Section {
         StatusRow(status: link.status, reachable: link.reachable)
       }
+      Section("Radio") {
+        DriveControls()
+        NavigationLink { RepeatersView() } label: {
+          Label("My repeaters", systemImage: "dot.radiowaves.up.forward")
+        }
+        NavigationLink { PropagationView() } label: {
+          Label("Propagation", systemImage: "cloud.sun")
+        }
+      }
       if let e = link.lastError, link.chats.isEmpty {
         Text(e).font(.footnote).foregroundStyle(.secondary)
       } else if link.loaded && link.chats.isEmpty {
@@ -37,7 +48,7 @@ struct ChatsView: View {
         NavigationLink(value: chat) { ChatRow(chat: chat) }
       }
     }
-    .navigationTitle("Chats")
+    .navigationTitle("MeshSonar")
     .navigationDestination(for: WatchChat.self) { ThreadView(chat: $0) }
     .task { await link.refresh() }
     .refreshable { await link.refresh() }
@@ -69,6 +80,141 @@ struct StatusRow: View {
     if status.appOff { return "Open MeshSonar on iPhone" }
     if status.connected { return status.radio ?? "Radio connected" }
     return "No radio"
+  }
+}
+
+/// Start or stop a drive, ping now and announce, the same buttons as the car's Radio tab. The phone answers with a few words.
+struct DriveControls: View {
+  @EnvironmentObject var link: PhoneLink
+  @State private var busy: String?
+  @State private var note: String?
+  @State private var noteOk = true
+
+  var body: some View {
+    if link.status.driving {
+      button("Stop drive", "stop.circle.fill", "drive_stop", role: .destructive)
+      button("Ping now", "dot.radiowaves.left.and.right", "ping")
+    } else {
+      button("Start drive", "car.fill", "drive_start")
+    }
+    button("Announce", "megaphone.fill", "announce_near")
+    if let n = note {
+      Label(n, systemImage: noteOk ? "checkmark.circle" : "exclamationmark.triangle")
+        .font(.footnote)
+        .foregroundStyle(noteOk ? Color.secondary : Color.orange)
+        .transition(.opacity)
+    }
+  }
+
+  private func button(_ title: String, _ symbol: String, _ action: String, role: ButtonRole? = nil) -> some View {
+    Button(role: role) {
+      Task { await run(action) }
+    } label: {
+      HStack {
+        Label(title, systemImage: symbol)
+        Spacer(minLength: 2)
+        if busy == action { ProgressView().frame(width: 18, height: 18) }
+      }
+    }
+    .disabled(busy != nil || !link.reachable)
+  }
+
+  private func run(_ action: String) async {
+    busy = action
+    let r = await link.action(action)
+    busy = nil
+    withAnimation { note = r.message; noteOk = r.ok }
+    WKInterfaceDevice.current().play(r.ok ? .success : .failure)
+    try? await Task.sleep(nanoseconds: 6_000_000_000)
+    if note == r.message { withAnimation { note = nil } }
+  }
+}
+
+/// My repeaters, worst first, with the app's status words and when each was last heard.
+struct RepeatersView: View {
+  @EnvironmentObject var link: PhoneLink
+  @State private var rows: [WatchRepeater]?
+  @State private var failed = false
+
+  var body: some View {
+    List {
+      if let rows {
+        if rows.isEmpty {
+          Text("No repeaters yet. Claim or add yours in MeshSonar on your iPhone, under My repeaters.")
+            .font(.footnote).foregroundStyle(.secondary)
+        } else {
+          Section { Text(summary(rows)).font(.footnote).foregroundStyle(.secondary) }
+          ForEach(rows) { r in
+            HStack(spacing: 8) {
+              Image(systemName: r.symbol).foregroundStyle(r.tone)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(r.name).lineLimit(1)
+                HStack(spacing: 3) {
+                  Text(r.word)
+                  if let d = r.lastHeard {
+                    Text("·")
+                    Text(d, style: .relative)
+                  }
+                }
+                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+              }
+            }
+            .accessibilityElement(children: .combine)
+          }
+        }
+      } else if failed {
+        Text(link.lastError ?? "My repeaters could not load. Pull to try again.")
+          .font(.footnote).foregroundStyle(.secondary)
+      } else {
+        ProgressView()
+      }
+    }
+    .navigationTitle("My repeaters")
+    .task { await load() }
+    .refreshable { await load() }
+  }
+
+  private func load() async {
+    let r = await link.repeaters()
+    failed = r == nil
+    if let r { rows = r }
+  }
+
+  private func summary(_ rows: [WatchRepeater]) -> String {
+    let ok = rows.filter { $0.status == "ok" }.count
+    if ok == rows.count { return rows.count == 1 ? "Your repeater is fine." : "All \(rows.count) fine." }
+    return "\(ok) of \(rows.count) heard in the last 24 hours."
+  }
+}
+
+/// The Propagation Lab outlook where the iPhone is: the sentence Siri says, with the full lab on the phone and the site.
+struct PropagationView: View {
+  @EnvironmentObject var link: PhoneLink
+  @State private var text: String?
+  @State private var ok = true
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 8) {
+        Label("Propagation Lab", systemImage: "cloud.sun").font(.headline)
+        if let text {
+          Text(text).font(.body).foregroundStyle(ok ? .primary : .secondary)
+          Text("Forecast, long links and the weather balloon: Tools > Propagation Lab on your iPhone.")
+            .font(.caption2).foregroundStyle(.secondary)
+        } else {
+          ProgressView()
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .navigationTitle("Propagation")
+    .task { await load() }
+  }
+
+  private func load() async {
+    let r = await link.speak("conditions")
+    ok = r.ok
+    text = r.text.isEmpty ? "The outlook could not load. Open MeshSonar on your iPhone and try again." : r.text
   }
 }
 

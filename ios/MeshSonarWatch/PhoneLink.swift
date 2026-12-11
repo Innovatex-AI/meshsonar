@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import WatchConnectivity
 
 /// One chat in the list, as the phone sends it (ios/Runner/WatchBridge.swift).
@@ -61,6 +62,47 @@ struct WatchMessage: Identifiable, Hashable {
     case "heard": return "Heard by a repeater"
     case "failed": return "Not delivered"
     default: return nil
+    }
+  }
+}
+
+/// One of my repeaters (claimed or added in MeshSonar), worst first, as the car's Repeaters tab shows them.
+struct WatchRepeater: Identifiable, Hashable {
+  let key: String
+  let name: String
+  let word: String
+  let status: String
+  let lastTsMs: Int64?
+  var id: String { key }
+
+  init?(_ any: Any) {
+    guard let m = any as? [String: Any], let key = m["key"] as? String else { return nil }
+    self.key = key
+    name = m["name"] as? String ?? String(key.prefix(8))
+    word = m["word"] as? String ?? ""
+    status = m["status"] as? String ?? ""
+    lastTsMs = (m["lastTsMs"] as? NSNumber)?.int64Value
+  }
+
+  var lastHeard: Date? { lastTsMs.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) } }
+
+  /// The app's owner-status words (OK, Weak, Quiet, No data) as symbols: ok = heard in 24 h, weak = 3 days, quiet = longer.
+  var symbol: String {
+    switch status {
+    case "ok": return "checkmark.circle.fill"
+    case "weak": return "exclamationmark.circle.fill"
+    case "quiet": return "xmark.circle.fill"
+    default: return "questionmark.circle"
+    }
+  }
+
+  /// Good green, warning amber, bad red, as in the app's status pills.
+  var tone: Color {
+    switch status {
+    case "ok": return Color(red: 0.20, green: 0.78, blue: 0.35)
+    case "weak": return Color(red: 0.96, green: 0.70, blue: 0.13)
+    case "quiet": return Color(red: 0.94, green: 0.33, blue: 0.31)
+    default: return .secondary
     }
   }
 }
@@ -155,6 +197,41 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
       }
     } catch {
       return LinkError.describe(error)
+    }
+  }
+
+  /// A Radio button, as on CarPlay: drive_start, drive_stop, ping, announce_near, announce_wide, connect. The answer is a few
+  /// words to show.
+  func action(_ name: String) async -> (ok: Bool, message: String) {
+    do {
+      let r = try await request(["op": "action", "name": name])
+      let ok = r["ok"] as? Bool ?? false
+      Task { await self.refresh() }
+      return (ok, r["message"] as? String ?? (ok ? "Done" : "Not done"))
+    } catch {
+      return (false, LinkError.describe(error))
+    }
+  }
+
+  /// My repeaters, worst first; nil when they could not load.
+  func repeaters() async -> [WatchRepeater]? {
+    do {
+      let r = try await request(["op": "repeaters"])
+      if r["failed"] as? Bool == true { return nil }
+      return (r["rows"] as? [Any])?.compactMap(WatchRepeater.init) ?? []
+    } catch {
+      lastError = LinkError.describe(error)
+      return nil
+    }
+  }
+
+  /// The sentence Siri says about "repeaters" or "conditions" (the Propagation Lab outlook where the iPhone is).
+  func speak(_ what: String) async -> (ok: Bool, text: String) {
+    do {
+      let r = try await request(["op": "speak", "what": what])
+      return (r["ok"] as? Bool ?? false, r["text"] as? String ?? "")
+    } catch {
+      return (false, LinkError.describe(error))
     }
   }
 

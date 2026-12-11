@@ -64,6 +64,22 @@ void main() {
     expect(r.attribution, contains('HRRR'));
   });
 
+  test('horizon in miles: about 11 in normal air (site horizonMi)', () {
+    expect(horizonMi(4 / 3), closeTo(11.17, 0.05));
+    expect(horizonMi(2.0), greaterThan(horizonMi(4 / 3)));
+  });
+
+  test('weather balloon: parse and the site words, heights in feet', () {
+    final s = Sonde.parse(jsonDecodeMap('{"station":{"id":"ILN","name":"Wilmington, OH","lat":39.4,"lon":-83.8,"km":72.4},'
+        '"latest":{"valid":"2026-12-06T12:00:00Z","levels":[],"gmin":-180,"gmin_z":250,"g300":-60,"k":1.6,"extra_range_pct":18,'
+        '"ducts":[{"base":120,"top":310,"dm":4,"lambda_m":0.3,"traps915":true,"surface":false}]},"previous":null,"source":"IEM"}'));
+    expect(s.stationName, 'Wilmington, OH');
+    expect(s.verdict(), 'a duct from 394 to 1,017 ft deep enough to trap 915 MHz');
+    final calm = Sonde.parse(jsonDecodeMap('{"station":{"name":"X","km":10},"latest":{"valid":"2026-12-06T12:00:00Z","gmin":-50,"ducts":[]}}'));
+    expect(calm.verdict(), 'no duct: the air bent radio about normally');
+    expect(() => Sonde.parse(jsonDecodeMap('{"hours":[]}')), throwsFormatException);
+  });
+
   test('outlook words and tones match meshsonar.com/conditions', () {
     expect([for (final o in [0, 2, 3, 5, 6, 7, 8, 10]) outlookWord(o)],
         ['Normal range', 'Normal range', 'Some extra range', 'Some extra range', 'Good extra range', 'Good extra range', 'Ducting likely', 'Ducting likely']);
@@ -134,9 +150,17 @@ void main() {
     // 16:30 UTC: the 16:00 analysis frame is shown; 18:00 has no picture, so the slider has 3 stops.
     expect(find.byKey(const ValueKey('conditions-frame-2026120616')), findsOneWidget);
     expect(find.byKey(const Key('conditions-map-slider')), findsOneWidget);
+    expect(find.byKey(const Key('conditions-figures')), findsOneWidget);
+    expect(find.byKey(const Key('conditions-fig-links')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-hour-0')), 200);
+    await tester.scrollUntilVisible(find.byKey(const Key('conditions-tabs')), -200);
+    await tester.tap(find.byKey(const Key('conditions-tab-links')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-last-night')), 200);
     expect(find.byKey(const Key('conditions-last-night')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('conditions-tabs')), -200);
+    await tester.tap(find.byKey(const Key('conditions-tab-how')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('conditions-math-outlook')), 200);
     // 16:00 in the sample: k 1.31, no duct, outlook 0.
     expect(find.textContaining('Outlook 0 of 10'), findsWidgets);

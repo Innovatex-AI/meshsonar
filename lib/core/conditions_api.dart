@@ -3,6 +3,8 @@
 // for the last 24 h plus the newest forecast: k (effective earth-radius factor, 1.33 is standard air), extra radio horizon in
 // percent, the sharpest refractivity gradient below 1 km, whether a duct can trap each band, and a 0-10 outlook. Also the
 // long links heard last night and the lab's verification scorecard. Pure Dart: no Flutter imports.
+import 'dart:math' as math;
+
 import 'package:http/http.dart' as http;
 
 import 'region_dataset_fetch.dart';
@@ -264,4 +266,100 @@ String nowSentence(ConditionsHour h, {double? far}) {
   return 'On average the air near the ground $avg, but one thin layer is bending them sharply enough that a duct may form. '
       'If it does, repeaters far past the horizon can hear each other.'
       '${right != null ? ' Weather balloons confirmed about $right in 10 of these calls over the last 30 days; the line is re-tuned daily.' : ' The line is re-tuned every day against weather balloons.'}';
+}
+
+/// Radio horizon in miles between antennas [h1Ft] and [h2Ft] feet up for effective earth-radius factor [k] (4/3 is normal
+/// air): the site's horizonMi (conditions-air.tsx), a 30 ft repeater to a handheld at 6 ft. About 11 miles in normal air.
+double horizonMi(double k, {double h1Ft = 30, double h2Ft = 6}) {
+  final kk = k.clamp(0.1, 50.0);
+  return 1.22 * math.sqrt(kk) * (math.sqrt(h1Ft) + math.sqrt(h2Ft));
+}
+
+/// One duct a weather balloon measured: base and top in metres, and whether it is deep and strong enough to trap 915 MHz.
+class SondeDuct {
+  final double base, top;
+  final bool traps915;
+  const SondeDuct({required this.base, required this.top, required this.traps915});
+}
+
+/// One balloon profile: when it was valid, the sharpest refractivity gradient below 1 km (N/km) and its height, the average
+/// of the lowest 300 m, k, extra range and the ducts.
+class Sounding {
+  final DateTime valid;
+  final double? gmin, gminZ, g300, k;
+  final int? extraRangePct;
+  final List<SondeDuct> ducts;
+  const Sounding({required this.valid, this.gmin, this.gminZ, this.g300, this.k, this.extraRangePct, this.ducts = const []});
+
+  static Sounding? parse(Map<String, dynamic> j) {
+    final v = jTime(j['valid']);
+    if (v == null) return null;
+    return Sounding(
+      valid: v,
+      gmin: jDbl(j['gmin']),
+      gminZ: jDbl(j['gmin_z']),
+      g300: jDbl(j['g300']),
+      k: jDbl(j['k']),
+      extraRangePct: jInt(j['extra_range_pct']),
+      ducts: [
+        for (final d in jMaps(j['ducts']))
+          if (jDbl(d['base']) != null && jDbl(d['top']) != null) SondeDuct(base: jDbl(d['base'])!, top: jDbl(d['top'])!, traps915: d['traps915'] == true),
+      ],
+    );
+  }
+}
+
+/// The newest weather balloon launched near a spot (GET /api/public/sonde?lat=&lon=, the Propagation Lab's balloon panel):
+/// NOAA radiosondes, twice a day. 404 = no launch site within 500 km.
+class Sonde {
+  final String stationName;
+  final double stationKm;
+  final Sounding latest;
+  final String? source;
+  const Sonde({required this.stationName, required this.stationKm, required this.latest, this.source});
+
+  static Sonde parse(Map<String, dynamic> j) {
+    final st = jMap(j['station']);
+    final name = jStr(st['name']);
+    final km = jDbl(st['km']);
+    final latest = Sounding.parse(jMap(j['latest']));
+    if (name == null || km == null || latest == null) throw const FormatException('not a balloon profile');
+    return Sonde(stationName: name, stationKm: km, latest: latest, source: jStr(j['source']));
+  }
+
+  /// What the balloon found, in the site's words (BalloonPanel), heights in feet.
+  String verdict() {
+    String ft(double m) => _thousands((m * 3.28084).round());
+    final s = latest;
+    SondeDuct? trap;
+    for (final d in s.ducts) {
+      if (d.traps915) {
+        trap = d;
+        break;
+      }
+    }
+    final any = s.ducts.isEmpty ? null : s.ducts.first;
+    if (trap != null) return 'a duct from ${ft(trap.base)} to ${ft(trap.top)} ft deep enough to trap 915 MHz';
+    if (any != null) return 'a duct from ${ft(any.base)} to ${ft(any.top)} ft, too thin or weak to trap 915 MHz (it can trap shorter waves)';
+    if (s.gmin != null && s.gmin! < -120) return 'no duct, but a sharp layer near ${ft(s.gminZ ?? 0)} ft bending signals hard (${s.gmin!.round()} N/km)';
+    return 'no duct: the air bent radio about normally';
+  }
+}
+
+String _thousands(int v) {
+  final s = v.abs().toString();
+  final b = StringBuffer(v < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+extension ConditionsSonde on ConditionsApi {
+  Uri sondeUri(double lat, double lon) => Uri.parse('$_sondeBase/api/public/sonde').replace(queryParameters: {'lat': lat.toStringAsFixed(2), 'lon': lon.toStringAsFixed(2)});
+  String get _sondeBase => baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+
+  /// The newest balloon profile near the spot; notFound when none is launched within 500 km.
+  Future<RegionFetch<Sonde>> fetchSonde(double lat, double lon) => fetchRegionDataset(sondeUri(lat, lon), Sonde.parse, client: client);
 }

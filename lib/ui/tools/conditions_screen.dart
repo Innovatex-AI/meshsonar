@@ -19,6 +19,7 @@ import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/adaptive_tiles.dart';
 import '../map/map_preview.dart';
+import '../widgets.dart' show StatStrip, StatTile;
 import 'tool_kit.dart' show ToolMap;
 
 /// Tests replace it.
@@ -47,6 +48,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
   ({double lat, double lon})? _at;
   bool _loading = false;
   String _where = '';
+  _LabTab _tab = _LabTab.forecast;
 
   @override
   void didChangeDependencies() {
@@ -123,43 +125,91 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     final ahead = c.ahead(now);
     final best = c.bestAhead(now);
     final band = c.band;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: Gap.xl),
-      children: [
-        if (cur != null) _NowCard(hour: cur, band: band, where: _where, far: c.ductRuleFar),
-        if (best != null && best.outlook > (cur?.outlook ?? 0))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-            child: Text('Best ahead: ${hourOutlook(best).word.toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
-          ),
-        if (_index != null && _api != null && _index!.drawable.isNotEmpty) ...[
-          _heading('Map'),
-          ConditionsMap(index: _index!, api: _api!, at: _at, now: now),
+    // The site's tabs (meshsonar.com/propagation, Dec 9 2026): the top card and figures stay, each tab holds one part.
+    final List<Widget> tab = switch (_tab) {
+      _LabTab.forecast => [
+          if (best != null && best.outlook > (cur?.outlook ?? 0))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+              child: Text('Best ahead: ${hourOutlook(best).word.toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
+            ),
+          if (_index != null && _api != null && _index!.drawable.isNotEmpty) ...[
+            _heading('Map'),
+            ConditionsMap(index: _index!, api: _api!, at: _at, now: now),
+          ],
+          if (ahead.isNotEmpty) ...[
+            _heading('Next hours'),
+            for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band),
+          ],
         ],
-        if (ahead.isNotEmpty) ...[
-          _heading('Next hours'),
-          for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band),
-        ],
-        if (c.lastNight.isNotEmpty) ...[
+      _LabTab.links => [
           _heading('Long links last night'),
           if (c.lastNightNote != null)
             Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs), child: Text(_sentence(c.lastNightNote!), style: t.textTheme.bodySmall)),
+          if (c.lastNight.isEmpty)
+            Padding(
+              key: const Key('conditions-no-links'),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+              child: Text('No long links (31 miles and up) were decoded near here last night.', style: t.textTheme.bodyMedium),
+            ),
           for (final l in c.lastNight.take(10))
             AppListTile(
               key: l == c.lastNight.first ? const Key('conditions-last-night') : null,
               title: Text(AppScope.unitsOf(context).distance(l.km * 1000.0)),
               subtitle: Text([if (l.region != null) l.region!, if (l.hour != null) tf.hourLabel(l.hour!.toLocal())].join(', ')),
             ),
+          if (c.liftNight != null && c.scoredPairs != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
+              child: Text('Checked against ${c.scoredPairs} pairs of radios: on nights with a better outlook, long links were heard ${c.liftNight!.toStringAsFixed(2)} times as often.',
+                  style: t.textTheme.bodySmall),
+            ),
         ],
-        if (cur != null) ...[
-          _heading('How it is worked out'),
-          ConditionsMath(hour: cur, band: band),
+      _LabTab.balloon => [_BalloonSection(api: _api, at: _at, hours: c.hours, where: _where)],
+      _LabTab.how => [
+          if (cur != null) ...[
+            _heading('How it is worked out'),
+            ConditionsMath(hour: cur, band: band),
+          ],
+          _heading('About this outlook'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+            child: Text(_about(c), style: t.textTheme.bodySmall),
+          ),
         ],
-        _heading('About this outlook'),
+    };
+    return ListView(
+      padding: const EdgeInsets.only(bottom: Gap.xl),
+      children: [
+        if (cur != null) _NowCard(hour: cur, band: band, where: _where, far: c.ductRuleFar),
+        _Figures(c: c, cur: cur, now: now),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-          child: Text(_about(c), style: t.textTheme.bodySmall),
+          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<_LabTab>(
+              key: const Key('conditions-tabs'),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: t.colorScheme.primaryContainer,
+                selectedForegroundColor: t.colorScheme.onPrimaryContainer,
+                visualDensity: VisualDensity.compact,
+              ),
+              segments: [
+                for (final (v, label) in const [
+                  (_LabTab.forecast, 'Forecast'),
+                  (_LabTab.links, 'Long links'),
+                  (_LabTab.balloon, 'Balloon'),
+                  (_LabTab.how, 'How'),
+                ])
+                  ButtonSegment(value: v, label: Text(label, key: Key('conditions-tab-${v.name}'), maxLines: 1, overflow: TextOverflow.fade, softWrap: false)),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (v) => setState(() => _tab = v.first),
+            ),
+          ),
         ),
+        ...tab,
       ],
     );
   }
@@ -175,13 +225,158 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
 
   String _about(Conditions c) {
     final parts = <String>[
-      'k is the effective earth-radius factor: 1.33 is standard air, higher bends signals further over the horizon. A duct traps the signal in a layer and can carry it hundreds of km.',
-      if (c.liftNight != null && c.scoredPairs != null)
-        'Checked against ${c.scoredPairs} pairs of radios: on nights with a better outlook, long links were heard ${c.liftNight!.toStringAsFixed(2)} times as often.',
+      'k is the effective earth-radius factor: 1.33 is standard air, higher bends signals further over the horizon. A duct traps the signal in a layer and can carry it hundreds of miles.',
       if (c.generated != null) 'Updated ${tf.relativeTime(c.generated)}.',
       ?c.attribution,
     ];
     return parts.join(' ');
+  }
+}
+
+enum _LabTab { forecast, links, balloon, how }
+
+/// The site's figures row (meshsonar.com/propagation): radio horizon now against normal air, the best hour in the next 48 h,
+/// and last night's long links. Units follow the phone.
+class _Figures extends StatelessWidget {
+  final Conditions c;
+  final ConditionsHour? cur;
+  final DateTime now;
+  const _Figures({required this.c, required this.cur, required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final units = AppScope.unitsOf(context);
+    const mile = 1609.344;
+    final k = cur?.k;
+    final in48 = [for (final h in c.ahead(now)) if (h.t.isBefore(now.add(const Duration(hours: 48)))) h];
+    ConditionsHour? peak;
+    for (final h in in48) {
+      if (peak == null || h.outlook > peak.outlook) peak = h;
+    }
+    final longest = c.lastNight.isEmpty ? null : c.lastNight.first.km;
+    return Padding(
+      key: const Key('conditions-figures'),
+      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
+      child: Column(children: [
+        StatStrip(tiles: [
+          StatTile(
+            label: 'Horizon, normal ${units.distance(horizonMi(4 / 3) * mile)}',
+            value: k == null ? '—' : units.distance(horizonMi(k) * mile),
+            valueKey: const Key('conditions-fig-horizon'),
+          ),
+          StatTile(
+            label: peak == null ? 'Best in 48 h' : 'Best in 48 h, ${tf.hourLabel(peak.t.toLocal())}',
+            value: peak == null ? '—' : '${peak.outlook}/10',
+            valueKey: const Key('conditions-fig-best'),
+          ),
+        ]),
+        const SizedBox(height: Gap.s),
+        StatStrip(tiles: [
+          StatTile(label: 'Long links last night', value: '${c.lastNight.length}', valueKey: const Key('conditions-fig-links')),
+          StatTile(label: 'Longest', value: longest == null ? '—' : units.distance(longest * 1000.0), valueKey: const Key('conditions-fig-longest')),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The newest weather balloon near the spot (the site's BalloonPanel, words for words, heights in feet): what it measured,
+/// and the model's sharpest layer for the same hour beside it.
+class _BalloonSection extends StatefulWidget {
+  final ConditionsApi? api;
+  final ({double lat, double lon})? at;
+  final List<ConditionsHour> hours;
+  final String where;
+  const _BalloonSection({required this.api, required this.at, required this.hours, required this.where});
+
+  @override
+  State<_BalloonSection> createState() => _BalloonSectionState();
+}
+
+class _BalloonSectionState extends State<_BalloonSection> {
+  static final Map<String, Future<RegionFetch<Sonde>>> _cache = {};
+  Future<RegionFetch<Sonde>>? _f;
+
+  @override
+  void initState() {
+    super.initState();
+    final api = widget.api, at = widget.at;
+    if (api != null && at != null) _f = _cache.putIfAbsent('${at.lat.toStringAsFixed(1)},${at.lon.toStringAsFixed(1)}', () => api.fetchSonde(at.lat, at.lon));
+  }
+
+  ConditionsHour? _modelAt(DateTime valid) {
+    ConditionsHour? best;
+    var gap = const Duration(hours: 2);
+    for (final h in widget.hours) {
+      final g = h.t.difference(valid).abs();
+      if (g <= gap) {
+        gap = g;
+        best = h;
+      }
+    }
+    return best;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final place = widget.where.isEmpty ? 'here' : widget.where;
+    Widget pad(Widget w) => Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0), child: w);
+    final f = _f;
+    if (f == null) return pad(Text('Turn on location, or pick a region, to see the nearest weather balloon.', style: t.textTheme.bodyMedium));
+    return FutureBuilder<RegionFetch<Sonde>>(
+      future: f,
+      builder: (context, snap) {
+        final r = snap.data;
+        if (r == null) return pad(const Center(child: CircularProgressIndicator.adaptive()));
+        if (r.notFound) {
+          return pad(Text('No weather balloon is launched within 310 miles of $place, so there is no measured profile to show here.',
+              key: const Key('conditions-balloon-none'), style: t.textTheme.bodyMedium));
+        }
+        final s = r.data;
+        if (s == null) return pad(Text(r.error ?? 'The balloon profile isn\'t available right now.', style: t.textTheme.bodyMedium));
+        final units = AppScope.unitsOf(context);
+        final l = s.latest;
+        final model = _modelAt(l.valid);
+        String ft(double m) => '${((m * 3.28084) / 10).round() * 10} ft';
+        final words = StringBuffer('The balloon launched from ${s.stationName} (${units.distance(s.stationKm * 1000)} from $place) at '
+            '${tf.dateTime(l.valid.toLocal())} found ${s.verdict()}.');
+        if (l.extraRangePct != null) {
+          words.write(' Averaged over the lowest 1,000 ft, its air put the radio horizon ${l.extraRangePct!.abs()}% ${l.extraRangePct! >= 0 ? 'further' : 'shorter'} than normal.');
+        }
+        if (model?.gminNPerKm != null && l.gmin != null) {
+          words.write(' The model for that hour had the sharpest layer at ${model!.gminNPerKm} N/km; the balloon measured ${l.gmin!.round()}.');
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _ConditionsScreenState._heading('Weather balloon'),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: Text(words.toString(), key: const Key('conditions-balloon'), style: t.textTheme.bodyMedium)),
+          const SizedBox(height: Gap.s),
+          AppListTile(
+            title: const Text('Sharpest layer below 3,300 ft'),
+            trailing: Text(l.gmin == null ? '—' : '${l.gmin!.round()} N/km${l.gminZ != null ? ' at ${ft(l.gminZ!)}' : ''}'),
+          ),
+          AppListTile(
+            title: const Text('Average, lowest 1,000 ft'),
+            trailing: Text('${l.g300?.round() ?? '—'} N/km, k ${l.k?.toStringAsFixed(2) ?? '—'}'),
+          ),
+          AppListTile(
+            title: const Text('Ducts below 10,000 ft'),
+            subtitle: Text(l.ducts.isEmpty ? 'None' : l.ducts.map((d) => '${ft(d.base)} to ${ft(d.top)}${d.traps915 ? ' (traps 915 MHz)' : ''}').join(', ')),
+          ),
+          if (model?.gminNPerKm != null)
+            AppListTile(
+              title: const Text('Model, same hour'),
+              trailing: Text('${model!.gminNPerKm} N/km, k ${model.k?.toStringAsFixed(2) ?? '—'}'),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+            child: Text('A duct is a layer where the air bends radio back toward the ground. One thick and strong enough traps 915 MHz and carries it far past the horizon. '
+                'Data: NOAA radiosondes via the Iowa Environmental Mesonet, launched twice a day (6 AM and 6 PM Central).',
+                style: t.textTheme.bodySmall),
+          ),
+        ]);
+      },
+    );
   }
 }
 

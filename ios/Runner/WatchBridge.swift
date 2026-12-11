@@ -9,6 +9,9 @@ import WatchConnectivity
 ///   send {key, text}       -> ["ok": Bool, "error": String?]
 ///   markRead {keys}        -> ["ok": true]
 ///   status                 -> ["connected", "radio", "driving", "pings", "heard"]
+///   action {name}          -> ["ok": Bool, "message": String]   (drive_start, drive_stop, ping, announce_near, announce_wide, connect)
+///   repeaters              -> ["rows": [[key, name, word, status, lastTsMs, role]]] (My repeaters, worst first), ["failed": true]
+///   speak {what}           -> ["ok": Bool, "text": String]       (repeaters, conditions: the sentence Siri and CarPlay say)
 /// Every answer comes from Dart over the same channel Siri and CarPlay use (MessagingChannel, lib/platform/car_messaging.dart).
 /// When the chat list changes the phone also pushes the list and the status as the application context, so the watch
 /// shows the latest even when it was not asking.
@@ -67,6 +70,22 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     case "status":
       chats.call("status") { r in
         replyHandler((WatchBridge.plist(r) as? [String: Any]) ?? ["connected": false, "driving": false, "pings": 0, "heard": 0, "appOff": true])
+      }
+    case "action":   // 1.0.12: the watch drives too (the car's Radio buttons, lib/ui/shell/home_shell.dart _carAction)
+      let name = message["name"] as? String ?? ""
+      chats.call("action", ["name": name], timeout: 20) { r in
+        let m = r as? [String: Any]
+        replyHandler(["ok": m?["ok"] as? Bool ?? false, "message": m?["message"] as? String ?? "MeshSonar is not running on the iPhone"])
+      }
+    case "repeaters":
+      chats.call("repeaters", [:], timeout: 25) { r in
+        if let rows = WatchBridge.plist(r) as? [Any] { replyHandler(["rows": rows]) } else { replyHandler(["failed": true]) }
+      }
+    case "speak":
+      let what = message["what"] as? String ?? ""
+      chats.call("speak", ["what": what], timeout: 25) { r in
+        let m = r as? [String: Any]
+        replyHandler(["ok": m?["ok"] as? Bool ?? false, "text": m?["text"] as? String ?? ""])
       }
     default:
       replyHandler(["ok": false, "error": "unknown request"])

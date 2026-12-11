@@ -499,7 +499,7 @@ class NodePageBody extends StatelessWidget {
         if (r.differsFromNearby) const KvRow('Note', 'Its radio settings differ from nearby nodes'),
       ]);
 
-  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent adverts', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
+  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent announcements', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
         for (final a in d.recentAdverts.take(10))
           AppListTile(
             contentPadding: EdgeInsets.zero,
