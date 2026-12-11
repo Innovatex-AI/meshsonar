@@ -1077,7 +1077,7 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// Hybrid: one zero-hop discovery request instead of a flood. [sent] false = the gate held it (nothing went out);
   /// a null ping after a send = no repeater answered, and the caller floods. An answered one is recorded as a tx ping
   /// with one hop-1 echo per answering repeater and the strongest answer as its `neighbor` (the server's DISC status).
-  /// Before 1.0.11 it carried no echoes, so it was stored as "no reply"; the server (site migration 0200) repairs those.
+  /// 1.0.9 to 1.0.11 sent it with no echoes, so it was stored as "no reply"; the server (site migration 0200) repairs those.
   Future<({DrivePing? ping, bool sent})> _discoverPing(FixPick pick, {Duration? due}) async {
     final l = link;
     if (l is! MeshCoreCompanionLink) return (ping: null, sent: true);
