@@ -1,7 +1,6 @@
 // CarPlay pins in the person's Map look (lib/platform/car_pin_image.dart): every set and name style draws a PNG of a sane size,
 // rows keep gaps as they are, and CAR_PIN_SHOTS=<dir> writes a contact sheet of every combination for a visual check.
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';

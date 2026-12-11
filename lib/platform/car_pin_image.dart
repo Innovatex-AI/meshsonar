@@ -19,7 +19,7 @@ import '../ui/map/node_symbol.dart' show nodeTintArgb;
 const double kCarPinRatio = 3;
 
 /// Widest a car pin gets (points): the name is cut with an ellipsis past it.
-const double kCarPinMaxWidth = 96;
+const double kCarPinMaxWidth = 124;
 
 /// The Map Definition status tint of a car pin status (`ok|heard|weak|quiet|none`); none = the set's plain outline.
 String? carPinTintId(String? status) => switch (status) {
@@ -103,13 +103,20 @@ Future<Uint8List?> _draw({
   LabelPainter.applyLook(spec, look, dark);
   final fontSize = 13.0 * labelScale;
   final style = LabelPainter.styleFor(fontSize);
-  final text = RepeaterNameLabelsInk.text(key, name, look) + (snrText == null ? '' : '\n$snrText');
+  final text = RepeaterNameLabelsInk.text(key, name, look);
   final ink = Color(RepeaterNameLabelsInk.ink(look, dark));
   final halo = Color(labels.haloFor(dark));
   final pill = look.labelStyle == 'pill';
   final padX = pill ? 6.0 : 3.0, padY = pill ? 2.0 : 1.0;
-  final tp = LabelPainter.measureText(text, style, TextScaler.noScaling, fontSize, color: ink, detailPx: 12 * labelScale, maxWidth: kCarPinMaxWidth - padX * 2);
-  final labelSize = Size(tp.width + padX * 2, tp.height + padY * 2);
+  final tp = LabelPainter.measureText(text, style, TextScaler.noScaling, fontSize, color: ink, maxWidth: kCarPinMaxWidth - padX * 2);
+  // After a ping: the signal on its own line in the heard green, in Plex Mono figures so the numbers don't jump.
+  final snrStyle = TextStyle(fontFamily: LabelPainter.fontFamily ?? 'IBMPlexMono', fontSize: 12 * labelScale, fontWeight: FontWeight.w500, height: 1.15);
+  TextPainter? sp;
+  if (snrText != null) {
+    sp = TextPainter(text: TextSpan(text: snrText, style: snrStyle.copyWith(color: const Color(0xFF3DDC84))), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+  }
+  final textW = sp == null ? tp.width : (tp.width > sp.width ? tp.width : sp.width);
+  final labelSize = Size(textW + padX * 2, tp.height + (sp?.height ?? 0) + padY * 2);
   final lay = carPinLayout(set: set, scale: symScale, label: labelSize, gap: 3);
 
   final rec = ui.PictureRecorder();
@@ -120,7 +127,7 @@ Future<Uint8List?> _draw({
   final head = lay.point - Offset(0, headLift);
   final headR = set.headR * symScale;
   if (heardLastPing) {
-    canvas.drawCircle(head, headR + 6, Paint()..color = Color(nodeTintArgb('status', 'active', dark: dark) ?? 0xFF2FC27D).withValues(alpha: 0.35));
+    canvas.drawCircle(head, headR + 6, Paint()..color = const Color(0xFF3DDC84).withValues(alpha: 0.35));
   }
   paintIconAt(canvas, lay.point, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, scale: symScale);
   // The person's own repeater: a ring in the platform accent around the head.
@@ -135,7 +142,7 @@ Future<Uint8List?> _draw({
     );
   }
   final r = lay.label;
-  final at = r.topLeft + Offset(padX, padY);
+  final at = r.topLeft + Offset((r.width - tp.width) / 2, padY);
   if (pill) {
     canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(labels.pillRadius)), Paint()..color = halo.withValues(alpha: labels.pillAlpha));
   } else {
@@ -144,9 +151,14 @@ Future<Uint8List?> _draw({
       ..strokeWidth = labels.haloPx < 2.2 ? labels.haloPx : 2.2
       ..strokeJoin = StrokeJoin.round
       ..color = halo;
-    LabelPainter.measureText(text, style, TextScaler.noScaling, fontSize, foreground: stroke, detailPx: 12 * labelScale, maxWidth: kCarPinMaxWidth - padX * 2).paint(canvas, at);
+    LabelPainter.measureText(text, style, TextScaler.noScaling, fontSize, foreground: stroke, maxWidth: kCarPinMaxWidth - padX * 2).paint(canvas, at);
+    if (sp != null) {
+      final ss = TextPainter(text: TextSpan(text: snrText, style: snrStyle.copyWith(foreground: stroke)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+      ss.paint(canvas, Offset(r.left + (r.width - ss.width) / 2, at.dy + tp.height));
+    }
   }
   tp.paint(canvas, at);
+  sp?.paint(canvas, Offset(r.left + (r.width - sp.width) / 2, at.dy + tp.height));
   final pic = rec.endRecording();
   final img = await pic.toImage((lay.size.width * kCarPinRatio).ceil(), (lay.size.height * kCarPinRatio).ceil());
   final data = await img.toByteData(format: ui.ImageByteFormat.png);
