@@ -425,6 +425,15 @@ class RepeaterPainter extends CustomPainter {
     }
   }
 
+  /// How far [p] is from the symbol's spine (its point up to its head): a Beacon pin answers a tap on its tip, its stem or its head.
+  static double _segmentDistance(Offset p, Offset a, Offset b) {
+    final ab = b - a;
+    final len2 = ab.dx * ab.dx + ab.dy * ab.dy;
+    if (len2 == 0) return (p - a).distance;
+    final t = (((p - a).dx * ab.dx + (p - a).dy * ab.dy) / len2).clamp(0.0, 1.0);
+    return (p - (a + ab * t)).distance;
+  }
+
   /// Where a repeater's head is on screen: above its point for a Beacon pin, on it otherwise.
   Offset _headOf(RepeaterItem it) => it.at - Offset(0, theme.headLift(it.variant, it.iconScale));
 
@@ -468,7 +477,7 @@ class RepeaterPainter extends CustomPainter {
     // Items: topmost (last painted) first so overlapping badges resolve to the one on top.
     for (var i = scene.singles.length - 1; i >= 0; i--) {
       final it = scene.singles[i];
-      final d = (_headOf(it) - local).distance;
+      final d = _segmentDistance(local, it.at, _headOf(it));
       if (d > math.max(kRepeaterTapRadius, theme.headRadius(it.variant, it.iconScale))) continue;
       final prio = it.badge != null ? 0 : 1 + (scene.sources.length - 1 - it.sourceIndex);
       final tap = it.badge != null ? null : _singleTap(it);
