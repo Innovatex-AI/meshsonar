@@ -236,8 +236,12 @@ void main() {
       expect(rig.pings, isNotEmpty);
       final p = rig.pings.first;
       expect(p.kind, PingKind.tx);
-      expect(p.echoes, isEmpty, reason: 'nothing was flooded, so nothing was repeated');
       expect(p.neighbor, isNotNull, reason: 'a repeater in direct range answered');
+      expect(p.echoes, isNotEmpty, reason: 'each answering repeater is a hop-1 echo, so the ping counts as heard');
+      expect(p.echoes.every((e) => e.hops == 1), isTrue);
+      expect(p.echoes.first.repeater, p.neighbor!.repeater, reason: 'strongest answer first, and it is the neighbor');
+      expect(p.echoes.map((e) => e.repeater).toSet().length, p.echoes.length, reason: 'one echo per repeater');
+      expect(DriveBatch.outcomeOf(p), 'echo', reason: 'uploaded as heard, not "no reply" (the 1.0.9-1.0.10 bug)');
       expect(p.heardNothing, isFalse);
       expect(p.pktHash, isNull);
       expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'no channel message went out');
