@@ -227,6 +227,14 @@ class DriveReport {
       return false;
     }
 
+    // One repeater heard under a short and a long id is one row (canonicalHeardIds), named by its longest id.
+    final canon = canonicalHeardIds([
+      for (final p in sorted) ...[
+        for (final e in p.echoes) e.repeater,
+        if (p.neighbor != null) p.neighbor!.repeater,
+      ],
+    ], l);
+
     final cellMap = <(int, int), ReportCell>{};
     final reps = <String, ReportRepeater>{};
     final series = <SnrPoint>[];
@@ -237,7 +245,7 @@ class DriveReport {
       double? pingBest;
       final seen = <String>{};
       void hear(String rep, double? snr) {
-        final id = rep.toLowerCase();
+        final id = canon[rep.toLowerCase()] ?? rep.toLowerCase();
         final r = reps.putIfAbsent(id, () => ReportRepeater(id, l.resolve(id))..firstHeardAt = p.ts);
         if (seen.add(id)) r.timesHeard++;
         if (snr != null) {

@@ -131,13 +131,14 @@ class DriveRf {
     void direct(DrivePing p, String repeater, double? snr) {
       if (snr == null || !snr.isFinite) return;
       final id = repeater.toLowerCase();
-      final d = lookup.resolve(id).distanceFrom(p.lat, p.lon);
+      final m = lookup.resolve(id);
+      final d = m.distanceFrom(p.lat, p.lon);
       if (d == null) return;
       final b = bandIndex(d, distanceBandEdgesM);
       dN[b]++;
       dSum[b] += snr;
       if (dBest[b] == null || snr > dBest[b]!) dBest[b] = snr;
-      dReps[b].add(id);
+      dReps[b].add(m.ref!.key.toLowerCase()); // by full key: a short and a long id of one repeater are one repeater
     }
 
     for (final p in sorted) {
