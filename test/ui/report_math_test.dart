@@ -183,4 +183,22 @@ void main() {
     expect(r.txPings, 2500);
     expect(sw.elapsedMilliseconds, lessThan(1500));
   });
+
+  test('one repeater heard under its 2-byte and its 4-byte id is one row (Discord bug report, Dec 11 2026)', () {
+    const bit = RepeaterRef(key: 'a1b2c3d4e5f6', name: 'BIT1', lat: 40.12, lon: -82.93);
+    final l = RepeaterLookup([(RepeaterSource.cmat, [bit])]);
+    final r = DriveReport.compute(session: ses('s'), lookup: l, pings: [
+      p('a', 0, 40.1001, -82.9001, echoes: const [Echo(repeater: 'a1b2', snrDb: 2)]),
+      p('b', 10, 40.1002, -82.9002, echoes: const [Echo(repeater: 'a1b2', snrDb: 3), Echo(repeater: 'a1b2c3d4', snrDb: 7, hops: 1)]),
+      p('c', 20, 40.1031, -82.9001, echoes: const [Echo(repeater: 'a1b2c3d4', snrDb: 4, hops: 1)]),
+    ]);
+    expect(r.repeaters, hasLength(1));
+    final x = r.repeaters.single;
+    expect(x.id, 'a1b2c3d4');
+    expect(x.label, 'BIT1');
+    expect(x.timesHeard, 3);
+    expect(x.bestSnr, 7);
+    final band = r.rf.snrByDistance.firstWhere((b) => b.n > 0);
+    expect(band.repeaters, 1);
+  });
 }

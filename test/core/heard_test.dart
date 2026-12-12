@@ -56,6 +56,54 @@ void main() {
     expect(t.live.map((h) => h.id), containsAll(['df', 'ee']));
   });
 
+  group('one repeater under a short and a long id (Discord bug report, Dec 11 2026)', () {
+    const bit = RepeaterRef(key: 'a1b2c3d4e5f6', name: 'BIT1', lat: 40.12, lon: -82.93);
+    final l = RepeaterLookup([(RepeaterSource.cmat, [bit, b1, b2])]);
+
+    test('canonicalHeardIds: same known repeater -> longest id; unknown prefix joins its one longer id', () {
+      final c = canonicalHeardIds(['a1b2', 'A1B2C3D4', 'ee', 'eeff0011', 'd4038f', 'd4038f01'], l);
+      expect(c['a1b2'], 'a1b2c3d4');
+      expect(c['a1b2c3d4'], 'a1b2c3d4');
+      expect(c['ee'], 'eeff0011'); // unknown, one longer heard id
+      // ambiguous (Polaris A and B share d4038f): never folded into one of them
+      expect(c['d4038f'], 'd4038f');
+      expect(c['d4038f01'], 'd4038f01');
+    });
+
+    test('canonicalHeardIds: an unknown prefix of two different heard repeaters stays on its own', () {
+      final c = canonicalHeardIds(['77', '7711aa', '7722bb'], RepeaterLookup.empty);
+      expect(c['77'], '77');
+      expect(c['7711aa'], '7711aa');
+    });
+
+    test('tracker: one entry, counted once per ping, shown under the longest id', () {
+      final t = HeardTracker(holdPings: 3, lookup: l);
+      t.addPing(p(0, [const Echo(repeater: 'a1b2', snrDb: 2)]));
+      expect(t.repeaters.single.id, 'a1b2');
+      t.addPing(p(1, [const Echo(repeater: 'a1b2', snrDb: 4), const Echo(repeater: 'a1b2c3d4', snrDb: 6, hops: 1)]));
+      final h = t.repeaters.single;
+      expect(h.id, 'a1b2c3d4');
+      expect(h.match.ref?.name, 'BIT1');
+      expect(h.timesHeard, 2); // pings 0 and 1, not 3 echoes
+      expect(h.bestSnrDb, 6);
+      t.addPing(p(2, [const Echo(repeater: 'a1b2', snrDb: 1)]));
+      expect(t.repeaters.single.timesHeard, 3);
+      expect(t.repeaters.single.lastSnrDb, 1);
+    });
+
+    test('tracker: a new repeater list merges entries it shows are one repeater', () {
+      final t = HeardTracker(holdPings: 3);
+      t.addPing(p(0, [const Echo(repeater: 'a1b2', snrDb: 2), const Echo(repeater: 'a1b2c3d4', snrDb: 5)]));
+      t.addPing(p(1, [const Echo(repeater: 'a1b2c3d4', snrDb: 3)]));
+      // With no list the short id is unknown and folds into its one longer id already.
+      expect(t.repeaters.single.id, 'a1b2c3d4');
+      expect(t.repeaters.single.timesHeard, 2);
+      t.relookup(l);
+      expect(t.repeaters.single.match.ref?.name, 'BIT1');
+      expect(t.repeaters.single.timesHeard, 2);
+    });
+  });
+
   test('bearing and compass', () {
     expect(compass(bearingDeg(40, -83, 41, -83)), 'N');
     expect(compass(bearingDeg(40, -83, 40, -82)), 'E');
