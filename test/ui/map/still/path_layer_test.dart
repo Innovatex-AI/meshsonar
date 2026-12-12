@@ -10,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
+import 'package:meshsonar/ui/map/look_marker.dart';
 import 'package:meshsonar/ui/map/map_preview.dart';
 import 'package:meshsonar/ui/map/still/path_layer.dart';
 import 'package:meshsonar/ui/theme.dart';
@@ -83,8 +84,13 @@ void main() {
       expect(find.text('1 · Alpha'), findsOneWidget);
       expect(find.text('2 · Bravo'), findsOneWidget);
       expect(find.text('3 · Charlie'), findsOneWidget);
-      final disc = tester.widget<Container>(find.byKey(const Key('path-disc-1')));
-      expect((disc.decoration! as BoxDecoration).color, const Color(0xFF1D4ED8));
+      // Each hop is the person's repeater symbol with its number badge in the definition's path colours.
+      final hop = tester.widget<LookMarker>(find.byKey(const Key('path-disc-1')));
+      expect(hop.role, 'repeater');
+      expect(hop.badge, 1);
+      final badge = tester.widget<Container>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(Container)).first);
+      expect((badge.decoration! as BoxDecoration).color, const Color(0xFF1D4ED8));
+      expect(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.text('1')), findsOneWidget);
     });
 
     testWidgets('dark theme uses the dark colours', (tester) async {
@@ -92,8 +98,8 @@ void main() {
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo')]), dark: true);
       final solid = tester.widget<PolylineLayer>(find.byKey(const Key('path-lines-solid')));
       expect(solid.polylines.single.color, const Color(0xFF7FB0FF));
-      final disc = tester.widget<Container>(find.byKey(const Key('path-disc-1')));
-      expect((disc.decoration! as BoxDecoration).color, const Color(0xFF7FB0FF));
+      final badge = tester.widget<Container>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(Container)).first);
+      expect((badge.decoration! as BoxDecoration).color, const Color(0xFF7FB0FF));
     });
 
     testWidgets('an unplaced hop gets no disc and no label; the line stops there', (tester) async {
@@ -111,6 +117,24 @@ void main() {
       _useLive(tester);
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha')], observers: const [PathObserverPoint(lat: 40.0, lon: -82.99)]));
       expect(find.byKey(const Key('path-observers')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('path-observers')), matching: find.byWidgetPredicate((w) => w is LookMarker && w.role == 'observer')), findsOneWidget);
+    });
+
+    testWidgets('the hops follow the Icon size and the labels follow the Label size and name look', (tester) async {
+      _useLive(tester);
+      addTearDown(MapPrefs.shared.resetLook);
+      await _pump(tester, PathSpec(hops: [_h(1, 'Alpha')]));
+      final normal = tester.getSize(find.byKey(const Key('path-disc-1')));
+      final normalText = tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!;
+      MapPrefs.shared.iconSize = MapSizeChoice.extraLarge;
+      MapPrefs.shared.labelSize = MapSizeChoice.large;
+      await tester.pump();
+      expect(tester.getSize(find.byKey(const Key('path-disc-1'))).width, closeTo(normal.width * 1.5, 0.01));
+      expect(tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!, closeTo(normalText * 1.25, 0.01));
+      // Caps names (Chart's look) are capitals, like the map's repeater names.
+      MapPrefs.shared.pickIconSet('chart', labelStyle: 'caps', labelFont: 'plex-mono');
+      await tester.pump();
+      expect(find.text('1 · ALPHA'), findsWidgets);
     });
 
     testWidgets('unnumbered (a set of repeaters): no number on the disc, the label is the name', (tester) async {
@@ -118,6 +142,7 @@ void main() {
       await _pump(tester, PathSpec(chain: false, numbered: false, hops: [_h(1, 'Alpha'), _h(2, 'Bravo')]));
       expect(find.text('Alpha'), findsOneWidget);
       expect(find.text('1'), findsNothing);
+      expect(tester.widget<LookMarker>(find.byKey(const Key('path-disc-1'))).badge, isNull);
       expect(find.byKey(const Key('path-lines-solid')), findsNothing);
     });
   });

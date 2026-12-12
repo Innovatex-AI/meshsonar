@@ -188,7 +188,7 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
         ? 'No position is known for the ${results.length} node${results.length == 1 ? '' : 's'} found, so there is no map.'
         : 'Map of ${placed.length} node${placed.length == 1 ? '' : 's'} found${unplaced == 0 ? '' : ', and $unplaced more without a known position'}.';
     final you = me != null && placed.isNotEmpty
-        ? MapPin(point: LatLng(me.lat, me.lon), label: 'You', icon: Icons.person_pin_circle, color: Theme.of(context).colorScheme.primary)
+        ? MapPin(point: LatLng(me.lat, me.lon), label: 'You', role: 'companion')
         : null;
     // MAP slice 5: the nodes that answered, numbered and named like a path's hops (no line: they are not a chain).
     final pathSpec = PathSpec(chain: false, hops: [
@@ -200,7 +200,7 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
       pathPins: [?you],
       pins: [
         ?you,
-        for (final n in placed) MapPin(point: LatLng(n.lat!, n.lon!), label: n.displayName, icon: Icons.cell_tower, color: mc.forPing(heard: true, snr: n.weakestSnrDb)),
+        for (final n in placed) MapPin(point: LatLng(n.lat!, n.lon!), label: n.displayName, role: lookRoleOfAdvType(n.nodeType), tint: mc.forPing(heard: true, snr: n.weakestSnrDb)),
       ],
       semanticLabel: label,
     );

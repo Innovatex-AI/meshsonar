@@ -12,10 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Files allowed to hard-code a map colour, and why.
 const Map<String, String> kColourAllowlist = {
-  'lib/ui/tools/conditions_screen.dart': 'legend swatches and link colour must match the website\'s pre-rendered Conditions raster (lab build_app.py), plus the white ring of the you-are-here dot',
+  'lib/ui/tools/conditions_screen.dart': 'the key of the lab\'s pre-rendered Conditions PNG (lab build_app.py): its four colours must match the image\'s pixels',
   'lib/ui/plan/landcover_layer.dart': 'legend swatches must match the server\'s ESA WorldCover tiles (trees, buildings, water, shrubs)',
   'lib/ui/map/layers/clustered_points_layer.dart': 'cluster count ink (near-black or white by the bubble colour); the cluster painter is the old layer, going with MAP slice 7',
-  'lib/ui/map/layers/link_lines_layer.dart': 'white outline of the link end cap; the link style moves into the definition with the snrLink layer',
   'lib/ui/map/layers/m3_layers.dart': 'fallback colours for a definition that lacks the ramp (the layer is not drawn then)',
   'lib/ui/map/layers/repeater_name_labels.dart': 'Colors.grey fallback ink for a label with no freshness colour',
   'lib/ui/map/layers/repeater_sprites.dart': 'white ring of the repeater sprite; the sprite reads the definition symbol, the ring is its fixed halo',
@@ -23,13 +22,11 @@ const Map<String, String> kColourAllowlist = {
   'lib/ui/map/live_puck.dart': 'the live puck (white halo, black shadow, grey weak fill); owned by the Drive map',
   'lib/ui/map/map_health_overlay.dart': 'black pill with white text over the map (a status chip)',
   'lib/ui/map/parts/map_markers.dart': 'black marker shadow',
-  'lib/ui/network/live/live_map_view.dart': 'Live map dot ink (white or black87 by theme); moves into the definition with the Live slice',
-  'lib/ui/tools/tool_kit.dart': 'white ring and white number of the numbered pin in the radio tools',
+  'lib/ui/network/live/live_map_view.dart': 'ink of the moving packet head (white or black87 by theme); the nodes are the icon set',
 };
 
 /// Files allowed to mark repeaters with an icon without the node symbol set, and why.
 const Map<String, String> kMarkerAllowlist = {
-  'lib/ui/map/layers/plan_layer.dart': 'the planner\'s planned-site marker (a candidate antenna), not an existing repeater',
   'lib/ui/map/layers/plan_node_sheet.dart': 'a sheet row icon for a planned site, not a map marker',
   'lib/ui/map/sheets/repeater_sheet.dart': 'list leading icons of the repeater sheet (a list, not the map)',
   'lib/ui/plan/planner_screen.dart': 'menu and button icons of the planner (UI chrome, not map markers)',

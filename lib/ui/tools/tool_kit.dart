@@ -13,7 +13,8 @@ import '../../radio/session.dart' show LinkState;
 import '../../radio/tools/radio_tools.dart';
 import '../theme.dart';
 import 'tools_host.dart';
-import '../map/node_symbol.dart';
+import '../../radio/protocol.dart' show AdvType;
+import '../map/look_marker.dart';
 import '../map/still/path_layer.dart';
 import '../map/still/path_map.dart';
 
@@ -413,13 +414,34 @@ class MapPin {
 
   /// Spoken label for the pin.
   final String label;
-  final IconData icon;
-  final Color? color;
 
-  /// Replaces the icon (a numbered circle for a trace).
-  final Widget? child;
-  const MapPin({required this.point, required this.label, this.icon = Icons.cell_tower, this.color, this.child});
+  /// The node symbol role in the person's icon set: `repeater`, `room`, `companion` (your own radio, "You"), `sensor`, `observer`.
+  final String role;
+
+  /// The colour-by fill (a link's SNR colour from [MeshSonarColors.forPing]), or null = the set's plain look.
+  final Color? tint;
+
+  /// A hop number, drawn as the path badge at the upper right of the symbol's head (look_marker.dart).
+  final int? n;
+  const MapPin({required this.point, required this.label, this.role = 'repeater', this.tint, this.n});
 }
+
+/// The icon set role of a MeshCore advert type (protocol.dart AdvType): chat = companion, repeater, room, sensor, else unknown.
+String lookRoleOfAdvType(int type) => switch (type) {
+  AdvType.chat => 'companion',
+  AdvType.repeater => 'repeater',
+  AdvType.room => 'room',
+  AdvType.sensor => 'sensor',
+  _ => 'unknown',
+};
+
+/// A tool map pin: the person's symbol for [p.role] at their Icon size, with its hop badge.
+Marker toolPinMarker(MapPin p) => Marker(
+      point: p.point,
+      width: 44,
+      height: 44,
+      child: Center(child: LookMarker(role: p.role, tint: p.tint?.toARGB32(), badge: p.n)),
+    );
 
 class MapLine {
   final List<LatLng> points;
@@ -488,15 +510,7 @@ class ToolMap extends StatelessWidget {
                   for (final l in lines)
                     Polyline(points: l.points, strokeWidth: l.width, color: l.color, borderStrokeWidth: 1.5, borderColor: m.linkLineCasing),
                 ]),
-              MarkerLayer(markers: [
-                for (final p in pins)
-                  Marker(
-                    point: p.point,
-                    width: 40,
-                    height: 40,
-                    child: p.child ?? (p.icon == Icons.cell_tower && p.color == null ? const Center(child: NodeSymbol(role: 'repeater')) : Icon(p.icon, color: p.color ?? m.repeater, size: 28)),
-                  ),
-              ]),
+              MarkerLayer(markers: [for (final p in pins) toolPinMarker(p)]),
             ],
           ),
         ),
@@ -529,10 +543,7 @@ class ToolMap extends StatelessWidget {
           tiles: tilesEnabled,
           extraPoints: [for (final p in pathPins) p.point],
           overlays: [
-            MarkerLayer(markers: [
-              for (final p in pathPins)
-                Marker(point: p.point, width: 40, height: 40, child: p.child ?? Icon(p.icon, color: p.color ?? m.repeater, size: 28)),
-            ]),
+            MarkerLayer(markers: [for (final p in pathPins) toolPinMarker(p)]),
           ],
         ),
       ),
@@ -542,15 +553,12 @@ class ToolMap extends StatelessWidget {
   }
 }
 
-/// A numbered dot for a pin on a path ("1", "2", ...).
+/// A hop number beside a path (the trace list): the same badge as the hop on the map (look_marker.dart [HopBadge]), sized to its box.
 class NumberDot extends StatelessWidget {
   final int n;
-  final Color color;
-  const NumberDot(this.n, {super.key, required this.color});
+  const NumberDot(this.n, {super.key});
   @override
-  Widget build(BuildContext context) => Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-        child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => Center(child: HopBadge(n, radius: (c.biggest.shortestSide.isFinite ? c.biggest.shortestSide : 28) / 2)),
       );
 }

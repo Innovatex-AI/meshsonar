@@ -24,7 +24,11 @@ import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppSheet;
 import '../drive_detail_screen.dart' show antennaText;
+import '../../core/coverage_v2.dart' show CoverageBand, coverageBandOf;
 import '../map/active_map_definition.dart';
+import '../map/cell_raster_layer.dart' show CellStyle;
+import '../map/coverage_bands.dart';
+import '../map/sheets/coverage_cell_sheet.dart' show CoverageBandSwatch;
 import '../map/coverage_map.dart' show CoverageMap;
 import '../map/layers/repeater_name_labels.dart' show RepeaterNameLabels;
 import '../map/layers/repeater_painter_layer.dart' show RepeaterBadge, RepeaterPainterLayer;
@@ -445,12 +449,19 @@ class _Highlights extends StatelessWidget {
   }
 }
 
-/// Heard fraction 0..1 → colour: the No-reply colour (silent) at 0, then the percent-heard teal scale (Round 5 D-14: the
-/// signal ramp means signal strength only).
+/// Heard fraction 0..1 → colour: the No-reply colour (silent) at 0, then the percent-heard scale (the best/dead spot cards).
 Color heardColor(MeshSonarColors m, ReportCell c) {
   if (c.heard == 0) return m.silent;
   return m.heardAt(c.heardFraction);
 }
+
+/// The coverage band of a report cell, by the coverage map's rule ([coverageBandOf]): nothing heard = No reply, heard with no
+/// SNR = "Heard, no direct signal", else the band of its best SNR.
+int reportCellBand(ReportCell c) => coverageBandOf(snrMean: c.bestSnr, nOk: c.heard, nSnr: c.bestSnr == null ? 0 : 1);
+
+/// A report cell drawn like a measured coverage cell (cell_raster_layer measured styles): the band colour of the person's palette and
+/// theme at the definition's opacities, the No-reply cell with its outline.
+CellStyle reportCellStyle(CoverageBandColors bands, ReportCell c) => measuredStyles(bands)[measuredStyleIndex(reportCellBand(c), false)];
 
 /// The zones whose circle reaches the part of the world the report map frames (a zone of another city is neither drawn nor counted
 /// in the key), and only when the definition carries the tool style: without it the report map draws no zone, as in build 73.
@@ -468,8 +479,9 @@ class _CellMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final m = MeshSonarColors.of(context);
     final t = Theme.of(context);
+    final def = ActiveMapDefinition.current;
+    final bands = CoverageBandColors.of(MeshSonarColors.of(context).palette, t.brightness, definition: def);
     final r = report;
     var south = 90.0, north = -90.0, west = 180.0, east = -180.0;
     for (final c in r.cells) {
@@ -516,10 +528,11 @@ class _CellMap extends StatelessWidget {
               if (zones.isNotEmpty) ZoneLayer(zones: zones),
               PolygonLayer(polygons: [
                 for (final c in r.cells)
+                  if (reportCellStyle(bands, c) case final cs)
                   Polygon(
                     points: [LatLng(c.south, c.west), LatLng(c.north, c.west), LatLng(c.north, c.east), LatLng(c.south, c.east)],
-                    color: heardColor(m, c).withValues(alpha: 0.55),
-                    borderColor: c.isNew ? t.colorScheme.onSurface.withValues(alpha: 0.75) : heardColor(m, c),
+                    color: cs.fill,
+                    borderColor: c.isNew ? t.colorScheme.onSurface.withValues(alpha: 0.75) : (cs.borderWidth > 0 ? cs.border : bands[reportCellBand(c)]),
                     borderStrokeWidth: c.isNew ? 1.6 : 1,
                   ),
               ]),
@@ -545,27 +558,17 @@ class _CellMap extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(children: [
-          Text('Heard', style: t.textTheme.labelMedium),
-          const SizedBox(width: 8),
-          Container(
-            width: 18,
-            height: 12,
-            decoration: BoxDecoration(color: m.silent.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(3)),
-          ),
-          const SizedBox(width: 4),
-          Text('0%', style: t.textTheme.labelSmall),
-          const SizedBox(width: 8),
+          // The coverage map's bands (strongest first, then heard with no SNR and No reply), in the person's palette.
           Expanded(
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(3),
-                gradient: LinearGradient(colors: m.heardStops),
-              ),
-            ),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final b in CoverageBand.legendOrder)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  CoverageBandSwatch(band: b, colors: bands, size: 12),
+                  const SizedBox(width: 3),
+                  Text(def.bandLabels[b] ?? '$b', style: t.textTheme.labelSmall),
+                ]),
+            ]),
           ),
-          const SizedBox(width: 4),
-          Text('100%', style: t.textTheme.labelSmall),
           const SizedBox(width: 14),
           Container(
             width: 14,

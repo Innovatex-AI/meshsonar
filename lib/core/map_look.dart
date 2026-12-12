@@ -87,6 +87,10 @@ class MapLookSpec {
   final List<LabelInkDef> inks;
   final ThemePair hash;
   final double hashScale;
+
+  /// The `plan` role (a planned repeater site in the Planner): its fill, ring and glyph colours, from the definition's
+  /// `symbols.plan.colours` (`disc`, `ring`, `icon`); without them the accent, the accent and the on-accent ink.
+  final ThemePair? planDisc, planRing, planIcon;
   const MapLookSpec({
     required this.sets,
     required this.defaultSet,
@@ -103,7 +107,40 @@ class MapLookSpec {
     required this.inks,
     required this.hash,
     required this.hashScale,
+    this.planDisc,
+    this.planRing,
+    this.planIcon,
   });
+
+  ThemePair get planDiscOr => planDisc ?? accent;
+  ThemePair get planRingOr => planRing ?? accent;
+  ThemePair get planIconOr => planIcon ?? onAccent;
+
+  /// This spec with the `plan` role's colours of [def] (`symbols.plan.colours`); a colour the definition lacks keeps the accent.
+  MapLookSpec withPlanOf(MapDefinition def) {
+    ThemePair pair(String key, ThemePair f) =>
+        ThemePair(def.symbolColour('plan', key, dark: false, fallback: f.light), def.symbolColour('plan', key, dark: true, fallback: f.dark));
+    return MapLookSpec(
+      sets: sets,
+      defaultSet: defaultSet,
+      glyphs: glyphs,
+      accent: accent,
+      onAccent: onAccent,
+      paper: paper,
+      rim: rim,
+      ink: ink,
+      plain: plain,
+      styles: styles,
+      show: show,
+      fonts: fonts,
+      inks: inks,
+      hash: hash,
+      hashScale: hashScale,
+      planDisc: pair('disc', accent),
+      planRing: pair('ring', accent),
+      planIcon: pair('icon', onAccent),
+    );
+  }
 
   /// The set [id], else the default set, else the first.
   IconSetDef set(String id) => sets.where((s) => s.id == id).firstOrNull ?? sets.where((s) => s.id == defaultSet).firstOrNull ?? sets.first;
@@ -187,6 +224,6 @@ extension MapLookOfDefinition on MapDefinition {
     final spec = labels['spec'];
     final ll = spec is Map ? _map(spec['look']) : const <String, dynamic>{};
     final parsed = s['sets'] is List && ll.isNotEmpty ? MapLookSpec.fromJson(set: s, labelLook: ll) : null;
-    return parsed ?? fallbackMapLook;
+    return (parsed ?? fallbackMapLook).withPlanOf(this);
   }();
 }

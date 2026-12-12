@@ -88,7 +88,9 @@ void paintIconSymbol(
   const shadow = 0x80000000;
   final cx = set.w / 2;
   final paper = Color(spec.paper.of(t)), ink = Color(spec.ink.of(t)), accent = Color(spec.accent.of(t));
-  if (dot) {
+  if (role == 'plan') {
+    _paintPlan(canvas, spec, set, fresh, t, tint);
+  } else if (dot) {
     final cy = set.h / 2, r = set.dotR;
     final fill = tint != null ? Color(tint) : ink;
     final circle = Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
@@ -194,6 +196,49 @@ void paintIconSymbol(
     _glyph(canvas, spec, role, obs ? Color(spec.onAccent.of(t)) : Color(spec.paper.dark), cx - g / 2, cy - g / 2, g, 2.4);
   }
   if (layer) canvas.restore();
+}
+
+/// The `plan` role (a planned repeater site in the Planner): the set's repeater body (Beacon pin, Chart hexagon, Pulse disc) filled
+/// with the plan colour (`symbols.plan.colours.disc`, or [tint] for a target), the tower glyph in the plan icon colour, and a ring
+/// around the head in the plan ring colour: dashed while planned (`fresh.ring` dashed), solid once installed, none for `none`.
+void _paintPlan(Canvas canvas, MapLookSpec spec, IconSetDef set, IconFreshness fresh, bool t, int? tint) {
+  const shadow = 0x80000000;
+  final disc = Color(tint ?? spec.planDiscOr.of(t)), ring = Color(tint ?? spec.planRingOr.of(t)), icon = Color(spec.planIconOr.of(t));
+  final rim = Color(spec.rim.of(t));
+  final cx = set.w / 2, r = set.headR;
+  final double cy;
+  final Path body;
+  if (set.isBeacon) {
+    cy = set.h - set.headFromTip;
+    body = Path()
+      ..addArc(Rect.fromCircle(center: Offset(cx, cy), radius: r), math.pi * 0.79, math.pi * 1.42)
+      ..lineTo(cx, set.h - 1.2)
+      ..close();
+  } else if (set.isChart) {
+    cy = set.h / 2;
+    body = _hexagon(cx, cy, r);
+  } else {
+    cy = set.h / 2;
+    body = Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
+  }
+  _shadowed(canvas, body, disc, blur: set.isBeacon ? 5 : 4, dy: set.isBeacon ? 2 : 1, shadow: shadow);
+  canvas.drawPath(
+    body,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeJoin = StrokeJoin.round
+      ..color = rim,
+  );
+  final g = r * (set.isBeacon ? 1.36 : 1.5);
+  _glyph(canvas, spec, 'repeater', icon, cx - g / 2, cy - g / 2 - (set.isBeacon ? 0.6 : 0), g, 2.2);
+  if (fresh.ring == 'none') return;
+  final around = Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r + 3.6));
+  final line = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2
+    ..color = ring;
+  fresh.ring == 'dashed' ? _dashed(canvas, around, line, 3.4, 2.6) : canvas.drawPath(around, line);
 }
 
 /// One symbol with its POINT at [point] (a map marker): a pin's tip or a disc's centre, scaled by [scale].

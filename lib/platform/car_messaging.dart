@@ -27,7 +27,8 @@
 //                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins). {dark?} = the
 //                                   car's appearance: each repeater row carries `icon` (PNG at `iconScale`), the person's
 //                                   Map look (lib/platform/car_pin_image.dart)
-//   gaps {lat?, lon?}            -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab
+//   gaps {lat?, lon?, dark?}     -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab; each row
+//                                   carries `ring` (ARGB, carGapRingArgb: the definition's colours for the car's appearance)
 //   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
 //   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
 //                                   what: repeaters, conditions, gap (+ the spot), ping (sends one and waits for echoes),
@@ -177,7 +178,11 @@ class CarMessaging {
       case 'gaps':
         final f = gaps;
         double? n(Object? v) => v is num ? v.toDouble() : null;
-        return f == null ? const {'state': 'loading', 'rows': []} : await f(n(args['lat']), n(args['lon']));
+        if (f == null) return const {'state': 'loading', 'rows': []};
+        final g = await f(n(args['lat']), n(args['lon']));
+        final dark = args['dark'] is bool ? args['dark'] as bool : true;
+        final rows = g['rows'];
+        return {...g, if (rows is List) 'rows': [for (final r in rows) r is Map ? withCarGapRing(r.cast<String, Object?>(), dark: dark) : r]};
       case 'speak':
         final f = speak;
         final what = args['what'];
