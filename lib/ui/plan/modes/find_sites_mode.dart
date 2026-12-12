@@ -488,8 +488,8 @@ class SitesPreparingView extends StatelessWidget {
             child: LinearProgressIndicator(
               key: const Key('sites-preparing-bar'),
               value: (p.step / p.steps).clamp(0.0, 1.0),
-              semanticsLabel: 'Preparing this region',
-              semanticsValue: words,
+              semanticsLabel: 'Preparing this region, step ${p.step} of ${p.steps}',
+              semanticsValue: '${((p.step / p.steps).clamp(0.0, 1.0) * 100).round()}',
             ),
           ),
         Padding(
