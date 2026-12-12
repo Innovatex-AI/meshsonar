@@ -13,11 +13,11 @@ void main() {
       expect(find.textContaining('Phones that drive, observers that listen all day'), findsOneWidget);
       expect(find.textContaining('Drive.', findRichText: true), findsOneWidget);
       expect(find.textContaining('Smart pinging saves airtime.', findRichText: true), findsOneWidget);
-      for (final h in ['Observers listen all day', 'One map everywhere', 'Check your repeaters', 'Plan']) {
+      expect(find.text('4'), findsOneWidget);
+      for (final h in ['Observers listen all day', 'One map everywhere', 'Check your repeaters', 'Plan', 'Regions']) {
+        await tester.scrollUntilVisible(find.text(h), 200, scrollable: find.byType(Scrollable).first);
         expect(find.text(h), findsOneWidget, reason: h);
       }
-      expect(find.text('4'), findsOneWidget);
-      expect(find.text('Regions'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('howitworks-tour')), 200);
       await tester.tap(find.byKey(const Key('howitworks-tour')));
       expect(replayed, 1);

@@ -45,7 +45,7 @@ const _howSections = <_Section>[
     'An observer counts the moment its first valid packet arrives: no sign-up, no approval. Tools > Set up a repeater observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
-    'The map in this app, on CarPlay, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',
+    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',
     <String>[
       'Links by SNR > Backbone only keeps the busiest links, the ones that carry half of everything heard.',
       'Long-press the map for What\'s here: the nearest repeaters and how far they are.',
@@ -53,7 +53,7 @@ const _howSections = <_Section>[
   ], fold: true),
   _Section('Check your repeaters', [
     'Tools > My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
-        'The website, CarPlay and the V4 show the same check-up in the same words.',
+        'The website and the V4 show the same check-up in the same words.',
     'On the website, Analytics > Yours > My Messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
