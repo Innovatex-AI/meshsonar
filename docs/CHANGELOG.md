@@ -13,6 +13,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Repeater check-up** (#334): repeater and room pages open with a check-up card (heard lately, neighbours, paths), My repeaters shows a check-up line, and Analytics > Yours > **My Messages** answers "Did my message get out?" for what you sent.
 - **Settings, one home per setting** (#337): Settings > Radio > Device settings; each radio setting has one place and one name ("Confirm delivery twice", "Share position in announces", "Compare with region preset"). Siri "Open radio settings" opens it. Site pages inside the app follow your units and clock.
 - **What's here** (#341): long-press the Drive map for the 5 nearest repeaters with distance and direction, next to Meet here.
+- **How it works and Method** (#343) describe today's tools in the site's words.
 - **Every map follows your Map look** (#339): path, message info, live, tools, planner, drive report, Propagation Lab and the CarPlay gap rings use the icon set and names you chose. Layers > Links by SNR adds **Backbone only**.
 - **One repeater, one row** (#340): a repeater heard under its short and long id shows once in the drive report and the Heard list (Discord bug report).
 - **Passive pings count when heard** (#331), and an answered Smart pinging discover counts as heard.
