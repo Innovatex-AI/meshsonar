@@ -333,9 +333,10 @@ class WizardModel {
       _changed();
     }
     loading = false;
-    if (preparing && _preparingTries < 10) {
+    // Every 20 s while open (round 6, the same as Find sites' own list), up to about half an hour.
+    if (preparing && _preparingTries < 90) {
       _preparingTries++;
-      _again = Timer(const Duration(seconds: 30), () {
+      _again = Timer(const Duration(seconds: 20), () {
         if (!_disposed && context.mounted) unawaited(run(context, auto: true));
       });
     }
@@ -463,6 +464,7 @@ class FindSitesWizard extends StatelessWidget {
         SitesPreparingView(
           key: const Key('wizard-preparing'),
           note: [m.coverage, m.mesh].map((l) => l.res?.data?.notes.firstOrNull).nonNulls.firstOrNull,
+          progress: [m.coverage, m.mesh].map((l) => l.res?.data?.progress).nonNulls.firstOrNull,
           onRetry: () => unawaited(m.run(context)),
         )
       else ...[

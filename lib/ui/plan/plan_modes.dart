@@ -1,11 +1,12 @@
-// The Planner's modes (release 0.38, plan §4.1: chips **Link · Coverage · Find sites · Where to drive**). Every mode acts on
+// The Planner's modes (release 0.38, plan §4.1: chips **Link · Coverage · Find sites · Where to drive**; Planner round 6,
+// Dec 2026, puts **My spot** first: "Can I reach the mesh from here?", ui/plan/modes/reach_mode.dart). Every mode acts on
 // the one Plan the planner holds (lib/core/plan/plan_controller.dart) and is described by a [PlanMode]: its chip label and
 // symbol, and [PlanMode.buildSheet], the content of the planner's bottom sheet while the mode is picked. A mode draws on
 // the planner's map through [PlanModeContext.setOverlay] (planned links coloured by their Estimate, targets such as Find
 // sites results) and can take map gestures through [PlanModeContext.hooks] (a long-press point, a tap on a plan node or a
 // target).
 //
-// Registration: [planModes] below, one entry per chip, in chip order: LinkMode (ui/plan/modes/link_mode.dart),
+// Registration: [planModes] below, one entry per chip, in chip order: ReachMode (ui/plan/modes/reach_mode.dart), LinkMode (ui/plan/modes/link_mode.dart),
 // CoverageMode (coverage_mode.dart), FindSitesMode (find_sites_mode.dart + wizard.dart) and WhereToDriveMode (this file),
 // which hosts the DriveNextCard list (ui/shell/drive_next_card.dart) and opens the Drive map with the targets; it stands on
 // its own (build 77, round 4 P-U1: no plan bar, radio row, selected spot or list of spots around it). This file also keeps
@@ -36,10 +37,11 @@ import '../shell/drive_next_card.dart';
 import 'modes/coverage_mode.dart';
 import 'modes/find_sites_mode.dart';
 import 'modes/link_mode.dart';
+import 'modes/reach_mode.dart';
 
 // ------------------------------------------------------------------------------------------------ the mode interface
 
-enum PlanModeId { link, coverage, findSites, whereToDrive }
+enum PlanModeId { reach, link, coverage, findSites, whereToDrive }
 
 /// One chip of the planner. Implementations are stateless descriptors; their sheet content is an ordinary widget that
 /// keeps its own state and is rebuilt (fresh state) when the plan's intent changes ([PlanModeContext.intent]).
@@ -158,6 +160,10 @@ class PlanModeContext {
 
   /// "Add a spot": the planner's crosshair with Set here / Cancel (round 4 P-U3; press and hold still works).
   final VoidCallback addSpot;
+
+  /// Opens the mode an intent belongs to with that intent (My spot's "See the terrain between": Link mode on a pair).
+  /// Null where the host cannot (the mode then just switches).
+  final void Function(PlanModeIntentKind kind, String nodeId, {String? otherId})? startIntent;
   const PlanModeContext({
     required this.controller,
     required this.plan,
@@ -173,6 +179,7 @@ class PlanModeContext {
     required this.openNodePicker,
     required this.editNode,
     required this.addSpot,
+    this.startIntent,
   });
 }
 
@@ -180,6 +187,7 @@ class PlanModeContext {
 
 /// The planner's chips, in order. A full mode replaces its line here when it lands (A8 link, A9 coverage, A10 find sites).
 final List<PlanMode> planModes = [
+  const ReachMode(),
   const LinkMode(),
   const CoverageMode(),
   const FindSitesMode(),

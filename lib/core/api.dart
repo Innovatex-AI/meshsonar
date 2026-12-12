@@ -629,6 +629,10 @@ abstract class CmatClient {
   /// `POST /api/cmh/plan-suggest` (`capabilities['plan.suggest']`): ranked candidate sites for a goal inside a box.
   Future<PlanSuggestResult> planSuggest(PlanSuggestRequest request) => throw const CmatException('not supported by this client');
 
+  /// `POST /api/cmh/plan-reach` (Planner round 6, My spot): the repeaters around one place, each judged by plan-link's
+  /// model with the person's end swept 5-100 ft, plus what drives measured near the place.
+  Future<PlanReachResult> planReach(PlanReachRequest request) => throw const CmatException('not supported by this client');
+
   /// `GET /api/cmh/mqtt-presets` (public read, ETag): the MQTT broker presets. [ifNoneMatch] = the ETag of the copy the
   /// app holds; the answer is then [MqttPresetFetch.notModified] when it did not change.
   Future<MqttPresetFetch> mqttPresets({String? ifNoneMatch}) => throw const CmatException('not supported by this client');

@@ -1,0 +1,110 @@
+{
+  "at": {
+    "lat": 39.9601,
+    "lon": -83.0055
+  },
+  "heightM": 4.6,
+  "reach": [
+    {
+      "key": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "name": "Hilltop Water Tower",
+      "role": "repeater",
+      "lat": 39.9821,
+      "lon": -83.0412,
+      "km": 3.42,
+      "bearingDeg": 312,
+      "verdict": "likely",
+      "marginDb": 2.8,
+      "rssiDbm": -109.6,
+      "los": true,
+      "fresnelClearancePct": 72.4,
+      "nearby": {
+        "pings": 14,
+        "bestSnr": 6.5,
+        "lastAt": "2026-12-09T18:22:04.000Z"
+      },
+      "heights": {
+        "rows": [
+          {
+            "ft": 5,
+            "marginDb": 1.2,
+            "verdict": "likely"
+          },
+          {
+            "ft": 10,
+            "marginDb": 1.9,
+            "verdict": "likely"
+          },
+          {
+            "ft": 15,
+            "marginDb": 2.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 20,
+            "marginDb": 3.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 25,
+            "marginDb": 5.0,
+            "verdict": "likely"
+          },
+          {
+            "ft": 30,
+            "marginDb": 6.5,
+            "verdict": "likely"
+          },
+          {
+            "ft": 40,
+            "marginDb": 8.0,
+            "verdict": "likely"
+          },
+          {
+            "ft": 50,
+            "marginDb": 9.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 60,
+            "marginDb": 11.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 80,
+            "marginDb": 13.9,
+            "verdict": "likely"
+          },
+          {
+            "ft": 100,
+            "marginDb": 16.2,
+            "verdict": "likely"
+          }
+        ],
+        "clearAtFt": 5,
+        "workableAtFt": 5
+      }
+    }
+  ],
+  "summary": {
+    "clear": 1,
+    "marginal": 0,
+    "blocked": 0,
+    "heardNearby": 1,
+    "clearAtFt": 5,
+    "headline": "Yes. From 15 ft you should reach 1 repeater clearly."
+  },
+  "pending": [
+    "b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c",
+    "c0ffee00112233445566778899aabbccddeeff00112233445566778899aabbcc"
+  ],
+  "tested": 3,
+  "repeaterHeightM": 9.144,
+  "model": {
+    "name": "LoRa Lab drive-calibrated estimate on the terrain profile",
+    "freqMHz": 910.525,
+    "sensitivityDbm": -127.5
+  },
+  "asOf": "2026-12-12T00:00:00.000Z",
+  "computeMs": 20012
+}
