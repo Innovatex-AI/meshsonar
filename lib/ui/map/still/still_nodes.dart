@@ -89,7 +89,8 @@ class StillNodesLayer extends StatelessWidget {
               point: n.point,
               width: 22,
               height: 22,
-              child: Center(child: NodeSymbol(key: Key('still-node-${n.key}'), role: n.role, freshness: stillFreshness(n.lastSeen, t), size: 16, scaled: false)),
+              // A map marker like every other: the person's icon set at their Icon size, its point on the node.
+              child: Center(child: NodeSymbol(key: Key('still-node-${n.key}'), role: n.role, freshness: stillFreshness(n.lastSeen, t))),
             ),
         ],
       ),

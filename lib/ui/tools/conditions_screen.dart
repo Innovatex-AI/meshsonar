@@ -18,6 +18,7 @@ import '../../core/startup_location.dart' show MapStartKind;
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/adaptive_tiles.dart';
+import '../map/look_marker.dart';
 import '../map/map_preview.dart';
 import '../widgets.dart' show StatStrip, StatTile;
 import 'tool_kit.dart' show ToolMap;
@@ -503,8 +504,8 @@ class _ConditionsMapState extends State<ConditionsMap> {
     final bounds = LatLngBounds(LatLng(ix.south, ix.west), LatLng(ix.north, ix.east));
     final at = widget.at;
     final center = at == null ? bounds.center : LatLng(at.lat, at.lon);
-    // The website's colours (lab bin/build_app.py), so the app and meshsonar.com/propagation read the same.
-    const linkColor = Color(0xFFC2410C);
+    // Last night's long links are drawn as the map's link lines (the person's palette: colour, casing and dash from the definition).
+    final mc = MeshSonarColors.of(context);
     final label = '${f.forecast ? 'Forecast' : 'Analysis'}, ${tf.dateTime(f.t.toLocal())}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
@@ -536,18 +537,19 @@ class _ConditionsMapState extends State<ConditionsMap> {
                   if (ix.lastNight.isNotEmpty)
                     PolylineLayer(polylines: [
                       for (final l in ix.lastNight)
-                        Polyline(points: [LatLng(l.aLat, l.aLon), LatLng(l.bLat, l.bLon)], strokeWidth: 2.5, color: linkColor),
+                        Polyline(
+                          points: [LatLng(l.aLat, l.aLon), LatLng(l.bLat, l.bLon)],
+                          strokeWidth: 2.5,
+                          color: mc.linkLine,
+                          borderStrokeWidth: 1.5,
+                          borderColor: mc.linkLineCasing,
+                          pattern: mc.linkLineDashed ? StrokePattern.dashed(segments: const [9, 5]) : const StrokePattern.solid(),
+                        ),
                     ]),
                   if (at != null)
                     MarkerLayer(markers: [
-                      Marker(
-                        point: LatLng(at.lat, at.lon),
-                        width: 18,
-                        height: 18,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(color: linkColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                        ),
-                      ),
+                      // Your spot: your radio in the person's icon set, like "You" on every tool map.
+                      Marker(point: LatLng(at.lat, at.lon), width: 44, height: 44, child: const Center(child: LookMarker(role: 'companion'))),
                     ]),
                 ],
               ),
@@ -571,17 +573,24 @@ class _ConditionsMapState extends State<ConditionsMap> {
         ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-        child: Wrap(key: const Key('conditions-map-key'), spacing: Gap.m, runSpacing: Gap.xs, children: const [
-          _Swatch(Color(0xFF2878A5), '10-25% further'),
-          _Swatch(Color(0xFFE6D250), '45%'),
-          _Swatch(Color(0xFFDC323C), '80%+'),
-          _Swatch(Color(0xFFFF4628), 'Duct'),
-          _Swatch(linkColor, 'Long link last night', line: true),
+        child: Wrap(key: const Key('conditions-map-key'), spacing: Gap.m, runSpacing: Gap.xs, children: [
+          for (final (c, label) in kConditionsRasterKey) _Swatch(c, label),
+          _Swatch(mc.linkLine, 'Long link last night', line: true),
         ]),
       ),
     ]);
   }
 }
+
+/// The key of the outlook picture. The picture is a PNG the lab renders on the server (bin/build_app.py) with its own ramp, so these
+/// four colours describe that image and cannot follow the person's palette: they must match the pixels (the same as
+/// meshsonar.com/propagation). Everything the app draws itself on this map (links, your spot) follows the Map look and palette.
+const List<(Color, String)> kConditionsRasterKey = [
+  (Color(0xFF2878A5), '10-25% further'),
+  (Color(0xFFE6D250), '45%'),
+  (Color(0xFFDC323C), '80%+'),
+  (Color(0xFFFF4628), 'Duct'),
+];
 
 class _Swatch extends StatelessWidget {
   final Color color;

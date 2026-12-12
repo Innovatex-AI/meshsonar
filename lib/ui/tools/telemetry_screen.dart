@@ -407,7 +407,7 @@ class _ResultCard extends StatelessWidget {
             ),
           const SizedBox(height: Gap.s),
           ToolMap(
-            pins: [MapPin(point: LatLng(pos!.lat!, pos.lon!), label: r.who, icon: r.isSelf ? Icons.my_location : Icons.cell_tower)],
+            pins: [MapPin(point: LatLng(pos!.lat!, pos.lon!), label: r.who, role: r.isSelf ? 'companion' : 'repeater')],
             semanticLabel: '${r.who} is at $where.',
             height: 180,
           ),

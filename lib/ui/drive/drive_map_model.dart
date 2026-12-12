@@ -17,6 +17,7 @@ import 'package:latlong2/latlong.dart';
 import '../../app/app_state.dart';
 import '../../core/api.dart' show PublicCoverage;
 import '../../core/coverage_v2.dart' show CoverageTileStore, presetSf;
+import '../../core/backbone.dart';
 import '../../core/m3_data.dart';
 import '../../core/map_basemaps.dart';
 import '../../core/region_m3_api.dart';
@@ -539,8 +540,34 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   List<SnrLink> _snrResult = const [];
   String? _snrKey;
 
+  /// Backbone only (Layers > Links by SNR): the links carrying half the observed traffic and their repeaters, as the website's
+  /// Map Controls > Backbone (?bb=on). Session only, like All names while driving.
+  bool get backboneOnly => _backboneOnly;
+  bool _backboneOnly = false;
+  set backboneOnly(bool v) {
+    if (v == _backboneOnly) return;
+    _backboneOnly = v;
+    notifyListeners();
+  }
+
+  List<SnrLink>? _bbFor;
+  Backbone _bb = Backbone.empty;
+
+  /// The backbone of the links now loaded (empty while Links by SNR is off or loading).
+  Backbone get backbone {
+    final all = _allSnrLines;
+    if (!identical(_bbFor, all)) {
+      _bbFor = all;
+      _bb = backboneOf(all);
+    }
+    return _bb;
+  }
+
+  /// What the Links by SNR layer draws: every line, or only the backbone's.
+  List<SnrLink> get snrLinesToShow => _backboneOnly ? backbone.links : _allSnrLines;
+
   /// Links by SNR lines (memoised on the graph, the definition and the preset).
-  List<SnrLink> get snrLinesToShow {
+  List<SnrLink> get _allSnrLines {
     final g = _graph;
     if (!_m3On('snrlinks') || g == null || !_graphAll) return const [];
     final d = ActiveMapDefinition.current;

@@ -29,6 +29,18 @@ String? carPinTintId(String? status) => switch (status) {
   _ => null,
 };
 
+/// The ring colour (ARGB) of a coverage gap on the car screen, from the Map Definition's look (`symbols.set.look`): a silent spot
+/// (driven, nobody answered) in the accent, a spot nobody drove in the plain grey. CarPlay draws the ring (CarPlaySceneDelegate
+/// gapImage); the colours come from here so the car follows the definition like the phone's maps.
+int carGapRingArgb({required bool silent, required bool dark}) {
+  final look = ActiveMapDefinition.current.mapLook;
+  return (silent ? look.accent : look.plain).of(dark);
+}
+
+/// [row] (a gap: `kind` or `status` is `silent` or `unmapped`) with its `ring` colour for the car.
+Map<String, Object?> withCarGapRing(Map<String, Object?> row, {required bool dark}) =>
+    {...row, 'ring': carGapRingArgb(silent: row['kind'] == 'silent' || row['status'] == 'silent', dark: dark)};
+
 final Map<String, Uint8List> _cache = {};
 
 /// One pin as PNG bytes, or null when it cannot be drawn (no engine yet). [dark] = the car's appearance.
@@ -171,7 +183,11 @@ Future<Uint8List?> _draw({
 Future<List<Map<String, Object?>>> withCarPinIcons(List<Map<String, Object?>> rows, {bool dark = true}) async {
   final out = <Map<String, Object?>>[];
   for (final r in rows) {
-    if (r['gap'] == true || r['key'] is! String) {
+    if (r['gap'] == true) {
+      out.add(withCarGapRing(r, dark: dark));
+      continue;
+    }
+    if (r['key'] is! String) {
       out.add(r);
       continue;
     }

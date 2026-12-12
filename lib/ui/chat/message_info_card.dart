@@ -14,7 +14,7 @@ import '../../core/time_format.dart' as tf;
 import '../design/app_type.dart';
 import '../design/tokens.dart';
 import '../theme.dart' show MeshSonarColors;
-import '../map/node_symbol.dart';
+import '../map/look_marker.dart';
 import '../map/still/path_layer.dart';
 import '../map/still/path_map.dart';
 
@@ -297,15 +297,16 @@ class MessagePathMapScreen extends StatelessWidget {
         overlays: [
           // Neutral, not amber (build 77 colour language: amber is for warnings only).
           if (connect && pts.length > 1) PolylineLayer(polylines: [Polyline(points: pts, strokeWidth: 3, color: m.repeater)]),
+          // The person's repeater symbol at their Icon size (number badge on a route), the name under it in the map's name look.
           MarkerLayer(markers: [
             for (var i = 0; i < placed.length; i++)
               Marker(
                 point: pts[i],
-                width: 140,
-                height: 44,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const NodeSymbol(role: 'repeater', size: 22, scaled: false),
-                  Text(connect ? '${i + 1}. ${placed[i].label}' : placed[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.caption.copyWith(fontWeight: FontWeight.w600)),
+                width: 160,
+                height: 2 * (lookSymbolBelow(lookNow().set, 'repeater', lookNow().k) + 3 + 26),
+                child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                  LookMarker(role: 'repeater', badge: connect ? i + 1 : null),
+                  Align(alignment: Alignment.bottomCenter, child: SizedBox(height: 26, child: LookLabel(connect ? '${i + 1}. ${placed[i].label}' : placed[i].label))),
                 ]),
               ),
           ]),
