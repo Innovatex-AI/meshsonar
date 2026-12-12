@@ -21,6 +21,7 @@ import '../../../radio/tools/tool_frames.dart' show RadioParamLimits;
 import '../../radio/device_settings_screen.dart';
 import '../../radio/radio_screen.dart' show ComparisonTable;
 import '../../design/app_surfaces.dart';
+import '../../design/app_symbols.dart';
 import '../../theme.dart';
 import '../../tools/tool_kit.dart';
 import '../../tools/tools_host.dart';
@@ -337,18 +338,51 @@ class _SetupBodyState extends State<_SetupBody> {
   // ------------------------------------------------------------ behaviour
 
   /// Settings round (Dec 11): contacts, position sharing and delivery live only in Device settings, under one name each.
-  Widget _moreLink() => Card(
-        key: const Key('setup-more'),
-        margin: const EdgeInsets.only(bottom: Gap.m),
-        child: ListTile(
-          leading: const Icon(Icons.settings_outlined),
-          title: const Text('Contacts, privacy and delivery'),
-          subtitle: const Text('Add new contacts myself, Share position in announces, Confirm delivery twice and more, in Device settings.'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => ToolsHostScope(host: widget.host, child: const DeviceSettingsScreen()))),
+  /// A row to Device settings (contacts, privacy, delivery), drawn like the group rows: no Material card or list tile
+  /// in the Radios area (test/lint/widget_ban_test.dart).
+  Widget _moreLink() {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    void open() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ToolsHostScope(host: widget.host, child: const DeviceSettingsScreen())));
+    return Padding(
+      key: const Key('setup-more'),
+      padding: const EdgeInsets.only(bottom: Gap.m),
+      child: Semantics(
+        button: true,
+        label: 'Contacts, privacy and delivery, in Device settings',
+        onTap: open,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.m),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(Corners.card),
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Row(children: [
+              AppSymbolIcon(AppSymbols.gear, color: cs.onSurfaceVariant),
+              const SizedBox(width: Gap.m),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Contacts, privacy and delivery', style: t.bodyLarge),
+                  const SizedBox(height: 2),
+                  Text('Add new contacts myself, Share position in announces, Confirm delivery twice and more, in Device settings.',
+                      style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ]),
+              ),
+              const SizedBox(width: Gap.s),
+              AppSymbolIcon(AppSymbols.chevronRight, size: 14, color: cs.onSurfaceVariant),
+            ]),
+          ),
         ),
-      );
+      ),
+    );
+  }
 
   // ------------------------------------------------------------ airwaves: TX power and LoRa parameters
 
