@@ -1076,7 +1076,8 @@ class DefaultWardriveEngine implements WardriveEngine {
 
   /// Hybrid: one zero-hop discovery request instead of a flood. [sent] false = the gate held it (nothing went out);
   /// a null ping after a send = no repeater answered, and the caller floods. An answered one is recorded as a tx ping
-  /// with no echoes and the strongest answer as its `neighbor` (the server's DISC status).
+  /// with one hop-1 echo per answering repeater and the strongest answer as its `neighbor` (the server's DISC status).
+  /// 1.0.9 to 1.0.11 sent it with no echoes, so it was stored as "no reply"; the server (site migration 0200) repairs those.
   Future<({DrivePing? ping, bool sent})> _discoverPing(FixPick pick, {Duration? due}) async {
     final l = link;
     if (l is! MeshCoreCompanionLink) return (ping: null, sent: true);
@@ -1110,7 +1111,8 @@ class DefaultWardriveEngine implements WardriveEngine {
       unawaited(link.noiseFloor().then<void>((v) => noise = v, onError: (Object _) {}));
       final w = _window < discoverListen ? _window : discoverListen;
       if (!await _listen(w)) return (ping: null, sent: false);
-      final neighbor = _bestNeighbor(ctl, tag);
+      final answers = _discoverAnswers(ctl, tag);
+      final neighbor = answers.isEmpty ? null : answers.first;
       if (neighbor == null) {
         discoveryMisses++;
         _emitTrace({'v': 1, 'discover': id, 'answered': false, 'at': sentAt.toUtc().toIso8601String()});
@@ -1125,11 +1127,14 @@ class DefaultWardriveEngine implements WardriveEngine {
         speedMps: _inRange(fix.speedMps, 0, 150),
         kind: PingKind.tx,
         noiseFloorDbm: _inRange(noise, -160, 0),
+        // Every repeater that answered heard this phone directly: each is a one-hop echo, so the ping counts as heard here,
+        // on the server (outcome 'echo') and in coverage, the same way MeshMapper stores an answered DISC.
+        echoes: [for (final a in answers) Echo(repeater: a.repeater, snrDb: a.localSnrDb, rssiDbm: a.localRssiDbm, hops: 1)],
         neighbor: neighbor,
         txDbm: _inRange(_config.txDbm, -10, 40),
         windowMs: w.inMilliseconds,
       );
-      _emitTrace({'v': 1, 'discover': id, 'answered': true, 'rep': neighbor.repeater, 'at': sentAt.toUtc().toIso8601String()});
+      _emitTrace({'v': 1, 'discover': id, 'answered': true, 'rep': neighbor.repeater, 'n': answers.length, 'at': sentAt.toUtc().toIso8601String()});
       final lateMs = due == null ? 0 : math.max(0, (sendMono - due).inMilliseconds);
       timing.sent(sendMono, late: Duration(milliseconds: lateMs), lowAccuracy: pick.lowAccuracy);
       _lastPingAt = (lat: fix.lat, lon: fix.lon);
@@ -1336,6 +1341,25 @@ class DefaultWardriveEngine implements WardriveEngine {
     }
     if (nodeName == null) return null;
     return groupTextPacketHashHex(secret, sentTs, nodeName, text);
+  }
+
+  /// Every repeater that answered discovery request [tag] directly, strongest first, one entry per repeater (its best answer).
+  List<Neighbor> _discoverAnswers(List<_Ctl> ctl, int tag) {
+    final byKey = <String, Neighbor>{};
+    for (final c in ctl) {
+      if (c.pkt.pathLen != 0) continue;
+      final d = DiscoverResponse.tryParse(c.pkt.payload);
+      if (d == null || d.tag != tag || d.nodeType != 2 /* ADV_TYPE_REPEATER */) continue;
+      final n = Neighbor(
+        repeater: toHex(d.publicKey),
+        localSnrDb: _inRange(c.pkt.snrDb, -40, 40),
+        localRssiDbm: _inRange(c.pkt.rssiDbm.toDouble(), -160, 0),
+        remoteSnrDb: _inRange(d.remoteSnrDb, -40, 40),
+      );
+      final had = byKey[n.repeater];
+      if (had == null || (n.localSnrDb ?? -99) > (had.localSnrDb ?? -99)) byKey[n.repeater] = n;
+    }
+    return byKey.values.toList()..sort((a, b) => (b.localSnrDb ?? -99).compareTo(a.localSnrDb ?? -99));
   }
 
   Neighbor? _bestNeighbor(List<_Ctl> ctl, int tag) {
