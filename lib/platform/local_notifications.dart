@@ -20,6 +20,15 @@ enum NotificationPermission {
   restricted,
 }
 
+/// One earlier message of a conversation's notification (Android shows the last few as a conversation, newest last).
+class AlertLine {
+  /// Who wrote it; null in a direct message (the notification's title says who).
+  final String? sender;
+  final String text;
+  final int tsMs;
+  const AlertLine(this.sender, this.text, this.tsMs);
+}
+
 /// One notification, already decided: the policy (modes, previews, quiet hours) lives in AlertCoordinator, not here.
 class AlertNotification {
   /// Stable per conversation, so a new message replaces the previous banner of that conversation instead of stacking.
@@ -45,6 +54,16 @@ class AlertNotification {
 
   /// Offer a Reply field on the notification (a conversation the radio can send to).
   final bool canReply;
+
+  /// A "Not delivered" notice: offer a Try again button ([LocalNotifications.init]'s onRetry gets the payload).
+  final bool canRetry;
+
+  /// The conversation's unread messages, oldest first, when previews are on (Android shows them as a conversation, like
+  /// Signal or Messages; iOS shows [body]). Empty: [body] only.
+  final List<AlertLine> lines;
+
+  /// A channel or room (several people): Android titles the conversation and names each sender.
+  final bool group;
   const AlertNotification({
     required this.id,
     required this.threadId,
@@ -55,14 +74,18 @@ class AlertNotification {
     this.badge = 0,
     this.vibrate = false,
     this.canReply = false,
+    this.canRetry = false,
+    this.lines = const [],
+    this.group = false,
   });
 }
 
 abstract class LocalNotifications {
   /// Prepares the plugin. Must NOT trigger any permission prompt. [onTap] gets the payload of a tapped notification
   /// (the conversation key) while the app runs. [onReply] gets the payload and the text typed into the notification's
-  /// Reply field. Safe to call more than once.
-  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply});
+  /// Reply field. [onRetry] gets the payload of a "Not delivered" notice whose Try again was pressed. [onMarkRead] gets the
+  /// payload of a notification whose Mark as read was pressed. Safe to call more than once.
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead});
 
   /// Payload of the notification that launched the app from killed, or null. Read once at start.
   Future<String?> launchPayload();
@@ -106,7 +129,7 @@ const int foregroundServiceNotificationId = 1;
 class UnavailableLocalNotifications implements LocalNotifications {
   const UnavailableLocalNotifications();
   @override
-  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async {}
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead}) async {}
   @override
   Future<String?> launchPayload() async => null;
   @override
