@@ -12,6 +12,7 @@ import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/map/look_marker.dart';
 import 'package:meshsonar/ui/map/map_preview.dart';
+import 'package:meshsonar/ui/map/node_symbol.dart' show LookSymbolPainter;
 import 'package:meshsonar/ui/map/still/path_layer.dart';
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart';
@@ -124,12 +125,13 @@ void main() {
       _useLive(tester);
       addTearDown(MapPrefs.shared.resetLook);
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha')]));
-      final normal = tester.getSize(find.byKey(const Key('path-disc-1')));
+      LookSymbolPainter hopPainter() => tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(CustomPaint)).first).painter! as LookSymbolPainter;
+      final normal = hopPainter().markerScale!;
       final normalText = tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!;
       MapPrefs.shared.iconSize = MapSizeChoice.extraLarge;
       MapPrefs.shared.labelSize = MapSizeChoice.large;
       await tester.pump();
-      expect(tester.getSize(find.byKey(const Key('path-disc-1'))).width, closeTo(normal.width * 1.5, 0.01));
+      expect(hopPainter().markerScale!, closeTo(normal * 1.5, 1e-9));
       expect(tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!, closeTo(normalText * 1.25, 0.01));
       // Caps names (Chart's look) are capitals, like the map's repeater names.
       MapPrefs.shared.pickIconSet('chart', labelStyle: 'caps', labelFont: 'plex-mono');
