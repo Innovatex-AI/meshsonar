@@ -351,6 +351,8 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                   // rides up with the panel.
                   creditClearance: floating ? 16 + mq.viewPadding.bottom : g.dockExtent + stripH,
                   rotatable: panel.detent == PanelDetent.immersive,
+                  // The "…" button only while the panel is collapsed or at the Dock (onDetentChanged sets the target detent at once).
+                  moreButton: floating || panel.detent != PanelDetent.medium,
                   panelHost: _transient,
                   // Floating card: the transient panel is a card too, stacked on top of the Drive card. Phone: Layers and the
                   // Legend sit where the Drive panel was (Round 1 F5); an inspector sits on the Drive panel.
@@ -434,7 +436,9 @@ class _MapPane extends StatelessWidget {
   final bool collapseCapsule;
   final MapPanelHostController panelHost;
   final double? panelInset;
-  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.rotatable = false});
+  /// The map's "…" (map actions) button: hidden while the Drive panel is Open (it pushed the button column into the status capsule).
+  final bool moreButton;
+  const _MapPane({required this.state, required this.model, required this.panelHost, this.panelInset, this.moreButton = true, this.collapseCapsule = false, this.topClearance = 0, this.bottomClearance = 0, this.creditClearance, this.rotatable = false});
 
   /// The legend as the map's transient panel (a second tap on the chip closes it): the one Legend panel of every map.
   void _toggleLegend() {
@@ -526,6 +530,7 @@ class _MapPane extends StatelessWidget {
           // Long-press on bare map: What's here (the website's right-click / long-press card): the nearest repeaters, and
           // "Meet here" when a MeshTrack group is on the radio.
           onLongPress: (context, hit) => _whatsHere(context, s, hit.lat, hit.lon),
+          moreButton: moreButton,
           legend: LegendCard(
             key: const Key('drive-legend-card'),
             on: model.layerState.on,
