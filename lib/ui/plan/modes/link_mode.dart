@@ -27,7 +27,8 @@
 // 'link-scrub-readout', 'link-raise', 'link-raise-apply', 'link-raise-relay', 'link-ridge', 'link-ridge-show',
 // 'link-disagree', 'link-never-heard', 'link-measured', 'link-measured-none', 'link-drive-cells', 'link-confidence',
 // 'link-relay-find', 'link-relay-<i>', 'link-relay-add-<i>', 'link-relay-empty', 'link-relay-error', 'link-snap-a',
-// 'link-snap-b', 'link-glossary', 'link-glossary-sheet', 'link-receiver', 'link-margin'.
+// 'link-snap-b', 'link-glossary', 'link-glossary-sheet', 'link-receiver', 'link-margin', 'link-heights' (round 6: the
+// height chart, height_chart.dart, for the lower end when plan-link answers `heights`; a tap sets that end's height).
 // Map targets: 'link-ridge', 'link-scrub', 'link-relay-<i>'.
 import 'dart:async';
 
@@ -56,6 +57,7 @@ import '../../map/main_map_focus.dart' show MapFocusTarget;
 import '../../pick_field.dart';
 import '../../settings/settings_kit.dart' show SliderTile;
 import '../plan_modes.dart';
+import 'height_chart.dart';
 import 'profile_chart.dart';
 
 /// The three verdict words of the Link mode (plan: Works / Marginal / Unlikely).
@@ -402,6 +404,40 @@ class LinkModeBodyState extends State<LinkModeBody> {
     ));
   }
 
+  /// Round 6: the margin against antenna height for the lower end (the one a raise helps), when plan-link sent `heights`.
+  /// A tap on a height sets that end's antenna there (Undo takes it back).
+  List<Widget> _heightChart(BuildContext context, PlanLinkResult d, PlanLinkRequest rq, Units units, {required bool raiseA, PlanNode? a, PlanNode? b}) {
+    final h = d.heights;
+    if (h == null) return const [];
+    final useA = raiseA ? h.a != null : h.b == null;
+    final sweep = useA ? h.a : h.b;
+    final end = useA ? a : b;
+    if (sweep == null) return const [];
+    final name = end?.name ?? (useA ? 'A' : 'B');
+    final other = (useA ? b : a)?.name ?? (useA ? 'B' : 'A');
+    final nowM = useA ? rq.haM : rq.hbM;
+    return [
+      const SizedBox(height: Gap.m),
+      HeightChart(
+        key: const Key('link-heights'),
+        sweep: sweep,
+        units: units,
+        name: other,
+        title: 'How high does $name need to be?',
+        nowFt: (nowM / 0.3048).round(),
+        onPick: end == null ? null : (ft) => _setHeight(end, ft * 0.3048),
+      ),
+    ];
+  }
+
+  void _setHeight(PlanNode end, double toM) {
+    if ((_heightOf(end) - toM).abs() < 0.05) return;
+    ctx.controller.updateNode(end.id, (n) => n.copyWith(heightM: toM));
+    unawaited(AppHaptics.selection());
+    final units = AppScope.read(context).units;
+    showAppToast(context, '${end.name} is now ${units.height(toM)} above ground.', actionLabel: 'Undo', onAction: ctx.controller.undo);
+  }
+
   void _scrub(double t) {
     final q = (t * 200).round() / 200;
     if (q == _scrubT) return;
@@ -720,6 +756,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
       ),
       Text('Shaded: the space the signal needs clear of hills.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      ..._heightChart(context, d, rq, units, raiseA: raiseA, a: a, b: b),
       if (notWorking) ..._relaySection(context, units),
       ..._snapButtons(context, units, a, b),
       // ---- measured next to predicted

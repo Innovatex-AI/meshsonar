@@ -332,4 +332,41 @@ void main() {
       });
     }
   });
+
+  group('round 6: height chart under the profile', () {
+    testWidgets('plan-link heights: the lower end\'s chart shows; a tap on 100 ft sets that end there (Undo in the toast)', (tester) async {
+      phone(tester, h: 1800);
+      final h = Harness();
+      h.client.planLinkResult = _driveAnswer('estimate');
+      final st = await openPlanner(tester, h);
+      final c = st.controller!;
+      c.addNode(name: 'Hill site', lat: 37.1, lon: -80.2, heightM: 10);
+      c.addNode(name: 'Walker', lat: 37.12, lon: -80.14, role: PlanNodeRole.handheld);
+      await settle(tester);
+      expect(find.byKey(const Key('link-heights')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^How high does (Hill site|Walker) need to be\?$')), findsOneWidget);
+      final paint = find.descendant(of: find.byKey(const Key('link-heights')), matching: find.byKey(const Key('height-chart-paint')));
+      await tester.ensureVisible(paint);
+      await tester.pump(const Duration(milliseconds: 300));
+      final r = tester.getRect(paint);
+      await tester.tapAt(Offset(r.right - 8, r.top + 40));
+      await settle(tester);
+      expect(c.nodes.where((n) => (n.heightM ?? 0) > 30.4 && (n.heightM ?? 0) < 30.5), hasLength(1));
+      await drain(tester);
+    });
+
+    testWidgets('an older answer without heights: no chart', (tester) async {
+      phone(tester, h: 1400);
+      final h = Harness();
+      h.client.planLinkResult = _answer('estimate');
+      final st = await openPlanner(tester, h);
+      final c = st.controller!;
+      c.addNode(name: 'Hill site', lat: 37.1, lon: -80.2, heightM: 10);
+      c.addNode(name: 'Walker', lat: 37.12, lon: -80.14, role: PlanNodeRole.handheld);
+      await settle(tester);
+      expect(find.byKey(const Key('link-result')), findsOneWidget);
+      expect(find.byKey(const Key('link-heights')), findsNothing);
+      await drain(tester);
+    });
+  });
 }

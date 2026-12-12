@@ -17,10 +17,10 @@
 // so the phone never shows one either.
 //
 // States: loading (a spinner that gives up), error with a retry, "preparing this region" (the server is building the
-// table; checked again every 30 s while open), empty, offline (the saved result), and per-site verify progress/errors.
+// table; checked again every 20 s while open, with its progress step, round 6), empty, offline (the saved result), and per-site verify progress/errors.
 //
 // Keys: 'plan-mode-sites' (the body), 'sites-tab-view' / 'sites-tab-wizard', 'sites-goal-<goal>', 'sites-run',
-// 'sites-error', 'sites-preparing', 'sites-empty', 'sites-result', 'sites-verify', 'sites-drive-map', and per site
+// 'sites-error', 'sites-preparing' ('sites-preparing-step', 'sites-preparing-bar'), 'sites-empty', 'sites-result', 'sites-verify', 'sites-drive-map', and per site
 // '<base>-<id>', '<base>-add-<id>', '<base>-nav-<id>', '<base>-show-<id>', '<base>-check-<id>' with base `site` here and
 // `wiz-c` / `wiz-m` in the wizard.
 import 'dart:async';
@@ -451,21 +451,54 @@ class SiteRow extends StatelessWidget {
   }
 }
 
-/// The "preparing this region" state: the server is building the region's candidate table. Checked again every 30 s
-/// while it shows; [onRetry] checks now.
+/// The "preparing this region" state: the server is building the region's candidate table. Checked again every 20 s
+/// while Find sites is open; [onRetry] checks now. Round 6: the server's [progress] (step N of M and what it is doing)
+/// shows while it has one.
 class SitesPreparingView extends StatelessWidget {
   final String? note;
+  final PlanSuggestProgress? progress;
   final VoidCallback onRetry;
-  const SitesPreparingView({super.key, this.note, required this.onRetry});
+  const SitesPreparingView({super.key, this.note, this.progress, required this.onRetry});
+
+  /// "Step 2 of 6: reading the terrain." (step 0 is "Waiting its turn.").
+  static String? progressWords(PlanSuggestProgress? p) {
+    if (p == null) return null;
+    final label = p.label.isEmpty ? '' : '${p.label[0].toUpperCase()}${p.label.substring(1)}';
+    if (p.steps <= 0 || p.step <= 0) return label.isEmpty ? null : '$label.';
+    final n = p.step.clamp(1, p.steps);
+    return 'Step $n of ${p.steps}${label.isEmpty ? '' : ': ${p.label}'}.';
+  }
 
   @override
-  Widget build(BuildContext context) => AppEmptyView(
+  Widget build(BuildContext context) {
+    final words = progressWords(progress);
+    final p = progress;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AppEmptyView(
         symbol: AppSymbols.clock,
         title: 'Preparing this region',
-        message: '${note ?? 'The server is working out the candidate sites for this region.'} MeshSonar checks again every 30 seconds while this is open.',
+        message: '${note ?? 'The server is working out the candidate sites for this region.'} MeshSonar checks again every 20 seconds while this is open.',
         actionLabel: 'Check now',
         onAction: onRetry,
-      );
+      ),
+      if (words != null) ...[
+        if (p != null && p.steps > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
+            child: LinearProgressIndicator(
+              key: const Key('sites-preparing-bar'),
+              value: (p.step / p.steps).clamp(0.0, 1.0),
+              semanticsLabel: 'Preparing this region',
+              semanticsValue: words,
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+          child: Text(words, key: const Key('sites-preparing-step'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
+    ]);
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ the body
@@ -577,9 +610,10 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       _sites = r.ok ? publicCandidates(r.data!.sites, hiddenNodes: hidden) : const [];
       _checks.clear();
     });
-    if (r.ok && r.data!.preparing && _preparingTries < 10) {
+    // Round 6: every 20 s while the mode is open (the timer dies with the body), up to about half an hour.
+    if (r.ok && r.data!.preparing && _preparingTries < 90) {
       _preparingTries++;
-      _again = Timer(const Duration(seconds: 30), () {
+      _again = Timer(const Duration(seconds: 20), () {
         if (mounted) unawaited(_run(auto: true));
       });
     }
@@ -676,7 +710,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
           onRetry: () => unawaited(_run()),
         ),
       if (!_loading && r != null && r.ok && r.data!.preparing)
-        SitesPreparingView(key: const Key('sites-preparing'), note: r.data!.notes.firstOrNull, onRetry: () => unawaited(_run())),
+        SitesPreparingView(key: const Key('sites-preparing'), note: r.data!.notes.firstOrNull, progress: r.data!.progress, onRetry: () => unawaited(_run())),
       if (!_loading && r != null && r.ok && !r.data!.preparing && _sites.isEmpty)
         AppEmptyView(
           key: const Key('sites-empty'),

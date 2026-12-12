@@ -1,6 +1,8 @@
 // The server calls the Plan tools make, all on the website's own public endpoints (no driver key, no account):
 //   POST /api/cmh/score-link   {a,b,haM,hbM}  -> elevation profile + terrain odds   (capability `linkScore`)
 //   POST /api/cmh/coverage     {mode:"coverage",lat,lon,antennaFt,...} -> modelled footprint (capability `coveragePainter`)
+//   POST /api/cmh/plan-reach (Planner round 6, My spot): one place against the repeaters around it; when the answer still
+//        has `pending` repeaters, [PlanApi.reach] asks once more after about 1.5 s (the finished rows come from the server's cache).
 //   POST /api/cmh/plan-link | plan-verify | plan-suggest (release 0.38 Master Planner, lib/core/plan_contract.dart) through
 //        the CmatClient methods, wrapped by [PlanApi] with the same offline fallback ([planClientCall]); plan-link also
 //        falls back to the on-device model (link_model.dart localPlanLink) over score-link's profile, so a link is judged
@@ -435,6 +437,7 @@ Map<String, dynamic> planLinkResultJson(PlanLinkResult r) => {
         },
       'verdictBasis': ?r.verdictBasis,
       'profileMarginDb': ?r.profileMarginDb,
+      if (r.heights != null) 'heights': r.heights!.toJson(),
       ...provenanceJson(r.provenance),
       'cached': r.cached,
     };
@@ -458,6 +461,7 @@ Map<String, dynamic> planSuggestResultJson(PlanSuggestResult r) => {
       if (r.critical.isNotEmpty)
         'critical': [for (final c in r.critical) {'key': c.key, 'name': c.name, 'stranded': c.stranded, 'lat': c.at?.lat, 'lon': c.at?.lon}],
       if (r.plan != null) 'plan': r.plan!.toJson(),
+      if (r.progress != null) 'progress': r.progress!.toJson(),
       'sites': [
         for (final s in r.sites)
           {
@@ -494,11 +498,15 @@ class PlanApi {
   final PlanStore store;
   final ScoreLinkApi? scoreLink;
   final DateTime Function()? clock;
-  PlanApi(this.client, this.store, {this.scoreLink, this.clock});
+
+  /// The wait before plan-reach is asked again for its `pending` repeaters (tests shorten it).
+  final Duration reachRetryAfter;
+  PlanApi(this.client, this.store, {this.scoreLink, this.clock, this.reachRetryAfter = const Duration(milliseconds: 1500)});
 
   static String linkKey(PlanLinkRequest r) => 'plink_${planKeyHash(jsonEncode(r.toJson()))}';
   static String verifyKey(PlanVerifyRequest r) => 'pverify_${planKeyHash(jsonEncode(r.toJson()))}';
   static String suggestKey(PlanSuggestRequest r) => 'psuggest_${planKeyHash(jsonEncode(r.toJson()))}';
+  static String reachKey(PlanReachRequest r) => 'preach_${planKeyHash(jsonEncode(r.toJson()))}';
 
   /// One link A-B. Per-end power/gain are for the on-device fallback (the endpoint takes the defaults).
   Future<PlanResult<PlanLinkResult>> link(
@@ -552,6 +560,25 @@ class PlanApi {
         parse: PlanSuggestResult.parse,
         clock: clock,
       );
+
+  /// My spot: the repeaters around one place, best first. When a live answer still lists `pending` repeaters (the server's
+  /// deadline ran out), asks exactly once more after [reachRetryAfter]; the second answer is used when it is good, else the
+  /// first. A stored (offline) answer is never re-asked.
+  Future<PlanResult<PlanReachResult>> reach(PlanReachRequest r) async {
+    Future<PlanResult<PlanReachResult>> ask() => planClientCall<PlanReachResult>(
+          store: store,
+          cacheKey: reachKey(r),
+          call: () => client.planReach(r),
+          encode: (d) => d.toJson(),
+          parse: PlanReachResult.parse,
+          clock: clock,
+        );
+    final first = await ask();
+    if (!first.ok || first.offlineAsOf != null || first.data!.pending.isEmpty) return first;
+    await Future<void>.delayed(reachRetryAfter);
+    final again = await ask();
+    return again.ok && again.offlineAsOf == null ? again : first;
+  }
 
   /// The bare-earth profile between two points (score-link when there is one, else plan-link's own profile), for the
   /// on-device link matrix and relay finder.
