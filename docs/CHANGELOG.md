@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — Messaging round
+
+- **"Not delivered" tells you, wherever you are.** When a message you sent fails after all its tries (4 by the route, then 4 by flood, as in the official MeshCore app), you get a "Not delivered to <name>" notice with **Try again**, like iMessage. In the app it is a banner unless that chat is open. Older failures (over 30 minutes) don't notify. Opening the chat clears it.
+- **Reply and Mark as read from the notification** on iPhone and Android, without opening the app. On Android the reply goes out from the notification itself, and unread messages show as a conversation (the last 6 lines, with who wrote each in channels); Wear OS watches get the reply and mark-read actions too. If MeshSonar is not running, Android says the reply was not sent instead of losing it.
+- **How a channel message travelled.** Incoming channel messages show "Direct" or "via 2 repeaters" next to the time (official app v1.51 shows the hop count).
+- **Apple Watch:** a chat on the watch updates as messages arrive, failed messages say why and have **Try again**, and quick replies are the ones you set on the phone.
+- **CarPlay, Siri and the watch say what went wrong:** "Connect your radio first", or "Too long for one radio message by 12 bytes. Say it shorter." instead of a general failure. "Read my messages" reads your newest incoming messages, not just the last page.
+
 ## [1.0.10+110] — 2026-12-10 — Delete single messages, Select, messages stay deleted
 
 - **Delete any one message.** Long-press a message: **Delete** is now on every message, including one still being sent (it stops trying, then goes, like the official MeshCore app since v1.44). It used to read "Delete from this phone" and was left off messages still being tried. The toast says "Message deleted from this phone." with Undo.
