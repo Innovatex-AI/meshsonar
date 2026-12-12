@@ -8,13 +8,34 @@
 //
 // Not covered by any test on this machine (no device): the unit tests use a fake LocalNotifications. See
 // docs/BACKGROUND_BLE_SPIKE.md for what was and was not verified on a device.
+import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:isolate';
+import 'dart:ui' show IsolateNameServer;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'local_notifications.dart';
+
+/// Where a notification button pressed without opening the app (Android Reply typed in the shade, Mark as read on both)
+/// is forwarded: the plugin runs those in a background isolate, which cannot reach the radio, so it hands them to the
+/// app's main isolate in the same process. The app made the notification itself, so its process is normally still there.
+const String _actionPort = 'app.meshsonar/notification-actions';
+
+@pragma('vm:entry-point')
+void notificationActionInBackground(NotificationResponse r) {
+  final port = IsolateNameServer.lookupPortByName(_actionPort);
+  if (port != null) {
+    port.send(<String, String?>{'payload': r.payload, 'action': r.actionId, 'input': r.input});
+    return;
+  }
+  // The app is not running: say so rather than drop a typed reply without a word.
+  if (r.actionId == PluginLocalNotifications._replyAction && (r.input?.trim().isNotEmpty ?? false)) {
+    unawaited(PluginLocalNotifications.sayNotSent(r.payload ?? ''));
+  }
+}
 
 class PluginLocalNotifications implements LocalNotifications {
   final FlutterLocalNotificationsPlugin _p = FlutterLocalNotificationsPlugin();
@@ -29,9 +50,27 @@ class PluginLocalNotifications implements LocalNotifications {
   /// The iOS category of a "Not delivered" notice, with its Try again button.
   static const _failedCategory = 'failed';
   static const _retryAction = 'retry';
+  static const _readAction = 'read';
+
+  /// The background half could not reach the app: one plain notice so the person knows the reply did not go.
+  static Future<void> sayNotSent(String payload) async {
+    try {
+      final p = FlutterLocalNotificationsPlugin();
+      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await p.show(
+        id: 9,
+        title: 'Reply not sent',
+        body: 'MeshSonar was not running. Open it and send again.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(_androidChannelId, 'Messages', importance: Importance.high, priority: Priority.high),
+        ),
+        payload: payload,
+      );
+    } catch (_) {}
+  }
 
   @override
-  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry}) async {
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead}) async {
     if (_ready) return;
     final darwin = DarwinInitializationSettings(
       // Never prompt from init: the person is asked later, at a moment they chose, after our own explanation.
@@ -45,6 +84,8 @@ class PluginLocalNotifications implements LocalNotifications {
         DarwinNotificationCategory(_messageCategory, actions: [
           DarwinNotificationAction.text(_replyAction, 'Reply', buttonTitle: 'Send', placeholder: 'Message',
               options: {DarwinNotificationActionOption.foreground}),
+          // Mark as read needs no screen: iOS wakes the app in the background for it.
+          DarwinNotificationAction.plain(_readAction, 'Mark as read'),
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
         // Try again is sent by the running app over its radio link, like Reply.
         DarwinNotificationCategory(_failedCategory, actions: [
@@ -53,22 +94,35 @@ class PluginLocalNotifications implements LocalNotifications {
       ],
     );
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    void handle(String? p, String? actionId, String? input) {
+      if (p == null || p.isEmpty) return;
+      final text = input?.trim();
+      if (actionId == _replyAction) {
+        if (text != null && text.isNotEmpty) onReply?.call(p, text);
+        return;
+      }
+      if (actionId == _retryAction) {
+        onRetry?.call(p);
+        return;
+      }
+      if (actionId == _readAction) {
+        onMarkRead?.call(p);
+        return;
+      }
+      onTap(p);
+    }
+
+    // Buttons pressed without opening the app arrive from the background isolate through this port.
+    IsolateNameServer.removePortNameMapping(_actionPort);
+    final port = ReceivePort();
+    IsolateNameServer.registerPortWithName(port.sendPort, _actionPort);
+    port.listen((m) {
+      if (m is Map) handle(m['payload'] as String?, m['action'] as String?, m['input'] as String?);
+    });
     await _p.initialize(
       settings: InitializationSettings(android: android, iOS: darwin),
-      onDidReceiveNotificationResponse: (r) {
-        final p = r.payload;
-        if (p == null || p.isEmpty) return;
-        final text = r.input?.trim();
-        if (r.actionId == _replyAction) {
-          if (text != null && text.isNotEmpty) onReply?.call(p, text);
-          return;
-        }
-        if (r.actionId == _retryAction) {
-          onRetry?.call(p);
-          return;
-        }
-        onTap(p);
-      },
+      onDidReceiveNotificationResponse: (r) => handle(r.payload, r.actionId, r.input),
+      onDidReceiveBackgroundNotificationResponse: notificationActionInBackground,
     );
     _ready = true;
   }
@@ -115,6 +169,19 @@ class PluginLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> show(AlertNotification n) async {
+    // Previews on: the conversation's unread messages as a conversation (who said what, newest last), like Signal or
+    // Messages, instead of only the newest line.
+    final style = n.lines.isEmpty
+        ? null
+        : MessagingStyleInformation(
+            const Person(name: 'You', key: 'me'),
+            conversationTitle: n.group ? n.title : null,
+            groupConversation: n.group,
+            messages: [
+              for (final l in n.lines)
+                Message(l.text, DateTime.fromMillisecondsSinceEpoch(l.tsMs), Person(name: l.sender ?? n.title, key: l.sender ?? n.threadId)),
+            ],
+          );
     final android = AndroidNotificationDetails(
       _androidChannelId,
       'Messages',
@@ -126,10 +193,17 @@ class PluginLocalNotifications implements LocalNotifications {
       enableVibration: n.vibrate && !n.silent,
       category: AndroidNotificationCategory.message,
       visibility: NotificationVisibility.private,
+      styleInformation: style,
       actions: [
+        // Typed in the shade and sent without opening the app (the running app sends it over its radio link).
         if (n.canReply)
           const AndroidNotificationAction(_replyAction, 'Reply',
-              showsUserInterface: true, inputs: [AndroidNotificationActionInput(label: 'Message')]),
+              showsUserInterface: false,
+              allowGeneratedReplies: true,
+              // Semantic actions: a paired Wear OS watch offers Reply and Mark as read on its own.
+              semanticAction: SemanticAction.reply,
+              inputs: [AndroidNotificationActionInput(label: 'Message')]),
+        if (n.canReply) const AndroidNotificationAction(_readAction, 'Mark as read', showsUserInterface: false, semanticAction: SemanticAction.markAsRead),
         if (n.canRetry) const AndroidNotificationAction(_retryAction, 'Try again', showsUserInterface: true),
       ],
     );

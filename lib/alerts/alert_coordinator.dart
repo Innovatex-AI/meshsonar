@@ -83,6 +83,12 @@ class AlertCoordinator extends ChangeNotifier {
   /// Maximum characters of message text in a notification.
   static const int previewChars = 140;
 
+  /// The most earlier messages one conversation's notification carries (Android shows them as a conversation).
+  static const int maxLines = 6;
+
+  /// Per conversation: the unread messages its notification shows (cleared when it is read).
+  final Map<String, List<AlertLine>> _lines = <String, List<AlertLine>>{};
+
   AlertCoordinator({required this.notifications, required this.prefs, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   ChatService? _chat;
@@ -115,7 +121,7 @@ class AlertCoordinator extends ChangeNotifier {
   Future<void> init() async {
     if (_inited) return;
     _inited = true;
-    await notifications.init(onTap: _onTap, onReply: _onReply, onRetry: _onRetry);
+    await notifications.init(onTap: _onTap, onReply: _onReply, onRetry: _onRetry, onMarkRead: markReadOutside);
     await refreshPermission();
     final launch = await notifications.launchPayload();
     if (launch != null) pendingOpen.value = launch;
@@ -169,6 +175,7 @@ class AlertCoordinator extends ChangeNotifier {
     final c = _chat;
     if (c == null) return;
     c.markRead(convKey);
+    _lines.remove(convKey);
     unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
   }
 
@@ -308,8 +315,19 @@ class AlertCoordinator extends ChangeNotifier {
       body = unread > 1 ? '$unread new messages' : 'New message';
     }
     final quiet = prefs.quiet.contains(_clock());
+    // Previews on: the unread messages so far, so Android can show the conversation (who said what), not only the newest.
+    final lines = _lines.putIfAbsent(m.convKey, () => <AlertLine>[]);
+    if (prefs.showText) {
+      final text = reactionReadable(m.text) ?? m.text;
+      lines.add(AlertLine(m.convKind == ConvKind.dm ? null : sender, _clip(text), m.tsLocalMs));
+      if (lines.length > maxLines) lines.removeRange(0, lines.length - maxLines);
+    } else {
+      lines.clear();
+    }
     try {
       await notifications.show(AlertNotification(
+        lines: List.unmodifiable(lines),
+        group: m.convKind != ConvKind.dm,
         id: notificationIdFor(m.convKey),
         threadId: m.convKey,
         title: title,
@@ -406,7 +424,10 @@ class AlertCoordinator extends ChangeNotifier {
       return;
     }
     final cv = chat.conversation(convKey);
-    if (cv != null && cv.unread == 0) await notifications.cancelConversation(notificationIdFor(convKey));
+    if (cv != null && cv.unread == 0) {
+      _lines.remove(convKey);
+      await notifications.cancelConversation(notificationIdFor(convKey));
+    }
     await _refreshBadge();
   }
 
