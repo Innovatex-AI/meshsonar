@@ -20,7 +20,18 @@ void main() {
     dir = await Directory.systemTemp.createTemp('mra');
     calls.clear();
   });
-  tearDown(() => dir.delete(recursive: true));
+  // The store's last save can still be landing in the folder when a test ends: retry the delete briefly instead of
+  // failing on "Directory not empty".
+  tearDown(() async {
+    for (var i = 0; i < 20; i++) {
+      try {
+        if (await dir.exists()) await dir.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+  });
 
   MyRepeaterAlerts make({String? key = 'drv', Object? token = const (token: 'ab12', env: 'sandbox'), int status = 200, bool supported = true}) {
     final c = MockClient((r) async {
