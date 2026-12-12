@@ -1,6 +1,6 @@
 // Settings > Radio, the one home of everything about your radio (build 83): Set up my radio (name, position, power,
 // frequency), Device settings (contacts, privacy, delivery, PIN, backup, restart: each radio setting has exactly one home),
-// the MeshSonar radio page for a MeshSonar radio, Compare with the region preset (read-only), Auto-connect, the saved radios list and each
+// the MeshSonar radio page for a MeshSonar radio, Compare with region preset (read-only), Auto-connect, the saved radios list and each
 // radio's antenna setup. The pinging controls (channel, discovery, interval, distance, listen window) are Driving.
 import 'package:flutter/material.dart';
 

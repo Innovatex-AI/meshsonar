@@ -363,7 +363,7 @@ void main() {
       final sem = tester.ensureSemantics();
       await openScreen(tester, host);
       expect(find.bySemanticsLabel('Name'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('Include the position in announces')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('Contacts, privacy and delivery')), findsWidgets);
       expect(find.bySemanticsLabel(RegExp('Apply frequency settings')), findsWidgets);
       expect(rig.radio.sentFrames, isNotEmpty);
       sem.dispose();

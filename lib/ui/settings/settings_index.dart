@@ -120,7 +120,7 @@ const Map<String, String> settingsEntryAliases = {
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):
-  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of Compare with the region preset
+  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of Compare with region preset
   'sync-during-drive': 'auto-sync', // one Upload choice in place of two switches
   'chat-haptics': 'ui-haptics', // More > Chat's "Vibrate on taps" was the Haptics switch
 };
@@ -269,7 +269,7 @@ const List<SettingsEntry> settingsEntries = [
   // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
   SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
       keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),
-  SettingsEntry('radio-tab', 'radio', 'Compare with the region preset',
+  SettingsEntry('radio-tab', 'radio', 'Compare with region preset',
       'What the connected radio reports, compared with the region\'s preset. Read-only.',
       was: 'Radio',
       keywords: ['radio', 'firmware', 'battery', 'companion', 'preset', 'connect', 'radio details', 'check my radio', 'region preset',

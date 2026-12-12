@@ -47,7 +47,7 @@ void main() {
     expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Your saved drives and reports')), findsOneWidget);
   });
 
-  testWidgets('Settings > Radio: "My radio\'s settings" (one name), no "More tools" group; the page says "Change radio settings"', (tester) async {
+  testWidgets('Settings > Radio: "Compare with region preset" (one name), no "More tools" group; the page says "Change radio settings"', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
@@ -61,22 +61,24 @@ void main() {
     await showSetting(tester, 'radio-tab-link');
     expect(find.text('More tools'), findsNothing);
     expect(find.text('Check my radio\'s settings'), findsNothing);
-    expect(find.descendant(of: find.byKey(const Key('radio-tab-link')), matching: find.text('My radio\'s settings')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('radio-tab-link')), matching: find.text('Compare with region preset')), findsOneWidget);
     await tester.tap(find.byKey(const Key('radio-tab-link')));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byType(AppBar), matching: find.text('My radio\'s settings')), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Compare with region preset')), findsOneWidget);
     expect(find.text('Change radio settings'), findsOneWidget);
     expect(find.text('Change name, position or frequency'), findsNothing);
   });
 
-  testWidgets('Settings > Radio names the same screen "My radio\'s settings"', (tester) async {
+  testWidgets('Settings > Radio names the same screen "Compare with region preset"', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
     await openSettingsTab(tester);
     await showSetting(tester, 'radio-tab-link');
-    expect(find.descendant(of: find.byKey(const Key('radio-tab-link')), matching: find.text('My radio\'s settings')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('radio-tab-link')), matching: find.text('Compare with region preset')), findsOneWidget);
     expect(find.text('Radio details'), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('device-settings-link')), matching: find.text('Device settings')), findsOneWidget,
+        reason: 'the radio\'s own settings have a row of their own in Settings > Radio');
   });
 
   testWidgets('What is shared says where drive data goes once, at the top; the rows keep one line of their own (S8)', (tester) async {
