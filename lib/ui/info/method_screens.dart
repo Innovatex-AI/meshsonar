@@ -44,7 +44,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
         'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
-    'An observer counts the moment its first valid packet arrives: no sign-up, no approval. Tools > Set up a repeater observer shows how.',
+    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools > Set up a repeater observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
     'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',

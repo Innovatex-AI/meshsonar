@@ -20,10 +20,9 @@ lib/ui/radios/observer_join_screen.dart|Card(|1
 lib/ui/radios/observer_join_screen.dart|FilledButton|1
 lib/ui/radios/radio_setup/radio_setup_screen.dart|Card(|1
 lib/ui/radios/radio_setup/radio_setup_screen.dart|CircularProgressIndicator|2
-lib/ui/radios/radio_setup/radio_setup_screen.dart|Divider(|2
+lib/ui/radios/radio_setup/radio_setup_screen.dart|Divider(|1
 lib/ui/radios/radio_setup/radio_setup_screen.dart|FilledButton|10
 lib/ui/radios/radio_setup/radio_setup_screen.dart|Icons.|9
-lib/ui/radios/radio_setup/radio_setup_screen.dart|SwitchListTile(|3
 lib/ui/radios/radio_setup/radio_setup_screen.dart|TextButton|1
 lib/ui/radios/radio_setup/radio_setup_screen.dart|TextField(|5
 lib/ui/radios/repeater_admin/admin_access_view.dart|CircularProgressIndicator|1

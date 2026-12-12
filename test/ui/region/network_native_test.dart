@@ -33,6 +33,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining('Every ping is filed by where it was sent'), findsNothing, reason: 'reference text opens on a tap');
       await tester.scrollUntilVisible(find.text('Regions'), 200);
+      await tester.ensureVisible(find.text('Regions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Regions'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Every ping is filed by where it was sent'), findsOneWidget);
