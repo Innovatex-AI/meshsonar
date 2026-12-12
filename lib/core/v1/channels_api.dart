@@ -164,6 +164,77 @@ class ChannelMessage {
   }
 }
 
+/// How far one of your messages got (`GET /v1/messages/by-sender`, site src/lib/channels/message-reach.ts).
+enum ReachFlag { notRepeated, fewListeners, belowTypical, ok }
+
+ReachFlag reachFlagOf(Object? v) => switch (v) {
+      'not_repeated' => ReachFlag.notRepeated,
+      'few_listeners' => ReachFlag.fewListeners,
+      'below_typical' => ReachFlag.belowTypical,
+      _ => ReachFlag.ok,
+    };
+
+/// The words the site shows for each flag (keep in step with REACH_FLAG_WORD / REACH_FLAG_WHY).
+const Map<ReachFlag, (String, String)> reachFlagWords = {
+  ReachFlag.notRepeated: ('Not repeated', 'Heard only by a listener next to you: no repeater passed it on.'),
+  ReachFlag.fewListeners: ('Barely heard', 'Only one listener heard it, so it likely reached few people.'),
+  ReachFlag.belowTypical: ('Below typical', 'Heard by fewer listeners than most messages here.'),
+  ReachFlag.ok: ('Got out', 'Travelled about as far as a typical message here.'),
+};
+
+/// The verdict over all of them: getting_out, patchy, not_reaching or none.
+class SenderReach {
+  final String sender, verdict, headline;
+  final List<String> advice;
+  final List<(ChannelMessage, ReachFlag)> messages;
+  final int notRepeated, fewListeners;
+  final double? heardByMedian, hopsMedian, typicalHeardBy, typicalHops;
+
+  /// How many of the region's messages the typical figures come from (0 = no comparison).
+  final int typicalN;
+  const SenderReach({
+    required this.sender,
+    required this.verdict,
+    required this.headline,
+    this.advice = const [],
+    this.messages = const [],
+    this.notRepeated = 0,
+    this.fewListeners = 0,
+    this.heardByMedian,
+    this.hopsMedian,
+    this.typicalHeardBy,
+    this.typicalHops,
+    this.typicalN = 0,
+  });
+
+  static SenderReach parse(Object? d) {
+    if (d is! Map || d['summary'] is! Map) throw const FormatException('no summary');
+    final s = d['summary'] as Map;
+    final t = s['typical'] is Map ? s['typical'] as Map : const {};
+    return SenderReach(
+      sender: _s(d['sender']) ?? '',
+      verdict: _s(s['verdict']) ?? 'none',
+      headline: _s(s['headline']) ?? '',
+      advice: [if (s['advice'] is List) for (final a in s['advice'] as List) if (a is String && a.isNotEmpty) a],
+      messages: [
+        if (d['messages'] is List)
+          for (final m in d['messages'] as List)
+            if (ChannelMessage.tryParse(m) case final cm?) (cm, reachFlagOf((m as Map)['reach'])),
+      ],
+      notRepeated: _i(s['notRepeated']) ?? 0,
+      fewListeners: _i(s['fewListeners']) ?? 0,
+      heardByMedian: _d(s['heardByMedian']),
+      hopsMedian: _d(s['hopsMedian']),
+      typicalHeardBy: _d(t['heardByMedian']),
+      typicalHops: _d(t['hopsMedian']),
+      typicalN: _i(t['n']) ?? 0,
+    );
+  }
+}
+
+/// The windows "Did my message get out?" offers, as the server names them, with the words on the picker.
+const List<(String, String)> senderReachWindows = [('24h', '24 hours'), ('7d', '7 days'), ('30d', '30 days')];
+
 /// The answer of `GET /v1/channels`.
 class ChannelListPage {
   final List<ChannelRow> rows;
@@ -270,6 +341,13 @@ class ChannelsApi {
   Future<MessagePage> search(String q, {String? channelId, String? cursor, int limit = messageSearchPageSize}) async {
     final env = await v1.getPage('messages/search', ChannelMessage.tryParse, query: {'q': q, 'channel': channelId}, cursor: cursor, limit: limit);
     return MessagePage(rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status);
+  }
+
+  /// `GET /v1/messages/by-sender`: every Public or hashtag message sent under [sender] in [window] (region hosts only;
+  /// the hub answers 400 `region_required`), each with how far it got, and a verdict. Throws [V1Error] or [V1NotLive].
+  Future<SenderReach> bySender(String sender, {String window = '7d'}) async {
+    final env = await v1.get<SenderReach>('messages/by-sender', SenderReach.parse, query: {'sender': sender.trim(), 'window': window});
+    return env.data;
   }
 
   /// Sends one report, once ([V1Client.post] never retries). [reason] is a key of [reportReasons]. The body is exactly

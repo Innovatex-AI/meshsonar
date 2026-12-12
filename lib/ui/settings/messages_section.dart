@@ -5,8 +5,8 @@
 //
 // Message delivery: how many tries a direct message gets, as the official MeshCore app has it (lib/chat/delivery_settings.dart):
 // Direct tries 1 to 4, Flood tries 0 to 4, Flood fallback on/off, read and written through ChatController.deliverySettings.
-// A message already on its way keeps the plan it started with. The radio's own "Confirm delivery twice" is in Set up my
-// radio; one line here points to it.
+// A message already on its way keeps the plan it started with. The radio's own "Confirm delivery twice" is in Device settings (was Set up my
+// radio until the Dec 11 settings round); one line here points to it.
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -15,7 +15,7 @@ import '../../app/photo_controller.dart';
 import '../../chat/delivery_settings.dart';
 import '../../chat/quick_replies.dart';
 import '../chat/quick_replies_sheet.dart';
-import '../radios/radio_setup/radio_setup_screen.dart';
+import '../radio/device_settings_screen.dart';
 import 'settings_index.dart';
 import 'settings_pages.dart' show SettingsPageScreen;
 import 'settings_kit.dart';
@@ -272,9 +272,9 @@ class DeliveryRows extends StatelessWidget {
                   key: const Key('delivery-confirm-twice'),
                   leading: const Icon(Icons.done_all),
                   title: Text(settingsEntry('delivery-confirm-twice').title),
-                  subtitle: const Text('A setting of your radio itself, in Settings > Radio > Set up my radio.'),
+                  subtitle: const Text('A setting of your radio itself, in Settings > Radio > Device settings.'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioSetupScreen())),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
                 ),
               ),
               divider,

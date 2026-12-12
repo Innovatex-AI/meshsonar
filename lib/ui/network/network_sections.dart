@@ -31,6 +31,7 @@ import '../region/region_panels.dart';
 import '../region/regions_screen.dart';
 import 'analytics/analytics_section.dart';
 import 'analytics/insights_pages.dart' show insightsNativeRows;
+import 'analytics/my_messages_panel.dart';
 import 'analytics/my_repeaters_panel.dart';
 import 'channels/channels_section.dart';
 import 'live/live_map_view.dart';
@@ -311,6 +312,13 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
         label: 'My Repeaters',
         about: 'The repeaters you starred or claimed in the app',
         builder: (_) => KeyedSubtree(key: const Key('network-my-repeaters'), child: MyRepeatersPanel(baseUrl: r.url, regionSlug: r.slug)),
+      ),
+      // Dec 12 2026: "Did my message get out?" (website twin /analytics/my-messages).
+      AnalyticsNativeRow(
+        slug: analyticsMyMessagesSlug,
+        label: 'My Messages',
+        about: 'Did your messages get out, and how far',
+        builder: (_) => KeyedSubtree(key: const Key('network-my-messages'), child: MyMessagesPanel(baseUrl: r.url, regionSlug: r.slug)),
       ),
       // Native since build 88: RF / Signal, RF Health, Node counts, Roles and Clock Health (they were website pages).
       ...insightsNativeRows(baseUrl: r.url, regionSlug: r.slug),
