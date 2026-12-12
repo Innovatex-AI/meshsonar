@@ -144,7 +144,7 @@ class CarMessaging {
         final key = args['key'];
         final text = args['text'];
         if (key is! String || text is! String || text.trim().isEmpty) return {'ok': false, 'error': 'nothing to send'};
-        if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio'};
+        if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio', 'message': const OutsideSend.noRadio().message};
         if (!_targets().any((c) => c.key == key)) return {'ok': false, 'error': 'no such conversation'};
         final r = alerts.sendOutside(key, text.trim());
         // 'message': words the watch and Siri show or say as they are ("Too long ... by 12 bytes. Say it shorter.").

@@ -343,7 +343,12 @@ class AlertCoordinator extends ChangeNotifier {
   Future<void> handleUpdated(String? messageId) async {
     final chat = _chat;
     if (chat == null || messageId == null) return;
-    final m = chat.store.messages.get(messageId);
+    final ChatMessage? m;
+    try {
+      m = chat.store.messages.get(messageId);
+    } on StateError {
+      return; // the store closed meanwhile (a restore swapped it, or the app is shutting down)
+    }
     if (m == null || m.direction != Direction.outgoing) return;
     if (m.state != MessageState.failed) {
       _failedTold.remove(m.id); // tried again: a new failure is news again
