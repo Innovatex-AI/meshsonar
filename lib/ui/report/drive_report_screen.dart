@@ -473,6 +473,17 @@ List<PrivacyZone> _zonesOnMap(List<PrivacyZone> all, double south, double north,
   ];
 }
 
+/// One report cell on the map, as the coverage map draws a measured cell; a cell never driven before keeps its strong outline.
+Polygon _cellPolygon(ReportCell c, CoverageBandColors bands, Color onSurface) {
+  final cs = reportCellStyle(bands, c);
+  return Polygon(
+    points: [LatLng(c.south, c.west), LatLng(c.north, c.west), LatLng(c.north, c.east), LatLng(c.south, c.east)],
+    color: cs.fill,
+    borderColor: c.isNew ? onSurface.withValues(alpha: 0.75) : (cs.borderWidth > 0 ? cs.border : bands[reportCellBand(c)]),
+    borderStrokeWidth: c.isNew ? 1.6 : 1,
+  );
+}
+
 class _CellMap extends StatelessWidget {
   final DriveReport report;
   const _CellMap({required this.report});
@@ -527,14 +538,7 @@ class _CellMap extends StatelessWidget {
               // The phone's privacy zones over the cells, from the definition's `symbols.tools.zone` (nothing without it: build 73 drew none).
               if (zones.isNotEmpty) ZoneLayer(zones: zones),
               PolygonLayer(polygons: [
-                for (final c in r.cells)
-                  if (reportCellStyle(bands, c) case final cs)
-                  Polygon(
-                    points: [LatLng(c.south, c.west), LatLng(c.north, c.west), LatLng(c.north, c.east), LatLng(c.south, c.east)],
-                    color: cs.fill,
-                    borderColor: c.isNew ? t.colorScheme.onSurface.withValues(alpha: 0.75) : (cs.borderWidth > 0 ? cs.border : bands[reportCellBand(c)]),
-                    borderStrokeWidth: c.isNew ? 1.6 : 1,
-                  ),
+                for (final c in r.cells) _cellPolygon(c, bands, t.colorScheme.onSurface),
               ]),
               // The repeaters this drive heard: the same badges and names as the Drive map (one painter, plan 6.1).
               RepeaterPainterLayer(sources: const [], badges: badges),
