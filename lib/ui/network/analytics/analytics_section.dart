@@ -61,6 +61,9 @@ const AnalyticsTab analyticsHubOverview = AnalyticsTab('overview', 'Overview', '
 /// The app's own My Repeaters page (native, [AnalyticsNativeRow]); `/analytics/my-repeaters` opens it.
 const String analyticsMyRepeatersSlug = 'my-repeaters';
 
+/// The app's own "Did my message get out?" page (native, Dec 12 2026); `/analytics/my-messages` opens it.
+const String analyticsMyMessagesSlug = 'my-messages';
+
 /// The native rows that go under "Start here", in this order; any other native row sits in its group below.
 const List<String> analyticsStartSlugs = ['findings', 'region-overview'];
 
@@ -68,8 +71,10 @@ const List<String> analyticsStartSlugs = ['findings', 'region-overview'];
 /// person can find "signal" or "repeaters" without reading every row. Each site page appears exactly once (test:
 /// analytics groups cover every tab); a native slug in a group shows only when its native row is given.
 const List<(String header, List<String> slugs)> analyticsGroups = [
+  // Dec 12 2026: the person's own things first, as on the website ("Yours": My Repeaters, My Messages).
+  ('Yours', [analyticsMyRepeatersSlug, analyticsMyMessagesSlug]),
   ('Signal and traffic', ['rf-signal', 'rf-health', 'channels', 'distance']),
-  ('Repeaters and nodes', ['nodes', analyticsMyRepeatersSlug, 'repeater-metrics', 'roles', 'clock-health']),
+  ('Repeaters and nodes', ['nodes', 'repeater-metrics', 'roles', 'clock-health']),
   ('Routes and links', ['topology', 'route-patterns', 'neighbor-graph', 'scopes']),
   ('Short IDs (hashes)', ['hash-stats', 'hash-issues']),
 ];

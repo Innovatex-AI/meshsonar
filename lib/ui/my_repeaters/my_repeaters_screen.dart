@@ -17,6 +17,7 @@ import '../../core/repeater_watch_api.dart';
 import '../../core/server_url.dart' show defaultServerUrl;
 import '../../core/time_format.dart';
 import '../../core/v1/insights_api.dart';
+import '../../core/v1/nodes_api.dart' show NodeCheckup, nodesApiFactory;
 import '../app.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../design/adaptive_tiles.dart';
@@ -27,6 +28,7 @@ import '../network/nodes/node_ui.dart' show readableName;
 import '../network/packets/packet_ui.dart' show dotJoin, snrText;
 import '../region/region_common.dart' show groupInt;
 import 'my_repeaters_common.dart';
+import '../network/nodes/checkup_card.dart' show checkupColour;
 
 class MyRepeatersScreen extends StatefulWidget {
   /// Test seam for "heard 4 min ago".
@@ -45,6 +47,10 @@ enum _Load { loading, ready, offline, failed }
 class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   _Load _state = _Load.loading;
   List<RepeaterInsight> _rows = const [];
+
+  /// Dec 11 2026: each repeater's check-up (`GET /v1/nodes/{key}/checkup`), read after the rows, at most [_checkupMax].
+  Map<String, NodeCheckup> _checkups = const {};
+  static const _checkupMax = 20;
   Set<String> _asked = const {};
   DateTime? _loadedAt;
   int _gen = 0;
@@ -92,12 +98,28 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         _state = _Load.ready;
       });
       unawaited(_alerts?.setList([for (final r in _rows) (key: r.key, label: _labelOf(r))]));
+      unawaited(_loadCheckups(g));
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } on V1Error catch (e) {
       if (mounted && g == _gen) setState(() => _state = e.offline ? _Load.offline : _Load.failed);
     } catch (_) {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
+    } finally {
+      api.close();
+    }
+  }
+
+  /// The check-ups of the listed repeaters, in parallel; one that fails is simply not shown.
+  Future<void> _loadCheckups(int g) async {
+    final api = nodesApiFactory(hubUrlOf(context));
+    try {
+      final got = await Future.wait([
+        for (final r in _rows.take(_checkupMax))
+          api.v1.get('nodes/${r.key}/checkup', NodeCheckup.fromJson).then((e) => MapEntry(r.key, e.data)).catchError((_) => MapEntry(r.key, const NodeCheckup(verdict: 'unknown', headline: ''))),
+      ]);
+      if (!mounted || g != _gen) return;
+      setState(() => _checkups = {for (final e in got) if (!e.value.isEmpty) e.key: e.value});
     } finally {
       api.close();
     }
@@ -176,6 +198,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
                 muted: a?.isMuted(r.key) ?? false,
                 alertsOn: a?.enabled ?? false,
                 clock: widget.clock,
+                checkup: _checkups[r.key],
                 onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key),
               ),
           ],
@@ -277,6 +300,9 @@ class MyRepeaterTile extends StatelessWidget {
   final bool muted, alertsOn;
   final DateTime Function() clock;
   final VoidCallback onTap;
+
+  /// The check-up; its headline shows under the figures when it needs a look or is down.
+  final NodeCheckup? checkup;
   const MyRepeaterTile({
     super.key,
     required this.row,
@@ -286,11 +312,13 @@ class MyRepeaterTile extends StatelessWidget {
     this.muted = false,
     this.alertsOn = false,
     this.clock = DateTime.now,
+    this.checkup,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') ? checkup : null;
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final r = row;
     final s = ownerStatusOf(r.status);
@@ -320,6 +348,15 @@ class MyRepeaterTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
         if (figures.isNotEmpty) Text(figures, style: mutedText),
+        if (cu != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(key: Key('my-repeater-checkup-${r.key}'), children: [
+              Icon(cu.verdict == 'down' ? Icons.cancel_outlined : Icons.warning_amber_rounded, size: 14, color: checkupColour(context, cu.verdict)),
+              const SizedBox(width: 4),
+              Flexible(child: Text('${cu.word}: ${cu.headline}', maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall)),
+            ]),
+          ),
         if (alertLine != null)
           Row(children: [
             Icon(muted ? Icons.notifications_off_outlined : Icons.notifications_active_outlined, size: 14, color: t.colorScheme.onSurfaceVariant),

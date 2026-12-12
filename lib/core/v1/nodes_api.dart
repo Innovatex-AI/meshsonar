@@ -636,6 +636,43 @@ class NodePathRow {
   }
 }
 
+/// The repeater check-up (`GET /v1/nodes/{key}/checkup`, Dec 11 2026): one verdict and the findings behind it, worst first,
+/// each with its evidence and a fix. The same answer the website, CarPlay and the V4 show (rules: meshcore-insights
+/// src/lib/analyzer/checkup.ts).
+class CheckupFinding {
+  final String code, severity, title, detail;
+  final String? fix, see;
+  const CheckupFinding({required this.code, required this.severity, required this.title, required this.detail, this.fix, this.see});
+  static CheckupFinding? tryParse(Object? o) {
+    if (o is! Map) return null;
+    final code = _s(o['code']), title = _s(o['title']);
+    if (code == null || title == null) return null;
+    return CheckupFinding(code: code, severity: _s(o['severity']) ?? 'note', title: title, detail: _s(o['detail']) ?? '', fix: _s(o['fix']), see: _s(o['see']));
+  }
+}
+
+class NodeCheckup {
+  /// healthy | attention | down | unknown
+  final String verdict;
+  final String headline;
+  final List<CheckupFinding> findings;
+  final String? regionName;
+  const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName});
+  static const verdictWord = {'healthy': 'Healthy', 'attention': 'Needs a look', 'down': 'Down', 'unknown': 'Not heard yet'};
+  String get word => verdictWord[verdict] ?? verdict;
+  bool get isEmpty => headline.isEmpty && findings.isEmpty;
+  factory NodeCheckup.fromJson(Object? d) {
+    final m = _m(d);
+    final region = m['region'];
+    return NodeCheckup(
+      verdict: _s(m['verdict']) ?? 'unknown',
+      headline: _s(m['headline']) ?? '',
+      findings: [for (final f in _l(m['findings'])) ?CheckupFinding.tryParse(f)],
+      regionName: region is Map ? _s(region['name']) : null,
+    );
+  }
+}
+
 class ReachLink {
   final PacketNode node;
   final int weHear, theyHear;
@@ -734,6 +771,9 @@ class NodePage {
   final NodeReach? reach;
   final NodeClock? clock;
   final NodeBattery? battery;
+
+  /// The check-up (repeaters and rooms; null when the server has none).
+  final NodeCheckup? checkup;
   final NetworkReadSource source;
   final DateTime? offlineAsOf;
   final RegionDataStatus? status;
@@ -749,6 +789,7 @@ class NodePage {
     this.reach,
     this.clock,
     this.battery,
+    this.checkup,
     this.source = NetworkReadSource.v1,
     this.offlineAsOf,
     this.status,
@@ -1195,6 +1236,7 @@ class NodesApi {
         sub('reach', NodeReach.fromJson),
         sub('clock', NodeClock.fromJson),
         sub('battery', NodeBattery.fromJson),
+        sub('checkup', NodeCheckup.fromJson),
       ]);
       final act = r[0] as V1Envelope<NodeActivity>?;
       final hb = r[1] as V1Envelope<List<HeardByRow>>?;
@@ -1203,6 +1245,7 @@ class NodesApi {
       final re = r[4] as V1Envelope<NodeReach>?;
       final cl = r[5] as V1Envelope<NodeClock>?;
       final ba = r[6] as V1Envelope<NodeBattery>?;
+      final cu = r[7] as V1Envelope<NodeCheckup>?;
       return NodePage(
         detail: env.data,
         activity: act == null || act.data.isEmpty ? null : act.data,
@@ -1214,6 +1257,7 @@ class NodesApi {
         reach: re?.data,
         clock: cl?.data,
         battery: ba == null || ba.data.isEmpty ? null : ba.data,
+        checkup: cu == null || cu.data.isEmpty ? null : cu.data,
         offlineAsOf: env.offlineAsOf,
         status: env.meta.status,
         sources: env.meta.sources,
