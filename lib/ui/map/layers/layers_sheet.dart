@@ -368,7 +368,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
                 width: 56,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(value: top > 0 ? r.packets / top : 0, minHeight: 6, color: mc.accent, backgroundColor: mc.textMuted.withValues(alpha: 0.18)),
+                  child: LinearProgressIndicator(value: top > 0 ? r.packets / top : 0, minHeight: 6, color: t.colorScheme.primary, backgroundColor: mc.textMuted.withValues(alpha: 0.18)),
                 ),
               ),
             ]),
