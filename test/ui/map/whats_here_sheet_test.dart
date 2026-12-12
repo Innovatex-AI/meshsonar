@@ -7,7 +7,7 @@ import 'package:meshsonar/ui/theme.dart';
 
 void main() {
   testWidgets("What's here: nearest repeater first, distance in the person's units, a tap picks it, actions run", (tester) async {
-    final near = nearestRepeaters(const [
+    final near = nearestToSpot(const [
       SpotRepeater(key: 'aa', name: 'Hilltop RPT', lat: 40.05, lon: -83),
       SpotRepeater(key: 'bb', name: 'Water Tower', lat: 40, lon: -82.9),
     ], 40, -83);

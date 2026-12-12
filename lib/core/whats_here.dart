@@ -26,7 +26,7 @@ String compass8(double deg) {
   return _points8[((d / 45).round()) % 8];
 }
 
-List<NearRepeater> nearestRepeaters(Iterable<SpotRepeater> all, double lat, double lon, {int n = 5, double maxKm = 80}) {
+List<NearRepeater> nearestToSpot(Iterable<SpotRepeater> all, double lat, double lon, {int n = 5, double maxKm = 80}) {
   final out = <NearRepeater>[];
   for (final r in all) {
     if (!r.lat.isFinite || !r.lon.isFinite) continue;

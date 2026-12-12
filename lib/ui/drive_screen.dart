@@ -463,7 +463,7 @@ class _MapPane extends StatelessWidget {
       context,
       lat: lat,
       lon: lon,
-      near: nearestRepeaters(roster, lat, lon),
+      near: nearestToSpot(roster, lat, lon),
       units: s.units,
       onPickRepeater: model.select,
       actions: [
