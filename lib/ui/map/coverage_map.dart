@@ -423,6 +423,10 @@ class CoverageMap extends StatefulWidget {
   /// A long-press on bare map (drop a pin). Null = a long-press does nothing.
   final MapHitHandler<LongPressHit>? onLongPress;
 
+  /// Show [onLongPress] as the "map-more" (…) button on top of the control column. The Drive map turns it off while its panel
+  /// is Open: the taller column then reached the status capsule on a 375x667 phone (build 113). Long-press still works.
+  final bool moreButton;
+
   /// Host layers drawn above every map layer and under the plan layer (the planner's coverage footprint). Empty = none.
   final List<Widget> extraLayers;
 
@@ -500,6 +504,7 @@ class CoverageMap extends StatefulWidget {
     this.planOverlay,
     this.onPlanNode,
     this.onLongPress,
+    this.moreButton = true,
     this.extraLayers = const [],
     this.hitLayers,
     this.onPlanNodeDrag,
@@ -2735,7 +2740,7 @@ class _CoverageMapState extends State<CoverageMap> {
           recenterVisible: havePos,
           recenterMode: mode,
           // Press-and-hold actions ("Meet here") are also a button (Round 1 N8): they act on the middle of the map.
-          onMore: widget.interactive && widget.onLongPress != null ? () => _onLongPress(_controller.camera.center) : null,
+          onMore: widget.interactive && widget.moreButton && widget.onLongPress != null ? () => _onLongPress(_controller.camera.center) : null,
           onRecenter: () {
             switch (mode) {
               case RecenterMode.showWhole:

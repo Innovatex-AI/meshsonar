@@ -5,6 +5,8 @@
 // Predicted (lib/core/coverage_v2.dart, meshsonar-infra docs/planning/coverage-redesign-plan-2026-11-08.md).
 import 'package:flutter/material.dart';
 
+import '../../core/units.dart';
+import '../app.dart' show AppScope;
 import '../theme.dart';
 
 class _Section {
@@ -16,10 +18,10 @@ class _Section {
   const _Section(this.title, this.parts, {this.fold = false, this.open = false});
 }
 
-const howSteps = <(String, String)>[
+List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Drive.',
-    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least 50 ft, '
+    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least ${u.distance(15)}, '
         'it sends a short ping on #wardriving and listens for 10 seconds.',
   ),
   (
@@ -33,16 +35,16 @@ const howSteps = <(String, String)>[
   ),
   (
     'The region\'s map fills in.',
-    'Uploaded pings land in hexagons about 50 m (165 ft) across on the map of the region they were sent from, coloured by the average signal of the pings heard there.',
+    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across on the map of the region they were sent from, coloured by the average signal of the pings heard there.',
   ),
 ];
 
-const _howSections = <_Section>[
-  _Section('A drive, step by step', [howSteps]),
+List<_Section> _howSectionsFor(Units u) => <_Section>[
+  _Section('A drive, step by step', [howStepsFor(u)]),
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
         'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
-    'An observer counts the moment its first valid packet arrives: no sign-up, no approval. Tools > Set up a repeater observer shows how.',
+    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools > Set up a repeater observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
     'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',
@@ -74,26 +76,26 @@ const _howSections = <_Section>[
   ], fold: true),
 ];
 
-const _methodSections = <_Section>[
+List<_Section> _methodSectionsFor(Units u) => <_Section>[
   _Section('What counts as heard', [
     'A ping is heard when at least one repeater repeated it straight back to the radio that sent it. Only repeaters that answered directly (one hop) count for the '
         'map. A Smart pinging discover that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A ping nobody answered '
         'is kept: it is how a dead zone shows.',
     <String>[
-      'Auto-ping 30 s (10 to 120), minimum distance 50 ft (15 m), listen window 10 s (4 to 20).',
+      'Auto-ping 30 s (10 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
       'Smart pinging looks back 14 days and sends at most one discover every 30 s.',
       'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
     ],
   ], fold: true, open: true),
   _Section('Hexagons', [
-    'Public maps do not show pings. They show hexagons about 50 m (165 ft) across (H3 resolution 11), the same size at every zoom; zoomed out, bigger summary '
+    'Public maps do not show pings. They show hexagons about ${u.distance(50, approx: true)} across (H3 resolution 11), the same size at every zoom; zoomed out, bigger summary '
         'hexagons say how much of their area was driven. Pings from the last 365 days count.',
     'A hexagon\'s colour is the average signal (SNR) of its heard pings, by the margin over the weakest signal LoRa can decode at the region\'s radio setting '
         '(-7.5 dB at SF7, 2.5 dB lower per step): Edge (below it), Weak (0 to 5 dB over), Fair (5 to 10), Good (10 to 15), Excellent (15 or more). '
         'Pings nobody answered do not pull the average down: a hexagon where nothing was answered is No reply. Fewer than 3 pings: drawn faint.',
   ], fold: true),
   _Section('Predicted coverage', [
-    'Between driven hexagons the map can show an estimate from the measured hexagons within 1 km, at least two of them, nearer ones counting more. It is drawn '
+    'Between driven hexagons the map can show an estimate from the measured hexagons within ${u.distance(1000)}, at least two of them, nearer ones counting more. It is drawn '
         'hatched and fades with distance. It is a guess from real drives, never a measurement: drive there to replace it.',
   ], fold: true),
   _Section('Repeater check-up', [
@@ -118,7 +120,7 @@ const _methodSections = <_Section>[
   ], fold: true),
   _Section('Privacy rules applied before anything is public', [
     <String>[
-      'The first and last 500 m of every drive are trimmed (the driver can choose more), and pings inside a driver\'s privacy zones are removed.',
+      'The first and last ${u.distance(500)} of every drive are trimmed (the driver can choose more), and pings inside a driver\'s privacy zones are removed.',
       'Drive times are rounded down to the hour; no raw tracks are published.',
       'Drives under review, hidden by their owner or from a banned driver are left out.',
       'A callsign is shown only for drivers who joined the leaderboard and are not anonymous.',
@@ -232,7 +234,7 @@ class HowItWorksScreen extends StatelessWidget {
         title: 'How it works',
         keyPrefix: 'howitworks',
         lead: 'Phones that drive, observers that listen all day, and the public MeshCore maps other communities run: everything MeshSonar shows is built from those three.',
-        sections: _howSections,
+        sections: _howSectionsFor(AppScope.unitsOf(context)),
         footer: [
           // The next page is one tap away (it was a line of text saying "More > Help > Method").
           Padding(
@@ -266,10 +268,10 @@ class MethodScreen extends StatelessWidget {
   const MethodScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const _InfoPage(
+  Widget build(BuildContext context) => _InfoPage(
         title: 'Method',
         keyPrefix: 'method',
         lead: 'Every rule that turns pings and packets into the map, the check-up and the forecasts, with its numbers. Tap a heading to read it.',
-        sections: _methodSections,
+        sections: _methodSectionsFor(AppScope.unitsOf(context)),
       );
 }

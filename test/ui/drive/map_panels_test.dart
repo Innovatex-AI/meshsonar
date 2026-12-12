@@ -236,6 +236,7 @@ void main() {
         }
 
         expectAllTappable('Collapsed');
+        expect(find.byKey(const Key('map-more')), findsOneWidget, reason: 'the map actions button shows while the panel is collapsed');
         await tester.tap(find.byKey(const Key('drive-panel-grabber')));
         // 0.4 s: the panel is visually open; the buttons must already be clear of it (not after the spring's long tail).
         for (var i = 0; i < 16; i++) {
@@ -243,6 +244,7 @@ void main() {
         }
         expect(tester.getTopLeft(find.byKey(const Key('drive-panel'))).dy, lessThan(size.height - bar - 200), reason: 'the panel is Open');
         expectAllTappable('Open');
+        expect(find.byKey(const Key('map-more')), findsNothing, reason: 'no map actions button while the panel is Open (it reached the capsule)');
         await _settle(tester);
         await _settle(tester);
         await _settle(tester);
