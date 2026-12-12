@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import 'region_dataset_fetch.dart';
+import 'units.dart' show Units;
 
 /// One hour of conditions.
 class ConditionsHour {
@@ -268,12 +269,22 @@ String nowSentence(ConditionsHour h, {double? far}) {
       '${right != null ? ' Weather balloons confirmed about $right in 10 of these calls over the last 30 days; the line is re-tuned daily.' : ' The line is re-tuned every day against weather balloons.'}';
 }
 
-/// Radio horizon in miles between antennas [h1Ft] and [h2Ft] feet up for effective earth-radius factor [k] (4/3 is normal
-/// air): the site's horizonMi (conditions-air.tsx), a 30 ft repeater to a handheld at 6 ft. About 11 miles in normal air.
-double horizonMi(double k, {double h1Ft = 30, double h2Ft = 6}) {
+/// Radio horizon in metres between antennas [h1M] and [h2M] metres up for effective earth-radius factor [k] (4/3 is
+/// normal air): the site's horizonMi (conditions-air.tsx, 1.22 sqrt(k) (sqrt h1 + sqrt h2) miles with feet) in metres,
+/// a 30 ft (9.144 m) repeater to a handheld at 6 ft (1.8288 m). About 18 km (11 miles) in normal air.
+double horizonM(double k, {double h1M = 9.144, double h2M = 1.8288}) {
   final kk = k.clamp(0.1, 50.0);
-  return 1.22 * math.sqrt(kk) * (math.sqrt(h1Ft) + math.sqrt(h2Ft));
+  return 3556.33 * math.sqrt(kk) * (math.sqrt(h1M) + math.sqrt(h2M));
 }
+
+/// A fixed height phrase in the person's height unit: [imperial] when heights show in feet, else [metric]. Lives here,
+/// in core, so the screens never carry a raw unit (test/core/no_raw_units_test.dart).
+String heightPhrase(Units u, {required String imperial, required String metric}) => u.heightImperial ? imperial : metric;
+
+/// The balloon's fixed layers, in the site's words.
+String lowest300(Units u) => heightPhrase(u, imperial: '1,000 ft', metric: '300 m');
+String below1km(Units u) => heightPhrase(u, imperial: '3,300 ft', metric: '1 km');
+String below3km(Units u) => heightPhrase(u, imperial: '10,000 ft', metric: '3 km');
 
 /// One duct a weather balloon measured: base and top in metres, and whether it is deep and strong enough to trap 915 MHz.
 class SondeDuct {
@@ -327,9 +338,9 @@ class Sonde {
     return Sonde(stationName: name, stationKm: km, latest: latest, source: jStr(j['source']));
   }
 
-  /// What the balloon found, in the site's words (BalloonPanel), heights in feet.
-  String verdict() {
-    String ft(double m) => _thousands((m * 3.28084).round());
+  /// What the balloon found, in the site's words (BalloonPanel), heights through [u] (rounded to 10 ft or 10 m).
+  String verdict(Units u) {
+    String ft(double m) => u.heightRounded(m);
     final s = latest;
     SondeDuct? trap;
     for (final d in s.ducts) {
@@ -339,22 +350,13 @@ class Sonde {
       }
     }
     final any = s.ducts.isEmpty ? null : s.ducts.first;
-    if (trap != null) return 'a duct from ${ft(trap.base)} to ${ft(trap.top)} ft deep enough to trap 915 MHz';
-    if (any != null) return 'a duct from ${ft(any.base)} to ${ft(any.top)} ft, too thin or weak to trap 915 MHz (it can trap shorter waves)';
-    if (s.gmin != null && s.gmin! < -120) return 'no duct, but a sharp layer near ${ft(s.gminZ ?? 0)} ft bending signals hard (${s.gmin!.round()} N/km)';
+    if (trap != null) return 'a duct from ${ft(trap.base)} to ${ft(trap.top)} deep enough to trap 915 MHz';
+    if (any != null) return 'a duct from ${ft(any.base)} to ${ft(any.top)}, too thin or weak to trap 915 MHz (it can trap shorter waves)';
+    if (s.gmin != null && s.gmin! < -120) return 'no duct, but a sharp layer near ${ft(s.gminZ ?? 0)} bending signals hard (${s.gmin!.round()} N/km)';
     return 'no duct: the air bent radio about normally';
   }
 }
 
-String _thousands(int v) {
-  final s = v.abs().toString();
-  final b = StringBuffer(v < 0 ? '-' : '');
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
 
 extension ConditionsSonde on ConditionsApi {
   Uri sondeUri(double lat, double lon) => Uri.parse('$_sondeBase/api/public/sonde').replace(queryParameters: {'lat': lat.toStringAsFixed(2), 'lon': lon.toStringAsFixed(2)});
