@@ -26,8 +26,12 @@ class PluginLocalNotifications implements LocalNotifications {
   static const _messageCategory = 'message';
   static const _replyAction = 'reply';
 
+  /// The iOS category of a "Not delivered" notice, with its Try again button.
+  static const _failedCategory = 'failed';
+  static const _retryAction = 'retry';
+
   @override
-  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply}) async {
+  Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry}) async {
     if (_ready) return;
     final darwin = DarwinInitializationSettings(
       // Never prompt from init: the person is asked later, at a moment they chose, after our own explanation.
@@ -42,6 +46,10 @@ class PluginLocalNotifications implements LocalNotifications {
           DarwinNotificationAction.text(_replyAction, 'Reply', buttonTitle: 'Send', placeholder: 'Message',
               options: {DarwinNotificationActionOption.foreground}),
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
+        // Try again is sent by the running app over its radio link, like Reply.
+        DarwinNotificationCategory(_failedCategory, actions: [
+          DarwinNotificationAction.plain(_retryAction, 'Try again', options: {DarwinNotificationActionOption.foreground}),
+        ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -53,6 +61,10 @@ class PluginLocalNotifications implements LocalNotifications {
         final text = r.input?.trim();
         if (r.actionId == _replyAction) {
           if (text != null && text.isNotEmpty) onReply?.call(p, text);
+          return;
+        }
+        if (r.actionId == _retryAction) {
+          onRetry?.call(p);
           return;
         }
         onTap(p);
@@ -118,6 +130,7 @@ class PluginLocalNotifications implements LocalNotifications {
         if (n.canReply)
           const AndroidNotificationAction(_replyAction, 'Reply',
               showsUserInterface: true, inputs: [AndroidNotificationActionInput(label: 'Message')]),
+        if (n.canRetry) const AndroidNotificationAction(_retryAction, 'Try again', showsUserInterface: true),
       ],
     );
     final darwin = DarwinNotificationDetails(
@@ -126,7 +139,7 @@ class PluginLocalNotifications implements LocalNotifications {
       badgeNumber: n.badge,
       // Never time-sensitive or critical: Focus / Do Not Disturb must be able to hold these back.
       interruptionLevel: InterruptionLevel.active,
-      categoryIdentifier: n.canReply ? _messageCategory : null,
+      categoryIdentifier: n.canRetry ? _failedCategory : (n.canReply ? _messageCategory : null),
     );
     await _p.show(
       id: n.id,
