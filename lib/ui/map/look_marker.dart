@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' show MapCamera;
 
+import '../../core/map_definition_v2.dart';
 import '../../core/map_look.dart';
 import '../../core/map_path_style.dart';
 import '../../core/map_prefs.dart';
