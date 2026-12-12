@@ -6,7 +6,7 @@
 //    mismatch in plain words. Nothing is written without a person pressing a button.
 //  * Reboot, restore-with-identity and factory reset are blocked while a drive is recording, and factory reset and identity
 //    replacement need a typed word (checked again inside the tool).
-//  * Entry: top of the Radio screen whenever a radio is connected.
+//  * Entry: Settings > Radio > Device settings (and the connect screen, the network view and the preset comparison).
 import 'dart:async';
 import 'dart:io';
 
@@ -234,7 +234,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             onTap: () => widget.host.openUrl(flasherUrl),
           ),
         ]),
-        InsetGroup(header: 'Contacts', rows: [
+        InsetGroup(header: 'Contacts and delivery', rows: [
           AppSwitchTile(
             key: const Key('row-ask'),
             title: 'Add new contacts myself',
@@ -250,14 +250,26 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             title: 'Contacts on this radio',
             value: _contactCount == null ? 'Counting...' : (capacity == null ? '$_contactCount' : '$_contactCount of $capacity'),
           ),
+          // One name on site, app and V4 (settings glossary): it was "Always confirm sends" here, "Confirm delivery twice" in
+          // Set up my radio and "Extra ACKs for DMs" on the V4.
+          AppSwitchTile(
+            key: const Key('row-acks'),
+            title: 'Confirm delivery twice',
+            subtitle: 'Helps on weak links. Uses a little more airtime.',
+            value: cfg.multiAcks != 0,
+            onChanged: (v) => _write(() => d.setMultiAcks(v)),
+            switchKey: const Key('row-acks-switch'),
+          ),
         ]),
         InsetGroup(header: 'Privacy', rows: [
           AppSwitchTile(
             key: const Key('row-location'),
-            title: 'Share location in announces',
-            subtitle: 'Announces carry the position stored on the radio.',
+            title: 'Share position in announces',
+            subtitle: cfg.advertLocPolicy != 0
+                ? 'On: your announces tell everyone who hears them where this radio is.'
+                : 'Off: your announces carry no position. The stored position stays on the radio.',
             value: cfg.advertLocPolicy != 0,
-            onChanged: (v) => _write(() => d.setShareLocation(v)),
+            onChanged: _shareLocation,
             switchKey: const Key('row-location-switch'),
           ),
           InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
@@ -278,14 +290,6 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 title: 'Path hash size',
                 value: s.pathHashBytes == null ? null : '${s.pathHashBytes} byte${s.pathHashBytes == 1 ? '' : 's'}',
                 onTap: () => _pathHash(s.pathHashBytes)),
-          AppSwitchTile(
-            key: const Key('row-acks'),
-            title: 'Always confirm sends',
-            subtitle: 'Extra acknowledgements so you learn sooner whether a message arrived.',
-            value: cfg.multiAcks != 0,
-            onChanged: (v) => _write(() => d.setMultiAcks(v)),
-            switchKey: const Key('row-acks-switch'),
-          ),
           if (d.available(DeviceFeature.console)) InsetRow(key: const Key('row-console'), title: 'Console', subtitle: 'Type commands to the radio', onTap: () => _push(DeviceConsoleScreen(tool: d))),
         ]),
         // Build 76: restart and erase are two groups, never one under the other, and both ask first.
@@ -377,6 +381,22 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   Future<void> _autoAdd(dynamic policy, bool hops) async {
     final p = await showAutoAddSheet(context, policy, hopsAndOverwrite: hops);
     if (p != null) await _write(() => d.setAutoAdd(p));
+  }
+
+  /// Turning position sharing on asks first (it tells every listener where the radio is); turning it off does not.
+  Future<void> _shareLocation(bool on) async {
+    if (on) {
+      final ok = await showAppAlert(
+        context,
+        title: 'Share this radio’s position in announces?',
+        message: 'Every announce will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
+        confirmLabel: 'Share position',
+        dialogKey: const Key('row-location-confirm'),
+        confirmKey: const Key('row-location-ok'),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await _write(() => d.setShareLocation(on));
   }
 
   Future<void> _telemetry(TelemetryModes cur) async {

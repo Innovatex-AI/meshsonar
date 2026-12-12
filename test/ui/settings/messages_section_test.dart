@@ -1,5 +1,5 @@
 // Build 77 (redesign round 5 S1, S3, M1; round 3 rule 10): Settings > Messages > Message delivery (direct tries, flood
-// tries, flood fallback, the pointer to the radio's own "Confirm delivery twice"), the chat rows that were More > Chat
+// tries, flood fallback, the pointer to the radio's own "Confirm delivery twice" in Device settings), the chat rows that were More > Chat
 // settings, and Storage & diagnostics > Message log (shown in the app's time, copied in UTC with secrets hidden).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,14 +67,14 @@ void main() {
       expect(find.text('New messages: 2 direct tries, no flood. Up to 2 tries in all.'), findsOneWidget);
     });
 
-    testWidgets('the radio\'s own "Confirm delivery twice" is one line pointing to Set up my radio', (tester) async {
+    testWidgets('the radio\'s own "Confirm delivery twice" is one line pointing to Device settings', (tester) async {
       setSize(tester, h: 1200);
       final kit = ChatKit();
       addTearDown(kit.dispose);
       final h = Harness();
       await h.state.init();
       await tester.pumpWidget(_rows(DeliveryRows(controller: kit.controller), h));
-      expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.textContaining('Set up my radio')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.textContaining('Device settings')), findsOneWidget);
       expect(find.byType(Switch), findsOneWidget, reason: 'only Flood fallback is a switch here; the radio setting is not copied');
     });
 
