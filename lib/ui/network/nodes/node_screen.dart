@@ -45,6 +45,7 @@ import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLab
 import '../tools/prefix_tool_screen.dart';
 import 'node_routes.dart';
 import 'node_ui.dart';
+import 'checkup_card.dart';
 import '../../design/adaptive_tiles.dart';
 
 class NetworkNodeScreen extends StatefulWidget {
@@ -171,6 +172,8 @@ class NodePageBody extends StatelessWidget {
         if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
         // First: what it is, whether it is alive, where it is, and what you can do with it.
         _identity(context, d, hidden),
+        // Dec 11 2026: the check-up (verdict, findings, what to do) right under the name, the same answer as the website.
+        if ((d.role == 'repeater' || d.role == 'room') && page.checkup != null) CheckupCard(page.checkup!),
         // MAP slice 5: the node's small map (page `node`), when the definition presets one and the node has a public position.
         if (!hidden && d.position != null && MapPreview.presetOf('node') != null)
           Padding(
