@@ -39,6 +39,8 @@ import 'map/map_key.dart';
 import 'map/legend_card.dart';
 import 'map/legend_sheet.dart' show showMapLegend;
 import 'map/layers/layers_sheet.dart' show kLayersPanelId, showGeneratedLayersSheet;
+import '../core/whats_here.dart';
+import 'map/sheets/whats_here_sheet.dart';
 import 'map/layers/friends_layer.dart' show friendsLayerWidgets, showMeetHereMenu;
 import 'map/map_health_overlay.dart';
 import '../platform/compass_sensors_plus.dart';
@@ -448,6 +450,29 @@ class _MapPane extends StatelessWidget {
     );
   }
 
+  /// What's here for a long-pressed place: the roster's repeaters nearest it (5, within 80 km); tapping one selects it on the map.
+  Future<bool> _whatsHere(BuildContext context, AppState s, double lat, double lon) async {
+    final roster = [
+      for (final r in model.regionRepeaters)
+        if (r.lat != null && r.lon != null)
+          SpotRepeater(key: r.key, name: (r.name?.trim().isNotEmpty ?? false) ? r.name!.trim() : r.hashPrefix.toUpperCase(), lat: r.lat!, lon: r.lon!, lastHeardAt: r.lastHeardAt),
+    ];
+    final mt = s.meshTrack;
+    final meet = mt != null && mt.state.groups.any((g) => g.config.onRadio);
+    await showWhatsHereSheet(
+      context,
+      lat: lat,
+      lon: lon,
+      near: nearestToSpot(roster, lat, lon),
+      units: s.units,
+      onPickRepeater: model.select,
+      actions: [
+        if (meet) SpotAction('Meet here', Icons.place_rounded, () => showMeetHereMenu(context, mt, lat, lon), key: const Key('whats-here-meet')),
+      ],
+    );
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = state;
@@ -498,10 +523,9 @@ class _MapPane extends StatelessWidget {
           fewerNames: s.driving && !model.allNamesWhileDriving,
           // MeshTrack: friends' pins, trails, the meet-up point and my last sent position (additive, above the other layers).
           extraLayers: [if (model.friendsOn) ...friendsLayerWidgets(s.meshTrack!)],
-          // Long-press with a group: "Meet here" (the only long-press on the Drive map).
-          onLongPress: s.meshTrack != null && s.meshTrack!.state.groups.isNotEmpty
-              ? (context, hit) => showMeetHereMenu(context, s.meshTrack!, hit.lat, hit.lon)
-              : null,
+          // Long-press on bare map: What's here (the website's right-click / long-press card): the nearest repeaters, and
+          // "Meet here" when a MeshTrack group is on the radio.
+          onLongPress: (context, hit) => _whatsHere(context, s, hit.lat, hit.lon),
           legend: LegendCard(
             key: const Key('drive-legend-card'),
             on: model.layerState.on,
