@@ -120,7 +120,7 @@ const Map<String, String> settingsEntryAliases = {
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):
-  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of My radio's settings
+  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of Compare with region preset
   'sync-during-drive': 'auto-sync', // one Upload choice in place of two switches
   'chat-haptics': 'ui-haptics', // More > Chat's "Vibrate on taps" was the Haptics switch
 };
@@ -257,11 +257,19 @@ const List<SettingsEntry> settingsEntries = [
   // Radio
   SettingsEntry('radio-setup', 'radio', 'Set up my radio', 'Name, position, power and frequency of the connected radio.',
       keywords: ['radio setup', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora', 'preset', 'spreading factor',
-        'bandwidth', 'coding rate', 'announce', 'advert', 'contacts', 'auto add'], was: 'Radio'),
+        'bandwidth', 'coding rate'], was: 'Radio'),
+  // Settings round (Dec 11): the radio's own behaviour has one home, Device settings. It was only reachable from the
+  // connect screen and the preset comparison, and two of its switches were repeated in Set up my radio under other names.
+  SettingsEntry('device-settings', 'radio', 'Device settings',
+      'Contacts, privacy, delivery, Bluetooth PIN, backup and restart of the connected radio.',
+      was: 'Radio',
+      keywords: ['device settings', 'contacts', 'auto add', 'add new contacts myself', 'manual add', 'telemetry', 'privacy', 'share position',
+        'announce', 'advert', 'location', 'confirm delivery twice', 'multi ack', 'ack', 'acks', 'bluetooth pin', 'pin', 'backup', 'export',
+        'import', 'restore', 'reboot', 'restart', 'factory reset', 'path hash', 'console', 'cli', 'radio tools']),
   // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
   SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
       keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),
-  SettingsEntry('radio-tab', 'radio', 'My radio\'s settings',
+  SettingsEntry('radio-tab', 'radio', 'Compare with region preset',
       'What the connected radio reports, compared with the region\'s preset. Read-only.',
       was: 'Radio',
       keywords: ['radio', 'firmware', 'battery', 'companion', 'preset', 'connect', 'radio details', 'check my radio', 'region preset',
@@ -359,7 +367,7 @@ const List<SettingsEntry> settingsEntries = [
       'How many flood tries follow the direct ones, 0 to 4.',
       page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'retry', 'retries', 'tries', 'attempts', 'message']),
   SettingsEntry('delivery-confirm-twice', 'notifications', 'Confirm delivery twice',
-      'A setting of your radio itself, in Set up my radio.',
+      'A setting of your radio itself, in Settings > Radio > Device settings.',
       page: 'delivery', was: 'Notifications', keywords: ['ack', 'acks', 'multi ack', 'confirm', 'delivery', 'twice']),
   SettingsEntry('chat-quick-replies', 'notifications', 'Quick replies',
       'Short messages you send with one tap in a chat.',

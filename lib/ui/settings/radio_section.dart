@@ -1,6 +1,6 @@
 // Settings > Radio, the one home of everything about your radio (build 83): Set up my radio (name, position, power,
-// frequency: the only screen that writes to it), the MeshSonar radio page for a MeshSonar radio, My radio's settings
-// (what it reports next to the region's preset, and all device settings), Auto-connect, the saved radios list and each
+// frequency), Device settings (contacts, privacy, delivery, PIN, backup, restart: each radio setting has exactly one home),
+// the MeshSonar radio page for a MeshSonar radio, Compare with region preset (read-only), Auto-connect, the saved radios list and each
 // radio's antenna setup. The pinging controls (channel, discovery, interval, distance, listen window) are Driving.
 import 'package:flutter/material.dart';
 
@@ -11,6 +11,7 @@ import '../../core/antenna_profile.dart';
 import '../antenna_sheet.dart';
 import '../app.dart';
 import '../msradio/ms_radio_page.dart' show MsRadioEntryRow;
+import '../radio/device_settings_screen.dart';
 import '../radio/radio_screen.dart';
 import '../radios/radio_setup/radio_setup_screen.dart';
 import '../saved_radios_screen.dart';
@@ -21,7 +22,7 @@ import '../design/adaptive_tiles.dart';
 /// Under the Auto-connect choices: mid-drive reconnect is not governed by the setting.
 const String autoConnectFooter = 'While driving, a dropped radio is always reconnected.';
 
-const String radioHelp = 'Only Set up my radio changes your radio, and it asks first.';
+const String radioHelp = 'Only Set up my radio and Device settings change your radio. Each change is read back from it.';
 
 List<Widget> radioSectionRows(BuildContext context) {
   final s = AppScope.of(context);
@@ -36,6 +37,17 @@ List<Widget> radioSectionRows(BuildContext context) {
         subtitle: Text(s.connected ? 'Name, position, power, frequency' : 'Connect a radio to change it'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioSetupScreen())),
+      ),
+    ),
+    SettingsAnchor(
+      id: 'device-settings',
+      child: AppListTile(
+        key: const Key('device-settings-link'),
+        leading: const Icon(Icons.settings_outlined),
+        title: Text(settingsEntry('device-settings').title),
+        subtitle: Text(s.connected ? 'Contacts, privacy, delivery, PIN, backup, restart' : 'Connect a radio to change it'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
       ),
     ),
     // A MeshSonar Firmware radio only: nothing for a stock MeshCore radio.

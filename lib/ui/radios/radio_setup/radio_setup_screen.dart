@@ -18,6 +18,7 @@ import '../../../radio/protocol.dart' show maxAdvertNameBytesWithPosition, maxNo
 import '../../../radio/tools/radio_setup.dart';
 import '../../../radio/tools/radio_tools.dart';
 import '../../../radio/tools/tool_frames.dart' show RadioParamLimits;
+import '../../radio/device_settings_screen.dart';
 import '../../radio/radio_screen.dart' show ComparisonTable;
 import '../../design/app_surfaces.dart';
 import '../../theme.dart';
@@ -163,8 +164,8 @@ class _SetupBodyState extends State<_SetupBody> {
             const SizedBox(height: Gap.m),
             _nameCard(c),
             _positionCard(c),
-            _behaviourCard(c),
             _airwavesCard(c),
+            _moreLink(),
           ],
         ),
       ),
@@ -330,55 +331,24 @@ class _SetupBodyState extends State<_SetupBody> {
           child: const Text('Save position'),
         ),
       ),
-      const Divider(height: Gap.xl),
-      SwitchListTile(
-        key: const Key('setup-advert-position'),
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Include the position in announces'),
-        subtitle: Text(c.advertSharesPosition
-            ? 'On: your announces tell everyone who hears them where this radio is.'
-            : 'Off: your announces carry no position. The stored position stays on the radio.'),
-        value: c.advertSharesPosition,
-        onChanged: _busy ? null : (on) => _togglePositionPolicy(on),
-      ),
     ], subtitle: 'Where this radio says it is. Not your live location.');
-  }
-
-  Future<void> _togglePositionPolicy(bool on) async {
-    if (on) {
-      final ok = await showAppAlert(
-        context,
-        title: 'Share this radio’s position in announces?',
-        message: 'Every announce will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
-        confirmLabel: 'Share position',
-        dialogKey: const Key('setup-advert-position-confirm'),
-        confirmKey: const Key('setup-advert-position-ok'),
-      );
-      if (ok != true || !mounted) return;
-    }
-    await _run('position', () => setup.setBehaviour(advertLocPolicy: on ? 1 : 0));
   }
 
   // ------------------------------------------------------------ behaviour
 
-  Widget _behaviourCard(RadioConfig c) => _card('behaviour', 'Contacts and delivery', [
-        SwitchListTile(
-          key: const Key('setup-manual-add'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Add new contacts myself'),
-          subtitle: const Text('On: you choose who is added. Off: the radio adds every node it hears.'),
-          value: c.manualAdd,
-          onChanged: _busy ? null : (v) => _run('behaviour', () => setup.setBehaviour(manualAdd: v)),
+  /// Settings round (Dec 11): contacts, position sharing and delivery live only in Device settings, under one name each.
+  Widget _moreLink() => Card(
+        key: const Key('setup-more'),
+        margin: const EdgeInsets.only(bottom: Gap.m),
+        child: ListTile(
+          leading: const Icon(Icons.settings_outlined),
+          title: const Text('Contacts, privacy and delivery'),
+          subtitle: const Text('Add new contacts myself, Share position in announces, Confirm delivery twice and more, in Device settings.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => ToolsHostScope(host: widget.host, child: const DeviceSettingsScreen()))),
         ),
-        SwitchListTile(
-          key: const Key('setup-multi-acks'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Confirm delivery twice'),
-          subtitle: const Text('Helps on weak links. Uses a little more airtime.'),
-          value: c.multiAcks != 0,
-          onChanged: _busy ? null : (v) => _run('behaviour', () => setup.setBehaviour(multiAcks: v ? 1 : 0)),
-        ),
-      ]);
+      );
 
   // ------------------------------------------------------------ airwaves: TX power and LoRa parameters
 

@@ -87,6 +87,38 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('settings round: one name per setting, delivery with contacts, and sharing the position asks first', (tester) async {
+    final r = rig();
+    await open(tester, r);
+    expect(find.text('Confirm delivery twice'), findsOneWidget);
+    expect(find.text('Always confirm sends'), findsNothing);
+    expect(find.text('Share position in announces'), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('row-acks'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('row-location'))).dy),
+        reason: 'delivery sits with contacts, not in Advanced');
+    await tester.tap(find.byKey(const Key('row-location-switch')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('row-location-confirm')), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(r.radio.advertPolicy, 0, reason: 'Cancel writes nothing');
+    await tester.tap(find.byKey(const Key('row-location-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-location-ok')));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(r.radio.advertPolicy, 1);
+    dismissAppToast();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('row-location-switch')));
+    await tester.pump();
+    expect(find.byKey(const Key('row-location-confirm')), findsNothing, reason: 'turning it off does not ask');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(r.radio.advertPolicy, 0);
+    await done(tester);
+  });
+
   testWidgets('build 76: Reboot asks first, and sits in its own group apart from Factory reset', (tester) async {
     final r = rig();
     await open(tester, r);
