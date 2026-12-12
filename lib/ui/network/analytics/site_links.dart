@@ -3,8 +3,9 @@
 //   - which hosts the page may move to (https, meshsonar.com or a subdomain of it, nothing else),
 //   - which links are a node, packet, observer or channel page the app shows natively instead,
 //   - how `embed=1` is added to a link, with the app's look (`theme=light|dark`, the app's theme) and its time
-//     setting (`tz=local|utc`, Settings > Map & display > Time zone), and taken off again for "Open in browser"
-//     (Round 2 W2: every embedded page gets the three keys; a site that does not read them yet ignores them),
+//     setting (`tz=local|utc`, Settings > Map & display > Time zone), and from 1.0.13 the app's units and clock
+//     (`units=us|metric`, Settings > Map & display > Units; `clock=12|24`, the phone's 12/24-hour choice, the same keys
+//     the site's Display menu saves), taken off again for "Open in browser" (a site that does not read a key ignores it),
 //   - the one fixed style sheet that hides the site's own bars while a page does not honour `embed=1` yet.
 // Nothing here reads or sends app data: the style sheet is a constant.
 import '../../../core/network_request.dart';
@@ -67,42 +68,55 @@ bool isOpenableExternally(Uri u) => const {'https', 'http', 'mailto', 'tel'}.con
 /// and the time setting (the phone's time, or UTC). Nothing personal: two words.
 class SiteLook {
   final bool dark, utc;
-  const SiteLook({required this.dark, required this.utc});
+
+  /// Distances in miles and feet (the app's Units resolved); null: not sent (the site picks by region).
+  final bool? imperial;
+
+  /// A 24-hour clock (the phone's choice); null: not sent.
+  final bool? h24;
+  const SiteLook({required this.dark, required this.utc, this.imperial, this.h24});
 
   /// What a page got before build 77 (the site then draws its embedded pages dark, in its own time).
   static const SiteLook none = SiteLook(dark: true, utc: false);
 
   String get theme => dark ? 'dark' : 'light';
   String get tz => utc ? 'utc' : 'local';
+  String? get units => imperial == null ? null : (imperial! ? 'us' : 'metric');
+  String? get clock => h24 == null ? null : (h24! ? '24' : '12');
 
   @override
-  bool operator ==(Object other) => other is SiteLook && other.dark == dark && other.utc == utc;
+  bool operator ==(Object other) =>
+      other is SiteLook && other.dark == dark && other.utc == utc && other.imperial == imperial && other.h24 == h24;
   @override
-  int get hashCode => Object.hash(dark, utc);
+  int get hashCode => Object.hash(dark, utc, imperial, h24);
 }
 
 /// The query keys the app adds to an embedded page and takes off again for the browser.
-const Set<String> siteEmbedKeys = {'embed', 'theme', 'tz'};
+const Set<String> siteEmbedKeys = {'embed', 'theme', 'tz', 'units', 'clock'};
 
-/// True when [u] carries `embed=1` and, with [look], that look's `theme` and `tz` too.
+/// True when [u] carries `embed=1` and, with [look], every key of that look too.
 bool hasEmbed(Uri u, [SiteLook? look]) {
   final q = u.queryParameters;
   if (q['embed'] != '1') return false;
-  return look == null || (q['theme'] == look.theme && q['tz'] == look.tz);
+  return look == null || (q['theme'] == look.theme && q['tz'] == look.tz && q['units'] == look.units && q['clock'] == look.clock);
 }
 
-/// [u] with `embed=1` in its query and, with [look], `theme=` and `tz=` (other keys kept, in their order).
+/// [u] with `embed=1` in its query and, with [look], `theme=`, `tz=` and (when known) `units=` and `clock=` (other
+/// keys kept, in their order).
 Uri withEmbed(Uri u, [SiteLook? look]) {
   if (hasEmbed(u, look)) return u;
+  final q = {...u.queryParametersAll}..removeWhere((k, _) => k == 'units' || k == 'clock');
   return u.replace(queryParameters: {
-    ...u.queryParametersAll,
+    ...q,
     'embed': ['1'],
     if (look != null) 'theme': [look.theme],
     if (look != null) 'tz': [look.tz],
+    if (look?.units != null) 'units': [look!.units!],
+    if (look?.clock != null) 'clock': [look!.clock!],
   });
 }
 
-/// [u] without `embed`, `theme` and `tz` (the address to open in a browser or share).
+/// [u] without the embed keys (`embed`, `theme`, `tz`, `units`, `clock`): the address to open in a browser or share.
 Uri withoutEmbed(Uri u) {
   if (!u.queryParametersAll.keys.any(siteEmbedKeys.contains)) return u;
   final q = {...u.queryParametersAll}..removeWhere((k, _) => siteEmbedKeys.contains(k));

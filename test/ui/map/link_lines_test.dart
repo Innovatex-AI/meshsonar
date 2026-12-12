@@ -239,7 +239,7 @@ void main() {
     expect(find.byKey(const Key('repeater-sheet')), findsOneWidget);
   }, skip: skip);
 
-  testWidgets('a repeater no drive has heard says so in the panel, and the lines are orange', (tester) async {
+  testWidgets('a repeater no drive has heard says so in the panel, and the lines take the SNR band colours', (tester) async {
     final h = await pump(tester);
     h.lc.onReach = (key) async => RepeaterReach(
       key: key,
@@ -256,7 +256,7 @@ void main() {
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();
     expect(find.text('No MeshSonar drive has heard this repeater yet.'), findsOneWidget);
-    // a repeater with data: every line is the one orange, whatever its SNR
+    // a repeater with data: each line is the coverage band colour of its SNR (the website's Links layer), solid when it has one
     await tester.tap(find.byKey(const Key('link-clear')));
     await tester.pump();
     h.lc.onReach = (key) async => RepeaterReach(
@@ -270,7 +270,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 50));
     final lines = tester.widget<PolylineLayer>(find.byKey(const Key('link-lines')));
-    expect(lines.polylines.map((p) => p.color).toSet(), {const Color(0xFFFF6D00)});
+    expect(lines.polylines.map((p) => p.color).toSet(), hasLength(2));
+    expect(lines.polylines.map((p) => p.color), isNot(contains(const Color(0xFFFF6D00))));
+    expect(lines.polylines.every((p) => p.pattern.segments == null), isTrue);
   }, skip: skip);
 
   testWidgets('no approved key: the lines are a public read (F8), so the cell is still asked', (tester) async {

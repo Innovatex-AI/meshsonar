@@ -27,7 +27,8 @@
 //                                   last ping. layer: repeaters (default), mine, spots (coverage gaps as pins). {dark?} = the
 //                                   car's appearance: each repeater row carries `icon` (PNG at `iconScale`), the person's
 //                                   Map look (lib/platform/car_pin_image.dart)
-//   gaps {lat?, lon?}            -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab
+//   gaps {lat?, lon?, dark?}     -> {state: ok|loading|failed|nofix, rows: [carGapRows]}: the car's Drive here tab; each row
+//                                   carries `ring` (ARGB, carGapRingArgb: the definition's colours for the car's appearance)
 //   conditions {lat?, lon?}      -> carConditions map, or {state: loading|failed|nofix}: the car's Conditions tab
 //   speak {what, lat?, lon?}     -> {ok, text, lat?, lon?, label?}: what Siri says (lib/platform/car_speech.dart).
 //                                   what: repeaters, conditions, gap (+ the spot), ping (sends one and waits for echoes),
@@ -40,7 +41,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../alerts/alert_coordinator.dart';
+import '../chat/delivery_state.dart' show deliveryUi;
+import '../chat/delivery_text.dart' show describeFailure;
 import '../chat/models.dart';
+import '../chat/quick_replies.dart' show defaultQuickReplies, loadQuickReplies;
+import '../chat/db/message_repository.dart' show MessageCursor;
 import 'car_pin_image.dart';
 import 'local_notifications.dart' show NotificationPermission;
 
@@ -140,10 +145,11 @@ class CarMessaging {
         final key = args['key'];
         final text = args['text'];
         if (key is! String || text is! String || text.trim().isEmpty) return {'ok': false, 'error': 'nothing to send'};
-        if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio'};
+        if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio', 'message': const OutsideSend.noRadio().message};
         if (!_targets().any((c) => c.key == key)) return {'ok': false, 'error': 'no such conversation'};
-        final ok = alerts.sendOutside(key, text.trim());
-        return ok ? {'ok': true} : {'ok': false, 'error': 'no radio'};
+        final r = alerts.sendOutside(key, text.trim());
+        // 'message': words the watch and Siri show or say as they are ("Too long ... by 12 bytes. Say it shorter.").
+        return r.ok ? {'ok': true, 'id': r.messageId} : {'ok': false, 'error': r.error, 'message': r.message};
       case 'messages':
         final key = args['key'];
         final limit = args['limit'] is int ? args['limit'] as int : 30;
@@ -177,7 +183,11 @@ class CarMessaging {
       case 'gaps':
         final f = gaps;
         double? n(Object? v) => v is num ? v.toDouble() : null;
-        return f == null ? const {'state': 'loading', 'rows': []} : await f(n(args['lat']), n(args['lon']));
+        if (f == null) return const {'state': 'loading', 'rows': []};
+        final g = await f(n(args['lat']), n(args['lon']));
+        final dark = args['dark'] is bool ? args['dark'] as bool : true;
+        final rows = g['rows'];
+        return {...g, if (rows is List) 'rows': [for (final r in rows) r is Map ? withCarGapRing(r.cast<String, Object?>(), dark: dark) : r]};
       case 'speak':
         final f = speak;
         final what = args['what'];
@@ -188,6 +198,17 @@ class CarMessaging {
         final f = conditions;
         double? n(Object? v) => v is num ? v.toDouble() : null;
         return f == null ? const {'state': 'loading'} : await f(n(args['lat']), n(args['lon']));
+      case 'retry':
+        // Try again on a failed message (the watch): the same new send as the bubble's Try again.
+        final id = args['id'];
+        final chat = alerts.chat;
+        if (id is! String || chat == null) return {'ok': false, 'message': 'MeshSonar is still starting. Try again in a moment.'};
+        final ok = chat.retryFailed(id);
+        return ok ? {'ok': true} : {'ok': false, 'message': chat.store.messages.get(id)?.failReason?.describe() ?? 'It could not be sent again.'};
+      case 'quickReplies':
+        // The person's own quick replies (Settings > Messages > Quick replies), so the watch offers the same ones.
+        final chat = alerts.chat;
+        return chat == null ? defaultQuickReplies : loadQuickReplies(chat.store);
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {
@@ -261,6 +282,13 @@ class CarMessaging {
           'tsMs': m.tsLocalMs,
           'out': m.direction == Direction.outgoing,
           'state': m.state.name,
+          // The phone's own status word (Waiting, Sending, Sent, Heard 2 times, Delivered, Not delivered): one vocabulary on
+          // every screen. Empty for incoming messages.
+          if (m.direction == Direction.outgoing) 'label': deliveryUi(m, radioConnected: true, nowMs: DateTime.now().millisecondsSinceEpoch).word,
+          if (m.direction == Direction.outgoing && m.state == MessageState.failed) ...{
+            'why': describeFailure(m, chat.deliveryTries(m.id)),
+            'canRetry': true,
+          },
         },
     ];
   }
@@ -272,7 +300,18 @@ class CarMessaging {
     final out = <Map<String, Object?>>[];
     for (final c in convs) {
       final n = key == null ? c.unread : (c.unread > 0 ? c.unread : 1);
-      final msgs = chat.page(c.key, limit: n.clamp(1, limit)).messages.where((m) => m.direction == Direction.incoming).toList().reversed;
+      // The newest [n] INCOMING messages: a reply of yours in between must not push an unread one out of the window (the
+      // page counts every message), so page back until there are enough, at most a few pages.
+      final want = n.clamp(1, limit);
+      final got = <ChatMessage>[];
+      MessageCursor? before;
+      for (var pages = 0; pages < 5 && got.length < want; pages++) {
+        final page = chat.page(c.key, before: before, limit: 50);
+        got.addAll(page.messages.where((m) => m.direction == Direction.incoming).take(want - got.length));
+        before = page.next;
+        if (before == null) break;
+      }
+      final msgs = got.reversed;
       for (final m in msgs) {
         out.add({
           'id': m.id,

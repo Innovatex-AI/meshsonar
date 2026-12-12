@@ -70,6 +70,7 @@ import 'live_nodes_layer.dart';
 import 'live_map_focus.dart';
 import 'live_replay_entry.dart';
 import 'packet_type_colors.dart';
+import '../../map/look_marker.dart';
 import '../../design/adaptive_tiles.dart';
 
 /// Tests: how many times a Live map built its table of every known repeater position (F12).
@@ -543,7 +544,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final dot = dark ? Colors.white : Colors.black87;
 
-    void draw(LiveDrawing d, Color color, double progress, double alpha) {
+    final marks = <Marker>[];
+
+    void draw(LiveDrawing d, Color color, double progress, double alpha, String originRole) {
       for (final s in d.segments) {
         if (progress <= s.step) continue;
         final f = (progress - s.step).clamp(0.0, 1.0);
@@ -606,70 +609,38 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
           );
         }
       }
+      // The nodes along the way are the person's icon set (MAP: one engine): the origin in its own role and the hops as repeaters,
+      // ringed in the packet type colour; the observers that heard it are the set's observer; a hop nobody can place is the set's
+      // unknown dot, faint.
       for (final m in d.marks) {
         if (m.kind == MarkKind.ghost && progress <= m.step) continue;
         final p = LatLng(m.point.lat, m.point.lon);
-        switch (m.kind) {
-          case MarkKind.ghost:
-            circles.add(
-              CircleMarker(
-                point: p,
-                radius: 3,
-                color: ghost.withValues(alpha: 0.6 * alpha),
-              ),
-            );
-          case MarkKind.observer:
-            circles.add(
-              CircleMarker(
-                point: p,
-                radius: 5,
-                color: Theme.of(context).colorScheme.surface
-                    .withValues(alpha: alpha),
-                borderColor: color.withValues(alpha: alpha),
-                borderStrokeWidth: 2,
-              ),
-            );
-          case MarkKind.origin:
-            circles.add(
-              CircleMarker(
-                point: p,
-                radius: 6,
-                color: color.withValues(alpha: alpha),
-                borderColor: dot.withValues(alpha: alpha),
-                borderStrokeWidth: 1.5,
-              ),
-            );
-          case MarkKind.hop:
-          case MarkKind.likelyHop:
-            circles.add(
-              CircleMarker(
-                point: p,
-                radius: 4,
-                color: color.withValues(
-                  alpha: (m.kind == MarkKind.hop ? 0.9 : 0.5) * alpha,
-                ),
-                borderColor: dot.withValues(alpha: 0.6 * alpha),
-                borderStrokeWidth: 1,
-              ),
-            );
-        }
+        final Widget symbol = switch (m.kind) {
+          MarkKind.ghost => LookMarker(role: 'unknown', freshness: 'stale', opacity: 0.6 * alpha),
+          MarkKind.observer => LookMarker(role: 'observer', opacity: alpha),
+          MarkKind.origin => LookMarker(role: originRole, ring: color, opacity: alpha),
+          MarkKind.hop => LookMarker(role: 'repeater', ring: color, opacity: alpha),
+          MarkKind.likelyHop => LookMarker(role: 'repeater', freshness: 'recent', ring: color, opacity: 0.5 * alpha),
+        };
+        marks.add(Marker(point: p, width: 30, height: 30, child: IgnorePointer(child: Center(child: symbol))));
       }
     }
 
     // Reduce Motion (Round 1 F11): a packet's whole path is drawn at once and only fades; a replayed copy is drawn whole.
     final still = MediaQuery.disableAnimationsOf(context);
     final fd = _c.focusDrawing;
-    if (fd != null) draw(fd, packetTypeColor(context, _c.focus!.type), still ? 1e9 : (_c.focusProgress ?? 1e9), 1);
+    if (fd != null) draw(fd, packetTypeColor(context, _c.focus!.type), still ? 1e9 : (_c.focusProgress ?? 1e9), 1, liveOriginRole(_c.focus!.origin?.role));
     for (final a in _c.animations) {
       final (prog, alpha) = _c.progressOf(a);
-      draw(a.drawing, packetTypeColor(context, a.packet.type), still ? 1e9 : prog, alpha);
+      draw(a.drawing, packetTypeColor(context, a.packet.type), still ? 1e9 : prog, alpha, liveOriginRole(a.packet.origin?.role));
     }
     // The lines and dots stay the picture (the nodes are drawn under them, MAP slices 2 and 3).
     return Stack(
       fit: StackFit.expand,
       children: [
         PolylineLayer(key: const Key('live-map-lines'), polylines: lines),
-        CircleLayer(key: const Key('live-map-marks'), circles: circles),
+        MarkerLayer(key: const Key('live-map-marks'), markers: marks),
+        CircleLayer(key: const Key('live-map-heads'), circles: circles),
       ],
     );
   }
@@ -1508,6 +1479,10 @@ class _FeedRow extends StatelessWidget {
     );
   }
 }
+
+/// The icon set role of a packet's origin (`PacketNode.role`): a role the set draws, else `unknown`.
+@visibleForTesting
+String liveOriginRole(String? role) => const {'repeater', 'room', 'companion', 'sensor'}.contains(role) ? role! : 'unknown';
 
 class _FilterSheet extends StatelessWidget {
   final ScrollController controller;

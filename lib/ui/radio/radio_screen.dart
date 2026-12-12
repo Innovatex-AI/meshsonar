@@ -56,7 +56,7 @@ class _RadioScreenState extends State<RadioScreen> {
     final t = Theme.of(context);
     return Scaffold(
       // Not "Radio" again (build 76): More > Radio is the page above this one.
-      appBar: AppBar(title: const Text('My radio\'s settings')),
+      appBar: AppBar(title: const Text('Compare with region preset')),
       body: SafeArea(
         child: ListView(
           key: const Key('radio-list'),

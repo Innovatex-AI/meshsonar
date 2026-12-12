@@ -72,8 +72,8 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
     final here = widget.host.lastPosition;
     final pins = <MapPin>[
       for (final a in heard)
-        if (a.hasPosition) MapPin(point: LatLng(a.lat!, a.lon!), label: a.displayName),
-      if (here != null) MapPin(point: LatLng(here.lat, here.lon), label: 'You', icon: Icons.my_location),
+        if (a.hasPosition) MapPin(point: LatLng(a.lat!, a.lon!), label: a.displayName, role: lookRoleOfAdvType(a.nodeType)),
+      if (here != null) MapPin(point: LatLng(here.lat, here.lon), label: 'You', role: 'companion'),
     ];
     final r = _result;
     final header = <Widget>[

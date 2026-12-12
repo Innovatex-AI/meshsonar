@@ -1,5 +1,5 @@
 // The ONE path overlay for the small maps (MAP slice 5, app half; the website's components/map/path-layer.ts and path-key.tsx):
-// a numbered, named route. Hops are discs with their number and an "N · Name" label under them; a certain link is solid and a
+// a numbered, named route. Hops are the person's repeater symbol with a number badge and an "N · Name" label under them; a certain link is solid and a
 // likely one dashed; the observer that heard it gets the observer symbol. A hop with no position is never drawn, the line stops
 // there, and the caller lists the unplaced hops ([PathSpec.unplaced]) with the style's unplaced note ([PathKey]). Everything is
 // read from the Map Definition's `symbols.path` ([MapPathStyle]); with none, callers keep what build 73 drew.
@@ -9,6 +9,8 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/map_path_style.dart';
 import '../active_map_definition.dart';
+import '../../../core/map_prefs.dart';
+import '../look_marker.dart';
 import '../node_symbol.dart';
 
 export '../../../core/map_path_style.dart' show MapPathStyle, PathCertainty;
@@ -76,7 +78,9 @@ class PathLink {
   const PathLink(this.a, this.b, this.certainty);
 }
 
-/// The path layer: links (solid and dashed), then the observer, then the labels, then the numbered discs on top.
+/// The path layer: links (solid and dashed), then the observer, then the labels, then the hops on top. Every hop is the person's
+/// repeater symbol (their icon set at their Icon size, anchored like every marker) with its number as a badge at the upper right
+/// of the head; the observer is the set's observer symbol; the "N · Name" labels are in the map's name look (look_marker.dart).
 class PathLayer extends StatelessWidget {
   final PathSpec spec;
   final MapPathStyle style;
@@ -85,91 +89,94 @@ class PathLayer extends StatelessWidget {
   final bool? dark;
   const PathLayer({super.key, required this.spec, required this.style, this.dark});
 
+  /// Each hop's marker box (a 44 pt target; the symbol is drawn unclipped around its point).
+  static const double hopBox = 44;
+
   @override
   Widget build(BuildContext context) {
     final isDark = dark ?? Theme.of(context).brightness == Brightness.dark;
     final c = style.colours(dark: isDark);
-    final line = Color(c.line), disc = Color(c.disc), number = Color(c.number), halo = Color(c.halo);
+    final line = Color(c.line);
     final links = spec.links;
     final solid = [for (final l in links) if (!style.isDashed(l.certainty)) l];
     final dashed = [for (final l in links) if (style.isDashed(l.certainty)) l];
     final w = style.widthPx;
-    final r = style.discRadiusPx;
-    final labelH = 16.0;
-    final haloShadows = [for (final o in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1), Offset(1, 1), Offset(-1, -1)]) Shadow(color: halo, offset: o, blurRadius: 1)];
     return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (solid.isNotEmpty)
-            PolylineLayer(
-              key: const Key('path-lines-solid'),
-              polylines: [for (final l in solid) Polyline(points: [l.a, l.b], strokeWidth: w, color: line, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round)],
-            ),
-          if (dashed.isNotEmpty)
-            PolylineLayer(
-              key: const Key('path-lines-dashed'),
-              polylines: [
-                for (final l in dashed)
-                  Polyline(
-                    points: [l.a, l.b],
-                    strokeWidth: w,
-                    color: line,
-                    pattern: StrokePattern.dashed(segments: [for (final d in style.dash) d * w]),
-                    strokeJoin: StrokeJoin.round,
-                  ),
-              ],
-            ),
-          if (spec.observers.isNotEmpty)
-            MarkerLayer(
-              key: const Key('path-observers'),
-              markers: [
-                for (final o in spec.observers)
-                  Marker(point: LatLng(o.lat, o.lon), width: 28, height: 28, child: Center(child: NodeSymbol(role: style.observerSymbol, size: 22, scaled: false, dark: isDark))),
-              ],
-            ),
-          MarkerLayer(
-            key: const Key('path-labels'),
-            markers: [
-              for (final h in spec.placed)
-                Marker(
-                  point: h.point!,
-                  width: 170,
-                  height: 2 * (r + 3 + labelH),
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Text(
-                      spec.numbered ? style.labelFor(h.n, h.name) : h.name,
-                      key: Key('path-label-${h.n}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w600, color: Color(isDark ? 0xFFE6EDF3 : 0xFF0D1117), shadows: haloShadows),
+      child: ListenableBuilder(
+        listenable: MapPrefs.shared,
+        builder: (context, _) {
+          final look = lookNow();
+          // The name sits under the symbol: under the tip of a pin, under the head of a disc.
+          final below = lookSymbolBelow(look.set, 'repeater', look.k) + 3;
+          const labelBox = 44.0;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              if (solid.isNotEmpty)
+                PolylineLayer(
+                  key: const Key('path-lines-solid'),
+                  polylines: [for (final l in solid) Polyline(points: [l.a, l.b], strokeWidth: w, color: line, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round)],
+                ),
+              if (dashed.isNotEmpty)
+                PolylineLayer(
+                  key: const Key('path-lines-dashed'),
+                  polylines: [
+                    for (final l in dashed)
+                      Polyline(
+                        points: [l.a, l.b],
+                        strokeWidth: w,
+                        color: line,
+                        pattern: StrokePattern.dashed(segments: [for (final d in style.dash) d * w]),
+                        strokeJoin: StrokeJoin.round,
+                      ),
+                  ],
+                ),
+              if (spec.observers.isNotEmpty)
+                MarkerLayer(
+                  key: const Key('path-observers'),
+                  markers: [
+                    for (final o in spec.observers)
+                      Marker(point: LatLng(o.lat, o.lon), width: hopBox, height: hopBox, child: Center(child: LookMarker(role: style.observerSymbol, dark: isDark))),
+                  ],
+                ),
+              MarkerLayer(
+                key: const Key('path-labels'),
+                markers: [
+                  for (final h in spec.placed)
+                    Marker(
+                      point: h.point!,
+                      width: 180,
+                      height: 2 * (below + labelBox),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: SizedBox(
+                          height: labelBox,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: LookLabel(spec.numbered ? style.labelFor(h.n, h.name) : h.name, key: Key('path-label-${h.n}'), dark: isDark),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                ],
+              ),
+              MarkerLayer(
+                key: const Key('path-discs'),
+                markers: [
+                  for (final h in spec.placed)
+                    Marker(
+                      point: h.point!,
+                      width: hopBox,
+                      height: hopBox,
+                      child: Center(
+                        child: LookMarker(key: Key('path-disc-${h.n}'), role: 'repeater', badge: spec.numbered ? h.n : null, dark: isDark),
+                      ),
+                    ),
+                ],
+              ),
             ],
-          ),
-          MarkerLayer(
-            key: const Key('path-discs'),
-            markers: [
-              for (final h in spec.placed)
-                Marker(
-                  point: h.point!,
-                  width: 2 * r + 4,
-                  height: 2 * r + 4,
-                  child: Container(
-                    key: Key('path-disc-${h.n}'),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: disc, shape: BoxShape.circle, border: Border.all(color: halo, width: 2)),
-                    child: spec.numbered
-                        ? Text('${h.n}', style: TextStyle(fontSize: style.numberPx, height: 1, fontWeight: FontWeight.w700, color: number))
-                        : null,
-                  ),
-                ),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -210,13 +217,7 @@ class PathKey extends StatelessWidget {
         runSpacing: 6,
         children: [
           item(
-            Container(
-              width: 18,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: Color(c.disc), shape: BoxShape.circle, border: Border.all(color: Color(c.halo), width: 1.5)),
-              child: Text('1', style: TextStyle(fontSize: 10, height: 1, fontWeight: FontWeight.w700, color: Color(c.number))),
-            ),
+            HopBadge(1, radius: 9, dark: isDark),
             'Hop, numbered in order, named N · Name',
           ),
           item(swatch(false), 'Certain: a solid line'),

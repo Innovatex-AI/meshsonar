@@ -102,6 +102,43 @@ class RepeaterLookup {
   }
 }
 
+/// One repeater is often heard under ids of different lengths: a 1-3 byte path hash on a channel echo ("a1b2") and a
+/// longer key prefix from a discovery or neighbour reply ("a1b2c3d4"). Both are whole-byte hex prefixes of the same key,
+/// so lists that count repeaters must count them once (Discord bug report, Dec 11 2026: a drive report listed one
+/// repeater under its 2-byte and its 4-byte id).
+///
+/// Returns, for every id in [ids] (lower case), the id it is counted under: the longest heard id of its group.
+/// - Ids that resolve to the same known repeater (same full key) are one group.
+/// - An id that matches no known repeater at all joins the one group of longer heard ids it is a prefix of, when
+///   exactly one such group exists.
+/// - An ambiguous prefix (two or more known repeaters share it, or a server flagged it shared) stays on its own:
+///   which repeater answered is genuinely unknown.
+Map<String, String> canonicalHeardIds(Iterable<String> ids, RepeaterLookup lookup) {
+  final all = {for (final i in ids) i.toLowerCase()}.toList()
+    ..sort((a, b) {
+      final c = b.length.compareTo(a.length);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  final out = <String, String>{};
+  final byKey = <String, String>{};
+  for (final id in all) {
+    final m = lookup.resolve(id);
+    if (m.ref != null) {
+      out[id] = byKey.putIfAbsent(m.ref!.key.toLowerCase(), () => id);
+      continue;
+    }
+    if (m.candidates.isEmpty) {
+      final groups = {for (final e in out.entries) if (e.key.length > id.length && e.key.startsWith(id)) e.value};
+      if (groups.length == 1) {
+        out[id] = groups.single;
+        continue;
+      }
+    }
+    out[id] = id;
+  }
+  return out;
+}
+
 enum HeardState { live, stale }
 
 /// One repeater in the heard panel.
@@ -138,12 +175,21 @@ class HeardTracker {
     _restate();
   }
 
+  /// Entries by their display id (the longest id heard for that repeater).
   final Map<String, HeardRepeater> _byId = {};
+
+  /// Every raw id heard -> the display id of its entry (one repeater heard under a short and a long id is one entry).
+  final Map<String, String> _alias = {};
+
+  /// Ping indexes each entry was heard on, so a repeater heard twice in one ping (as a short and a long id) counts once.
+  final Map<String, Set<int>> _pingsOf = {};
   int _pingIndex = -1;
   int get pingsSeen => _pingIndex + 1;
 
   void reset() {
     _byId.clear();
+    _alias.clear();
+    _pingsOf.clear();
     _pingIndex = -1;
   }
 
@@ -153,9 +199,9 @@ class HeardTracker {
   void addPing(DrivePing ping) {
     _pingIndex++;
     for (final e in ping.echoes) {
-      final h = _byId.putIfAbsent(
-          e.repeater, () => HeardRepeater(id: e.repeater, match: lookup.resolve(e.repeater), lastPingIndex: _pingIndex, lastHeardAt: ping.ts));
-      h.timesHeard++;
+      final h = _entryFor(e.repeater, ping.ts);
+      final hits = _pingsOf.putIfAbsent(h.id, () => <int>{})..add(_pingIndex);
+      h.timesHeard = hits.length;
       h.lastPingIndex = _pingIndex;
       h.lastHeardAt = ping.ts;
       h.lastSnrDb = e.snrDb;
@@ -167,27 +213,81 @@ class HeardTracker {
     _restate();
   }
 
+  /// The entry [raw] is counted under, creating or re-keying entries so each repeater has one (see canonicalHeardIds).
+  HeardRepeater _entryFor(String raw, DateTime ts) {
+    final known = _alias[raw];
+    if (known != null) return _byId[known]!;
+    _alias[raw] = raw;
+    _regroup(ts);
+    return _byId[_alias[raw]!]!;
+  }
+
+  /// Rebuilds the entries from the aliases: ids of one repeater share one entry, shown under their longest id.
+  void _regroup([DateTime? ts]) {
+    final raws = _alias.keys.toList();
+    final canon = canonicalHeardIds(raws, lookup);
+    final old = Map.of(_byId);
+    final oldPings = Map.of(_pingsOf);
+    final oldAlias = Map.of(_alias);
+    _byId.clear();
+    _pingsOf.clear();
+    final merged = <String, Set<HeardRepeater>>{};
+    for (final raw in raws) {
+      final c = canon[raw.toLowerCase()]!;
+      // Keep the id's own spelling when it is the group's display id, so existing keys (and tests) stay the same.
+      final display = raws.firstWhere((r) => r.toLowerCase() == c, orElse: () => c);
+      _alias[raw] = display;
+      final prev = old[oldAlias[raw]];
+      final cur = _byId[display];
+      if (cur == null) {
+        final h = HeardRepeater(
+          id: display,
+          match: lookup.resolve(display),
+          lastPingIndex: prev?.lastPingIndex ?? _pingIndex,
+          lastHeardAt: prev?.lastHeardAt ?? ts ?? DateTime.now(),
+        );
+        if (prev != null) {
+          h
+            ..lastSnrDb = prev.lastSnrDb
+            ..bestSnrDb = prev.bestSnrDb
+            ..lastRssiDbm = prev.lastRssiDbm
+            ..lastHops = prev.lastHops
+            ..lastDistanceM = prev.lastDistanceM
+            ..state = prev.state;
+        }
+        _byId[display] = h;
+        if (prev != null) merged[display] = {prev};
+      } else if (prev != null && (merged[display] ??= <HeardRepeater>{}).add(prev)) {
+        // A second old entry joins this one: keep the newest "last" figures and the best SNR of both.
+        if (prev.lastPingIndex > cur.lastPingIndex) {
+          cur
+            ..lastPingIndex = prev.lastPingIndex
+            ..lastHeardAt = prev.lastHeardAt
+            ..lastSnrDb = prev.lastSnrDb
+            ..lastRssiDbm = prev.lastRssiDbm
+            ..lastHops = prev.lastHops
+            ..lastDistanceM = prev.lastDistanceM;
+        }
+        if (prev.bestSnrDb != null && (cur.bestSnrDb == null || prev.bestSnrDb! > cur.bestSnrDb!)) cur.bestSnrDb = prev.bestSnrDb;
+      }
+      final pings = oldPings[oldAlias[raw]];
+      if (pings != null) _pingsOf.putIfAbsent(display, () => <int>{}).addAll(pings);
+    }
+    for (final e in _byId.entries) {
+      e.value.timesHeard = _pingsOf[e.key]?.length ?? 0;
+    }
+  }
+
   void _restate() {
     for (final h in _byId.values) {
       h.state = (_pingIndex - h.lastPingIndex) < _holdPings ? HeardState.live : HeardState.stale;
     }
   }
 
-  /// Re-resolve names after the repeater list changes.
+  /// Re-resolve names after the repeater list changes (and merge ids the new list shows are one repeater).
   void relookup(RepeaterLookup l) {
     lookup = l;
-    for (final k in _byId.keys.toList()) {
-      final old = _byId[k]!;
-      final h = HeardRepeater(id: old.id, match: l.resolve(old.id), lastPingIndex: old.lastPingIndex, lastHeardAt: old.lastHeardAt)
-        ..timesHeard = old.timesHeard
-        ..lastSnrDb = old.lastSnrDb
-        ..bestSnrDb = old.bestSnrDb
-        ..lastRssiDbm = old.lastRssiDbm
-        ..lastHops = old.lastHops
-        ..lastDistanceM = old.lastDistanceM
-        ..state = old.state;
-      _byId[k] = h;
-    }
+    _regroup();
   }
 
   /// Live first (most recently heard first), then stale.

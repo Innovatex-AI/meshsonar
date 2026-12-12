@@ -193,7 +193,9 @@ struct SendMeshMessageIntent: AppIntent {
     let target = exact ?? first
     let r = await ask("send", ["key": target.key, "text": message]) as? [String: Any]
     if r?["ok"] as? Bool == true { return .result(dialog: "Sent to \(target.title).") }
-    return .result(dialog: r?["error"] as? String == "no radio" ? "Connect your radio first." : "It didn't send. Try again in the app.")
+    if r?["error"] as? String == "no radio" { return .result(dialog: "Connect your radio first.") }
+    if let words = r?["message"] as? String, r?["error"] as? String == "too long" { return .result(dialog: "\(words)") }
+    return .result(dialog: "It didn't send. Try again in the app.")
   }
 }
 

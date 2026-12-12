@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/conditions_api.dart';
+import 'package:meshsonar/core/units.dart' show Units;
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/conditions_screen.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
@@ -64,9 +65,9 @@ void main() {
     expect(r.attribution, contains('HRRR'));
   });
 
-  test('horizon in miles: about 11 in normal air (site horizonMi)', () {
-    expect(horizonMi(4 / 3), closeTo(11.17, 0.05));
-    expect(horizonMi(2.0), greaterThan(horizonMi(4 / 3)));
+  test('horizon: about 11 miles (18 km) in normal air (site horizonMi)', () {
+    expect(horizonM(4 / 3) / 1609.344, closeTo(11.17, 0.05));
+    expect(horizonM(2.0), greaterThan(horizonM(4 / 3)));
   });
 
   test('weather balloon: parse and the site words, heights in feet', () {
@@ -74,9 +75,10 @@ void main() {
         '"latest":{"valid":"2026-12-06T12:00:00Z","levels":[],"gmin":-180,"gmin_z":250,"g300":-60,"k":1.6,"extra_range_pct":18,'
         '"ducts":[{"base":120,"top":310,"dm":4,"lambda_m":0.3,"traps915":true,"surface":false}]},"previous":null,"source":"IEM"}'));
     expect(s.stationName, 'Wilmington, OH');
-    expect(s.verdict(), 'a duct from 394 to 1,017 ft deep enough to trap 915 MHz');
+    expect(s.verdict(Units.imperial), 'a duct from 390 to 1,020 ft deep enough to trap 915 MHz');
+    expect(s.verdict(Units.metric), 'a duct from 120 to 310 m deep enough to trap 915 MHz');
     final calm = Sonde.parse(jsonDecodeMap('{"station":{"name":"X","km":10},"latest":{"valid":"2026-12-06T12:00:00Z","gmin":-50,"ducts":[]}}'));
-    expect(calm.verdict(), 'no duct: the air bent radio about normally');
+    expect(calm.verdict(Units.imperial), 'no duct: the air bent radio about normally');
     expect(() => Sonde.parse(jsonDecodeMap('{"hours":[]}')), throwsFormatException);
   });
 

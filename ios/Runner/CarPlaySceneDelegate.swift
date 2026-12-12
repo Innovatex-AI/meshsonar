@@ -230,7 +230,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// Coverage gaps near the car, nearest first: driven but silent, or never driven (the site's Drive next rules).
   private func reloadGaps() {
     guard gaps != nil else { return }
-    MessagingChannel.shared.call("gaps", whereArgs(), timeout: 20) { [weak self] r in
+    var args = whereArgs()
+    // The ring colours come from the app (the Map Definition), for the car's light or dark appearance.
+    args["dark"] = (interfaceController?.carTraitCollection.userInterfaceStyle ?? .dark) != .light
+    MessagingChannel.shared.call("gaps", args, timeout: 20) { [weak self] r in
       guard let self, let list = self.gaps else { return }
       let m = r as? [String: Any] ?? [:]
       let state = m["state"] as? String ?? "loading"
@@ -252,7 +255,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       let items: [CPListTemplateItem] = rows.map { row in
         let silent = (row["kind"] as? String) == "silent"
         let item = CPListItem(text: row["title"] as? String ?? "", detailText: row["detail"] as? String,
-                              image: Self.gapImage(silent: silent))
+                              image: Self.gapImage(silent: silent, ring: Self.argb(row["ring"])))
         item.accessoryType = .disclosureIndicator
         item.handler = { [weak self] _, done in
           self?.showGap(row)
@@ -366,7 +369,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       detailTitle: name, detailSubtitle: [word, heard].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · "),
       detailSummary: miles.map { "\($0) away" },
       pinImage: (row["gap"] as? Bool == true)
-        ? Self.gapImage(silent: status == "silent", size: 34)
+        ? Self.gapImage(silent: status == "silent", ring: Self.argb(row["ring"]), size: 34)
         : Self.lookPin(row) ?? Self.labelledPin(name: name, status: (row["lastPing"] as? Bool == true) ? "ok" : status, mine: mine,
                            heardLastPing: row["lastPing"] as? Bool == true, snr: (row["snr"] as? NSNumber)?.doubleValue))
     if row["gap"] as? Bool == true {
@@ -392,9 +395,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     return String(format: mi < 10 ? "%.1f mi" : "%.0f mi", mi)
   }
 
-  /// A coverage gap: a hollow signal-orange ring for a silent spot, a dashed grey ring for a place nobody drove.
-  private static func gapImage(silent: Bool, size side: CGFloat = 24) -> UIImage {
-    let key = "gap-\(silent)-\(side)"
+  /// An ARGB int from Dart (lib/platform/car_pin_image.dart carGapRingArgb) as a colour; nil when the row has none.
+  private static func argb(_ v: Any?) -> UIColor? {
+    guard let n = (v as? NSNumber)?.uint32Value else { return nil }
+    return UIColor(
+      red: CGFloat((n >> 16) & 0xFF) / 255, green: CGFloat((n >> 8) & 0xFF) / 255, blue: CGFloat(n & 0xFF) / 255,
+      alpha: CGFloat((n >> 24) & 0xFF) / 255)
+  }
+
+  /// A coverage gap: a hollow ring for a silent spot, a dashed ring for a place nobody drove. [ring] is the colour the app sends
+  /// from the Map Definition (accent for silent, plain grey otherwise); an older app build without it keeps the old colours.
+  private static func gapImage(silent: Bool, ring ringColour: UIColor? = nil, size side: CGFloat = 24) -> UIImage {
+    let key = "gap-\(silent)-\(side)-\(ringColour?.description ?? "")"
     if let cached = dotImages[key] { return cached }
     let size = CGSize(width: side, height: side)
     let image = UIGraphicsImageRenderer(size: size).image { _ in
@@ -402,9 +414,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       let ring = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset))
       ring.lineWidth = side * 0.14
       if silent {
-        UIColor(red: 1, green: 0.478, blue: 0, alpha: 1).setStroke()  // signal orange #ff7a00
+        (ringColour ?? UIColor(red: 1, green: 0.478, blue: 0, alpha: 1)).setStroke()
       } else {
-        UIColor.systemGray.setStroke()
+        (ringColour ?? UIColor.systemGray).setStroke()
         ring.setLineDash([side * 0.16, side * 0.11], count: 2, phase: 0)
       }
       UIColor(white: 0, alpha: 0.35).setFill()

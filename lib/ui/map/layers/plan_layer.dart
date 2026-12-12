@@ -1,5 +1,5 @@
 // The `plan` layer's drawing (registry.dart kPlanLayerId, z 80, on top of everything): planned links as dashed lines coloured
-// by their Estimate, then the plan's nodes and the targets as markers. Colours, ring and dash come from the Map Definition's
+// by their Estimate, then the plan's nodes and the targets as markers in the person's icon set (the `plan` role). Colours, ring and dash come from the Map Definition's
 // `symbols.plan` (the same numbers the website reads), so web and app agree. Also the legend keys for the definition's `plan`
 // and `planlink` legend symbols.
 //
@@ -12,10 +12,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/map_definition.dart' show MapDefinition;
-import '../../design/app_symbols.dart';
+import '../../../core/map_look.dart';
+import '../../../core/map_prefs.dart';
 import '../../theme.dart';
 import '../active_map_definition.dart';
 import '../coverage_bands.dart';
+import '../icon_set_painter.dart' show IconFreshness;
+import '../node_symbol.dart' show LookSymbolPainter, kMarkerSpriteScale;
 import 'plan_overlay.dart';
 
 /// The plan symbol's colours for one theme (Map Definition `symbols.plan.colours`).
@@ -58,65 +61,39 @@ class PlanSymbolStyle {
   }
 }
 
-/// The marker of one plan node: a disc with a tower (a flag for a target), ringed dashed while planned, solid once installed.
+/// The marker of one plan node, in the person's icon set: the `plan` role (icon_set_painter.dart) in the definition's plan colours
+/// (`symbols.plan.colours`), ringed dashed while planned and solid once installed; a target is the same symbol in [targetColour] so a
+/// place to drive to reads apart from a planned site. As a map marker ([size] null) its point is the site and it follows the person's
+/// Icon size; with [size] (a legend) the whole symbol is fitted in that square.
 class PlanNodeMarker extends StatelessWidget {
   final PlanOverlayNodeKind kind;
-  final PlanSymbolStyle style;
 
-  /// The target ring uses the app's accent so a place to drive to reads apart from a planned site.
+  /// The target colour (the app's accent).
   final Color targetColour;
-  final double size;
-  const PlanNodeMarker({super.key, required this.kind, required this.style, required this.targetColour, this.size = 24});
+  final double? size;
+  const PlanNodeMarker({super.key, required this.kind, required this.targetColour, this.size});
+
+  /// The freshness ring the `plan` role is drawn with: dashed while planned, solid once installed or for a target.
+  static IconFreshness freshnessOf(PlanOverlayNodeKind kind) => (ring: kind == PlanOverlayNodeKind.planned ? 'dashed' : 'solid', opacity: 1.0);
 
   @override
   Widget build(BuildContext context) {
-    final target = kind == PlanOverlayNodeKind.target;
-    final disc = target ? targetColour : style.disc;
-    return SizedBox.square(
-      dimension: size + 10,
-      child: CustomPaint(
-        painter: _PlanRingPainter(colour: target ? targetColour : style.ring, dashed: kind == PlanOverlayNodeKind.planned, radius: size / 2 + 4),
-        child: Center(
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: disc),
-            alignment: Alignment.center,
-            child: AppSymbolIcon(target ? AppSymbols.flag : AppSymbols.antenna, size: size * 0.6, color: style.icon),
-          ),
-        ),
-      ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = kind == PlanOverlayNodeKind.target ? targetColour.toARGB32() : null;
+    return ListenableBuilder(
+      listenable: MapPrefs.shared,
+      builder: (context, _) {
+        final spec = ActiveMapDefinition.current.mapLook;
+        final set = spec.set(MapPrefs.shared.look.iconSet);
+        final k = kMarkerSpriteScale * MapPrefs.shared.iconScale;
+        final px = size ?? 2 * math.max(set.w, set.h) * k;
+        return CustomPaint(
+          size: Size.square(px),
+          painter: LookSymbolPainter(spec: spec, set: set, role: 'plan', fresh: freshnessOf(kind), dark: dark, tint: tint, markerScale: size == null ? k : null),
+        );
+      },
     );
   }
-}
-
-class _PlanRingPainter extends CustomPainter {
-  final Color colour;
-  final bool dashed;
-  final double radius;
-  const _PlanRingPainter({required this.colour, required this.dashed, required this.radius});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = colour;
-    if (!dashed) {
-      canvas.drawCircle(c, radius, p);
-      return;
-    }
-    const segments = 12;
-    const sweep = 2 * math.pi / segments;
-    final rect = Rect.fromCircle(center: c, radius: radius);
-    for (var i = 0; i < segments; i++) {
-      canvas.drawArc(rect, i * sweep, sweep * 0.6, false, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PlanRingPainter o) => o.colour != colour || o.dashed != dashed || o.radius != radius;
 }
 
 /// The links of the plan (under the markers).
@@ -160,7 +137,6 @@ class PlanNodesLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     if (nodes.isEmpty) return const SizedBox.shrink();
     final t = Theme.of(context);
-    final style = PlanSymbolStyle.of(ActiveMapDefinition.current, dark: t.brightness == Brightness.dark);
     return MarkerLayer(
       key: const Key('plan-layer'),
       markers: [
@@ -176,7 +152,7 @@ class PlanNodesLayer extends StatelessWidget {
                 key: ValueKey('plan-node-${n.id}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap == null ? null : () => onTap!(n),
-                child: Center(child: ExcludeSemantics(child: PlanNodeMarker(kind: n.kind, style: style, targetColour: t.colorScheme.primary, size: style.sizePx))),
+                child: Center(child: ExcludeSemantics(child: PlanNodeMarker(kind: n.kind, targetColour: t.colorScheme.primary))),
               ),
             ),
           ),
@@ -221,10 +197,7 @@ Widget? planLegendKey(BuildContext context, String? symbol, {String? state}) {
     case 'plan':
       return ExcludeSemantics(
         key: const Key('plan-legend-node'),
-        child: SizedBox.square(
-          dimension: 18,
-          child: FittedBox(child: PlanNodeMarker(kind: PlanOverlayNodeKind.planned, style: style, targetColour: t.colorScheme.primary, size: 14)),
-        ),
+        child: PlanNodeMarker(kind: PlanOverlayNodeKind.planned, targetColour: t.colorScheme.primary, size: 18),
       );
     case 'planlink':
       final bands = CoverageBandColors.of(MeshSonarColors.of(context).palette, t.brightness, definition: def);

@@ -1,0 +1,32 @@
+// The hop count under channel and room messages (official MeshCore app v1.51 shows it by default; the V4 does too).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/ui/chat/message_bubble.dart';
+
+ChatMessage _m(ConvKind kind, {int? hops, bool out = false}) => ChatMessage(
+      id: 'x',
+      radioId: 'r',
+      convKind: kind,
+      convKey: kind == ConvKind.channel ? 'c:1' : 'd:abcdefabcdef',
+      direction: out ? Direction.outgoing : Direction.incoming,
+      tsSender: 1,
+      tsLocalMs: 1000,
+      text: 'hi',
+      state: out ? MessageState.sent : MessageState.received,
+      dedupeKey: 'k',
+      pathLen: hops,
+    );
+
+void main() {
+  test('channel and room messages say how far they came, in the app\'s plain words', () {
+    expect(hopsCaption(_m(ConvKind.channel, hops: 0)), 'Direct');
+    expect(hopsCaption(_m(ConvKind.channel, hops: 1)), 'via 1 repeater');
+    expect(hopsCaption(_m(ConvKind.room, hops: 3)), 'via 3 repeaters');
+  });
+
+  test('nothing for direct messages, my own messages, or when the radio did not say', () {
+    expect(hopsCaption(_m(ConvKind.dm, hops: 2)), isNull);
+    expect(hopsCaption(_m(ConvKind.channel, hops: 2, out: true)), isNull);
+    expect(hopsCaption(_m(ConvKind.channel)), isNull);
+  });
+}

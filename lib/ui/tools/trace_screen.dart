@@ -335,7 +335,7 @@ class _TraceBodyState extends State<_TraceBody> {
         key: Key('trace-hop-$i'),
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(children: [
-          SizedBox(width: 28, height: 28, child: NumberDot(i + 1, color: t.colorScheme.primary)),
+          SizedBox(width: 28, height: 28, child: NumberDot(i + 1)),
           const SizedBox(width: Gap.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -524,10 +524,10 @@ class _ResultCard extends StatelessWidget {
         : '${r.detail ?? ''}${r.status == TraceStatus.silent ? ' Try a shorter path, or start with a repeater your radio hears directly.' : ''}';
     final start = (r.originLat != null && r.originLon != null) ? LatLng(r.originLat!, r.originLon!) : null;
     final pins = <MapPin>[
-      if (start != null) MapPin(point: start, label: 'Your position', icon: Icons.person_pin_circle, color: t.colorScheme.primary),
+      if (start != null) MapPin(point: start, label: 'Your position', role: 'companion'),
       for (var i = 0; i < r.hops.length; i++)
         if (r.hops[i].stop.hasPosition)
-          MapPin(point: LatLng(r.hops[i].stop.lat!, r.hops[i].stop.lon!), label: 'Hop ${i + 1}, ${r.hops[i].stop.name}', child: NumberDot(i + 1, color: mc.repeater)),
+          MapPin(point: LatLng(r.hops[i].stop.lat!, r.hops[i].stop.lon!), label: 'Hop ${i + 1}, ${r.hops[i].stop.name}', n: i + 1),
     ];
     final lines = <MapLine>[];
     LatLng? prev = start;
@@ -622,7 +622,7 @@ class _ResultCard extends StatelessWidget {
         key: Key('trace-result-hop-$i'),
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 28, height: 28, child: NumberDot(i + 1, color: t.colorScheme.primary)),
+          SizedBox(width: 28, height: 28, child: NumberDot(i + 1)),
           const SizedBox(width: Gap.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

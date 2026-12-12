@@ -5,8 +5,10 @@ import WatchConnectivity
 ///
 /// The watch sends `["op": ..., ...]` with `sendMessage` and gets the answer in the reply:
 ///   conversations          -> ["rows": [[key, title, kind, unread, pinned, lastTsMs]]]
-///   messages {key, limit}  -> ["rows": [[id, sender, text, tsMs, out, state]]]
-///   send {key, text}       -> ["ok": Bool, "error": String?]
+///   messages {key, limit}  -> ["rows": [[id, sender, text, tsMs, out, state, label?, why?, canRetry?]]]
+///   send {key, text}       -> ["ok": Bool, "error": String?, "message": String?, "id": String?]
+///   retry {id}             -> ["ok": Bool, "message": String?]   (Try again on a failed message)
+///   quickReplies           -> ["rows": [String]]                 (the phone's quick replies)
 ///   markRead {keys}        -> ["ok": true]
 ///   status                 -> ["connected", "radio", "driving", "pings", "heard"]
 ///   action {name}          -> ["ok": Bool, "message": String]   (drive_start, drive_stop, ping, announce_near, announce_wide, connect)
@@ -62,8 +64,20 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         let m = r as? [String: Any]
         var out: [String: Any] = ["ok": m?["ok"] as? Bool ?? false]
         if r == nil { out["error"] = "MeshSonar is not running on the iPhone" } else if let e = m?["error"] as? String { out["error"] = e }
+        if let words = m?["message"] as? String { out["message"] = words }   // "Too long ... Say it shorter."
+        if let id = m?["id"] as? String { out["id"] = id }
         replyHandler(out)
       }
+    case "retry":   // Try again on a failed message, as on the phone's bubble
+      let id = message["id"] as? String ?? ""
+      chats.call("retry", ["id": id], timeout: 15) { r in
+        let m = r as? [String: Any]
+        var out: [String: Any] = ["ok": m?["ok"] as? Bool ?? false]
+        if r == nil { out["message"] = "MeshSonar is not running on the iPhone" } else if let w = m?["message"] as? String { out["message"] = w }
+        replyHandler(out)
+      }
+    case "quickReplies":   // the person's own quick replies (Settings > Messages on the phone)
+      chats.call("quickReplies") { r in replyHandler(["rows": (r as? [String]) ?? []]) }
     case "markRead":
       let keys = message["keys"] as? [String] ?? []
       chats.call("markRead", ["keys": keys]) { _ in replyHandler(["ok": true]) }
