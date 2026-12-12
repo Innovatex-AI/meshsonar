@@ -76,7 +76,19 @@ void main() {
     // A new look replaces the old keys once the address is rebuilt from scratch.
     expect(withEmbed(withoutEmbed(u), utcDark).toString(), 'https://cmh.meshsonar.com/analytics/rf-signal?window=7d&embed=1&theme=dark&tz=utc');
     expect(withoutEmbed(u).toString(), 'https://cmh.meshsonar.com/analytics/rf-signal?window=7d');
-    expect(siteEmbedKeys, {'embed', 'theme', 'tz'});
+    expect(siteEmbedKeys, {'embed', 'theme', 'tz', 'units', 'clock'});
+  });
+
+  test('1.0.13 (settings round): the app\'s units and clock ride along as units= and clock=, the keys the site\'s Display menu saves', () {
+    const us12 = SiteLook(dark: true, utc: false, imperial: true, h24: false);
+    const metric24 = SiteLook(dark: true, utc: false, imperial: false, h24: true);
+    final u = sitePageUri('https://cmh.meshsonar.com', '/conditions', us12)!;
+    expect(u.toString(), 'https://cmh.meshsonar.com/conditions?embed=1&theme=dark&tz=local&units=us&clock=12');
+    expect(hasEmbed(u, us12), isTrue);
+    expect(hasEmbed(u, metric24), isFalse, reason: 'another units or clock is another page');
+    expect(withEmbed(withoutEmbed(u), metric24).toString(), 'https://cmh.meshsonar.com/conditions?embed=1&theme=dark&tz=local&units=metric&clock=24');
+    expect(withoutEmbed(u).toString(), 'https://cmh.meshsonar.com/conditions');
+    expect(const SiteLook(dark: true, utc: false).units, isNull, reason: 'a look without units sends no units key');
   });
 
   test('region slug of a base address', () {

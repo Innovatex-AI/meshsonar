@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/ui/radio/device_settings_screen.dart';
 import 'package:meshsonar/core/radio_presets.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/tools/radio_setup.dart';
@@ -162,35 +163,19 @@ void main() {
       expect(find.textContaining('Your phone did not give a position'), findsOneWidget);
       expect(count(rig, ToolCmd.setAdvertLatLon), 0);
     });
-
-    testWidgets('announce position policy: turning it on asks first, off does not', (tester) async {
-      final (rig, host) = await connectedRig(tester);
-      await openScreen(tester, host);
-      await tapAndWait(tester, find.byKey(const Key('setup-advert-position')));
-      expect(find.byKey(const Key('setup-advert-position-confirm')), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(count(rig, Cmd.setOtherParams), 0);
-      await tapAndWait(tester, find.byKey(const Key('setup-advert-position')));
-      await tester.tap(find.byKey(const Key('setup-advert-position-ok')));
-      await settle(tester);
-      expect(rig.session.tools!.setup.config!.advertLocPolicy, 1);
-      await tapAndWait(tester, find.byKey(const Key('setup-advert-position')));
-      expect(find.byKey(const Key('setup-advert-position-confirm')), findsNothing);
-      expect(rig.session.tools!.setup.config!.advertLocPolicy, 0);
-    });
   });
 
   group('behaviour and power', () {
-    testWidgets('manual add and extra acknowledgements write and read back', (tester) async {
-      final (rig, host) = await connectedRig(tester);
+    testWidgets('settings round: contacts, position sharing and delivery are not repeated here; one link to Device settings', (tester) async {
+      final (_, host) = await connectedRig(tester);
       await openScreen(tester, host);
-      await tapAndWait(tester, find.byKey(const Key('setup-manual-add')));
-      expect(rig.session.tools!.setup.config!.manualAdd, isTrue);
-      await tapAndWait(tester, find.byKey(const Key('setup-multi-acks')));
-      expect(rig.session.tools!.setup.config!.multiAcks, 1);
-      final f = rig.radio.sentFrames.lastWhere((f) => f[0] == Cmd.setOtherParams);
-      expect(f.sublist(1), [1, 0, 0, 1]);
+      for (final k in ['setup-manual-add', 'setup-multi-acks', 'setup-advert-position', 'setup-behaviour']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: '$k now lives only in Device settings');
+      }
+      await reveal(tester, find.byKey(const Key('setup-more')));
+      await tapAndWait(tester, find.byKey(const Key('setup-more')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DeviceSettingsScreen), findsOneWidget);
     });
 
     testWidgets('TX power is limited by the radio\'s own maximum and saved when changed', (tester) async {

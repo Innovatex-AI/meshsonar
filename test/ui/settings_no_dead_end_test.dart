@@ -312,6 +312,7 @@ void main() {
       'privacy-zones',
       'privacy-policy',
       'radio-tab-link',
+      'device-settings-link',
       'antenna-none',
       'diagnostics-log',
       'message-log',

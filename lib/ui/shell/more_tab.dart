@@ -4,7 +4,7 @@
 // Build 83 (overhaul pass 1): the More list is gone. What it held now lives where a MeshCore companion keeps it:
 //   Drives, Leaderboard, Observers, Set up a repeater observer and the radio tools -> the Tools tab (tools_tab.dart)
 //   the radio's repeaters, rooms and sensors (More > Radio) -> Contacts > Nodes
-//   Set up my radio, My radio's settings, the MeshSonar radio -> Settings > Radio
+//   Set up my radio, Device settings, the MeshSonar radio -> Settings > Radio
 //   Help and About -> Settings > About
 // Every MoreItem still opens its screen: ShellController.openMore sends it to the right tab.
 
@@ -16,7 +16,7 @@ import '../app.dart';
 import '../info/method_screens.dart';
 import '../map/legend_sheet.dart' show showMapLegend;
 import '../onboarding/onboarding_screen.dart';
-import '../radio/radio_screen.dart';
+import '../radio/device_settings_screen.dart';
 import '../radios/radio_setup/radio_setup_screen.dart';
 import '../settings_screen.dart';
 import '../account/devices_screen.dart';
@@ -59,7 +59,7 @@ class _MoreTabState extends State<MoreTab> {
   }
 
   Widget _screenFor(MoreItem item) => switch (item) {
-        MoreItem.radioSettings => const RadioScreen(),
+        MoreItem.radioSettings => const DeviceSettingsScreen(),
         MoreItem.help => MoreHelpScreen(onOpen: (i) => _open(i, keep: true)),
         MoreItem.about => const AboutScreen(),
         MoreItem.radioSetup => const RadioSetupScreen(),

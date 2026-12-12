@@ -104,7 +104,11 @@ void main() {
       List<String> ids(String q) => searchSettings(q).map((e) => e.id).toList();
       expect(ids('radio details'), contains('radio-tab'));
       expect(ids('check my radio'), contains('radio-tab'));
-      expect(settingsEntry('radio-tab').title, 'My radio\'s settings');
+      expect(settingsEntry('radio-tab').title, 'Compare with the region preset');
+      // Settings round (Dec 11): the radio's own behaviour has one home, found by any of its names.
+      for (final q in ['device settings', 'bluetooth pin', 'factory reset', 'confirm delivery twice', 'auto add', 'backup']) {
+        expect(ids(q), contains('device-settings'), reason: q);
+      }
       expect(ids('radio preset'), contains('radio-tab'), reason: 'Server (advanced) no longer repeats it');
       expect(resolveSettingsTarget('site-radio-preset')!.section, 'radio');
       expect(ids('heard list hold'), contains('heard-hold'));

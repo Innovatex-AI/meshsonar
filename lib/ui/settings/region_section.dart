@@ -8,7 +8,7 @@ import '../design/adaptive_tiles.dart';
 
 /// Account > Server (advanced): which region the server answers for. The row exists only once
 /// `GET /api/cmh/site-config` has answered; a slow or failing fetch leaves it out and nothing else is affected.
-/// Build 77 (round 5 S6): the radio preset comparison is no longer repeated here; it is in My radio's settings
+/// Build 77 (round 5 S6): the radio preset comparison is no longer repeated here; it is in Compare with the region preset
 /// (lib/ui/radio/radio_screen.dart), with the region's preset, its source and the "no preset" reason.
 List<Widget> serverRegionRows(BuildContext context) {
   final s = AppScope.of(context);

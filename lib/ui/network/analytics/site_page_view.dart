@@ -160,7 +160,13 @@ class _SitePageViewState extends State<SitePageView> {
   SiteLook _lookNow() {
     // Depending on the app's state means a change of the time setting reaches didChangeDependencies.
     AppScope.maybeOf(context);
-    return SiteLook(dark: Theme.of(context).brightness == Brightness.dark, utc: activeTimeZone == TimeZonePreference.utc);
+    return SiteLook(
+      dark: Theme.of(context).brightness == Brightness.dark,
+      utc: activeTimeZone == TimeZonePreference.utc,
+      // the site's Distances and Clock follow the app (its Units setting, the phone's 12/24-hour choice)
+      imperial: AppScope.unitsOf(context).distanceImperial,
+      h24: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
   }
   SiteWebEngine? _engine;
   bool _noEngine = false;
