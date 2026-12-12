@@ -223,7 +223,11 @@ class _HeightPainter extends CustomPainter {
     final path = Path();
     for (var i = 0; i < rows.length; i++) {
       final p = Offset(_x(i, w), y(rows[i].marginDb));
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
     }
     canvas.drawPath(path, Paint()
       ..color = colours.line.withValues(alpha: 0.8)
