@@ -22,6 +22,8 @@
 // 'layer-color-snr', 'layer-color-result', 'layers-palette-<paletteId>', 'layers-filter', 'layers-credits', 'layers-legend',
 // 'layers-reset', 'network-legend'.
 import '../../../core/time_format.dart' as tf;
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 
@@ -296,6 +298,83 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     }
     for (final id in const ['estimated', 'links', 'snrlinks']) {
       if (has(id)) out.addAll(_layer(context, layerSpec(id)!, st, sub: region || everywhere));
+    }
+    if (drive != null && has('snrlinks')) out.addAll(_backboneRows(context, st, drive));
+    return out;
+  }
+
+  /// Backbone only (the website's Map Controls > Backbone): a sub-switch of Links by SNR, its one-line summary, and the backbone's
+  /// repeaters busiest first with a no-backup warning. Tapping a name selects that repeater on the map.
+  List<Widget> _backboneRows(BuildContext context, MapLayerState st, DriveMapModel drive) {
+    final t = Theme.of(context);
+    final mc = MeshSonarColors.of(context);
+    final linksOn = st.isOn('snrlinks');
+    final bb = drive.backbone;
+    final loaded = bb.of > 0;
+    final subtitle = !linksOn
+        ? 'Turn on Links by SNR first.'
+        : !drive.backboneOnly
+            ? 'Only the busiest links, the ones that carry half of everything heard, and the repeaters at their ends.'
+            : !loaded
+                ? 'Reading the links…'
+                : '${bb.links.length} of ${bb.of} links carry ${(bb.share * 100).round()}% of the traffic, through ${bb.repeaters.length} ${bb.repeaters.length == 1 ? 'repeater' : 'repeaters'}.';
+    final out = <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(left: Gap.l),
+        child: AppSwitchTile(
+          title: 'Backbone only',
+          subtitle: subtitle,
+          switchKey: const Key('layer-backbone-only'),
+          value: drive.backboneOnly,
+          onChanged: linksOn ? (v) => drive.backboneOnly = v : null,
+        ),
+      ),
+    ];
+    if (!linksOn || !drive.backboneOnly || bb.repeaters.isEmpty) return out;
+    final alone = bb.repeaters.where((r) => r.strands != null).length;
+    final top = bb.repeaters.first.packets;
+    if (alone > 0) {
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.l + Gap.m, Gap.xs, Gap.m, Gap.xs),
+        child: Text('${alone == 1 ? '1 backbone repeater has' : '$alone backbone repeaters have'} no backup: the mesh splits if it goes.',
+            key: const Key('backbone-no-backup'), style: t.textTheme.bodySmall?.copyWith(color: mc.warning, fontWeight: FontWeight.w600)),
+      ));
+    }
+    var i = 0;
+    for (final r in bb.repeaters.take(8)) {
+      i++;
+      out.add(InkWell(
+        key: Key('backbone-row-${r.key}'),
+        onTap: () => drive.select(r.key),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Hit.min),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.l + Gap.m, Gap.xs, Gap.m, Gap.xs),
+            child: Row(children: [
+              SizedBox(width: 20, child: Text('$i', textAlign: TextAlign.right, style: t.textTheme.bodySmall?.copyWith(color: mc.textMuted))),
+              const SizedBox(width: Gap.s),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(r.name?.trim().isNotEmpty == true ? r.name!.trim() : '${r.key.substring(0, math.min(8, r.key.length))}…',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    '${r.packets} packets, ${r.links} ${r.links == 1 ? 'link' : 'links'}${r.strands != null ? ' · no backup, ${r.strands} cut off' : ''}',
+                    style: t.textTheme.bodySmall?.copyWith(color: r.strands != null ? mc.warning : mc.textMuted),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: Gap.s),
+              SizedBox(
+                width: 56,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(value: top > 0 ? r.packets / top : 0, minHeight: 6, color: mc.accent, backgroundColor: mc.textMuted.withValues(alpha: 0.18)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ));
     }
     return out;
   }
