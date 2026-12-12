@@ -107,13 +107,7 @@ class LookMarker extends StatelessWidget {
         final px = 2 * math.max(set.w, set.h) * k;
         final b = hopBadgeGeometry(set, role, k);
         // Laid out at the symbol's own size even inside a smaller Marker box (centred, unclipped), so the badge sits on the head.
-        return OverflowBox(
-          minWidth: px,
-          maxWidth: px,
-          minHeight: px,
-          maxHeight: px,
-          fit: OverflowBoxFit.deferToChild,
-          child: SizedBox.square(
+        final box = SizedBox.square(
           dimension: px,
           child: Stack(
             clipBehavior: Clip.none,
@@ -143,7 +137,11 @@ class LookMarker extends StatelessWidget {
                 ),
             ],
           ),
-          ),
+        );
+        return LayoutBuilder(
+          builder: (context, c) => c.maxWidth < px || c.maxHeight < px
+              ? OverflowBox(minWidth: px, maxWidth: px, minHeight: px, maxHeight: px, child: box)
+              : box,
         );
       },
     );
