@@ -58,6 +58,9 @@
             android:exported="false"
             android:stopWithTask="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- Notification buttons that work without opening the app (Reply typed in the shade, Mark as read):
+             flutter_local_notifications hands them to lib/platform/local_notifications_plugin.dart. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -83,6 +83,12 @@ class AlertCoordinator extends ChangeNotifier {
   /// Maximum characters of message text in a notification.
   static const int previewChars = 140;
 
+  /// The most earlier messages one conversation's notification carries (Android shows them as a conversation).
+  static const int maxLines = 6;
+
+  /// Per conversation: the unread messages its notification shows (cleared when it is read).
+  final Map<String, List<AlertLine>> _lines = <String, List<AlertLine>>{};
+
   AlertCoordinator({required this.notifications, required this.prefs, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   ChatService? _chat;
@@ -115,7 +121,7 @@ class AlertCoordinator extends ChangeNotifier {
   Future<void> init() async {
     if (_inited) return;
     _inited = true;
-    await notifications.init(onTap: _onTap, onReply: _onReply);
+    await notifications.init(onTap: _onTap, onReply: _onReply, onRetry: _onRetry, onMarkRead: markReadOutside);
     await refreshPermission();
     final launch = await notifications.launchPayload();
     if (launch != null) pendingOpen.value = launch;
@@ -129,24 +135,38 @@ class AlertCoordinator extends ChangeNotifier {
   /// Reply from the notification: queued like any message typed in the app (it goes out when the radio is there), the
   /// conversation is marked read and its notification removed. Nothing opens.
   void _onReply(String convKey, String text) {
-    if (!sendOutside(convKey, text)) {
+    if (!sendOutside(convKey, text).ok) {
       replyFailures++;
       pendingOpen.value = convKey; // open the conversation so the person sees it did not go
     }
   }
 
-  /// A message sent from outside the chat screen (a notification reply, Siri, CarPlay): queued like any message typed in
-  /// the app, then the conversation is marked read. False when there is no radio yet or the chat refused it.
-  bool sendOutside(String convKey, String text) {
+  /// "Try again" on a "Not delivered" notification: the same Try again as on the bubble (a new send, official v1.51).
+  /// When the message is gone or the radio is not there, the conversation opens instead so the person sees why.
+  void _onRetry(String convKey) {
+    final c = _chat;
+    final id = _failedIn.remove(convKey);
+    unawaited(notifications.cancelConversation(failedNotificationIdFor(convKey)));
+    if (c == null || id == null || !c.retryFailed(id)) pendingOpen.value = convKey;
+  }
+
+  /// A message sent from outside the chat screen (a notification reply, Siri, the watch): queued like any message typed
+  /// in the app, then the conversation is marked read. The result says why when it could not be queued, so Siri and the
+  /// watch can say "too long" instead of "no radio".
+  OutsideSend sendOutside(String convKey, String text) {
     final c = _chat;
     final radioId = c?.listRadioId;
-    if (c == null || radioId == null) return false;
+    if (c == null || radioId == null) return const OutsideSend.noRadio();
     try {
-      c.send(radioId: radioId, convKey: convKey, text: text);
+      final m = c.send(radioId: radioId, convKey: convKey, text: text);
       markReadOutside(convKey);
-      return true;
+      return OutsideSend.sent(m.id);
+    } on MessageTooLong catch (e) {
+      return OutsideSend.tooLong(e.maxBytes, e.actualBytes);
+    } on StateError {
+      return const OutsideSend.noRadio();
     } catch (_) {
-      return false;
+      return const OutsideSend.refused();
     }
   }
 
@@ -155,6 +175,7 @@ class AlertCoordinator extends ChangeNotifier {
     final c = _chat;
     if (c == null) return;
     c.markRead(convKey);
+    _lines.remove(convKey);
     unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
   }
 
@@ -179,7 +200,11 @@ class AlertCoordinator extends ChangeNotifier {
   }
 
   /// The conversation currently on screen (the chat screen sets it on open and clears it on close).
-  void setVisibleConversation(String? convKey) => _visibleConversation = convKey;
+  void setVisibleConversation(String? convKey) {
+    _visibleConversation = convKey;
+    // The bubble says "Not delivered" with its own Try again: the notification about it has done its job.
+    if (convKey != null && _failedIn.remove(convKey) != null) unawaited(notifications.cancelConversation(failedNotificationIdFor(convKey)));
+  }
 
   // ------------------------------------------------------------------ permission
 
@@ -229,7 +254,11 @@ class AlertCoordinator extends ChangeNotifier {
   // ------------------------------------------------------------------ events
 
   Future<void> _onEvent(ChatEvent e) async {
-    if (e.kind == ChatEventKind.messageAdded || e.kind == ChatEventKind.conversationChanged || e.kind == ChatEventKind.historyDeleted) {
+    // messageUpdated too: the watch's open thread shows Sending / Delivered / Not delivered as it changes.
+    if (e.kind == ChatEventKind.messageAdded ||
+        e.kind == ChatEventKind.messageUpdated ||
+        e.kind == ChatEventKind.conversationChanged ||
+        e.kind == ChatEventKind.historyDeleted) {
       _conversations.add(null);
     }
     switch (e.kind) {
@@ -240,6 +269,8 @@ class AlertCoordinator extends ChangeNotifier {
         await _onConversationChanged(e.convKey);
       case ChatEventKind.historyDeleted:
         await _refreshBadge();
+      case ChatEventKind.messageUpdated:
+        await handleUpdated(e.messageId);
       default:
         break;
     }
@@ -284,8 +315,19 @@ class AlertCoordinator extends ChangeNotifier {
       body = unread > 1 ? '$unread new messages' : 'New message';
     }
     final quiet = prefs.quiet.contains(_clock());
+    // Previews on: the unread messages so far, so Android can show the conversation (who said what), not only the newest.
+    final lines = _lines.putIfAbsent(m.convKey, () => <AlertLine>[]);
+    if (prefs.showText) {
+      final text = reactionReadable(m.text) ?? m.text;
+      lines.add(AlertLine(m.convKind == ConvKind.dm ? null : sender, _clip(text), m.tsLocalMs));
+      if (lines.length > maxLines) lines.removeRange(0, lines.length - maxLines);
+    } else {
+      lines.clear();
+    }
     try {
       await notifications.show(AlertNotification(
+        lines: List.unmodifiable(lines),
+        group: m.convKind != ConvKind.dm,
         id: notificationIdFor(m.convKey),
         threadId: m.convKey,
         title: title,
@@ -303,6 +345,78 @@ class AlertCoordinator extends ChangeNotifier {
     }
   }
 
+  /// Failed messages already told about (one notice per send; Try again starts a new send and can fail again).
+  final Set<String> _failedTold = <String>{};
+
+  /// Conversation key -> the newest failed message the "Not delivered" notification is about (its Try again button).
+  final Map<String, String> _failedIn = <String, String>{};
+
+  /// How long after it was written a failure still deserves a notice (an old message marked failed at start-up does not).
+  static const Duration failedNoticeWindow = Duration(minutes: 30);
+
+  /// One of your own messages was given up on while you were not looking at its conversation: say so, like iMessage's
+  /// "Message failed to send", with Try again. On screen the bubble already says it; elsewhere in the app a banner does;
+  /// with the app in the background (a reply from a notification, Siri or the watch, or a send right before locking the
+  /// phone) a notification does. Shown whatever the conversation's notify mode: muting is about other people's messages.
+  Future<void> handleUpdated(String? messageId) async {
+    final chat = _chat;
+    if (chat == null || messageId == null) return;
+    final ChatMessage? m;
+    try {
+      m = chat.store.messages.get(messageId);
+    } on StateError {
+      return; // the store closed meanwhile (a restore swapped it, or the app is shutting down)
+    }
+    if (m == null || m.direction != Direction.outgoing) return;
+    if (m.state != MessageState.failed) {
+      _failedTold.remove(m.id); // tried again: a new failure is news again
+      if (_failedIn[m.convKey] == m.id && m.state != MessageState.queued && m.state != MessageState.sending) {
+        _failedIn.remove(m.convKey);
+        unawaited(notifications.cancelConversation(failedNotificationIdFor(m.convKey)));
+      }
+      return;
+    }
+    if (m.failReason == FailReason.cancelled) return; // the person stopped it themselves
+    if (_clock().millisecondsSinceEpoch - m.tsLocalMs > failedNoticeWindow.inMilliseconds) return;
+    if (!_failedTold.add(m.id)) return;
+    if (_failedTold.length > 200) _failedTold.remove(_failedTold.first);
+    if (!prefs.enabled) {
+      suppressed++;
+      return;
+    }
+    final cv = chat.conversation(m.convKey);
+    final title = cv?.title ?? 'MeshSonar';
+    if (_foreground) {
+      if (_visibleConversation == m.convKey) return; // the bubble says it
+      bannersShown++;
+      if (!_banners.isClosed) _banners.add(InAppBanner(m.convKey, 'Not delivered to $title', _clip(m.text)));
+      return;
+    }
+    if (_permission != NotificationPermission.granted) {
+      suppressed++;
+      return;
+    }
+    _failedIn[m.convKey] = m.id;
+    final why = m.failReason == FailReason.notConnected ? 'Your radio is not connected.' : null;
+    final body = prefs.showText ? (why == null ? _clip(m.text) : '$why ${_clip(m.text)}') : (why ?? 'Your message was not delivered.');
+    try {
+      await notifications.show(AlertNotification(
+        id: failedNotificationIdFor(m.convKey),
+        threadId: m.convKey,
+        title: 'Not delivered to $title',
+        body: body,
+        payload: m.convKey,
+        silent: !prefs.sound || prefs.quiet.contains(_clock()),
+        vibrate: prefs.vibrate,
+        badge: chat.unreadBadge(),
+        canRetry: true,
+      ));
+      shown++;
+    } catch (_) {
+      suppressed++;
+    }
+  }
+
   Future<void> _onConversationChanged(String? convKey) async {
     final chat = _chat;
     if (chat == null || convKey == null) {
@@ -310,7 +424,10 @@ class AlertCoordinator extends ChangeNotifier {
       return;
     }
     final cv = chat.conversation(convKey);
-    if (cv != null && cv.unread == 0) await notifications.cancelConversation(notificationIdFor(convKey));
+    if (cv != null && cv.unread == 0) {
+      _lines.remove(convKey);
+      await notifications.cancelConversation(notificationIdFor(convKey));
+    }
     await _refreshBadge();
   }
 
@@ -345,7 +462,7 @@ class AlertCoordinator extends ChangeNotifier {
 
   static String _clip(String raw) {
     final t = alertPreviewText(raw); // never the raw text: no photo address or key, no MeshTrack wire text
-    return t.length <= previewChars ? t : '${t.substring(0, previewChars)}…';
+    return clipPreview(t, previewChars);
   }
 
   @override
@@ -356,4 +473,40 @@ class AlertCoordinator extends ChangeNotifier {
     pendingOpen.dispose();
     super.dispose();
   }
+}
+
+/// [t] cut to at most [max] characters (whole characters: an emoji or accented letter is never split in half), with "…"
+/// when it was cut.
+String clipPreview(String t, int max) {
+  final chars = t.runes.toList();
+  if (chars.length <= max) return t;
+  return '${String.fromCharCodes(chars.take(max))}…';
+}
+
+/// The slot of a conversation's "Not delivered" notification: apart from its new-message slot, so one never replaces the
+/// other.
+int failedNotificationIdFor(String convKey) => notificationIdFor('failed:$convKey');
+
+/// What happened to a message sent from outside the chat screen.
+class OutsideSend {
+  /// The stored message (it is queued and will go out over the radio); null when it was not queued.
+  final String? messageId;
+
+  /// 'no radio', 'too long' or 'refused'; null when queued.
+  final String? error;
+  final int? maxBytes;
+  final int? actualBytes;
+  const OutsideSend.sent(String this.messageId) : error = null, maxBytes = null, actualBytes = null;
+  const OutsideSend.noRadio() : messageId = null, error = 'no radio', maxBytes = null, actualBytes = null;
+  const OutsideSend.tooLong(int this.maxBytes, int this.actualBytes) : messageId = null, error = 'too long';
+  const OutsideSend.refused() : messageId = null, error = 'refused', maxBytes = null, actualBytes = null;
+  bool get ok => messageId != null;
+
+  /// Words for Siri and the watch.
+  String get message => switch (error) {
+        null => 'Sent.',
+        'no radio' => 'No radio connected on the iPhone.',
+        'too long' => 'Too long for one radio message by ${actualBytes! - maxBytes!} ${actualBytes! - maxBytes! == 1 ? 'byte' : 'bytes'}. Say it shorter.',
+        _ => 'MeshSonar could not send that.',
+      };
 }

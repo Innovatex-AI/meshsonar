@@ -7,6 +7,7 @@ import 'package:meshsonar/alerts/alert_coordinator.dart';
 import 'package:meshsonar/alerts/alert_prefs.dart';
 import 'package:meshsonar/chat/chat_service.dart' show ChatService;
 import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/chat/quick_replies.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/platform/car_messaging.dart';
 import 'package:meshsonar/platform/local_notifications.dart';
@@ -104,7 +105,7 @@ void main() {
     final none = _Rig();
     await none.start(radio: false);
     final res = await none.car.handle('send', {'key': none.h.bobConv, 'text': 'hi'}) as Map;
-    expect(res, {'ok': false, 'error': 'no radio'});
+    expect(res, {'ok': false, 'error': 'no radio', 'message': 'No radio connected on the iPhone.'});
   });
 
   test('find reaches contacts with no conversation yet', () async {
@@ -224,5 +225,60 @@ void main() {
     final s = await r.car.handle('status', const {}) as Map;
     expect(s['radio'], 'OH.FRA.7E42');
     expect(s['heard'], 9);
+  });
+
+  test('Siri reads every unread message even when a reply of yours sits between them', () async {
+    final r = _Rig();
+    await r.start();
+    r.h.service.handleInbound(_dm(100, 'one'));
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_dm(101, 'two'));
+    r.h.clock.advance(1000);
+    r.h.service.send(radioId: radioA, convKey: r.h.bobConv, text: 'my reply');
+    r.h.clock.advance(1000);
+    r.h.service.handleInbound(_dm(103, 'three'));
+    await _settle();
+    final unread = r.h.service.conversation(r.h.bobConv)!.unread;
+    final rows = await r.call('unread');
+    expect(rows, hasLength(unread));
+    expect(rows.map((m) => m['text']), ['one', 'two', 'three'].sublist(3 - unread));
+    expect(rows.any((m) => m['text'] == 'my reply'), isFalse);
+  });
+
+  test('the watch gets the phone status words, why a message failed, and can try it again', () async {
+    final r = _Rig();
+    await r.start();
+    final m = r.h.service.send(radioId: radioA, convKey: r.h.bobConv, text: 'hello');
+    for (var i = 0; i < 30; i++) {
+      await r.h.service.pump();
+      r.h.clock.advance(6000);
+    }
+    await _settle();
+    final rows = await r.call('messages', {'key': r.h.bobConv});
+    final mine = rows.firstWhere((x) => x['id'] == m.id);
+    expect(mine['label'], 'Not delivered');
+    expect(mine['canRetry'], isTrue);
+    expect(mine['why'], contains('No confirmation came back'));
+
+    final res = await r.car.handle('retry', {'id': m.id}) as Map;
+    expect(res['ok'], isTrue);
+    expect(r.h.store.messages.get(m.id)!.state, isNot(MessageState.failed));
+  });
+
+  test('a send that is too long says so in words, not "no radio"', () async {
+    final r = _Rig();
+    await r.start();
+    final res = await r.car.handle('send', {'key': r.h.bobConv, 'text': 'x' * 400}) as Map;
+    expect(res['ok'], isFalse);
+    expect(res['error'], 'too long');
+    expect(res['message'], contains('Say it shorter.'));
+  });
+
+  test('the watch gets the quick replies set on the phone', () async {
+    final r = _Rig();
+    await r.start();
+    expect(await r.car.handle('quickReplies', const {}), defaultQuickReplies);
+    saveQuickReplies(r.h.store, ['Copy', 'Heading home']);
+    expect(await r.car.handle('quickReplies', const {}), ['Copy', 'Heading home']);
   });
 }

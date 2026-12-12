@@ -653,11 +653,12 @@ class _MessageBubbleState extends State<MessageBubble> {
     // Incoming time line (and the quiet time of an own message that needs no status): the weak-signal anomaly rides along.
     final snr = m.snr;
     final weak = !mine && snr != null && signalBars(snr) == 0;
+    final hops = mine ? null : hopsCaption(m);
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(time, key: Key('time-${m.id}'), style: muted)),
+          Flexible(child: Text(hops == null ? time : '$time · $hops', key: Key('time-${m.id}'), style: muted)),
           if (weak) ...[
             const SizedBox(width: 6),
             SignalBars(bars: 0, color: c.warning),
@@ -668,6 +669,18 @@ class _MessageBubbleState extends State<MessageBubble> {
       ),
     );
   }
+}
+
+/// How far a channel or room message came, under its bubble: "Direct" (heard straight from the sender) or "via 2
+/// repeaters" (the official MeshCore app shows the hop count under channel messages by default since v1.51; the V4 does
+/// too). The app's plain words: the same "Via n repeaters" as the info strip. Null for direct messages (their route is on
+/// the contact) and when the radio did not say.
+String? hopsCaption(ChatMessage m) {
+  if (m.isOutgoing || m.convKind == ConvKind.dm) return null;
+  final h = m.pathLen;
+  if (h == null) return null;
+  if (h == 0) return 'Direct';
+  return 'via $h ${h == 1 ? 'repeater' : 'repeaters'}';
 }
 
 /// What the info strip says, as one sentence for VoiceOver: the route, the signal in plain words, the time.

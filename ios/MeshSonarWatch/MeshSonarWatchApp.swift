@@ -253,7 +253,8 @@ struct ThreadView: View {
   @State private var note: String?
   @State private var draft = ""
 
-  private let quickReplies = ["OK", "On my way", "Copy that", "Yes", "No", "Thanks", "👍"]
+  /// The phone's quick replies replace these as soon as it answers (the person may have edited them there).
+  @State private var quickReplies = ["On my way", "OK", "Can't talk, driving", "Need help", "Arrived", "Call me"]
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -264,7 +265,7 @@ struct ThreadView: View {
           Text("No messages yet").font(.footnote).foregroundStyle(.secondary)
         }
         ForEach(messages) { m in
-          MessageRow(message: m, showSender: chat.kind != "dm").id(m.id)
+          MessageRow(message: m, showSender: chat.kind != "dm", onRetry: m.canRetry ? { Task { await retry(m) } } : nil).id(m.id)
         }
         Section {
           TextFieldLink(prompt: Text("Reply")) {
@@ -285,19 +286,35 @@ struct ThreadView: View {
       }
     }
     .navigationTitle(chat.title)
-    .task { await load() }
+    .task {
+      await load()
+      if let q = await link.quickReplies() { quickReplies = q }
+    }
+    // A new message or a delivery state changed on the phone: show it without leaving the thread.
+    .onChange(of: link.changedAt) { _, _ in Task { await load(quiet: true) } }
   }
 
-  private func load() async {
-    loading = true
+  private func retry(_ m: WatchMessage) async {
+    note = "Sending again…"
+    if let err = await link.retry(m.id) {
+      note = err
+      return
+    }
+    note = nil
+    await load(quiet: true)
+  }
+
+  private func load(quiet: Bool = false) async {
+    if !quiet { loading = true }
     if let m = await link.messages(chat.key) {
-      messages = m
-      note = nil
-    } else {
+      if m != messages { messages = m }
+      if !quiet { note = nil }
+    } else if !quiet {
       note = link.lastError
     }
     loading = false
-    if chat.unread > 0 { link.markRead(chat.key) }
+    let unread = link.chats.first { $0.key == chat.key }?.unread ?? chat.unread
+    if unread > 0 { link.markRead(chat.key) }
   }
 
   private func send(_ text: String) async {
@@ -316,6 +333,8 @@ struct ThreadView: View {
 struct MessageRow: View {
   let message: WatchMessage
   let showSender: Bool
+  /// Set on a failed message of mine: a Try again button under it.
+  var onRetry: (() -> Void)? = nil
 
   var body: some View {
     VStack(alignment: message.out ? .trailing : .leading, spacing: 2) {
@@ -333,7 +352,13 @@ struct MessageRow: View {
         Text(message.date, style: .time)
         if let s = message.stateLabel { Text("· \(s)") }
       }
-      .font(.caption2).foregroundStyle(.secondary)
+      .font(.caption2).foregroundStyle(message.state == "failed" ? Color.red : .secondary)
+      if let why = message.why {
+        Text(why).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(message.out ? .trailing : .leading)
+      }
+      if let onRetry {
+        Button("Try again", action: onRetry).font(.footnote.weight(.semibold)).tint(Color("AccentColor"))
+      }
     }
     .frame(maxWidth: .infinity, alignment: message.out ? .trailing : .leading)
     .listRowBackground(Color.clear)

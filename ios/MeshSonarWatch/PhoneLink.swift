@@ -7,10 +7,17 @@ struct WatchChat: Identifiable, Hashable {
   let key: String
   let title: String
   let kind: String
-  let unread: Int
+  private(set) var unread: Int
   let pinned: Bool
   let lastTsMs: Int64?
   var id: String { key }
+
+  /// The same chat with its unread count changed (marked read on the watch before the phone's next push).
+  func with(unread: Int) -> WatchChat {
+    var copy = self
+    copy.unread = unread
+    return copy
+  }
 
   init?(_ any: Any) {
     guard let m = any as? [String: Any], let key = m["key"] as? String, let title = m["title"] as? String else { return nil }
@@ -40,6 +47,11 @@ struct WatchMessage: Identifiable, Hashable {
   let tsMs: Int64
   let out: Bool
   let state: String
+  /// The phone's own status word (Sending, Sent, Heard 2 times, Delivered, Not delivered); nil from an older phone build.
+  let label: String?
+  /// Why it was not delivered, in the phone's words.
+  let why: String?
+  let canRetry: Bool
 
   init?(_ any: Any) {
     guard let m = any as? [String: Any], let id = m["id"] as? String, let text = m["text"] as? String else { return nil }
@@ -49,6 +61,9 @@ struct WatchMessage: Identifiable, Hashable {
     tsMs = (m["tsMs"] as? NSNumber)?.int64Value ?? 0
     out = m["out"] as? Bool ?? false
     state = m["state"] as? String ?? ""
+    label = m["label"] as? String
+    why = m["why"] as? String
+    canRetry = m["canRetry"] as? Bool ?? false
   }
 
   var date: Date { Date(timeIntervalSince1970: TimeInterval(tsMs) / 1000) }
@@ -56,6 +71,7 @@ struct WatchMessage: Identifiable, Hashable {
   /// What an outgoing message's state means, in the app's words.
   var stateLabel: String? {
     guard out else { return nil }
+    if let label, !label.isEmpty { return label }
     switch state {
     case "queued", "sending", "sent", "retrying": return "Sending"
     case "acked": return "Delivered"
@@ -139,6 +155,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
   @Published var reachable = false
   @Published var loaded = false
   @Published var lastError: String?
+  /// When the phone last pushed a change (a new message, a delivery state): an open thread reloads on it.
+  @Published var changedAt: Double = 0
 
   override init() {
     super.init()
@@ -190,6 +208,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     do {
       let r = try await request(["op": "send", "key": key, "text": t])
       if r["ok"] as? Bool == true { return nil }
+      if let words = r["message"] as? String, !words.isEmpty { return words }   // the phone's own words (too long, no radio)
       switch r["error"] as? String {
       case "no radio": return "No radio connected on the iPhone"
       case let e?: return e
@@ -236,7 +255,25 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
   }
 
   func markRead(_ key: String) {
+    // The badge goes at once; the phone's next push confirms it.
+    chats = chats.map { $0.key == key ? $0.with(unread: 0) : $0 }
     Task { _ = try? await request(["op": "markRead", "keys": [key]]) }
+  }
+
+  /// Try again on a failed message. Returns nil when it is on its way again, or the reason it is not.
+  func retry(_ id: String) async -> String? {
+    do {
+      let r = try await request(["op": "retry", "id": id])
+      return r["ok"] as? Bool == true ? nil : (r["message"] as? String ?? "Not sent")
+    } catch {
+      return LinkError.describe(error)
+    }
+  }
+
+  /// The quick replies set on the phone (Settings > Messages); nil when the phone could not answer.
+  func quickReplies() async -> [String]? {
+    guard let r = try? await request(["op": "quickReplies"]), let rows = r["rows"] as? [String], !rows.isEmpty else { return nil }
+    return rows
   }
 
   // MARK: WCSessionDelegate
@@ -269,6 +306,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
       loaded = true
     }
     if let st = ctx["status"] { status = WatchStatus(st) }
+    if let at = ctx["at"] as? Double { changedAt = at }
   }
 }
 
