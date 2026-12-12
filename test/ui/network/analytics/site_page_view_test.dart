@@ -285,8 +285,9 @@ void main() {
     expect(o, lessThan(tester.getTopLeft(find.byKey(const Key('analytics-tab-rf-signal'))).dy), reason: 'above the site pages');
     // Dec 12 2026: My Repeaters leads the "Yours" group, under Start here and above the site pages.
     await tester.ensureVisible(find.byKey(const Key('analytics-tab-my-repeaters')));
-    expect(tester.getTopLeft(find.byKey(const Key('analytics-tab-my-repeaters'))).dy, greaterThan(o));
-    expect(tester.getTopLeft(find.byKey(const Key('analytics-tab-my-repeaters'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('analytics-tab-rf-signal'))).dy));
+    final mine = tester.getTopLeft(find.byKey(const Key('analytics-tab-my-repeaters'))).dy;
+    expect(mine, greaterThan(tester.getTopLeft(find.byKey(const Key('analytics-tab-region-overview'))).dy));
+    expect(mine, lessThan(tester.getTopLeft(find.byKey(const Key('analytics-tab-rf-signal'))).dy));
     await tester.tap(find.byKey(const Key('analytics-tab-my-repeaters')));
     await tester.pump();
     expect(find.byKey(const Key('panel-my-repeaters')), findsOneWidget);
