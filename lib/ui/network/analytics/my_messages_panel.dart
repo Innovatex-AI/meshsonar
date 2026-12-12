@@ -13,7 +13,6 @@ import '../../../core/time_format.dart';
 import '../../../core/v1/channels_api.dart';
 import '../../app.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
-import '../../theme.dart';
 import '../packets/packet_detail_screen.dart' show openNetworkPacket;
 import '../packets/packet_ui.dart' show dotJoin;
 
@@ -231,24 +230,34 @@ class _Verdict extends StatelessWidget {
     final c = _verdictColour(context, reach.verdict);
     return Container(
       key: Key('my-messages-verdict-${reach.verdict}'),
-      padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.m),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: t.colorScheme.surface,
         borderRadius: BorderRadius.circular(Corners.card),
-        border: Border(left: BorderSide(color: c, width: 3), top: BorderSide(color: t.colorScheme.outlineVariant), right: BorderSide(color: t.colorScheme.outlineVariant), bottom: BorderSide(color: t.colorScheme.outlineVariant)),
+        border: Border.all(color: t.colorScheme.outlineVariant),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(reach.headline, key: const Key('my-messages-headline'), style: t.textTheme.titleSmall),
-        const SizedBox(height: Gap.xs),
-        for (final a in reach.advice)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('•  ', style: t.textTheme.bodyMedium),
-              Expanded(child: Text(a, style: t.textTheme.bodyMedium)),
-            ]),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(width: 3, color: c),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.m),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(reach.headline, key: const Key('my-messages-headline'), style: t.textTheme.titleSmall),
+                const SizedBox(height: Gap.xs),
+                for (final a in reach.advice)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('•  ', style: t.textTheme.bodyMedium),
+                      Expanded(child: Text(a, style: t.textTheme.bodyMedium)),
+                    ]),
+                  ),
+              ]),
+            ),
           ),
-      ]),
+        ]),
+      ),
     );
   }
 }

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/v1/channels_api.dart';
-import 'package:meshsonar/core/v1/v1_client.dart' show resetV1NotLive;
 import 'package:meshsonar/ui/network/analytics/my_messages_panel.dart';
 import 'package:meshsonar/ui/theme.dart';
 
