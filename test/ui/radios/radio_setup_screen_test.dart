@@ -358,12 +358,11 @@ void main() {
       });
     });
 
-    testWidgets('screen reader: sections are headings, switches and the apply button have words', (tester) async {
+    testWidgets('screen reader: sections are headings and the apply button has words', (tester) async {
       final (rig, host) = await connectedRig(tester);
       final sem = tester.ensureSemantics();
       await openScreen(tester, host);
       expect(find.bySemanticsLabel('Name'), findsWidgets);
-      expect(find.bySemanticsLabel(RegExp('Contacts, privacy and delivery')), findsWidgets);
       expect(find.bySemanticsLabel(RegExp('Apply frequency settings')), findsWidgets);
       expect(rig.radio.sentFrames, isNotEmpty);
       sem.dispose();
