@@ -96,6 +96,9 @@ class HeightChart extends StatelessWidget {
         container: true,
         label: 'Signal margin to $name by antenna height. $words',
         value: nowI == null ? null : rowWords(sweep.rows[nowI]),
+        // An adjustable element names the value either way (the profile chart does the same).
+        increasedValue: pick == null ? null : rowWords(sweep.rows[((nowI ?? -1) + 1).clamp(0, sweep.rows.length - 1)]),
+        decreasedValue: pick == null ? null : rowWords(sweep.rows[((nowI ?? 1) - 1).clamp(0, sweep.rows.length - 1)]),
         onIncrease: pick == null ? null : () => step(1),
         onDecrease: pick == null ? null : () => step(-1),
         child: ExcludeSemantics(
