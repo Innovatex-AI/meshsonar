@@ -283,8 +283,8 @@ String heightPhrase(Units u, {required String imperial, required String metric})
 
 /// The balloon's fixed layers, in the site's words.
 String lowest300(Units u) => heightPhrase(u, imperial: '1,000 ft', metric: '300 m');
-String below1km(Units u) => heightPhrase(u, imperial: '3,300 ft', metric: '1 km');
-String below3km(Units u) => heightPhrase(u, imperial: '10,000 ft', metric: '3 km');
+String belowSharpLayer(Units u) => heightPhrase(u, imperial: '3,300 ft', metric: '1 km');
+String belowDuctCeiling(Units u) => heightPhrase(u, imperial: '10,000 ft', metric: '3 km');
 
 /// One duct a weather balloon measured: base and top in metres, and whether it is deep and strong enough to trap 915 MHz.
 class SondeDuct {
@@ -350,8 +350,8 @@ class Sonde {
       }
     }
     final any = s.ducts.isEmpty ? null : s.ducts.first;
-    if (trap != null) return 'a duct from ${ft(trap.base)} to ${ft(trap.top)} deep enough to trap 915 MHz';
-    if (any != null) return 'a duct from ${ft(any.base)} to ${ft(any.top)}, too thin or weak to trap 915 MHz (it can trap shorter waves)';
+    if (trap != null) return 'a duct from ${u.heightRangeRounded(trap.base, trap.top)} deep enough to trap 915 MHz';
+    if (any != null) return 'a duct from ${u.heightRangeRounded(any.base, any.top)}, too thin or weak to trap 915 MHz (it can trap shorter waves)';
     if (s.gmin != null && s.gmin! < -120) return 'no duct, but a sharp layer near ${ft(s.gminZ ?? 0)} bending signals hard (${s.gmin!.round()} N/km)';
     return 'no duct: the air bent radio about normally';
   }

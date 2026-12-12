@@ -295,10 +295,16 @@ class Units {
       : '${km2.toStringAsFixed(1)} km²';
 
   /// A height rounded for prose, with thousands separators: to 10 ft, or 10 m (a balloon's duct "from 390 to 1,020 ft").
-  String heightRounded(double metres) {
+  String heightRounded(double metres) => '${_heightRoundedNumber(metres)} ${heightImperial ? 'ft' : 'm'}';
+
+  /// Two rounded heights as a range with the unit once, as the site words it: "390 to 1,020 ft" or "120 to 310 m".
+  String heightRangeRounded(double fromMetres, double toMetres) =>
+      '${_heightRoundedNumber(fromMetres)} to ${heightRounded(toMetres)}';
+
+  String _heightRoundedNumber(double metres) {
     final v = ((heightImperial ? metres / metresPerFoot : metres) / 10).round() * 10;
     final s = v.abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-    return '${v < 0 ? '-' : ''}$s ${heightImperial ? 'ft' : 'm'}';
+    return '${v < 0 ? '-' : ''}$s';
   }
 
   String height(double metres) =>

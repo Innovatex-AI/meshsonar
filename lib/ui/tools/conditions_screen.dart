@@ -351,7 +351,7 @@ class _BalloonSectionState extends State<_BalloonSection> {
           Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: Text(words.toString(), key: const Key('conditions-balloon'), style: t.textTheme.bodyMedium)),
           const SizedBox(height: Gap.s),
           AppListTile(
-            title: Text('Sharpest layer below ${below1km(units)}'),
+            title: Text('Sharpest layer below ${belowSharpLayer(units)}'),
             trailing: Text(l.gmin == null ? '—' : '${l.gmin!.round()} N/km${l.gminZ != null ? ' at ${ft(l.gminZ!)}' : ''}'),
           ),
           AppListTile(
@@ -359,7 +359,7 @@ class _BalloonSectionState extends State<_BalloonSection> {
             trailing: Text('${l.g300?.round() ?? '—'} N/km, k ${l.k?.toStringAsFixed(2) ?? '—'}'),
           ),
           AppListTile(
-            title: Text('Ducts below ${below3km(units)}'),
+            title: Text('Ducts below ${belowDuctCeiling(units)}'),
             subtitle: Text(l.ducts.isEmpty ? 'None' : l.ducts.map((d) => '${ft(d.base)} to ${ft(d.top)}${d.traps915 ? ' (traps 915 MHz)' : ''}').join(', ')),
           ),
           if (model?.gminNPerKm != null)
