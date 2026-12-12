@@ -246,7 +246,6 @@ class _Figures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final units = AppScope.unitsOf(context);
-    const mile = 1609.344;
     final k = cur?.k;
     final in48 = [for (final h in c.ahead(now)) if (h.t.isBefore(now.add(const Duration(hours: 48)))) h];
     ConditionsHour? peak;
@@ -260,8 +259,8 @@ class _Figures extends StatelessWidget {
       child: Column(children: [
         StatStrip(tiles: [
           StatTile(
-            label: 'Horizon, normal ${units.distance(horizonMi(4 / 3) * mile)}',
-            value: k == null ? '—' : units.distance(horizonMi(k) * mile),
+            label: 'Horizon, normal ${units.distance(horizonM(4 / 3))}',
+            value: k == null ? '—' : units.distance(horizonM(k)),
             valueKey: const Key('conditions-fig-horizon'),
           ),
           StatTile(
@@ -338,11 +337,11 @@ class _BalloonSectionState extends State<_BalloonSection> {
         final units = AppScope.unitsOf(context);
         final l = s.latest;
         final model = _modelAt(l.valid);
-        String ft(double m) => '${((m * 3.28084) / 10).round() * 10} ft';
+        String ft(double m) => units.heightRounded(m);
         final words = StringBuffer('The balloon launched from ${s.stationName} (${units.distance(s.stationKm * 1000)} from $place) at '
-            '${tf.dateTime(l.valid.toLocal())} found ${s.verdict()}.');
+            '${tf.dateTime(l.valid.toLocal())} found ${s.verdict(units)}.');
         if (l.extraRangePct != null) {
-          words.write(' Averaged over the lowest 1,000 ft, its air put the radio horizon ${l.extraRangePct!.abs()}% ${l.extraRangePct! >= 0 ? 'further' : 'shorter'} than normal.');
+          words.write(' Averaged over the lowest ${lowest300(units)}, its air put the radio horizon ${l.extraRangePct!.abs()}% ${l.extraRangePct! >= 0 ? 'further' : 'shorter'} than normal.');
         }
         if (model?.gminNPerKm != null && l.gmin != null) {
           words.write(' The model for that hour had the sharpest layer at ${model!.gminNPerKm} N/km; the balloon measured ${l.gmin!.round()}.');
@@ -352,15 +351,15 @@ class _BalloonSectionState extends State<_BalloonSection> {
           Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: Text(words.toString(), key: const Key('conditions-balloon'), style: t.textTheme.bodyMedium)),
           const SizedBox(height: Gap.s),
           AppListTile(
-            title: const Text('Sharpest layer below 3,300 ft'),
+            title: Text('Sharpest layer below ${below1km(units)}'),
             trailing: Text(l.gmin == null ? '—' : '${l.gmin!.round()} N/km${l.gminZ != null ? ' at ${ft(l.gminZ!)}' : ''}'),
           ),
           AppListTile(
-            title: const Text('Average, lowest 1,000 ft'),
+            title: Text('Average, lowest ${lowest300(units)}'),
             trailing: Text('${l.g300?.round() ?? '—'} N/km, k ${l.k?.toStringAsFixed(2) ?? '—'}'),
           ),
           AppListTile(
-            title: const Text('Ducts below 10,000 ft'),
+            title: Text('Ducts below ${below3km(units)}'),
             subtitle: Text(l.ducts.isEmpty ? 'None' : l.ducts.map((d) => '${ft(d.base)} to ${ft(d.top)}${d.traps915 ? ' (traps 915 MHz)' : ''}').join(', ')),
           ),
           if (model?.gminNPerKm != null)

@@ -51,10 +51,13 @@ void main() {
     }
   });
 
-  test('pubspec declares no font families and keeps the two OFL Barlow TTFs as plain assets (D46)', () {
+  test('pubspec declares only the map label families (IBM Plex) and keeps the two OFL Barlow TTFs as plain assets (D46)', () {
     final y = File('pubspec.yaml').readAsStringSync();
-    expect(RegExp(r'^\s{2}fonts:', multiLine: true).hasMatch(y), isFalse, reason: 'no fonts: families');
-    expect(RegExp(r'^\s*-?\s*family:', multiLine: true).hasMatch(y), isFalse);
+    // The app's text is the system font. The only declared families are the map's name labels (Map look, 1.0.11): the
+    // website's IBM Plex label fonts, SIL OFL (assets/fonts/IBMPlex-OFL.txt).
+    final families = RegExp(r'^\s*-\s*family:\s*(\S+)', multiLine: true).allMatches(y).map((m) => m.group(1)).toSet();
+    expect(families, {'IBMPlexSans', 'IBMPlexMono'});
+    expect(File('assets/fonts/IBMPlex-OFL.txt').existsSync(), isTrue);
     expect(y, contains('- assets/fonts/Barlow-Regular.ttf'));
     expect(y, contains('- assets/fonts/Barlow-SemiBold.ttf'));
     // No San Francisco font file anywhere in the repo's assets.
