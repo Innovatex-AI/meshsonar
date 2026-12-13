@@ -72,7 +72,6 @@ class _HomeShellState extends State<HomeShell> {
   AppState? _state;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   bool _antennaSheetScheduled = false;
-  bool _presetDialogOpen = false;
   bool _restored = false;
   StreamSubscription<PushTap>? _pushTaps;
 
@@ -488,16 +487,6 @@ class _HomeShellState extends State<HomeShell> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _antennaSheetScheduled = false;
         if (mounted && s.takeAntennaPrompt()) showAntennaSheet(context, userInitiated: false);
-      });
-    }
-    // A border crossing into a region with a different radio preset: ask (never while driving; never touches the radio).
-    final prompt = s.presetPrompt;
-    if (prompt != null && !s.driving && !_presetDialogOpen) {
-      _presetDialogOpen = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await showPresetPrompt(context, prompt, onAnswer: (v) => s.resolvePresetPrompt(switchView: v));
-        _presetDialogOpen = false;
       });
     }
     if (s.pendingNotice == null) return;

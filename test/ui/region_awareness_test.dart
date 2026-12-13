@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('different radio preset on a crossing: view held, dialog asks, radio untouched; "Show" switches the view',
+  testWidgets('different radio preset on a crossing: the view follows, the notice points to Region preset, no dialog',
       (tester) async {
     useTallScreen(tester);
     final h = _RegionHarness();
@@ -174,18 +174,11 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 50));
     expect(h.state.currentRegion?.code, 'DAY');
-    expect(h.state.presetPrompt, isNotNull);
-    expect(h.state.viewingRegion?.code, 'CMH', reason: 'view is held until the person answers');
-    expect(find.byKey(const Key('region-preset-dialog')), findsNothing, reason: 'not while driving');
-
+    expect(h.state.viewingRegion?.code, 'DAY', reason: 'the view follows GPS; there is no question to answer');
+    expect(find.textContaining('compare in Settings > Radio > Region preset'), findsOneWidget);
     await h.state.stopDrive();
     await tester.pump(const Duration(seconds: 20));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('region-preset-dialog')), findsOneWidget);
-    await tester.pumpAndSettle(); // the sheet is still sliding up
-    await tester.tap(find.byKey(const Key('region-preset-switch')));
+    expect(find.byKey(const Key('region-preset-dialog')), findsNothing);
     await tester.pumpAndSettle();
-    expect(h.state.presetPrompt, isNull);
-    expect(h.state.viewingRegion?.code, 'DAY');
   });
 }

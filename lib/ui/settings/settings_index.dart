@@ -79,7 +79,7 @@ const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('claims', 'driver', 'Claimed radios', Icons.verified_user_outlined, 'The radios you manage, and claiming one.'),
   SettingsPageInfo('account-advanced', 'driver', 'Server (advanced)', Icons.dns_outlined, 'Server URL and what this server says about your region.'),
   SettingsPageInfo('uploads', 'wardriving', 'Uploads', Icons.cloud_upload_outlined, 'When drives go to the server.'),
-  SettingsPageInfo('battery', 'wardriving', 'Battery details', Icons.tune, 'What is running now, and each power setting.'),
+  SettingsPageInfo('battery', 'wardriving', 'Advanced battery settings', Icons.tune, 'Every power setting on its own, and what is running now.'),
   SettingsPageInfo('driving-advanced', 'wardriving', 'Ping details', Icons.science_outlined,
       'Channel, listen window, keep repeaters lit, what goes on the air, airtime, this drive.', was: 'Advanced'),
   SettingsPageInfo('units', 'display', 'Units per quantity', Icons.straighten, 'A different unit for distance, speed, height, temperature or pressure.'),
