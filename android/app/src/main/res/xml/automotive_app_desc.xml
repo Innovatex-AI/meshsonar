@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: MeshSonar's message notifications (MessagingStyle with Reply and Mark as read,
+     lib/platform/local_notifications_plugin.dart) are read out and answered by voice in the car. -->
+<automotiveApp>
+    <uses name="notification" />
+</automotiveApp>
