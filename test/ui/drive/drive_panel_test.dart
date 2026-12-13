@@ -144,10 +144,8 @@ void main() {
     final insets = MapInsets.maybeNotifier(tester.element(find.byType(AttributionLine)))!;
     final before = insets.publishCount;
     final insetDock = insets.value.bottom;
-    // The map actions button (…) tops the button column at the Dock and is gone at Medium (build 113), so the column's top, which
-    // the inset follows, drops by its slot as well.
-    final more = find.byKey(const Key('map-more'));
-    final moreSlot = more.evaluate().isEmpty ? 0.0 : tester.getSize(more).height + kControlGap;
+    // The map actions button (…) sits beside Layers (build 114), so the button column keeps one height in every panel state.
+    expect(find.byKey(const Key('map-more')), findsOneWidget);
     final paints = CellRasterLayer.totalPaints;
     final lines = <String>[];
     final oldPrint = debugPrint;
@@ -185,7 +183,7 @@ void main() {
     expect(insets.value.bottom, greaterThanOrEqualTo(874 - panelTop(tester) - 2), reason: 'bottom inset covers the panel');
     // The credit pill no longer rides with the panel (Round 1 decision 5): at the Dock the inset also holds the pill above the
     // panel, at Medium only the panel, so the inset moves by the panel's move less the pill.
-    expect(insets.value.bottom - insetDock, inInclusiveRange(680 - panelTop(tester) - 26 - moreSlot, 680 - panelTop(tester) + 2 - moreSlot), reason: 'and moved with the panel top');
+    expect(insets.value.bottom - insetDock, inInclusiveRange(680 - panelTop(tester) - 26, 680 - panelTop(tester) + 2), reason: 'and moved with the panel top');
     expect(panelTop(tester), closeTo(366, 2));
     expect(CellRasterLayer.totalPaints, paints);
     await end(tester, h);
