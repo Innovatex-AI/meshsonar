@@ -92,7 +92,7 @@ void main() {
       native.add(u);
       return true;
     }));
-    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(find.byKey(const Key('site-page-loading')), findsOneWidget);
     expect(find.text('RF / Signal'), findsOneWidget);
     // Build 76: a first load says what is loading (it was a blank page with a thin bar).
@@ -122,7 +122,7 @@ void main() {
     expect(opened.length, 1);
     // another region host is fine; embed is added by loading it again
     expect(await engine.events.onNavigate(Uri.parse('https://day.meshsonar.com/scope-audit'), true), isFalse);
-    expect(engine.loads.last.toString(), 'https://day.meshsonar.com/scope-audit?embed=1&theme=dark&tz=local');
+    expect(engine.loads.last.toString(), 'https://day.meshsonar.com/scope-audit?embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(await engine.events.onNavigate(engine.loads.last, true), isTrue);
     // a redirect that strips embed again is let through, not retried for ever
     expect(await engine.events.onNavigate(Uri.parse('https://day.meshsonar.com/scope-audit'), true), isTrue);
@@ -144,7 +144,7 @@ void main() {
     await tester.pump();
     expect(native.length, 1);
     expect(engine.backs, 1);
-    expect(engine.history.last, '$base/analytics/nodes?embed=1&theme=dark&tz=local');
+    expect(engine.history.last, '$base/analytics/nodes?embed=1&theme=dark&tz=local&units=metric&clock=12');
     // the same address reported again right away is ignored
     engine.history.add('$base/nodes/$node?embed=1');
     engine.events.onUrlChange('$base/nodes/$node?embed=1');
@@ -164,7 +164,7 @@ void main() {
     engine.events.onUrlChange('$base/packets/c4b06ee8fc39b187');
     await tester.pump();
     expect(engine.backs, 0);
-    expect(engine.loads.last.toString(), '$base/status?embed=1&theme=dark&tz=local');
+    expect(engine.loads.last.toString(), '$base/status?embed=1&theme=dark&tz=local&units=metric&clock=12');
     await settleTimers(tester);
   });
 
@@ -263,7 +263,7 @@ void main() {
     await tester.tap(find.byKey(const Key('analytics-tab-overview')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(engine.loads.single.toString(), '$base/analytics/overview?embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/analytics/overview?embed=1&theme=dark&tz=local&units=metric&clock=12');
     await settleTimers(tester);
   });
 
@@ -309,14 +309,14 @@ void main() {
     Widget app(Brightness b) => MaterialApp(theme: meshSonarTheme(b), home: const SitePageView(baseUrl: base, path: '/analytics/rf-signal', title: 'RF / Signal'));
     await tester.pumpWidget(app(Brightness.light));
     await tester.pump();
-    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=light&tz=utc');
+    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=light&tz=utc&units=metric&clock=12');
     final first = engine;
     // The phone switches to dark: a new web view, same page, the new look.
     await tester.pumpWidget(app(Brightness.dark));
     await tester.pump(const Duration(milliseconds: 400)); // past the theme animation
     await tester.pump();
     expect(identical(engine, first), isFalse);
-    expect(engine.loads.last.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=utc');
+    expect(engine.loads.last.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=utc&units=metric&clock=12');
     // "Open in browser" drops all three keys.
     expect(withoutEmbed(engine.loads.last).toString(), '$base/analytics/rf-signal');
     await settleTimers(tester);
@@ -325,7 +325,7 @@ void main() {
   testWidgets('initialTab opens that tab; an unknown one shows the list', (tester) async {
     await pump(tester, const Scaffold(body: AnalyticsSection(baseUrl: base, regionSlug: 'cmh', initialTab: 'rf-signal')));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(find.text('RF / Signal'), findsWidgets);
     await settleTimers(tester);
 
@@ -350,13 +350,13 @@ void main() {
     await tester.pump();
     expect(nav.currentState!.canPop(), isFalse, reason: 'nothing was pushed over the section');
     expect(find.byType(AnalyticsSection), findsOneWidget);
-    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(tester.getSize(find.byType(InPlaceHeader)).height, greaterThanOrEqualTo(48));
     final first = engine;
     await tester.pumpWidget(app('topology'));
     await tester.pump();
     expect(identical(engine, first), isFalse, reason: 'a new link is a new page');
-    expect(engine.loads.single.toString(), '$base/analytics/topology?embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/analytics/topology?embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(find.text('Topology'), findsOneWidget);
     // inside the page: the arrow steps back in the page first
     engine.finish();
@@ -402,7 +402,7 @@ void main() {
     await tester.pumpWidget(app(true));
     await tester.pump();
     expect(made, 2);
-    expect(engine.loads.single.toString(), '$base/status?x=1&embed=1&theme=dark&tz=local');
+    expect(engine.loads.single.toString(), '$base/status?x=1&embed=1&theme=dark&tz=local&units=metric&clock=12');
     expect(find.byKey(const Key('fake-web')), findsOneWidget);
     await settleTimers(tester);
   });

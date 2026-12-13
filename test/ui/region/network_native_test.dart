@@ -7,13 +7,17 @@ import 'package:meshsonar/ui/theme.dart';
 
 void main() {
   group('info pages', () {
-    testWidgets('How it works: four numbered steps, regions, replay button calls back', (tester) async {
+    testWidgets('How it works: four numbered drive steps, the platform sections, regions, replay button calls back', (tester) async {
       var replayed = 0;
       await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: HowItWorksScreen(onReplayTour: () => replayed++)));
-      expect(find.text('From a phone in a car to a coloured hexagon on the map, in four steps.'), findsOneWidget);
-      expect(find.textContaining('Your phone pings.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Phones that drive, observers that listen all day'), findsOneWidget);
+      expect(find.textContaining('Drive.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Smart pinging saves airtime.', findRichText: true), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('Regions'), findsOneWidget);
+      for (final h in ['Observers listen all day', 'One map everywhere', 'Check your repeaters', 'Plan', 'Regions']) {
+        await tester.scrollUntilVisible(find.text(h), 200, scrollable: find.byType(Scrollable).first);
+        expect(find.text(h), findsOneWidget, reason: h);
+      }
       await tester.scrollUntilVisible(find.byKey(const Key('howitworks-tour')), 200);
       await tester.tap(find.byKey(const Key('howitworks-tour')));
       expect(replayed, 1);
@@ -29,6 +33,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.textContaining('Every ping is filed by where it was sent'), findsNothing, reason: 'reference text opens on a tap');
       await tester.scrollUntilVisible(find.text('Regions'), 200);
+      await tester.ensureVisible(find.text('Regions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Regions'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Every ping is filed by where it was sent'), findsOneWidget);
@@ -53,12 +59,15 @@ void main() {
       expect(find.text('What it cannot say'), findsOneWidget);
       expect(find.text('Privacy rules applied before anything is public'), findsOneWidget);
       // Build 76: a heading per subject; the first is open, the others open on a tap.
-      expect(find.textContaining('A ping is a short message'), findsOneWidget);
-      expect(find.textContaining('MS: and ten random characters'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Channels and pings'), 200);
-      await tester.tap(find.text('Channels and pings'));
+      expect(find.textContaining('A ping is heard when at least one repeater'), findsOneWidget);
+      expect(find.textContaining('MS: and 10 random characters'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Privacy rules applied before anything is public'), 200);
+      await tester.tap(find.text('Privacy rules applied before anything is public'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('MS: and ten random characters'), findsOneWidget);
+      expect(find.textContaining('MS: and 10 random characters'), findsOneWidget);
+      for (final h in ['Hexagons', 'Repeater check-up', 'Did my message get out?']) {
+        expect(find.text(h), findsOneWidget, reason: h);
+      }
     });
   });
 }

@@ -5,6 +5,8 @@
 // Predicted (lib/core/coverage_v2.dart, meshsonar-infra docs/planning/coverage-redesign-plan-2026-11-08.md).
 import 'package:flutter/material.dart';
 
+import '../../core/units.dart';
+import '../app.dart' show AppScope;
 import '../theme.dart';
 
 class _Section {
@@ -16,86 +18,122 @@ class _Section {
   const _Section(this.title, this.parts, {this.fold = false, this.open = false});
 }
 
-const howSteps = <(String, String)>[
-  ('Your phone pings.', 'Paired with your MeshCore radio, MeshSonar sends a short ping on the #wardriving channel as you drive.'),
+List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
-    'Repeaters echo it.',
-    'Any repeater that hears the ping repeats it. For about ten seconds (the default listen window) your radio listens for those echoes and notes which repeater it heard, and how strongly (SNR).',
+    'Drive.',
+    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least ${u.distance(15)}, '
+        'it sends a short ping on #wardriving and listens for 10 seconds.',
   ),
   (
-    'The app records who heard you.',
-    'Each ping becomes a point: where you were and which repeaters answered, or that none did. "Heard nothing" is data too.',
+    'Repeaters answer.',
+    'Each repeater that repeats the ping is written down with how strongly it was heard (SNR). A ping nobody repeated is kept too: that is how a dead spot shows.',
+  ),
+  (
+    'Smart pinging saves airtime.',
+    'Where a repeater heard someone at that spot in the last 14 days, the app sends a zero-hop discover instead of a flood: only repeaters in direct range '
+        'answer and nothing is passed on. An answer counts as heard, with the signal both ways. No answer, and the full ping goes out.',
   ),
   (
     'The region\'s map fills in.',
-    'Uploaded pings are averaged into small hexagons, about 50 metres across, on the coverage map of the region they were sent from. '
-        'Each hexagon is coloured by the average signal of its answered pings, from red (weak) through yellow to green (strong).',
+    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across on the map of the region they were sent from, coloured by the average signal of the pings heard there.',
   ),
 ];
 
-const _howSections = <_Section>[
-  _Section('A drive, step by step', [howSteps]),
+List<_Section> _howSectionsFor(Units u) => <_Section>[
+  _Section('A drive, step by step', [howStepsFor(u)]),
+  _Section('Observers listen all day', [
+    'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
+        'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
+    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools > Set up a repeater observer shows how.',
+  ], fold: true),
+  _Section('One map everywhere', [
+    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',
+    <String>[
+      'Links by SNR > Backbone only keeps the busiest links, the ones that carry half of everything heard.',
+      'Long-press the map for What\'s here: the nearest repeaters and how far they are.',
+    ],
+  ], fold: true),
+  _Section('Check your repeaters', [
+    'Tools > My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
+        'The website and the V4 show the same check-up in the same words.',
+    'On the website, Analytics > Yours > My Messages answers "Did my message get out?" for the channel messages you sent.',
+  ], fold: true),
+  _Section('Plan', [
+    'Tools > Planner draws a link over real terrain and predicts the signal at each end. Tools > Propagation Lab says whether tonight carries farther than normal air, '
+        'from NOAA\'s hourly weather model, checked against weather balloons.',
+  ], fold: true),
   _Section('Regions', [
-    'A region is a MeshMapper zone, with MeshMapper\'s name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
+    'A region is an area with a fixed name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
         'that crosses a border counts in both regions. Each region has its own site with its own map, drives and leaderboard; one sign-in works on all of them. '
         'Neighbouring regions can form a group that shows a combined map.',
     'In the app, Tools > Network explorer shows the region you are viewing; tap the region name at the top to change it.',
   ], fold: true),
   _Section('Go deeper', [
     <String>[
-      'Method (Settings > About > Help > Method): how the figures are made and what they can and cannot say.',
-      'Network: packets, the live map, nodes, channels, observers, analytics and tools for the region.',
-      'Tools > Set up a repeater observer: make your own repeater report to MeshSonar.',
+      'Method (Settings > Help > Method): every threshold behind the map, the check-up and the forecasts.',
+      'meshsonar.com/how-we-ping: the airtime limit and the formula.',
     ],
   ], fold: true),
 ];
 
-const _methodSections = <_Section>[
-  _Section('What is measured', [
-    'A ping is a short message sent from a phone-paired radio at a known place and time. A ping is heard when at least one repeater echoes it back to the radio. '
-        'Only repeaters that answered directly (one hop) count. The app also records the signal-to-noise ratio of each echo. A ping nobody answered is kept: it is how a dead zone shows.',
+List<_Section> _methodSectionsFor(Units u) => <_Section>[
+  _Section('What counts as heard', [
+    'A ping is heard when at least one repeater repeated it straight back to the radio that sent it. Only repeaters that answered directly (one hop) count for the '
+        'map. A Smart pinging discover that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A ping nobody answered '
+        'is kept: it is how a dead zone shows.',
+    <String>[
+      'Auto-ping 30 s (10 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
+      'Smart pinging looks back 14 days and sends at most one discover every 30 s.',
+      'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
+    ],
   ], fold: true, open: true),
-  _Section('Cells', [
-    'Public maps do not show pings. They show cells: hexagons about 50 metres across (H3 resolution 11), the same size at every zoom; zoomed out, each '
-        'cell is drawn as a dot. Pings from the last 365 days count.',
-    'A cell\'s colour is the average signal-to-noise ratio (SNR) of the pings in it that a repeater answered. It is shown in five bands, red through '
-        'yellow to green: Edge, Weak, Fair, Good and Excellent, by the margin over the weakest signal LoRa can decode at the region\'s radio setting '
-        '(-7.5 dB at SF7; each band is 5 dB wide). Pings nobody answered do not pull the average down: a cell where pings were sent and no repeater '
-        'answered any of them is shown as No reply. A cell with answers but no signal reading is shown as heard, without a band. A cell with fewer '
-        'than 3 pings is drawn faint.',
+  _Section('Hexagons', [
+    'Public maps do not show pings. They show hexagons about ${u.distance(50, approx: true)} across (H3 resolution 11), the same size at every zoom; zoomed out, bigger summary '
+        'hexagons say how much of their area was driven. Pings from the last 365 days count.',
+    'A hexagon\'s colour is the average signal (SNR) of its heard pings, by the margin over the weakest signal LoRa can decode at the region\'s radio setting '
+        '(-7.5 dB at SF7, 2.5 dB lower per step): Edge (below it), Weak (0 to 5 dB over), Fair (5 to 10), Good (10 to 15), Excellent (15 or more). '
+        'Pings nobody answered do not pull the average down: a hexagon where nothing was answered is No reply. Fewer than 3 pings: drawn faint.',
   ], fold: true),
   _Section('Predicted coverage', [
-    'Predicted coverage fills the gaps between measured cells with an estimate made from the measured cells around them (within about a kilometre, at least '
-        'two of them, nearer cells counting more). It is drawn hatched, under the measured cells, and fades with distance. It is a guess from real '
-        'drives, never a measurement: drive there to replace it with one.',
+    'Between driven hexagons the map can show an estimate from the measured hexagons within ${u.distance(1000)}, at least two of them, nearer ones counting more. It is drawn '
+        'hatched and fades with distance. It is a guess from real drives, never a measurement: drive there to replace it.',
+  ], fold: true),
+  _Section('Repeater check-up', [
+    'Seven days of packets, one verdict: Down when a finding is bad, Needs a look when one is worth fixing, Healthy otherwise, Not heard yet when nobody heard it.',
+    <String>[
+      'Down: not heard for longer than the offline limit (48 hours for a repeater unless the region sets another).',
+      'Quieter than usual: silent for 1.5 times its longest gap of the week, and at least 3 hours.',
+      'Not relaying, weak signal (below 0 dB and 5 dB under the region\'s typical repeater), weak links (all below -7 dB), often missing (heard in under 50% of hours).',
+      'A 1-byte ID shared with another repeater, a clock off by an hour or more.',
+    ],
+  ], fold: true),
+  _Section('Did my message get out?', [
+    'For each of your channel messages: how many MeshSonar listeners heard it and through how many repeaters, next to a typical message in your region '
+        '(the newest 2,000, compared only once there are 30). Not repeated means no repeater passed it on; Barely heard means one listener heard it.',
   ], fold: true),
   _Section('What it cannot say', [
     <String>[
-      'A cell with no pings is unmeasured, not dead. Coverage depends on the phone\'s antenna and radio, so one drive is one sample.',
-      'GPS error and the radio\'s listening window mean a ping can land in a neighbouring cell.',
-      'Pings are not weighted by time: inside the 365-day window a ping from last year counts the same as one from yesterday.',
+      'A hexagon with no pings is unmeasured, not dead. Coverage depends on the phone\'s antenna and radio, so one drive is one sample.',
+      'GPS error and the 10-second listen window can put a ping one hexagon over.',
+      'The mesh only shows what at least one listener heard. Corners with no observer look quieter than they are.',
     ],
   ], fold: true),
   _Section('Privacy rules applied before anything is public', [
     <String>[
-      'The start and end of every drive are trimmed (500 metres unless the driver chooses another distance).',
-      'Pings inside a driver\'s privacy zones are removed.',
+      'The first and last ${u.distance(500)} of every drive are trimmed (the driver can choose more), and pings inside a driver\'s privacy zones are removed.',
       'Drive times are rounded down to the hour; no raw tracks are published.',
       'Drives under review, hidden by their owner or from a banned driver are left out.',
-      'A callsign is shown only for drivers who opted in to the leaderboard and are not anonymous.',
+      'A callsign is shown only for drivers who joined the leaderboard and are not anonymous.',
+      'A ping\'s text is MS: and 10 random characters. It carries no position, name or key.',
     ],
-  ], fold: true),
-  _Section('Channels and pings', [
-    'Pings go out on the #wardriving channel, an open channel that anyone can join. A ping\'s text is MS: and ten random characters, with no position in it. '
-        'MeshSonar keeps its pings under 2% of the time in any 10 minutes, skips a ping rather than sending it late, and never delays a chat message for one.',
   ], fold: true),
   _Section('Claiming a radio', [
     'Claim means manage, never required to feed data. Repeaters, observers and drivers count whether or not anyone has claimed them. An owner who proves control of a '
-        'radio (a signature from the radio, or a one-time code that an observer hears it announce) can set the name shown for it and hide its position. We never ask for '
-        'or see a radio\'s admin password, and a claim, or a moderator ending one, never changes what is collected or counted.',
+        'radio can set the name shown for it, hide its position and add notes. We never ask for or see a radio\'s admin password, and a claim never changes what is '
+        'collected or counted.',
   ], fold: true),
   _Section('Open data and code', [
-    'The upload format and the public API are documented on the MeshSonar website, and the app and the site are open source.',
+    'Every rule here, with its numbers, is also on meshsonar.com/method. The upload format and the public API are documented on the website, and the app and the site are open source.',
   ], fold: true),
 ];
 
@@ -195,8 +233,8 @@ class HowItWorksScreen extends StatelessWidget {
   Widget build(BuildContext context) => _InfoPage(
         title: 'How it works',
         keyPrefix: 'howitworks',
-        lead: 'From a phone in a car to a coloured hexagon on the map, in four steps.',
-        sections: _howSections,
+        lead: 'Phones that drive, observers that listen all day, and the public MeshCore maps other communities run: everything MeshSonar shows is built from those three.',
+        sections: _howSectionsFor(AppScope.unitsOf(context)),
         footer: [
           // The next page is one tap away (it was a line of text saying "More > Help > Method").
           Padding(
@@ -230,10 +268,10 @@ class MethodScreen extends StatelessWidget {
   const MethodScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const _InfoPage(
+  Widget build(BuildContext context) => _InfoPage(
         title: 'Method',
         keyPrefix: 'method',
-        lead: 'How pings become the coverage map, and what the map cannot say. Tap a heading to read it.',
-        sections: _methodSections,
+        lead: 'Every rule that turns pings and packets into the map, the check-up and the forecasts, with its numbers. Tap a heading to read it.',
+        sections: _methodSectionsFor(AppScope.unitsOf(context)),
       );
 }

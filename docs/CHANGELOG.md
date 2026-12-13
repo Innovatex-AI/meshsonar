@@ -10,13 +10,35 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Find sites**: while a region is being prepared, the server's step ("Step 2 of 6: reading the terrain") shows with a bar, and the list is asked again every 20 s while the mode is open (was 30 s, 10 times).
 - Contract: `PlanReachRequest` / `PlanReachResult`, `PlanSweep` (`heights` on plan-link, optional), `PlanSuggestProgress` (`progress` on plan-suggest, optional); older servers keep working.
 
-## [Unreleased] — Messaging round
+## [1.0.13+113] — 2026-12-12 — Messaging round, one map look everywhere
 
 - **"Not delivered" tells you, wherever you are.** When a message you sent fails after all its tries (4 by the route, then 4 by flood, as in the official MeshCore app), you get a "Not delivered to <name>" notice with **Try again**, like iMessage. In the app it is a banner unless that chat is open. Older failures (over 30 minutes) don't notify. Opening the chat clears it.
 - **Reply and Mark as read from the notification** on iPhone and Android, without opening the app. On Android the reply goes out from the notification itself, and unread messages show as a conversation (the last 6 lines, with who wrote each in channels); Wear OS watches get the reply and mark-read actions too. If MeshSonar is not running, Android says the reply was not sent instead of losing it.
 - **How a channel message travelled.** Incoming channel messages show "Direct" or "via 2 repeaters" next to the time (official app v1.51 shows the hop count).
 - **Apple Watch:** a chat on the watch updates as messages arrive, failed messages say why and have **Try again**, and quick replies are the ones you set on the phone.
 - **CarPlay, Siri and the watch say what went wrong:** "Connect your radio first", or "Too long for one radio message by 12 bytes. Say it shorter." instead of a general failure. "Read my messages" reads your newest incoming messages, not just the last page.
+- **Repeater check-up** (#334): repeater and room pages open with a check-up card (heard lately, neighbours, paths), My repeaters shows a check-up line, and Analytics > Yours > **My Messages** answers "Did my message get out?" for what you sent.
+- **Settings, one home per setting** (#337): Settings > Radio > Device settings; each radio setting has one place and one name ("Confirm delivery twice", "Share position in announces", "Compare with region preset"). Siri "Open radio settings" opens it. Site pages inside the app follow your units and clock.
+- **What's here** (#341): long-press the Drive map for the 5 nearest repeaters with distance and direction, next to Meet here.
+- **How it works and Method** (#343) describe today's tools in the site's words.
+- **Every map follows your Map look** (#339): path, message info, live, tools, planner, drive report, Propagation Lab and the CarPlay gap rings use the icon set and names you chose. Layers > Links by SNR adds **Backbone only**.
+- **One repeater, one row** (#340): a repeater heard under its short and long id shows once in the drive report and the Heard list (Discord bug report).
+- **Passive pings count when heard** (#331), and an answered Smart pinging discover counts as heard.
+- Propagation Lab heights and the radio horizon follow Settings > Units (feet or metres).
+
+## [1.0.12+112] — 2026-12-11 — Propagation Lab like the site, Apple Watch drive controls
+
+- **Propagation Lab matches meshsonar.com/propagation.** Four figures on top: radio horizon against the normal 11 miles, the best time in the next 48 hours, long links heard last night, and the longest. Tabs for Forecast, Long links, Balloon and How it works.
+- **Balloon tab.** What the nearest weather balloon measured, and whether a duct was deep enough to trap 915 MHz (in feet). Says so when no balloon is launched within 310 miles.
+- **Apple Watch.** Start or stop a drive, Ping now and Announce from the watch, My repeaters (OK, Weak, Quiet, No data, with last heard) and the Propagation outlook, with the CarPlay buttons.
+- **CarPlay map pins use your Map look** (icon set and names), from the map icons work (#329).
+- Node page: "Recent announcements".
+
+## [1.0.11+111] — 2026-12-11 — Map icons and names, your way
+
+- Three icon sets, the same as meshsonar.com: Beacon (map pins, the new default), Chart (hexagons and squares) and Pulse (bold discs that glow when heard today).
+- Repeater names show the hash prefix, then the name, in a clear pill.
+- Map > Layers > Appearance > Icons and names: icon set, icon size and text size (S, M, L, XL), what a name shows, name style (Pill, Outline, Caps), font (IBM Plex, bundled) and colour. Reset puts it all back.
 
 ## [1.0.10+110] — 2026-12-10 — Delete single messages, Select, messages stay deleted
 
