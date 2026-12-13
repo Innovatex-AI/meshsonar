@@ -423,7 +423,7 @@ void main() {
         final c = await rig.paired(tester);
         await pumpHome(tester, MsPairingScreen(c), brightness: b);
         expect(find.text('Paired'), findsOneWidget);
-        expect(find.text('03A107BF'), findsOneWidget);
+        expect(find.text('03A107'), findsOneWidget);
         expect(find.text('192.168.1.77'), findsWidgets);
         expect(find.text('meshsonar-03a107bf.local'), findsOneWidget);
         await reveal(tester, find.byKey(const Key('ms-pair-signed')));

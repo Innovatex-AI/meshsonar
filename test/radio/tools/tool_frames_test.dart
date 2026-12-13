@@ -15,7 +15,8 @@ void main() {
       final f = encodeSendTracePath(1793481996, [0xdf, 0x01], hashSize: 2);
       expect(f, hex('240c5de66a0000000001df01'));
       expect(encodeSendTracePath(1, [0xdf], hashSize: 1)[9], 0);
-      expect(encodeSendTracePath(1, [1, 2, 3, 4], hashSize: 4)[9], 2);
+      // MeshSonar traces with 1 or 2 byte path hashes, like the official app: never 3 or 4.
+      expect(() => encodeSendTracePath(1, [1, 2, 3, 4], hashSize: 4), throwsArgumentError);
     });
 
     test('request: empty path, ragged path, odd hash size, nine hops are refused before they reach the radio', () {

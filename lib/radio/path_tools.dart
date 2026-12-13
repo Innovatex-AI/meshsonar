@@ -14,6 +14,27 @@ const int maxPathBytes = 64;
 /// Hash sizes a path may use.
 const List<int> pathHashSizes = [1, 2, 3];
 
+/// "1 byte", "2 bytes", "3 bytes": the official MeshCore app's wording for a path hash size.
+String pathHashSizeLabel(int size) => size == 1 ? '1 byte' : '$size bytes';
+
+final RegExp _hexOnly = RegExp(r'^[0-9a-fA-F]+$');
+
+/// A node's MeshCore ID: the first 1, 2 or 3 bytes of its key, upper case, the way it appears in paths. [size] is the size
+/// the node adverts with when known; without it the 3-byte ID (the longest MeshCore has, so it rarely collides). A shorter
+/// id (a path hash already) is shown as heard, cut to whole bytes and 3 bytes at most. Never longer than 6 characters: a
+/// MeshCore path hash is never 4 bytes. Same rule as the website (src/lib/meshcore/path-hash.ts meshId).
+String meshId(String keyOrPrefix, [int? size]) {
+  final k = keyOrPrefix.trim();
+  if (k.isEmpty || !_hexOnly.hasMatch(k)) return (k.length > 6 ? k.substring(0, 6) : k).toUpperCase();
+  final bytes = pathHashSizes.contains(size) ? size! : 3;
+  final whole = k.length - k.length % 2;
+  final n = [bytes * 2, whole, 6].reduce((a, b) => a < b ? a : b);
+  return k.substring(0, n).toUpperCase();
+}
+
+/// A label for a node with no name: "Repeater 5F3A91", or just the ID without a noun.
+String unnamedLabel(String key, [String? noun, int? size]) => noun == null ? meshId(key, size) : '$noun ${meshId(key, size)}';
+
 /// Most hops for [hashSize]: 63, 32 and 21. The plan says 64 for 1-byte hashes, but the hop count is 6 bits (max 63) in the
 /// packed length byte, so 63 is what the firmware can hold (S7).
 int maxHopsFor(int hashSize) {
@@ -34,11 +55,11 @@ int hopsOfPathLen(int pathLen) => pathLen == pathUnknownByte || pathLen < 0 ? 0 
 /// Hash size in a packed length byte (1 for the unknown marker).
 int hashSizeOfPathLen(int pathLen) => pathLen == pathUnknownByte || pathLen < 0 ? 1 : (pathLen >> 6) + 1;
 
-/// True when the byte is a path the firmware accepts (reserved size 4 and overlong paths are not).
+/// True when the byte is a path the firmware accepts (the reserved size code 0b11 and overlong paths are not).
 bool isValidPathLen(int pathLen) {
   if (pathLen == pathUnknownByte) return true;
   if (pathLen < 0 || pathLen > 255) return false;
-  final size = (pathLen >> 6) + 1;
+  final size = (pathLen >> 6) + 1; // 1, 2 or 3; 4 would be the reserved code 0b11, which firmware rejects
   return size <= 3 && (pathLen & 63) * size <= maxPathBytes;
 }
 

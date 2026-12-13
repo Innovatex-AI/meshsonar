@@ -12,6 +12,7 @@ import '../../../core/v1/saved_packet_filters.dart';
 import '../../design/app_surfaces.dart' show showAppSheet;
 import '../../design/app_type.dart';
 import '../../theme.dart';
+import '../../../radio/path_tools.dart' show unnamedLabel;
 
 /// What the sheet hands back: the filter and, when a saved filter carried one, its window.
 typedef PacketFilterResult = ({PacketFilter filter, String? window});
@@ -323,7 +324,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               _entry(context, _node, 'filter-node', 'Node key or hop code (a7, 3cd0)', _nodeError, _addNode),
               chips([
                 for (final n in _f.nodes)
-                  InputChip(label: Text('Node ${n.substring(0, 8)}…'), onDeleted: () => setState(() => _f = _f.copyWith(nodes: [..._f.nodes]..remove(n)))),
+                  InputChip(label: Text(unnamedLabel(n, 'Node')), onDeleted: () => setState(() => _f = _f.copyWith(nodes: [..._f.nodes]..remove(n)))),
                 if (_f.prefix != null) InputChip(label: Text('Hop ${_f.prefix}'), onDeleted: () => setState(() => _f = _f.copyWith(clearPrefix: true))),
               ]),
               _title(context, 'Observer'),

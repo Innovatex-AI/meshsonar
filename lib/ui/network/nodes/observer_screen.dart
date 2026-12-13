@@ -33,6 +33,7 @@ import 'node_routes.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
 import 'node_ui.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../../radio/path_tools.dart' show unnamedLabel;
 
 class NetworkObserverScreen extends StatefulWidget {
   final String baseUrl, regionSlug, observerId;
@@ -69,7 +70,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
         builder: (context, snap) {
           final p = snap.data;
           final id = widget.observerId;
-          final name = p != null ? readableName(p.detail.row.name) : (id.length > 12 ? 'Observer ${id.substring(0, 8)}…' : 'Observer $id');
+          final name = p != null ? readableName(p.detail.row.name) : unnamedLabel(id, 'Observer');
           return Scaffold(
             key: const Key('network-observer-screen'),
             appBar: AppBar(

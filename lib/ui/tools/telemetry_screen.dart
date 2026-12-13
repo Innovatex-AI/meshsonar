@@ -16,6 +16,7 @@ import 'discover_screen.dart';
 import 'telemetry_history_card.dart';
 import 'tool_kit.dart';
 import 'tools_host.dart';
+import '../../radio/path_tools.dart' show meshId, unnamedLabel;
 
 /// "45.0 °C" or "113.0 °F".
 String formatTemperature(double celsius, {required bool imperial}) => formatTemperatureC(celsius, imperial: imperial);
@@ -190,7 +191,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
         if (q.isEmpty || c.publicKeyHex == _picked || c.name.toLowerCase().contains(q) || c.publicKeyHex.toLowerCase().startsWith(q)) c,
     ];
     final picked = contacts?.where((c) => c.publicKeyHex == _picked).firstOrNull;
-    final pickedName = picked == null ? null : (picked.name.isEmpty ? 'Node ${picked.publicKeyHex.substring(0, 8)}' : picked.name);
+    final pickedName = picked == null ? null : (picked.name.isEmpty ? unnamedLabel(picked.publicKeyHex, 'Node') : picked.name);
     return [
       Text('Repeaters and sensors answer only if they are set to share readings, so silence is normal.', style: t.textTheme.bodyMedium),
       const SizedBox(height: Gap.m),
@@ -247,8 +248,8 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
                 key: Key('telemetry-contact-${c.publicKeyHex.substring(0, 8)}'),
                 contentPadding: EdgeInsets.zero,
                 value: c.publicKeyHex,
-                title: Text(c.name.isEmpty ? 'Node ${c.publicKeyHex.substring(0, 8)}' : c.name),
-                subtitle: Text('${_typeWord(c.type)} · ${c.publicKeyHex.substring(0, 8)}'),
+                title: Text(c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Node') : c.name),
+                subtitle: Text('${_typeWord(c.type)} · ${meshId(c.publicKeyHex)}'),
               ),
           ]),
         ),

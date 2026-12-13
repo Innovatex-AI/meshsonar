@@ -252,7 +252,7 @@ void main() {
     expect(find.byKey(const Key('node-more-x')), findsNothing);
     expect(driftText(-67263900.0), 'Jumps around (not a steady drift)');
     expect(driftText(2.34), '2.3 s per day fast');
-    expect(readableName('212de2caebe743a1e2eb1d298f4a959616ad8806877839418478eb40e30e4ca4'), 'Unnamed 212de2ca…');
+    expect(readableName('212de2caebe743a1e2eb1d298f4a959616ad8806877839418478eb40e30e4ca4'), 'Unnamed 212DE2');
     expect(readableName('Hilltop RPT'), 'Hilltop RPT');
   });
 

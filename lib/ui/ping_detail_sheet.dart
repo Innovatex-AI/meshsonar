@@ -12,6 +12,7 @@ import 'repeater_widgets.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'design/app_surfaces.dart';
+import '../radio/path_tools.dart' show meshId;
 
 /// Opens the ping detail sheet. [onRepeaterTap] (optional) is called with an echo's repeater id.
 Future<void> showPingDetail(
@@ -49,7 +50,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
     final m = lookup.resolve(e.repeater);
     final d = m.distanceFrom(p.lat, p.lon);
     final parts = <String>[
-      '${m.label} [${e.repeater.toUpperCase()}]',
+      '${m.label} [${meshId(e.repeater)}]',
       if (e.snrDb != null) 'SNR ${formatSnrShort(e.snrDb!)}',
       if (e.rssiDbm != null) 'RSSI ${e.rssiDbm!.round()} dBm',
       ?hopsLabel(e.hops),
@@ -63,7 +64,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
   final n = p.neighbor;
   if (n != null) {
     final parts = <String>[
-      '${lookup.resolve(n.repeater).label} [${n.repeater.toUpperCase()}]',
+      '${lookup.resolve(n.repeater).label} [${meshId(n.repeater)}]',
       if (n.localSnrDb != null) 'we heard ${formatSnrShort(n.localSnrDb!)}',
       if (n.localRssiDbm != null) 'RSSI ${n.localRssiDbm!.round()} dBm',
       if (n.remoteSnrDb != null) 'it heard us ${formatSnrShort(n.remoteSnrDb!)}',
@@ -223,7 +224,7 @@ class _Candidates extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final c = [for (final r in match.candidates) (r, haversineM(lat, lon, r.lat, r.lon))]..sort((a, b) => a.$2.compareTo(b.$2));
-    final shown = c.take(3).map((x) => '${x.$1.name.isEmpty ? x.$1.key.substring(0, 8).toUpperCase() : x.$1.name} (${AppScope.unitsOf(context).distance(x.$2)})');
+    final shown = c.take(3).map((x) => '${x.$1.name.isEmpty ? meshId(x.$1.key) : x.$1.name} (${AppScope.unitsOf(context).distance(x.$2)})');
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.l + 32, 0, Gap.l, Gap.s),
       child: Text(

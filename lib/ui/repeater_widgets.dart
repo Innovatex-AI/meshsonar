@@ -23,6 +23,7 @@ import '../core/model.dart';
 import 'app.dart' show AppScope;
 import '../core/units.dart';
 import 'theme.dart';
+import '../radio/path_tools.dart' show meshId;
 
 /// "direct" for 1 hop, "N hops" otherwise, null when unknown.
 String? hopsLabel(int? hops) => hops == null ? null : (hops <= 1 ? 'direct' : '$hops hops');
@@ -44,7 +45,7 @@ String repeaterTitle(RepeaterMatch m) {
 }
 
 /// Short display name for chips: name when known, else the hex id upper-cased.
-String shortRepeaterLabel(RepeaterMatch m) => m.ref?.name.isNotEmpty == true ? m.ref!.name : m.id.toUpperCase();
+String shortRepeaterLabel(RepeaterMatch m) => m.ref?.name.isNotEmpty == true ? m.ref!.name : meshId(m.id);
 
 class RepeaterIdChip extends StatelessWidget {
   final String id;
@@ -60,7 +61,7 @@ class RepeaterIdChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        id.toUpperCase(),
+        meshId(id),
         style: TextStyle(
           fontFamily: 'monospace',
           fontSize: 12,

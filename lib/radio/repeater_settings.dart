@@ -77,6 +77,9 @@ class SettingDef {
   final int? maxBytes;
   final List<String> choices;
 
+  /// How a stored value reads to a person, when the firmware's value is a code (path.hash.mode 0 reads "1 byte").
+  final String Function(String value)? valueLabel;
+
   /// One plain sentence for the form.
   final String help;
 
@@ -109,6 +112,7 @@ class SettingDef {
     this.max,
     this.maxBytes,
     this.choices = const [],
+    this.valueLabel,
     required this.help,
     this.expert = false,
     this.secret = false,
@@ -184,9 +188,13 @@ class SettingDef {
     if (v == null) return 'not read';
     if (kind == SettingKind.toggle) return v == 'on' ? 'On' : 'Off';
     if (v.isEmpty) return 'empty';
+    if (valueLabel != null) return valueLabel!(v.trim());
     return unit == null || kind == SettingKind.radio ? v : '$v $unit';
   }
 }
+
+/// path.hash.mode as a size: "0" reads "1 byte", "1" "2 bytes", "2" "3 bytes". Anything else (3 is reserved) as it is.
+String _pathHashModeLabel(String mode) => switch (mode.trim()) { '0' => '1 byte', '1' => '2 bytes', '2' => '3 bytes', final m => m };
 
 String _trim(String s) => s.trim();
 bool _eq(String a, String b) => a.trim() == b.trim();
@@ -303,7 +311,11 @@ SettingDef _toggleSetting(String key, String label, SettingGroup group,
 }
 
 SettingDef _choiceSetting(String key, String label, SettingGroup group, List<String> choices,
-    {required String help, bool expert = false, required String Function(String? c, String n) consequence, List<String> Function(String? c, String n, BoardLimits l)? warnings}) {
+    {required String help,
+    bool expert = false,
+    String Function(String value)? valueLabel,
+    required String Function(String? c, String n) consequence,
+    List<String> Function(String? c, String n, BoardLimits l)? warnings}) {
   return SettingDef._(
     key: key,
     label: label,
@@ -313,7 +325,8 @@ SettingDef _choiceSetting(String key, String label, SettingGroup group, List<Str
     help: help,
     expert: expert,
     choices: choices,
-    validate: (raw, _) => choices.contains(raw.trim()) ? null : 'One of: ${choices.join(', ')}.',
+    valueLabel: valueLabel,
+    validate: (raw, _) => choices.contains(raw.trim()) ? null : 'One of: ${choices.map(valueLabel ?? (String c) => c).join(', ')}.',
     command: (n) => 'set $key $n',
     consequence: consequence,
     warnings: warnings,
@@ -490,11 +503,14 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       unit: 'hops', expert: true, help: 'Hop limit for floods that carry no region scope.'),
   _intSetting('flood.max.advert', 'Hop limit, announces', SettingGroup.routing, 0, 64,
       unit: 'hops', expert: true, help: 'Hop limit for announces.'),
-  _intSetting('path.hash.mode', 'Path hash size', SettingGroup.routing, 0, 2,
+  // MeshCore `set path.hash.mode 0|1|2` (docs/faq.md 3.9.4): 0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes; 3 is reserved. Shown in
+  // bytes, as the official app's repeater Network settings do; the command still sends the firmware's mode number.
+  _choiceSetting('path.hash.mode', 'Path hash size', SettingGroup.routing, const ['0', '1', '2'],
       expert: true,
-      help: '0 is 1 byte, 1 is 2 bytes, 2 is 3 bytes per hop in the repeater\'s own announces.',
+      valueLabel: _pathHashModeLabel,
+      help: 'How many bytes of its key this repeater writes into the path of its own announces: 1, 2 or 3. It forwards every size either way (firmware 1.14 or newer).',
       consequence: (c, n) =>
-          'Sets the hash size of this repeater\'s own flood announces to ${int.parse(n) + 1} byte(s)${c == null ? '' : ' (now $c)'}. Repeaters running firmware older than 1.14 drop multi-byte-hash floods, so this can hide the repeater from them.',
+          'Sets the path hash size of this repeater\'s own announces to ${_pathHashModeLabel(n)}${c == null ? '' : ' (now ${_pathHashModeLabel(c)})'}. Repeaters running firmware older than 1.14 drop 2 and 3 byte path hashes, so this can hide the repeater from them.',
       warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbours (firmware before 1.14) will not forward this repeater\'s announces.']),
   _choiceSetting('loop.detect', 'Loop detection', SettingGroup.routing, const ['off', 'minimal', 'moderate', 'strict'],
       expert: true,

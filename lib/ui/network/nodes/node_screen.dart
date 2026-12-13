@@ -273,7 +273,7 @@ class NodePageBody extends StatelessWidget {
               settings: const RouteSettings(name: '/tools/prefix'), builder: (_) => PrefixToolScreen(baseUrl: baseUrl, regionSlug: regionSlug, initialPrefix: shortId))),
         ),
       if (d.hashSize != null)
-        KvRow('Short ID size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
+        KvRow('Path hash size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
       if (col != null) KvRow('Shares its short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
       if (d.lastAdvertAt != null) KvRow('Last announce', relativeTime(d.lastAdvertAt)),

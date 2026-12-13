@@ -206,8 +206,8 @@ class PingTool {
       }
     }
     stops.add(target);
-    if (size == 3) size = stops.every((s) => !s.keyHex.endsWith('0' * 8)) ? 4 : 2;
-    if (!traceHashSizes.contains(size)) size = 2;
+    // A trace carries 1 or 2 byte path hashes: a 3-byte route is traced with 2 bytes, as the official MeshCore app does.
+    size = traceHashSizeFor(size);
     if (_running) return PingResult(kind: kind, status: PingStatus.tooSoon, at: now, detail: 'A ping is already running.');
     _running = true;
     try {
