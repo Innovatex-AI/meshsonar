@@ -12,6 +12,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Contract: `PlanReachRequest` / `PlanReachResult`, `PlanSweep` (`heights` on plan-link, optional), `PlanSuggestProgress` (`progress` on plan-suggest, optional); older servers keep working.
 - **Drive map:** the … button now sits beside Layers and shows in every panel state (#347), so it no longer overlaps on small iPhones.
 - Settings and Method use MeshSonar's own words for Smart pinging and regions (#346).
+- Analytics > Repeater Metrics reads "What to fix first, then each repeater: traffic, relays, signal" (#352), matching the site page's new Needs attention section.
 - **My spot says when trees or buildings are in the way.** A repeater row no longer says "Nothing on the ground blocks the straight line" when land cover rises above it (the Line of sight profile already showed that); it says no hill is in the way, but trees or buildings rise above the line, and that the signal still gets through when the verdict is Clear. Server: `coverAbove` on plan-reach rows (meshcore-insights PR #590).
 - **Repeaters that share a name** get the first two bytes of their key ("Digitaino Downtown · 3F2A"), as on the site.
 
