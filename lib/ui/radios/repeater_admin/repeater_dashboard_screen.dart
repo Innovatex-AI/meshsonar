@@ -363,7 +363,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
           rowKey: const Key('status-errors'),
           valueKey: const Key('v-errors'),
           title: 'Errors (radio / bad packets)',
-          value: v((st) => '${st.hasErrEvents ? groupedInt(st.errEvents) : na} / ${st.hasRxAir ? groupedInt(st.recvErrors) : na}')),
+          value: v((st) => '${st.hasErrEvents ? groupedInt(st.errEvents) : na} / ${st.bytes >= 56 ? groupedInt(st.recvErrors) : na}')),
       GroupRow(rowKey: const Key('status-clock'), valueKey: const Key('v-clock'), title: 'Repeater clock', value: _clockText()),
     ];
     return InsetGroup(groupKey: const Key('group-status'), header: 'Status', rows: rows);
