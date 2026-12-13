@@ -104,7 +104,10 @@ class GeolocatorLocationSource implements LocationSource {
         allowBackgroundLocationUpdates: _target == TargetPlatform.iOS,
       );
     }
-    if (!kIsWeb && _target == TargetPlatform.android) return AndroidSettings(accuracy: acc, forceLocationManager: true);
+    // timeLimit: on a timeout the Android plugin cancels the request (a plain Future.timeout left the GPS request running).
+    if (!kIsWeb && _target == TargetPlatform.android) {
+      return AndroidSettings(accuracy: acc, forceLocationManager: true, timeLimit: oneShotTimeout);
+    }
     return const LocationSettings(accuracy: LocationAccuracy.best);
   }
 
@@ -172,13 +175,40 @@ class GeolocatorLocationSource implements LocationSource {
         speedAccuracyMps: _positive(p.speedAccuracy),
       );
 
+  /// How long a one-shot fix may take.
+  static const Duration oneShotTimeout = Duration(seconds: 15);
+
+  Future<GeoFix?>? _inflight;
+
+  /// A fresh fix. Callers at the same moment share ONE platform request: geolocator_apple 2.3.15 keeps a single pending answer for
+  /// getCurrentPosition, so a second call while one waits replaced it and the first caller's Future never completed (it sat out
+  /// the full timeout, then fell back). Launch, MeshTrack, the planner and a ping could all ask at once.
   @override
-  Future<GeoFix?> current() async {
+  Future<GeoFix?> current() => _inflight ??= _current().whenComplete(() => _inflight = null);
+
+  /// How many one-shot requests reached the platform; for tests and diagnostics.
+  int oneShotRequests = 0;
+
+  /// Test seams for the plugin calls of [current] (services + permission, the one-shot request).
+  @visibleForTesting
+  Future<bool> Function()? debugMayLocate;
+  @visibleForTesting
+  Future<Position> Function(LocationSettings settings)? debugGetCurrentPosition;
+
+  Future<bool> _mayLocate() async {
+    final hook = debugMayLocate;
+    if (hook != null) return hook();
+    if (!await Geolocator.isLocationServiceEnabled()) return false;
+    final perm = await Geolocator.checkPermission();
+    return perm != LocationPermission.denied && perm != LocationPermission.deniedForever;
+  }
+
+  Future<GeoFix?> _current() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) return null;
-      final perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
-      final p = await Geolocator.getCurrentPosition(locationSettings: oneShotSettings()).timeout(const Duration(seconds: 15));
+      if (!await _mayLocate()) return null;
+      oneShotRequests++;
+      final get = debugGetCurrentPosition ?? ((LocationSettings ls) => Geolocator.getCurrentPosition(locationSettings: ls));
+      final p = await get(oneShotSettings()).timeout(oneShotTimeout);
       // iOS can answer with its cached position, minutes old, while the app is in the background: that is where the car
       // WAS. Treat it as no fix.
       if (!lastKnownIsFresh(p.timestamp, DateTime.now(), maxAge: currentFixMaxAge)) return null;

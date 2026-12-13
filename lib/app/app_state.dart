@@ -1426,6 +1426,134 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     }
   }
 
+  // ---------- the map's location button between drives ----------
+  // Until 1.0.14 the button only moved the camera to whatever position was held: the idle watcher's (1 km accuracy, 500 m
+  // filter, a stream iOS could pause for good) or last week's from disk. It never asked the GPS, never asked for permission,
+  // and with the camera already following, a tap only flipped heading-up (which does nothing without a drive). So it looked
+  // hung until some later fix happened along. Now a tap asks for permission when needed and runs a short precise stream
+  // ([IdleLocationSource.locate]); the first fresh fix moves the dot and the camera, and later ones refine it.
+
+  bool _locating = false;
+  bool _locateAsked = false;
+  StreamSubscription<GeoFix>? _locateSub;
+  Timer? _locateTimer;
+  Timer? _locateEnd;
+  int _locateGen = 0;
+  DateTime? _locateShownAt;
+
+  /// True while the location button waits for its first fresh fix (the button shows a spinner).
+  bool get locating => _locating;
+
+  /// The person tapped the location button this run: the map shows the phone even in a picked region elsewhere.
+  bool get locateAsked => _locateAsked;
+
+  /// A fix the location button accepts: taken at most this long ago (iOS hands a cached one over when a stream starts).
+  static const Duration locateFixMaxAge = Duration(seconds: 10);
+
+  /// How long the location button's precise stream runs at most, and how long it waits for a first fix.
+  @visibleForTesting
+  Duration locateRunFor = const Duration(seconds: 30);
+  @visibleForTesting
+  Duration locateGiveUpAfter = const Duration(seconds: 20);
+
+  /// The location button with no drive running (a drive's own GPS already follows the phone). Never throws.
+  Future<void> locateNow() async {
+    _locateAsked = true;
+    if (driving) {
+      notifyListeners();
+      return;
+    }
+    final src = services.idleLocation;
+    final probe = services.locationAccess;
+    if (src == null) return;
+    final gen = ++_locateGen;
+    if (probe != null) {
+      var a = _locationAccess;
+      try {
+        a = await probe.check();
+        // Never asked (or refused once on Android): the tap is the moment to show the system question.
+        if (a == LocationAccess.notAsked || a == LocationAccess.denied) a = await probe.request();
+      } catch (_) {
+        a = LocationAccess.unknown;
+      }
+      if (gen != _locateGen) return;
+      _setLocationAccess(a);
+      final usable = a == LocationAccess.granted || a == LocationAccess.approximate || a == LocationAccess.unknown;
+      if (!usable) {
+        // Off for the phone, refused for good, or restricted: the same one action the location note offers (Settings).
+        _stopLocate(gen);
+        notifyListeners();
+        await resolveLocationNote();
+        return;
+      }
+    }
+    _startLocate(src, gen);
+  }
+
+  void _startLocate(IdleLocationSource src, int gen) {
+    unawaited(_locateSub?.cancel());
+    _locateTimer?.cancel();
+    _locating = true;
+    _locateShownAt = null;
+    notifyListeners();
+    GeoFix? best;
+    try {
+      _locateSub = src.locate().listen((fix) {
+        if (gen != _locateGen) return;
+        final age = services.clock().toUtc().difference(fix.at.toUtc()).abs();
+        if (age > locateFixMaxAge) return; // a cached position from when the stream started
+        final acc = fix.accuracyM ?? double.infinity;
+        final b = best;
+        final now = services.clock();
+        // The map rebuilds on every change it is told about: tell it about the first fix at once, then only a clearly better
+        // or moved one, at most every 2 s.
+        final better = b == null ||
+            acc < (b.accuracyM ?? double.infinity) * 0.7 ||
+            distanceM(b.lat, b.lon, fix.lat, fix.lon) > 15;
+        final shown = _locateShownAt;
+        if (!better || (b != null && shown != null && now.difference(shown) < const Duration(seconds: 2))) return;
+        best = fix;
+        _locateShownAt = now;
+        _locating = false;
+        _updateRegion(fix);
+        // Good enough: no need to keep the precise GPS running.
+        if (acc <= 15) _stopLocate(gen);
+      }, onError: (Object e) {
+        _logError('Locating the phone failed', e);
+        _stopLocate(gen, failed: best == null);
+      });
+    } catch (e) {
+      _logError('Locating the phone failed', e);
+      _stopLocate(gen, failed: true);
+      return;
+    }
+    _locateTimer = Timer(locateGiveUpAfter, () {
+      if (gen != _locateGen || best != null) return;
+      _stopLocate(gen, failed: true);
+      // Keep the precise stream off; the idle watcher keeps trying in the background of the screen.
+    });
+    _locateEnd?.cancel();
+    _locateEnd = Timer(locateRunFor, () => _stopLocate(gen));
+  }
+
+  void _stopLocate(int gen, {bool failed = false}) {
+    if (gen != _locateGen) return;
+    final s = _locateSub;
+    _locateSub = null;
+    _locateTimer?.cancel();
+    _locateTimer = null;
+    _locateEnd?.cancel();
+    _locateEnd = null;
+    unawaited(s?.cancel());
+    final was = _locating;
+    _locating = false;
+    if (failed && was) {
+      _say('No location fix yet. Indoors it can take a while; the map moves as soon as one arrives.');
+    } else if (was) {
+      notifyListeners();
+    }
+  }
+
   // ---------- repeater lists (Stream 3: roster + network list, synced on open and resume) ----------
   /// The region roster / network repeater sync, or null when this build has none (tests). The map layer reads
   /// `repeaterSync.regionSet(slug)` and `repeaterSync.globalSet`; AppState notifies whenever either changes.
@@ -3089,6 +3217,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _actShownAt = services.clock();
       unawaited(driveActivity.start(services.clock(), _actShown!));
       unawaited(_idle?.setDriving(true));
+      _stopLocate(_locateGen); // the drive's own GPS follows the phone now
       _mt?.driveStarted();
       diagnostics.add(s.discoveryMode
           ? 'Drive started on ${s.channel}, listen-only (nothing transmitted)'
@@ -4314,6 +4443,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _resumeBridge?.detach();
     services.repeaterSync?.removeListener(_onRepeaterSync);
     unawaited(_idle?.dispose());
+    _locateGen++;
+    _locateTimer?.cancel();
+    _locateEnd?.cancel();
+    unawaited(_locateSub?.cancel());
     unawaited(_gpsMonitor?.dispose());
     unawaited(_rawFixes.close());
     gpsHealth.dispose();

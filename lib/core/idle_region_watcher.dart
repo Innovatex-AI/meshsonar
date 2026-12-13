@@ -18,6 +18,10 @@ abstract class IdleLocationSource {
   /// "Always" location is granted).
   Stream<GeoFix> fixes({required bool background});
 
+  /// A precise foreground stream for the map's location button (a few seconds at a time; the caller cancels it). Ranks above
+  /// [fixes] and MeshTrack sharing, below a drive.
+  Stream<GeoFix> locate();
+
   /// True when the platform granted "Always" location (iOS); false elsewhere or when unknown.
   Future<bool> hasAlways();
 
