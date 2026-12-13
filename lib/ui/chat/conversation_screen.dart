@@ -1094,6 +1094,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           // Same seed as the Chats list row (conversation_row.dart avatarSeed), so a conversation has one colour everywhere.
           seed: ch != null ? '${ch.id}' : (_contact?.publicKey ?? ConvKey.body(widget.convKey)),
           square: _kind != ConvKind.dm,
+          channel: ch != null,
           subtitle: _subtitle(),
           onTap: hasInfo ? _openInfo : null,
         ),
@@ -1439,7 +1440,8 @@ class _TitleBlock extends StatelessWidget {
   final bool square;
   final Widget subtitle;
   final VoidCallback? onTap;
-  const _TitleBlock({required this.title, required this.seed, required this.square, required this.subtitle, this.onTap});
+  final bool channel;
+  const _TitleBlock({required this.title, required this.seed, required this.square, required this.subtitle, this.onTap, this.channel = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1450,8 +1452,9 @@ class _TitleBlock extends StatelessWidget {
       width: 32,
       height: 32,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: style.fill, shape: square ? BoxShape.rectangle : BoxShape.circle, borderRadius: square ? BorderRadius.circular(9) : null),
-      child: Text(ch, style: AppType.subhead.copyWith(color: style.initials, fontWeight: FontWeight.w600)),
+      // Channels are orange everywhere (rule D8), as in the Chats list.
+      decoration: BoxDecoration(color: channel ? c.bubbleOut : style.fill, shape: square ? BoxShape.rectangle : BoxShape.circle, borderRadius: square ? BorderRadius.circular(9) : null),
+      child: Text(ch, style: AppType.subhead.copyWith(color: channel ? c.bubbleOutText : style.initials, fontWeight: FontWeight.w600)),
     );
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: Hit.of(context), maxWidth: 260),

@@ -1,5 +1,6 @@
 // Avatar colours (chat plan 2.3): a pure function of the public key. 24 hues evenly spaced around the wheel after the
-// teal (150..195 deg) and amber (30..55 deg) ranges are removed (those two mean "you/accent" and "repeater" in this app).
+// teal (150..195 deg), purple (255..320 deg, rule D8: no teal or purple except the logo) and amber (30..55 deg, the
+// repeater colour) ranges are removed. Channels are not on this wheel: they use the orange of your own bubbles.
 // Saturation is fixed per mode; lightness is solved per hue so that BOTH the initials on the avatar AND the sender-name
 // text on `bg` / `surfaceHigh` meet 4.5:1 (checked for every hue, both modes, by test/ui/design/avatar_style_test.dart).
 import 'package:flutter/material.dart';
@@ -25,16 +26,18 @@ class AvatarStyle {
 const int avatarHueCount = 24;
 const double _minContrast = 4.6; // a little above 4.5 so rounding never lands under it
 
-// Usable arcs of the wheel in degrees: [55,150) and [195,390) (= 195..360 and 0..30).
+// Usable arcs of the wheel in degrees: [55,150), [195,255) and [320,390) (= 320..360 and 0..30).
 const double _arcA = 150 - 55;
-const double _arcB = 390 - 195;
+const double _arcB = 255 - 195;
+const double _arcC = 390 - 320;
 
 /// Hue in degrees (0..360) for slot [i] of [avatarHueCount].
 double avatarHue(int i) {
-  final span = _arcA + _arcB;
+  final span = _arcA + _arcB + _arcC;
   final d = (i + 0.5) * span / avatarHueCount;
   if (d < _arcA) return 55 + d;
-  return (195 + (d - _arcA)) % 360;
+  if (d < _arcA + _arcB) return 195 + (d - _arcA);
+  return (320 + (d - _arcA - _arcB)) % 360;
 }
 
 double _contrast(Color a, Color b) {

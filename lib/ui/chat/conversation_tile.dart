@@ -51,8 +51,11 @@ class ConversationAvatar extends StatelessWidget {
     final style = avatarStyle(row.avatarSeed, c);
     final squared = row.isChannel || row.kind == RowKind.room || row.kind == RowKind.system;
     final repeater = row.kind == RowKind.repeater;
-    final fill = row.kind == RowKind.system ? c.surfaceHigh : (repeater ? c.warning : style.fill);
-    final ink = row.kind == RowKind.system ? c.textMuted : Colors.white;
+    // Channels are orange (the colour of your own bubbles, white text passes 4.5:1 in both modes): rule D8.
+    final fill = row.kind == RowKind.system
+        ? c.surfaceHigh
+        : (repeater ? c.warning : (row.isChannel ? c.bubbleOut : style.fill));
+    final ink = row.kind == RowKind.system ? c.textMuted : (row.isChannel ? c.bubbleOutText : Colors.white);
     final badge = badgeFor(row.kind);
     return ExcludeSemantics(
       child: SizedBox(

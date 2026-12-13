@@ -70,7 +70,9 @@ void main() {
   testWidgets('the header avatar has the same colour as the conversation\'s row in the Chats list', (tester) async {
     final ch = await thread(tester);
     final c = AppColors.of(tester.element(find.byType(ConversationScreen)));
-    final want = avatarStyle('${ch.id}', c).fill; // the Chats list row's seed (conversation_row.dart avatarSeed)
+    // A channel: orange in the Chats list and in the header (rule D8, overhaul 12-13), never a wheel hue.
+    expect(ch.id, isNotNull);
+    final want = c.bubbleOut;
     final boxes = tester.widgetList<Container>(find.byType(Container)).where((w) => w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == want);
     expect(boxes, isNotEmpty);
   });

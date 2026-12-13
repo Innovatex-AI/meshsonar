@@ -13,7 +13,6 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/app_widgets.dart' show AppSwitchTile;
-import '../design/avatar_style.dart';
 import '../design/tokens.dart';
 import '../meshtrack/group_sheet.dart' show showGroupSheet;
 import '../meshtrack/meshtrack_binding.dart';
@@ -361,7 +360,6 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
       ChannelKind.system => 'Wardrive channel',
     };
     final heard = _heardToday(ch);
-    final style = avatarStyle(ch.convKey, col);
     final letters = ch.name.replaceAll('#', '').trim();
     final initial = letters.isEmpty ? '#' : letters.substring(0, 1).toUpperCase();
     final regionSub = ch.regionScope == null ? 'None: the whole mesh' : ch.regionScope!;
@@ -390,8 +388,8 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                           width: 72,
                           height: 72,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: style.fill, borderRadius: BorderRadius.circular(72 * 0.28)),
-                          child: Text(initial, textScaler: TextScaler.noScaling, style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w600)),
+                          decoration: BoxDecoration(color: col.bubbleOut, borderRadius: BorderRadius.circular(72 * 0.28)),
+                          child: Text(initial, textScaler: TextScaler.noScaling, style: TextStyle(color: col.bubbleOutText, fontSize: 28, fontWeight: FontWeight.w600)),
                         ),
                         const SizedBox(height: Gap.s),
                         Text(ch.name, key: const Key('channel-title'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.title2.copyWith(color: col.textPrimary)),
