@@ -15,6 +15,7 @@ import 'contact_ref.dart';
 import 'discover_screen.dart';
 import '../map/still/path_layer.dart';
 import 'tool_kit.dart';
+import 'trace_map_picker.dart';
 import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../network/tools/trace_viewer_screen.dart';
@@ -108,6 +109,12 @@ class _TraceBodyState extends State<_TraceBody> {
       builder: (ctx, sc) => _PickerSheet(contacts: _pickable, controller: sc),
     );
     if (c != null && mounted) setState(() => _hops.add(TraceStop.fromContact(c)));
+  }
+
+  Future<void> _addFromMap() async {
+    final picked = await pickTraceOnMap(context, _pickable, already: _hops.length);
+    if (picked == null || !mounted) return;
+    setState(() => _hops.addAll(picked.take(maxTraceHops - _hops.length).map(TraceStop.fromContact)));
   }
 
   Future<void> _run() async {
@@ -230,6 +237,13 @@ class _TraceBodyState extends State<_TraceBody> {
                   onPressed: _hops.length >= maxTraceHops || _pickable.isEmpty ? null : _addHop,
                   icon: const Icon(Icons.add),
                   label: Text(_hops.length >= maxTraceHops ? 'Longest path ($maxTraceHops hops)' : 'Add a hop'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('trace-add-map'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
+                  onPressed: _hops.length >= maxTraceHops || _pickable.isEmpty ? null : _addFromMap,
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Pick on the map'),
                 ),
                 if (_hops.isNotEmpty)
                   TextButton.icon(

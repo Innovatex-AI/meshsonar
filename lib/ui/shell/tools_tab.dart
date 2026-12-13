@@ -27,6 +27,7 @@ import '../tools/telemetry_screen.dart';
 import '../tools/trace_screen.dart';
 import '../design/adaptive_tiles.dart';
 import '../radio/radio_bar_button.dart';
+import '../tools/regions_screen.dart';
 
 class ToolsTab extends StatefulWidget {
   const ToolsTab({super.key});
@@ -66,6 +67,7 @@ class _ToolsTabState extends State<ToolsTab> {
         MoreItem.drives => const SessionsScreen(),
         MoreItem.trace => const TraceScreen(),
         MoreItem.discover => const DiscoverScreen(),
+        MoreItem.regions => const RegionsScreen(),
         MoreItem.adverts => const AdvertsScreen(),
         MoreItem.rxLog => const RxLogScreen(),
         MoreItem.noiseFloor => const NoiseScreen(),
@@ -158,6 +160,7 @@ class ToolsList extends StatelessWidget {
             header('Radio tools'),
             item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
             item(MoreItem.discover, Icons.radar, 'Discover nearby nodes', radio ?? 'Repeaters and rooms that hear you directly'),
+            item(MoreItem.regions, Icons.travel_explore, 'Discover regions', radio ?? 'Which regions the repeaters around you serve'),
             item(MoreItem.adverts, Icons.campaign_outlined, 'Announce', radio ?? 'Announce your radio, see who announced'),
             item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', radio ?? 'Every packet your radio hears'),
             item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),
