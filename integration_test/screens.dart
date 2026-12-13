@@ -1580,12 +1580,19 @@ final List<ScreenStep> screens = [
       } else {
         misses.add('the composer has no Send button');
       }
-      final quick = find.byKey(const Key('composer-quick'));
-      if (quick.evaluate().isNotEmpty) {
-        await t.tap(quick.first, warnIfMissed: false);
+      final plus = find.byKey(const Key('composer-plus'));
+      if (plus.evaluate().isNotEmpty) {
+        await t.tap(plus.first, warnIfMissed: false);
         await pumpFor(t, const Duration(seconds: 1));
+        await shot(t, 'chat-composer-plus-menu');
+        final quick = find.byKey(const Key('composer-quick'));
+        if (quick.evaluate().isNotEmpty) {
+          await t.tap(quick.first, warnIfMissed: false);
+          await pumpFor(t, const Duration(seconds: 1));
+        }
         if (find.byKey(const Key('quick-strip')).evaluate().isNotEmpty) await shot(t, 'chat-composer-quick-replies');
-        if (find.byKey(const Key('quick-strip')).evaluate().isNotEmpty) await t.tap(quick.first, warnIfMissed: false);
+      } else {
+        misses.add('the composer has no + button');
       }
       await _dismissKeyboard(t);
     }

@@ -1,5 +1,5 @@
 // Settings > Messages (build 77, redesign round 5 S1 and M1; round 3 rule 10). The section that was "Notifications" holds,
-// in order: Message delivery (a page), Quick replies, Return sends, Load photos automatically, then the alert rows
+// in order: Message delivery (a page), Quick Messages, Return sends, Load photos automatically, then the alert rows
 // (notifications_section.dart). The chat rows were More > Chat settings until build 76; its "Vibrate on taps" switch was
 // the same setting as Map & display > Haptics and is not repeated here.
 //

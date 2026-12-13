@@ -1,5 +1,5 @@
 // The compose bar (chat plan 4.3): a pill that grows to five lines, a send button whose ring fills with the bytes used (the
-// number appears inside it at 20 or fewer left), a quick-replies chip strip, an @mention strip, a one-line "Trimmed to fit"
+// number appears inside it at 20 or fewer left), a + menu (Quick Messages, photo, position, contact and channel links, a spot on the map; composer_plus.dart), the quick-messages chip strip, an @mention strip, a one-line "Trimmed to fit"
 // caption after an over-long paste and the offline hint. Reply puts the sender's @mention in front (MeshCore style).
 import 'dart:async';
 import 'dart:convert';
@@ -15,7 +15,9 @@ import '../../app/photo_controller.dart';
 import '../../chat/photo_kind.dart';
 import '../../core/photo_api.dart';
 import '../../platform/photo_picker.dart' show PhotoPickSource, PhotoPrepareException, PreparedPhoto;
-import '../../chat/models.dart' show ConvKey, ConvKind;
+import '../../chat/mesh_links.dart' show MeshLinks;
+import '../../chat/models.dart' show ChannelKind, ContactType, ConvKey, ConvKind;
+import 'package:latlong2/latlong.dart' show LatLng;
 import '../../chat/quick_replies.dart';
 import '../design/app_surfaces.dart';
 import '../../chat/send_budget.dart';
@@ -29,6 +31,7 @@ import '../design/app_haptics.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/tokens.dart';
+import 'composer_plus.dart';
 import 'photo_widgets.dart' show showPhotoNeedsKey;
 import 'quick_replies_sheet.dart';
 
@@ -260,7 +263,7 @@ class _ComposerState extends State<Composer> {
 
   /// D4: "Share my position" is offered in a direct message with a person, when MeshTrack (which holds the privacy zones
   /// and the Exact / Approximate setting) is in this build.
-  bool _canSharePosition(BuildContext context) => ConvKey.kindOf(widget.convKey) == ConvKind.dm && MeshTrackUi.of(context) != null;
+  bool _canSharePosition(BuildContext context) => MeshTrackUi.of(context) != null;
 
   /// D4: one tap, one confirmation that says who gets it and how fine it is, then an ordinary message with the place in
   /// it. The privacy zones and the Exact / Approximate setting are applied by the MeshTrack service
@@ -283,7 +286,7 @@ class _ComposerState extends State<Composer> {
       context,
       sheetKey: const Key('share-position-sheet'),
       title: who == null ? 'Share my position?' : 'Share my position with $who?',
-      message: '${exact ? 'Sends where you are now, to about ${mt.units.distance(3)}.' : 'Sends where you are now, to about ${mt.units.distance(275, approx: true)} (Approximate).'} '
+      message: '${ConvKey.kindOf(widget.convKey) == ConvKind.dm ? '' : 'Everyone here can read it. '}${exact ? 'Sends where you are now, to about ${mt.units.distance(3)}.' : 'Sends where you are now, to about ${mt.units.distance(275, approx: true)} (Approximate).'} '
           'It goes as one message; it does not keep updating. Exact or Approximate is set in Settings, under MeshTrack.',
       actions: const [AppAction('Share my position', true, isDefault: true, symbol: AppSymbols.location, key: Key('share-position-confirm'))],
     );
@@ -296,6 +299,77 @@ class _ComposerState extends State<Composer> {
     } else {
       setState(() => _error = res.error);
     }
+  }
+
+  /// The + menu, in the official MeshCore app's order. Each item only shows when it can work here.
+  Future<void> _plus({required bool showPhoto, required bool canShare}) async {
+    AppHaptics.selection();
+    final rid = c.radioId;
+    final me = (c.selfName ?? c.service.selfName())?.trim() ?? '';
+    final pick = await showAppActionSheet<_Plus>(
+      context,
+      sheetKey: const Key('composer-plus-sheet'),
+      actions: [
+        if (rid != null && me.isNotEmpty) const AppAction('My Contact Info', _Plus.me, symbol: AppSymbols.person, key: Key('composer-my-contact')),
+        if (canShare) const AppAction('My Current Position', _Plus.position, symbol: AppSymbols.location, key: Key('composer-position')),
+        if (rid != null) const AppAction('Share Channel', _Plus.channel, symbol: AppSymbols.numberSign, key: Key('composer-share-channel')),
+        if (rid != null) const AppAction('Share Contact', _Plus.contact, symbol: AppSymbols.personBadgePlus, key: Key('composer-share-contact')),
+        const AppAction('Share Location from Map', _Plus.mapSpot, symbol: AppSymbols.map, key: Key('composer-share-map')),
+        if (showPhoto) const AppAction('Photo', _Plus.photo, symbol: AppSymbols.camera, key: Key('composer-photo')),
+        AppAction(_chips ? 'Hide Quick Messages' : 'Quick Messages', _Plus.quick, symbol: AppSymbols.message, key: const Key('composer-quick')),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    switch (pick) {
+      case _Plus.quick:
+        setState(() => _chips = !_chips);
+      case _Plus.photo:
+        await _photoTapped();
+      case _Plus.position:
+        await _sharePosition();
+      case _Plus.me:
+        _putShare(MeshLinks.encodeContact(name: me, publicKey: rid!, type: ContactType.companion));
+      case _Plus.contact:
+        final list = shareableContacts(c.store.contacts.list(rid!, includeBlocked: false));
+        final who = await pickContactToShare(context, list);
+        if (who == null || !mounted) return;
+        _putShare(MeshLinks.encodeContact(name: who.name, publicKey: who.publicKey, type: who.type));
+      case _Plus.channel:
+        final all = [for (final ch in c.store.channels.list(rid!, includeSystem: false)) if (ch.secretRef != null) ch];
+        if (all.isEmpty) {
+          showAppToast(context, 'No channel to share yet.');
+          return;
+        }
+        final ch = await pickChannelToShare(context, all);
+        if (ch == null || !mounted) return;
+        final secret = await c.store.channels.secretOf(ch);
+        if (!mounted) return;
+        if (secret == null) {
+          showAppToast(context, 'The secret of ${ch.name} is not on this phone, so it cannot be shared.');
+          return;
+        }
+        _putShare(MeshLinks.encodeChannel(name: ch.name, secret: secret, regionScope: ch.kind == ChannelKind.public ? null : ch.regionScope));
+      case _Plus.mapSpot:
+        final fix = AppScope.maybeOf(context)?.phoneFix?.fix;
+        final spot = await pickMapSpot(context, start: fix == null ? null : LatLng(fix.lat, fix.lon));
+        if (spot == null || !mounted) return;
+        _putShare(mapSpotText(spot));
+    }
+  }
+
+  /// Adds [text] at the end of the message when it fits in one packet; otherwise says how much is too long.
+  void _putShare(String text) {
+    if (!_linkFits(text)) {
+      final over = _bytesToCut(text);
+      final alone = utf8.encode(text).length > _max;
+      showAppToast(context, alone ? 'That is too long for one message here.' : 'Shorten the message by $over characters first, then try again.');
+      return;
+    }
+    // Not _insertLink: that also clears a photo upload, and a link added while a photo goes up must leave it alone.
+    final t = _withLink(text);
+    _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+    _focus.requestFocus();
+    setState(() {});
   }
 
   void _send({bool forceFlood = false}) {
@@ -564,7 +638,6 @@ class _ComposerState extends State<Composer> {
       ]);
     } else if (_chips) {
       strip = _Strip(key: const Key('quick-strip'), children: [
-        if (canShare && !roomy) _Chip(key: const Key('quick-position'), label: 'Share my position', onTap: _sharePosition),
         for (final r in _replies) _Chip(key: Key('quick-$r'), label: r, onTap: () => _insert(r)),
         _Chip(key: const Key('quick-edit'), label: 'Edit', muted: true, onTap: _editReplies),
       ]);
@@ -584,7 +657,6 @@ class _ComposerState extends State<Composer> {
                 // At the largest text sizes the short wording keeps the composer from filling the screen (as the Chat tab's
                 // banner does); the Connect button beside it says the rest.
                 : (!c.radioConnected ? (roomy ? 'Radio not connected. Sends when it connects.' : 'Radio not connected.') : null)));
-    final sharePosition = canShare && roomy;
 
     final bar = Container(
       decoration: BoxDecoration(
@@ -641,26 +713,12 @@ class _ComposerState extends State<Composer> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     _RoundButton(
-                      key: const Key('composer-quick'),
-                      symbol: AppSymbols.message,
-                      label: _chips ? 'Hide quick replies' : 'Quick replies',
+                      key: const Key('composer-plus'),
+                      symbol: AppSymbols.plus,
+                      label: 'Add to message',
                       selected: _chips,
-                      onTap: () => setState(() => _chips = !_chips),
+                      onTap: () => _plus(showPhoto: showPhoto, canShare: canShare),
                     ),
-                    if (showPhoto)
-                      _RoundButton(
-                        key: const Key('composer-photo'),
-                        symbol: AppSymbols.camera,
-                        label: 'Send a photo',
-                        onTap: _photoTapped,
-                      ),
-                    if (sharePosition)
-                      _RoundButton(
-                        key: const Key('composer-position'),
-                        symbol: AppSymbols.location,
-                        label: 'Share my position',
-                        onTap: _sharePosition,
-                      ),
                     Expanded(
                       child: Container(
                         decoration: BoxDecoration(color: colors.surfaceHigh, borderRadius: BorderRadius.circular(22)),
@@ -703,6 +761,8 @@ class _ComposerState extends State<Composer> {
     return ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: Blur.sigma, sigmaY: Blur.sigma), child: bar));
   }
 }
+
+enum _Plus { quick, photo, position, me, contact, channel, mapSpot }
 
 enum _PhotoStage { preparing, uploading, waitingForRoom, failed }
 

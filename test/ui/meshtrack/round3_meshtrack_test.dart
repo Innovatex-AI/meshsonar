@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTi
 
 import '../chat/chat_kit.dart';
 import 'mt_kit.dart';
+import '../../support/composer_plus.dart';
 
 void main() {
   late ChatKit kit;
@@ -114,6 +115,7 @@ void main() {
       kit.bob();
       await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ConvKey.dm(bobKey))));
       await tester.pump();
+      await openPlus(tester);
       expect(find.byKey(const Key('composer-position')), findsOneWidget);
       await tester.tap(find.byKey(const Key('composer-position')));
       await tester.pumpAndSettle();
@@ -125,7 +127,7 @@ void main() {
       await rig.done(tester);
     });
 
-    testWidgets('inside a privacy zone nothing is sent and the reason is said; a channel has no such button', (tester) async {
+    testWidgets('inside a privacy zone nothing is sent and the reason is said; a channel says everyone there can read it', (tester) async {
       phone(tester);
       final rig = MtRig();
       rig.fix();
@@ -133,14 +135,20 @@ void main() {
       kit.bob();
       await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ConvKey.dm(bobKey))));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('composer-position')));
+      await plusItem(tester, 'composer-position');
       await tester.pump();
       expect(find.textContaining('privacy zone'), findsOneWidget);
       expect(kit.store.messages.page(ConvKey.dm(bobKey)).messages, isEmpty);
+      rig.zones = const PrivacyZones([]);
       final ch = await kit.channel(1, 'Ohio');
       await tester.pumpWidget(rig.host(ConversationScreen(key: UniqueKey(), controller: kit.controller, convKey: ch.convKey)));
       await tester.pump();
-      expect(find.byKey(const Key('composer-position')), findsNothing);
+      await openPlus(tester);
+      expect(find.byKey(const Key('composer-position')), findsOneWidget, reason: 'channels can get a position too, as in the official app');
+      await tester.tap(find.byKey(const Key('composer-position')));
+      await tester.pumpAndSettle();
+      expect(find.text('Share my position?'), findsOneWidget);
+      expect(find.textContaining('Everyone here can read it.'), findsOneWidget);
       await rig.done(tester);
     });
   });

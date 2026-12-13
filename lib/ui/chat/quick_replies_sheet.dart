@@ -52,7 +52,7 @@ class _QuickRepliesBodyState extends State<_QuickRepliesBody> {
     final c = AppColors.of(context);
     return AppSheetScaffold(
       controller: widget.controller,
-      title: 'Quick replies',
+      title: 'Quick Messages',
       secondaryAction: CupertinoButton(
         key: const Key('quick-reset'),
         onPressed: () => setState(() {

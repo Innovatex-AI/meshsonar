@@ -217,7 +217,10 @@ void main() {
     await shot(t, 'photo-conversation');
 
     // The composer's photo button and its sheet.
-    if (await waitFor(t, find.byKey(const Key('composer-photo')), timeout: const Duration(seconds: 5))) {
+    if (await waitFor(t, find.byKey(const Key('composer-plus')), timeout: const Duration(seconds: 5))) {
+      await t.tap(find.byKey(const Key('composer-plus')));
+      await pumpFor(t, const Duration(seconds: 1));
+      await shot(t, 'composer-plus-menu');
       await t.tap(find.byKey(const Key('composer-photo')));
       await pumpFor(t, const Duration(seconds: 1));
       await shot(t, 'photo-source-sheet');
@@ -243,7 +246,7 @@ void main() {
       await shot(t, 'photo-sent');
     } else {
       // ignore: avoid_print
-      print('STEPFAIL composer-photo button missing');
+      print('STEPFAIL composer + button missing');
     }
 
     // The viewer.
