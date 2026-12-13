@@ -41,7 +41,10 @@ class RemoteLogin {
   /// The permission byte the repeater / room stored for this login (low two bits: 0 guest, 1 read only, 2 read and write,
   /// 3 admin); null on old firmware that does not send it. A room needs read and write to accept posts.
   final int? aclPermissions;
-  const RemoteLogin({required this.isAdmin, this.firmwareLevel, this.aclPermissions});
+
+  /// The repeater's clock in its login answer (epoch seconds); null on old firmware.
+  final int? serverEpoch;
+  const RemoteLogin({required this.isAdmin, this.firmwareLevel, this.aclPermissions, this.serverEpoch});
 
   /// This login may post to a room (read and write, or admin).
   bool get canPost => isAdmin || ((aclPermissions ?? 0) & 3) >= 2;

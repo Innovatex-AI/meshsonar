@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — Repeater admin works, MeshCore layout
+
+- **Logging in to a repeater no longer says "The radio is busy with another request".** The login counted itself as a request ahead of it, so every login showed "busy (waiting 1 of 2)" for its whole wait. The sheet now shows "Waiting for <repeater>" and says busy only when another request really is ahead.
+- **After a login the page asks for the status only**, like the official MeshCore app. It used to send up to 24 requests in a row (status, telemetry, an anonymous clock, then the clock, version, board, name and role over the CLI, each retried twice), which held the radio for minutes so every tap waited. The repeater's clock now comes free in the login answer; the firmware version is one `ver`, once. Telemetry, neighbours and settings are read when their page opens. Reads retry once on silence, not twice.
+- **Settings appear one by one as they are read**, only the ones on screen, and the read stops after three silent answers in a row ("The repeater stopped answering") instead of waiting out every setting. The Settings page also loads again after a health check (it used to show only the six values the check had read).
+- **The page follows the official app's layout**: the full status list (airtime TX/RX, last signal, packets, flood and direct, duplicates, waiting to send, errors, repeater clock), then Telemetry, Neighbours, Command line, Settings, Passwords and access, Regions and Health check, then **Actions**: Announce nearby, Announce to the mesh, Sync clock, Reboot repeater. **Path hash size** (1, 2 or 3 bytes) is on the main Settings list, as on the official Network settings screen, not under Expert.
+- The page uses the radio's one shared request queue, so the Tools' telemetry and repeater admin never overwrite each other's request on the radio.
+
 ## [1.0.14+114] — 2026-12-12 — Planner My spot, Android Auto reads your messages
 
 - **Android Auto reads your messages.** MeshSonar now tells Android Auto it has message notifications: in the car, new DMs and channel messages are read aloud and you can answer by voice (the reply goes out over your radio, as from the notification). Android Auto shows this for apps from Google Play; with the APK, turn on Unknown sources in Android Auto's developer settings.

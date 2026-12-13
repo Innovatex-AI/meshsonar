@@ -135,6 +135,9 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     unawaited(rig.controller.login(password));
     await pumpUntil(tester, () => rig.controller.stage == AdminStage.ready);
     await pumpUntil(tester, () => !rig.controller.loadingOverview);
+    // the Health check page then reads the rest (telemetry, clock, identity) once
+    await frames(tester);
+    await pumpUntil(tester, () => !rig.controller.loadingOverview);
     await tester.pump();
   }
   return rig;

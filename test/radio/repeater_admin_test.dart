@@ -73,10 +73,29 @@ void main() {
   });
 
   group('reads (binary requests beat CLI text)', () {
-    test('snapshot: status, telemetry, identity and a clock within seconds', () async {
-      final r = await rig();
+    test('after a login the snapshot is light, like the official app: the status and one `ver`, the clock from the login answer',
+        () async {
+      final r = await rig(setup: (rep) => rep.clockOffsetSecs = -300);
+      final before = r.rep.received.length;
       final steps = <String>[];
       final snap = await r.session.readSnapshot(onStep: steps.add);
+      expect(snap.problems, isEmpty);
+      expect(snap.stats!.upTimeSecs, 149365);
+      expect(snap.telemetry, isNull, reason: 'telemetry is read on its own page');
+      expect(steps, ['Status', 'Firmware']);
+      expect(r.rep.received.skip(before).toList(), ['ver'], reason: 'one CLI command, no clock/board/name/role reads');
+      expect(snap.identity.firmware, isNotNull);
+      expect(snap.clock!.skewSecs, inInclusiveRange(-302, -298), reason: 'the repeater clock comes free with the login');
+      final again = await r.session.readSnapshot();
+      expect(r.rep.received.skip(before).where((c) => c == 'ver').length, 1, reason: 'the version is read once per session');
+      expect(again.identity.firmware, snap.identity.firmware);
+      await r.close();
+    });
+
+    test('full snapshot (health check): status, telemetry, identity and a clock within seconds', () async {
+      final r = await rig();
+      final steps = <String>[];
+      final snap = await r.session.readSnapshot(onStep: steps.add, full: true);
       expect(snap.problems, isEmpty);
       expect(snap.stats!.upTimeSecs, 149365);
       expect(snap.stats!.noiseFloorDbm, -108);
@@ -146,6 +165,25 @@ void main() {
     test('one lost binary answer is retried and succeeds', () async {
       final r = await rig(setup: (rep) => rep.dropBinaryAnswers = 1);
       expect((await r.session.readNeighbours()).length, 3);
+      await r.close();
+    });
+
+    test('a login never counts itself as "another request ahead" (the false "radio is busy" on every login)', () async {
+      final r = await rig(login: false);
+      expect(r.session.queueAhead, 0);
+      final f = r.session.login('secret');
+      await Future<void>.delayed(Duration.zero);
+      expect(r.session.queue.busy, isTrue, reason: 'the login is on the air');
+      expect(r.session.queueAhead, 0, reason: 'it is the login itself, not something ahead of it');
+      await f;
+      expect(r.session.queueAhead, 0);
+      // a status request in flight IS ahead of a login started after it
+      final st = r.session.readStatus();
+      final again = r.session.login('secret');
+      await Future<void>.delayed(Duration.zero);
+      expect(r.session.queueAhead, 1);
+      await st;
+      await again;
       await r.close();
     });
 

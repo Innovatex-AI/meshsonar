@@ -505,8 +505,8 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       unit: 'hops', expert: true, help: 'Hop limit for announces.'),
   // MeshCore `set path.hash.mode 0|1|2` (docs/faq.md 3.9.4): 0 = 1 byte, 1 = 2 bytes, 2 = 3 bytes; 3 is reserved. Shown in
   // bytes, as the official app's repeater Network settings do; the command still sends the firmware's mode number.
+  // Not an expert setting: the official app has it on its repeater Network settings screen, next to the region scope.
   _choiceSetting('path.hash.mode', 'Path hash size', SettingGroup.routing, const ['0', '1', '2'],
-      expert: true,
       valueLabel: _pathHashModeLabel,
       help: 'How many bytes of its key this repeater writes into the path of its own announces: 1, 2 or 3. It forwards every size either way (firmware 1.14 or newer).',
       consequence: (c, n) =>

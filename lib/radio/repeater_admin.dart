@@ -325,8 +325,22 @@ class RepeaterAdminSession {
 
   bool get loggedIn => _loggedIn;
 
-  /// Requests ahead of a new one on the radio's remote queue (0 = free). For the login sheet's "radio is busy" state.
-  int get queueAhead => _queue.requests.value.length;
+  ClockCheck? _loginClock;
+
+  /// The repeater's clock as it stood in its login answer, against the phone's clock then (null on old firmware, or before a
+  /// login). Free: no request.
+  ClockCheck? get loginClock => _loginClock;
+
+  ClockCheck? _clockFromLogin(RemoteLogin r) {
+    final e = r.serverEpoch;
+    if (e == null || e < 1577836800) return null; // 0 or a repeater that never had its clock set reads as 1970: no clock to show
+    return ClockCheck(e, _clock().toUtc().millisecondsSinceEpoch ~/ 1000);
+  }
+
+  /// Requests that run before this repeater's login on the radio's remote queue (0 = free, or the login itself is the one on
+  /// the air). For the login sheet's "radio is busy" state. It used to count every request in the queue, the login itself
+  /// included, so every login showed "The radio is busy with another request (waiting 1 of 2)" for its whole wait.
+  int get queueAhead => _queue.aheadOf(keyHex, RemoteKind.login);
   bool get queueBusy => _queue.busy;
 
   /// The radio-wide remote request queue (the dashboard's strip and "What the radio is doing" sheet read it).
@@ -446,6 +460,7 @@ class RepeaterAdminSession {
         _loggedIn = true;
         _isAdmin = r.isAdmin;
         _firmwareLevel = r.firmwareLevel;
+        _loginClock = _clockFromLogin(r);
         _note(AdminLogKind.reply, r.isAdmin ? 'login ok (admin)' : 'login ok (guest)');
         return r;
       } on ClaimRadioException catch (e) {
@@ -469,6 +484,7 @@ class RepeaterAdminSession {
     _loggedIn = true;
     _isAdmin = l.isAdmin;
     _firmwareLevel = l.firmwareLevel;
+    _loginClock ??= _clockFromLogin(l);
     _note(AdminLogKind.note, 'resumed session (${l.isAdmin ? 'admin' : 'guest'})');
   }
 
@@ -614,6 +630,22 @@ class RepeaterAdminSession {
     return ClockCheck(epoch, _clock().toUtc().millisecondsSinceEpoch ~/ 1000);
   }
 
+  String? _firmwareText;
+
+  /// The firmware version (`ver`), read once per session: one CLI request, no retry.
+  Future<String?> readFirmware() async {
+    _requireAdmin();
+    if (_firmwareText != null) return _firmwareText;
+    try {
+      final r = parseReply(await _cli('ver', idempotent: true));
+      if (r.kind == ReplyKind.unsupported || r.kind == ReplyKind.error) return null;
+      return _firmwareText = r.text;
+    } on AdminException catch (e) {
+      if (e.kind == AdminErrorKind.silent) return null;
+      rethrow;
+    }
+  }
+
   Future<RepeaterIdentity> readIdentity() async {
     _requireAdmin();
     Future<String?> one(String c) async {
@@ -627,7 +659,8 @@ class RepeaterAdminSession {
       }
     }
 
-    final ver = await one('ver');
+    final ver = _firmwareText ?? await one('ver');
+    if (ver != null) _firmwareText = ver;
     final board = await one('board');
     final name = await one('get name');
     final role = await one('get role');
@@ -638,8 +671,9 @@ class RepeaterAdminSession {
     return RepeaterIdentity(name: name, role: role, firmware: ver, board: board);
   }
 
-  /// Everything the dashboard shows, one request at a time; a part that fails is left out and named in `problems`.
-  Future<RepeaterSnapshot> readSnapshot({void Function(String step)? onStep}) async {
+  /// What the dashboard shows, one request at a time; a part that fails is left out and named in `problems`. By default only
+  /// the status (and, once, the firmware version); [full] (the health check) also reads telemetry, the clock and the identity.
+  Future<RepeaterSnapshot> readSnapshot({void Function(String step)? onStep, bool full = false}) async {
     final problems = <String>[];
     RepeaterStats? stats;
     RepeaterTelemetry? tel;
@@ -657,6 +691,15 @@ class RepeaterAdminSession {
     }
 
     await part('Status', () async => stats = await readStatus());
+    if (!full) {
+      // What the official MeshCore app does after a login: the status, nothing else. The clock comes from the login answer and
+      // the firmware version is one `ver`. Telemetry, neighbours and settings are read when their page opens. (This used to
+      // send up to 24 requests in a row, each retried twice, and held the radio for minutes after every login.)
+      clock = loginClock;
+      if (isAdmin && _firmwareText == null) await part('Firmware', () async => await readFirmware());
+      id = RepeaterIdentity(firmware: _firmwareText);
+      return RepeaterSnapshot(stats: stats, identity: id, clock: clock, problems: problems);
+    }
     await part('Telemetry', () async => tel = await readTelemetry());
     await part('Clock', () async => clock = await readClock());
     if (isAdmin) {
@@ -707,12 +750,20 @@ class RepeaterAdminSession {
   }
 
   /// Reads the settings of [groups] (all non-secret ones). [onProgress] gets (done, total).
-  Future<Map<String, SettingValue>> readSettings({Iterable<SettingDef>? only, void Function(int done, int total)? onProgress}) async {
+  /// [onValue] gets each value as soon as it is read, so a screen can show it at once instead of after the last one.
+  Future<Map<String, SettingValue>> readSettings(
+      {Iterable<SettingDef>? only, void Function(int done, int total)? onProgress, void Function(SettingValue v)? onValue, int giveUpAfterSilent = 0}) async {
     final defs = [for (final d in (only ?? repeaterSettings)) if (!d.secret && d.getCommand != null) d];
     final out = <String, SettingValue>{};
+    var silentRun = 0;
     for (var i = 0; i < defs.length; i++) {
       onProgress?.call(i, defs.length);
-      out[defs[i].key] = await readSetting(defs[i]);
+      final v = out[defs[i].key] = await readSetting(defs[i]);
+      onValue?.call(v);
+      silentRun = v.state == ReadState.silent ? silentRun + 1 : 0;
+      if (giveUpAfterSilent > 0 && silentRun >= giveUpAfterSilent) {
+        throw const AdminException(AdminErrorKind.silent, 'The repeater stopped answering. Pull down to read the settings again.');
+      }
     }
     onProgress?.call(defs.length, defs.length);
     return out;
