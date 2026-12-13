@@ -59,7 +59,7 @@ class NetworkSectionStrip extends StatefulWidget {
         NetworkSection.live => 'Live map of radio traffic',
         NetworkSection.packets => 'Every radio message heard',
         NetworkSection.nodes => 'Radios on the network',
-        NetworkSection.channels => 'Public group chats',
+        NetworkSection.channels => 'Public channel messages heard by observers',
         NetworkSection.observers => 'Stations that listen and report',
         NetworkSection.analytics => 'Charts and findings',
         NetworkSection.tools => 'Look-ups and radio tools',

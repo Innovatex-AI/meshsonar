@@ -76,18 +76,17 @@ void main() {
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7)); // the in-app banner has gone
     expect(find.byKey(const Key('chat-mark-all-read')), findsOneWidget, reason: 'shown exactly when the count is above zero');
-    final pills = rowPills(tester);
-    // Rows: Ohio 3, Bob 2 (counted) and Family 2 (muted, a grey pill that is NOT in the badge). The system channel has no row here.
-    expect(pills.toList()..sort(), ['2', '2', '3']);
-    final counted = tester.widgetList<Container>(find.byKey(const Key('unread-pill')));
-    expect(counted.length, 3);
-    expect(pills.map(int.parse).reduce((a, b) => a + b) - 2, expected, reason: 'row pills minus the muted row equal the badge');
+    // Overhaul 12-13: the Chats segment lists people (Bob 2); channels are in the Channels segment.
+    expect(rowPills(tester), ['2']);
 
-    // C-U5: the Unread chip says the same number and shows only the unread chats.
+    // C-U5: the Unread chip says the same number and shows every unread chat, channels too.
     expect(find.text('Unread $expected'), findsOneWidget);
     await tester.tap(find.byKey(const Key('chat-unread-filter')));
     await tester.pump();
-    expect(rowPills(tester).toList()..sort(), ['2', '2', '3'], reason: 'every row left has something unread');
+    final pills = rowPills(tester);
+    // Rows: Ohio 3, Bob 2 (counted) and Family 2 (muted, a grey pill that is NOT in the badge). The system channel has no row here.
+    expect(pills.toList()..sort(), ['2', '2', '3'], reason: 'every row left has something unread');
+    expect(pills.map(int.parse).reduce((a, b) => a + b) - 2, expected, reason: 'row pills minus the muted row equal the badge');
 
     // Clearing: Mark all read (a labelled action) clears the tab badge, the control and every non-muted pill together,
     // says how many, and Undo puts the chats back as unread.
@@ -119,6 +118,8 @@ void main() {
     expect(tabBadge(tester), '99+');
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
+    await tester.tap(find.byKey(const Key('segment-channels')));
+    await tester.pump();
     expect(rowPills(tester), ['99+']);
   });
 
@@ -143,6 +144,8 @@ void main() {
     expect(tabBadge(tester), '1');
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
+    await tester.tap(find.byKey(const Key('segment-channels')));
+    await tester.pump();
     expect(rowPills(tester), ['1']);
   });
 }

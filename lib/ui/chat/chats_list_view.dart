@@ -129,13 +129,17 @@ class _ChatsListViewState extends State<ChatsListView> {
         }
         final rows = q.isEmpty ? all : all.where((r) => _matches(r, q)).toList();
         if (all.isEmpty) return _emptyState();
-        if (q.isNotEmpty) return _searchResults(rows, all, q);
+        if (q.isNotEmpty) return _searchResults(rows, all, q); // search still finds channels and their messages
+        // Overhaul 12-13 (like the official app): channels live in the Channels segment only; Chats holds people,
+        // rooms and System. "Unread n" counts every unread message, so its filtered view lists unread channels too.
+        final chats = rows.where((r) => !r.isChannel).toList();
         if (widget.unreadOnly) {
           final unread = rows.where((r) => r.unread > 0).toList();
           if (unread.isEmpty) return _noUnread();
-          return _list(unread);
+          return _list(unread, withChannels: true);
         }
-        return _list(rows);
+        if (chats.isEmpty) return _noDirectChats();
+        return _list(chats);
       },
     );
   }
@@ -166,6 +170,16 @@ class _ChatsListViewState extends State<ChatsListView> {
       child: _NothingYet(controller: _c, connected: connected, onNew: widget.onNew, onConnect: widget.onConnect),
     );
   }
+
+  Widget _noDirectChats() => const SliverFillRemaining(
+        hasScrollBody: false,
+        child: AppEmptyView(
+          key: Key('chats-no-direct'),
+          symbol: AppSymbols.checkmarkBubble,
+          title: 'No direct chats yet',
+          message: 'Channel messages are under Channels. Tap a person in Contacts to start a chat.',
+        ),
+      );
 
   Widget _noUnread() => SliverFillRemaining(
         hasScrollBody: false,
@@ -240,9 +254,9 @@ class _ChatsListViewState extends State<ChatsListView> {
 
   /// The inbox: one labelled section per kind of conversation, so people, channels and rooms never mix. Each keeps the
   /// list's order (pinned first, then newest).
-  Widget _list(List<ConversationRow> rows) {
+  Widget _list(List<ConversationRow> rows, {bool withChannels = false}) {
+    final channels = withChannels ? rows.where((r) => !r.isSystem && r.isChannel).toList() : const <ConversationRow>[];
     final direct = rows.where((r) => !r.isSystem && r.convKind == ConvKind.dm).toList();
-    final channels = rows.where((r) => !r.isSystem && r.isChannel).toList();
     final rooms = rows.where((r) => !r.isSystem && r.convKind == ConvKind.room).toList();
     final system = rows.where((r) => r.isSystem).toList();
     return SliverMainAxisGroup(

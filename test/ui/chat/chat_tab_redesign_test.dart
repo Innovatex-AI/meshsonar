@@ -86,7 +86,7 @@ void main() {
       final sz = tester.getSize(find.byKey(const Key('chat-new')));
       expect(sz.width, greaterThanOrEqualTo(44));
       expect(sz.height, greaterThanOrEqualTo(44));
-      expect(find.text('Ohio'), findsOneWidget);
+      expect(find.text('Ohio'), findsNothing, reason: 'channels are in the Channels segment (overhaul 12-13)');
       expect(find.text('Bob'), findsOneWidget);
       await tester.tap(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')));
       await tester.pumpAndSettle();
@@ -145,7 +145,8 @@ void main() {
       expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab opens on People, the real contacts list');
       RedesignedChatTabState.resetSession();
       await pumpTab(tester);
-      expect(find.text('Ohio'), findsOneWidget);
+      expect(find.text('Bob'), findsOneWidget, reason: 'a cold launch is Chats again');
+      expect(find.text('Ohio'), findsNothing);
     });
 
     testWidgets('the New button opens the New chat sheet; New message opens Contacts on People', (tester) async {
@@ -240,6 +241,8 @@ void main() {
       await pumpTab(tester);
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel(RegExp(r'^Bob.*Waiting to send.*on my way')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
+      await tester.pumpAndSettle();
       expect(find.bySemanticsLabel(RegExp(r'^Ohio, 2 unread.*Dave: second one')), findsOneWidget);
       expect(find.byKey(const Key('unread-pill')), findsOneWidget);
       handle.dispose();
@@ -260,6 +263,8 @@ void main() {
       await pumpTab(tester);
       final bob = find.byKey(Key('conv-${ConvKey.dm(bobKey)}'));
       expect(find.descendant(of: bob, matching: find.byIcon(CupertinoIcons.pin_fill)), findsOneWidget);
+      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
+      await tester.pumpAndSettle();
       final ohio = find.byKey(const Key('conv-c:1'));
       expect(find.descendant(of: ohio, matching: find.byIcon(CupertinoIcons.bell_slash)), findsOneWidget);
     });
@@ -268,10 +273,12 @@ void main() {
       await seed();
       await kit.store.channels.save(const Channel(radioId: radioA, slot: 7, name: '#wardriving', kind: ChannelKind.system), secret: null);
       await pumpTab(tester);
+      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
+      await tester.pumpAndSettle();
       expect(find.text('SYSTEM'), findsOneWidget);
       final sys = tester.getTopLeft(find.text('#wardriving')).dy;
-      final bob = tester.getTopLeft(find.text('Bob')).dy;
-      expect(sys, greaterThan(bob));
+      final ohio = tester.getTopLeft(find.text('Ohio')).dy;
+      expect(sys, greaterThan(ohio));
     });
   });
 
@@ -326,6 +333,8 @@ void main() {
     testWidgets('Delete of a channel asks first; Cancel does nothing', (tester) async {
       await seed();
       await pumpTab(tester);
+      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
+      await tester.pumpAndSettle();
       await tester.drag(find.byKey(const Key('conv-c:1')), const Offset(-300, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('swipe-delete-c:1')));

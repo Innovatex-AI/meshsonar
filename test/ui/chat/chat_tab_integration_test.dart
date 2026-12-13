@@ -34,9 +34,11 @@ void main() {
     expect(find.byKey(const Key('chat-badge')), findsOneWidget);
     await tapTab(tester, 'Chats');
     expect(find.byKey(const Key('chat-segments')), findsOneWidget);
-    expect(find.text('Ohio'), findsOneWidget, reason: 'Chats lists the channel');
-    expect(find.textContaining('morning all'), findsWidgets, reason: 'the row and the in-app banner');
     await tester.pump(const Duration(seconds: 7)); // the banner has gone
+    expect(find.text('Ohio'), findsNothing, reason: 'channels are in the Channels segment only (overhaul 12-13)');
+    await tester.tap(find.byKey(const Key('segment-channels')));
+    await tester.pump();
+    expect(find.text('Ohio'), findsOneWidget, reason: 'Channels lists the channel');
     await tapTab(tester, 'Contacts');
     expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab is a real list, not a placeholder');
     await tapTab(tester, 'Chats');
@@ -65,6 +67,8 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('shell-rail')), matching: find.text('Chats')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-pane-empty')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('segment-channels')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ohio'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-pane-empty')), findsNothing);
