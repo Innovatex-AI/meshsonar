@@ -759,7 +759,7 @@ class AdminFakeTransport implements ByteTransport {
     final perm = r.login(keyHex, pw);
     if (perm == null) return;
     r._lastTs[keyHex] = _radioNow;
-    _emit(encodeLoginSuccess(r.key, isAdmin: perm == 3, aclPermissions: perm));
+    _emit(encodeLoginSuccess(r.key, isAdmin: perm == 3, aclPermissions: perm, tag: r.nowSecs)); // the tag is the repeater's clock
     if (r.role == 'room') {
       // a room pushes what the client has not seen (sync_since = 0 here), signed-plain, after the login answer
       for (final p in r.roomPosts) {
