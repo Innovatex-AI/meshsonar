@@ -38,14 +38,20 @@ void main() {
         .listen((_) {});
     await pumpEventQueue();
     expect(hub.activeKey, 'drive-best');
+    // The map's location button ranks between MeshTrack and a drive: it never lowers a drive's settings.
+    final locate = GeolocatorIdleLocationSource(hub: hub, platform: TargetPlatform.iOS).locate().listen((_) {});
+    await pumpEventQueue();
+    expect(hub.activeKey, 'drive-best');
     await drive.cancel();
+    await pumpEventQueue();
+    expect(hub.activeKey, 'locate');
+    await locate.cancel();
     await pumpEventQueue();
     expect(hub.activeKey, 'meshtrack');
     await mt.cancel();
     await pumpEventQueue();
     expect(hub.activeKey, 'idle-fg');
     await idle.cancel();
-    // Silence the unused-import lint for the idle source type the app pairs with this one.
-    expect(GeolocatorIdleLocationSource().distanceFilterM, 500);
+    expect(GeolocatorIdleLocationSource().distanceFilterM, 100);
   });
 }

@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased] — GPS between drives and the location button
+
+- **The location button finds you, first tap, every time.** Between drives the button only moved the map to whatever position the app already held (often minutes old, or up to a kilometre off), and when the map was already following, a tap only switched heading-up, which does nothing without a drive. Now every tap shows where the phone is now: it asks iOS / Android for a precise fix, the map moves the moment one arrives, and a ring spins on the button while it waits. If location was never allowed, the tap shows the system question; if it is off or refused, the tap opens the right Settings page. The button is there even before the phone was ever located. Indoors with no fix after 20 s it says so in words. The precise GPS runs for at most 30 s and stops as soon as the fix is within 15 m.
+- **The "you are here" dot no longer freezes between drives.** The background position stream asked for 1 km accuracy, moved only every 500 m, and let iOS pause it; iOS never resumes a paused stream while the app stays open, so the dot sat still until the app went to the background and back. It now asks for about 100 m accuracy every 100 m and is never paused (still foreground only).
+- **Several features asking for a GPS fix at once no longer stall.** On iOS a second one-shot request while one was waiting silently cancelled the first, which then sat out its 15 s timeout (launch, the Planner's My spot, MeshTrack and pings could overlap). Requests at the same moment now share one. On Android a timed-out request is now cancelled instead of leaving the GPS on.
+
 ## [1.0.14+114] — 2026-12-12 — Planner My spot, Android Auto reads your messages
 
 - **Android Auto reads your messages.** MeshSonar now tells Android Auto it has message notifications: in the car, new DMs and channel messages are read aloud and you can answer by voice (the reply goes out over your radio, as from the notification). Android Auto shows this for apps from Google Play; with the APK, turn on Unknown sources in Android Auto's developer settings.
