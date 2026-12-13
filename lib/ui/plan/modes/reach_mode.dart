@@ -28,7 +28,7 @@ import '../../../core/plan/plan_model.dart';
 import '../../../core/plan_contract.dart';
 import '../../../core/startup_location.dart' show LocationAccess, LocationAction;
 import '../../../core/time_format.dart' show relativeTime;
-import '../../../core/units.dart' show Units;
+import '../../../core/units.dart' show Units, feetToMetres;
 import '../../app.dart';
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
@@ -42,7 +42,6 @@ import 'height_chart.dart';
 /// The antenna heights offered as chips, feet above ground.
 const List<int> reachHeightChipsFt = [5, 15, 25, 35, 60];
 const int reachDefaultFt = 15;
-const double _ftToM = 0.3048;
 
 class ReachMode extends PlanMode {
   const ReachMode();
@@ -176,7 +175,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
     final at = _place(s);
     if (at == null) return null;
     final p = ctx.controller.plan;
-    return PlanReachRequest(at: at, heightM: _heightFt * _ftToM, radio: p.radio);
+    return PlanReachRequest(at: at, heightM: feetToMetres(_heightFt), radio: p.radio);
   }
 
   Future<void> _run() async {
@@ -238,7 +237,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
     if (at == null) return null;
     final phone = _picked == null;
     try {
-      final hM = _heightFt * _ftToM;
+      final hM = feetToMetres(_heightFt);
       final me = c.nodes.where((n) => n.lat == at.lat && n.lon == at.lon && n.existingKey == null).firstOrNull ??
           c.addNode(name: phone ? 'My location' : 'My spot', lat: at.lat, lon: at.lon, mine: phone, role: PlanNodeRole.handheld, heightM: hM);
       final rep = c.addNode(name: r.name, lat: r.at.lat, lon: r.at.lon, status: PlanNodeStatus.existing, existingKey: r.key);
@@ -348,7 +347,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         for (final ft in reachHeightChipsFt)
           ChoiceChip(
             key: Key('reach-height-$ft'),
-            label: Text(units.height(ft * _ftToM)),
+            label: Text(units.height(feetToMetres(ft))),
             selected: _heightFt == ft,
             onSelected: (_) => _setHeight(ft),
           ),
@@ -356,7 +355,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       if (!reachHeightChipsFt.contains(_heightFt))
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
-          child: Text('Now at ${units.height(_heightFt * _ftToM)} (picked on the chart).', style: t.textTheme.bodySmall),
+          child: Text('Now at ${units.height(feetToMetres(_heightFt))} (picked on the chart).', style: t.textTheme.bodySmall),
         ),
       const SizedBox(height: Gap.s),
       if (_loading && d == null)
@@ -418,7 +417,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
             style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
             onPressed: () => _setHeight(sm.clearAtFt!),
             icon: const AppSymbolIcon(AppSymbols.arrowUpCircleFill, size: 18),
-            label: Text('Try it at ${units.height(sm.clearAtFt! * _ftToM)}'),
+            label: Text('Try it at ${units.height(feetToMetres(sm.clearAtFt!))}'),
           ),
         ),
       if (d.pending.isNotEmpty)
@@ -435,7 +434,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       ...resultNotes(context, r),
       Text(
         'Estimate. Tested against the ${d.tested} ${d.tested == 1 ? 'repeater' : 'repeaters'} around this spot on the real terrain, with the model calibrated on MeshSonar drives. '
-        'Repeaters are taken at a ${units.height(d.repeaterHeightM ?? 30 * _ftToM)} mast (they do not report their height).',
+        'Repeaters are taken at a ${units.height(d.repeaterHeightM ?? feetToMetres(30))} mast (they do not report their height).',
         key: const Key('reach-foot'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),

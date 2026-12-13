@@ -36,6 +36,10 @@ const double metresPerFoot = 0.3048;
 const double kmhPerMps = 3.6;
 const double mphPerMps = 2.236936;
 
+/// Feet on the wire (the Plan tools' antenna heights) to metres, and back. Shown to people only through [Units.height].
+double feetToMetres(num ft) => ft * metresPerFoot;
+double metresToFeet(num m) => m / metresPerFoot;
+
 /// Millimetres in an inch (rain depth in imperial).
 const double mmPerInch = 25.4;
 

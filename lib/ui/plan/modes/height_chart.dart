@@ -12,10 +12,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/plan_contract.dart' show PlanSweep, PlanSweepRow, PlanVerdict;
-import '../../../core/units.dart' show Units;
+import '../../../core/units.dart' show Units, feetToMetres;
 import '../plan_modes.dart' show verdictColour, dbWords;
 
-const double _ftToM = 0.3048;
 
 /// The verdict words My spot uses (the website's Clear / Good day / Blocked).
 String reachVerdictWords(PlanVerdict v) => switch (v) {
@@ -26,7 +25,7 @@ String reachVerdictWords(PlanVerdict v) => switch (v) {
 
 /// The one sentence under the chart's title.
 String sweepWords(PlanSweep s, Units units) {
-  String h(int ft) => units.height(ft * _ftToM);
+  String h(int ft) => units.height(feetToMetres(ft));
   if (s.clearAtFt != null) return 'Clear from ${h(s.clearAtFt!)}.';
   if (s.workableAtFt != null) return 'Works on a good day from ${h(s.workableAtFt!)}; not clear even at ${h(s.rows.last.ft)}.';
   return 'Not reachable even at ${h(s.rows.last.ft)}.';
@@ -81,7 +80,7 @@ class HeightChart extends StatelessWidget {
     );
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final pick = onPick;
-    String rowWords(PlanSweepRow r) => '${units.height(r.ft * _ftToM)}: ${dbWords(r.marginDb, signed: true)} (${reachVerdictWords(r.verdict)})';
+    String rowWords(PlanSweepRow r) => '${units.height(feetToMetres(r.ft))}: ${dbWords(r.marginDb, signed: true)} (${reachVerdictWords(r.verdict)})';
     void step(int by) {
       if (pick == null) return;
       final i = ((nowI ?? 0) + by).clamp(0, sweep.rows.length - 1);
@@ -250,7 +249,7 @@ class _HeightPainter extends CustomPainter {
           ..strokeWidth = 1.5);
       }
       if (i % 2 == 0 || i == rows.length - 1) {
-        final label = units.heightImperial ? '${r.ft}' : (r.ft * _ftToM).toStringAsFixed(r.ft * _ftToM < 10 ? 1 : 0);
+        final label = units.heightImperial ? '${r.ft}' : feetToMetres(r.ft).toStringAsFixed(feetToMetres(r.ft) < 10 ? 1 : 0);
         _text(canvas, label, Offset(p.dx, h - _b + 10), align: TextAlign.center);
       }
     }

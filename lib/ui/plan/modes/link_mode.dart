@@ -44,7 +44,7 @@ import '../../../core/plan/plan_controller.dart' show PlanFullException;
 import '../../../core/plan/plan_model.dart';
 import '../../../core/plan_contract.dart';
 import '../../../core/time_format.dart' show dateOnly;
-import '../../../core/units.dart' show Units;
+import '../../../core/units.dart' show Units, feetToMetres, metresToFeet;
 import '../../app.dart';
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
@@ -424,8 +424,8 @@ class LinkModeBodyState extends State<LinkModeBody> {
         units: units,
         name: other,
         title: 'How high does $name need to be?',
-        nowFt: (nowM / 0.3048).round(),
-        onPick: end == null ? null : (ft) => _setHeight(end, ft * 0.3048),
+        nowFt: metresToFeet(nowM).round(),
+        onPick: end == null ? null : (ft) => _setHeight(end, feetToMetres(ft)),
       ),
     ];
   }
