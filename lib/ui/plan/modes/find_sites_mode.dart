@@ -376,7 +376,7 @@ class SiteRow extends StatelessWidget {
             const SizedBox(width: Gap.s),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.reason.isEmpty ? name : s.reason, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                Text(s.reason.isEmpty ? name : AppScope.unitsOf(context).prose(s.reason), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                 Text('${_kindWords(s, units)} · score ${s.score.round()} of 100', style: t.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
               ]),
             ),
@@ -477,7 +477,7 @@ class SitesPreparingView extends StatelessWidget {
       AppEmptyView(
         symbol: AppSymbols.clock,
         title: 'Preparing this region',
-        message: '${note ?? 'The server is working out the candidate sites for this region.'} MeshSonar checks again every 20 seconds while this is open.',
+        message: '${AppScope.unitsOf(context).prose(note ?? 'The server is working out the candidate sites for this region.')} MeshSonar checks again every 20 seconds while this is open.',
         actionLabel: 'Check now',
         onAction: onRetry,
       ),
@@ -783,7 +783,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         '${confidenceWords(d.provenance)} Model: ${d.provenance.model}; terrain: ${d.provenance.terrain}.',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
-      for (final n in d.notes) Text(n, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      for (final n in d.notes) Text(AppScope.unitsOf(context).prose(n), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       if (d.critical.isNotEmpty) ..._critical(context, d.critical),
     ];
   }

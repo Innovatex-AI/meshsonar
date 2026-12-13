@@ -541,7 +541,7 @@ class PlannerScreenState extends State<PlannerScreen> {
         if (!mounted) return;
         final approx = kept.nodes.where((n) => n.approximate).length;
         showAppToast(context,
-            'Opened the shared plan "${kept.name}"${approx == 0 ? '' : '. $approx ${approx == 1 ? 'position is' : 'positions are'} only about 1 km'}.',
+            'Opened the shared plan "${kept.name}"${approx == 0 ? '' : '. $approx ${approx == 1 ? 'position is' : 'positions are'} only about ${AppScope.unitsOf(context).about(1000)}'}.',
             kind: AppToastKind.success);
       case PlanRequestKind.openSaved:
         final p = await _saved.load(r.planId!);

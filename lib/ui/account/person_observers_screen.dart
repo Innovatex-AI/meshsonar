@@ -314,7 +314,7 @@ class _FixedCard extends StatelessWidget {
             ],
             const SizedBox(height: Gap.xs),
             if (o.blocked) Text('Blocked by an admin.', key: Key('observer-blocked-${o.key}'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.error)),
-            Text(positionWords(o.position), key: Key('observer-position-${o.key}'), style: dim),
+            Text(AppScope.unitsOf(context).prose(positionWords(o.position)), key: Key('observer-position-${o.key}'), style: dim),
             const SizedBox(height: Gap.xs),
             Wrap(
               spacing: Gap.s,

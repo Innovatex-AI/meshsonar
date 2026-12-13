@@ -344,7 +344,7 @@ class _WeatherBody extends StatelessWidget {
 
     out.add(
       Text(
-        'Looked up by the server for a cell of about 5 km around where you drove: a model value, not a measurement '
+        'Looked up by the server for a cell of about ${u.about(5000)} around where you drove: a model value, not a measurement '
         'at your position. One value per hour. ${timesCaption()}',
         style: t.textTheme.bodySmall,
       ),
@@ -448,7 +448,7 @@ class _WeatherBody extends StatelessWidget {
               '${temps.length} hour${temps.length == 1 ? '' : 's'}, temperature from ${u.temperature(sum.tempMinC!)} to '
               '${u.temperature(sum.tempMaxC!)}; first ${u.temperature(temps.first.$2)}, last ${u.temperature(temps.last.$2)}.'
               '${sum.dewPointMinC == null ? '' : ' Dew point from ${u.temperature(sum.dewPointMinC!)} to ${u.temperature(sum.dewPointMaxC!)}.'}',
-          caption: 'Air temperature and dew point two metres above ground, model value for about a 5 km cell. Hourly.',
+          caption: 'Air temperature and dew point ${u.heightImperial ? 'six feet' : 'two metres'} above ground, model value for about a ${u.about(5000)} cell. Hourly.',
           startWithTable: temps.length < _minLine,
           table: ChartTable(
             head: ['Time', 'Temperature', 'Dew point'],
@@ -562,7 +562,7 @@ class _WeatherBody extends StatelessWidget {
               '${phone.isEmpty ? ' No phone barometer readings for this drive.' : ' ${phone.length} phone barometer readings.'}'
               '${diff == null ? '' : ' The phone read $diff.'}',
           caption:
-              'Station pressure: a model value for about a 5 km cell, hourly. Phone barometer: measured inside the car '
+              'Station pressure: a model value for about a ${u.about(5000)} cell, hourly. Phone barometer: measured inside the car '
               '(cabin pressure), so a small offset is normal.',
           startWithTable: station.length + phone.length < _minLine,
           table: ChartTable(

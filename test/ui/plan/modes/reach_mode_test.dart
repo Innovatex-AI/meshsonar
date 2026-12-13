@@ -67,7 +67,7 @@ void main() {
     expect(tester.widget<ChoiceChip>(find.byKey(const Key('reach-height-15'))).selected, isTrue);
 
     expect(find.byKey(const Key('reach-result')), findsOneWidget);
-    expect(find.text('Yes. From 15 ft you should reach 1 repeater clearly, and 1 more on a good day.'), findsOneWidget);
+    expect(find.text('Yes. From 4.6 m you should reach 1 repeater clearly, and 1 more on a good day.'), findsOneWidget);
     expect(find.text('1 clear · 1 good day · 1 blocked · 1 heard by drivers near here'), findsOneWidget);
     expect(find.text('Hilltop Water Tower'), findsOneWidget);
     expect(find.text('Clear'), findsOneWidget);

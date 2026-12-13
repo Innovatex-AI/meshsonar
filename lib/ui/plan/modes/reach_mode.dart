@@ -393,7 +393,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         liveRegion: true,
         child: PlanLine(
           verdictSymbol(tone),
-          sm.headline.isEmpty ? _fallbackHeadline(d, units) : sm.headline,
+          sm.headline.isEmpty ? _fallbackHeadline(d, units) : units.usPlanWords(sm.headline),
           key: const Key('reach-headline'),
           color: verdictColour(context, tone),
           style: t.textTheme.titleMedium,
@@ -428,7 +428,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         ),
       const SizedBox(height: Gap.s),
       if (d.reach.isEmpty)
-        const PlanLine(AppSymbols.antenna, 'No live repeater within 25 miles of this spot.', key: Key('reach-empty')),
+        PlanLine(AppSymbols.antenna, 'No live repeater within ${units.about(40000)} of this spot.', key: const Key('reach-empty')),
       for (final row in d.reach) _row(context, row, units),
       const SizedBox(height: Gap.s),
       ...resultNotes(context, r),
@@ -444,7 +444,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
   String _fallbackHeadline(PlanReachResult d, Units units) {
     final sm = d.summary;
     final h = units.height(d.heightM);
-    if (d.reach.isEmpty) return 'No repeater within 25 miles of here.';
+    if (d.reach.isEmpty) return 'No repeater within ${units.about(40000)} of here.';
     if (sm.clear > 0) return 'Yes. From $h you should reach ${sm.clear} ${sm.clear == 1 ? 'repeater' : 'repeaters'} clearly.';
     if (sm.marginal > 0) return 'On a good day. From $h, ${sm.marginal} ${sm.marginal == 1 ? 'repeater is' : 'repeaters are'} within reach but not with a safe margin.';
     return 'Not from $h.';

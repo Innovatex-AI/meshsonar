@@ -3,6 +3,8 @@
 // happens only at the edge, in display and in text input. Spec: app-website-parity-and-region-spec section D.
 // Pure Dart: no Flutter imports.
 
+import 'dart:math' as math;
+
 enum UnitSystem { metric, imperial }
 
 /// What the person picked in Settings. [auto] follows the phone's region (US, Liberia and Myanmar use imperial).
@@ -291,6 +293,95 @@ class Units {
     final m = metres.isFinite ? metres : 0.0;
     return distanceImperial ? '${(m / metresPerFoot).round()} ft' : '${m.round()} m';
   }
+
+  /// A round distance for prose ("hexagons about 160 ft across", "rounded to about 0.6 mi"), the website's fmtAbout
+  /// (src/lib/units.ts) step for step: imperial feet (2 significant figures) under 400 m, then miles (one decimal under
+  /// 1 mi, halves under 10, 2 significant figures above); metric whole metres under 1 km, then km (one decimal under 10,
+  /// 2 significant figures above).
+  /// Not for measurements: those use [distance].
+  String about(double metres) {
+    final m = metres.isFinite ? metres.abs() : 0.0;
+    if (distanceImperial) {
+      if (m < 400) return '${_group(_nice2(m / metresPerFoot))} ft';
+      final mi = m / metresPerMile;
+      if (mi < 1) return '${_trim(mi, 1)} mi';
+      if (mi < 10) return '${_trim((mi * 2).round() / 2, 1)} mi';
+      return '${_group(_nice2(mi))} mi';
+    }
+    if (m < 1000) return '${_group(m.round())} m';
+    final km = m / 1000;
+    return km < 10 ? '${_trim(km, 1)} km' : '${_group(_nice2(km))} km';
+  }
+
+  /// Fixed prose written with metric or US units ("the ~5 km area", "a 30 ft mast", "12 km²", "160 km/h") in this
+  /// system, the website's unitsText (src/lib/units.ts): each length becomes [about], areas [area], speeds [speed]; a
+  /// range with the unit once ("15 to 40 km") keeps it once. Not for model names such as "3 km grid" or for gradients ("N/km").
+  String prose(String input) {
+    var text = input;
+    double n(String s) => double.parse(s.replaceAll(',', ''));
+    const nr = r'(\d[\d,]*(?:\.\d+)?)';
+    String range(String t, RegExp re, double Function(double, String) toM) => t.replaceAllMapped(re, (m) {
+          final x = about(toM(n(m[1]!), m[4]!)), y = about(toM(n(m[3]!), m[4]!));
+          final xs = x.split(' '), ys = y.split(' ');
+          return xs[1] == ys[1] ? '${xs[0]}${m[2]}$y' : '$x${m[2]}$y';
+        });
+    // a list with the unit once ("2, 3 or 5 km"): every number, the unit once when they share it
+    String list(String t, String unitRe, double Function(double, String) toM) =>
+        t.replaceAllMapped(RegExp('(\\d[\\d.]*(?:,\\s?\\d[\\d.]*)*,?\\s(?:or|and)\\s\\d[\\d.]*)\\s?($unitRe)(?![\\w/²-])'), (m) {
+          final seps = RegExp(r',\s?|\s(?:or|and)\s').allMatches(m[1]!).map((x) => x[0]!).toList();
+          final nums = m[1]!.split(RegExp(r',\s?|\s(?:or|and)\s'));
+          final conv = [for (final x in nums) about(toM(n(x), m[2]!))];
+          final same = conv.every((x) => x.split(' ')[1] == conv.first.split(' ')[1]);
+          final b = StringBuffer();
+          for (var i = 0; i < conv.length; i++) {
+            b.write(same && i < conv.length - 1 ? conv[i].split(' ')[0] : conv[i]);
+            if (i < seps.length) b.write(seps[i]);
+          }
+          return b.toString();
+        });
+    if (distanceImperial) {
+      text = list(text, 'km|m', (v, w) => w == 'km' ? v * 1000 : v);
+      final t = range(text, RegExp('$nr(\\s?(?:to|–|-)\\s?)$nr\\s?(km|m)(?![\\w/²-])'), (v, w) => w == 'km' ? v * 1000 : v);
+      return t
+          .replaceAllMapped(RegExp('$nr\\s?km/h\\b'), (m) => speed(n(m[1]!) / kmhPerMps))
+          .replaceAllMapped(RegExp('$nr\\s?km(?:²|2)(?![\\w/])'), (m) => area(n(m[1]!)))
+          .replaceAllMapped(RegExp('$nr\\s?(km|m)(?![\\w/²-])'), (m) => about(m[2] == 'km' ? n(m[1]!) * 1000 : n(m[1]!)))
+          .replaceAll(RegExp(r'\bfew (kilometres|km)\b'), 'few miles')
+          .replaceAll(RegExp(r'\bfew (metres|meters)\b'), 'few feet');
+    }
+    double toM(double v, String w) => w == 'ft' || w == 'feet' ? v * metresPerFoot : v * metresPerMile;
+    text = list(text, 'ft|feet|mi|miles?', toM);
+    final t = range(text, RegExp('$nr(\\s?(?:to|–|-)\\s?)$nr\\s?(ft|feet|mi|miles?)(?![\\w-])'), toM);
+    return t
+        .replaceAllMapped(RegExp('$nr\\s?mph\\b'), (m) => speed(n(m[1]!) / mphPerMps))
+        .replaceAllMapped(RegExp('$nr\\s?sq mi\\b'), (m) => area(n(m[1]!) * metresPerMile * metresPerMile / 1e6))
+        .replaceAllMapped(RegExp('$nr\\s?(ft|feet|mi|miles?)(?![\\w-])'), (m) => about(toM(n(m[1]!), m[2]!)))
+        .replaceAll(RegExp(r'\bfew miles\b'), 'few kilometres')
+        .replaceAll(RegExp(r'\bfew feet\b'), 'few metres');
+  }
+
+  /// Planner wording the server writes in US units ("From 30 ft you should reach ...", "within 25 miles", the website's
+  /// US reach headline in src/lib/plan/reach.ts) in this system: heights as metres with one decimal under 10 m (the
+  /// website's metric headline), miles as [about].
+  String usPlanWords(String text) {
+    var out = text;
+    if (!heightImperial) {
+      out = out.replaceAllMapped(RegExp(r'(\d+) ft\b'), (m) {
+        final metres = int.parse(m[1]!) * metresPerFoot;
+        return metres < 10 ? '${_trim(metres, 1)} m' : '${metres.round()} m';
+      });
+    }
+    if (!distanceImperial) out = out.replaceAllMapped(RegExp(r'(\d+) miles\b'), (m) => about(int.parse(m[1]!) * metresPerMile));
+    return out;
+  }
+
+  static int _nice2(double v) {
+    if (v < 10) return v.round();
+    final p = math.pow(10, (math.log(v) / math.ln10).floor() - 1).toDouble();
+    return ((v / p).round() * p).round();
+  }
+
+  static String _group(int v) => v.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 
   /// Antenna height / elevation: metres (up to 2 decimals, trimmed) or whole feet.
   /// An area given in square kilometres, in this system: "16.4 sq mi" or "42.5 km²" (one decimal).

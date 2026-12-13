@@ -60,7 +60,7 @@ List<String> weatherTextLines(List<WeatherSnapshot> s, Units u) {
   final f = weatherFacts(s, u);
   if (f.isEmpty) return const [];
   return [
-    'Weather (model values for a cell of about 5 km, not measured at your car):',
+    'Weather (model values for a cell of about ${u.about(5000)}, not measured at your car):',
     for (final (k, v) in f) '  $k: $v',
     openMeteoCredit,
   ];
@@ -72,7 +72,7 @@ List<PdfBlock> weatherPdfBlocks(List<WeatherSnapshot> s, Units u, {required Stri
   if (f.isEmpty) return const [];
   return [
     const PdfHeading('Weather'),
-    const PdfText('Model values for a cell of about 5 km from Open-Meteo, looked up by the server for the hours of your drive. '
+    PdfText('Model values for a cell of about ${u.about(5000)} from Open-Meteo, looked up by the server for the hours of your drive. '
         'They are not measured at your car.', muted: true),
     PdfFacts(f),
     PdfTable(

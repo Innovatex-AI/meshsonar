@@ -80,7 +80,7 @@ Widget _linkRow(BuildContext context, String id, IconData icon, {String? subtitl
       key: Key(id),
       leading: Icon(icon),
       title: Text(settingsEntry(id).title),
-      subtitle: Text(subtitle ?? settingsEntry(id).summary),
+      subtitle: Text(AppScope.unitsOf(context).prose(subtitle ?? settingsEntry(id).summary)),
       trailing: trailing ?? const Icon(Icons.chevron_right),
       onTap: onTap,
     );
@@ -213,7 +213,7 @@ class TelemetryLocationTile extends StatelessWidget {
             showSelectedIcon: false,
             segments: [
               ButtonSegment(value: true, label: segmentLabel(telemetryLocationRegionLabel)),
-              ButtonSegment(value: false, label: segmentLabel(telemetryLocationApproxLabel)),
+              ButtonSegment(value: false, label: segmentLabel(AppScope.unitsOf(context).prose(telemetryLocationApproxLabel))),
             ],
             selected: {regionOnly},
             onSelectionChanged: enabled ? (v) => s.updateSettings(s.settings.copyWith(telemetryRegionOnly: v.first)) : null,
@@ -222,7 +222,7 @@ class TelemetryLocationTile extends StatelessWidget {
           Text(
             !enabled
                 ? 'Sharing is off, so nothing is sent.'
-                : (regionOnly ? telemetryLocationRegionHelp : telemetryLocationApproxHelp),
+                : AppScope.unitsOf(context).prose(regionOnly ? telemetryLocationRegionHelp : telemetryLocationApproxHelp),
             key: const Key('telemetry-location-help'),
             style: t.textTheme.bodySmall,
           ),
@@ -257,7 +257,7 @@ class DataCategoryTile extends StatelessWidget {
       secondary: Icon(categoryIcon(c.coreId)),
       title: Text(c.title),
       // What it is in one sentence (the full text is on "What MeshSonar shares"), then where it stands.
-      subtitle: Text(status == null ? _firstSentence(c.summary) : '${_firstSentence(c.summary)}\n$status'),
+      subtitle: Text(AppScope.unitsOf(context).prose(status == null ? _firstSentence(c.summary) : '${_firstSentence(c.summary)}\n$status')),
       value: on,
       onChanged: (v) => setDataCategory(context, s, c, v),
     );
@@ -292,7 +292,7 @@ Future<void> setDataCategory(BuildContext context, AppState s, DataCategory c, b
         context,
         dialogKey: '${c.id}-on-dialog',
         title: 'Turn on: ${c.title}?',
-        body: 'Shared: ${c.shared.join('; ')}.\n\nNever shared: ${c.neverShared.join('; ')}.\n\n${c.destinationNow(s)}',
+        body: AppScope.unitsOf(context).prose('Shared: ${c.shared.join('; ')}.\n\nNever shared: ${c.neverShared.join('; ')}.\n\n${c.destinationNow(s)}'),
         confirmLabel: c.keepLabel,
       );
       if (!ok) return;
@@ -303,7 +303,7 @@ Future<void> setDataCategory(BuildContext context, AppState s, DataCategory c, b
     if (!context.mounted) return;
     showAppToast(
       context,
-      '${c.title} is on. ${c.destinationNow(s)} The full list is under What MeshSonar shares.',
+      AppScope.unitsOf(context).prose('${c.title} is on. ${c.destinationNow(s)} The full list is under What MeshSonar shares.'),
       actionLabel: 'Undo',
       duration: const Duration(seconds: 8),
       onAction: () => s.updateSettings(c.set(s.settings, false)),
@@ -483,12 +483,12 @@ class WhatIsSharedScreen extends StatelessWidget {
                   _OnOffPill(on: c.isOn(s.settings), id: c.id),
                 ]),
               ),
-              Text(c.disclosureLead),
+              Text(AppScope.unitsOf(context).prose(c.disclosureLead)),
               const SizedBox(height: 6),
-              for (final x in c.shared) line(Icons.check, x),
-              for (final x in c.neverShared) line(Icons.block, 'Never: $x'),
+              for (final x in c.shared) line(Icons.check, AppScope.unitsOf(context).prose(x)),
+              for (final x in c.neverShared) line(Icons.block, 'Never: ${AppScope.unitsOf(context).prose(x)}'),
               const SizedBox(height: 6),
-              Text(c.destinationNow(s)),
+              Text(AppScope.unitsOf(context).prose(c.destinationNow(s))),
               Text(c.offEffectNow(s)),
             ],
             head('Not collected'),

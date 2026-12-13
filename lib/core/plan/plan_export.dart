@@ -19,12 +19,12 @@
 // Nodes with no position (MeshCore writes 0,0), with the no-entry sign in the name (U+1F6AB: the owner hides the
 // location) or that are sensors are skipped and counted, never guessed at. Pure Dart.
 import 'dart:convert';
-import 'dart:math' as math;
 
 import '../../radio/protocol.dart' show invalidNodeNameChars, maxAdvertNameBytesWithPosition, utf8Truncate;
 import '../../radio/repeater_settings.dart' show BoardLimits, RadioParams, settingFor;
 import '../heard.dart' show haversineM;
 import '../plan_contract.dart' show PlanPoint, PlanRadio;
+import '../units.dart' show Units;
 import 'plan_model.dart';
 
 // ------------------------------------------------------------------------------------------------ files
@@ -54,12 +54,12 @@ String planFileStem(Plan plan) {
 }
 
 /// The file for [format].
-PlanExportFile exportPlan(Plan plan, PlanExportFormat format, {bool exactPositions = false}) {
+PlanExportFile exportPlan(Plan plan, PlanExportFormat format, {bool exactPositions = false, Units units = Units.metric}) {
   final stem = planFileStem(plan);
   return switch (format) {
-    PlanExportFormat.kml => PlanExportFile(format, '$stem.kml', planToKml(plan, exactPositions: exactPositions)),
+    PlanExportFormat.kml => PlanExportFile(format, '$stem.kml', planToKml(plan, exactPositions: exactPositions, units: units)),
     PlanExportFormat.geojson => PlanExportFile(format, '$stem.geojson', planToGeoJson(plan, exactPositions: exactPositions)),
-    PlanExportFormat.cli => PlanExportFile(format, '$stem-setup.txt', meshcoreSetupText(plan, exactPositions: exactPositions)),
+    PlanExportFormat.cli => PlanExportFile(format, '$stem-setup.txt', meshcoreSetupText(plan, exactPositions: exactPositions, units: units)),
   };
 }
 
@@ -85,12 +85,12 @@ String _num(num v) {
   return v.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
 }
 
-String _nodeSummary(PlanNode n) {
+String _nodeSummary(PlanNode n, Units units) {
   final parts = <String>[
     '${nodeStatusLabel(n.status)} ${n.role == PlanNodeRole.handheld ? 'handheld' : 'repeater'}',
-    'antenna ${_num(_round(n.antennaM, 1))} m above ground',
+    'antenna ${units.height(_round(n.antennaM, 1))} above ground',
     if (n.role == PlanNodeRole.repeater) '${_num(n.effectiveTxDbm)} dBm',
-    if (n.approximate) 'position rounded to about 1 km',
+    if (n.approximate) 'position rounded to about ${units.about(1000)}',
   ];
   return parts.join(' · ');
 }
@@ -112,7 +112,7 @@ const Map<PlanNodeStatus, String> _kmlColour = {
   PlanNodeStatus.existing: 'fff39621', // blue
 };
 
-String planToKml(Plan plan, {bool exactPositions = false}) {
+String planToKml(Plan plan, {bool exactPositions = false, Units units = Units.metric}) {
   final b = StringBuffer()
     ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
     ..writeln('<kml xmlns="http://www.opengis.net/kml/2.2">')
@@ -136,7 +136,7 @@ String planToKml(Plan plan, {bool exactPositions = false}) {
       b
         ..writeln('<Placemark>')
         ..writeln('<name>${_xml(n.name)}</name>')
-        ..writeln('<description>${_xml(_nodeSummary(n))}</description>')
+        ..writeln('<description>${_xml(_nodeSummary(n, units))}</description>')
         ..writeln('<styleUrl>#${s.wire}</styleUrl>')
         ..writeln('<ExtendedData>');
       for (final e in _properties(n).entries) {
@@ -242,7 +242,7 @@ String? _cli(String key, String raw) {
   return def.command(def.normalize(raw));
 }
 
-CliBlock meshcoreCliBlock(Plan plan, PlanNode raw, {bool exactPositions = false}) {
+CliBlock meshcoreCliBlock(Plan plan, PlanNode raw, {bool exactPositions = false, Units units = Units.metric}) {
   final n = exportedNode(raw, exactPositions: exactPositions);
   final cmds = <String>[];
   final notes = <String>[];
@@ -257,7 +257,7 @@ CliBlock meshcoreCliBlock(Plan plan, PlanNode raw, {bool exactPositions = false}
   for (final c in [_cli('lat', '${n.lat}'), _cli('lon', '${n.lon}')]) {
     if (c != null) cmds.add(c);
   }
-  if (n.approximate) notes.add('Position rounded to about 1 km. Turn on exact positions before exporting to set the real spot.');
+  if (n.approximate) notes.add('Position rounded to about ${units.about(1000)}. Turn on exact positions before exporting to set the real spot.');
   final radio = _cli('radio', RadioParams(plan.radio.freqMHz, plan.radio.bwKHz, plan.radio.sf, plan.radio.cr).text);
   if (radio != null) {
     cmds.add(radio);
@@ -281,20 +281,20 @@ CliBlock meshcoreCliBlock(Plan plan, PlanNode raw, {bool exactPositions = false}
   final d = _cli('txdelay', '$delay');
   if (d != null) {
     cmds.add(d);
-    notes.add('TX delay ${_num(delay)} for an antenna ${_num(_round(n.antennaM, 1))} m up (estimate: higher sites wait longer so local repeaters go first).');
+    notes.add('TX delay ${_num(delay)} for an antenna ${units.height(_round(n.antennaM, 1))} up (estimate: higher sites wait longer so local repeaters go first).');
   }
   cmds.add('advert');
   return CliBlock(n, cmds, notes);
 }
 
 /// A block for every node [cliCovers], in plan order.
-List<CliBlock> meshcoreCliBlocks(Plan plan, {bool exactPositions = false}) =>
-    [for (final n in plan.nodes) if (cliCovers(n)) meshcoreCliBlock(plan, n, exactPositions: exactPositions)];
+List<CliBlock> meshcoreCliBlocks(Plan plan, {bool exactPositions = false, Units units = Units.metric}) =>
+    [for (final n in plan.nodes) if (cliCovers(n)) meshcoreCliBlock(plan, n, exactPositions: exactPositions, units: units)];
 
 /// The setup file: a header, then per repeater its notes (lines starting with #) and its commands. Only the lines that do
 /// not start with # are typed into the repeater.
-String meshcoreSetupText(Plan plan, {bool exactPositions = false}) {
-  final blocks = meshcoreCliBlocks(plan, exactPositions: exactPositions);
+String meshcoreSetupText(Plan plan, {bool exactPositions = false, Units units = Units.metric}) {
+  final blocks = meshcoreCliBlocks(plan, exactPositions: exactPositions, units: units);
   final b = StringBuffer()
     ..writeln('# MeshSonar plan "${plan.name}": MeshCore repeater setup')
     ..writeln('# Log in to each repeater as admin (MeshSonar: the repeater\'s Admin page, or any MeshCore console) and send')
@@ -472,8 +472,5 @@ NodeImport parseNodeImport(String text) {
   return NodeImport(nodes: out, read: entries.length, noPosition: noPos, hidden: hidden, sensors: sensors, unreadable: bad);
 }
 
-/// Distance in km for a list row ("3.2 km").
-String kmText(PlanPoint a, PlanPoint b) {
-  final km = haversineM(a.lat, a.lon, b.lat, b.lon) / 1000;
-  return km < 10 ? '${km.toStringAsFixed(1)} km' : '${math.max(10, km.round())} km';
-}
+/// Distance for a list row in the person's units ("3.2 km", "2.0 mi").
+String kmText(PlanPoint a, PlanPoint b, [Units units = Units.metric]) => units.distance(haversineM(a.lat, a.lon, b.lat, b.lon));
