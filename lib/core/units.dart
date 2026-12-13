@@ -316,7 +316,8 @@ class Units {
   /// Fixed prose written with metric or US units ("the ~5 km area", "a 30 ft mast", "12 km²", "160 km/h") in this
   /// system, the website's unitsText (src/lib/units.ts): each length becomes [about], areas [area], speeds [speed]; a
   /// range with the unit once ("15 to 40 km") keeps it once. Not for model names such as "3 km grid" or for gradients ("N/km").
-  String prose(String text) {
+  String prose(String input) {
+    var text = input;
     double n(String s) => double.parse(s.replaceAll(',', ''));
     const nr = r'(\d[\d,]*(?:\.\d+)?)';
     String range(String t, RegExp re, double Function(double, String) toM) => t.replaceAllMapped(re, (m) {
@@ -324,7 +325,22 @@ class Units {
           final xs = x.split(' '), ys = y.split(' ');
           return xs[1] == ys[1] ? '${xs[0]}${m[2]}$y' : '$x${m[2]}$y';
         });
+    // a list with the unit once ("2, 3 or 5 km"): every number, the unit once when they share it
+    String list(String t, String unitRe, double Function(double, String) toM) =>
+        t.replaceAllMapped(RegExp('(\\d[\\d.]*(?:,\\s?\\d[\\d.]*)*,?\\s(?:or|and)\\s\\d[\\d.]*)\\s?($unitRe)(?![\\w/²-])'), (m) {
+          final seps = RegExp(r',\s?|\s(?:or|and)\s').allMatches(m[1]!).map((x) => x[0]!).toList();
+          final nums = m[1]!.split(RegExp(r',\s?|\s(?:or|and)\s'));
+          final conv = [for (final x in nums) about(toM(n(x), m[2]!))];
+          final same = conv.every((x) => x.split(' ')[1] == conv.first.split(' ')[1]);
+          final b = StringBuffer();
+          for (var i = 0; i < conv.length; i++) {
+            b.write(same && i < conv.length - 1 ? conv[i].split(' ')[0] : conv[i]);
+            if (i < seps.length) b.write(seps[i]);
+          }
+          return b.toString();
+        });
     if (distanceImperial) {
+      text = list(text, 'km|m', (v, w) => w == 'km' ? v * 1000 : v);
       final t = range(text, RegExp('$nr(\\s?(?:to|–|-)\\s?)$nr\\s?(km|m)(?![\\w/²-])'), (v, w) => w == 'km' ? v * 1000 : v);
       return t
           .replaceAllMapped(RegExp('$nr\\s?km/h\\b'), (m) => speed(n(m[1]!) / kmhPerMps))
@@ -334,6 +350,7 @@ class Units {
           .replaceAll(RegExp(r'\bfew (metres|meters)\b'), 'few feet');
     }
     double toM(double v, String w) => w == 'ft' || w == 'feet' ? v * metresPerFoot : v * metresPerMile;
+    text = list(text, 'ft|feet|mi|miles?', toM);
     final t = range(text, RegExp('$nr(\\s?(?:to|–|-)\\s?)$nr\\s?(ft|feet|mi|miles?)(?![\\w-])'), toM);
     return t
         .replaceAllMapped(RegExp('$nr\\s?mph\\b'), (m) => speed(n(m[1]!) / mphPerMps))

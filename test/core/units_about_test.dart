@@ -28,6 +28,8 @@ void main() {
     expect(Units.imperial.prose('rounded to about 1 km'), 'rounded to about 0.6 mi');
     expect(Units.imperial.prose('all within 15 to 40 km of each other'), 'all within 9.5 to 25 mi of each other');
     expect(Units.imperial.prose('every few metres count'), 'every few feet count');
+    expect(Units.imperial.prose('a radius (2, 3 or 5 km) of any repeater'), 'a radius (1, 2 or 3 mi) of any repeater');
+    expect(Units.metric.prose('scored at 20 and 33 ft'), 'scored at 6 and 10 m');
     expect(Units.metric.prose('a 30 ft mast within 25 miles'), 'a 9 m mast within 40 km');
     expect(Units.metric.prose('within a few miles'), 'within a few kilometres');
     expect(Units.metric.prose('your ~5 km area'), 'your ~5 km area');
