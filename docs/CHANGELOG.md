@@ -3,12 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — Planner round 6: My spot, antenna height chart
+## [1.0.14+114] — 2026-12-12 — Planner My spot, antenna height chart
 
 - **My spot** is the Planner's new first mode: "Can I reach the mesh from here?". It checks the repeaters around the phone's position (or a spot you press and hold on the map) with the same model as Link, and shows one plain sentence, the counts, the repeaters best first (distance, direction, **Clear / Good day / Blocked** with the margin, "heard here N×" when drivers near the spot reached it), rays on the map in the verdict colours, and actions to see the terrain between (Link mode) or add both to the plan. Antenna height chips: 5, 15, 25, 35, 60 ft (default 15). Server: `POST /api/cmh/plan-reach` (meshcore-insights PR #571).
 - **How high does the antenna need to be?** A chart of the link margin against antenna height (5-100 ft): a green band where the link is clear, an amber band where it works on a good day. Tap a height to try it. In My spot for the repeater picked, and in Link mode under the terrain profile when the server sends `heights`.
 - **Find sites**: while a region is being prepared, the server's step ("Step 2 of 6: reading the terrain") shows with a bar, and the list is asked again every 20 s while the mode is open (was 30 s, 10 times).
 - Contract: `PlanReachRequest` / `PlanReachResult`, `PlanSweep` (`heights` on plan-link, optional), `PlanSuggestProgress` (`progress` on plan-suggest, optional); older servers keep working.
+- **Drive map:** the … button now sits beside Layers and shows in every panel state (#347), so it no longer overlaps on small iPhones.
+- Settings and Method use MeshSonar's own words for Smart pinging and regions (#346).
 
 ## [1.0.13+113] — 2026-12-12 — Messaging round, one map look everywhere
 
