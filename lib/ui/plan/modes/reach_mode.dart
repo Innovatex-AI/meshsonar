@@ -451,6 +451,13 @@ class ReachModeBodyState extends State<ReachModeBody> {
     return 'Not from $h.';
   }
 
+  /// Two repeaters can carry the same name (owners copy names): tell them apart by the first two bytes of the key, as the site does.
+  String _label(PlanReachRow r) {
+    final rows = _res?.data?.reach ?? const <PlanReachRow>[];
+    final same = rows.where((x) => x.name == r.name).length;
+    return same > 1 ? '${r.name} · ${r.key.substring(0, r.key.length < 4 ? r.key.length : 4).toUpperCase()}' : r.name;
+  }
+
   Widget _row(BuildContext context, PlanReachRow r, Units units) {
     final t = Theme.of(context);
     final open = _selected == r.key;
@@ -478,7 +485,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
               const SizedBox(width: Gap.s),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.name, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(_label(r), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                   Text(_rowLine(r, units), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                 ]),
               ),
@@ -500,9 +507,11 @@ class ReachModeBodyState extends State<ReachModeBody> {
     final t = Theme.of(context);
     final nb = r.nearby;
     final words = [
-      r.los == true
-          ? 'Nothing on the ground blocks the straight line.'
-          : 'Hills or the earth\'s curve sit in the straight line (line of sight); the signal has to bend over them.',
+      r.los != true
+          ? 'Hills or the earth\'s curve sit in the straight line (line of sight); the signal has to bend over them.'
+          : r.coverAbove == true
+              ? 'No hill is in the way, but trees or buildings rise above the straight line${r.verdict == PlanVerdict.likely ? '; at this distance the signal still gets through' : ''}.'
+              : 'Nothing on the ground blocks the straight line.',
       if (r.rssiDbm != null) 'Expected signal about ${r.rssiDbm!.round()} dBm (RSSI).',
       nb != null && nb.pings > 0
           ? 'Drivers within a third of a mile of here reached it ${nb.pings} ${nb.pings == 1 ? 'time' : 'times'}${nb.lastAt == null ? '' : ', last ${relativeTime(nb.lastAt)}'}: measured, not modelled.'
@@ -513,7 +522,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       padding: const EdgeInsets.fromLTRB(Gap.s, Gap.xs, Gap.s, Gap.m),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (r.heights != null)
-          HeightChart(key: Key('reach-heights-${r.key}'), sweep: r.heights!, units: units, name: r.name, nowFt: _heightFt, onPick: _setHeight)
+          HeightChart(key: Key('reach-heights-${r.key}'), sweep: r.heights!, units: units, name: _label(r), nowFt: _heightFt, onPick: _setHeight)
         else
           Text('No height chart for this one (the terrain could not be read).', style: t.textTheme.bodySmall),
         const SizedBox(height: Gap.s),

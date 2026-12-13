@@ -915,6 +915,9 @@ class PlanReachRow {
 
   /// Nothing on the ground blocks the straight line (null when unknown).
   final bool? los;
+
+  /// Trees or buildings (land cover) rise above the straight line somewhere, as the Line of sight profile draws them (null when unknown).
+  final bool? coverAbove;
   final PlanReachNearby? nearby;
 
   /// The verdict with the person's end raised 5-100 ft.
@@ -931,6 +934,7 @@ class PlanReachRow {
     this.rssiDbm,
     this.fresnelClearancePct,
     this.los,
+    this.coverAbove,
     this.nearby,
     this.heights,
   });
@@ -952,6 +956,7 @@ class PlanReachRow {
       rssiDbm: _n(j['rssiDbm']),
       fresnelClearancePct: _n(j['fresnelClearancePct']),
       los: j['los'] is bool ? j['los'] as bool : null,
+      coverAbove: j['coverAbove'] is bool ? j['coverAbove'] as bool : null,
       nearby: PlanReachNearby.tryParse(j['nearby']),
       heights: PlanSweep.tryParse(j['heights']),
     );
@@ -969,6 +974,7 @@ class PlanReachRow {
         'marginDb': marginDb,
         'rssiDbm': rssiDbm,
         'los': los,
+        if (coverAbove != null) 'coverAbove': coverAbove,
         'fresnelClearancePct': fresnelClearancePct,
         'nearby': nearby?.toJson(),
         'heights': heights?.toJson(),

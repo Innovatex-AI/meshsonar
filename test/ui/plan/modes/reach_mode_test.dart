@@ -36,6 +36,14 @@ Future<PlannerScreenState> _openReach(WidgetTester tester, Harness h) async {
 }
 
 void main() {
+  test('coverAbove (trees or buildings above the line, site PR 590) parses, round-trips, and is optional', () {
+    final j = {'key': _top, 'name': 'ATX1 South', 'lat': 30.27, 'lon': -97.74, 'km': 0.3, 'bearingDeg': 2, 'verdict': 'likely', 'los': true, 'coverAbove': true};
+    final r = PlanReachRow.tryParse(j)!;
+    expect(r.coverAbove, isTrue);
+    expect(r.toJson()['coverAbove'], isTrue);
+    expect(PlanReachRow.tryParse({...j}..remove('coverAbove'))!.coverAbove, isNull);
+  });
+
   test('My spot is the first chip', () {
     expect(planModes.first.id, PlanModeId.reach);
     expect(planModes.first.label, 'My spot');

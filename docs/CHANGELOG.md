@@ -9,6 +9,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **How high does the antenna need to be?** A chart of the link margin against antenna height (5-100 ft): a green band where the link is clear, an amber band where it works on a good day. Tap a height to try it. In My spot for the repeater picked, and in Link mode under the terrain profile when the server sends `heights`.
 - **Find sites**: while a region is being prepared, the server's step ("Step 2 of 6: reading the terrain") shows with a bar, and the list is asked again every 20 s while the mode is open (was 30 s, 10 times).
 - Contract: `PlanReachRequest` / `PlanReachResult`, `PlanSweep` (`heights` on plan-link, optional), `PlanSuggestProgress` (`progress` on plan-suggest, optional); older servers keep working.
+- **My spot says when trees or buildings are in the way.** A repeater row no longer says "Nothing on the ground blocks the straight line" when land cover rises above it (the Line of sight profile already showed that); it says no hill is in the way, but trees or buildings rise above the line, and that the signal still gets through when the verdict is Clear. Server: `coverAbove` on plan-reach rows (meshcore-insights PR #590).
+- **Repeaters that share a name** get the first two bytes of their key ("Digitaino Downtown · 3F2A"), as on the site.
 
 ## [1.0.13+113] — 2026-12-12 — Messaging round, one map look everywhere
 
