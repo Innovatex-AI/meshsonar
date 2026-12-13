@@ -39,7 +39,7 @@ import '../network/network_share.dart';
 import '../network/network_sections.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/packets/packet_detail_screen.dart';
-import '../region/region_hub_screen.dart' show MachineDerivedNote;
+import '../region/machine_derived_note.dart' show MachineDerivedNote;
 import '../region/region_report_export_sheet.dart';
 import '../region/region_switch_sheet.dart' show switchViewedRegion;
 import '../region/region_switcher.dart';

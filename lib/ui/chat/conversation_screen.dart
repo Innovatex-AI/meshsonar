@@ -1206,7 +1206,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                 padding: EdgeInsets.zero,
                 minimumSize: Size.square(Hit.of(context)),
                 onPressed: _retryAll,
-                child: const Text('Retry all'),
+                child: const Text('Send all again'),
               ),
             ]),
           ),

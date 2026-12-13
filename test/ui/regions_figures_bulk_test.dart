@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/region_stats_api.dart';
-import 'package:meshsonar/ui/region/region_hub_screen.dart';
+import 'package:meshsonar/ui/region/machine_derived_note.dart';
 import 'package:meshsonar/ui/region/regions_screen.dart';
 import 'package:meshsonar/ui/region/stats_panel.dart';
 import 'package:meshsonar/ui/theme.dart';

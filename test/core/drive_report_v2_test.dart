@@ -7,7 +7,6 @@ import 'package:meshsonar/core/drive_report_export.dart';
 import 'package:meshsonar/core/heard.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/units.dart';
-import 'package:meshsonar/ui/report/drive_report.dart' as shim;
 
 final t0 = DateTime.utc(2026, 10, 16, 18);
 const mPerDegLat = 111195.0802; // haversine with the 6371008.8 m Earth radius
@@ -35,10 +34,6 @@ final lookup = RepeaterLookup([
 DriveReport rep(List<DrivePing> pings) => DriveReport.compute(session: ses, pings: pings, lookup: lookup, cmatListLoaded: true);
 
 void main() {
-  test('the old lib/ui import path re-exports the same class', () {
-    expect(shim.DriveReport, DriveReport);
-  });
-
   test('noise floor series from tx and rx pings, median and range; none when the radio reported none', () {
     final r = rep([
       p('a', 0, noise: -110),

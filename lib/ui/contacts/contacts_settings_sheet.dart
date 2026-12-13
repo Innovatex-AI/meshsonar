@@ -57,15 +57,16 @@ class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
               SwitchListTile(
                 key: const Key('set-ask'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Ask before adding anyone new'),
-                subtitle: const Text('Off: your radio saves everyone it hears.'),
-                value: p?.askBeforeAdding ?? false,
-                onChanged: on ? (v) => _set(p.copyWith(askBeforeAdding: v)) : null,
+                // The same switch, same name, as Settings > Radio > Radio settings (MeshCore manual_add, inverted).
+                title: const Text('Add new contacts automatically'),
+                subtitle: const Text('On: your radio saves everyone it hears. Off: only the kinds below; the rest wait for you.'),
+                value: !(p?.askBeforeAdding ?? false),
+                onChanged: on ? (v) => _set(p.copyWith(askBeforeAdding: !v)) : null,
               ),
               if (on && p.askBeforeAdding && !p.autoAddSupported)
                 Text('This radio cannot add by kind, so everyone new waits for you.', style: t.textTheme.bodyMedium),
               if (detail) ...[
-                Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Still add automatically', style: t.textTheme.titleSmall)),
+                Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Add these automatically', style: t.textTheme.titleSmall)),
                 for (final e in <(String, String, bool, ContactPolicy Function(bool))>[
                   ('set-people', 'People', p.autoAddChat, (v) => p.copyWith(autoAddChat: v)),
                   ('set-repeaters', 'Repeaters', p.autoAddRepeaters, (v) => p.copyWith(autoAddRepeaters: v)),

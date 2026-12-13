@@ -484,7 +484,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       // The chips under the bubble are inside the excluded visible tree: VoiceOver reaches them as actions of the bubble.
       if (coord != null) const CustomSemanticsAction(label: 'Open in Planner'): () => openCoordinateInPlanner(context, coord),
       if (coord != null) const CustomSemanticsAction(label: 'Open on map'): () => openCoordinateOnMap(context, coord),
-      if (failed) const CustomSemanticsAction(label: 'Try Again'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.retry, 'Try Again', AppSymbols.arrowUpCircleFill)),
+      if (failed) const CustomSemanticsAction(label: 'Send again'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.retry, 'Send again', AppSymbols.arrowUpCircleFill)),
       if (m.isPending || w.onCancel != null) const CustomSemanticsAction(label: 'Cancel sending'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.cancel, 'Cancel sending', AppSymbols.xmarkCircleFill)),
       if (!m.isPending && w.onCancel == null) const CustomSemanticsAction(label: 'Delete'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.delete, 'Delete', AppSymbols.trash, destructive: true)),
     };
@@ -646,7 +646,7 @@ class _MessageBubbleState extends State<MessageBubble> {
           padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
           minimumSize: Size(Hit.min, Hit.of(context)),
           onPressed: () => resend(m.id),
-          child: Text('Resend', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
+          child: Text('Send again', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
         ),
       ]);
     }

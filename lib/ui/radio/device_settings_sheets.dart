@@ -197,7 +197,7 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
                 _choice(context, key: Key('aa-hops-${e.key}'), label: e.value, selected: p.maxHops == e.key, onTap: () => setState(() => p = p.copyWith(maxHops: e.key))),
             ]
           : [
-              _help(context, 'With "Add new contacts myself" on, your radio adds only the kinds you switch on here and offers you the rest.'),
+              _help(context, 'With "Add new contacts automatically" off, your radio adds only the kinds you switch on here and offers you the rest.'),
               _sw('aa-chat', 'People', p.autoAddChat, (v) => setState(() => p = p.copyWith(autoAddChat: v))),
               _sw('aa-repeater', 'Repeaters', p.autoAddRepeaters, (v) => setState(() => p = p.copyWith(autoAddRepeaters: v)),
                   sub: 'Repeaters fill the list fast in a busy area.'),

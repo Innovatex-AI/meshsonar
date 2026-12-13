@@ -1,6 +1,6 @@
 // The compose bar (chat plan 4.3): a pill that grows to five lines, a send button whose ring fills with the bytes used (the
 // number appears inside it at 20 or fewer left), a quick-replies chip strip, an @mention strip, a one-line "Trimmed to fit"
-// caption after an over-long paste and the offline hint. No reply feature (cut, R07).
+// caption after an over-long paste and the offline hint. Reply puts the sender's @mention in front (MeshCore style).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;

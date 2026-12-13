@@ -1,10 +1,6 @@
 // Network > Tools (build 71, stream D), dark theme, 375 pt wide: the list and its three groups, initialTool / initialArg,
 // Path inspector (parse error inline, results, speculative in words), Trace viewer (recent list, detail, "no server
 // copy" on 404, the radio's own result), Prefix Tool (overview, a taken prefix with its conflicts, a suggestion chip).
-import 'package:meshsonar/radio/session.dart' show LinkState;
-import 'package:meshsonar/ui/tools/tools_host.dart';
-
-import '../../../support/tools_ui_rig.dart' show FakeToolsHost;
 import 'dart:convert';
 import 'dart:io';
 
