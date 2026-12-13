@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/tools/device_settings.dart' show BatteryChemistry, activeBatteryChemistry;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
+import 'package:meshsonar/radio/tools/tool_frames.dart' show ToolCmd;
 import 'package:meshsonar/ui/design/app_surfaces.dart' show AppSheetScaffold, dismissAppToast;
-import 'package:meshsonar/ui/radio/device_settings_screen.dart';
+import 'package:meshsonar/core/radio_presets.dart';
+import 'package:meshsonar/ui/radio/radio_page.dart';
 
 import '../../support/device_radio_fake.dart';
 import '../../support/tools_rig.dart';
@@ -28,11 +30,17 @@ Rig rig() {
   return Rig(radio, tools, host);
 }
 
+class _Community implements CommunityPresetSource {
+  @override
+  Future<List<CommunityPreset>> fetch() async => const [CommunityPreset(title: 'Elsewhere 250', freqMhz: 918.0, bwKhz: 250, sf: 10, cr: 5)];
+}
+
 Future<void> open(WidgetTester tester, Rig r, {Device device = Device.iphone}) async {
   addTearDown(dismissAppToast);
   await pumpTool(
     tester,
-    DeviceSettingsScreen(
+    RadioPage(
+      communitySource: _Community(),
       shareFile: (b, n) async => r.shared = b,
       pasteText: () async => r.pasteValue,
       copyText: (_) async {},
@@ -40,9 +48,22 @@ Future<void> open(WidgetTester tester, Rig r, {Device device = Device.iphone}) a
     r.host,
     device: device,
   );
-  tester.view.physicalSize = const Size(390 * 3, 3200 * 3); // tall: a ListView builds only what is near the screen
-  await tester.pump(const Duration(milliseconds: 50));
-  await tester.pump(const Duration(milliseconds: 50));
+  tester.view.physicalSize = const Size(390 * 3, 3600 * 3); // tall: a ListView builds only what is near the screen
+  await wait(tester);
+}
+
+/// Real time for a chain of radio commands (write, read-back) to finish.
+Future<void> wait(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+  }
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> saveDraft(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('radio-save')));
+  await tester.pumpAndSettle();
 }
 
 Future<void> done(WidgetTester t) async {
@@ -52,71 +73,158 @@ Future<void> done(WidgetTester t) async {
 
 void main() {
   batteryTypeTests();
-  testWidgets('shows every row group for a current radio and no hidden list entries except ignored nodes', (tester) async {
+  testWidgets('one page in the official order: public info, radio settings, contacts, privacy, network, security, device info', (tester) async {
     final r = rig();
     await open(tester, r);
-    for (final k in ['row-name', 'row-battery', 'row-firmware', 'row-ask', 'row-autoadd', 'row-hops', 'row-contact-count', 'row-location', 'row-telemetry', 'row-hash', 'row-acks', 'row-setup', 'row-tools', 'row-console', 'row-pin', 'row-export', 'row-import', 'row-reboot', 'row-reset']) {
+    const order = [
+      'setup-name-field', 'setup-lat-field', 'row-location', 'row-frequency', 'row-tx', 'row-antenna', 'row-repeat', //
+      'row-autoadd-all', 'row-hops', 'row-contact-count', 'row-telemetry', 'row-hash', 'row-pin', 'row-export', 'row-import', //
+      'row-firmware', 'row-battery', 'row-public-key', 'row-console', 'row-reboot', 'row-reset',
+    ];
+    var last = -1.0;
+    for (final k in order) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      final y = tester.getTopLeft(find.byKey(Key(k))).dy;
+      expect(y, greaterThanOrEqualTo(last), reason: '$k is out of order');
+      last = y;
     }
-    expect(find.byKey(const Key('device-hidden')), findsOneWidget);
-    expect(find.textContaining('Ignored nodes'), findsOneWidget);
+    // Nothing on this page links to another radio settings page (the old loop), and delivery lives in Messages.
+    for (final gone in ['row-setup', 'row-name', 'row-tools', 'row-acks', 'setup-more', 'radio-open-setup']) {
+      expect(find.byKey(Key(gone)), findsNothing, reason: gone);
+    }
+    expect(find.text('Confirm delivery twice'), findsNothing);
+    expect(find.byKey(const Key('device-hidden')), findsNothing, reason: 'a current radio can do everything');
     expect(find.textContaining('3.92 V'), findsWidgets);
+    expect(find.byKey(const Key('radio-save-bar')), findsNothing, reason: 'no Save until something changes');
   });
 
-  testWidgets('an old radio hides path hash and console, and says why', (tester) async {
+  testWidgets('an old radio hides path hash, console and repeat mode, and says why', (tester) async {
     final r = rig();
     r.radio
-      ..fwCode = 9
+      ..fwCode = 8
       ..fwVersion = 'v1.17.1';
     await open(tester, r);
     expect(find.byKey(const Key('row-hash')), findsNothing);
     expect(find.byKey(const Key('row-console')), findsNothing);
+    expect(find.byKey(const Key('row-repeat')), findsNothing);
     expect(find.textContaining('Needs firmware 1.18'), findsOneWidget);
     expect(find.textContaining('path hash sizes'), findsWidgets);
+    expect(find.textContaining('Repeat mode. '), findsOneWidget);
   });
 
-  testWidgets('a switch writes, reads back and offers Undo', (tester) async {
+  testWidgets('a draft: nothing is sent until Save; Save writes only what changed and reads it back', (tester) async {
     final r = rig();
     await open(tester, r);
-    await tester.tap(find.byKey(const Key('row-acks-switch')));
+    final before = r.radio.sent.length;
+    await tester.enterText(find.byKey(const Key('setup-name-field')), 'INNOVATEX');
+    await tester.tap(find.byKey(const Key('row-autoadd-all-switch')));
     await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(r.radio.multiAcks, 1);
-    expect(find.text('Undo'), findsOneWidget);
+    expect(r.radio.sent.length, before, reason: 'typing and switching send nothing');
+    expect(find.byKey(const Key('radio-save-bar')), findsOneWidget);
+    await saveDraft(tester);
+    await wait(tester);
+    expect(r.radio.name, 'INNOVATEX');
+    expect(r.radio.manualAdd, 1);
+    expect(r.radio.sent.where((s) => s.frame[0] == ToolCmd.setRadioTxPower), isEmpty, reason: 'TX power did not change');
+    expect(find.textContaining('Saved on your radio: name, add new contacts'), findsOneWidget);
+    expect(find.byKey(const Key('radio-save-bar')), findsNothing);
     await done(tester);
   });
 
-  testWidgets('settings round: one name per setting, delivery with contacts, and sharing the position asks first', (tester) async {
+  testWidgets('a bad name keeps Save off and says why; Discard puts the radio\'s values back', (tester) async {
     final r = rig();
     await open(tester, r);
-    expect(find.text('Confirm delivery twice'), findsOneWidget);
-    expect(find.text('Always confirm sends'), findsNothing);
-    expect(find.text('Share position in announces'), findsOneWidget);
-    expect(tester.getTopLeft(find.byKey(const Key('row-acks'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('row-location'))).dy),
-        reason: 'delivery sits with contacts, not in Advanced');
+    await tester.enterText(find.byKey(const Key('setup-name-field')), 'bad:name');
+    await tester.pump();
+    expect(find.byKey(const Key('radio-save-problem')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('radio-save'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('radio-discard-button')));
+    await tester.pump();
+    expect(find.text('INNO-OB-1'), findsWidgets);
+    expect(find.byKey(const Key('radio-save-bar')), findsNothing);
+  });
+
+  testWidgets('sharing the position asks first; Cancel writes nothing', (tester) async {
+    final r = rig();
+    await open(tester, r);
     await tester.tap(find.byKey(const Key('row-location-switch')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await saveDraft(tester);
     expect(find.byKey(const Key('row-location-confirm')), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(r.radio.advertPolicy, 0, reason: 'Cancel writes nothing');
-    await tester.tap(find.byKey(const Key('row-location-switch')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('row-location-ok')));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(r.radio.advertPolicy, 1);
-    dismissAppToast();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const Key('row-location-switch')));
-    await tester.pump();
-    expect(find.byKey(const Key('row-location-confirm')), findsNothing, reason: 'turning it off does not ask');
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump(const Duration(milliseconds: 300));
     expect(r.radio.advertPolicy, 0);
+    await saveDraft(tester);
+    await tester.tap(find.byKey(const Key('row-location-ok')));
+    await wait(tester);
+    expect(r.radio.advertPolicy, 1);
     await done(tester);
+  });
+
+  testWidgets('frequency: chosen in a sheet, then the loud confirm on Save; repeat mode rides along and is kept', (tester) async {
+    final r = rig();
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-frequency')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup-choice-community')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup-community-load')));
+    await wait(tester);
+    await tester.tap(find.byKey(const Key('setup-community-Elsewhere 250')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('setup-compare')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('frequency-use')));
+    await tester.pumpAndSettle();
+    expect(r.radio.freqKhz, 910525, reason: 'picking sends nothing');
+    await tester.tap(find.byKey(const Key('row-repeat-switch')));
+    await tester.pump();
+    await saveDraft(tester);
+    expect(find.byKey(const Key('setup-confirm')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('setup-confirm-apply'))).onPressed, isNull, reason: 'needs I understand');
+    await tester.tap(find.byKey(const Key('setup-confirm-understood')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('setup-confirm-apply')));
+    await wait(tester);
+    expect(r.radio.freqKhz, 918000);
+    expect(r.radio.sf, 10);
+    expect(r.radio.repeat, isTrue);
+    // A later TX power change alone does not touch the frequency or repeat mode.
+    await done(tester);
+  });
+
+  testWidgets('repeat mode off the allowed frequencies cannot be saved', (tester) async {
+    final r = rig();
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-repeat-switch')));
+    await tester.pump();
+    expect(find.byKey(const Key('radio-save-problem')), findsOneWidget);
+    expect(find.textContaining('433.000, 869.495 or 918.000'), findsWidgets);
+    expect(r.radio.repeat, isFalse);
+  });
+
+  testWidgets('leaving with unsaved changes asks first', (tester) async {
+    final r = rig();
+    await open(tester, r);
+    await tester.enterText(find.byKey(const Key('setup-name-field')), 'CHANGED');
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('radio-discard')), findsOneWidget);
+    expect(r.radio.name, 'INNO-OB-1');
+  });
+
+  testWidgets('while a drive records, a TX power change asks before it is sent', (tester) async {
+    final r = rig();
+    r.host.driveRecording = true;
+    await open(tester, r);
+    final slider = find.byKey(const Key('setup-tx-slider'));
+    await tester.drag(slider, const Offset(60, 0));
+    await tester.pump();
+    await saveDraft(tester);
+    expect(find.byKey(const Key('radio-drive-confirm')), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(r.radio.txDbm, 14);
   });
 
   testWidgets('build 76: Reboot asks first, and sits in its own group apart from Factory reset', (tester) async {
@@ -126,13 +234,6 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('group-restart')), matching: find.byKey(const Key('row-reboot'))), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('group-erase')), matching: find.byKey(const Key('row-reset'))), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('group-restart')), matching: find.byKey(const Key('row-reset'))), findsNothing);
-    // What people change comes first: Name, then position / power / frequency, both above the contact rows.
-    final name = tester.getTopLeft(find.byKey(const Key('row-name'))).dy;
-    final setup = tester.getTopLeft(find.byKey(const Key('row-setup'))).dy;
-    expect(setup, greaterThan(name));
-    expect(setup, lessThan(tester.getTopLeft(find.byKey(const Key('row-ask'))).dy));
-    expect(tester.getTopLeft(find.byKey(const Key('row-hash'))).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('row-pin'))).dy), reason: 'expert rows are below Security');
-
     await tester.tap(find.byKey(const Key('row-reboot')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reboot-confirm')), findsOneWidget);
@@ -272,14 +373,15 @@ void batteryTypeTests() {
     testWidgets('Battery & storage > Battery type: pick LiFePO4 and the estimate follows; fits an iPhone SE at text x$scale', (tester) async {
       final r = rig();
       addTearDown(() => activeBatteryChemistry = BatteryChemistry.liIon);
-      await pumpTool(tester, DeviceSettingsScreen(shareFile: (b, n) async {}, pasteText: () async => null, copyText: (_) async {}), r.host,
+      await pumpTool(tester, RadioPage(shareFile: (b, n) async {}, pasteText: () async => null, copyText: (_) async {}), r.host,
           device: Device.iphoneSmall, textScale: scale);
       // The smallest phone iOS 18 runs on: iPhone SE, 375 x 667.
       tester.view.physicalSize = const Size(375 * 2, 667 * 2);
       tester.view.devicePixelRatio = 2;
-      await tester.pump(const Duration(milliseconds: 100));
+      await wait(tester);
+      expect(find.byKey(const Key('device-list')), findsOneWidget);
       final battery = find.byKey(const Key('row-battery'));
-      await tester.scrollUntilVisible(battery, 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(battery, 500, maxScrolls: 80, scrollable: find.descendant(of: find.byKey(const Key('device-list')), matching: find.byType(Scrollable)).first);
       await Scrollable.ensureVisible(tester.element(battery), alignment: 0.5);
       await tester.pumpAndSettle();
       await tester.tap(battery);

@@ -23,7 +23,7 @@ import 'saved_radios_screen.dart';
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
 import 'chat/network_radio.dart' show AppNetworkRadio;
-import 'radio/device_settings_screen.dart' show DeviceSettingsScreen;
+import 'radio/radio_page.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -479,7 +479,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
               children: [
                 FilledButton.tonal(
                   key: const Key('radio-settings'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage())),
                   child: const Text('Radio settings'),
                 ),
                 OutlinedButton(

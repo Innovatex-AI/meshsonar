@@ -23,10 +23,10 @@ void main() {
       ('driver', null, 'page-claims'),
       ('driver', null, 'delete-my-data'),
       ('driver', 'account-advanced', 'server-url'),
-      ('radio', null, 'radio-tab-link'),
+      ('radio', null, 'radio-settings-link'),
+      ('radio', null, 'radio-region-preset'),
       ('radio', null, 'auto-connect'),
       ('radio', null, 'saved-radios'),
-      ('radio', null, 'antenna-profile-abcdef0123'), // 0.4.0: one row per radio replaces the global type and gain
       ('wardriving', null, 'send-pings'),
       ('wardriving', null, 'interval'),
       ('wardriving', null, 'min-distance'),

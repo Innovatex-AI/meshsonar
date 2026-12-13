@@ -122,11 +122,11 @@ void main() {
       final h = Harness();
       await h.pumpApp(tester);
       await openRadioTab(tester);
-      expect(find.byKey(const Key('radio-list')), findsOneWidget);
+      expect(find.byKey(const Key('tool-radio')), findsOneWidget);
       tester.view.physicalSize = const Size(844 * 3, 390 * 3); // landscape: rail
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('shell-rail')), findsOneWidget);
-      expect(find.byKey(const Key('radio-list')), findsOneWidget);
+      expect(find.byKey(const Key('tool-radio')), findsOneWidget);
       await drain(tester);
     });
 
@@ -324,10 +324,10 @@ void main() {
       final h = Harness();
       await h.pumpApp(tester);
       await openSettingsTab(tester);
-      await scrollSettingsUntil(tester, find.byKey(const Key('radio-tab-link')));
-      await tester.tap(find.byKey(const Key('radio-tab-link')));
+      await scrollSettingsUntil(tester, find.byKey(const Key('radio-settings-link')));
+      await tester.tap(find.byKey(const Key('radio-settings-link')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('radio-list')), findsOneWidget);
+      expect(find.byKey(const Key('tool-radio')), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('settings-section-radio')), findsOneWidget, reason: 'Back returns to Settings > Radio');

@@ -7,8 +7,8 @@
 //     in metres; Key('antenna-save'). Upgrade note "Before 0.4.0 you chose External" (or Internal).
 //   Drive screen (Medium panel): chip Key('antenna-chip') ("Roof mag-mount · 5.8 dBi · 1.8 m"), tap opens the sheet, locked while
 //     driving; without a profile Start drive is disabled and the hint "Set up this radio's antenna" reopens the sheet.
-//   Settings → Antenna: one row per saved radio ValueKey('antenna-profile-<key>'), tap to edit;
-//     ValueKey('antenna-forget-<key>') forgets it (optional confirm Key('antenna-forget-confirm')).
+//   The antenna follows the radio (app overhaul): Radio settings > Antenna for the connected radio, and each saved radio's
+//     actions Key('saved-radio-antenna') / Key('saved-radio-antenna-forget') (confirm Key('antenna-forget-confirm')).
 // AppState: antennaProfile (connected radio's, or null), needsAntennaSetup; Settings.antennaProfiles.
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter_test/flutter_test.dart';
@@ -249,7 +249,7 @@ void main() {
     });
   }
 
-  testWidgets('AC-11: Settings → Antenna lists saved radios; edit and Forget work; a forgotten radio prompts again',
+  testWidgets('AC-11: each saved radio\'s antenna is in its actions; edit and Forget work; a forgotten radio prompts again',
       (tester) async {
     useTallScreen(tester);
     final h = Harness(antennaProfile: false);
@@ -263,22 +263,23 @@ void main() {
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
-    await openSettingsTab(tester);
-    await tester.pumpAndSettle();
-    final row = find.byKey(const ValueKey('antenna-profile-abcdef0123'));
-    await scrollSettingsTo(tester, row, step: 150);
-    expect(find.descendant(of: row, matching: find.textContaining(RegExp('Truck Radio|abcdef', caseSensitive: false))),
-        findsWidgets, reason: 'name if known, else key prefix');
+    // Each saved radio's actions name its antenna; editing opens the same sheet.
+    await openSavedRadioActions(tester, 'abcdef0123');
+    final row = find.byKey(const Key('saved-radio-antenna'));
     expect(find.descendant(of: row, matching: find.textContaining('Roof mag-mount')), findsWidgets);
     expect(find.descendant(of: row, matching: find.textContaining('5.8')), findsWidgets);
-    await scrollSettingsTo(tester, find.byKey(const ValueKey('antenna-profile-ffee000111')), step: 150);
-    expect(find.descendant(of: find.byKey(const ValueKey('antenna-profile-ffee000111')), matching: find.textContaining('Fixed mast')),
-        findsWidgets);
-
-    // Edit: tap the row, change the height.
-    await scrollSettingsTo(tester, row, step: -150);
-    await tester.tap(row);
+    Navigator.of(tester.element(row)).pop();
     await tester.pumpAndSettle();
+    await openSavedRadioActions(tester, 'ffee000111', name: 'Mast Radio');
+    expect(find.descendant(of: find.byKey(const Key('saved-radio-antenna')), matching: find.textContaining('Fixed mast')), findsWidgets);
+    await tester.tap(find.byKey(const Key('saved-radio-antenna')));
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
+
+    // Edit: change the height.
+    await openSavedRadioAntenna(tester, 'abcdef0123');
     expect(sheet, findsOneWidget);
     await tester.enterText(find.byKey(const Key('antenna-height-field')), '2.4');
     await tester.pumpAndSettle();
@@ -286,16 +287,12 @@ void main() {
     expect(h.settings.saved.antennaProfiles['abcdef0123']!.heightM, 2.4);
     expect(h.settings.saved.antennaProfiles['abcdef0123']!.mount, AntennaMount.roofMagMount);
 
-    // Forget the connected radio: it prompts again on the next connect; the other radio is untouched.
-    final forget = find.byKey(const ValueKey('antenna-forget-abcdef0123'));
-    await scrollSettingsTo(tester, forget, step: 100);
-    await tester.tap(forget);
+    // Forget the connected radio's antenna: it prompts again on the next connect; the other radio is untouched.
+    await openSavedRadioActions(tester, 'abcdef0123');
+    await tester.tap(find.byKey(const Key('saved-radio-antenna-forget')));
     await tester.pumpAndSettle();
-    final confirm = find.byKey(const Key('antenna-forget-confirm'));
-    if (confirm.evaluate().isNotEmpty) {
-      await tester.tap(confirm);
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.byKey(const Key('antenna-forget-confirm')));
+    await tester.pumpAndSettle();
     expect(h.settings.saved.antennaProfiles.keys, ['ffee000111']);
     await h.state.disconnect();
     await openDriveTab(tester);

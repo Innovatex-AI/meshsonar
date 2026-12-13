@@ -225,10 +225,8 @@ void main() {
     expect(h.settings.saved.intervalSec, 45);
     await slide('min-distance-slider', 8); // … 200, 250
     expect(h.settings.saved.minDistanceM, 250);
-    // 0.4.0: the antenna is set per radio (spec m1-app-0.4.0 §4), edited from its row in Settings → Antenna.
-    await showSetting(tester, 'antenna-profile-abcdef0123');
-    await tester.tap(find.byKey(const Key('antenna-profile-abcdef0123')));
-    await tester.pumpAndSettle();
+    // The antenna is set per radio and follows it (app overhaul): edited from the radio's saved-radio actions.
+    await openSavedRadioAntenna(tester, 'abcdef0123');
     await tester.tap(find.byKey(const Key('mount-roofMagMount')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('antenna-gain-unknown')));

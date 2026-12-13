@@ -120,7 +120,12 @@ const Map<String, String> settingsEntryAliases = {
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):
-  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of Compare with region preset
+  'site-radio-preset': 'region-preset', // Server (advanced) no longer repeats the preset comparison
+  // App overhaul (Dec 13): three radio pages became Radio settings; each saved radio's antenna is set on it or in Saved radios.
+  'radio-setup': 'radio-settings',
+  'device-settings': 'radio-settings',
+  'radio-tab': 'region-preset',
+  'antenna': 'radio-settings',
   'sync-during-drive': 'auto-sync', // one Upload choice in place of two switches
   'chat-haptics': 'ui-haptics', // More > Chat's "Vibrate on taps" was the Haptics switch
 };
@@ -255,25 +260,25 @@ const List<SettingsEntry> settingsEntries = [
   // Observer: the entries live next to their rows (lib/ui/settings/observer_section.dart).
   ...observerSettingsEntries,
   // Radio
-  SettingsEntry('radio-setup', 'radio', 'Set up my radio', 'Name, position, power and frequency of the connected radio.',
-      keywords: ['radio setup', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora', 'preset', 'spreading factor',
-        'bandwidth', 'coding rate'], was: 'Radio'),
-  // Settings round (Dec 11): the radio's own behaviour has one home, Device settings. It was only reachable from the
-  // connect screen and the preset comparison, and two of its switches were repeated in Set up my radio under other names.
-  SettingsEntry('device-settings', 'radio', 'Device settings',
-      'Contacts, privacy, delivery, Bluetooth PIN, backup and restart of the connected radio.',
+  // App overhaul (Dec 13): Set up my radio, Device settings and Compare with region preset are one page, Radio settings,
+  // laid out like the official MeshCore app. The antenna of each radio is on it too.
+  SettingsEntry('radio-settings', 'radio', 'Radio settings',
+      'Name, position, frequency, TX power, antenna, repeat mode, contacts, telemetry, PIN, backup and restart of the connected radio.',
       was: 'Radio',
-      keywords: ['device settings', 'contacts', 'auto add', 'add new contacts myself', 'manual add', 'telemetry', 'privacy', 'share position',
-        'announce', 'advert', 'location', 'confirm delivery twice', 'multi ack', 'ack', 'acks', 'bluetooth pin', 'pin', 'backup', 'export',
-        'import', 'restore', 'reboot', 'restart', 'factory reset', 'path hash', 'console', 'cli', 'radio tools']),
+      keywords: ['radio setup', 'set up my radio', 'device settings', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora',
+        'preset', 'region preset', 'compare', 'spreading factor', 'sf', 'bandwidth', 'coding rate', 'cr', 'mhz', 'antenna', 'gain', 'dbi',
+        'height', 'mount', 'repeat', 'repeat mode', 'contacts', 'auto add', 'add new contacts', 'manual add', 'max hops', 'telemetry',
+        'privacy', 'share position', 'announce', 'advert', 'location', 'bluetooth pin', 'pin', 'backup', 'export', 'import', 'restore',
+        'reboot', 'restart', 'factory reset', 'path hash', 'console', 'cli', 'firmware', 'battery', 'public key']),
+  SettingsEntry('region-preset', 'radio', 'Region preset',
+      'The frequency settings the repeaters of the region you view use, where they come from, and whether your radio matches.',
+      was: 'Radio',
+      keywords: ['region preset', 'radio preset', 'preset', 'compare', 'check my radio', 'radio details', 'frequency', 'bandwidth',
+        'spreading factor', 'sf', 'cr', 'mhz', 'lora'],
+      info: true),
   // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
   SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
       keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),
-  SettingsEntry('radio-tab', 'radio', 'Compare with region preset',
-      'What the connected radio reports, compared with the region\'s preset. Read-only.',
-      was: 'Radio',
-      keywords: ['radio', 'firmware', 'battery', 'companion', 'preset', 'connect', 'radio details', 'check my radio', 'region preset',
-        'radio preset', 'frequency', 'bandwidth', 'spreading factor', 'sf', 'cr', 'mhz', 'lora']),
   SettingsEntry('auto-connect', 'radio', 'Auto-connect',
       'On: MeshSonar connects to your auto-connect radio by itself, at launch and when you come back to the app. Off: tap a radio to connect.',
       was: 'Radio', keywords: ['auto connect', 'autoconnect', 'reconnect', 'automatic', 'launch', 'startup', 'bluetooth', 'connect', 'off']),
@@ -317,9 +322,6 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('wardrive-counters', 'wardriving', 'This drive',
       'Pings sent, repeaters that heard them and observers that confirmed them, for the drive in progress.',
       page: 'driving-advanced', was: 'Wardriving', keywords: ['counter', 'observer', 'confirmed', 'heard', 'repeaters', 'hop', 'intake', 'pings sent'], info: true),
-  SettingsEntry('antenna', 'radio', 'Antenna',
-      'Each radio\'s antenna setup, saved with every drive so coverage compares like with like.',
-      was: 'Radio', keywords: ['antenna', 'gain', 'dbi', 'height', 'mount', 'mast', 'mag-mount']),
   // Claimed radios (server ownership claims; code ids keep the old "my-radios" name)
   SettingsEntry('my-radios', 'driver', 'Claimed radios',
       'The radios you manage: change a name, hide a position, give one up. Managing never changes whether a radio\'s data counts.',

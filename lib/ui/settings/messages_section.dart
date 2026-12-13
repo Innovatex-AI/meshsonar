@@ -5,8 +5,9 @@
 //
 // Message delivery: how many tries a direct message gets, as the official MeshCore app has it (lib/chat/delivery_settings.dart):
 // Direct tries 1 to 4, Flood tries 0 to 4, Flood fallback on/off, read and written through ChatController.deliverySettings.
-// A message already on its way keeps the plan it started with. The radio's own "Confirm delivery twice" is in Device settings (was Set up my
-// radio until the Dec 11 settings round); one line here points to it.
+// A message already on its way keeps the plan it started with. The radio's own "Confirm delivery twice" (MeshCore multi_acks,
+// the official app's "Direct Message Acks") is a switch here since the app overhaul: written to the radio and read back.
+// The tries stop at 4 + 4 because MeshCore numbers a message's tries 0 to 7 on the wire (protocol.dart maxDmWireAttempt).
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -15,7 +16,9 @@ import '../../app/photo_controller.dart';
 import '../../chat/delivery_settings.dart';
 import '../../chat/quick_replies.dart';
 import '../chat/quick_replies_sheet.dart';
-import '../radio/device_settings_screen.dart';
+import '../../radio/tools/device_settings.dart' show DeviceResult;
+import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
+import '../tools/tools_host.dart';
 import 'settings_index.dart';
 import 'settings_pages.dart' show SettingsPageScreen;
 import 'settings_kit.dart';
@@ -266,17 +269,7 @@ class DeliveryRows extends StatelessWidget {
                 ),
               ),
               divider,
-              SettingsAnchor(
-                id: 'delivery-confirm-twice',
-                child: AppListTile(
-                  key: const Key('delivery-confirm-twice'),
-                  leading: const Icon(Icons.done_all),
-                  title: Text(settingsEntry('delivery-confirm-twice').title),
-                  subtitle: const Text('A setting of your radio itself, in Settings > Radio > Device settings.'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
-                ),
-              ),
+              const SettingsAnchor(id: 'delivery-confirm-twice', child: ConfirmTwiceTile()),
               divider,
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -324,6 +317,65 @@ class _CountRow extends StatelessWidget {
         ),
         if (why != null) SettingsWhyNot(why!) else Text(caption),
       ]),
+    );
+  }
+}
+
+/// Confirm delivery twice: the radio's multi_acks flag, written through the radio's device settings and read back. Shown
+/// off with the reason while no radio is connected.
+class ConfirmTwiceTile extends StatefulWidget {
+  const ConfirmTwiceTile({super.key});
+  @override
+  State<ConfirmTwiceTile> createState() => _ConfirmTwiceTileState();
+}
+
+class _ConfirmTwiceTileState extends State<ConfirmTwiceTile> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final host = ToolsHostScope.of(context);
+    final tools = host.tools;
+    final title = Text(settingsEntry('delivery-confirm-twice').title);
+    if (tools == null) {
+      return AppSwitchListTile(
+        key: const Key('delivery-confirm-twice'),
+        secondary: const Icon(Icons.done_all),
+        title: title,
+        subtitle: const SettingsWhyNot('A setting of your radio itself. Connect your radio to change it.'),
+        value: false,
+        onChanged: null,
+      );
+    }
+    final d = tools.device;
+    return StreamBuilder<void>(
+      stream: d.changed,
+      builder: (context, _) {
+        final snap = d.snapshot;
+        if (snap == null && !_busy) {
+          _busy = true;
+          d.read().whenComplete(() {
+            if (mounted) setState(() => _busy = false);
+          });
+        }
+        final on = (snap?.config.multiAcks ?? 0) != 0;
+        return AppSwitchListTile(
+          key: const Key('delivery-confirm-twice'),
+          secondary: const Icon(Icons.done_all),
+          title: title,
+          subtitle: const Text('Your radio sends each delivery confirmation twice. Helps on weak links; uses a little more airtime.'),
+          value: on,
+          onChanged: snap == null || _busy
+              ? null
+              : (v) async {
+                  setState(() => _busy = true);
+                  final DeviceResult r = await d.setMultiAcks(v);
+                  if (!mounted) return;
+                  setState(() => _busy = false);
+                  if (context.mounted) showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+                },
+        );
+      },
     );
   }
 }

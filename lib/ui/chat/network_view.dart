@@ -22,7 +22,7 @@ import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/state_views.dart';
 import '../design/tokens.dart';
-import '../radio/device_settings_screen.dart';
+import '../radio/radio_page.dart';
 import '../radios/admin_launcher.dart' show openRepeaterAdmin, openRoom;
 import '../tools/adverts_screen.dart';
 import '../tools/discover_screen.dart';
@@ -202,7 +202,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
-  void _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen()));
+  void _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage()));
 
   Future<void> _seeAllNearby() => showAppSheet<void>(
         context,
