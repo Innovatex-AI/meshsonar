@@ -165,10 +165,10 @@ void main() {
       await openDash(tester);
       expect(find.text('Airtime TX / RX'), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('v-airtime'))).data, '0.1% / 0.2%');
-      expect(tester.widget<Text>(find.byKey(const Key('v-packets'))).data, 'recv 1,165  sent 604');
-      expect(tester.widget<Text>(find.byKey(const Key('v-signal'))).data, '-103 / -3.0');
+      expect(tester.widget<Text>(find.byKey(const Key('v-packets'))).data, '1,165 recv · 604 sent');
+      expect(tester.widget<Text>(find.byKey(const Key('v-signal'))).data, '-103 dBm · SNR -3.0');
       expect(tester.widget<Text>(find.byKey(const Key('v-queue'))).data, '0');
-      expect(tester.widget<Text>(find.byKey(const Key('v-errors'))).data, '8 / 193');
+      expect(tester.widget<Text>(find.byKey(const Key('v-errors'))).data, '8 radio · 193 bad packets');
       expect(tester.widget<Text>(find.byKey(const Key('v-clock'))).data, 'Right', reason: 'the clock comes from the login answer');
       for (final k in ['v-flood', 'v-direct', 'v-dups']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);

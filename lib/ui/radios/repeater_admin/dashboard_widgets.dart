@@ -108,9 +108,11 @@ class GroupRow extends StatelessWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titleW, ?valueW])),
               if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
             ])
+          // iOS settings row: the title takes the room it needs, the value sits at the right edge (it used to start
+          // mid-row and push titles onto two lines).
           : Row(children: [
-              Flexible(flex: 5, child: titleW),
-              if (valueW != null) ...[const SizedBox(width: Gap.s), Flexible(flex: 6, child: valueW)],
+              Expanded(child: titleW),
+              if (valueW != null) ...[const SizedBox(width: Gap.m), Flexible(child: valueW)],
               if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
             ]),
     );

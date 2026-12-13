@@ -352,18 +352,18 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
       GroupRow(
           rowKey: const Key('status-signal'),
           valueKey: const Key('v-signal'),
-          title: 'Last signal (RSSI / SNR)',
-          value: v((st) => '${st.lastRssiDbm} / ${st.hasSnr ? '${st.lastSnrDb >= 0 ? '+' : ''}${st.lastSnrDb.toStringAsFixed(1)}' : na}')),
-      GroupRow(rowKey: const Key('status-packets'), valueKey: const Key('v-packets'), title: 'Packets', value: v((st) => 'recv ${groupedInt(st.packetsRecv)}  sent ${groupedInt(st.packetsSent)}')),
-      GroupRow(rowKey: const Key('status-flood'), valueKey: const Key('v-flood'), title: 'Flood recv / sent', value: v((st) => '${groupedInt(st.recvFlood)} / ${groupedInt(st.sentFlood)}')),
-      GroupRow(rowKey: const Key('status-direct'), valueKey: const Key('v-direct'), title: 'Direct recv / sent', value: v((st) => '${groupedInt(st.recvDirect)} / ${groupedInt(st.sentDirect)}')),
-      GroupRow(rowKey: const Key('status-dups'), valueKey: const Key('v-dups'), title: 'Duplicates flood / direct', value: v((st) => '${groupedInt(st.floodDups)} / ${groupedInt(st.directDups)}')),
+          title: 'Last signal',
+          value: v((st) => '${st.lastRssiDbm} dBm${st.hasSnr ? ' · SNR ${st.lastSnrDb >= 0 ? '+' : ''}${st.lastSnrDb.toStringAsFixed(1)}' : ''}')),
+      GroupRow(rowKey: const Key('status-packets'), valueKey: const Key('v-packets'), title: 'Packets', value: v((st) => '${groupedInt(st.packetsRecv)} recv · ${groupedInt(st.packetsSent)} sent')),
+      GroupRow(rowKey: const Key('status-flood'), valueKey: const Key('v-flood'), title: 'Flood', value: v((st) => '${groupedInt(st.recvFlood)} recv · ${groupedInt(st.sentFlood)} sent')),
+      GroupRow(rowKey: const Key('status-direct'), valueKey: const Key('v-direct'), title: 'Direct', value: v((st) => '${groupedInt(st.recvDirect)} recv · ${groupedInt(st.sentDirect)} sent')),
+      GroupRow(rowKey: const Key('status-dups'), valueKey: const Key('v-dups'), title: 'Duplicates', value: v((st) => '${groupedInt(st.floodDups)} flood · ${groupedInt(st.directDups)} direct')),
       GroupRow(rowKey: const Key('status-queue'), valueKey: const Key('v-queue'), title: 'Waiting to send', value: v((st) => '${st.txQueueLen}')),
       GroupRow(
           rowKey: const Key('status-errors'),
           valueKey: const Key('v-errors'),
-          title: 'Errors (radio / bad packets)',
-          value: v((st) => '${st.hasErrEvents ? groupedInt(st.errEvents) : na} / ${st.bytes >= 56 ? groupedInt(st.recvErrors) : na}')),
+          title: 'Errors',
+          value: v((st) => '${st.hasErrEvents ? groupedInt(st.errEvents) : na} radio · ${st.bytes >= 56 ? groupedInt(st.recvErrors) : na} bad packets')),
       GroupRow(rowKey: const Key('status-clock'), valueKey: const Key('v-clock'), title: 'Repeater clock', value: _clockText()),
     ];
     return InsetGroup(groupKey: const Key('group-status'), header: 'Status', rows: rows);
