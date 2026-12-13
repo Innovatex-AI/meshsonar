@@ -335,9 +335,10 @@ Uint8List encodeSendTxt(int txtType, int attempt, int epochSecs, List<int> prefi
 const int maxDmTextBytes = 160;
 const int maxDmTextBytesLateTry = 158;
 
-/// The highest try number one message may use: tries 0..7 share one timestamp (the ack code only has `attempt & 3`, so 8
-/// would repeat packet 0 exactly).
-const int maxDmWireAttempt = 7;
+/// The highest try number one message may use: the radio takes it as a byte and appends it to the packet above 3, so every
+/// try is a different packet (the ack code only has `attempt & 3`, which is fine: any try's ack means delivered). The
+/// official app's 10 direct + 10 flood attempts use 0..19.
+const int maxDmWireAttempt = 19;
 
 /// Text bytes a direct message may have on try number [wireAttempt] (0-based, as sent in CMD_SEND_TXT_MSG).
 int maxDmTextBytesFor(int wireAttempt) => wireAttempt > 3 ? maxDmTextBytesLateTry : maxDmTextBytes;

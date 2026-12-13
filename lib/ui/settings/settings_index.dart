@@ -88,7 +88,7 @@ const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('sharing', 'privacy', 'What is shared', Icons.fact_check_outlined, 'A switch for each kind of drive data, and the full list.'),
   SettingsPageInfo('meshtrack', 'privacy', 'MeshTrack', Icons.people_alt_outlined, 'Friends on the map: groups, position, rate.',
       available: meshTrackAvailable),
-  SettingsPageInfo('delivery', 'notifications', 'Message delivery', Icons.send_outlined, 'Direct tries, flood tries, flood fallback.'),
+  SettingsPageInfo('delivery', 'notifications', 'Message delivery', Icons.send_outlined, 'Direct and flood attempts, direct message acks.'),
   SettingsPageInfo('storage-items', 'storage', 'Storage on this phone', Icons.storage_outlined, 'Drives, saved region data, repeater names.'),
   SettingsPageInfo('diagnostics-advanced', 'storage', 'Tester tools', Icons.science_outlined, 'Bluetooth test, map health overlay, power counters.',
       was: 'Advanced', available: _testerTools),
@@ -124,6 +124,7 @@ const Map<String, (String, String?, String)> settingsSectionAliases = {
 
 /// Rows that were merged into another row keep their id as a second anchor on it.
 const Map<String, String> settingsEntryAliases = {
+  'delivery-fallback': 'delivery-flood', // overhaul 12-13: the Flood fallback switch became Flood attempts 0 (official app)
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):
@@ -370,17 +371,14 @@ const List<SettingsEntry> settingsEntries = [
       'A problem report that was not sent yet, kept so nothing you wrote is lost.',
       page: 'storage-items', was: 'Data & storage', keywords: ['report', 'draft', 'discard'], available: _hasSavedReport),
   // Messages (build 77: the Notifications section, with delivery and the chat rows first)
-  SettingsEntry('delivery-direct', 'notifications', 'Direct tries',
-      'How many times a direct message is sent the way your radio knows, 1 to 4.',
+  SettingsEntry('delivery-direct', 'notifications', 'Direct message attempts',
+      'How many times a direct message is sent the way your radio knows, 0 to 10.',
       page: 'delivery', was: 'Notifications', keywords: ['delivery', 'retry', 'retries', 'tries', 'attempts', 'direct', 'route', 'send', 'message']),
-  SettingsEntry('delivery-fallback', 'notifications', 'Flood fallback',
-      'After the direct tries, reset the route and try again by flood.',
-      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'fallback', 'reset path', 'route', 'search', 'message']),
-  SettingsEntry('delivery-flood', 'notifications', 'Flood tries',
-      'How many flood tries follow the direct ones, 0 to 4.',
-      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'retry', 'retries', 'tries', 'attempts', 'message']),
-  SettingsEntry('delivery-confirm-twice', 'notifications', 'Confirm delivery twice',
-      'A setting of your radio itself, in Settings > Radio > Device settings.',
+  SettingsEntry('delivery-flood', 'notifications', 'Flood attempts',
+      'How many flood attempts follow the direct ones after a reset path, 0 to 10. 0 = no flood fallback.',
+      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'fallback', 'reset path', 'retry', 'retries', 'tries', 'attempts', 'message']),
+  SettingsEntry('delivery-confirm-twice', 'notifications', 'Direct message acks',
+      'How many delivery confirmations your radio sends for each direct message it gets: 1 or 2. A setting of the radio itself.',
       page: 'delivery', was: 'Notifications', keywords: ['ack', 'acks', 'multi ack', 'confirm', 'delivery', 'twice']),
   SettingsEntry('chat-quick-replies', 'notifications', 'Quick replies',
       'Short messages you send with one tap in a chat.',

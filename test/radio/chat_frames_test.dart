@@ -116,11 +116,11 @@ void main() {
               '(BaseChatMesh.cpp 451-471). Build 76 masked it here, which made try 5 the same packet as try 1.');
     });
 
-    test('try numbers 0..7 give eight different commands with the same timestamp and text', () {
+    test('try numbers 0..19 (10 direct + 10 flood, the official app\'s most) give twenty different commands with the same timestamp and text', () {
       final frames = [for (var a = 0; a <= maxDmWireAttempt; a++) encodeSendTxt(txtTypePlain, a, 0x11223344, key, 'hi')];
-      expect(frames.map((f) => f[2]), [0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(frames.map((f) => f[2]), [for (var a = 0; a <= 19; a++) a]);
       expect(frames.map((f) => f.sublist(3).join(',')).toSet(), hasLength(1), reason: 'only the try byte differs');
-      expect(frames.map((f) => f.join(',')).toSet(), hasLength(8));
+      expect(frames.map((f) => f.join(',')).toSet(), hasLength(20));
     });
 
     test('text limit: 160 bytes on tries 1-4, 158 from the fifth try on (composeMsgPacket)', () {

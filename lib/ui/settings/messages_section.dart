@@ -3,11 +3,10 @@
 // (notifications_section.dart). The chat rows were More > Chat settings until build 76; its "Vibrate on taps" switch was
 // the same setting as Map & display > Haptics and is not repeated here.
 //
-// Message delivery: how many tries a direct message gets, as the official MeshCore app has it (lib/chat/delivery_settings.dart):
-// Direct tries 1 to 4, Flood tries 0 to 4, Flood fallback on/off, read and written through ChatController.deliverySettings.
-// A message already on its way keeps the plan it started with. The radio's own "Confirm delivery twice" (MeshCore multi_acks,
-// the official app's "Direct Message Acks") is a switch here since the app overhaul: written to the radio and read back.
-// The tries stop at 4 + 4 because MeshCore numbers a message's tries 0 to 7 on the wire (protocol.dart maxDmWireAttempt).
+// Message delivery: the official MeshCore Message page (lib/chat/delivery_settings.dart): Direct message attempts 0 to 10,
+// Flood attempts 0 to 10 (0 = no flood), read and written through ChatController.deliverySettings; a message already on its
+// way keeps the plan it started with. Direct message acks 1 or 2 is the radio's own multi_acks, written to the radio and
+// read back (overhaul 12-13).
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -230,7 +229,7 @@ class DeliveryRows extends StatelessWidget {
                 child: _CountRow(
                   id: 'delivery-direct',
                   icon: Icons.near_me_outlined,
-                  caption: 'Sent the way your radio knows to reach the contact. Default 4.',
+                  caption: 'Sent the way your radio knows to reach the contact. 0 to 10, default 4.',
                   min: DeliverySettings.minDirectTries,
                   max: DeliverySettings.maxDirectTries,
                   value: d.directTries,
@@ -240,31 +239,15 @@ class DeliveryRows extends StatelessWidget {
               ),
               divider,
               SettingsAnchor(
-                id: 'delivery-fallback',
-                child: AppSwitchListTile(
-                  key: const Key('delivery-fallback'),
-                  secondary: const Icon(Icons.alt_route),
-                  title: Text(settingsEntry('delivery-fallback').title),
-                  subtitle: why != null
-                      ? SettingsWhyNot(why)
-                      : Text(d.floodFallback
-                          ? 'On: when the direct tries get no confirmation, the route is reset and the message goes out by flood.'
-                          : 'Off: after the direct tries the message is marked not delivered.'),
-                  value: d.floodFallback,
-                  onChanged: c == null ? null : (v) => set(d.copyWith(floodFallback: v)),
-                ),
-              ),
-              divider,
-              SettingsAnchor(
                 id: 'delivery-flood',
                 child: _CountRow(
                   id: 'delivery-flood',
                   icon: Icons.waves_outlined,
-                  caption: 'Sent to every repeater in range after the route is reset. Default 4.',
+                  caption: 'After the direct attempts the route is reset and these go to every repeater in range. 0 = none. Default 4.',
                   min: DeliverySettings.minFloodTries,
                   max: DeliverySettings.maxFloodTries,
                   value: d.floodTries,
-                  why: why ?? (d.floodFallback ? null : 'Only used while Flood fallback is on. Turn it on first.'),
+                  why: why,
                   onChanged: (v) => set(d.copyWith(floodTries: v)),
                 ),
               ),
@@ -284,7 +267,8 @@ class DeliveryRows extends StatelessWidget {
   }
 }
 
-/// A count from [min] to [max] as one row of buttons (1 2 3 4). Disabled with the reason when [why] is set.
+/// A count from [min] to [max] (0 to 10, as the official app) as a slider with the number beside the title. Disabled with
+/// the reason when [why] is set.
 class _CountRow extends StatelessWidget {
   final String id;
   final IconData icon;
@@ -301,19 +285,16 @@ class _CountRow extends StatelessWidget {
     return AppListTile(
       key: Key(id),
       leading: Icon(icon),
-      title: Text(e.title),
+      title: Text('${e.title}: $value', key: Key('$id-value')),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 6),
-          child: SegmentedButton<int>(
-            key: Key('$id-selector'),
-            showSelectedIcon: false,
-            segments: [
-              for (var n = min; n <= max; n++) ButtonSegment(value: n, label: segmentLabel('$n', key: Key('$id-$n'))),
-            ],
-            selected: {value},
-            onSelectionChanged: why != null ? null : (v) => onChanged(v.first),
-          ),
+        Slider(
+          key: Key('$id-slider'),
+          min: min.toDouble(),
+          max: max.toDouble(),
+          divisions: max - min,
+          value: value.clamp(min, max).toDouble(),
+          label: '$value',
+          onChanged: why != null ? null : (v) => onChanged(v.round()),
         ),
         if (why != null) SettingsWhyNot(why!) else Text(caption),
       ]),
@@ -321,7 +302,7 @@ class _CountRow extends StatelessWidget {
   }
 }
 
-/// Confirm delivery twice: the radio's multi_acks flag, written through the radio's device settings and read back. Shown
+/// Direct message acks 1 or 2 (official name): the radio's multi_acks flag, written through the radio's device settings and read back. Shown
 /// off with the reason while no radio is connected.
 class ConfirmTwiceTile extends StatefulWidget {
   const ConfirmTwiceTile({super.key});
@@ -337,16 +318,32 @@ class _ConfirmTwiceTileState extends State<ConfirmTwiceTile> {
     final host = ToolsHostScope.of(context);
     final tools = host.tools;
     final title = Text(settingsEntry('delivery-confirm-twice').title);
-    if (tools == null) {
-      return AppSwitchListTile(
-        key: const Key('delivery-confirm-twice'),
-        secondary: const Icon(Icons.done_all),
-        title: title,
-        subtitle: const SettingsWhyNot('A setting of your radio itself. Connect your radio to change it.'),
-        value: false,
-        onChanged: null,
-      );
-    }
+    Widget tile({required int? acks, required String? why, ValueChanged<int>? onPick}) => AppListTile(
+          key: const Key('delivery-confirm-twice'),
+          leading: const Icon(Icons.done_all),
+          title: title,
+          subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 6),
+              child: SegmentedButton<int>(
+                key: const Key('delivery-acks-selector'),
+                showSelectedIcon: false,
+                emptySelectionAllowed: true,
+                segments: [
+                  ButtonSegment(value: 1, label: segmentLabel('1', key: const Key('delivery-acks-1'))),
+                  ButtonSegment(value: 2, label: segmentLabel('2', key: const Key('delivery-acks-2'))),
+                ],
+                selected: {?acks},
+                onSelectionChanged: onPick == null ? null : (v) => onPick(v.first),
+              ),
+            ),
+            if (why != null)
+              SettingsWhyNot(why)
+            else
+              const Text('2: your radio sends each delivery confirmation twice. Helps on weak links; a little more airtime.'),
+          ]),
+        );
+    if (tools == null) return tile(acks: null, why: 'A setting of your radio itself. Connect your radio to change it.');
     final d = tools.device;
     return StreamBuilder<void>(
       stream: d.changed,
@@ -358,18 +355,15 @@ class _ConfirmTwiceTileState extends State<ConfirmTwiceTile> {
             if (mounted) setState(() => _busy = false);
           });
         }
-        final on = (snap?.config.multiAcks ?? 0) != 0;
-        return AppSwitchListTile(
-          key: const Key('delivery-confirm-twice'),
-          secondary: const Icon(Icons.done_all),
-          title: title,
-          subtitle: const Text('Your radio sends each delivery confirmation twice. Helps on weak links; uses a little more airtime.'),
-          value: on,
-          onChanged: snap == null || _busy
+        final acks = snap == null ? null : (snap.config.multiAcks != 0 ? 2 : 1);
+        return tile(
+          acks: acks,
+          why: null,
+          onPick: snap == null || _busy
               ? null
-              : (v) async {
+              : (n) async {
                   setState(() => _busy = true);
-                  final DeviceResult r = await d.setMultiAcks(v);
+                  final DeviceResult r = await d.setMultiAcks(n == 2);
                   if (!mounted) return;
                   setState(() => _busy = false);
                   if (context.mounted) showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);

@@ -85,14 +85,15 @@ class ChatService {
   late final DeliverySettingsStore _deliveryStore = DeliverySettingsStore(store.db);
   DeliverySettings? _delivery;
 
-  /// How many tries a direct message gets: direct tries 1-4 (4), flood tries 0-4 (4), flood fallback on or off (on).
+  /// How many tries a direct message gets: direct attempts 0-10 (4), flood attempts 0-10 (4; 0 = no flood), as the
+  /// official MeshCore app.
   /// Stored in the chat database. A message already on its way keeps the plan it started with.
   DeliverySettings get deliverySettings => _delivery ??= _deliveryStore.load();
   set deliverySettings(DeliverySettings v) {
-    final c = DeliverySettings.clamped(directTries: v.directTries, floodTries: v.floodTries, floodFallback: v.floodFallback);
+    final c = DeliverySettings.clamped(directTries: v.directTries, floodTries: v.floodTries);
     _deliveryStore.save(c);
     _delivery = c;
-    log.addChat('delivery settings: ${c.directTries} direct, ${c.floodTries} flood, fallback ${c.floodFallback ? 'on' : 'off'}');
+    log.addChat('delivery settings: ${c.directTries} direct, ${c.floodTries} flood');
   }
 
   /// How far the connected radio's clock is AHEAD of the phone, seconds (0 = it took the phone's time). The session adapter
@@ -673,7 +674,7 @@ class ChatService {
     final s = deliverySettings;
     return log.exportText(messageId: messageId, formatTime: formatTime, header: [
       ...header,
-      'Delivery settings: ${s.directTries} direct tries, ${s.floodTries} flood tries, flood fallback ${s.floodFallback ? 'on' : 'off'}',
+      'Delivery settings: ${s.directTries} direct attempts, ${s.floodTries} flood attempts',
       if (radioClockAheadSecs > 0) 'Radio clock: ${radioClockAheadSecs}s ahead of the phone',
     ]);
   }

@@ -24,50 +24,55 @@ void main() {
   test('deliveryCaption says the plan in words', () {
     expect(deliveryCaption(DeliverySettings.defaults), '4 direct tries, then 4 by flood.');
     expect(deliveryCaption(const DeliverySettings(directTries: 1, floodTries: 2)), '1 direct try, then 2 by flood.');
-    expect(deliveryCaption(const DeliverySettings(directTries: 2, floodFallback: false)), '2 direct tries, no flood.');
+    expect(deliveryCaption(const DeliverySettings(directTries: 2, floodTries: 0)), '2 direct tries, no flood.');
     expect(deliveryCaption(const DeliverySettings(directTries: 3, floodTries: 0)), '3 direct tries, no flood.');
   });
 
   group('Message delivery rows', () {
-    testWidgets('defaults 4 / 4 / on; a choice is saved in the chat database and read by new messages', (tester) async {
+    testWidgets('defaults 4 / 4; official ranges 0 to 10; a choice is saved in the chat database and read by new messages', (tester) async {
       setSize(tester, h: 1200);
       final kit = ChatKit();
       addTearDown(kit.dispose);
       final h = Harness();
       await h.state.init();
       await tester.pumpWidget(_rows(DeliveryRows(controller: kit.controller), h));
-      Set<int> picked(String id) => tester.widget<SegmentedButton<int>>(find.byKey(Key('$id-selector'))).selected;
-      expect(picked('delivery-direct'), {4});
-      expect(picked('delivery-flood'), {4});
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('delivery-fallback'))).value, isTrue);
+      Slider slider(String id) => tester.widget<Slider>(find.byKey(Key('$id-slider')));
+      expect(slider('delivery-direct').value, 4);
+      expect(slider('delivery-flood').value, 4);
+      expect(find.byKey(const Key('delivery-fallback')), findsNothing, reason: 'no separate switch: Flood attempts 0 is off, as in the official app');
       expect(find.text('New messages: 4 direct tries, then 4 by flood. Up to 8 tries in all.'), findsOneWidget);
-      // The ranges are the official app's: direct 1 to 4, flood 0 to 4.
-      for (final n in [1, 2, 3, 4]) {
-        expect(find.byKey(Key('delivery-direct-$n')), findsOneWidget);
+      for (final id in ['delivery-direct', 'delivery-flood']) {
+        expect(slider(id).min, 0);
+        expect(slider(id).max, 10);
       }
-      expect(find.byKey(const Key('delivery-direct-0')), findsNothing);
-      expect(find.byKey(const Key('delivery-flood-0')), findsOneWidget);
+      expect(find.text('Direct message attempts: 4'), findsOneWidget);
+      expect(find.text('Flood attempts: 4'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('delivery-direct-2')));
+      slider('delivery-direct').onChanged!(2);
       await tester.pumpAndSettle();
       expect(kit.controller.deliverySettings.directTries, 2);
       expect(DeliverySettingsStore(kit.store.db).load().directTries, 2, reason: 'kept in the chat database');
-      await tester.tap(find.byKey(const Key('delivery-flood-1')));
+      slider('delivery-flood').onChanged!(10);
       await tester.pumpAndSettle();
-      expect(kit.controller.deliverySettings, const DeliverySettings(directTries: 2, floodTries: 1));
-      expect(find.text('New messages: 2 direct tries, then 1 by flood. Up to 3 tries in all.'), findsOneWidget);
+      expect(kit.controller.deliverySettings, const DeliverySettings(directTries: 2, floodTries: 10));
+      expect(find.text('New messages: 2 direct tries, then 10 by flood. Up to 12 tries in all.'), findsOneWidget);
 
-      // Flood fallback off: the flood tries are not used, and the row says why it is greyed.
-      await tester.tap(find.byKey(const Key('delivery-fallback')));
+      slider('delivery-flood').onChanged!(0);
       await tester.pumpAndSettle();
       expect(kit.controller.deliverySettings.floodFallback, isFalse);
       expect(kit.controller.deliverySettings.totalTries, 2);
-      expect(tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-flood-selector'))).onSelectionChanged, isNull);
-      expect(find.text('Only used while Flood fallback is on. Turn it on first.'), findsOneWidget);
       expect(find.text('New messages: 2 direct tries, no flood. Up to 2 tries in all.'), findsOneWidget);
     });
 
-    testWidgets('the radio\'s own "Confirm delivery twice" is a switch here, off with the reason while no radio is connected', (tester) async {
+    test('a saved "Flood fallback off" from before the overhaul reads as Flood attempts 0', () {
+      final kit = ChatKit();
+      addTearDown(kit.dispose);
+      kit.store.db.putSetting(DeliverySettingsStore.fallbackKey, '0');
+      kit.store.db.putSetting(DeliverySettingsStore.floodKey, '3');
+      expect(DeliverySettingsStore(kit.store.db).load().floodTries, 0);
+    });
+
+    testWidgets('Direct message acks 1 or 2: the radio\'s own setting, off with the reason while no radio is connected', (tester) async {
       setSize(tester, h: 1200);
       final kit = ChatKit();
       addTearDown(kit.dispose);
@@ -75,7 +80,9 @@ void main() {
       await h.state.init();
       await tester.pumpWidget(_rows(DeliveryRows(controller: kit.controller), h));
       expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.textContaining('Connect your radio to change it')), findsOneWidget);
-      expect(find.byType(Switch), findsNWidgets(2), reason: 'Flood fallback and Confirm delivery twice');
+      expect(find.text('Direct message acks'), findsOneWidget);
+      expect(tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-acks-selector'))).onSelectionChanged, isNull);
+      expect(find.byType(Switch), findsNothing);
       expect(find.textContaining('Device settings'), findsNothing);
     });
 
@@ -84,9 +91,9 @@ void main() {
       final h = Harness();
       await h.state.init();
       await tester.pumpWidget(_rows(const DeliveryRows(), h));
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('delivery-fallback'))).onChanged, isNull);
-      expect(tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-direct-selector'))).onSelectionChanged, isNull);
-      expect(find.text(chatNotReadyReason), findsNWidgets(3));
+      expect(tester.widget<Slider>(find.byKey(const Key('delivery-direct-slider'))).onChanged, isNull);
+      expect(tester.widget<Slider>(find.byKey(const Key('delivery-flood-slider'))).onChanged, isNull);
+      expect(find.text(chatNotReadyReason), findsNWidgets(2));
     });
   });
 
@@ -144,7 +151,7 @@ void main() {
       expect(copied, contains('MeshSonar message log'));
       expect(copied, contains('Times in UTC'));
       expect(copied, contains(MessageLog.utcStamp(kit.clockMs)));
-      expect(copied, contains('Delivery settings: 4 direct tries, 4 flood tries, flood fallback on'));
+      expect(copied, contains('Delivery settings: 4 direct attempts, 4 flood attempts'));
       expect(copied, isNot(contains('supersecret123456789')));
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });

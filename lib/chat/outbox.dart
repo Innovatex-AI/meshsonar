@@ -4,7 +4,7 @@
 // The reference is the firmware (companion v1.18.0), meshcore_py send_msg_with_retry and MeshCore One
 // MessageService+DMRetry.swift; the official app's defaults are in its changelog (v1.51.0).
 //
-//   * One message = one sender timestamp. Every try carries it; only the try number changes (0, 1, 2 ... 7), and the radio
+//   * One message = one sender timestamp. Every try carries it; only the try number changes (0, 1, 2 ... 19), and the radio
 //     turns each try number into a different packet. Nothing here cuts or rewrites the try number.
 //   * The radio alone decides direct or flood: direct while it holds a route to the contact, flood when it does not. The
 //     app reads which one it was from the radio's SENT reply and shows that. It never decides or assumes it.
@@ -185,7 +185,7 @@ class Outbox {
       directTries: s.directTries,
       round: round,
     ));
-    _say('queued: $total tries (${min(s.directTries, total)} before the reset, fallback ${s.floodFallback ? 'on' : 'off'})${forceFlood ? ', flood chosen' : ''}, send $round', id: m.id);
+    _say('queued: $total tries (${min(s.directTries, total)} before the reset, ${s.floodTries} flood)${forceFlood ? ', flood chosen' : ''}, send $round', id: m.id);
   }
 
   /// Sends a channel message again that no repeater relayed (Resend). Same text; the radio stamps the time. The copies heard
