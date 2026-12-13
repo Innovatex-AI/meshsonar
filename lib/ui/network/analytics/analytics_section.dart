@@ -46,7 +46,7 @@ const List<AnalyticsTab> analyticsTabs = [
   AnalyticsTab('hash-issues', 'Hash Issues', 'Repeaters whose short IDs clash'),
   AnalyticsTab('route-patterns', 'Route Patterns', 'The paths packets take most, and how many hops'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
-  AnalyticsTab('repeater-metrics', 'Repeater Metrics', 'Each repeater: share of traffic, relays, quiet ones'),
+  AnalyticsTab('repeater-metrics', 'Repeater Metrics', 'What to fix first, then each repeater: traffic, relays, signal'),
   AnalyticsTab('distance', 'Distance', 'How far links and hops reach, and the longest'),
   AnalyticsTab('neighbor-graph', 'Neighbor Graph', 'Who hears whom, as a drawing'),
   AnalyticsTab('rf-health', 'RF Health', 'Noise and airtime at each observer'),
