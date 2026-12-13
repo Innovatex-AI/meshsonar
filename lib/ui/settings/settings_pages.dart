@@ -72,7 +72,7 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
     'storage' => [
         const SettingsPageRow('storage-items'),
         ...diagnosticsSectionRows(context),
-        const SettingsPageRow('diagnostics-advanced'),
+        if (settingsPage('diagnostics-advanced').isAvailable(s)) const SettingsPageRow('diagnostics-advanced'),
       ],
     _ => aboutSectionRows(context),
   };

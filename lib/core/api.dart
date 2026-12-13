@@ -820,6 +820,9 @@ class Settings {
   final ClockPreference clock;
   final ThemePreference theme;
 
+  /// Settings > Storage > Tester tools is shown (tap the version in About 7 times; overhaul 12-13).
+  final bool testerTools;
+
   /// Per-quantity exceptions to [units] (distance, speed, height, temperature, pressure); empty = all follow it.
   final UnitOverrides unitOverrides;
 
@@ -919,6 +922,7 @@ class Settings {
     this.units = UnitsPreference.auto,
     this.clock = ClockPreference.auto,
     this.theme = ThemePreference.auto,
+    this.testerTools = false,
     this.unitOverrides = const UnitOverrides(),
     this.timeZone = TimeZonePreference.phone,
     this.telemetryEnabled = true,
@@ -962,6 +966,7 @@ class Settings {
     UnitsPreference? units,
     ClockPreference? clock,
     ThemePreference? theme,
+    bool? testerTools,
     UnitOverrides? unitOverrides,
     TimeZonePreference? timeZone,
     bool? telemetryEnabled,
@@ -1004,6 +1009,7 @@ class Settings {
         units: units ?? this.units,
         clock: clock ?? this.clock,
         theme: theme ?? this.theme,
+        testerTools: testerTools ?? this.testerTools,
         unitOverrides: unitOverrides ?? this.unitOverrides,
         timeZone: timeZone ?? this.timeZone,
         telemetryEnabled: telemetryEnabled ?? this.telemetryEnabled,
@@ -1047,6 +1053,7 @@ class Settings {
         if (units != UnitsPreference.auto) 'units': units.name,
         if (clock != ClockPreference.auto) 'clock': clock.name,
         if (theme != ThemePreference.auto) 'theme': theme.name,
+        if (testerTools) 'tester_tools': true,
         if (!unitOverrides.isEmpty) 'unit_overrides': unitOverrides.toJson(),
         if (timeZone != TimeZonePreference.phone) 'time_zone': timeZone.name,
         if (!telemetryEnabled) 'telemetry_enabled': false,
@@ -1091,6 +1098,7 @@ class Settings {
         units: UnitsPreference.parse(j['units']),
         clock: ClockPreference.parse(j['clock']),
         theme: ThemePreference.parse(j['theme']),
+        testerTools: j['tester_tools'] == true,
         unitOverrides: UnitOverrides.fromJson(j['unit_overrides']),
         timeZone: TimeZonePreference.parse(j['time_zone']),
         telemetryEnabled: j['telemetry_enabled'] is bool ? j['telemetry_enabled'] as bool : true,

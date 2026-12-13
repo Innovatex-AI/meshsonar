@@ -92,7 +92,7 @@ void main() {
       expect(searchSettings('data & storage').map((e) => e.id), contains('storage-drives'), reason: 'old section name');
       expect(searchSettings('drives & uploads').map((e) => e.id), contains('sync-every'), reason: 'old section name');
       expect(searchSettings('wardriving').map((e) => e.id), containsAll(['channel', 'ping-airtime']), reason: 'old section name');
-      expect(searchSettings('battery details').map((e) => e.id), contains('battery-gps'), reason: 'page name');
+      expect(searchSettings('advanced battery settings').map((e) => e.id), contains('battery-gps'), reason: 'page name');
       for (final e in settingsEntries) {
         expect(e.was, isNotNull, reason: '${e.id} keeps the name of its pre-76 section');
         expect(searchSettings(e.was!).map((x) => x.id), contains(e.id), reason: '${e.id} by "${e.was}"');

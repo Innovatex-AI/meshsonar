@@ -4,7 +4,7 @@
 // (test/ui/settings_search_test.dart fails for an entry without a row). The Privacy and Observer sections keep their
 // entries in their own files (privacySettingsEntries, observerSettingsEntries), spread in here in display order, so the
 // work on those sections never edits this file.
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
@@ -91,8 +91,15 @@ const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('delivery', 'notifications', 'Message delivery', Icons.send_outlined, 'Direct tries, flood tries, flood fallback.'),
   SettingsPageInfo('storage-items', 'storage', 'Storage on this phone', Icons.storage_outlined, 'Drives, saved region data, repeater names.'),
   SettingsPageInfo('diagnostics-advanced', 'storage', 'Tester tools', Icons.science_outlined, 'Bluetooth test, map health overlay, power counters.',
-      was: 'Advanced'),
+      was: 'Advanced', available: _testerTools),
 ];
+
+/// Tester tools show only after 7 taps on the version in About (or in a debug build).
+bool _testerTools(AppState s) => testerToolsAlwaysShown || s.settings.testerTools;
+
+/// Debug builds always show Tester tools; a test sets this false to see what a TestFlight / Play user sees.
+@visibleForTesting
+bool testerToolsAlwaysShown = kDebugMode;
 
 SettingsPageInfo settingsPage(String id) => settingsPages.firstWhere((p) => p.id == id);
 
