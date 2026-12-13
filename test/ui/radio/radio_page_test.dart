@@ -77,9 +77,9 @@ void main() {
     final r = rig();
     await open(tester, r);
     const order = [
-      'setup-name-field', 'setup-lat-field', 'row-location', 'row-frequency', 'row-tx', 'row-antenna', 'row-repeat', //
-      'row-autoadd-all', 'row-hops', 'row-contact-count', 'row-telemetry', 'row-hash', 'row-pin', 'row-export', 'row-import', //
-      'row-firmware', 'row-battery', 'row-public-key', 'row-console', 'row-reboot', 'row-reset',
+      'setup-name-field', 'setup-lat-field', 'row-location', 'row-gps', 'row-frequency', 'row-tx', 'row-antenna', 'row-repeat', //
+      'row-autoadd-all', 'row-hops', 'row-contact-count', 'row-telemetry', 'row-hash', 'row-default-scope', 'row-pin', 'row-export', 'row-import', //
+      'row-firmware', 'row-battery', 'row-channel-count', 'row-public-key', 'row-view-telemetry', 'row-console', 'row-reboot', 'row-reset',
     ];
     var last = -1.0;
     for (final k in order) {

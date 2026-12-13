@@ -30,6 +30,7 @@ import '../../radio/tools/device_settings.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../../radio/tools/radio_tools.dart';
 import '../../radio/tools/tool_frames.dart' show RadioParamLimits, repeatAllowedAt;
+import '../../chat/channel_secret.dart' show hashtagSecret16;
 import '../../core/antenna_profile.dart';
 import '../../core/units.dart' show Units;
 import '../antenna_sheet.dart' show antennaMountInfo;
@@ -39,6 +40,7 @@ import '../design/app_symbols.dart';
 import '../design/app_widgets.dart';
 import '../design/tokens.dart';
 import '../theme.dart' show numberStyle;
+import '../tools/telemetry_screen.dart';
 import '../tools/tool_kit.dart';
 import '../tools/tools_host.dart';
 import 'device_console_screen.dart';
@@ -127,6 +129,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   bool _failed = false;
   bool _saving = false;
   int? _contactCount;
+  int? _channelCount;
   final _draft = _Draft();
   final _name = TextEditingController();
   final _lat = TextEditingController();
@@ -199,6 +202,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (s != null) {
       final n = await d.contactCount();
       if (mounted) setState(() => _contactCount = n);
+      final ch = await d.channelCount();
+      if (mounted) setState(() => _channelCount = ch);
     }
   }
 
@@ -527,14 +532,24 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 InsetGroup(header: 'Privacy', footer: 'Message delivery settings are in Settings > Messages.', rows: [
                   InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
                 ]),
-                if (d.available(DeviceFeature.pathHashMode))
-                  InsetGroup(header: 'Network', footer: 'Changing the path hash size erases the radio\'s contacts and restarts it.', rows: [
-                    InsetRow(
-                        key: const Key('row-hash'),
-                        title: 'Path hash size',
-                        value: s.pathHashBytes == null ? null : '${s.pathHashBytes} byte${s.pathHashBytes == 1 ? '' : 's'}',
-                        onTap: () => _pathHash(s.pathHashBytes)),
-                  ]),
+                InsetGroup(
+                    header: 'Network',
+                    footer: d.available(DeviceFeature.pathHashMode) ? 'Changing the path hash size erases the radio\'s contacts and restarts it.' : null,
+                    rows: [
+                      if (d.available(DeviceFeature.pathHashMode))
+                        InsetRow(
+                            key: const Key('row-hash'),
+                            title: 'Path hash size',
+                            value: s.pathHashBytes == null ? null : '${s.pathHashBytes} byte${s.pathHashBytes == 1 ? '' : 's'}',
+                            onTap: () => _pathHash(s.pathHashBytes)),
+                      if (s.defaultScope != null)
+                        InsetRow(
+                            key: const Key('row-default-scope'),
+                            title: 'Default region',
+                            subtitle: 'Where your radio\'s floods go unless an app picks a region.',
+                            value: s.defaultScope!.name == null ? 'None' : '#${s.defaultScope!.name}',
+                            onTap: () => _defaultScope(s.defaultScope!.name)),
+                    ]),
                 InsetGroup(header: 'Security', rows: [
                   InsetRow(key: const Key('row-pin'), title: 'Bluetooth PIN', onTap: _pin),
                   InsetRow(key: const Key('row-export'), title: 'Export backup', subtitle: 'Encrypted with a passphrase', onTap: _export),
@@ -546,7 +561,13 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   if (info?.buildDate != null && info!.buildDate!.isNotEmpty) InsetRow(key: const Key('row-build-date'), title: 'Build date', value: info.buildDate),
                   if (d.available(DeviceFeature.battery) && batt != null)
                     InsetRow(key: const Key('row-battery'), title: 'Battery & storage', value: battText, onTap: () => _batterySheet()),
+                  InsetRow(
+                    key: const Key('row-channel-count'),
+                    title: 'Channels on this radio',
+                    value: _channelCount == null ? 'Counting...' : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
+                  ),
                   InsetRow(key: const Key('row-public-key'), title: 'Public key', value: '${c.publicKeyHex.substring(0, 8)}…', onTap: () => _copyKey(c.publicKeyHex)),
+                  InsetRow(key: const Key('row-view-telemetry'), title: 'View telemetry', subtitle: 'Battery and sensors as the radio reports them.', onTap: () => _push(const TelemetryScreen())),
                   if (d.available(DeviceFeature.console)) InsetRow(key: const Key('row-console'), title: 'Console', subtitle: 'Type commands to the radio. For experts.', onTap: () => _push(DeviceConsoleScreen(tool: d))),
                 ]),
                 InsetGroup(groupKey: const Key('group-restart'), footer: 'Nothing is erased. The radio disconnects while it restarts.', rows: [
@@ -656,6 +677,15 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         onChanged: _saving ? null : (v) => setState(() => _draft.sharePosition = v),
         switchKey: const Key('row-location-switch'),
       ),
+      if (d.snapshot?.hasGps ?? false)
+        AppSwitchTile(
+          key: const Key('row-gps'),
+          title: 'Radio GPS',
+          subtitle: d.snapshot!.gpsOn ? 'On: the radio keeps its own position up to date. Uses more battery.' : 'Off: saves battery. The position above stays as set.',
+          value: d.snapshot!.gpsOn,
+          onChanged: _saving ? null : (v) => _write(() => d.setGps(v)),
+          switchKey: const Key('row-gps-switch'),
+        ),
     ]);
   }
 
@@ -915,10 +945,21 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (n != null) await _write(() => d.setPathHashSize(n));
   }
 
+  Future<void> _defaultScope(String? current) async {
+    if (_driveBlocks('changing the default region')) return;
+    final name = await showDefaultScopeSheet(context, current: current);
+    if (name == null) return;
+    await _write(() => d.setDefaultScope(name.isEmpty ? null : name, name.isEmpty ? null : hashtagSecret16(name)));
+  }
+
   Future<void> _pin() async {
     if (_driveBlocks('changing the Bluetooth PIN')) return;
     final pin = await showPinSheet(context);
-    if (pin != null) await _write(() => d.setPin(pin, pin));
+    if (pin == '0') {
+      await _write(d.setRandomPin);
+    } else if (pin != null) {
+      await _write(() => d.setPin(pin, pin));
+    }
   }
 
   Future<void> _export() async {

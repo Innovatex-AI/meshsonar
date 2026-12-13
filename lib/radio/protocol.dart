@@ -55,6 +55,10 @@ abstract final class Cmd {
   static const factoryReset = 51; // payload must be the literal "reset" (MyMesh.cpp 1965-1977)
   static const setPathHashMode = 61; // [61][0][mode 0..2] (fw code 10+; MyMesh.cpp 1504-1511)
   static const runCliCommand = 66; // [66][text] -> CLI_REPLY (fw 1.18+; MyMesh.cpp 1118-1131)
+  static const getCustomVars = 40; // [40] -> CUSTOM_VARS "name:value,name:value" (MyMesh.cpp 1844-1857): gps, gps_interval, ...
+  static const setCustomVar = 41; // [41]["name:value"] -> OK / ERR (MyMesh.cpp 1858-1880); "gps:1" also saves gps_enabled
+  static const setDefaultFloodScope = 63; // [63][name x31][key x16] or [63] alone = no default (MyMesh.cpp 1980-1996)
+  static const getDefaultFloodScope = 64; // [64] -> DEFAULT_FLOOD_SCOPE [28][name x31][key x16] or [28] alone (MyMesh.cpp 1997-2005)
 }
 
 abstract final class Resp {
@@ -83,6 +87,8 @@ abstract final class Resp {
   static const stats = 24;
   static const cliReply = 29; // [29][text]: the answer to RUN_CLI_COMMAND
   static const channelDataRecv = 27; // binary channel datagram in the offline queue (drained like a message)
+  static const customVars = 21; // [21]["name:value,..."]
+  static const defaultFloodScope = 28; // [28][name x31][key x16], or [28] alone when the radio has no default scope
 }
 
 abstract final class Push {
@@ -416,6 +422,13 @@ Set<int>? expectedReplyCodes(Uint8List command) {
       return const {Resp.autoAddConfig};
     case Cmd.runCliCommand:
       return const {Resp.cliReply};
+    case Cmd.getCustomVars:
+      return const {Resp.customVars};
+    case Cmd.getDefaultFloodScope:
+      return const {Resp.defaultFloodScope};
+    case Cmd.setCustomVar:
+    case Cmd.setDefaultFloodScope:
+      return const {Resp.ok};
     case Cmd.setDeviceTime:
     case Cmd.addUpdateContact:
     case Cmd.resetPath:
@@ -681,6 +694,51 @@ class SelfInfoFrame extends Frame {
   bool get asksBeforeAdding => (manualAdd & 1) != 0;
   double get freqMhz => freqKhz / 1000.0;
   double get bwKhz => bwHz / 1000.0;
+}
+
+/// RESP_CODE_CUSTOM_VARS: the radio's sensor settings, "gps:1,gps_interval:900" (only what its board has).
+class CustomVarsFrame extends Frame {
+  final Map<String, String> vars;
+  const CustomVarsFrame(this.vars);
+  static CustomVarsFrame parse(String text) {
+    final m = <String, String>{};
+    for (final part in text.split(',')) {
+      final i = part.indexOf(':');
+      if (i <= 0) continue;
+      m[part.substring(0, i).trim()] = part.substring(i + 1).trim();
+    }
+    return CustomVarsFrame(m);
+  }
+}
+
+/// RESP_CODE_DEFAULT_FLOOD_SCOPE: the region every flood of this radio is scoped to unless an app says otherwise. Null
+/// name = no default (floods go everywhere).
+class DefaultFloodScopeFrame extends Frame {
+  final String? name;
+  final Uint8List? key;
+  const DefaultFloodScopeFrame(this.name, this.key);
+}
+
+/// CMD_GET_CUSTOM_VARS.
+Uint8List encodeGetCustomVars() => Uint8List.fromList([Cmd.getCustomVars]);
+
+/// CMD_SET_CUSTOM_VAR "name:value" (the firmware needs at least 3 characters after the code).
+Uint8List encodeSetCustomVar(String name, String value) => Uint8List.fromList([Cmd.setCustomVar, ...utf8.encode('$name:$value')]);
+
+/// CMD_GET_DEFAULT_FLOOD_SCOPE.
+Uint8List encodeGetDefaultFloodScope() => Uint8List.fromList([Cmd.getDefaultFloodScope]);
+
+/// CMD_SET_DEFAULT_FLOOD_SCOPE: [name] (1..30 bytes) with its 16-byte region key, or null to clear the default.
+Uint8List encodeSetDefaultFloodScope(String? name, Uint8List? key16) {
+  if (name == null) return Uint8List.fromList([Cmd.setDefaultFloodScope]);
+  final n = utf8.encode(name);
+  if (n.isEmpty || n.length > 30) throw ArgumentError('a region name is 1 to 30 bytes');
+  if (key16 == null || key16.length != 16) throw ArgumentError('a region key is 16 bytes');
+  final out = Uint8List(1 + 31 + 16);
+  out[0] = Cmd.setDefaultFloodScope;
+  out.setRange(1, 1 + n.length, n);
+  out.setRange(32, 48, key16);
+  return out;
 }
 
 /// RESP_CODE_AUTOADD_CONFIG: [25][config][max_hops]; see [AutoAddFlags].
@@ -1229,6 +1287,12 @@ Frame decodeFrame(Uint8List f) {
         pathHashMode: f.length >= 82 ? f[81] : null,
         blePin: f.length >= 8 ? bd.getUint32(4, Endian.little) : null,
       );
+    case Resp.customVars:
+      return CustomVarsFrame.parse(utf8.decode(f.sublist(1).takeWhile((b) => b != 0).toList(), allowMalformed: true));
+    case Resp.defaultFloodScope:
+      if (f.length < 1 + 31 + 16) return const DefaultFloodScopeFrame(null, null);
+      final name = _cString(f, 1, 31);
+      return DefaultFloodScopeFrame(name.isEmpty ? null : name, Uint8List.fromList(f.sublist(32, 48)));
     case Resp.autoAddConfig:
       need(2, 'AUTOADD_CONFIG');
       return AutoAddConfigFrame(f[1], f.length > 2 ? f[2] : 0);

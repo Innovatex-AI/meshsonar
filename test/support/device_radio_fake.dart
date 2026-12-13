@@ -32,6 +32,11 @@ class DeviceRadioFake extends FakeToolsRadio {
   bool dropAfterReboot = true;
   final cliLog = <String>[];
 
+  /// The board's sensor settings (null = the firmware does not answer GET_CUSTOM_VARS) and its default region.
+  Map<String, String>? customVars = {'gps': '0', 'gps_interval': '900'};
+  String? scopeName;
+  Uint8List? scopeKey;
+
   /// A radio that acknowledges SET_OTHER_PARAMS but keeps the old values.
   bool lieAboutOther = false;
 
@@ -135,6 +140,24 @@ class DeviceRadioFake extends FakeToolsRadio {
         importedKey = Uint8List.fromList(f.sublist(1));
         return const OkFrame();
       case Cmd.setChannel:
+        return const OkFrame();
+      case Cmd.getCustomVars:
+        return customVars == null ? const ErrFrame(ErrCode.unsupportedCmd) : CustomVarsFrame(Map.of(customVars!));
+      case Cmd.setCustomVar:
+        final t = String.fromCharCodes(f.sublist(1));
+        final i = t.indexOf(':');
+        if (customVars == null || i <= 0 || !customVars!.containsKey(t.substring(0, i))) return const ErrFrame(ErrCode.illegalArg);
+        customVars![t.substring(0, i)] = t.substring(i + 1);
+        return const OkFrame();
+      case Cmd.getDefaultFloodScope:
+        return DefaultFloodScopeFrame(scopeName, scopeKey);
+      case Cmd.setDefaultFloodScope:
+        if (f.length >= 48) {
+          scopeName = String.fromCharCodes(f.sublist(1, 32).takeWhile((b) => b != 0));
+          scopeKey = Uint8List.fromList(f.sublist(32, 48));
+        } else {
+          scopeName = scopeKey = null;
+        }
         return const OkFrame();
       case Cmd.runCliCommand:
         cliLog.add(String.fromCharCodes(f.sublist(1)));

@@ -1,6 +1,8 @@
 // The sheets behind the Device settings rows: telemetry sharing, path hash size, auto-add, Bluetooth PIN, encrypted backup,
 // restore, factory reset. Each sheet only collects and validates; the screen runs the write through DeviceSettingsTool.
 
+import 'dart:convert' show utf8;
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -240,6 +242,9 @@ class _PinSheet extends StatefulWidget {
 
 class _PinSheetState extends State<_PinSheet> {
   final a = TextEditingController(), b = TextEditingController();
+
+  /// The official app's PIN type: a PIN you choose, or a random one the radio picks at every start (PIN 0).
+  bool random = false;
   @override
   void dispose() {
     a.dispose();
@@ -267,14 +272,23 @@ class _PinSheetState extends State<_PinSheet> {
     return AppSheetScaffold(
       controller: widget.scroll,
       title: 'Bluetooth PIN',
-      primaryAction: _primary('Set PIN', problem == null ? () => Navigator.pop(context, a.text) : null, key: const Key('pin-save')),
+      primaryAction: _primary('Set PIN', random ? () => Navigator.pop(context, '0') : (problem == null ? () => Navigator.pop(context, a.text) : null), key: const Key('pin-save')),
       children: [
         _help(context, 'The 6 digits your phone asks for when it pairs with this radio. The new PIN applies the next time you pair.'),
+        _choice(context, key: const Key('pin-type-fixed'), label: 'A PIN I choose', selected: !random, onTap: () => setState(() => random = false)),
+        _choice(context,
+            key: const Key('pin-type-random'),
+            label: 'Random PIN',
+            sub: 'The radio picks a new one each time it starts and shows it on its screen. Only for radios with a screen.',
+            selected: random,
+            onTap: () => setState(() => random = true)),
+        if (!random) ...[
         _help(context, 'Write it down. If you forget it you cannot pair a new phone, and the way back is a factory reset.', warn: true, key: const Key('pin-warning')),
         field('pin-a', 'New PIN', a),
         field('pin-b', 'Type it again', b),
         if (a.text.isNotEmpty && b.text.isNotEmpty && problem != null) _help(context, problem, key: const Key('pin-problem'), warn: true),
         if (weak != null) _help(context, weak, key: const Key('pin-weak')),
+        ],
         _help(context, 'After you change it, forget this radio in $_bluetoothSettings, then pair again with the new PIN.'),
       ],
     );
@@ -565,6 +579,71 @@ class _ResetSheetState extends State<_ResetSheet> {
         const SizedBox(height: Gap.m),
         _help(context, 'Your messages and drives on this phone stay. If you want to keep this radio\'s identity, close this sheet and use Export backup first.', key: const Key('reset-backup-hint')),
         TextField(key: const Key('reset-typed'), controller: typed, autocorrect: false, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: 'Type ${TypedConfirm.factoryReset} to confirm'), onChanged: (_) => setState(() {})),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ default region
+
+/// Default region scope (the official app's Network setting): the region every flood of this radio is scoped to unless
+/// an app picks another. Returns the name, '' for "no default", or null when cancelled.
+Future<String?> showDefaultScopeSheet(BuildContext context, {String? current}) => showAppSheet<String>(
+      context,
+      detents: const [0.92],
+      builder: (ctx, scroll) => _ScopeSheet(scroll: scroll, current: current),
+    );
+
+class _ScopeSheet extends StatefulWidget {
+  final ScrollController scroll;
+  final String? current;
+  const _ScopeSheet({required this.scroll, this.current});
+  @override
+  State<_ScopeSheet> createState() => _ScopeSheetState();
+}
+
+class _ScopeSheetState extends State<_ScopeSheet> {
+  late final name = TextEditingController(text: widget.current ?? '');
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  static String clean(String v) {
+    final t = v.trim();
+    return t.startsWith('#') ? t.substring(1) : t;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = clean(name.text);
+    final bytes = utf8.encode(n).length;
+    final ok = n.isNotEmpty && bytes <= 30 && !n.contains(' ');
+    return AppSheetScaffold(
+      controller: widget.scroll,
+      title: 'Default region',
+      primaryAction: _primary('Set region', ok && n != widget.current ? () => Navigator.pop(context, n) : null, key: const Key('scope-save')),
+      children: [
+        _help(context, 'Every flood your radio sends is scoped to this region, unless an app picks another one. Repeaters set up for that region pass it on; others may not.'),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Gap.m),
+          child: TextField(
+            key: const Key('scope-name'),
+            controller: name,
+            autocorrect: false,
+            decoration: InputDecoration(labelText: 'Region name', prefixText: '#', errorText: n.isNotEmpty && !ok ? 'One word, up to 30 characters' : null),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        if (widget.current != null)
+          _choice(context,
+              key: const Key('scope-clear'),
+              label: 'No default region',
+              sub: 'Floods go to every region, as on a new radio.',
+              selected: false,
+              onTap: () => Navigator.pop(context, '')),
       ],
     );
   }
