@@ -12,21 +12,42 @@ import '../../../radio/default_passwords.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 
-class AdminOverviewView extends StatelessWidget {
+class AdminOverviewView extends StatefulWidget {
   final RepeaterAdminController controller;
   final String keyHex;
   const AdminOverviewView({super.key, required this.controller, required this.keyHex});
 
-  RepeaterAdminController get c => controller;
+  @override
+  State<AdminOverviewView> createState() => _AdminOverviewViewState();
+}
+
+class _AdminOverviewViewState extends State<AdminOverviewView> {
+  RepeaterAdminController get c => widget.controller;
+  String get keyHex => widget.keyHex;
+  bool _askedFull = false;
+
+  /// The dashboard reads only the status after a login. This page shows telemetry, the identity and the clock too, so it
+  /// reads them once when it is opened (and the person can pull to read again).
+  void _maybeReadFull() {
+    if (_askedFull || c.stage != AdminStage.ready || c.loadingOverview) return;
+    final s = c.snapshot;
+    final missing = s?.telemetry == null || s?.clock == null || (c.isAdmin && s?.identity.board == null);
+    if (!missing) return;
+    _askedFull = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) c.refreshOverview(full: true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
+        _maybeReadFull();
         final s = c.snapshot;
         return RefreshIndicator(
-          onRefresh: c.refreshOverview,
+          onRefresh: () => c.refreshOverview(full: true),
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -80,7 +101,7 @@ class AdminOverviewView extends StatelessWidget {
         tooltip: 'Refresh',
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         icon: c.loadingOverview ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
-        onPressed: c.loadingOverview ? null : c.refreshOverview,
+        onPressed: c.loadingOverview ? null : () => c.refreshOverview(full: true),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         KeyValueRow('Role', id?.role ?? (c.isRoom ? 'room' : 'repeater')),

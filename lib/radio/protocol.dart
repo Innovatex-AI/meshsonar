@@ -959,7 +959,11 @@ class LoginSuccessPush extends Frame {
   final String prefixHex;
   final int? aclPermissions;
   final int? firmwareLevel;
-  const LoginSuccessPush({required this.isAdmin, required this.prefixHex, this.aclPermissions, this.firmwareLevel});
+
+  /// The repeater's own clock when it answered (epoch seconds, little endian); null on the legacy form. The official MeshCore
+  /// app shows this as the repeater's clock after a login.
+  final int? serverEpoch;
+  const LoginSuccessPush({required this.isAdmin, required this.prefixHex, this.aclPermissions, this.firmwareLevel, this.serverEpoch});
 }
 
 /// PUSH_CODE_LOGIN_FAIL: [0x86][reserved][pub_key_prefix x6]. Only sent for a reply the radio could not read; a wrong
@@ -1334,6 +1338,7 @@ Frame decodeFrame(Uint8List f) {
         prefixHex: _hex(f, 2, 6),
         aclPermissions: legacy ? null : f[12],
         firmwareLevel: legacy ? null : f[13],
+        serverEpoch: legacy ? null : f[8] | (f[9] << 8) | (f[10] << 16) | (f[11] << 24),
       );
     case Push.loginFail:
       need(8, 'LOGIN_FAIL');

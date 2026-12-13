@@ -278,6 +278,19 @@ class RemoteRequestQueue {
   bool get rxPaused => _rxPaused;
   RemoteRequest? get current => _current;
 
+  /// How many requests run before the first unfinished one of [kind] to [target]: 0 while that request is the one in flight.
+  /// With no such request, every request in the queue counts. A request never counts itself, so a login that is running
+  /// is never shown as "waiting behind another request".
+  int aheadOf(String target, RemoteKind kind) {
+    final t = target.toLowerCase();
+    final list = requests.value;
+    for (var i = 0; i < list.length; i++) {
+      final r = list[i];
+      if (!r.isFinished && r.kind == kind && r.target.toLowerCase() == t) return i;
+    }
+    return list.length;
+  }
+
   void _publish() {
     final order = List<RemoteRequest>.of(_waiting)..sort(_cmp);
     requests._set([?_current, ...order]);
