@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_menu.dart';
-import 'package:meshsonar/ui/design/avatar_style.dart';
 import 'package:meshsonar/ui/design/tokens.dart';
 
 import 'chat_kit.dart';
