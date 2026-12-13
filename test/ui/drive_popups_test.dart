@@ -16,7 +16,6 @@ import 'package:meshsonar/ui/drive/drive_controls.dart';
 import 'package:meshsonar/ui/report/drive_report_screen.dart';
 
 import 'design/design_test_support.dart';
-import 'drive_flow_test.dart' show settle;
 import 'fakes.dart';
 
 /// Paragraphs under [root] that were cut off (ellipsis or max-lines clip).
