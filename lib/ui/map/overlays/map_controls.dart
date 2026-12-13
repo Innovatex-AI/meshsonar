@@ -95,10 +95,6 @@ class MapControlColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (onMore != null) ...[
-          MapControlButton(key: const Key('map-more'), label: 'Map actions, such as Meet here', onPressed: onMore, icon: const Icon(Icons.more_horiz_rounded)),
-          const SizedBox(height: kControlGap),
-        ],
         MapControlButton(
           key: const Key('map-compass'),
           visible: compassVisible,
@@ -107,7 +103,18 @@ class MapControlColumn extends StatelessWidget {
           icon: Transform.rotate(angle: compassRotation * 3.141592653589793 / 180, child: Icon(Icons.navigation_rounded, color: c.danger)),
         ),
         const SizedBox(height: kControlGap),
-        MapControlButton(key: const Key('drive-map-layers'), label: 'Map layers', onPressed: onLayers, icon: const Icon(Icons.layers_rounded)),
+        // "…" sits to the left of Layers, in the same row, so it never makes the column taller (build 113: on a 375x667 phone
+        // with the Drive panel Open, a fifth slot on top reached the status capsule).
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onMore != null) ...[
+              MapControlButton(key: const Key('map-more'), label: "Map actions: What's here, Meet here", onPressed: onMore, icon: const Icon(Icons.more_horiz_rounded)),
+              const SizedBox(width: kControlGap),
+            ],
+            MapControlButton(key: const Key('drive-map-layers'), label: 'Map layers', onPressed: onLayers, icon: const Icon(Icons.layers_rounded)),
+          ],
+        ),
         const SizedBox(height: kControlGap),
         MapControlButton(
           key: const Key('map-recenter'),
