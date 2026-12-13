@@ -244,7 +244,7 @@ void main() {
         }
         expect(tester.getTopLeft(find.byKey(const Key('drive-panel'))).dy, lessThan(size.height - bar - 200), reason: 'the panel is Open');
         expectAllTappable('Open');
-        expect(find.byKey(const Key('map-more')), findsNothing, reason: 'no map actions button while the panel is Open (it reached the capsule)');
+        expect(find.byKey(const Key('map-more')), findsOneWidget, reason: 'the map actions button stays while the panel is Open (beside Layers, so the column is no taller)');
         await _settle(tester);
         await _settle(tester);
         await _settle(tester);

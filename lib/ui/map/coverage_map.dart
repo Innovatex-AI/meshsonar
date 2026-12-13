@@ -423,8 +423,8 @@ class CoverageMap extends StatefulWidget {
   /// A long-press on bare map (drop a pin). Null = a long-press does nothing.
   final MapHitHandler<LongPressHit>? onLongPress;
 
-  /// Show [onLongPress] as the "map-more" (…) button on top of the control column. The Drive map turns it off while its panel
-  /// is Open: the taller column then reached the status capsule on a 375x667 phone (build 113). Long-press still works.
+  /// Show [onLongPress] as the "map-more" (…) button, beside Layers in the control column (a row, so the column keeps its
+  /// height: build 113 found a fifth slot on top reaching the status capsule on a 375x667 phone). Long-press still works.
   final bool moreButton;
 
   /// Host layers drawn above every map layer and under the plan layer (the planner's coverage footprint). Empty = none.
@@ -2603,7 +2603,7 @@ class _CoverageMapState extends State<CoverageMap> {
     final text = switch (id) {
       'cell' => 'Tap a coloured cell to see how it was measured',
       'repeater' => 'Tap a repeater to see its details',
-      _ => 'Press and hold the map for more, such as Meet here',
+      _ => "Press and hold the map to see what's here",
     };
     return MapTipPill(key: Key('map-tip-$id'), text: text, onClose: () => _tipDone(id));
   }
