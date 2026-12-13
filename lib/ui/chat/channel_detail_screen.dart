@@ -294,6 +294,31 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  static const _retentionChoices = <int?>[null, 365, 90, 30, 7];
+  static String _retentionLabel(int? days) => switch (days) {
+        null || <= 0 => 'Forever',
+        365 => '1 year',
+        _ => '$days days',
+      };
+
+  /// Message retention per channel (the official app's channel setting): older messages are deleted from this phone.
+  Future<void> _editRetention(Channel ch) async {
+    final cur = c.service.conversation(ch.convKey)?.retentionDays;
+    final pick = await showAppActionSheet<int>(
+      context,
+      sheetKey: const Key('retention-sheet'),
+      title: 'Keep messages',
+      message: 'Messages older than this are deleted from this phone.',
+      actions: [
+        for (final d in _retentionChoices) AppAction(_retentionLabel(d), d ?? 0, checked: (cur ?? 0) == (d ?? 0), key: Key('retention-${d ?? 0}')),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    c.service.setConversationRetentionDays(ch.radioId, ch.convKey, pick == 0 ? null : pick);
+    c.service.applyRetention();
+    setState(() {});
+  }
+
   /// Who wrote here lately (the last 500 messages), most active first; tap one to hide or show their messages.
   Widget _people(BuildContext context, Channel ch) {
     final blocked = c.service.blockedSenders;
@@ -515,6 +540,17 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                   if (ch.kind == ChannelKind.private)
                     InsetGroup(rows: [InsetRow(key: const Key('rename-row'), title: 'Rename', value: ch.name, onTap: () => _rename(ch))]),
                 ],
+                if (!ch.isSystem)
+                  InsetGroup(
+                    footer: 'Older messages in this channel are deleted from this phone. Nothing changes on the radio.',
+                    rows: [
+                      InsetRow(
+                          key: const Key('retention-row'),
+                          title: 'Keep messages',
+                          value: _retentionLabel(c.service.conversation(ch.convKey)?.retentionDays),
+                          onTap: () => _editRetention(ch)),
+                    ],
+                  ),
                 InsetGroup(rows: [
                   if (!ch.isSystem) InsetRow(key: const Key('clear-history'), title: 'Clear messages on this phone', chevron: false, onTap: () => _clearHistory(ch)),
                   if (!ch.isSystem) InsetRow(key: const Key('delete-channel'), title: 'Delete channel', destructive: true, chevron: false, onTap: () => _delete(ch)),
