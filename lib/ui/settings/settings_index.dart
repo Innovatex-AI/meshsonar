@@ -300,7 +300,7 @@ const List<SettingsEntry> settingsEntries = [
       'How far you must move before the next automatic ping.',
       was: 'Wardriving', keywords: ['distance', 'metres', 'feet', 'moved', 'stopped', 'lights', 'ping distance', 'min distance', 'how far apart']),
   SettingsEntry('smart-ping', 'wardriving', 'Smart pinging',
-      'Where the map already shows recent coverage, an automatic ping checks nearby repeaters with a zero-hop request instead of flooding the mesh (like MeshMapper\'s Hybrid mode). Floods only in gaps, new areas, or when no repeater answers. Manual pings always flood.',
+      'Where the map already shows recent coverage, an automatic ping checks nearby repeaters with a zero-hop request instead of flooding the mesh. Floods only in gaps, new areas, or when no repeater answers. Manual pings always flood.',
       was: 'Wardriving', keywords: ['smart', 'skip', 'covered', 'traffic', 'loop', 'airtime', 'save', 'quiet', 'redundant', 'flood', 'hybrid', 'zero hop', 'discovery', 'meshmapper']),
   SettingsEntry('ping-notes', 'wardriving', 'Add a MeshSonar note now and then',
       'The first and last ping of a drive, and about one every 15 minutes, carry a short line with your area\'s map link.',

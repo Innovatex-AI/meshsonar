@@ -63,7 +63,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
         'from NOAA\'s hourly weather model, checked against weather balloons.',
   ], fold: true),
   _Section('Regions', [
-    'A region is a MeshMapper zone, with MeshMapper\'s name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
+    'A region is an area with a fixed name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
         'that crosses a border counts in both regions. Each region has its own site with its own map, drives and leaderboard; one sign-in works on all of them. '
         'Neighbouring regions can form a group that shows a combined map.',
     'In the app, Tools > Network explorer shows the region you are viewing; tap the region name at the top to change it.',
