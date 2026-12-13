@@ -28,7 +28,7 @@ class TraceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ToolPage(
         id: 'trace',
-        title: 'Send a trace',
+        title: 'Trace path',
         about: 'Send a trace sends one small packet along repeaters you choose, and each one reports how well it heard it.',
         builder: (context, host, tools) => _TraceBody(key: ValueKey(identityHashCode(tools)), host: host, tools: tools, contact: contact),
       );
@@ -211,7 +211,7 @@ class _TraceBodyState extends State<_TraceBody> {
                         if (mounted) await _loadContacts();
                       },
                       icon: const Icon(Icons.radar),
-                      label: const Text('Open Discover nearby'),
+                      label: const Text('Open Discover nearby nodes'),
                     ),
                   ),
                 ),

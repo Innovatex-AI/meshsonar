@@ -186,8 +186,8 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
       sheetKey: const Key('tools-sheet'),
       title: 'Radio tools',
       actions: const [
-        AppAction('Trace a route', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
-        AppAction('Discover nearby', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
+        AppAction('Trace path', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
+        AppAction('Discover nearby nodes', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
         AppAction('Rx log', NetworkTool.rxLog, key: Key('tools-rxlog'), symbol: AppSymbols.waveform),
         AppAction('Announce', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
       ],
@@ -318,7 +318,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
                 key: const Key('network-empty-discover'),
                 minimumSize: const Size(Hit.min, Hit.min),
                 onPressed: _discovering ? null : _discover,
-                child: const Text('Discover nearby'),
+                child: const Text('Discover nearby nodes'),
               ),
             ])
           else
@@ -453,7 +453,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
             onPressed: _discovering ? null : _discover,
             child: _discovering
                 ? const Row(mainAxisSize: MainAxisSize.min, children: [CupertinoActivityIndicator(radius: 8), SizedBox(width: Gap.s), Text('Discovering…')])
-                : const Text('Discover nearby'),
+                : const Text('Discover nearby nodes'),
           ),
         ),
     ]);

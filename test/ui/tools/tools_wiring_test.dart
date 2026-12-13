@@ -26,7 +26,7 @@ void main() {
   });
 
   for (final (item, id, title) in [
-    ('noiseFloor', 'noise', 'Noise floor and health'),
+    ('noiseFloor', 'noise', 'Noise floor'),
     ('telemetry', 'telemetry', 'Telemetry'),
   ]) {
     testWidgets('$title opens from Tools; with no radio it says so and offers to connect', (tester) async {

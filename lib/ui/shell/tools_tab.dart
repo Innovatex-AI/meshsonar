@@ -2,7 +2,8 @@
 // with its own Navigator (the tab bar and mini drive bar stay in view, as on the Settings tab).
 //
 //   Coverage:    Drives (history and reports), Planner (the Plan tab), Network explorer (the Network tab), Conditions
-//   Radio tools: Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry
+//   Radio tools: Trace path, Discover nearby nodes, Announce, Rx log, Noise floor, Telemetry (the official MeshCore names;
+//                this is the ONE list of them, app overhaul)
 //   Community:   Observers (when the server offers radio proof), Leaderboard, Set up a repeater observer
 //
 // The Planner and the Network explorer are full-screen tabs of their own (AppTab.plan, AppTab.network); while one shows,
@@ -156,7 +157,7 @@ class ToolsList extends StatelessWidget {
             item(MoreItem.conditions, Icons.waves, 'Propagation Lab', 'Will radio reach further tonight? Tropo and ducting outlook'),
             header('Radio tools'),
             item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
-            item(MoreItem.discover, Icons.radar, 'Discover nearby', radio ?? 'Repeaters and rooms that hear you directly'),
+            item(MoreItem.discover, Icons.radar, 'Discover nearby nodes', radio ?? 'Repeaters and rooms that hear you directly'),
             item(MoreItem.adverts, Icons.campaign_outlined, 'Announce', radio ?? 'Announce your radio, see who announced'),
             item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', radio ?? 'Every packet your radio hears'),
             item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),

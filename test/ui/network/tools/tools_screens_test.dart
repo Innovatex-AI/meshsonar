@@ -93,16 +93,19 @@ void main() {
     siteWebEngineFactory = (e, _) => throw UnsupportedError('no webview in tests');
   });
 
-  testWidgets('the list: three groups, every tool once, 44 pt rows, no overflow at 375', (tester) async {
+  testWidgets('the list: server tools only (the radio tools are the Tools tab\'s), every tool once, 44 pt rows, no overflow at 375', (tester) async {
     await pump(tester, const Scaffold(body: ToolsSection(baseUrl: base, regionSlug: 'cmh')));
     expect(find.text('LOOK THINGS UP'), findsOneWidget);
-    expect(find.text('WITH YOUR RADIO'), findsOneWidget);
-    for (final e in toolEntries) {
+    expect(find.text('WITH YOUR RADIO'), findsNothing);
+    for (final e in toolEntries.where((e) => e.group == ToolGroup.radio)) {
+      expect(find.byKey(Key('tool-row-${e.id}')), findsNothing, reason: '${e.id} is listed once, on the Tools tab');
+    }
+    for (final e in toolEntries.where((e) => e.group != ToolGroup.radio)) {
       await tester.ensureVisible(find.byKey(Key('tool-row-${e.id}')));
       expect(find.byKey(Key('tool-row-${e.id}')), findsOneWidget);
       expect(tester.getSize(find.byKey(Key('tool-row-${e.id}'))).height, greaterThanOrEqualTo(44));
     }
-    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Send a trace', 'Discover', 'Announce', 'Rx log', 'Noise floor', 'Telemetry']);
+    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Trace path', 'Discover nearby nodes', 'Announce', 'Rx log', 'Noise floor', 'Telemetry']);
     // Build 77 (Round 2 W6): the three site tools locked to site admins are gone; Status is native.
     for (final gone in ['airtime', 'link', 'painter']) {
       expect(find.byKey(Key('tool-row-$gone')), findsNothing, reason: gone);
@@ -123,7 +126,7 @@ void main() {
     expect(find.byKey(const Key('tools-find-none')), findsOneWidget);
     await tester.tap(find.byKey(const Key('tools-find-clear')));
     await tester.pump();
-    for (final e in toolEntries) {
+    for (final e in toolEntries.where((e) => e.group != ToolGroup.radio)) {
       expect(find.byKey(Key('tool-row-${e.id}')), findsOneWidget);
     }
     expect(toolsMatching('').length, toolEntries.length);
@@ -146,16 +149,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('build 76: with no radio the radio group says so and its first row connects one', (tester) async {
-    final host = FakeToolsHost()..linkState = LinkState.disconnected;
-    await pump(tester, ToolsHostScope(host: host, child: const Scaffold(body: ToolsSection(baseUrl: base, regionSlug: 'cmh'))));
-    expect(find.textContaining('No radio is connected'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('tools-connect-radio')));
-    await tester.tap(find.byKey(const Key('tools-connect-radio')));
-    expect(host.connectOpened, 1);
-    expect(find.byKey(const Key('tool-row-discover')), findsOneWidget, reason: 'the radio tools stay listed');
-  });
-
   test('tool ids, aliases and site paths', () {
     for (final id in ['path', 'trace', 'prefix', 'scope-audit', 'compare', 'definition', 'status', 'decode', 'radio-trace']) {
       expect(toolEntryOf(id), isNotNull, reason: id);
@@ -164,7 +157,7 @@ void main() {
     for (final id in ['airtime', 'link', 'painter']) {
       expect(toolEntryOf(id), isNull, reason: id);
     }
-    expect(toolEntryOf('trace-path')!.title, 'Send a trace');
+    expect(toolEntryOf('trace-path')!.title, 'Trace path');
     expect(toolEntryOf('RXLOG')!.id, 'rx-log');
     expect(toolEntryOf('region-def')!.id, 'definition');
     expect(toolEntryOf('nope'), isNull);

@@ -203,7 +203,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)), onPressed: _loadContacts, child: const Text('Try again')),
       ] else if (contacts == null || contacts.isEmpty)
         ...[
-        const NoteCard('This radio has no contacts yet. Use Discover nearby to find and add repeaters.', key: Key('telemetry-no-contacts')),
+        const NoteCard('This radio has no contacts yet. Use Discover nearby nodes to find and add repeaters.', key: Key('telemetry-no-contacts')),
         const SizedBox(height: Gap.s),
         Align(
           alignment: Alignment.centerLeft,
@@ -212,7 +212,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
             style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DiscoverScreen())),
             icon: const Icon(Icons.radar),
-            label: const Text('Open Discover nearby'),
+            label: const Text('Open Discover nearby nodes'),
           ),
         ),
       ] else ...[
@@ -360,7 +360,7 @@ class _ResultCard extends StatelessWidget {
       TelemetryStatus.cancelled => (NoteKind.info, 'Cancelled'),
     };
     if (!r.ok) {
-      final detail = r.status == TelemetryStatus.noContact ? '${r.detail ?? ''} Discover nearby can find and add it.' : (r.detail ?? '');
+      final detail = r.status == TelemetryStatus.noContact ? '${r.detail ?? ''} Discover nearby nodes can find and add it.' : (r.detail ?? '');
       return NoteCard(detail.trim(), key: const Key('telemetry-result'), kind: kind, title: title);
     }
     final imperial = AppScope.unitsOf(context).temperatureImperial;
