@@ -83,7 +83,7 @@ void main() {
     expect(_driveTop(tester), closeTo(_dockTop, 1), reason: 'the Drive panel never moved');
   });
 
-  testWidgets('Layers opens with the region\'s radio settings, as on meshsonar.com', (tester) async {
+  testWidgets('Layers holds the layers only: no radio settings line (overhaul 12-13; Settings > Radio > Region preset has it)', (tester) async {
     final h = await _pump(tester, setup: (h) {
       h.client.siteConfigResult =
           const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), radioPreset: RadioPreset(name: 'USA/Canada (Recommended)', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5));
@@ -95,17 +95,9 @@ void main() {
     expect(h.state.viewingPreset, isNotNull);
     await tester.tap(find.byKey(const Key('drive-map-layers')));
     await _settle(tester);
-    expect(find.byKey(const Key('layers-radio')), findsOneWidget);
-    expect(find.text('910.525 MHz / 62.5 kHz / SF7'), findsOneWidget);
-    expect(tester.getTopLeft(find.byKey(const Key('layers-radio'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('layers-group-base'))).dy), reason: 'first in the panel');
-  });
-
-  testWidgets('no radio settings line when the region has no preset on file (never a default)', (tester) async {
-    await _pump(tester);
-    await tester.tap(find.byKey(const Key('drive-map-layers')));
-    await _settle(tester);
     expect(find.byKey(const Key('layers-sheet')), findsOneWidget);
     expect(find.byKey(const Key('layers-radio')), findsNothing);
+    expect(find.text('910.525 MHz / 62.5 kHz / SF7'), findsNothing);
   });
 
   testWidgets('one open panel: opening the legend sends the Drive panel from Open back to Collapsed and puts the legend in its place', (tester) async {
