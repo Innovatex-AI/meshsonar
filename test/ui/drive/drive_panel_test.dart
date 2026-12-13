@@ -18,7 +18,6 @@ import 'package:meshsonar/ui/map/cell_raster_layer.dart';
 import 'package:meshsonar/ui/map/core/map_insets.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/overlays/attribution_line.dart';
-import 'package:meshsonar/ui/map/overlays/map_controls.dart' show kControlGap;
 
 import '../fakes.dart';
 
