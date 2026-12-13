@@ -408,18 +408,27 @@ off by default, shown only where a secure store exists (iOS Keychain, this devic
 A blank password is never sent (a blank one re-admits keys already on the list and proves nothing), and passwords over 15 bytes are
 refused (the radio would cut them). A wrong password and a repeater out of reach both get no answer; the screen says so in those words.
 
-The repeater opens as one scrolling dashboard (Chat redesign WP10), not tabs: four glance cards (Battery, Uptime, Noise, Airtime) with 7-day
-sparklines, "Updated N s ago", pull down to refresh, then drill-in rows for the sections below. Guests see no admin rows. The ... menu has Refresh,
-Auto-refresh (off by default, every 2 minutes), Stay logged in, Reboot repeater and Log out; leaving logs out unless Stay logged in is on. Each section:
+The repeater opens as one scrolling page laid out like the official MeshCore app: four glance cards (Battery, Uptime, Noise, Airtime) with 7-day
+sparklines, "Updated N s ago", pull down to refresh, then a **Status** list (airtime sending / listening, last signal, packets, flood, direct,
+duplicates, waiting to send, errors, repeater clock: Right or N s ahead / behind), then the **Repeater** rows for the sections below, then
+**Actions** (admin only): Announce nearby, Announce to the mesh, Sync clock (only moves a clock forward) and Reboot repeater, each confirmed
+first. Guests see no admin rows and no Actions. The ... menu has Refresh, Auto-refresh (off by default, every 2 minutes), Stay logged in and
+Log out; leaving logs out unless Stay logged in is on.
+
+**What is read, and when.** After login the page asks for one status reply and, for an admin, the firmware (`ver`, once per session). The
+clock comes from the login reply itself (the repeater's time is in it), so it costs nothing on the air. Telemetry, board and the full read run
+once when you open the page if they are missing, on pull-to-refresh, and on Health check. Settings fill in row by row as answers arrive and only
+the visible ones are read; after 3 silent reads in a row it stops and says "The repeater stopped answering. Pull down to read the settings again."
+All repeater requests share the radio's one remote-request queue, so "Waiting for the radio" only shows when another request really is ahead. Each section:
 
 | Section | What it does |
 |---|---|
-| Overview | Name, role, firmware, board, key, last advert you heard; battery, chip temperature, uptime, noise floor, time on air (sending, listening), packets, floods and direct, errors, duplicates, last packet it heard; **clock vs your phone** with a one-tap **Sync clock** (confirmed; only moves a clock forward); **Health check**; **Adverts** (flood or local, confirmed, 30 s cooldown); Claim this repeater. Pull down to refresh. |
-| Settings | Grouped: Identity (name with a 23/31 byte counter, latitude and longitude, owner note, advert intervals), Radio (parameters compared with the region preset, TX power), Routing (repeat, flood hop limits, path hash size, loop detection, extra ACKs), Observer uplink (read only), Advanced (expert settings, **Reboot** behind a typed word). Each row opens one editor. |
+| Telemetry | Battery, chip temperature and the sensors the repeater reports. |
+| Settings | Grouped: Identity (name with a 23/31 byte counter, latitude and longitude, owner note, advert intervals), Radio (parameters compared with the region preset, TX power), Routing (repeat, flood hop limits, path hash size 1/2/3 bytes (not an expert setting), loop detection, extra ACKs), Observer uplink (read only), Advanced (expert settings, **Reboot** behind a typed word). Each row opens one editor. |
 | Neighbours | The binary neighbour list: name from your contacts, key prefix, SNR with a colour and a word, how long ago. Newest or strongest first. "Look for neighbours" (confirmed). |
 | Regions | The flood-scope tree, default region, allow or stop flooding per region (confirmed, saved, read back). Denying `*` needs the typed words DENY ALL. Without admin: the allowed list from an anonymous request. |
-| Access | The access list (admin only) with roles; remove or change a role (your own radio is protected); guest password; admin password; **Test a password**. Says plainly that changing the admin password does not remove admins already on the list. |
-| Console | Read-only commands run at once; a write becomes the same review sheet as the form; actions are confirmed; everything unknown or dangerous is refused with the reason and never sent; replies are shown without secrets. |
+| Passwords and access | The access list (admin only) with roles; remove or change a role (your own radio is protected); guest password; admin password; **Test a password**. Says plainly that changing the admin password does not remove admins already on the list. |
+| Command line | Read-only commands run at once; a write becomes the same review sheet as the form; actions are confirmed; everything unknown or dangerous is refused with the reason and never sent; replies are shown without secrets. |
 
 **Every change** (the editor sheet): edit, then **Review** (current to new, what it does in words, how risky, whether it needs a reboot, a typed
 phrase when it can cut the repeater off or lock you out: RADIO, REPEAT OFF, LOW LIMIT, CHANGE PASSWORD, GRANT ADMIN, DENY ALL, REBOOT), then
@@ -427,12 +436,12 @@ phrase when it can cut the repeater off or lock you out: RADIO, REPEAT OFF, LOW 
 screen never leaves it unknown), **Not applied** (the repeater still has the old value; nothing was resent), **The repeater refused**, or
 **Saved, but different**. **Put back <old value>** undoes it through the same review. Passwords have no undo (the old one is never shown).
 
-**Health check.** Plain-language findings with a severity and a "What to do": clock skew (warn over 60 s, fail over 600 s), radio against the
+**Health check** (its own row; the page also shows name, role, firmware, board, key and Claim this repeater, and runs the full read). Plain-language findings with a severity and a "What to do": clock skew (warn over 60 s, fail over 600 s), radio against the
 region preset (a different frequency fails; bandwidth, SF or CR warns), TX power against the board, advert interval, flood hop limit, repeat
 off, neighbour count, battery (warn under 3.6 V, fail under 3.4 V), restarts (uptime dropped since the last check), noise floor, receive
 errors (over 40%), and on an observer build the uplink slots, drops, queue and time check. Suggestions are never applied for you.
 
-**Airtime.** Everything goes through the radio session at priority P1 and is counted in the airtime ledger. A **Using airtime** chip shows
+**Airtime.** Everything goes through the radio session at priority P1 and is counted in the airtime ledger. Reads are tried twice at most (one retry); writes are never resent. A **Using airtime** chip shows
 while a request is on the air. Limits per repeater: 45 commands per minute, 3 anonymous requests per 3 minutes (a repeater answers 4 to
 everyone together), writes 2 s apart.
 

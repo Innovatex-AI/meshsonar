@@ -436,15 +436,15 @@ scanner at each connect (`BleEngineChoice`, file `ble_engine.txt`).
 
 `RepeaterAdminSession` (`repeater_admin.dart`) administers one repeater or room over a `RepeaterAdminRadio` (`repeater_radio.dart`), which
 `MeshCoreCompanionLink` implements and `LinkRadioSession` forwards at priority P1 with the airtime ledger counting each call. Pure Dart. It owns:
-one request at a time; per-call timeouts from the SENT frame; read retries and no write retries; the rate limits; a redacted log. Writes are
+one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; one read retry (`readRetries: 1` from the launcher) and no write retries; a light `readSnapshot` after login (status, plus `ver` once) with the clock taken from the LOGIN_SUCCESS server time (`RemoteLogin.serverEpoch`), and `readSnapshot(full: true)` for the overview open, refresh and Health check; `readSettings` that reports each value as it arrives and gives up after 3 silent reads; the rate limits; a redacted log. Writes are
 built only from `SettingDef`s (`repeater_settings.dart`: type, range, unit, danger, takes effect, read-back, typed phrase) after
 `classifyCommand` (`repeater_cli.dart`: exact strings only, secrets, redaction, reply parsing) accepted them. Binary requests and parsers
 are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms in `room_session.dart`, remembered passwords in
 `admin_password_vault.dart` (memory, plus the Keychain only on opt-in).
 
 The UI side is one `RepeaterAdminController` (a `ChangeNotifier` holding the session and what each tab last read) behind
-`RepeaterDashboardScreen` (one scrolling page; login is the `login_sheet.dart` sheet; the Overview / Settings / Neighbours / Regions / Access / Console
-views are its drill-in pages) and one editor sheet for every change
+`RepeaterDashboardScreen` (one scrolling page; login is the `login_sheet.dart` sheet; Status list, then the Telemetry / Neighbours / Command line / Settings / Passwords and access / Regions / Health check
+drill-in pages, then the admin-only Actions group: Announce nearby / to the mesh, Sync clock, Reboot) and one editor sheet for every change
 (`setting_editor_sheet.dart`). `admin_launcher.dart` builds the controller from `AppState.radioSession`; screens never touch the radio.
 Tests run the whole stack against `test/support/repeater_admin_fake.dart` (a fake companion and repeater that reproduce the measured
 behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-password re-admit, rate limits).
