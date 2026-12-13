@@ -59,7 +59,7 @@ String nodeSummary(PlanNode n, BuildContext context) {
     if (n.role == PlanNodeRole.handheld) 'handheld',
     units.height(n.antennaM),
     if (n.mine) 'mine',
-    if (n.approximate) 'position about 1 km',
+    if (n.approximate) 'position about ${units.about(1000)}',
   ].join(' · ');
 }
 
@@ -280,7 +280,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               contentPadding: EdgeInsets.zero,
               secondary: AppSymbolIcon(AppSymbols.person),
               title: const Text('This is mine'),
-              subtitle: const Text('Its position is rounded to about 1 km when you share the plan.'),
+              subtitle: Text('Its position is rounded to about ${units.about(1000)} when you share the plan.'),
               value: n.mine,
               onChanged: n.existingKey != null ? null : (v) => _edit((x) => x.copyWith(mine: v)),
             ),
@@ -344,7 +344,7 @@ class _NodeEditorState extends State<_NodeEditor> {
             InfoTile(
               icon: symbolData(context, AppSymbols.location),
               title: n.approximate ? 'About ${n.lat.toStringAsFixed(2)}, ${n.lon.toStringAsFixed(2)}' : '${n.lat.toStringAsFixed(5)}, ${n.lon.toStringAsFixed(5)}',
-              subtitle: n.approximate ? 'Shared to about 1 km. Move it to set the exact spot.' : 'Position',
+              subtitle: n.approximate ? 'Shared to about ${units.about(1000)}. Move it to set the exact spot.' : 'Position',
             ),
             if (nodeCanBeDrivenTo(n)) ...[const SizedBox(height: Gap.s), PlanNodeDriveActions(node: n)],
             // Build 76: Delete sits alone at the very bottom, under a divider (it was the button right under "Move on the

@@ -151,7 +151,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
             Padding(
               key: const Key('conditions-no-links'),
               padding: const EdgeInsets.symmetric(horizontal: Gap.l),
-              child: Text('No long links (31 miles and up) were decoded near here last night.', style: t.textTheme.bodyMedium),
+              child: Text('No long links (${AppScope.unitsOf(context).about(50000)} and up) were decoded near here last night.', style: t.textTheme.bodyMedium),
             ),
           for (final l in c.lastNight.take(10))
             AppListTile(
@@ -330,7 +330,7 @@ class _BalloonSectionState extends State<_BalloonSection> {
         final r = snap.data;
         if (r == null) return pad(const Center(child: CircularProgressIndicator.adaptive()));
         if (r.notFound) {
-          return pad(Text('No weather balloon is launched within 310 miles of $place, so there is no measured profile to show here.',
+          return pad(Text('No weather balloon is launched within ${AppScope.unitsOf(context).about(500000)} of $place, so there is no measured profile to show here.',
               key: const Key('conditions-balloon-none'), style: t.textTheme.bodyMedium));
         }
         final s = r.data;

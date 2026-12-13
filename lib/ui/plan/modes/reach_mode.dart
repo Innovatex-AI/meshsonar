@@ -28,7 +28,7 @@ import '../../../core/plan/plan_model.dart';
 import '../../../core/plan_contract.dart';
 import '../../../core/startup_location.dart' show LocationAccess, LocationAction;
 import '../../../core/time_format.dart' show relativeTime;
-import '../../../core/units.dart' show Units, feetToMetres;
+import '../../../core/units.dart' show Units, feetToMetres, metresPerMile;
 import '../../app.dart';
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
@@ -393,7 +393,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         liveRegion: true,
         child: PlanLine(
           verdictSymbol(tone),
-          sm.headline.isEmpty ? _fallbackHeadline(d, units) : sm.headline,
+          sm.headline.isEmpty ? _fallbackHeadline(d, units) : reachWordsInUnits(sm.headline, units),
           key: const Key('reach-headline'),
           color: verdictColour(context, tone),
           style: t.textTheme.titleMedium,
@@ -428,7 +428,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         ),
       const SizedBox(height: Gap.s),
       if (d.reach.isEmpty)
-        const PlanLine(AppSymbols.antenna, 'No live repeater within 25 miles of this spot.', key: Key('reach-empty')),
+        PlanLine(AppSymbols.antenna, 'No live repeater within ${units.about(40000)} of this spot.', key: const Key('reach-empty')),
       for (final row in d.reach) _row(context, row, units),
       const SizedBox(height: Gap.s),
       ...resultNotes(context, r),
@@ -444,7 +444,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
   String _fallbackHeadline(PlanReachResult d, Units units) {
     final sm = d.summary;
     final h = units.height(d.heightM);
-    if (d.reach.isEmpty) return 'No repeater within 25 miles of here.';
+    if (d.reach.isEmpty) return 'No repeater within ${units.about(40000)} of here.';
     if (sm.clear > 0) return 'Yes. From $h you should reach ${sm.clear} ${sm.clear == 1 ? 'repeater' : 'repeaters'} clearly.';
     if (sm.marginal > 0) return 'On a good day. From $h, ${sm.marginal} ${sm.marginal == 1 ? 'repeater is' : 'repeaters are'} within reach but not with a safe margin.';
     return 'Not from $h.';
@@ -546,4 +546,21 @@ class ReachModeBodyState extends State<ReachModeBody> {
       ]),
     );
   }
+}
+
+/// The server writes the reach headline in US words ("From 30 ft ...", "within 25 miles"), like the website's US text
+/// (src/lib/plan/reach.ts reachHeadline). This puts its heights and distances in the person's units, the same steps the
+/// website uses for metric: metres with one decimal under 10 m, whole above.
+String reachWordsInUnits(String text, Units units) {
+  var out = text;
+  if (!units.heightImperial) {
+    out = out.replaceAllMapped(RegExp(r'(\d+) ft\b'), (m) {
+      final metres = feetToMetres(int.parse(m[1]!));
+      return metres < 10 ? '${metres.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '')} m' : '${metres.round()} m';
+    });
+  }
+  if (!units.distanceImperial) {
+    out = out.replaceAllMapped(RegExp(r'(\d+) miles\b'), (m) => units.about(int.parse(m[1]!) * metresPerMile));
+  }
+  return out;
 }

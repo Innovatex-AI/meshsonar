@@ -543,7 +543,7 @@ class LegendRow extends StatelessWidget {
     final t = Theme.of(context);
     return MergeSemantics(
       child: Semantics(
-        label: detail == null ? title : '$title. $detail',
+        label: detail == null ? title : '$title. ${AppScope.unitsOf(context).prose(detail!)}',
         child: ConstrainedBox(
           key: Key('legend-row-$id'),
           constraints: const BoxConstraints(minHeight: 48),
@@ -560,7 +560,7 @@ class LegendRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(title, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-                        if (detail != null) Text(detail!, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                        if (detail != null) Text(AppScope.unitsOf(context).prose(detail!), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                       ],
                     ),
                   ),

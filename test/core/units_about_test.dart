@@ -1,0 +1,39 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/units.dart';
+
+// Units.about: round distances for prose, the same steps as the website's fmtAbout (src/lib/units.ts), so the app and
+// the site say the same thing ("hexagons about 160 ft across", "rounded to about 0.6 mi").
+void main() {
+  test('imperial: feet under 400 m, then miles', () {
+    expect(Units.imperial.about(3), '10 ft');
+    expect(Units.imperial.about(50), '160 ft');
+    expect(Units.imperial.about(150), '490 ft');
+    expect(Units.imperial.about(200), '660 ft');
+    expect(Units.imperial.about(1000), '0.6 mi');
+    expect(Units.imperial.about(5000), '3 mi');
+    expect(Units.imperial.about(40000), '25 mi');
+    expect(Units.imperial.about(50000), '31 mi');
+    expect(Units.imperial.about(500000), '310 mi');
+  });
+  test('metric: metres under 1 km, then km', () {
+    expect(Units.metric.about(50), '50 m');
+    expect(Units.metric.about(275), '275 m');
+    expect(Units.metric.about(1000), '1 km');
+    expect(Units.metric.about(5000), '5 km');
+    expect(Units.metric.about(2500), '2.5 km');
+    expect(Units.metric.about(500000), '500 km');
+  });
+  test('prose: fixed wording in the person\'s units', () {
+    expect(Units.imperial.prose('your ~5 km area'), 'your ~3 mi area');
+    expect(Units.imperial.prose('rounded to about 1 km'), 'rounded to about 0.6 mi');
+    expect(Units.imperial.prose('all within 15 to 40 km of each other'), 'all within 9.5 to 25 mi of each other');
+    expect(Units.imperial.prose('every few metres count'), 'every few feet count');
+    expect(Units.metric.prose('a 30 ft mast within 25 miles'), 'a 9 m mast within 40 km');
+    expect(Units.metric.prose('within a few miles'), 'within a few kilometres');
+    expect(Units.metric.prose('your ~5 km area'), 'your ~5 km area');
+    expect(Units.imperial.prose('115 dB at 915 MHz, 22 dBm, 10 ms, 5 min'), '115 dB at 915 MHz, 22 dBm, 10 ms, 5 min');
+    expect(Units.imperial.prose('+12 km² of new coverage'), '+4.6 sq mi of new coverage');
+    expect(Units.imperial.prose('faster than 160 km/h'), 'faster than 99 mph');
+    expect(Units.imperial.prose('15 m canopy, 13.3 dB/km; a handheld at 1.5 m'), '49 ft canopy, 13.3 dB/km; a handheld at 5 ft');
+  });
+}

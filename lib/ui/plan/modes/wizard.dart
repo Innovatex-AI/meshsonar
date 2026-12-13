@@ -386,7 +386,7 @@ class FindSitesWizard extends StatelessWidget {
       ),
       const SizedBox(height: Gap.s),
       Semantics(header: true, child: Text('2. About where', style: t.textTheme.titleSmall)),
-      Text('Looked up on this phone. Only a point rounded to about 1 km is sent.',
+      Text('Looked up on this phone. Only a point rounded to about ${AppScope.unitsOf(context).about(1000)} is sent.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       const SizedBox(height: Gap.s),
       TextField(
@@ -423,17 +423,17 @@ class FindSitesWizard extends StatelessWidget {
             style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
             onPressed: () => m.useHere(context),
             icon: const AppSymbolIcon(AppSymbols.location, size: 18),
-            label: const Text('Use my location', semanticsLabel: 'Use my location, rounded to about 1 kilometre'),
+            label: Text('Use my location', semanticsLabel: 'Use my location, rounded to about ${AppScope.unitsOf(context).about(1000)}'),
           ),
       ]),
       if (m.picking)
-        const PlanLine(AppSymbols.pin, 'Touch and hold the map at about where you are. The point is rounded to about 1 km.', key: Key('wizard-picking')),
+        PlanLine(AppSymbols.pin, 'Touch and hold the map at about where you are. The point is rounded to about ${AppScope.unitsOf(context).about(1000)}.', key: const Key('wizard-picking')),
       if (p != null)
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: PlanLine(
               AppSymbols.locationFill,
-              'Around ${p.lat.toStringAsFixed(2)}, ${p.lon.toStringAsFixed(2)}${m.placeLabel == null ? '' : ' (${m.placeLabel})'}, rounded to about 1 km.',
+              'Around ${p.lat.toStringAsFixed(2)}, ${p.lon.toStringAsFixed(2)}${m.placeLabel == null ? '' : ' (${m.placeLabel})'}, rounded to about ${AppScope.unitsOf(context).about(1000)}.',
               key: const Key('wizard-point'),
             ),
           ),

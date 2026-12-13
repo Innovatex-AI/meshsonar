@@ -736,7 +736,7 @@ class CoverageBodyState extends State<CoverageBody> {
         if (calib != null) PlanLine(AppSymbols.chartBar, 'Our drives near it: ${calib.text}.'),
         if (d.confidence.isNotEmpty) PlanLine(AppSymbols.infoCircle, 'Confidence: ${planNoteWords(d.confidence)}.'),
         ...resultNotes(context, run.result),
-        if (d.note.isNotEmpty) Text('Estimate, not a measurement. ${d.note}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        if (d.note.isNotEmpty) Text('Estimate, not a measurement. ${AppScope.unitsOf(context).prose(d.note)}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -990,7 +990,7 @@ class CoverageBodyState extends State<CoverageBody> {
                 PlanNodeClass.redundant => AppSymbols.checkmarkCircleFill,
                 PlanNodeClass.marginal => AppSymbols.exclamationCircle,
               },
-              '${names[id] ?? id}: ${c.cls.label}. ${c.reason}.',
+              '${names[id] ?? id}: ${c.cls.label}. ${AppScope.unitsOf(context).prose(c.reason)}.',
               key: Key('coverage-class-$id'),
             ),
       ]));

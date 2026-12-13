@@ -196,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           key: Key('search-result-${e.id}'),
           leading: Icon(sectionInfo(e.section).icon),
           title: Text(e.title),
-          subtitle: Text('${e.summary}\n${e.where}'),
+          subtitle: Text(AppScope.unitsOf(context).prose('${e.summary}\n${e.where}')),
           isThreeLine: true,
           onTap: () => _openEntry(e),
         ),

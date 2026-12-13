@@ -139,7 +139,7 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
   Future<void> _export(PlanExportFormat f) async {
     setState(() => _busy = f);
     try {
-      final file = exportPlan(widget.plan, f, exactPositions: _exact);
+      final file = exportPlan(widget.plan, f, exactPositions: _exact, units: AppScope.unitsOf(context));
       await _shareFile(context, file);
     } catch (_) {
       if (mounted) showAppToast(context, 'The ${f.label} file could not be made. Try again.', kind: AppToastKind.error);
@@ -149,7 +149,7 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
   }
 
   Future<void> _copyCommands() async {
-    await _copy(meshcoreSetupText(widget.plan, exactPositions: _exact));
+    await _copy(meshcoreSetupText(widget.plan, exactPositions: _exact, units: AppScope.unitsOf(context)));
     if (mounted) showAppToast(context, 'Setup commands copied. Send only the lines without #.', kind: AppToastKind.success);
   }
 
@@ -218,7 +218,7 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
             key: const Key('plan-share-warning'),
             text: _exact
                 ? 'Exact positions are on: anyone with this link or these files sees exactly where your own and installed radios are.'
-                : encodePlanShare(plan).warning!,
+                : AppScope.unitsOf(context).prose(encodePlanShare(plan).warning!),
             strong: _exact,
           ),
           AppSwitchListTile(
@@ -668,7 +668,7 @@ class _PlanImportSheetState extends State<PlanImportSheet> {
               title: Text(n.name),
               subtitle: Text([
                 n.role == PlanNodeRole.handheld ? 'Handheld' : 'Repeater',
-                if (widget.near != null) kmText(widget.near!, n.point),
+                if (widget.near != null) kmText(widget.near!, n.point, AppScope.unitsOf(context)),
                 if (already) 'already in the plan',
               ].join(' · ')),
             );
