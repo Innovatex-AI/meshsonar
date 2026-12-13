@@ -116,6 +116,8 @@ List<Widget> displaySectionRows(BuildContext context) {
   return [
     const SettingsAnchor(id: 'units-tile', child: UnitsTile()),
     const SettingsAnchor(id: 'time-zone', child: TimeZoneTile()),
+    const SettingsAnchor(id: 'clock', child: ClockTile()),
+    const SettingsAnchor(id: 'theme', child: ThemeTile()),
     const SettingsAnchor(id: 'colour-palette', child: ColourPaletteTile()),
     SettingsAnchor(
       id: 'ui-haptics',
@@ -243,6 +245,75 @@ class TimeZoneTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Clock: the phone's 12/24-hour choice (default), or always 12-hour or 24-hour. The same three choices as the site's
+/// Display menu.
+class ClockTile extends StatelessWidget {
+  const ClockTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final pref = s.settings.clock;
+    final phone24 = MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false;
+    final now = pref.use24(phone24) ? '18:30' : '6:30 PM';
+    return AppListTile(
+      key: const Key('clock-tile'),
+      leading: const Icon(Icons.access_time),
+      title: const Text('Clock'),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(pref == ClockPreference.auto ? 'Auto follows your phone. Showing $now.' : 'Showing $now everywhere.', key: const Key('clock-showing')),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 6),
+          child: SegmentedButton<ClockPreference>(
+            key: const Key('clock-selector'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: ClockPreference.auto, label: segmentLabel('Auto', key: const Key('clock-auto'))),
+              ButtonSegment(value: ClockPreference.h12, label: segmentLabel('12-hour', key: const Key('clock-h12'))),
+              ButtonSegment(value: ClockPreference.h24, label: segmentLabel('24-hour', key: const Key('clock-h24'))),
+            ],
+            selected: {pref},
+            onSelectionChanged: (v) => s.updateSettings(s.settings.copyWith(clock: v.first)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Theme: follow the phone (default), light or dark. The same three choices as the site's Display menu.
+class ThemeTile extends StatelessWidget {
+  const ThemeTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final pref = s.settings.theme;
+    return AppListTile(
+      key: const Key('theme-tile'),
+      leading: const Icon(Icons.brightness_6_outlined),
+      title: const Text('Theme'),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 6),
+        child: SegmentedButton<ThemePreference>(
+          key: const Key('theme-selector'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: ThemePreference.auto, label: segmentLabel('Auto', key: const Key('theme-auto'))),
+            ButtonSegment(value: ThemePreference.light, label: segmentLabel('Light', key: const Key('theme-light'))),
+            ButtonSegment(value: ThemePreference.dark, label: segmentLabel('Dark', key: const Key('theme-dark'))),
+          ],
+          selected: {pref},
+          onSelectionChanged: (v) => s.updateSettings(s.settings.copyWith(theme: v.first)),
+        ),
       ),
     );
   }
