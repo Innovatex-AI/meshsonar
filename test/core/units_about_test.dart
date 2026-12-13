@@ -36,4 +36,10 @@ void main() {
     expect(Units.imperial.prose('faster than 160 km/h'), 'faster than 99 mph');
     expect(Units.imperial.prose('15 m canopy, 13.3 dB/km; a handheld at 1.5 m'), '49 ft canopy, 13.3 dB/km; a handheld at 5 ft');
   });
+  test('usPlanWords: the server\'s US reach headline in metric', () {
+    expect(Units.metric.usPlanWords('Yes. From 15 ft you should reach 1 repeater clearly.'), 'Yes. From 4.6 m you should reach 1 repeater clearly.');
+    expect(Units.metric.usPlanWords('Not from 30 ft. Even 100 ft is not enough.'), 'Not from 9.1 m. Even 30 m is not enough.');
+    expect(Units.metric.usPlanWords('No repeater within 25 miles of here.'), 'No repeater within 40 km of here.');
+    expect(Units.imperial.usPlanWords('From 15 ft, within 25 miles'), 'From 15 ft, within 25 miles');
+  });
 }

@@ -343,6 +343,21 @@ class Units {
         .replaceAll(RegExp(r'\bfew feet\b'), 'few metres');
   }
 
+  /// Planner wording the server writes in US units ("From 30 ft you should reach ...", "within 25 miles", the website's
+  /// US reach headline in src/lib/plan/reach.ts) in this system: heights as metres with one decimal under 10 m (the
+  /// website's metric headline), miles as [about].
+  String usPlanWords(String text) {
+    var out = text;
+    if (!heightImperial) {
+      out = out.replaceAllMapped(RegExp(r'(\d+) ft\b'), (m) {
+        final metres = int.parse(m[1]!) * metresPerFoot;
+        return metres < 10 ? '${_trim(metres, 1)} m' : '${metres.round()} m';
+      });
+    }
+    if (!distanceImperial) out = out.replaceAllMapped(RegExp(r'(\d+) miles\b'), (m) => about(int.parse(m[1]!) * metresPerMile));
+    return out;
+  }
+
   static int _nice2(double v) {
     if (v < 10) return v.round();
     final p = math.pow(10, (math.log(v) / math.ln10).floor() - 1).toDouble();

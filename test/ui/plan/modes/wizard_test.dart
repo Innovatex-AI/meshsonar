@@ -312,7 +312,7 @@ void main() {
         expect(tester.getSemantics(find.text(s)).flagsCollection.isHeader, isTrue, reason: s);
       }
       expect(find.bySemanticsLabel('Pick about where you are on the map'), findsOneWidget);
-      expect(find.bySemanticsLabel('Use my location, rounded to about 1 kilometre'), findsOneWidget);
+      expect(find.bySemanticsLabel('Use my location, rounded to about 1 km'), findsOneWidget);
       handle.dispose();
       await drain(tester);
     });
