@@ -139,23 +139,6 @@ void main() {
       expect(find.byKey(const Key('antenna-sheet')), findsOneWidget);
       await expectFullHeightScrollsNoClip(tester, find.byKey(const Key('antenna-sheet')));
     });
-
-    testWidgets('ping settings sheet', (tester) async {
-      useTallScreen(tester);
-      ax3(tester);
-      final h = Harness();
-      await h.pumpApp(tester);
-      await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
-      await settle(tester);
-      await openDrivePanel(tester); // the chip lives in the Medium panel
-      // The row sits in the middle of the list now: bring it to the middle of the panel, clear of the tab bar.
-      await Scrollable.ensureVisible(tester.element(find.byKey(const Key('ping-settings-chip'))), alignment: 0.3);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const Key('ping-settings-chip')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('ping-settings-sheet')), findsOneWidget);
-      await expectFullHeightScrollsNoClip(tester, find.byKey(const Key('ping-settings-sheet')));
-    });
   });
 
   testWidgets('openDriveReport on iOS is a page sheet with Done; Done closes it', (tester) async {

@@ -426,7 +426,7 @@ void main() {
       await kit.connect();
       await pumpTab(tester);
       expect(find.text('Join Public channel'), findsOneWidget);
-      expect(find.text('Announce myself'), findsOneWidget);
+      expect(find.text('Announce'), findsOneWidget);
     });
 
     testWidgets('syncing placeholder is distinct from empty and reads aloud', (tester) async {

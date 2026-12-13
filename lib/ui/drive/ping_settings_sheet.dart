@@ -1,18 +1,14 @@
-// Quick access to the ping settings from the Drive tab: a chip that says what the drive is doing ("Ping 30 s / 100 m") and a
-// sheet with the same three sliders as More > Settings > Wardriving (interval, minimum distance, listen window). Changes
-// save at once and, mid-drive, reach the engine at once (AppState._applyPingCadence).
+// The Drive tab's Pings row: says what the drive is doing ("Every 30 s / 100 m") and opens Settings > Driving, where the
+// interval, distance and listen window live (one home). Changes there save at once and reach a running drive.
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../app.dart';
-import '../design/app_surfaces.dart' show showAppSheet;
-import '../design/sheet_detents.dart';
 import 'drive_controls.dart' show DrivePanelRow;
 import '../settings/settings_kit.dart' show distanceStops;
-import '../settings/wardriving_section.dart' show pingCadenceTiles;
 import '../settings_screen.dart' show openSettingsTarget;
 
-/// "Ping 30 s / 100 m": what the next drive (or this one) pings by. Opens [showPingSettingsSheet].
+/// "Ping 30 s / 100 m": what the next drive (or this one) pings by. Opens Settings > Driving.
 class PingSettingsChip extends StatelessWidget {
   final AppState state;
   const PingSettingsChip({super.key, required this.state});
@@ -35,70 +31,18 @@ class PingSettingsChip extends StatelessWidget {
       label: 'Pings',
       value: text,
       semanticsHint: 'Ping interval, distance and listen window',
-      onTap: () => showPingSettingsSheet(context),
+      onTap: () => openPingSettings(context),
     );
   }
 }
 
-Future<void> showPingSettingsSheet(BuildContext context) {
-  return showAppSheet<void>(
-    context,
-    detents: formSheetDetents(context),
-    builder: (_, controller) => _PingSettingsSheet(controller: controller),
-  );
-}
-
-class _PingSettingsSheet extends StatelessWidget {
-  final ScrollController controller;
-  const _PingSettingsSheet({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final s = AppScope.of(context);
-    return SingleChildScrollView(
-      key: const Key('ping-settings-sheet'),
-      controller: controller,
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-            child: Text('Ping settings', style: t.textTheme.titleLarge),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-            child: Text(
-              s.driving
-                  ? 'An auto-ping goes out when both the time has passed and you have moved the distance. Changes apply to this drive straight away.'
-                  : 'An auto-ping goes out when both the time has passed and you have moved the distance. Saved for every drive.',
-              style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
-            ),
-          ),
-          ...pingCadenceTiles(context, prefix: 'quick-'),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('ping-settings-all'),
-                icon: const Icon(Icons.settings_outlined),
-                label: const Text('All wardriving settings'),
-                onPressed: () {
-                  final shell = ShellScope.maybeRead(context);
-                  Navigator.of(context).pop();
-                  if (shell != null) {
-                    shell.openMore(MoreItem.wardriving);
-                  } else {
-                    openSettingsTarget(Navigator.of(context), 'wardriving');
-                  }
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+/// Opens Settings > Driving, the one home of the ping settings (overhaul 12-13: no second copy of the sliders). Changes
+/// there reach a running drive at once (AppState._applyPingCadence).
+void openPingSettings(BuildContext context) {
+  final shell = ShellScope.maybeRead(context);
+  if (shell != null) {
+    shell.openMore(MoreItem.wardriving);
+  } else {
+    openSettingsTarget(Navigator.of(context), 'wardriving');
   }
 }

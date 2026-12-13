@@ -156,11 +156,11 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('announce-sheet'),
-      title: 'Announce myself',
+      title: 'Announce',
       message: 'Sends your radio’s name and position to other radios so they list you.',
       actions: const [
-        AppAction('Nearby only', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
-        AppAction('Wider, through repeaters', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
+        AppAction('Announce nearby', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
+        AppAction('Announce to the mesh', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
       ],
     );
     if (wide == null || !mounted) return;
@@ -395,7 +395,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
                   minimumSize: const Size(Hit.min, Hit.min),
                   padding: const EdgeInsets.symmetric(horizontal: Gap.m),
                   onPressed: _announce,
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Announce myself', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Announce', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
                 ),
                 CupertinoButton.tinted(
                   key: const Key('network-tools'),

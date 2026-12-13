@@ -423,11 +423,11 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('radio-announce-sheet'),
-      title: 'Announce myself',
+      title: 'Announce',
       message: 'Sends your radio’s name and position to other radios so they list you.',
       actions: const [
-        AppAction('Nearby only', false, key: Key('radio-announce-nearby')),
-        AppAction('Wider, through repeaters', true, key: Key('radio-announce-wide')),
+        AppAction('Announce nearby', false, key: Key('radio-announce-nearby')),
+        AppAction('Announce to the mesh', true, key: Key('radio-announce-wide')),
       ],
     );
     if (wide == null || !mounted) return;

@@ -106,15 +106,6 @@ void main() {
     await pumpFor(t, const Duration(seconds: 6));
     camLog(t, 'following');
     await shot1(t, 'puck-following');
-    // Quick ping settings.
-    // (The redesigned Drive panel has no quick-settings chip while driving: skipped then.)
-    if (find.byKey(const Key('ping-settings-chip')).hitTestable().evaluate().isNotEmpty) {
-      await t.tap(find.byKey(const Key('ping-settings-chip')));
-      await pumpFor(t, const Duration(seconds: 1));
-      await shot1(t, 'ping-settings-sheet');
-      await t.tapAt(const Offset(5, 60));
-      await pumpFor(t, const Duration(seconds: 1));
-    }
     // Settings moved into More: the Wardriving settings are the screen this flow is about.
     // Build 71: More has no Wardriving row; the section opens the way the Drive ping sheet opens it.
     await openSettingsSection(t, MoreItem.wardriving);

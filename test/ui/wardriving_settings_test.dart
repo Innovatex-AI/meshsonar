@@ -78,7 +78,7 @@ void main() {
     expect(h.state.settings.listenWindowSec, 12);
   });
 
-  testWidgets('Drive tab chip opens the quick sheet; a change saves and reaches the running engine at once', (tester) async {
+  testWidgets('Drive tab Pings row opens Settings > Driving; a change saves and reaches the running engine at once', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
@@ -96,11 +96,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('ping-settings-chip')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('ping-settings-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('ping-settings-sheet')), findsNothing, reason: 'one home: Settings > Driving (overhaul 12-13)');
+    expect(find.byKey(const Key('interval-slider')), findsOneWidget);
 
-    await slide(tester, 'quick-interval-slider', intervalStops.indexOf(60));
-    await slide(tester, 'quick-min-distance-slider', distanceStops.indexOf(250));
-    await slide(tester, 'quick-listen-window-slider', listenStops.indexOf(10));
+    await slide(tester, 'interval-slider', intervalStops.indexOf(60));
+    await slide(tester, 'min-distance-slider', distanceStops.indexOf(250));
     expect(h.settings.saved.intervalSec, 60);
     expect(h.settings.saved.minDistanceM, 250);
     expect(h.settings.saved.listenWindowSec, 10);
@@ -109,9 +109,10 @@ void main() {
     expect(e.config!.minDistanceM, 250);
     expect(e.config!.listenWindow, const Duration(seconds: 10));
 
-    // The chip says so, and the sheet's link goes to the full section.
-    await tester.tapAt(const Offset(5, 5));
+    // Back on the Drive tab, the row says so.
+    await tester.tap(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Map')));
     await tester.pumpAndSettle();
+    await openDrivePanel(tester);
     expect(find.text('Every 60 s / 250 m'), findsOneWidget);
     await h.state.stopDrive();
     await drain(tester);

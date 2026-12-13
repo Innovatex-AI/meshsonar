@@ -721,7 +721,7 @@ class _NothingYet extends StatelessWidget {
                   key: const Key('announce-empty'),
                   minimumSize: const Size(Hit.min, Hit.min),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdvertsScreen())),
-                  child: const Text('Announce myself'),
+                  child: const Text('Announce'),
                 ),
               const MeshTrackChatCard(padding: EdgeInsets.only(top: Gap.l)),
             ],
