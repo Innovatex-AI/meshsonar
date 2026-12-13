@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.14+114] — 2026-12-12 — Planner My spot, antenna height chart
+## [1.0.14+114] — 2026-12-12 — Planner My spot, Android Auto reads your messages
 
 - **Android Auto reads your messages.** MeshSonar now tells Android Auto it has message notifications: in the car, new DMs and channel messages are read aloud and you can answer by voice (the reply goes out over your radio, as from the notification). Android Auto shows this for apps from Google Play; with the APK, turn on Unknown sources in Android Auto's developer settings.
 - **My spot** is the Planner's new first mode: "Can I reach the mesh from here?". It checks the repeaters around the phone's position (or a spot you press and hold on the map) with the same model as Link, and shows one plain sentence, the counts, the repeaters best first (distance, direction, **Clear / Good day / Blocked** with the margin, "heard here N×" when drivers near the spot reached it), rays on the map in the verdict colours, and actions to see the terrain between (Link mode) or add both to the plan. Antenna height chips: 5, 15, 25, 35, 60 ft (default 15). Server: `POST /api/cmh/plan-reach` (meshcore-insights PR #571).
