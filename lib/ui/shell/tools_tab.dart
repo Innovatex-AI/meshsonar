@@ -163,7 +163,7 @@ class ToolsList extends StatelessWidget {
             item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),
             item(MoreItem.telemetry, Icons.thermostat_outlined, 'Telemetry', radio ?? 'Battery and sensors of any node'),
             header('Community'),
-            if (s.radioProofCapable) item(MoreItem.observers, Icons.cell_tower, 'Observers', 'Your observers and radios'),
+            if (s.radioProofCapable) item(MoreItem.observers, Icons.cell_tower, 'My observers', 'Your observers and radios'),
             item(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
             item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Make your repeater report in. Free'),
             const SizedBox(height: Gap.xl),

@@ -9,6 +9,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../my_repeaters/my_repeaters_screen.dart' show MyRepeatersScreen;
+
 import '../../../core/network_request.dart';
 import '../../../core/time_format.dart';
 import '../../../core/v1/insights_api.dart';
@@ -147,6 +149,16 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
           KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, padding: EdgeInsets.zero)),
+          // Overhaul 12-13: one My repeaters screen (health, alerts, every region); this panel is only their traffic here.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('my-repeaters-open-screen'),
+              icon: const Icon(Icons.chevron_right),
+              label: const Text('Open My repeaters'),
+              onPressed: () => MyRepeatersScreen.open(context),
+            ),
+          ),
           const SizedBox(height: Gap.s),
           if (rows.isEmpty)
             Padding(

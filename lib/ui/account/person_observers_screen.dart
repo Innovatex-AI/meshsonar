@@ -103,7 +103,7 @@ class _PersonObserversScreenState extends State<PersonObserversScreen> {
     final fixed = c.observers.whereType<FixedObserver>().toList();
     final phones = c.observers.whereType<PhoneObserver>().toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Observers')),
+      appBar: AppBar(title: const Text('My observers')),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: c.refresh,

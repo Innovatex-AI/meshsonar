@@ -269,7 +269,7 @@ void main() {
 
   testWidgets('a region: Findings and the native Overview start the list, My Repeaters is native, no website Overview', (tester) async {
     final native = [
-      for (final (slug, label) in [('findings', 'Findings'), ('region-overview', 'Overview'), ('my-repeaters', 'My Repeaters')])
+      for (final (slug, label) in [('findings', 'Findings'), ('region-overview', 'Overview'), ('my-repeaters', 'My repeaters\' traffic')])
         AnalyticsNativeRow(slug: slug, label: label, about: label, builder: (_) => Text('panel $slug', key: Key('panel-$slug'))),
     ];
     var made = 0;
