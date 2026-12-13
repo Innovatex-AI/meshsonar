@@ -108,6 +108,7 @@ class SetupResult {
 class RadioSetupTool with ToolChanges {
   final ToolsRadio radio;
   RadioConfig? _config;
+  DeviceInfoFrame? _info;
   _Undo? _undo;
 
   RadioSetupTool(this.radio);
@@ -115,14 +116,35 @@ class RadioSetupTool with ToolChanges {
   /// The settings as last read; null before [read] or when the radio did not answer.
   RadioConfig? get config => _config;
   bool get canUndo => _undo != null;
+
+  /// The radio's DEVICE_INFO as last read; null before [read] or when the radio did not answer it.
+  DeviceInfoFrame? get info => _info;
+
+  /// The firmware has off-grid repeat mode (version code 9+, the repeat flag rides on SET_RADIO_PARAMS).
+  bool get hasRepeatMode => (_info?.firmwareVerCode ?? 0) >= 9;
+
+  /// The radio repeats packets for others (off-grid repeat mode). False when unknown.
+  bool get repeatOn => _info?.repeatOn ?? false;
   String? get undoLabel => _undo?.label;
 
   /// Reads the radio's current settings.
   Future<RadioConfig?> read() async {
     final f = await radio.readSelfInfo();
     if (f != null) _config = RadioConfig.fromFrame(f);
+    _info = await _readInfo() ?? _info;
     notifyChanged();
     return _config;
+  }
+
+  Future<DeviceInfoFrame?> _readInfo() async {
+    try {
+      final f = await radio.send(encodeDeviceQuery(), priority: CommandPriority.admin);
+      return f is DeviceInfoFrame ? f : null;
+    } on TimeoutException {
+      return null;
+    } on StateError {
+      return null;
+    }
   }
 
   // ------------------------------------------------------------ validation (pure)
@@ -198,40 +220,34 @@ class RadioSetupTool with ToolChanges {
     );
   }
 
-  /// Writes the three behaviour flags. The telemetry modes stay as the radio reported them.
-  Future<SetupResult> setBehaviour({bool? manualAdd, int? multiAcks, int? advertLocPolicy}) async {
-    final c = _config ?? await read();
-    if (c == null) return const SetupResult(false, 'Could not read the radio first.');
-    final newManual = manualAdd ?? c.manualAdd;
-    final newAcks = multiAcks ?? c.multiAcks;
-    final newPolicy = advertLocPolicy ?? c.advertLocPolicy;
-    if (newAcks < 0 || newAcks > 1) return const SetupResult(false, 'Extra acknowledgements are on or off.');
-    if (newPolicy < 0 || newPolicy > 2) return const SetupResult(false, 'Unknown announce position setting.');
-    return _write(
-      what: 'behaviour',
-      frame: encodeSetOtherParams(manualAdd: newManual ? 1 : 0, telemetryModes: c.telemetryModes, advertLocPolicy: newPolicy, multiAcks: newAcks),
-      verify: (r) => [
-        if (r.manualAdd != newManual) 'manual add',
-        if (r.multiAcks != newAcks) 'extra acknowledgements',
-        if (r.advertLocPolicy != newPolicy) 'announce position',
-        if (r.telemetryModes != c.telemetryModes) 'telemetry sharing',
-      ],
-      undo: _Undo('behaviour', () => setBehaviour(manualAdd: c.manualAdd, multiAcks: c.multiAcks, advertLocPolicy: c.advertLocPolicy)),
-    );
-  }
-
   /// SET_RADIO_PARAMS. The caller has already shown the loud confirm. Reads the radio back and compares; a mismatch is
   /// reported, never hidden.
-  Future<SetupResult> applyRadioParams(RadioParams p) async {
+  /// [repeat] sets off-grid repeat mode in the same write (firmware 9+); left null, the radio keeps its current repeat
+  /// setting, because firmware 9+ turns repeating off when the flag is missing.
+  Future<SetupResult> applyRadioParams(RadioParams p, {bool? repeat}) async {
     final problems = p.problems();
     if (problems.isNotEmpty) return SetupResult(false, problems.first);
     final before = _config ?? await read();
+    _info ??= await _readInfo();
+    final wasRepeat = repeatOn;
+    final rep = hasRepeatMode ? (repeat ?? wasRepeat) : null;
+    if (rep == true && !repeatAllowedAt(p.freqKhz)) {
+      return const SetupResult(false, 'Repeat mode only works on 433.000, 869.495 or 918.000 MHz. Turn repeat mode off first, or pick one of those.');
+    }
     return _write(
-      what: 'radio parameters',
-      frame: encodeSetRadioParams(freqKhz: p.freqKhz, bwHz: p.bwHz, sf: p.sf, cr: p.cr),
-      verify: (c) => [if (!c.params.matches(p)) 'radio parameters'],
-      undo: before == null ? null : _Undo('radio parameters (${before.params.label})', () => applyRadioParams(before.params)),
+      what: rep != null && rep != wasRepeat ? 'radio settings' : 'radio parameters',
+      frame: encodeSetRadioParams(freqKhz: p.freqKhz, bwHz: p.bwHz, sf: p.sf, cr: p.cr, repeat: rep),
+      verify: (c) => [if (!c.params.matches(p)) 'radio parameters', if (rep != null && repeatOn != rep) 'repeat mode'],
+      undo: before == null ? null : _Undo('radio parameters (${before.params.label})', () => applyRadioParams(before.params, repeat: hasRepeatMode ? wasRepeat : null)),
     );
+  }
+
+  /// Turns off-grid repeat mode on or off, keeping the frequency settings as they are.
+  Future<SetupResult> setRepeat(bool on) async {
+    final c = _config ?? await read();
+    if (c == null) return const SetupResult(false, 'Could not read the radio first.');
+    if (!hasRepeatMode) return const SetupResult(false, 'This radio\'s firmware has no repeat mode.');
+    return applyRadioParams(c.params, repeat: on);
   }
 
   /// Puts back what the last change replaced.
@@ -267,6 +283,7 @@ class RadioSetupTool with ToolChanges {
     RadioConfig? after;
     final info = await radio.readSelfInfo();
     if (info != null) after = RadioConfig.fromFrame(info);
+    if (hasRepeatMode) _info = await _readInfo() ?? _info;
     if (after == null) {
       return SetupResult(false, 'The radio accepted the change but did not report its settings back, so it could not be checked.');
     }

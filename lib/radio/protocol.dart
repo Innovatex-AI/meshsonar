@@ -703,6 +703,9 @@ class DeviceInfoFrame extends Frame {
   final String? firmwareVersion;
   final int? pathHashMode;
 
+  /// Off-grid repeat mode (byte 80, firmware code 9+): 1 = the companion also repeats. Null on older firmware.
+  final int? clientRepeat;
+
   /// The Bluetooth PIN (bytes 4-7). Used only to read a PIN change back; never shown, logged or stored.
   final int? blePin;
   const DeviceInfoFrame({
@@ -713,8 +716,11 @@ class DeviceInfoFrame extends Frame {
     this.manufacturer,
     this.firmwareVersion,
     this.pathHashMode,
+    this.clientRepeat,
     this.blePin,
   });
+
+  bool get repeatOn => (clientRepeat ?? 0) != 0;
 }
 
 /// RESP_CODE_CHANNEL_INFO (MyMesh.cpp ~1756): [18][idx][name x32][secret x16].
@@ -1218,6 +1224,7 @@ Frame decodeFrame(Uint8List f) {
         buildDate: f.length >= 20 ? _cString(f, 8, 12) : null,
         manufacturer: f.length >= 60 ? _cString(f, 20, 40) : null,
         firmwareVersion: f.length >= 80 ? _cString(f, 60, 20) : null,
+        clientRepeat: f.length >= 81 ? f[80] : null,
         pathHashMode: f.length >= 82 ? f[81] : null,
         blePin: f.length >= 8 ? bd.getUint32(4, Endian.little) : null,
       );
@@ -1426,6 +1433,7 @@ Uint8List encodeDeviceInfo({
   required String firmwareVersion,
   int pathHashMode = 0,
   int blePin = 0,
+  bool repeat = false,
 }) {
   final out = Uint8List(82);
   out[0] = Resp.deviceInfo;
@@ -1441,7 +1449,7 @@ Uint8List encodeDeviceInfo({
   put(8, buildDate, 12);
   put(20, manufacturer, 40);
   put(60, firmwareVersion, 20);
-  out[80] = 0; // repeat
+  out[80] = repeat ? 1 : 0;
   out[81] = pathHashMode;
   return out;
 }

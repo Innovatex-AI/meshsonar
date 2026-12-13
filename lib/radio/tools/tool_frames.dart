@@ -198,8 +198,17 @@ class TelemetryPush {
 /// 150000-2500000 kHz, bw outside 7000-500000 Hz, sf outside 5-12 or cr outside 5-8. The radio RETUNES AT ONCE (no
 /// reboot) and saves. With no 10th byte the client-repeat flag is written as off. Frequency is kHz here and Hz for bw,
 /// the same units SELF_INFO reports.
-Uint8List encodeSetRadioParams({required int freqKhz, required int bwHz, required int sf, required int cr}) =>
-    Uint8List.fromList([ToolCmd.setRadioParams, ..._u32(freqKhz), ..._u32(bwHz), sf, cr]);
+/// [repeat] is the off-grid repeat flag (firmware code 9+). Firmware 9+ treats a missing byte as "repeat off", so a radio
+/// that repeats must always be sent its flag, or changing the frequency silently turns repeating off (MyMesh.cpp 1415-1440).
+Uint8List encodeSetRadioParams({required int freqKhz, required int bwHz, required int sf, required int cr, bool? repeat}) =>
+    Uint8List.fromList([ToolCmd.setRadioParams, ..._u32(freqKhz), ..._u32(bwHz), sf, cr, if (repeat != null) repeat ? 1 : 0]);
+
+/// The frequencies (kHz) MeshCore allows off-grid repeat mode on, when the radio does not report its own list
+/// (MyMesh.cpp repeat_freq_ranges: 433.000, 869.495 and 918.000 MHz).
+const List<int> defaultRepeatFreqsKhz = [433000, 869495, 918000];
+
+/// True when [freqKhz] is one MeshCore allows repeat mode on (exact match, 1 kHz tolerance for float rounding).
+bool repeatAllowedAt(int freqKhz) => defaultRepeatFreqsKhz.any((f) => (f - freqKhz).abs() <= 1);
 
 /// CMD_SET_RADIO_TX_POWER: [12][dBm i8] -> OK, or ERR 6 outside -9..MAX_LORA_TX_POWER (SELF_INFO byte 3). MyMesh.cpp 1460.
 Uint8List encodeSetRadioTxPower(int dbm) => Uint8List.fromList([ToolCmd.setRadioTxPower, dbm & 0xff]);

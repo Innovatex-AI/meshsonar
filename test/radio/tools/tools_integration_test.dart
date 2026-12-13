@@ -489,16 +489,25 @@ void main() {
       expect(rig.radio.txPowerDbm, 15);
     });
 
-    test('behaviour flags are written together and the telemetry sharing the radio had is kept', () async {
+    test('repeat mode: the flag rides on every frequency write, so a frequency change never turns repeating off', () async {
       final s = rig.tools.setup;
       await s.read();
-      final r = await s.setBehaviour(manualAdd: true, multiAcks: 1, advertLocPolicy: 1);
+      expect(s.hasRepeatMode, isTrue);
+      expect(s.repeatOn, isFalse);
+      // Not allowed off the MeshCore repeat frequencies.
+      expect((await s.setRepeat(true)).ok, isFalse);
+      final on = await s.applyRadioParams(const RadioParams(918000, 250000, 10, 5), repeat: true);
+      expect(on.ok, isTrue, reason: on.message);
+      expect(s.repeatOn, isTrue);
+      // A later change of spreading factor keeps repeat on (byte 11 = 1).
+      final r = await s.applyRadioParams(const RadioParams(918000, 250000, 11, 5));
       expect(r.ok, isTrue, reason: r.message);
-      final f = rig.radio.sentFrames.lastWhere((f) => f[0] == Cmd.setOtherParams);
-      expect(f.sublist(1), [1, 0, 1, 1]);
-      expect(s.config!.manualAdd, isTrue);
-      expect(s.config!.advertSharesPosition, isTrue);
-      expect((await s.setBehaviour(multiAcks: 5)).ok, isFalse);
+      final f = rig.radio.sentFrames.lastWhere((f) => f[0] == ToolCmd.setRadioParams);
+      expect(f.length, 12);
+      expect(f[11], 1);
+      expect(s.repeatOn, isTrue);
+      expect((await s.setRepeat(false)).ok, isTrue);
+      expect(s.repeatOn, isFalse);
     });
 
     test('radio parameters: applied, read back, undone to the exact previous values', () async {
