@@ -441,6 +441,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
         }
       case ChatEventKind.conversationChanged:
       case ChatEventKind.systemChanged:
+      case ChatEventKind.nodeDiscovered:
         break;
     }
   }

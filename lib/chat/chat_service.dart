@@ -502,6 +502,7 @@ class ChatService {
     final now = nowMs();
     final key = e.publicKey.toLowerCase();
     if (!isHex(key, 64)) return;
+    final firstTime = store.adverts.get(e.radioId, key) == null;
     store.adverts.record(AdvertSeen(
         radioId: e.radioId, publicKey: key, type: e.type, name: e.name, lat: e.lat, lon: e.lon, firstTsMs: now, lastTsMs: now, pathLen: e.pathLen, snr: e.snr, advertTs: e.advertTimestamp));
     final existing = store.contacts.get(e.radioId, key);
@@ -518,6 +519,7 @@ class ChatService {
     // A key-only ADVERT (the radio added the node by itself, or a contact advertised again) is read back from the radio by
     // ContactManager.advertHeard; a NEW_ADVERT (e.isContact false) stays in "New nodes nearby" until the user decides.
     _emit(const ChatEvent.contacts());
+    if (firstTime && existing == null && e.name.trim().isNotEmpty) _emit(ChatEvent.discovered(key, e.name.trim()));
   }
 
   // ------------------------------------------------------------------ sending

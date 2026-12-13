@@ -165,6 +165,18 @@ class _HomeShellState extends State<HomeShell> {
 
   void _onPendingOpen() {
     if (!mounted || _alerts?.coordinator.pendingOpen.value == null) return;
+    // Notices that are not messages (new node, contact list full, radio disconnected) open a place, not a chat.
+    final v = _alerts!.coordinator.pendingOpen.value!;
+    if (v.startsWith('tab:')) {
+      _alerts!.coordinator.takePendingOpen();
+      if (v == 'tab:contacts') _shell.select(AppTab.contacts);
+      if (v == 'tab:radio') openConnect(context);
+      return;
+    }
+    if (v.isEmpty) {
+      _alerts!.coordinator.takePendingOpen();
+      return;
+    }
     // A drive on the Drive tab stays on screen: the conversation opens over it and Back returns to the map.
     if (!(_shell.tab == AppTab.drive && (_state?.driving ?? false))) _shell.select(AppTab.chat);
     final key = _alerts!.coordinator.takePendingOpen();

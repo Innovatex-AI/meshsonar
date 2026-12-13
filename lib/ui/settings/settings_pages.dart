@@ -106,6 +106,7 @@ List<Widget> settingsPageRows(BuildContext context, String id) {
     'diagnostics-advanced' => diagnosticsAdvancedRows(context),
     'delivery' => const [DeliveryRows()],
     'chat-options' => chatOptionRows(context),
+    'alert-types' => alertTypeRows(context),
     _ => [AppListTile(title: Text('Nothing here: ${s.settings.serverUrl}'))],
   };
 }

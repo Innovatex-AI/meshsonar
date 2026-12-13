@@ -208,6 +208,8 @@ class AlertsRuntime with WidgetsBindingObserver {
   /// powered on).
   void startLaunchReconnect() => unawaited(reconnect?.run(reason: 'launch'));
 
+  String? _lastRadioName;
+
   void _onApp() {
     final c = _app?.connected ?? false;
     if (c == _wasConnected) return;
@@ -216,6 +218,10 @@ class AlertsRuntime with WidgetsBindingObserver {
       log.add('link', 'app sees the radio gone');
       // Not released on purpose (that holds auto-connect, and _onReleased cancels a loop started here): try to get it back.
       unawaited(reconnect?.onDropped());
+      // In the background: Settings > Notifications > Radio disconnected (a person releasing it does that on screen).
+      unawaited(coordinator.linkLost(_lastRadioName));
+    } else {
+      _lastRadioName = _app?.selfInfo?.name;
     }
     // Connected by any path (build 77, round 5 R1): the strip's "Could not reach" goes away.
     if (c) reconnect?.radioConnected();

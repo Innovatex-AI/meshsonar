@@ -75,6 +75,7 @@ class ContactsController extends ChangeNotifier {
           _invalidate();
         case ChatEventKind.channelsChanged:
         case ChatEventKind.systemChanged:
+        case ChatEventKind.nodeDiscovered:
           break;
       }
     });
