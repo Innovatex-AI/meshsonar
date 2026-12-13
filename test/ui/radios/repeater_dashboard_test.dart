@@ -165,9 +165,14 @@ void main() {
       await openDash(tester);
       expect(find.text('Airtime TX / RX'), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('v-airtime'))).data, '0.1% / 0.2%');
-      expect(tester.widget<Text>(find.byKey(const Key('v-packets'))).data, 'recv 1,165  sent 604');
-      expect(tester.widget<Text>(find.byKey(const Key('v-signal'))).data, '-103 / -3.0');
-      expect(tester.widget<Text>(find.byKey(const Key('v-queue'))).data, '0 · 8');
+      expect(tester.widget<Text>(find.byKey(const Key('v-packets'))).data, '1,165 recv · 604 sent');
+      expect(tester.widget<Text>(find.byKey(const Key('v-signal'))).data, '-103 dBm · SNR -3.0');
+      expect(tester.widget<Text>(find.byKey(const Key('v-queue'))).data, '0');
+      expect(tester.widget<Text>(find.byKey(const Key('v-errors'))).data, '8 radio · 193 bad packets');
+      expect(tester.widget<Text>(find.byKey(const Key('v-clock'))).data, 'Right', reason: 'the clock comes from the login answer');
+      for (final k in ['v-flood', 'v-direct', 'v-dups']) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
     });
 
     test('a truncated status block decodes what is there and flags the rest as missing', () {
@@ -273,10 +278,9 @@ void main() {
   });
 
   group('menu and session', () {
-    adminTest('Reboot repeater confirms in an action sheet with no typed word, then reboots', (tester) async {
+    adminTest('Reboot repeater (Actions) confirms in an action sheet with no typed word, then reboots', (tester) async {
       final d = await openDash(tester);
-      await tester.tap(find.byKey(const Key('admin-menu')));
-      await frames(tester);
+      await tester.ensureVisible(find.byKey(const Key('dash-reboot')));
       await tester.tap(find.byKey(const Key('dash-reboot')));
       await frames(tester);
       expect(find.byKey(const Key('typed-confirm')), findsNothing);
@@ -287,11 +291,12 @@ void main() {
       expect(d.rig.rep.rebootCount, 1);
     });
 
-    adminTest('a guest has no Reboot in the menu', (tester) async {
+    adminTest('a guest has no Actions and no Reboot', (tester) async {
       await openDash(tester, password: 'guest');
+      expect(find.byKey(const Key('group-manage')), findsNothing);
+      expect(find.byKey(const Key('dash-reboot')), findsNothing);
       await tester.tap(find.byKey(const Key('admin-menu')));
       await frames(tester);
-      expect(find.byKey(const Key('dash-reboot')), findsNothing);
       expect(find.byKey(const Key('admin-menu-logout')), findsOneWidget);
     });
 
@@ -417,7 +422,7 @@ void main() {
   group('existing views are reachable', () {
     adminTest('Settings, Access list and Console open the existing views', (tester) async {
       await openDash(tester);
-      for (final (row, page) in [('settings', 'subpage-settings'), ('access', 'subpage-access-list'), ('console', 'subpage-console')]) {
+      for (final (row, page) in [('settings', 'subpage-settings'), ('access', 'subpage-access-list'), ('console', 'subpage-command-line')]) {
         await tester.ensureVisible(find.byKey(Key('row-$row')));
         await tester.tap(find.byKey(Key('row-$row')));
         await tester.pump();
@@ -435,6 +440,8 @@ void main() {
       await tester.tap(find.byKey(const Key('row-telemetry')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
+      // read when the page opens (the dashboard reads only the status after a login, like the official app)
+      await pumpUntil(tester, () => find.byKey(const Key('tele-battery')).evaluate().isNotEmpty);
       expect(find.byKey(const Key('tele-battery')), findsOneWidget);
       expect(find.text('3.86 V'), findsOneWidget);
       expect(find.byKey(const Key('tele-temp')), findsOneWidget);

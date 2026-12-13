@@ -84,17 +84,22 @@ class GroupRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Key? rowKey;
   final Key? valueKey;
-  const GroupRow({super.key, required this.title, this.value, this.onTap, this.rowKey, this.valueKey});
+
+  /// An action row (Announce, Sync clock, Reboot): the title in [actionColor] (the accent when null), no chevron.
+  final bool action;
+  final Color? actionColor;
+  const GroupRow({super.key, required this.title, this.value, this.onTap, this.rowKey, this.valueKey, this.action = false, this.actionColor});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final big = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5;
-    final titleW = Text(title, style: AppType.body.copyWith(color: c.textPrimary));
+    final titleColor = !action ? c.textPrimary : (onTap == null ? c.textMuted : (actionColor ?? c.accent));
+    final titleW = Text(title, style: AppType.body.copyWith(color: titleColor));
     final valueW = value == null
         ? null
         : Text(value!, key: valueKey, style: AppType.num(17, weight: FontWeight.w400).copyWith(color: c.textMuted), textAlign: big ? TextAlign.start : TextAlign.end);
-    final chevron = onTap == null ? null : AppSymbolIcon(AppSymbols.chevronRight, size: 14, color: c.textMuted);
+    final chevron = onTap == null || action ? null : AppSymbolIcon(AppSymbols.chevronRight, size: 14, color: c.textMuted);
     final body = Container(
       constraints: const BoxConstraints(minHeight: Hit.min),
       padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
@@ -103,11 +108,15 @@ class GroupRow extends StatelessWidget {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titleW, ?valueW])),
               if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
             ])
-          : Row(children: [
-              Flexible(flex: 5, child: titleW),
-              if (valueW != null) ...[const SizedBox(width: Gap.s), Flexible(flex: 6, child: valueW)],
-              if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
-            ]),
+          // iOS settings row: the title takes the room it needs, the value sits at the right edge (it used to start
+          // mid-row and push titles onto two lines).
+          : LayoutBuilder(
+              builder: (context, box) => Row(children: [
+                if (valueW == null) Expanded(child: titleW) else ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55), child: titleW),
+                if (valueW != null) ...[const SizedBox(width: Gap.m), Expanded(child: valueW)],
+                if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
+              ]),
+            ),
     );
     return Semantics(
       key: rowKey,

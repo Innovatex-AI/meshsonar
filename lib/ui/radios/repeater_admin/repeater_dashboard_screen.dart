@@ -1,5 +1,6 @@
 // The repeater dashboard (chat plan 4.10): one scrolling page instead of the old tab bar. A 2x2 glance grid with sparklines, the
-// status rows, and standard drill-in rows for Neighbours, Telemetry, Settings, Access list and Console (the existing views, pushed).
+// full status list, the official MeshCore app's sections (Telemetry, Neighbours, Command line, Settings, Access, Regions) and its
+// actions (Announce, Sync clock, Reboot).
 // The login is the one sheet from login_sheet.dart. Pull to refresh really asks the repeater, through the radio's request queue.
 // Auto refresh is off until switched on in the menu. Leaving the page logs out unless "Stay logged in" is on.
 import 'dart:async';
@@ -197,26 +198,30 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                   _updatedLine(context),
                   if (admin && c.factoryPasswordInUse != null) _factoryCard(context),
                   _statusGroup(context),
-                  // Build 76: two groups. What you can look at, then (admin) what you can change; they were one list of seven.
+                  // The official MeshCore app's sections, in its order: what you can look at, then (admin) what you can change.
                   InsetGroup(
                     groupKey: const Key('group-more'),
-                    header: 'Look',
+                    header: 'Repeater',
                     footer: admin ? null : 'Signed in as Guest. Admin features need the admin password.',
                     rows: [
-                      if (c.hasNeighbours) GroupRow(rowKey: const Key('row-neighbours'), title: 'Neighbours', value: c.neighbours == null ? null : '${c.neighbours!.length}', onTap: () => _push('Neighbours', AdminNeighboursView(controller: c))),
                       GroupRow(rowKey: const Key('row-telemetry'), title: 'Telemetry', onTap: () => _push('Telemetry', _TelemetryPage(controller: c))),
+                      if (c.hasNeighbours) GroupRow(rowKey: const Key('row-neighbours'), title: 'Neighbours', value: c.neighbours == null ? null : '${c.neighbours!.length}', onTap: () => _push('Neighbours', AdminNeighboursView(controller: c))),
+                      if (admin) GroupRow(rowKey: const Key('row-console'), title: 'Command line', onTap: () => _push('Command line', AdminConsoleView(controller: c))),
+                      if (admin) GroupRow(rowKey: const Key('row-settings'), title: 'Settings', onTap: _openSettings),
+                      if (admin) GroupRow(rowKey: const Key('row-access'), title: 'Passwords and access', onTap: () => _push('Access list', AdminAccessView(controller: c))),
                       if (c.hasRegions) GroupRow(rowKey: const Key('row-regions'), title: 'Regions', onTap: () => _push('Regions', AdminRegionsView(controller: c))),
-                      GroupRow(rowKey: const Key('row-health'), title: 'Health check and clock', onTap: () => _push('Health check', AdminOverviewView(controller: c, keyHex: widget.keyHex))),
+                      GroupRow(rowKey: const Key('row-health'), title: 'Health check', onTap: () => _push('Health check', AdminOverviewView(controller: c, keyHex: widget.keyHex))),
                     ],
                   ),
                   if (admin)
                     InsetGroup(
                       groupKey: const Key('group-manage'),
-                      header: 'Change',
+                      header: 'Actions',
                       rows: [
-                        GroupRow(rowKey: const Key('row-settings'), title: 'Settings', onTap: _openSettings),
-                        GroupRow(rowKey: const Key('row-access'), title: 'Passwords and access', onTap: () => _push('Access list', AdminAccessView(controller: c))),
-                        GroupRow(rowKey: const Key('row-console'), title: 'Console (expert)', onTap: () => _push('Console', AdminConsoleView(controller: c))),
+                        GroupRow(rowKey: const Key('act-advert-local'), title: 'Announce nearby', action: true, onTap: () => _advert(flood: false)),
+                        GroupRow(rowKey: const Key('act-advert-flood'), title: 'Announce to the mesh', action: true, onTap: () => _advert(flood: true)),
+                        GroupRow(rowKey: const Key('act-sync-clock'), title: 'Sync clock', action: true, onTap: _syncClock),
+                        GroupRow(rowKey: const Key('dash-reboot'), title: 'Reboot repeater', action: true, actionColor: colors.danger, onTap: _reboot),
                       ],
                     ),
                   SizedBox(height: Gap.xl, child: ColoredBox(color: colors.bg)),
@@ -339,18 +344,75 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
   Widget _statusGroup(BuildContext context) {
     final st = c.snapshot?.stats;
     const na = 'n/a';
+    const dash = '—';
     String pct(int secs, bool has) => st == null || !has ? na : (st.upTimeSecs <= 0 ? na : '${(secs * 100 / st.upTimeSecs).toStringAsFixed(1)}%');
+    String v(String Function(RepeaterStats s) f) => st == null ? dash : f(st);
     final rows = <Widget>[
-      GroupRow(rowKey: const Key('status-airtime'), valueKey: const Key('v-airtime'), title: 'Airtime TX / RX', value: st == null ? '—' : '${pct(st.airTimeSecs, true)} / ${pct(st.rxAirTimeSecs, st.hasRxAir)}'),
-      GroupRow(rowKey: const Key('status-packets'), valueKey: const Key('v-packets'), title: 'Packets', value: st == null ? '—' : 'recv ${groupedInt(st.packetsRecv)}  sent ${groupedInt(st.packetsSent)}'),
+      GroupRow(rowKey: const Key('status-airtime'), valueKey: const Key('v-airtime'), title: 'Airtime TX / RX', value: st == null ? dash : '${pct(st.airTimeSecs, true)} / ${pct(st.rxAirTimeSecs, st.hasRxAir)}'),
       GroupRow(
           rowKey: const Key('status-signal'),
           valueKey: const Key('v-signal'),
-          title: 'Last signal (RSSI / SNR)',
-          value: st == null ? '—' : '${st.lastRssiDbm} / ${st.hasSnr ? '${st.lastSnrDb >= 0 ? '+' : ''}${st.lastSnrDb.toStringAsFixed(1)}' : na}'),
-      GroupRow(rowKey: const Key('status-queue'), valueKey: const Key('v-queue'), title: 'Waiting to send · errors', value: st == null ? '—' : '${st.txQueueLen} · ${st.hasErrEvents ? st.errEvents : na}'),
+          title: 'Last signal',
+          value: v((st) => '${st.lastRssiDbm} dBm${st.hasSnr ? ' · SNR ${st.lastSnrDb >= 0 ? '+' : ''}${st.lastSnrDb.toStringAsFixed(1)}' : ''}')),
+      GroupRow(rowKey: const Key('status-packets'), valueKey: const Key('v-packets'), title: 'Packets', value: v((st) => '${groupedInt(st.packetsRecv)} recv · ${groupedInt(st.packetsSent)} sent')),
+      GroupRow(rowKey: const Key('status-flood'), valueKey: const Key('v-flood'), title: 'Flood', value: v((st) => '${groupedInt(st.recvFlood)} recv · ${groupedInt(st.sentFlood)} sent')),
+      GroupRow(rowKey: const Key('status-direct'), valueKey: const Key('v-direct'), title: 'Direct', value: v((st) => '${groupedInt(st.recvDirect)} recv · ${groupedInt(st.sentDirect)} sent')),
+      GroupRow(rowKey: const Key('status-dups'), valueKey: const Key('v-dups'), title: 'Duplicates', value: v((st) => '${groupedInt(st.floodDups)} flood · ${groupedInt(st.directDups)} direct')),
+      GroupRow(rowKey: const Key('status-queue'), valueKey: const Key('v-queue'), title: 'Waiting to send', value: v((st) => '${st.txQueueLen}')),
+      GroupRow(
+          rowKey: const Key('status-errors'),
+          valueKey: const Key('v-errors'),
+          title: 'Errors',
+          value: v((st) => '${st.hasErrEvents ? groupedInt(st.errEvents) : na} radio · ${st.bytes >= 56 ? groupedInt(st.recvErrors) : na} bad packets')),
+      GroupRow(rowKey: const Key('status-clock'), valueKey: const Key('v-clock'), title: 'Repeater clock', value: _clockText()),
     ];
     return InsetGroup(groupKey: const Key('group-status'), header: 'Status', rows: rows);
+  }
+
+  /// The repeater's clock against the phone's (from the login answer, or the health check).
+  String _clockText() {
+    final ck = c.snapshot?.clock;
+    if (ck == null) return '—';
+    final off = ck.skewSecs.abs();
+    if (off <= 2) return 'Right';
+    final amount = off >= 3600 ? '${off ~/ 3600} h' : (off >= 120 ? '${off ~/ 60} min' : '$off s');
+    return '$amount ${ck.skewSecs > 0 ? 'ahead' : 'behind'}';
+  }
+
+  // ---- actions (the official app's Advert, Sync clock and Reboot buttons)
+
+  Future<void> _advert({required bool flood}) async {
+    final go = await showAppActionSheet<bool>(
+      context,
+      title: flood ? 'Announce to the whole mesh?' : 'Announce nearby?',
+      message: flood
+          ? 'Every repeater that passes it on uses airtime (about 0.35 s each). One every 30 seconds at most.'
+          : 'Only radios that hear this repeater directly get it. One every 30 seconds at most.',
+      actions: [AppAction('Send', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
+    );
+    if (go != true || !mounted) return;
+    try {
+      final r = await c.sendAdvert(flood: flood);
+      if (mounted) showAppToast(context, r.ok ? 'Announced.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
+  }
+
+  Future<void> _syncClock() async {
+    final go = await showAppActionSheet<bool>(
+      context,
+      title: 'Set the repeater\'s clock?',
+      message: 'It is set to your radio\'s time (your phone sets your radio\'s clock when it connects). A repeater\'s clock only ever moves forward.',
+      actions: const [AppAction('Sync clock', true, isDefault: true, key: Key('act-sync-clock-confirm'))],
+    );
+    if (go != true || !mounted) return;
+    try {
+      final r = await c.syncClock();
+      if (mounted) showAppToast(context, r.ok ? 'Clock set.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
   }
 
   // ---- menu
@@ -364,7 +426,6 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
         AppAction('Stay logged in', 'stay', checked: c.stayLoggedIn, key: const Key('dash-stay')),
         // Build 76: Log out is harmless and no longer red; the one destructive action is last, on its own.
         const AppAction('Log out', 'logout', key: Key('admin-menu-logout')),
-        if (c.caps.isAdmin) const AppAction('Reboot repeater', 'reboot', destructive: true, key: Key('dash-reboot')),
       ],
     );
     if (!mounted) return;
@@ -377,8 +438,6 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
       case 'stay':
         c.stayLoggedIn = !c.stayLoggedIn;
         showAppToast(context, c.stayLoggedIn ? 'Staying logged in for ${RepeaterDashboardScreen.stayFor.inMinutes} minutes after you leave.' : 'You will be logged out when you leave.');
-      case 'reboot':
-        await _reboot();
       case 'logout':
         await c.logout();
         if (mounted) Navigator.of(context).maybePop();
