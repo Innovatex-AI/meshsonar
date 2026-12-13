@@ -22,6 +22,7 @@ import 'design/app_symbols.dart';
 import 'settings/settings_kit.dart' show editSettingText;
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
+import '../radio/path_tools.dart' show meshId;
 
 /// "Last connected 5 min ago", "… 30 h ago", "… 12 d ago" (the app's one wording, lib/core/time_format.dart), "… on Mar 3,
 /// 2026" after 60 days; "Last connection time unknown" when there is no time (only possible for a damaged or hand-edited
@@ -54,7 +55,7 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
     [if (r.nickname != null) r.name, ?r.model].join(' · '),
     lastConnectedText(r.lastConnected, DateTime.now()),
     if (starred) store.starPinned ? 'Connects automatically (your choice).' : 'Connects automatically (most recent radio).',
-    if (r.publicKeyHex != null && r.publicKeyHex!.length >= 8) 'Radio ID ${r.publicKeyHex!.substring(0, 8)}',
+    if (r.publicKeyHex != null && r.publicKeyHex!.length >= 8) 'Radio ID ${meshId(r.publicKeyHex!)}',
   ].where((l) => l.isNotEmpty).join('\n');
   final a = await showAppActionSheet<_RadioAction>(
     context,

@@ -18,6 +18,7 @@ import '../saved_radios_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
+import '../../radio/path_tools.dart' show unnamedLabel;
 
 /// Under the Auto-connect choices: mid-drive reconnect is not governed by the setting.
 const String autoConnectFooter = 'While driving, a dropped radio is always reconnected.';
@@ -191,7 +192,7 @@ class AntennaProfileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final name = s.radioName(radioKey) ?? 'Radio ${radioKey.length > 8 ? radioKey.substring(0, 8) : radioKey}';
+    final name = s.radioName(radioKey) ?? unnamedLabel(radioKey, 'Radio');
     // The radio in use keeps its antenna until the drive ends (the drive has already recorded it).
     final locked = s.driving && s.selfInfo?.publicKey.toLowerCase() == radioKey;
     return AppListTile(

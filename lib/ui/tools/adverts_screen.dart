@@ -266,7 +266,7 @@ class _AdvertRow extends StatelessWidget {
         ('Type', advertTypeName(a.nodeType)),
         ('Public key', a.keyHex),
         ('Route', routeLabel),
-        ('Path', a.hops == 0 ? 'Direct, no repeater in between' : '${a.path.join(' > ')} (${a.hashSize}-byte hashes)'),
+        ('Path', a.hops == 0 ? 'Direct, no repeater in between' : '${a.path.join(' > ')} (${a.hashSize}-byte path hashes)'),
         ('Signal', '${fmtSnr(a.snrDb)}${a.rssiDbm == null ? '' : ', ${a.rssiDbm!.toStringAsFixed(0)} dBm'}'),
         if (here != null && a.hasPosition) ('Distance', '${units.distance(haversineM(here!.lat, here!.lon, a.lat!, a.lon!), approx: true)} from you'),
         ('Best signal', fmtSnr(a.bestSnrDb)),

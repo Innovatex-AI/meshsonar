@@ -30,8 +30,14 @@ int _i8(num v) => v.round().clamp(-128, 127) & 0xff;
 
 // ------------------------------------------------------------------ trace path
 
-/// Hash widths a trace can use: flags & 3 is the shift, so 1, 2 or 4 bytes per hop (MyMesh.cpp 1813-1820).
-const List<int> traceHashSizes = [1, 2, 4];
+/// Path hash sizes MeshSonar traces with: 1 or 2 bytes, exactly like the official MeshCore app. In a TRACE the size is
+/// a shift (flags & 3: 1 << n bytes, MyMesh.cpp 1804-1808), so a 3-byte path hash cannot be traced; the official app turns
+/// a 3-byte route into 2 bytes for a trace (app 1.50.0) and so does MeshSonar ([traceHashSizeFor]). Path hashes are 1, 2
+/// or 3 bytes (lib/radio/path_tools.dart [pathHashSizes]); MeshSonar never sends or offers anything longer.
+const List<int> traceHashSizes = [1, 2];
+
+/// The trace size for a route of [pathHashSize]-byte hashes: 1 stays 1, 2 and 3 become 2 (the official app's rule).
+int traceHashSizeFor(int pathHashSize) => pathHashSize <= 1 ? 1 : 2;
 
 /// Most hops a trace path may have here. The firmware allows MAX_PATH_SIZE (64) hash bytes; eight hops is far more
 /// than any real mesh route and keeps the reply inside one BLE frame.
@@ -40,8 +46,7 @@ const int maxTraceHops = 8;
 int traceFlagsForHashSize(int hashSize) => switch (hashSize) {
       1 => 0,
       2 => 1,
-      4 => 2,
-      _ => throw ArgumentError('a trace hash is 1, 2 or 4 bytes'),
+      _ => throw ArgumentError('a trace uses 1 or 2 byte path hashes'),
     };
 
 /// CMD_SEND_TRACE_PATH: [36][tag u32][auth u32][flags][hash bytes...] (MyMesh.cpp 1813-1832). The path must be at least one

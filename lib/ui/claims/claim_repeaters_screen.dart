@@ -17,6 +17,7 @@ import 'claim_proof_label.dart';
 import 'claim_widgets.dart';
 import 'my_radios_screen.dart' show releaseRadioClaim;
 import '../design/adaptive_tiles.dart';
+import '../../radio/path_tools.dart' show meshId;
 
 class ClaimRepeatersScreen extends StatefulWidget {
   const ClaimRepeatersScreen({super.key});
@@ -196,7 +197,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
           key: ValueKey('claim-several-pick-${r.key}'),
           minVerticalPadding: Gap.s,
           leading: const Icon(Icons.cell_tower),
-          title: Text(r.name.isEmpty ? r.key.substring(0, 8) : r.name),
+          title: Text(r.name.isEmpty ? meshId(r.key) : r.name),
           subtitle: Text(r.key.substring(0, 12)),
           trailing: const Icon(Icons.add_circle_outline),
           onTap: () {

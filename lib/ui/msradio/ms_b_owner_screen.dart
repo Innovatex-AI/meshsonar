@@ -9,6 +9,7 @@ import '../../core/node_claim.dart';
 import '../app.dart' show AppScope;
 import '../design/app_surfaces.dart' show AppSheetScaffold, showAppSheet;
 import 'ms_b_common.dart';
+import '../../radio/path_tools.dart' show meshId, unnamedLabel;
 
 /// A radio of the person the radio can be linked to.
 class MsBKnownRadio {
@@ -32,7 +33,7 @@ List<MsBKnownRadio> msBKnownRadios(BuildContext context, {Set<String> exclude = 
   return [
     for (final NodeClaim c in s.claims.active)
       if (!ex.contains(c.pubkey.toLowerCase()) && isPublicKeyHex(c.pubkey.toLowerCase()))
-        MsBKnownRadio(key: c.pubkey.toLowerCase(), label: c.label, detail: 'Key ${c.pubkey.substring(0, 8)}'),
+        MsBKnownRadio(key: c.pubkey.toLowerCase(), label: c.label, detail: 'ID ${meshId(c.pubkey)}'),
   ];
 }
 
@@ -157,14 +158,14 @@ class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
     if (_loading && o == null) return [const MsBBlock(child: Center(child: CircularProgressIndicator()))];
     final linkedTo = o == null || !o.linked
         ? null
-        : (o.ownerName ?? (o.ownerKey == null ? 'a radio' : 'radio ${o.ownerKey!.substring(0, 8)}'));
+        : (o.ownerName ?? (o.ownerKey == null ? 'a radio' : unnamedLabel(o.ownerKey!, 'radio')));
     return [
       MsBError(_error),
       if (_note != null) MsBBlock(child: NoteCard(_note!, key: const Key('msb-owner-note'), kind: NoteKind.good)),
       if (o != null) ...[
         InsetGroup(header: 'MeshSonar account', groupKey: const Key('msb-owner-state'), rows: [
           MsBValueRow(title: 'Linked', value: linkedTo == null ? 'Not linked' : 'Linked to $linkedTo'),
-          if (o.linked && o.ownerKey != null) MsBValueRow(title: 'Owner key', value: o.ownerKey!.substring(0, 8)),
+          if (o.linked && o.ownerKey != null) MsBValueRow(title: 'Owner ID', value: meshId(o.ownerKey!)),
           if (o.share != null) MsBValueRow(title: 'Sharing with MeshSonar', value: o.share! ? 'On' : 'Off'),
         ]),
         MsBBlock(

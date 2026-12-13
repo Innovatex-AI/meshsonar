@@ -10,6 +10,7 @@
 import 'dart:math' as math;
 
 import 'model.dart';
+import '../radio/path_tools.dart' show meshId;
 
 /// Great-circle distance in metres.
 double haversineM(double lat1, double lon1, double lat2, double lon2) {
@@ -51,7 +52,7 @@ class RepeaterMatch {
   bool get ambiguous => ref == null && candidates.length > 1;
 
   /// Display name: the repeater's name, else "2 possible" for an ambiguous prefix, else the hex id.
-  String get label => ref?.name.isNotEmpty == true ? ref!.name : (ambiguous ? '${id.toUpperCase()} (${candidates.length} possible)' : id.toUpperCase());
+  String get label => ref?.name.isNotEmpty == true ? ref!.name : (ambiguous ? '${meshId(id)} (${candidates.length} possible)' : meshId(id));
 
   /// Distance in metres from a point, if the repeater's position is known.
   double? distanceFrom(double lat, double lon) => ref == null ? null : haversineM(lat, lon, ref!.lat, ref!.lon);
@@ -102,10 +103,11 @@ class RepeaterLookup {
   }
 }
 
-/// One repeater is often heard under ids of different lengths: a 1-3 byte path hash on a channel echo ("a1b2") and a
-/// longer key prefix from a discovery or neighbour reply ("a1b2c3d4"). Both are whole-byte hex prefixes of the same key,
-/// so lists that count repeaters must count them once (Discord bug report, Dec 11 2026: a drive report listed one
-/// repeater under its 2-byte and its 4-byte id).
+/// One repeater is often heard under ids of different lengths: a 1-3 byte path hash on a channel echo ("a1b2") and its
+/// full key from a discovery reply. Both are whole-byte hex prefixes of the same key, so lists that count repeaters must
+/// count them once (Discord bug report, Dec 11 2026: a drive report listed one repeater twice). Lists SHOW a repeater by
+/// its MeshCore ID ([meshId], 1-3 bytes): the old report cut the full key to 8 hex characters, which read as a "4-byte
+/// id" that MeshCore does not have.
 ///
 /// Returns, for every id in [ids] (lower case), the id it is counted under: the longest heard id of its group.
 /// - Ids that resolve to the same known repeater (same full key) are one group.

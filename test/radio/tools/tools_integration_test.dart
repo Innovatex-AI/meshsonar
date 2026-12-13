@@ -50,9 +50,15 @@ void main() {
       expect(trace.last, same(res));
     });
 
-    test('1-byte and 4-byte hashes work too', () async {
+    test('1-byte hashes work too; 3 and 4 bytes are refused (a trace carries 1 or 2, like the official app)', () async {
       final r = rig.nearest;
-      for (final size in [1, 4]) {
+      for (final size in [3, 4]) {
+        final trace = TraceTool(rig.tools.radio, rig.tools.arbiter, waitSlack: Duration.zero, minWait: const Duration(seconds: 2));
+        final res = await trace.run([stopOf(r)], hashSize: size);
+        expect(res.status, TraceStatus.invalid, reason: '$size');
+        expect(res.detail, isNot(contains('4')));
+      }
+      for (final size in [1]) {
         final trace = TraceTool(rig.tools.radio, rig.tools.arbiter, waitSlack: Duration.zero, minWait: const Duration(seconds: 2));
         final res = await trace.run([stopOf(r)], hashSize: size);
         expect(res.status, TraceStatus.ok, reason: '$size: ${res.detail}');

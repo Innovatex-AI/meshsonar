@@ -42,6 +42,7 @@ import 'drive_context_section.dart';
 import 'drive_report_sections.dart';
 import 'drive_share.dart';
 import 'drive_weather_section.dart';
+import '../../radio/path_tools.dart' show meshId;
 
 /// The one way to open a drive report (Drive tab finished dock, Drives list, drive detail, progress). On Apple
 /// platforms it is a full-height page sheet with a Done button (swipe down also closes); elsewhere a normal page.
@@ -706,7 +707,7 @@ class _Leaderboard extends StatelessWidget {
             final details = [
               if (x.bestSnr != null) 'best ${signalWords(x.bestSnr)}',
               if (x.farthestM != null) 'up to ${s.units.distance(x.farthestM!)}',
-              if (name != null) x.id.toUpperCase(),
+              if (name != null) meshId(x.id),
             ].join(' · ');
             return Padding(
               key: ValueKey('report-rep-${x.id}'),

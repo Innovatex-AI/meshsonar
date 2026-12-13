@@ -345,7 +345,7 @@ class TraceTool with ToolChanges {
     if (!radio.isConnected) return _done(fail(TraceStatus.notConnected, 'No radio is connected.'));
     if (stops.isEmpty) return _done(fail(TraceStatus.invalid, 'Pick at least one repeater for the path.'));
     if (stops.length > maxTraceHops) return _done(fail(TraceStatus.invalid, 'A path can have at most $maxTraceHops hops.'));
-    if (!traceHashSizes.contains(hashSize)) return _done(fail(TraceStatus.invalid, 'Hash size must be 1, 2 or 4 bytes.'));
+    if (!traceHashSizes.contains(hashSize)) return _done(fail(TraceStatus.invalid, 'Path hash size must be 1 or 2 bytes for a trace.'));
     if (_running) return fail(TraceStatus.tooSoon, 'A trace is already running.');
     final wait = cooldown();
     if (wait != null) return fail(TraceStatus.tooSoon, 'Wait ${wait.inSeconds + 1} s before the next trace.');

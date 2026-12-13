@@ -21,13 +21,15 @@ import 'sessions_screen.dart';
 import 'widgets.dart';
 import 'design/app_symbols.dart';
 import 'design/adaptive_tiles.dart';
+import '../radio/path_tools.dart' show meshId;
 
 void openDriveDetail(BuildContext context, String sessionId) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DriveDetailScreen(sessionId: sessionId)));
 }
 
 /// A repeater's short id as every drive screen prints it: upper case ("F5"), like the report and the map.
-String repeaterIdText(String id) => id.toUpperCase();
+/// A repeater's MeshCore ID (1-3 bytes), the way paths show it; never a longer key fragment.
+String repeaterIdText(String id) => meshId(id);
 
 /// A repeater's name, or its short id in upper case.
 String repeaterNameOrId(AppState s, String id) => s.repeaterName(id) ?? repeaterIdText(id);

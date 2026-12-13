@@ -208,7 +208,9 @@ void main() {
       expect(find.byKey(const Key('ping-options')), findsOneWidget);
       expect(find.text('Direct only'), findsOneWidget);
       expect(find.text('Direct only, 2-byte IDs'), findsOneWidget);
-      expect(find.text('Direct only, 3-byte IDs'), findsOneWidget);
+      // A ping is a trace, which carries 1 or 2 byte IDs (the official app's rule): no 3-byte choice, never 4.
+      expect(find.text('Direct only, 3-byte IDs'), findsNothing);
+      expect(find.textContaining('4-byte'), findsNothing);
       await tester.tap(find.byKey(const Key('ping-opt-direct-2')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

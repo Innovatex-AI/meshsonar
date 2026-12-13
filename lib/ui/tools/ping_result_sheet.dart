@@ -79,8 +79,9 @@ Future<PingSheetOutcome?> showPingSheet(
   );
 }
 
-/// Long press on the Ping tile: Ping, Direct only (the node's own radio range, no repeater in between) and the hash size a
-/// ID size a direct or unrouted trace carries (1, 2 or 3 bytes). Each choice runs the ping sheet with those parameters.
+/// Long press on the Ping tile: Ping, Direct only (the node's own radio range, no repeater in between), and Direct only with
+/// 2-byte path hashes. A ping is a trace, and a trace carries 1 or 2 byte path hashes (the official MeshCore app's rule:
+/// a 3-byte route is traced with 2 bytes), so there is no 3-byte choice. Each choice runs the ping sheet with those parameters.
 Future<PingSheetOutcome?> showPingOptions(
   BuildContext context, {
   required Contact contact,
@@ -91,13 +92,12 @@ Future<PingSheetOutcome?> showPingOptions(
   final pick = await showAppActionSheet<(bool, int)>(
     context,
     title: 'Ping ${contact.displayName}',
-    message: 'Direct only skips every repeater. Longer IDs tell nearby repeaters apart more reliably.',
+    message: 'Direct only skips every repeater. 2-byte IDs tell nearby repeaters apart more reliably.',
     sheetKey: const Key('ping-options'),
     actions: const [
       AppAction('Ping', (false, 1), key: Key('ping-opt-normal')),
       AppAction('Direct only', (true, 1), key: Key('ping-opt-direct')),
       AppAction('Direct only, 2-byte IDs', (true, 2), key: Key('ping-opt-direct-2')),
-      AppAction('Direct only, 3-byte IDs', (true, 3), key: Key('ping-opt-direct-3')),
     ],
   );
   if (pick == null || !context.mounted) return null;

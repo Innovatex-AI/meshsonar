@@ -12,6 +12,7 @@ import '../../../core/v1/nodes_api.dart';
 import '../../app.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
 import '../network_context.dart';
+import '../../../radio/path_tools.dart' show unnamedLabel;
 
 /// The colour of a node or observer status.
 Color nodeStatusColor(BuildContext context, String status) {
@@ -207,7 +208,7 @@ final RegExp _hexName = RegExp(r'^[0-9a-fA-F]{24,}$');
 
 /// A name people can read: an observer or node that has no name arrives as its 64-character key, which wraps over two
 /// lines and says nothing. That becomes "Unnamed 212de2ca…"; a real name is returned as it came.
-String readableName(String name) => _hexName.hasMatch(name) ? 'Unnamed ${name.substring(0, 8).toLowerCase()}…' : name;
+String readableName(String name) => _hexName.hasMatch(name) ? unnamedLabel(name, 'Unnamed') : name;
 
 /// "d03dac1d…46d3e1": a 64-character key on one line.
 String shortKey(String key) => key.length <= 20 ? key : '${key.substring(0, 8)}…${key.substring(key.length - 6)}';

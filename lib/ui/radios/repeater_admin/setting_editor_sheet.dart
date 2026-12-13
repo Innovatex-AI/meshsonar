@@ -255,7 +255,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           groupValue: _choice,
           onChanged: (v) => setState(() => _choice = v ?? _choice),
           child: Column(children: [
-            for (final o in def.choices) RadioListTile<String>(key: Key('editor-choice-$o'), contentPadding: EdgeInsets.zero, title: Text(o), value: o),
+            for (final o in def.choices) RadioListTile<String>(key: Key('editor-choice-$o'), contentPadding: EdgeInsets.zero, title: Text(def.valueLabel?.call(o) ?? o), value: o),
           ]),
         ),
       SettingKind.radio => _radioFields(context),

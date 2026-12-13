@@ -247,19 +247,19 @@ class _TraceBodyState extends State<_TraceBody> {
                   label: const Text('Refresh contacts'),
                 ),
               ]),
-              const ToolHeading('Hash size'),
+              const ToolHeading('Path hash size'),
               SegmentedButton<int>(
                 key: const Key('trace-hash-size'),
                 showSelectedIcon: false,
                 style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(kToolTarget, kToolTarget))),
-                segments: [for (final s in traceHashSizes) ButtonSegment(value: s, label: Text('$s byte${s == 1 ? '' : 's'}'), tooltip: '$s-byte hashes')],
+                segments: [for (final s in traceHashSizes) ButtonSegment(value: s, label: Text('$s byte${s == 1 ? '' : 's'}'), tooltip: '$s-byte path hashes')],
                 selected: {_hashSize},
                 onSelectionChanged: (v) => setState(() => _hashSize = v.first),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: Gap.s),
                 child: Text(
-                  'How much of each repeater’s key is sent. Longer tells look-alike repeaters apart; 2 bytes suits most meshes.',
+                  'How many bytes of each repeater’s key the trace carries, as in the MeshCore app. 2 bytes tells look-alike repeaters apart. A trace cannot carry 3-byte path hashes, so a 3-byte route is traced with 2.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -520,7 +520,7 @@ class _ResultCard extends StatelessWidget {
       TraceStatus.invalid => (NoteKind.info, 'Check the path'),
     };
     final note = r.ok
-        ? 'Sent at ${fmtClock(r.at)}${r.elapsed == null ? '' : ', answered in ${(r.elapsed!.inMilliseconds / 1000).toStringAsFixed(1)} s'}. Hash size ${r.hashSize} byte${r.hashSize == 1 ? '' : 's'}.${r.detail == null ? '' : ' ${r.detail}'}'
+        ? 'Sent at ${fmtClock(r.at)}${r.elapsed == null ? '' : ', answered in ${(r.elapsed!.inMilliseconds / 1000).toStringAsFixed(1)} s'}. Path hash size ${r.hashSize} byte${r.hashSize == 1 ? '' : 's'}.${r.detail == null ? '' : ' ${r.detail}'}'
         : '${r.detail ?? ''}${r.status == TraceStatus.silent ? ' Try a shorter path, or start with a repeater your radio hears directly.' : ''}';
     final start = (r.originLat != null && r.originLon != null) ? LatLng(r.originLat!, r.originLon!) : null;
     final pins = <MapPin>[

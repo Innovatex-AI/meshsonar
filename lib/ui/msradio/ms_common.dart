@@ -16,6 +16,7 @@ import '../../core/msradio/msradio.dart';
 import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
 import '../design/tokens.dart';
 import '../theme.dart' show MeshSonarColors;
+import '../../radio/path_tools.dart' show meshId;
 
 /// The fastest any MeshSonar radio screen polls (the brief: at most every 2 s).
 const Duration kMsMinPoll = Duration(seconds: 2);
@@ -48,7 +49,8 @@ String msCount(int? n) {
 }
 
 /// The first 8 hex of a key, upper-case, as the radio's own screens show it.
-String msKeyPrefix(String? key) => key == null || key.length < 8 ? '—' : key.substring(0, 8).toUpperCase();
+/// The radio's MeshCore ID (first 3 bytes of its key), never a longer fragment.
+String msKeyPrefix(String? key) => key == null || key.length < 6 ? '—' : meshId(key);
 
 /// Shows the radio's own refusal text (or a plain default) as an error toast.
 void msShowError(BuildContext context, Object e) {

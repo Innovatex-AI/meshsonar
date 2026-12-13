@@ -26,6 +26,7 @@ import '../../theme.dart';
 import 'byte_inspector.dart';
 import 'packet_ui.dart';
 import 'who_heard.dart';
+import '../../../radio/path_tools.dart' show pathHashSizeLabel;
 
 export 'who_heard.dart' show packetObserversShown;
 
@@ -270,7 +271,7 @@ class PacketDetailBody extends StatelessWidget {
       ('Kind', packetTypeLabel(d.typeName)),
       ('Sent as', packetRouteLabel(d.route)),
       if (d.size != null) ('Size', '${d.size} bytes'),
-      if (d.hashSize != null && d.hashSize! > 0) ('Hop code size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}'),
+      if (d.hashSize != null && d.hashSize! > 0) ('Path hash size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}'),
       ('Source', sourceText),
       if (d.scope != null) ('Region tag', d.scope!.label),
       // The one-byte channel ID tells two private channels apart and nothing else: it lives here, not in the title.
@@ -424,7 +425,7 @@ class PacketDetailBody extends StatelessWidget {
         rows.addAll([
           ('Tag', s('tag') ?? '?'),
           ('Auth code', '${f['authCode'] ?? '?'}'),
-          ('Hop code size', '${f['hashSize'] ?? '?'} byte'),
+          ('Trace hash size', f['hashSize'] is int ? pathHashSizeLabel(f['hashSize'] as int) : '?'),
           ('Targets', [if (f['targets'] is List) ...(f['targets'] as List).map((e) => '$e')].join(' > ')),
           ('Hops completed', '${f['hopsCompleted'] ?? snr.length}'),
           if (snr.isNotEmpty) ('SNR per hop', snr.map(snrText).join(', ')),

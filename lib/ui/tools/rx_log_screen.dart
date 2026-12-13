@@ -13,6 +13,7 @@ import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/adaptive_tiles.dart';
+import '../../radio/path_tools.dart' show pathHashSizeLabel;
 
 class RxLogScreen extends StatelessWidget {
   const RxLogScreen({super.key});
@@ -294,7 +295,7 @@ String _routeWords(RxLogEntry e) {
   final p = e.packet;
   if (p == null) return 'not a valid packet';
   final r = routeName(p.routeType);
-  final hops = p.hopCount == 0 ? 'direct' : '${p.hopCount} ${p.hopCount == 1 ? 'hop' : 'hops'}, ${p.pathHashSize}-byte hashes';
+  final hops = p.hopCount == 0 ? 'direct' : '${p.hopCount} ${p.hopCount == 1 ? 'hop' : 'hops'}, ${p.pathHashSize}-byte path hashes';
   return '$r, $hops';
 }
 
@@ -368,7 +369,7 @@ class _RxRow extends StatelessWidget {
           ('Route', routeName(p.routeType)),
           ('Packet type', payloadTypeName(p.payloadType)),
           ('Version', '${p.payloadVersion}'),
-          ('Hash size', '${p.pathHashSize} ${p.pathHashSize == 1 ? 'byte' : 'bytes'}'),
+          ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
           ('Hops', '${p.hopCount}'),
           ('Path', p.path.isEmpty ? 'none (heard directly)' : e.pathHex.join(' > ')),
           if (p.hasTransportCodes) ('Transport codes', '${_hex16(p.transportCode1)} ${_hex16(p.transportCode2)}'),

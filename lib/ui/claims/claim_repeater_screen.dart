@@ -15,6 +15,7 @@ import '../app.dart';
 import 'claim_widgets.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
+import '../../radio/path_tools.dart' show meshId, unnamedLabel;
 
 String claimOutcomeTitle(ClaimOutcome o) => switch (o) {
       ClaimOutcome.verified => 'The repeater is yours',
@@ -203,7 +204,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
             key: const Key('claim-picked'),
             minVerticalPadding: Gap.s,
             leading: const Icon(Icons.cell_tower),
-            title: Text(_name.isEmpty ? 'Repeater ${_key!.substring(0, 8)}' : _name),
+            title: Text(_name.isEmpty ? unnamedLabel(_key!, 'Repeater') : _name),
             subtitle: Text(_key!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
             trailing: restoring
                 ? null
@@ -229,7 +230,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
             key: ValueKey('claim-pick-${r.key}'),
             minVerticalPadding: Gap.s,
             leading: const Icon(Icons.cell_tower),
-            title: Text(r.name.isEmpty ? r.key.substring(0, 8) : r.name),
+            title: Text(r.name.isEmpty ? meshId(r.key) : r.name),
             subtitle: Text(r.key.substring(0, 12)),
             onTap: () => setState(() {
               _key = r.key;

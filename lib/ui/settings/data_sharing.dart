@@ -377,7 +377,7 @@ final List<DataCategory> driveContextCategories = [
       shared: [
         'Board model, firmware version, build date and code',
         'The highest transmit power the radio allows',
-        'Path hash mode',
+        'Path hash size (1, 2 or 3 bytes)',
       ],
       neverShared: ['Channel names or secrets', 'Contacts'],
       erasedNoun: 'radio settings'),

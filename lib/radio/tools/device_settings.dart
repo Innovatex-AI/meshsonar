@@ -129,8 +129,9 @@ class DeviceSnapshot {
   TelemetryModes get telemetry => TelemetryModes.fromByte(config.telemetryModes);
   String? get firmwareVersion => info?.firmwareVersion;
 
-  /// Hash size in bytes per hop now (1-3), or null when the radio does not report a mode.
-  int? get pathHashBytes => info?.pathHashMode == null ? null : info!.pathHashMode! + 1;
+  /// The radio's path hash size, 1, 2 or 3 bytes (mode 0-2). Null when unknown, or for the reserved mode 3: MeshCore has no
+  /// 4-byte path hash, so that is never shown as one.
+  int? get pathHashBytes => switch (info?.pathHashMode) { final int m when m >= 0 && m <= 2 => m + 1, _ => null };
 }
 
 /// The radio's cell type, for the charge estimate (Settings > Radio > the radio > Battery & storage). App-wide, set by

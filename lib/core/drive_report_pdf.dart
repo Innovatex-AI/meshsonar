@@ -13,6 +13,7 @@ import 'report_pdf.dart';
 import 'rf_thresholds.dart';
 import 'time_format.dart' show utcStamp;
 import 'units.dart';
+import '../radio/path_tools.dart' show meshId;
 
 String _two(int n) => n.toString().padLeft(2, '0');
 String _db(double v) => v.toStringAsFixed(1);
@@ -184,7 +185,7 @@ ReportDoc driveReportPdf(
         for (final x in r.repeaters)
           [
             x.label,
-            x.id.toUpperCase(),
+            meshId(x.id),
             '${x.timesHeard}',
             x.bestSnr == null ? '—' : _db(x.bestSnr!),
             x.farthestM == null ? '—' : u.distance(x.farthestM!),
