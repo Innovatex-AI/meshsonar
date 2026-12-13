@@ -134,14 +134,24 @@ class _ComposerState extends State<Composer> {
   @override
   void initState() {
     super.initState();
-    _text = TextEditingController(text: c.service.loadDraft(widget.convKey) ?? '');
+    _drafts = loadChatPref(c.store, ChatPref.saveDrafts);
+    _text = TextEditingController(text: _drafts ? (c.service.loadDraft(widget.convKey) ?? '') : '');
     _text.addListener(_onChanged);
     c.addListener(_onController);
     _replies = loadQuickReplies(c.store);
     _level = ByteBudget.of(_text.text, c.service.maxTextBytes(widget.convKey)).level;
     _bindPhotos();
     widget.inbox?.addListener(_onInbox);
+    // Settings > Messages > Auto focus composer (official app): open with the keyboard up.
+    if (loadChatPref(c.store, ChatPref.autoFocusComposer)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
   }
+
+  /// Settings > Messages > Save drafts (official app). Read once per open chat.
+  bool _drafts = true;
 
   /// Reply: the mention goes first, once; whatever was typed stays after it.
   void _onInbox() {
@@ -190,7 +200,7 @@ class _ComposerState extends State<Composer> {
 
   void _saveDraft() {
     _debounce?.cancel();
-    if (!mounted) return;
+    if (!mounted || !_drafts) return;
     c.service.saveDraft(widget.convKey, _text.text);
   }
 
@@ -204,8 +214,8 @@ class _ComposerState extends State<Composer> {
     _photosBound?.removeListener(_onController);
     _job?.cancel.cancel();
     try {
-      // Straight to the store: no event while the widget tree is being torn down.
-      c.store.drafts.save(widget.convKey, _text.text, c.now().millisecondsSinceEpoch);
+      // Straight to the store: no event while the widget tree is being torn down. Save drafts off: nothing is kept.
+      if (_drafts) c.store.drafts.save(widget.convKey, _text.text, c.now().millisecondsSinceEpoch);
     } catch (_) {}
     _text.dispose();
     _focus.dispose();

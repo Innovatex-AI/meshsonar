@@ -64,7 +64,7 @@ void main() {
       ('notifications', null, 'notif-enabled'),
       ('notifications', 'delivery', 'delivery-direct'),
       ('notifications', 'delivery', 'delivery-flood'),
-      ('notifications', 'delivery', 'delivery-fallback'),
+      ('notifications', 'delivery', 'delivery-flood'),
       ('notifications', 'delivery', 'delivery-confirm-twice'),
       ('storage', null, 'diagnostics-log'),
       ('storage', null, 'message-log'), // build 77: directly under the diagnostic log

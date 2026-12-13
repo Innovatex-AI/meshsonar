@@ -10,6 +10,8 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
+import '../../chat/quick_replies.dart' show ChatPref, loadChatPref;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_slidable/flutter_slidable.dart';
 
@@ -397,6 +399,7 @@ class _ChatsListViewState extends State<ChatsListView> {
       selected: widget.selectedKey == r.key,
       onTap: () => _open(r),
       actions: actions,
+      showPreview: loadChatPref(_c.store, ChatPref.showChatPreviews),
     );
     if (r.isSystem) return tile;
     return KeyedSubtree(

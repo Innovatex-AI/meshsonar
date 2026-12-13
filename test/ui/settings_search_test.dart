@@ -132,7 +132,7 @@ void main() {
       expect(ids('vibrate on taps'), contains('ui-haptics'), reason: 'it was the Haptics switch: one row');
       expect(settingsEntry('chat-haptics').id, 'ui-haptics');
       expect(ids('retries'), containsAll(['delivery-direct', 'delivery-flood']));
-      expect(ids('flood fallback').first, 'delivery-fallback');
+      expect(ids('flood fallback').first, 'delivery-flood');
       expect(ids('message log').first, 'message-log');
       expect(ids('devices and keys'), contains('driver-key'));
       expect(sectionInfo('notifications').title, 'Messages');

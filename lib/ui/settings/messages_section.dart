@@ -19,7 +19,7 @@ import '../../radio/tools/device_settings.dart' show DeviceResult;
 import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
 import '../tools/tools_host.dart';
 import 'settings_index.dart';
-import 'settings_pages.dart' show SettingsPageScreen;
+import 'settings_pages.dart' show SettingsPageRow, SettingsPageScreen;
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
@@ -39,13 +39,43 @@ String deliveryCaption(DeliverySettings d) {
 /// The first rows of Messages: the delivery page and the three chat rows (one widget each, so the section draws its line
 /// between them).
 List<Widget> messagesChatRows(BuildContext context) => [
-      for (final row in MessagesChatRows.rows) MessagesChatRows(only: row),
+      for (final row in MessagesChatRows.rows)
+        if (!MessagesChatRows.prefRows.containsKey(row)) MessagesChatRows(only: row),
+      // The official app's Message page switches sit one level down, so the Messages page stays short.
+      if (MessagesChatRows.prefRows.isNotEmpty) const SettingsPageRow('chat-options'),
+    ];
+
+/// Settings > Messages > Chat options: the official Message page switches.
+List<Widget> chatOptionRows(BuildContext context) => [
+      for (final row in MessagesChatRows.prefRows.keys) MessagesChatRows(only: row),
     ];
 
 /// The delivery row and the chat rows, built against the chat controller of the moment (null until a radio connected
 /// once). With [only] one of them ([rows]); without, all four in a column (tests).
 class MessagesChatRows extends StatelessWidget {
-  static const List<String> rows = ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-keep-screen-on', 'chat-photos-autoload'];
+  static const List<String> rows = [
+    'page-delivery',
+    'chat-quick-replies',
+    'chat-return-sends',
+    'chat-keep-screen-on',
+    // The official MeshCore app's Message page switches (overhaul 12-13).
+    'chat-autofocus',
+    'chat-jump-unread',
+    'chat-save-drafts',
+    'chat-previews',
+    'chat-show-hops',
+    'chat-show-hash-size',
+    'chat-photos-autoload',
+  ];
+
+  static const Map<String, ChatPref> prefRows = {
+    'chat-autofocus': ChatPref.autoFocusComposer,
+    'chat-jump-unread': ChatPref.jumpToOldestUnread,
+    'chat-save-drafts': ChatPref.saveDrafts,
+    'chat-previews': ChatPref.showChatPreviews,
+    'chat-show-hops': ChatPref.showHops,
+    'chat-show-hash-size': ChatPref.showPathHashSize,
+  };
 
   /// Tests inject a controller; the app reads [ChatWiring.controller].
   final ChatController? controller;
@@ -71,6 +101,7 @@ class MessagesChatRows extends StatelessWidget {
         'chat-quick-replies' => SettingsAnchor(id: id, child: _QuickRepliesRow(controller: c)),
         'chat-return-sends' => SettingsAnchor(id: id, child: _ReturnSendsRow(controller: c)),
         'chat-keep-screen-on' => SettingsAnchor(id: id, child: _KeepScreenOnRow(controller: c)),
+        _ when prefRows.containsKey(id) => SettingsAnchor(id: id, child: _PrefRow(id: id, pref: prefRows[id]!, controller: c)),
         _ => SettingsAnchor(id: id, child: _PhotosRow(photos: p)),
       };
 
@@ -85,7 +116,7 @@ class MessagesChatRows extends StatelessWidget {
           listenable: Listenable.merge([?c]),
           builder: (context, _) => only != null
               ? _row(context, only!, c, p)
-              : Column(children: [for (final id in rows) _row(context, id, c, p)]),
+              : Column(children: [for (final id in rows) if (!prefRows.containsKey(id)) _row(context, id, c, p)]),
         );
       },
     );
@@ -146,6 +177,47 @@ class _ReturnSendsRowState extends State<_ReturnSendsRow> {
           : (v) {
               saveReturnSends(c.store, v);
               setState(() {});
+            },
+    );
+  }
+}
+
+/// One of the official Message page switches, stored in the chat database.
+class _PrefRow extends StatefulWidget {
+  final String id;
+  final ChatPref pref;
+  final ChatController? controller;
+  const _PrefRow({required this.id, required this.pref, required this.controller});
+  @override
+  State<_PrefRow> createState() => _PrefRowState();
+}
+
+class _PrefRowState extends State<_PrefRow> {
+  static const _icons = {
+    'chat-autofocus': Icons.keyboard_outlined,
+    'chat-jump-unread': Icons.vertical_align_top,
+    'chat-save-drafts': Icons.edit_note,
+    'chat-previews': Icons.short_text,
+    'chat-show-hops': Icons.route_outlined,
+    'chat-show-hash-size': Icons.tag,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final e = settingsEntry(widget.id);
+    return AppSwitchListTile(
+      key: Key(widget.id),
+      secondary: Icon(_icons[widget.id] ?? Icons.chat_outlined),
+      title: Text(e.title),
+      subtitle: c == null ? const SettingsWhyNot(chatNotReadyReason) : Text(e.summary),
+      value: c == null ? widget.pref.byDefault : loadChatPref(c.store, widget.pref),
+      onChanged: c == null
+          ? null
+          : (v) {
+              saveChatPref(c.store, widget.pref, v);
+              setState(() {});
+              c.refresh(); // the Chats list and open chats read the new value
             },
     );
   }

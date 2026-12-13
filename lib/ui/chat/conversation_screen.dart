@@ -58,7 +58,7 @@ import '../design/app_widgets.dart' show TipCard, appTipStore;
 import 'composer.dart';
 import 'reaction_picker.dart';
 import '../../chat/reactions.dart';
-import '../../chat/quick_replies.dart' show loadKeepScreenOn;
+import '../../chat/quick_replies.dart' show ChatPref, loadChatPref, loadKeepScreenOn;
 import '../device_feedback.dart';
 import '../../core/photo_api.dart' show anyPhotoIdOf;
 import 'photo_widgets.dart';
@@ -233,7 +233,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       } else {
         // C-U4: with unread messages the thread opens AT the first unread, with the true count. (Build 76 opened at the
         // bottom and counted only the unread among the 40 loaded, so 63 unread read "40 new messages".)
-        final first = unread > 0 ? _findFirstUnread(unread) : null;
+        final first = unread > 0 && loadChatPref(c.store, ChatPref.jumpToOldestUnread) ? _findFirstUnread(unread) : null;
         final win = first == null ? null : c.service.pageAround(widget.convKey, first.id, before: _unreadContext, after: _pageSize);
         if (first != null && win != null) {
           _setWindow(win.page, hasNewer: win.hasNewer);
