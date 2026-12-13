@@ -170,7 +170,14 @@ class _AutoAddSheet extends StatefulWidget {
 
 class _AutoAddSheetState extends State<_AutoAddSheet> {
   late ContactPolicy p = widget.current;
-  static const hops = <int, String>{0: 'Any distance', 1: 'Direct only', 2: 'Up to 1 repeater', 3: 'Up to 2 repeaters', 4: 'Up to 3 repeaters', 6: 'Up to 5 repeaters'};
+  /// MeshCore Max Hops, 0 to 63 like the official app (CMD_SET_AUTOADD_CONFIG; the radio refuses a node heard over
+  /// this many hops or more, BaseChatMesh.cpp). 0 = any distance, 1 = heard directly, N = through up to N-1 repeaters.
+  static String hopsLabel(int n) => switch (n) {
+        0 => 'Any distance',
+        1 => 'Direct only',
+        2 => 'Up to 1 repeater',
+        _ => 'Up to ${n - 1} repeaters',
+      };
 
   Widget _sw(String key, String title, bool v, ValueChanged<bool> set, {String? sub}) => AppSwitchTile(key: Key(key), title: title, subtitle: sub, value: v, onChanged: set, switchKey: Key('$key-switch'));
 
@@ -193,8 +200,16 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
                   sub: 'When the contact list is full, the oldest contact that is not a favourite makes room.'),
               const SizedBox(height: Gap.m),
               Text('Only add nodes that are', style: Theme.of(context).textTheme.titleMedium),
-              for (final e in hops.entries)
-                _choice(context, key: Key('aa-hops-${e.key}'), label: e.value, selected: p.maxHops == e.key, onTap: () => setState(() => p = p.copyWith(maxHops: e.key))),
+              Text('Max hops ${p.maxHops.clamp(0, 63)}: ${hopsLabel(p.maxHops.clamp(0, 63))}', key: const Key('aa-hops-value')),
+              Slider(
+                key: const Key('aa-hops-slider'),
+                min: 0,
+                max: 63,
+                divisions: 63,
+                value: p.maxHops.clamp(0, 63).toDouble(),
+                label: hopsLabel(p.maxHops.clamp(0, 63)),
+                onChanged: (v) => setState(() => p = p.copyWith(maxHops: v.round())),
+              ),
             ]
           : [
               _help(context, 'With "Add new contacts automatically" off, your radio adds only the kinds you switch on here and offers you the rest.'),

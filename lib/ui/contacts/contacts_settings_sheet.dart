@@ -1,7 +1,7 @@
-// What the radio does with a node it hears advertise, and the nodes the user said no to.
+// Manage contacts: a link to the radio's contact rules (Radio settings) and the nodes the user said no to.
 import 'package:flutter/material.dart';
 
-import '../../chat/contact_port.dart';
+import '../radio/radio_page.dart' show RadioPage;
 import '../design/app_surfaces.dart';
 import '../theme.dart';
 import 'contacts_controller.dart';
@@ -20,19 +20,6 @@ class ContactsSettingsSheet extends StatefulWidget {
 }
 
 class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
-  String? _error;
-
-  Future<void> _set(ContactPolicy p) async {
-    setState(() => _error = null);
-    try {
-      await widget.controller.manager.setPolicy(p);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'The radio did not take that. Check it is connected and try again.');
-    }
-  }
-
-  static const _hops = <int, String>{0: 'Any distance', 1: 'Direct only', 2: 'Up to 1 repeater', 3: 'Up to 2 repeaters', 4: 'Up to 3 repeaters', 6: 'Up to 5 repeaters'};
-
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -40,10 +27,6 @@ class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
-        final p = m.state.policy;
-        final on = m.connected && p != null;
-        final detail = on && p.askBeforeAdding && p.autoAddSupported;
-        final hops = _hops.containsKey(p?.maxHops) ? p!.maxHops : 0;
         final ignored = m.ignored();
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
@@ -53,46 +36,21 @@ class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
             children: [
               Text('Manage contacts', style: t.textTheme.titleLarge),
               const SizedBox(height: Gap.s),
-              if (!on) Text('Connect your radio to change this.', key: const Key('settings-offline'), style: t.textTheme.bodyLarge),
-              SwitchListTile(
-                key: const Key('set-ask'),
+              // Overhaul 12-13: the radio's contact rules (Add new contacts automatically, by type, distance, a full list)
+              // have one home, Settings > Radio > Radio settings > Contacts. This sheet links there.
+              ListTile(
+                key: const Key('contacts-radio-rules'),
                 contentPadding: EdgeInsets.zero,
-                // The same switch, same name, as Settings > Radio > Radio settings (MeshCore manual_add, inverted).
-                title: const Text('Add new contacts automatically'),
-                subtitle: const Text('On: your radio saves everyone it hears. Off: only the kinds below; the rest wait for you.'),
-                value: !(p?.askBeforeAdding ?? false),
-                onChanged: on ? (v) => _set(p.copyWith(askBeforeAdding: !v)) : null,
+                minTileHeight: 56,
+                leading: const Icon(Icons.settings_input_antenna),
+                title: const Text('Contact rules on your radio'),
+                subtitle: const Text('Who your radio adds by itself, by type and distance. In Radio settings.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  openRadioContactRules(context);
+                },
               ),
-              if (on && p.askBeforeAdding && !p.autoAddSupported)
-                Text('This radio cannot add by kind, so everyone new waits for you.', style: t.textTheme.bodyMedium),
-              if (detail) ...[
-                Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Add these automatically', style: t.textTheme.titleSmall)),
-                for (final e in <(String, String, bool, ContactPolicy Function(bool))>[
-                  ('set-people', 'People', p.autoAddChat, (v) => p.copyWith(autoAddChat: v)),
-                  ('set-repeaters', 'Repeaters', p.autoAddRepeaters, (v) => p.copyWith(autoAddRepeaters: v)),
-                  ('set-rooms', 'Rooms', p.autoAddRooms, (v) => p.copyWith(autoAddRooms: v)),
-                  ('set-sensors', 'Sensors', p.autoAddSensors, (v) => p.copyWith(autoAddSensors: v)),
-                ])
-                  SwitchListTile(key: Key(e.$1), contentPadding: EdgeInsets.zero, title: Text(e.$2), value: e.$3, onChanged: (v) => _set(e.$4(v))),
-                SwitchListTile(
-                  key: const Key('set-overwrite'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Replace the oldest when the radio is full'),
-                  subtitle: const Text('Never a favourite. Your phone keeps them.'),
-                  value: p.overwriteOldest,
-                  onChanged: (v) => _set(p.copyWith(overwriteOldest: v)),
-                ),
-                const SizedBox(height: Gap.s),
-                DropdownButtonFormField<int>(
-                  isExpanded: true,
-                  key: const Key('set-hops'),
-                  initialValue: hops,
-                  decoration: const InputDecoration(labelText: 'Only add when heard within'),
-                  items: [for (final e in _hops.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                  onChanged: (v) => v == null ? null : _set(p.copyWith(maxHops: v)),
-                ),
-              ],
-              if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text(_error!, style: TextStyle(color: t.colorScheme.error))),
               const SizedBox(height: Gap.l),
               Text('Ignored', style: t.textTheme.titleLarge),
               if (ignored.isEmpty)
@@ -113,3 +71,11 @@ class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
     );
   }
 }
+
+/// Opens Settings > Radio > Radio settings (its Contacts section holds the radio's contact rules).
+void openRadioContactRules(BuildContext context) => radioContactRulesOpener(context);
+
+/// Test seam: what opening the radio's contact rules does (the Radio page needs the app around it).
+@visibleForTesting
+void Function(BuildContext context) radioContactRulesOpener =
+    (context) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const RadioPage()));

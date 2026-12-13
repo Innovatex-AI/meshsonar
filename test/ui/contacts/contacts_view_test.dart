@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/ui/contacts/contacts_settings_sheet.dart' show radioContactRulesOpener;
 import 'package:meshsonar/chat/contact_port.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
@@ -148,23 +149,29 @@ void main() {
       expect(find.text('5 of 100 used'), findsOneWidget);
     });
 
-    testWidgetsT('(g2) Manage contacts row opens the contact settings, also while the radio is away', (tester) async {
+    testWidgetsT('(g2) Manage contacts opens, also while the radio is away: a link to the radio rules and the ignored list', (tester) async {
       final rig = await pumpView(tester, contacts: 5, link: false);
       await tester.dragUntilVisible(find.byKey(const Key('contacts-manage')), find.byKey(const Key('contacts-list')), const Offset(0, -150));
       await tester.tap(find.byKey(const Key('contacts-manage')));
       await tester.pumpAndSettle();
       expect(rig.chat.contacts.connected, isFalse);
-      expect(find.text('Connect your radio to change this.'), findsOneWidget);
+      expect(find.byKey(const Key('contacts-radio-rules')), findsOneWidget, reason: 'the rules have one home: Radio settings');
+      expect(find.text('Ignored'), findsOneWidget);
     });
 
-    testWidgetsT('(h) ask-first offer: "Ask me first" switches the radio and the card goes', (tester) async {
+    testWidgetsT('(h) ask-first offer: "Change in Radio settings" opens the Radio page; the card goes; nothing is changed here', (tester) async {
+      var opened = 0;
+      final was = radioContactRulesOpener;
+      radioContactRulesOpener = (_) => opened++;
+      addTearDown(() => radioContactRulesOpener = was);
       final rig = await pumpView(tester, contacts: 3);
       expect(find.byKey(const Key('ask-first')), findsOneWidget);
       await tester.tap(find.byKey(const Key('ask-yes')));
       await tester.pump();
       await tester.pump();
-      expect(rig.port.policy.askBeforeAdding, isTrue);
+      expect(rig.port.policy.askBeforeAdding, isFalse, reason: 'the rule is changed on the Radio page, not by the card');
       expect(rig.chat.contacts.policyPromptAnswer, 'ask');
+      expect(opened, 1, reason: 'opens Radio settings');
       expect(find.byKey(const Key('ask-first')), findsNothing);
     });
 
