@@ -24,6 +24,7 @@ import '../../../app/app_state.dart' show AppState;
 import '../../../core/heard.dart' show compass;
 import '../../../core/plan/plan_api.dart';
 import '../../../core/plan/plan_controller.dart' show PlanFullException;
+import '../../../core/plan/my_radio_defaults.dart';
 import '../../../core/plan/plan_model.dart';
 import '../../../core/plan_contract.dart';
 import '../../../core/startup_location.dart' show LocationAccess, LocationAction;
@@ -117,6 +118,11 @@ class ReachModeBodyState extends State<ReachModeBody> {
   }
 
   PlanPoint? _place(AppState s) => _picked ?? _phonePoint(s);
+
+  MyRadioDefaults get _mine {
+    final s = AppScope.maybeOf(context);
+    return myRadioDefaults(s?.antennaProfile, s?.selfInfo?.radio.txDbm);
+  }
 
   bool _onMapPoint(PlanPoint at) {
     setState(() {
@@ -239,7 +245,16 @@ class ReachModeBodyState extends State<ReachModeBody> {
     try {
       final hM = feetToMetres(_heightFt);
       final me = c.nodes.where((n) => n.lat == at.lat && n.lon == at.lon && n.existingKey == null).firstOrNull ??
-          c.addNode(name: phone ? 'My location' : 'My spot', lat: at.lat, lon: at.lon, mine: phone, role: PlanNodeRole.handheld, heightM: hM);
+          c.addNode(
+              name: phone ? 'My location' : 'My spot',
+              lat: at.lat,
+              lon: at.lon,
+              mine: phone,
+              role: PlanNodeRole.handheld,
+              heightM: hM,
+              // The height is the one picked above; gain and power come from the connected radio and its saved antenna.
+              gainDbi: _mine.gainDbi,
+              txDbm: _mine.txDbm);
       final rep = c.addNode(name: r.name, lat: r.at.lat, lon: r.at.lon, status: PlanNodeStatus.existing, existingKey: r.key);
       return (me, rep);
     } on PlanFullException catch (e) {

@@ -30,7 +30,9 @@ import '../../radio/tools/device_settings.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../../radio/tools/radio_tools.dart';
 import '../../radio/tools/tool_frames.dart' show RadioParamLimits, repeatAllowedAt;
-import '../antenna_sheet.dart';
+import '../../core/antenna_profile.dart';
+import '../../core/units.dart' show Units;
+import '../antenna_sheet.dart' show antennaMountInfo;
 import '../app.dart' show AppScope;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
@@ -109,6 +111,11 @@ class _Draft {
   int tx = 0;
   RadioParams? params;
   bool repeat = false;
+
+  /// The antenna (kept on this phone, per radio): saved with the same check mark as the radio's own settings.
+  AntennaMount? antMount;
+  bool antGainUnknown = false;
+  String antGain = '', antHeight = '';
 }
 
 class _BodyState extends State<_Body> with WidgetsBindingObserver {
@@ -124,6 +131,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   final _name = TextEditingController();
   final _lat = TextEditingController();
   final _lon = TextEditingController();
+  final _antGain = TextEditingController();
+  final _antHeight = TextEditingController();
   late final CommunityPresetSource _source = widget.communitySource ?? HttpCommunityPresetSource();
 
   @override
@@ -168,7 +177,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     _battery?.cancel();
-    for (final c in [_name, _lat, _lon]) {
+    for (final c in [_name, _lat, _lon, _antGain, _antHeight]) {
       c.dispose();
     }
     super.dispose();
@@ -209,6 +218,47 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     _name.text = _draft.name;
     _lat.text = _draft.lat;
     _lon.text = _draft.lon;
+    final a = _savedAntenna;
+    final u = _units;
+    _draft
+      ..antMount = a == null || a.isUnknown ? null : a.mount
+      ..antGainUnknown = a != null && !a.isUnknown && a.gainDbi == null
+      ..antGain = a?.gainDbi == null ? '' : formatAntennaNumber(a!.gainDbi!)
+      ..antHeight = a?.heightM == null ? '' : u.heightNumber(a!.heightM!);
+    _antGain.text = _draft.antGain;
+    _antHeight.text = _draft.antHeight;
+  }
+
+  String? get _radioKey => setup.config?.publicKeyHex.toLowerCase();
+  AntennaProfile? get _savedAntenna {
+    final k = _radioKey;
+    return k == null ? null : AppScope.maybeOf(context)?.settings.antennaProfiles[k];
+  }
+
+  Units get _units => AppScope.maybeOf(context)?.units ?? Units.metric;
+
+  double? get _antGainValue {
+    final v = _num(_draft.antGain);
+    return v != null && AntennaProfile.validGain(v) ? v : null;
+  }
+
+  double? get _antHeightValue {
+    final v = _units.parseHeightToM(_draft.antHeight);
+    return v != null && AntennaProfile.validHeight(v) ? v : null;
+  }
+
+  /// The usual height of each mount, in metres, filled in when the height is empty (as the antenna sheet did).
+  static const Map<AntennaMount, double> _usualHeightM = {AntennaMount.handheld: 1.0, AntennaMount.insideCar: 1.0, AntennaMount.roofMagMount: 1.5};
+
+  bool get _antennaChanged {
+    if (AppScope.maybeOf(context) == null || _radioKey == null) return false;
+    final a = _savedAntenna;
+    if (_draft.antMount == null) return false; // nothing picked: nothing to save
+    if (a == null || a.isUnknown) return true;
+    if (a.mount != _draft.antMount || (a.gainDbi == null) != _draft.antGainUnknown) return true;
+    if (!_draft.antGainUnknown && _num(_draft.antGain) != a.gainDbi) return true;
+    final h = _antHeightValue;
+    return h == null || _units.heightNumber(h) != _units.heightNumber(a.heightM!);
   }
 
   // ------------------------------------------------------------ draft state
@@ -229,7 +279,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   bool get _paramsChanged => setup.config != null && _draft.params != null && !_draft.params!.matches(setup.config!.params);
   bool get _repeatChanged => setup.hasRepeatMode && _draft.repeat != setup.repeatOn;
 
-  bool get _dirty => _nameChanged || _positionChanged || _shareChanged || _autoAddChanged || _txChanged || _paramsChanged || _repeatChanged;
+  bool get _dirty => _nameChanged || _positionChanged || _shareChanged || _autoAddChanged || _txChanged || _paramsChanged || _repeatChanged || _antennaChanged;
 
   /// Why the draft cannot be saved, or null.
   String? get _draftProblem {
@@ -244,6 +294,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_txChanged) {
       final p = setup.txPowerProblem(_draft.tx);
       if (p != null) return p;
+    }
+    if (_antennaChanged) {
+      if (_antHeightValue == null) return 'Enter the antenna height above ground (0 to ${_units.heightNumber(AntennaProfile.maxHeightM)} ${_units.heightUnit}).';
+      if (!_draft.antGainUnknown && _antGainValue == null) return 'Enter the antenna gain (-10 to 20 dBi), or turn on Don\u2019t know.';
     }
     if (_draft.repeat && setup.hasRepeatMode && _draft.params != null && !repeatAllowedAt(_draft.params!.freqKhz)) {
       return 'Repeat mode only works on 433.000, 869.495 or 918.000 MHz.';
@@ -302,6 +356,17 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       );
       if (ok != true || !mounted) return;
     }
+    // The antenna is kept on this phone: worked out now, before any await, while the page's context is current.
+    final app = AppScope.maybeOf(context);
+    final radioKey = _radioKey;
+    final antenna = _antennaChanged && app != null
+        ? AntennaProfile(
+            mount: _draft.antMount!,
+            gainDbi: _draft.antGainUnknown ? null : _antGainValue,
+            heightM: _antHeightValue!,
+            updatedAt: app.services.clock().toUtc(),
+          )
+        : null;
     setState(() => _saving = true);
     final saved = <String>[];
     final failed = <String>[];
@@ -318,6 +383,12 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_positionChanged) await step('position', () async => (await setup.setPosition(_num(_draft.lat)!, _num(_draft.lon)!)).ok);
     if (_shareChanged) await step('share position', () async => (await d.setShareLocation(_draft.sharePosition)).ok);
     if (_autoAddChanged) await step('add new contacts', () async => (await d.setAskBeforeAdding(!_draft.autoAdd)).ok);
+    if (antenna != null && app != null) {
+      await step('antenna', () async {
+        await app.saveAntennaProfile(antenna, radioKey: radioKey);
+        return true;
+      });
+    }
     if (_txChanged) await step('TX power', () async => (await setup.setTxPower(_draft.tx)).ok);
     if (_paramsChanged || _repeatChanged) {
       final what = _paramsChanged && _repeatChanged ? 'frequency and repeat mode' : (_paramsChanged ? 'frequency' : 'repeat mode');
@@ -614,9 +685,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final txMin = RadioParamLimits.txDbmMin.toDouble();
     final txMax = c.maxTxDbm.toDouble().clamp(txMin + 1, 40).toDouble();
     final app = AppScope.maybeOf(context);
-    final key = c.publicKeyHex.toLowerCase();
-    final antenna = app?.settings.antennaProfiles[key];
-    final antennaLocked = host.driveRecording;
+    final antennaLocked = host.driveRecording || app == null || _saving;
     return InsetGroup(
       header: 'Radio settings',
       footer: 'Frequency settings must match the repeaters around you, or they cannot hear this radio.',
@@ -655,13 +724,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             Text('This board’s limit is ${c.maxTxDbm} dBm. Your local rules may allow less.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ]),
         ),
-        InsetRow(
-          key: const Key('row-antenna'),
-          title: 'Antenna',
-          subtitle: antennaLocked ? 'Locked while a drive is recording.' : 'Used by coverage, the planner and drive reports for this radio.',
-          value: antenna == null ? 'Not set' : antenna.summaryIn(app!.units),
-          onTap: app == null || antennaLocked ? null : () => showAntennaSheet(context, radioKey: key),
-        ),
+        _antennaRows(antennaLocked),
         if (setup.hasRepeatMode)
           AppSwitchTile(
             key: const Key('row-repeat'),
@@ -672,6 +735,86 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             switchKey: const Key('row-repeat-switch'),
           ),
       ],
+    );
+  }
+
+  /// The antenna, right under TX power: how it is mounted, its gain and its height. Kept on this phone for this radio and
+  /// used by coverage, the planner (its default for this radio's spot) and drive reports. No sheet, so no keyboard fight.
+  Widget _antennaRows(bool locked) {
+    final t = Theme.of(context);
+    final u = _units;
+    final heightProblem = _antennaChanged && _antHeightValue == null;
+    final gainProblem = _antennaChanged && !_draft.antGainUnknown && _antGainValue == null;
+    return Padding(
+      key: const Key('row-antenna'),
+      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Antenna', style: t.textTheme.bodyLarge),
+        Text(
+          AppScope.maybeOf(context) == null
+              ? 'Not available here.'
+              : widget.host.driveRecording
+                  ? 'Locked while a drive is recording.'
+                  : 'Kept on this phone for this radio. Used by coverage, the planner and drive reports.',
+          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: Gap.s),
+        Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+          for (final m in AntennaMount.values.where((m) => m != AntennaMount.unknown))
+            ChoiceChip(
+              key: Key('antenna-mount-${m.name}'),
+              label: Text(m.label),
+              avatar: Icon(antennaMountInfo[m]!.$1, size: 18),
+              selected: _draft.antMount == m,
+              onSelected: locked
+                  ? null
+                  : (_) => setState(() {
+                        final auto = _draft.antMount == null ? null : _usualHeightM[_draft.antMount!];
+                        final cur = _draft.antHeight.trim();
+                        _draft.antMount = m;
+                        if (cur.isEmpty || (auto != null && cur == u.heightNumber(auto))) {
+                          final h = _usualHeightM[m];
+                          _draft.antHeight = _antHeight.text = h == null ? '' : u.heightNumber(h);
+                        }
+                      }),
+            ),
+        ]),
+        if (_draft.antMount != null) ...[
+          const SizedBox(height: Gap.s),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: TextField(
+                key: const Key('antenna-gain-field'),
+                controller: _antGain,
+                enabled: !locked && !_draft.antGainUnknown,
+                onChanged: (v) => setState(() => _draft.antGain = v),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(labelText: 'Gain', suffixText: 'dBi', errorText: gainProblem ? '-10 to 20' : null),
+              ),
+            ),
+            const SizedBox(width: Gap.m),
+            Expanded(
+              child: TextField(
+                key: const Key('antenna-height-field'),
+                controller: _antHeight,
+                enabled: !locked,
+                onChanged: (v) => setState(() => _draft.antHeight = v),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(labelText: 'Height above ground', suffixText: u.heightUnit, errorText: heightProblem ? 'Enter a height' : null),
+              ),
+            ),
+          ]),
+          SwitchListTile(
+            key: const Key('antenna-gain-unknown'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Don\u2019t know the gain'),
+            value: _draft.antGainUnknown,
+            onChanged: locked ? null : (v) => setState(() => _draft.antGainUnknown = v),
+          ),
+        ],
+      ]),
     );
   }
 

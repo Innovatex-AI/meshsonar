@@ -216,6 +216,8 @@ class _SavedRadioCard extends StatelessWidget {
       else
         '${inRange ? 'In range · ' : ''}${lastConnectedText(r.lastConnected, now)}',
       [if (r.nickname != null) r.name, ?r.model, if (starred) 'Auto-connect'].join(' · '),
+      // The antenna follows the radio: shown on its row so the person sees which setup each radio has.
+      ?_antennaLine(context, r),
     ].where((l) => l.isNotEmpty).join('\n');
     final card = Card(
       child: AppListTile(
@@ -389,3 +391,11 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
 /// Unawaited helper for callers that do not need the result.
 void openSavedRadios(BuildContext context) =>
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedRadiosScreen())));
+
+/// "Antenna: Roof mag-mount · 5.8 dBi · 5 ft" for a radio with a saved antenna; null otherwise.
+String? _antennaLine(BuildContext context, SavedRadio r) {
+  final k = r.publicKeyHex?.toLowerCase();
+  final app = AppScope.maybeOf(context);
+  final p = k == null ? null : app?.settings.antennaProfiles[k];
+  return p == null || p.isUnknown ? null : 'Antenna: ${p.summaryIn(app!.units)}';
+}

@@ -43,6 +43,7 @@ import '../../core/plan/plan_api.dart';
 import '../../core/plan/plan_codec.dart' show decodePlanUri;
 import '../../core/plan/plan_controller.dart';
 import '../../core/plan/plan_mode_memory.dart';
+import '../../core/plan/my_radio_defaults.dart';
 import '../../core/plan/plan_model.dart';
 import '../../core/plan/saved_plans.dart';
 import '../../core/plan_contract.dart';
@@ -641,7 +642,8 @@ class PlannerScreenState extends State<PlannerScreen> {
     if (fix == null) return;
     final n = _addAt(PlanPoint(fix.fix.lat, fix.fix.lon), name: 'My location');
     if (n == null) return;
-    _c!.updateNode(n.id, (x) => x.copyWith(mine: true));
+    final d = myRadioDefaults(_s.antennaProfile, _s.selfInfo?.radio.txDbm);
+    _c!.updateNode(n.id, (x) => x.copyWith(mine: true, heightM: d.heightM, gainDbi: d.gainDbi, txDbm: d.txDbm));
     _startMode(PlanModeId.coverage, PlanModeIntent(PlanModeIntentKind.coverageOf, n.id, seq: ++_intentSeq));
   }
 
