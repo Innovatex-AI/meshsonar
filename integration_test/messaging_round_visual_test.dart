@@ -79,7 +79,7 @@ void main() {
       await t.tapAt(const Offset(2, 2));
       await pumpFor(t, const Duration(seconds: 1));
     }
-    await openShellTab(t, 'Chat');
+    await openShellTab(t, 'Chats');
     await pumpFor(t, const Duration(seconds: 2));
 
     final radio = scanner.lastTransport!;
@@ -91,13 +91,12 @@ void main() {
     await pumpFor(t, const Duration(seconds: 2));
     radio.injectChannelMessage(0, 'Cleo N8CLO', 'Same here, 3 hops out in Dublin', pathLen: 3);
     await pumpFor(t, const Duration(seconds: 4));
-    final ch = ctl.conversationRows().firstWhere((r) => r.key.startsWith('c:'));
-    await t.tap(find.text(ch.title).first);
+    await t.tap(find.text('Public').first);
     await pumpFor(t, const Duration(seconds: 3));
     await hideKeyboard(t);
     await hold(t, 'channel-hops');
     await popToRoots(t);
-    await openShellTab(t, 'Chat');
+    await openShellTab(t, 'Chats');
     await pumpFor(t, const Duration(seconds: 2));
 
     // 2. DM that is never confirmed: all tries, then Not delivered.
