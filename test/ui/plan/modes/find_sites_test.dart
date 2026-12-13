@@ -299,6 +299,31 @@ void main() {
       await drain(tester);
     });
 
+    testWidgets('round 6: while preparing, the server\'s progress step shows and the list is asked again every 20 s', (tester) async {
+      phone(tester, h: 1100);
+      final h = Harness();
+      final j = jsonDecode(File('test/fixtures/plan_server/plan-suggest.preparing.json').readAsStringSync()) as Map<String, dynamic>;
+      h.client.planSuggestResult = PlanSuggestResult.parse({...j, 'progress': {'status': 'running', 'step': 2, 'steps': 6, 'label': 'reading the terrain'}});
+      await openFindSites(tester, h);
+      await tapIn(tester, find.byKey(const Key('sites-run')));
+      await settle(tester);
+      expect(find.byKey(const Key('sites-preparing')), findsOneWidget);
+      expect(find.text('Step 2 of 6: reading the terrain.'), findsOneWidget);
+      expect(find.byKey(const Key('sites-preparing-bar')), findsOneWidget);
+      expect(find.textContaining('every 20 seconds'), findsOneWidget);
+      final asked = h.client.planSuggestAsks.length;
+      await tester.pump(const Duration(seconds: 21));
+      await settle(tester);
+      expect(h.client.planSuggestAsks.length, asked + 1);
+      h.client.planSuggestResult = suggestFixture();
+      await tester.pump(const Duration(seconds: 21));
+      await settle(tester);
+      expect(find.byKey(const Key('sites-result')), findsOneWidget);
+      expect(SitesPreparingView.progressWords(PlanSuggestResult.parse(j).progress), 'Waiting its turn.');
+      expect(SitesPreparingView.progressWords(null), isNull);
+      await drain(tester);
+    });
+
     testWidgets('preparing this region: says so, checks again every 30 s, then shows the list', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();

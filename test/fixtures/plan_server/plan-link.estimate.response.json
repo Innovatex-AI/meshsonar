@@ -280,17 +280,17 @@
         "gainDbi": 3
       }
     },
-    "odds": "distance + terrain diffraction (AUC 0.82 on Columbus pairs)",
+    "odds": "distance + terrain diffraction (AUC 0.82 on measured pairs)",
     "note": "Estimate: bare-earth terrain + diffraction + calibrated clutter; trees and buildings only through the clutter term."
   },
   "terrain": {
     "source": "AWS Terrain Tiles (test)",
     "samples": 101
   },
-  "asOf": "2026-12-06T19:31:08.495Z",
+  "asOf": "2026-12-12T00:03:40.787Z",
   "confidence": {
     "level": "estimate",
-    "note": "terrain model only here; calibrated on Columbus links (Oct 14 2026)"
+    "note": "terrain model only here; calibrated on measured links (Oct 14 2026)"
   },
   "cached": false,
   "verdictBasis": "drive-model",
@@ -304,9 +304,136 @@
     "end": null,
     "echoes": 0,
     "clutterDb": 11.1,
+    "fsplDb": 106.4,
+    "diffractionDb": 16.6,
+    "offsetDb": 19.5,
     "clutterBasis": "typical",
     "marginDb": 15.4
   },
   "route": null,
+  "heights": {
+    "a": {
+      "rows": [
+        {
+          "ft": 5,
+          "marginDb": 2.5,
+          "verdict": "likely"
+        },
+        {
+          "ft": 10,
+          "marginDb": 3.1,
+          "verdict": "likely"
+        },
+        {
+          "ft": 15,
+          "marginDb": 3.5,
+          "verdict": "likely"
+        },
+        {
+          "ft": 20,
+          "marginDb": 4.1,
+          "verdict": "likely"
+        },
+        {
+          "ft": 25,
+          "marginDb": 4.7,
+          "verdict": "likely"
+        },
+        {
+          "ft": 30,
+          "marginDb": 5.3,
+          "verdict": "likely"
+        },
+        {
+          "ft": 40,
+          "marginDb": 6.4,
+          "verdict": "likely"
+        },
+        {
+          "ft": 50,
+          "marginDb": 7.9,
+          "verdict": "likely"
+        },
+        {
+          "ft": 60,
+          "marginDb": 9.4,
+          "verdict": "likely"
+        },
+        {
+          "ft": 80,
+          "marginDb": 10.7,
+          "verdict": "likely"
+        },
+        {
+          "ft": 100,
+          "marginDb": 11.5,
+          "verdict": "likely"
+        }
+      ],
+      "clearAtFt": 5,
+      "workableAtFt": 5
+    },
+    "b": {
+      "rows": [
+        {
+          "ft": 5,
+          "marginDb": 5.4,
+          "verdict": "likely"
+        },
+        {
+          "ft": 10,
+          "marginDb": 16.7,
+          "verdict": "likely"
+        },
+        {
+          "ft": 15,
+          "marginDb": 17,
+          "verdict": "likely"
+        },
+        {
+          "ft": 20,
+          "marginDb": 17.5,
+          "verdict": "likely"
+        },
+        {
+          "ft": 25,
+          "marginDb": 17.8,
+          "verdict": "likely"
+        },
+        {
+          "ft": 30,
+          "marginDb": 18.1,
+          "verdict": "likely"
+        },
+        {
+          "ft": 40,
+          "marginDb": 18.7,
+          "verdict": "likely"
+        },
+        {
+          "ft": 50,
+          "marginDb": 19.4,
+          "verdict": "likely"
+        },
+        {
+          "ft": 60,
+          "marginDb": 20.1,
+          "verdict": "likely"
+        },
+        {
+          "ft": 80,
+          "marginDb": 21,
+          "verdict": "likely"
+        },
+        {
+          "ft": 100,
+          "marginDb": 21.4,
+          "verdict": "likely"
+        }
+      ],
+      "clearAtFt": 5,
+      "workableAtFt": 5
+    }
+  },
   "computeMs": 0
 }

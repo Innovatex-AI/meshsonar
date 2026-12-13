@@ -308,6 +308,8 @@ class RecordingClient implements CmatClient {
   @override
   Future<PlanSuggestResult> planSuggest(PlanSuggestRequest request) => throw UnimplementedError();
   @override
+  Future<PlanReachResult> planReach(PlanReachRequest request) => throw UnimplementedError();
+  @override
   Future<MqttPresetFetch> mqttPresets({String? ifNoneMatch}) => throw UnimplementedError();
   @override
   final Uri baseUrl = Uri.parse('https://example.org');

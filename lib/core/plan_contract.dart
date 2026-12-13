@@ -4,6 +4,10 @@
 //   POST <base>/api/cmh/plan-link     PlanLinkRequest    -> PlanLinkResult     (score-link stays unchanged beside it)
 //   POST <base>/api/cmh/plan-verify   PlanVerifyRequest  -> PlanVerifyResult   (the coverage run + what it adds)
 //   POST <base>/api/cmh/plan-suggest  PlanSuggestRequest -> PlanSuggestResult  (Find sites, stage 1)
+//   POST <base>/api/cmh/plan-reach    PlanReachRequest   -> PlanReachResult    (My spot, Planner round 6, Dec 2026: one place
+//        against the repeaters around it; meshcore-insights src/server/plan-reach.server.ts, src/lib/plan/reach.ts)
+// Round 6 also adds `heights` (PlanSweep for each end raised 5-100 ft, src/lib/plan/height-sweep.ts) to plan-link and
+// `progress` (PlanSuggestProgress) to a preparing plan-suggest answer; both are optional, null on older servers.
 // The region is the server's (its Host); no request carries a `region` field. Every response carries [PlanProvenance]
 // (`model`, `terrain`, `asOf`, `confidence`). Only coordinates and settings leave the phone: never the drive position, a
 // name or any identifier of the person. A wizard's approximate point is rounded to about 1 km here, at the seam, so no
@@ -372,6 +376,9 @@ class PlanLinkResult {
   /// The profile model's margin when the verdict is from the drive model.
   final double? profileMarginDb;
   bool get fromDriveModel => verdictBasis == 'drive-model';
+
+  /// The same verdict with one end raised through 5-100 ft (round 6 `heights`); null on older servers.
+  final PlanLinkHeights? heights;
   final PlanProvenance provenance;
   final bool cached;
   const PlanLinkResult({
@@ -388,6 +395,7 @@ class PlanLinkResult {
     this.route,
     this.verdictBasis,
     this.profileMarginDb,
+    this.heights,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -409,6 +417,7 @@ class PlanLinkResult {
       route: PlanRoute.tryParse(j['route']),
       verdictBasis: _s(j['verdictBasis']),
       profileMarginDb: _n(j['profileMarginDb']),
+      heights: PlanLinkHeights.tryParse(j['heights']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );
@@ -750,6 +759,9 @@ class PlanSuggestResult {
 
   /// The best set to build together, or null.
   final PlanBuildTogether? plan;
+
+  /// Where the region's preparation is, while [preparing] (round 6); null on older servers and once ready.
+  final PlanSuggestProgress? progress;
   final PlanProvenance provenance;
   final bool cached;
   const PlanSuggestResult({
@@ -759,6 +771,7 @@ class PlanSuggestResult {
     this.preparing = false,
     this.critical = const [],
     this.plan,
+    this.progress,
     this.provenance = const PlanProvenance(),
     this.cached = false,
   });
@@ -772,10 +785,288 @@ class PlanSuggestResult {
       preparing: j['preparing'] == true,
       critical: [for (final c in _ms(j['critical'])) ?PlanCritical.tryParse(c)],
       plan: PlanBuildTogether.tryParse(j['plan']),
+      progress: PlanSuggestProgress.tryParse(j['progress']),
       provenance: PlanProvenance.of(j),
       cached: j['cached'] == true,
     );
   }
+}
+
+/// Where a region's preparation is (plan-suggest `progress` while `preparing`): e.g. queued, step 0 of 6, "waiting its turn".
+class PlanSuggestProgress {
+  final String status;
+  final int step, steps;
+  final String label;
+  const PlanSuggestProgress({required this.status, required this.step, required this.steps, required this.label});
+
+  static PlanSuggestProgress? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final steps = _i(v['steps']);
+    final label = _s(v['label']);
+    if (steps == null && label == null) return null;
+    return PlanSuggestProgress(status: _s(v['status']) ?? '', step: _i(v['step']) ?? 0, steps: steps ?? 0, label: label ?? '');
+  }
+
+  Map<String, dynamic> toJson() => {'status': status, 'step': step, 'steps': steps, 'label': label};
+}
+
+// ======================================================================================================== heights (round 6)
+
+/// One height of a [PlanSweep]: the margin and verdict with that end at [ft] feet above ground.
+class PlanSweepRow {
+  final int ft;
+  final double marginDb;
+  final PlanVerdict verdict;
+  const PlanSweepRow({required this.ft, required this.marginDb, required this.verdict});
+  Map<String, dynamic> toJson() => {'ft': ft, 'marginDb': marginDb, 'verdict': verdict.wire};
+}
+
+/// "How high does the antenna need to be?": the verdict with one end raised through 5, 10, 15, 20, 25, 30, 40, 50, 60, 80
+/// and 100 ft (meshcore-insights src/lib/plan/height-sweep.ts).
+class PlanSweep {
+  final List<PlanSweepRow> rows;
+
+  /// The lowest height tried that gives a clear link (margin 0 dB or more after the fade margin), or null.
+  final int? clearAtFt;
+
+  /// The lowest height tried that works at least on a good day (marginal or better), or null.
+  final int? workableAtFt;
+  const PlanSweep({required this.rows, this.clearAtFt, this.workableAtFt});
+
+  static PlanSweep? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final rows = <PlanSweepRow>[];
+    for (final r in _ms(v['rows'])) {
+      final ft = _i(r['ft']), m = _n(r['marginDb']), verdict = PlanVerdict.tryParse(r['verdict']);
+      if (ft == null || m == null || verdict == null) continue;
+      rows.add(PlanSweepRow(ft: ft, marginDb: m, verdict: verdict));
+    }
+    if (rows.length < 2) return null;
+    rows.sort((a, b) => a.ft.compareTo(b.ft));
+    return PlanSweep(rows: rows, clearAtFt: _i(v['clearAtFt']), workableAtFt: _i(v['workableAtFt']));
+  }
+
+  Map<String, dynamic> toJson() => {'rows': [for (final r in rows) r.toJson()], 'clearAtFt': clearAtFt, 'workableAtFt': workableAtFt};
+}
+
+/// plan-link `heights`: the sweep with end A raised and with end B raised (either may be null).
+class PlanLinkHeights {
+  final PlanSweep? a, b;
+  const PlanLinkHeights({this.a, this.b});
+
+  static PlanLinkHeights? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final a = PlanSweep.tryParse(v['a']), b = PlanSweep.tryParse(v['b']);
+    return a == null && b == null ? null : PlanLinkHeights(a: a, b: b);
+  }
+
+  Map<String, dynamic> toJson() => {'a': a?.toJson(), 'b': b?.toJson()};
+}
+
+// ======================================================================================================== plan-reach (round 6)
+
+/// "Can I reach the mesh from here?": one place against the repeaters around it. The place is rounded to 4 places (about
+/// 10 m) here, at the seam, as the server rounds it; it is the person's own spot (the phone's position or a map tap), sent
+/// only when they open My spot, never stored or logged by the server. No name or identifier goes with it.
+class PlanReachRequest {
+  final PlanPoint at;
+
+  /// Antenna height above ground, metres (the server takes 0.5-100).
+  final double heightM;
+  final PlanRadio? radio;
+  final double? txDbm, gainDbi, kFactor;
+  const PlanReachRequest({required this.at, this.heightM = 1.5, this.radio, this.txDbm, this.gainDbi, this.kFactor});
+
+  static const double minHeightM = 0.5, maxHeightM = 100;
+
+  Map<String, dynamic> toJson() => {
+        'lat': _r(at.lat, 4),
+        'lon': _r(at.lon, 4),
+        'heightM': _r(heightM.clamp(minHeightM, maxHeightM).toDouble(), 1),
+        if (radio != null) 'radio': radio!.toJson(),
+        'txDbm': ?txDbm,
+        'gainDbi': ?gainDbi,
+        'kFactor': ?kFactor,
+      };
+}
+
+/// What drives measured within 600 m of the place for one repeater: pings it answered, the best SNR, the last time.
+class PlanReachNearby {
+  final int pings;
+  final double? bestSnr;
+  final DateTime? lastAt;
+  const PlanReachNearby({required this.pings, this.bestSnr, this.lastAt});
+
+  static PlanReachNearby? tryParse(Object? v) {
+    if (v is! Map) return null;
+    return PlanReachNearby(pings: _i(v['pings']) ?? 0, bestSnr: _n(v['bestSnr']), lastAt: _t(v['lastAt']));
+  }
+
+  Map<String, dynamic> toJson() => {'pings': pings, 'bestSnr': bestSnr, 'lastAt': lastAt?.toUtc().toIso8601String()};
+}
+
+/// One repeater around the place, tested by plan-link's own model (so the list and a Link check never disagree).
+class PlanReachRow {
+  final String key, name, role;
+  final PlanPoint at;
+  final double km, bearingDeg;
+  final PlanVerdict verdict;
+  final double? marginDb, rssiDbm, fresnelClearancePct;
+
+  /// Nothing on the ground blocks the straight line (null when unknown).
+  final bool? los;
+  final PlanReachNearby? nearby;
+
+  /// The verdict with the person's end raised 5-100 ft.
+  final PlanSweep? heights;
+  const PlanReachRow({
+    required this.key,
+    required this.name,
+    this.role = 'repeater',
+    required this.at,
+    required this.km,
+    required this.bearingDeg,
+    required this.verdict,
+    this.marginDb,
+    this.rssiDbm,
+    this.fresnelClearancePct,
+    this.los,
+    this.nearby,
+    this.heights,
+  });
+
+  bool get heardNearby => (nearby?.pings ?? 0) > 0;
+
+  static PlanReachRow? tryParse(Map<String, dynamic> j) {
+    final key = _s(j['key']), at = PlanPoint.tryParse(j), verdict = PlanVerdict.tryParse(j['verdict']);
+    if (key == null || at == null || verdict == null) return null;
+    return PlanReachRow(
+      key: key,
+      name: _s(j['name']) ?? key.substring(0, key.length < 8 ? key.length : 8),
+      role: _s(j['role']) ?? 'repeater',
+      at: at,
+      km: _n(j['km']) ?? 0,
+      bearingDeg: _n(j['bearingDeg']) ?? 0,
+      verdict: verdict,
+      marginDb: _n(j['marginDb']),
+      rssiDbm: _n(j['rssiDbm']),
+      fresnelClearancePct: _n(j['fresnelClearancePct']),
+      los: j['los'] is bool ? j['los'] as bool : null,
+      nearby: PlanReachNearby.tryParse(j['nearby']),
+      heights: PlanSweep.tryParse(j['heights']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        'name': name,
+        'role': role,
+        'lat': at.lat,
+        'lon': at.lon,
+        'km': km,
+        'bearingDeg': bearingDeg,
+        'verdict': verdict.wire,
+        'marginDb': marginDb,
+        'rssiDbm': rssiDbm,
+        'los': los,
+        'fresnelClearancePct': fresnelClearancePct,
+        'nearby': nearby?.toJson(),
+        'heights': heights?.toJson(),
+      };
+}
+
+/// The counts and the one plain sentence at the top of a reach answer.
+class PlanReachSummary {
+  final int clear, marginal, blocked, heardNearby;
+
+  /// The lowest height tried that gives at least one clear link, or null (none within 100 ft).
+  final int? clearAtFt;
+  final String headline;
+  const PlanReachSummary({this.clear = 0, this.marginal = 0, this.blocked = 0, this.heardNearby = 0, this.clearAtFt, this.headline = ''});
+
+  static PlanReachSummary parse(Object? v, List<PlanReachRow> rows) {
+    final m = v is Map ? v : const {};
+    final clear = _i(m['clear']) ?? rows.where((r) => r.verdict == PlanVerdict.likely).length;
+    final marginal = _i(m['marginal']) ?? rows.where((r) => r.verdict == PlanVerdict.marginal).length;
+    return PlanReachSummary(
+      clear: clear,
+      marginal: marginal,
+      blocked: _i(m['blocked']) ?? (rows.length - clear - marginal),
+      heardNearby: _i(m['heardNearby']) ?? rows.where((r) => r.heardNearby).length,
+      clearAtFt: _i(m['clearAtFt']),
+      headline: _s(m['headline']) ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'clear': clear, 'marginal': marginal, 'blocked': blocked, 'heardNearby': heardNearby, 'clearAtFt': clearAtFt, 'headline': headline};
+}
+
+class PlanReachResult {
+  /// The place as the server used it (rounded to about 10 m).
+  final PlanPoint at;
+  final double heightM;
+
+  /// Best first: heard near here, then verdict, then margin.
+  final List<PlanReachRow> reach;
+  final PlanReachSummary summary;
+
+  /// Repeaters not finished inside the server's deadline: ask once more and they come back from its cache.
+  final List<String> pending;
+
+  /// How many repeaters were tested.
+  final int tested;
+
+  /// The mast height assumed for the repeaters (they do not report one), metres.
+  final double? repeaterHeightM;
+
+  /// The model's name, when the server sent one.
+  final String? model;
+  final DateTime? asOf;
+  final int? computeMs;
+  const PlanReachResult({
+    required this.at,
+    required this.heightM,
+    this.reach = const [],
+    this.summary = const PlanReachSummary(),
+    this.pending = const [],
+    this.tested = 0,
+    this.repeaterHeightM,
+    this.model,
+    this.asOf,
+    this.computeMs,
+  });
+
+  static PlanReachResult parse(Map<String, dynamic> j) {
+    final at = PlanPoint.tryParse(j['at']);
+    if (at == null || j['reach'] is! List) throw const FormatException('plan-reach');
+    final rows = [for (final r in _ms(j['reach'])) ?PlanReachRow.tryParse(r)];
+    final m = j['model'];
+    return PlanReachResult(
+      at: at,
+      heightM: _n(j['heightM']) ?? 1.5,
+      reach: rows,
+      summary: PlanReachSummary.parse(j['summary'], rows),
+      pending: [for (final k in (j['pending'] is List ? j['pending'] as List : const [])) if (k is String && k.isNotEmpty) k],
+      tested: _i(j['tested']) ?? rows.length,
+      repeaterHeightM: _n(j['repeaterHeightM']),
+      model: m is String ? _s(m) : (m is Map ? _s(m['name']) : null),
+      asOf: _t(j['asOf']),
+      computeMs: _i(j['computeMs']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'at': {'lat': at.lat, 'lon': at.lon},
+        'heightM': heightM,
+        'reach': [for (final r in reach) r.toJson()],
+        'summary': summary.toJson(),
+        'pending': pending,
+        'tested': tested,
+        'repeaterHeightM': repeaterHeightM,
+        'model': model == null ? null : {'name': model},
+        'asOf': asOf?.toUtc().toIso8601String(),
+        'computeMs': computeMs,
+      };
 }
 
 // ======================================================================================================== helpers

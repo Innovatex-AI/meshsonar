@@ -349,6 +349,12 @@ class FakeCmatClient implements CmatClient {
   PlanSuggestResult? planSuggestResult;
   Object? planSuggestError;
 
+  /// [planReach]: each ask takes the next of [planReachResults] while any are left (the pending retry), else [planReachResult].
+  final List<PlanReachRequest> planReachAsks = [];
+  PlanReachResult? planReachResult;
+  final List<PlanReachResult> planReachResults = [];
+  Object? planReachError;
+
   /// [mqttPresets]: the list and its ETag; an ask with `ifNoneMatch` equal to [mqttPresetsEtag] is answered "not modified".
   final List<String?> mqttPresetAsks = [];
   MqttPresetList? mqttPresetsResult;
@@ -376,6 +382,14 @@ class FakeCmatClient implements CmatClient {
     planSuggestAsks.add(request);
     if (planSuggestError != null) throw planSuggestError!;
     return planSuggestResult ?? _noEndpoint('plan-suggest');
+  }
+
+  @override
+  Future<PlanReachResult> planReach(PlanReachRequest request) async {
+    planReachAsks.add(request);
+    if (planReachError != null) throw planReachError!;
+    if (planReachResults.isNotEmpty) return planReachResults.removeAt(0);
+    return planReachResult ?? _noEndpoint('plan-reach');
   }
 
   @override

@@ -707,6 +707,11 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   Future<PlanSuggestResult> planSuggest(PlanSuggestRequest request) =>
       _plan('plan-suggest', request.toJson(), PlanSuggestResult.parse, timeout: const Duration(seconds: 30));
 
+  @override
+  Future<PlanReachResult> planReach(PlanReachRequest request) =>
+      // The server stops at 20 s and lists what it did not finish as `pending`; the margin covers a slow phone link.
+      _plan('plan-reach', request.toJson(), PlanReachResult.parse, timeout: const Duration(seconds: 35));
+
   /// Supplies this install's driver key for the planner calls. It only selects the per-driver rate allowance (phones behind one
   /// carrier-NAT address would otherwise share a per-IP limit); nothing in the answer depends on it. Set by AppState.
   String? Function()? driverKeyProvider;

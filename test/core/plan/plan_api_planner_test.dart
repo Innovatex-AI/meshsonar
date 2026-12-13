@@ -13,9 +13,9 @@ Map<String, dynamic> _fx(String name) => jsonDecode(File('test/fixtures/plan_nat
 
 /// A CmatClient whose planner calls do what the test says.
 class _Client implements CmatClient {
-  Object? Function()? onLink, onVerify, onSuggest;
+  Object? Function()? onLink, onVerify, onSuggest, onReach;
   int calls = 0;
-  _Client({this.onLink, this.onVerify, this.onSuggest});
+  _Client({this.onLink, this.onVerify, this.onSuggest, this.onReach});
 
   Future<T> _run<T>(Object? Function()? f, T Function(Map<String, dynamic>) parse) async {
     calls++;
@@ -30,6 +30,8 @@ class _Client implements CmatClient {
   Future<PlanVerifyResult> planVerify(PlanVerifyRequest request) => _run(onVerify, PlanVerifyResult.parse);
   @override
   Future<PlanSuggestResult> planSuggest(PlanSuggestRequest request) => _run(onSuggest, PlanSuggestResult.parse);
+  @override
+  Future<PlanReachResult> planReach(PlanReachRequest request) => _run(onReach, PlanReachResult.parse);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -186,5 +188,61 @@ void main() {
     expect(eu, isNot(k1));
     expect(planKeyHash(''), 'cbf29ce484222325');
     expect(planKeyHash('a'), 'af63dc4c8601ec8c');
+  });
+
+  group('reach (My spot, round 6)', () {
+    Map<String, dynamic> reachFx(String n) => jsonDecode(File('test/fixtures/plan_server/$n').readAsStringSync()) as Map<String, dynamic>;
+    const q = PlanReachRequest(at: PlanPoint(39.9601, -83.0055), heightM: 4.6);
+
+    test('a full answer is used as is: one ask, stored, served offline', () async {
+      final c = _Client(onReach: () => reachFx('plan-reach.response.json'));
+      final api = PlanApi(c, store, clock: () => now, reachRetryAfter: Duration.zero);
+      final r = await api.reach(q);
+      expect(r.ok, isTrue);
+      expect(c.calls, 1);
+      expect(r.data!.reach, hasLength(3));
+      c.onReach = () => const CmatException('network error: down');
+      final off = await api.reach(q);
+      expect(off.offlineAsOf, isNotNull);
+      expect(off.data!.reach.first.heights!.rows, hasLength(11));
+      expect(c.calls, 2, reason: 'a stored answer is never re-asked for its pending rows');
+    });
+
+    test('pending repeaters: asked exactly once more, the second answer wins', () async {
+      var n = 0;
+      final c = _Client(onReach: () => ++n == 1 ? reachFx('plan-reach.pending.response.json') : reachFx('plan-reach.response.json'));
+      final r = await PlanApi(c, store, reachRetryAfter: Duration.zero).reach(q);
+      expect(c.calls, 2);
+      expect(r.data!.pending, isEmpty);
+      expect(r.data!.reach, hasLength(3));
+    });
+
+    test('still pending after the retry: no third ask; a failed retry keeps the first answer', () async {
+      final c = _Client(onReach: () => reachFx('plan-reach.pending.response.json'));
+      final r = await PlanApi(c, store, reachRetryAfter: Duration.zero).reach(q);
+      expect(c.calls, 2);
+      expect(r.data!.pending, hasLength(2));
+      var n = 0;
+      final c2 = _Client(onReach: () => ++n == 1 ? reachFx('plan-reach.pending.response.json') : const CmatException('slow down', status: 429));
+      final r2 = await PlanApi(c2, PlanStore(), reachRetryAfter: Duration.zero).reach(q);
+      expect(c2.calls, 2);
+      expect(r2.ok, isTrue);
+      expect(r2.data!.reach, hasLength(1));
+    });
+
+    test('a server without plan-reach: unavailable; a 4xx is the server\'s sentence', () async {
+      final none = await PlanApi(_Client(), store).reach(q);
+      expect(none.ok, isFalse);
+      expect(none.unavailable, isTrue);
+      final bad = await PlanApi(_Client(onReach: () => const CmatException('heightM must be 0.5-100 metres above ground', status: 400)), store).reach(q);
+      expect(bad.error, 'heightM must be 0.5-100 metres above ground');
+      expect(bad.unavailable, isFalse);
+    });
+
+    test('reach keys differ by height and place', () {
+      expect(PlanApi.reachKey(q), PlanApi.reachKey(const PlanReachRequest(at: PlanPoint(39.96012, -83.00551), heightM: 4.6)));
+      expect(PlanApi.reachKey(q), isNot(PlanApi.reachKey(const PlanReachRequest(at: PlanPoint(39.9601, -83.0055), heightM: 7.6))));
+      expect(RegExp(r'^preach_[0-9a-f]{16}$').hasMatch(PlanApi.reachKey(q)), isTrue);
+    });
   });
 }

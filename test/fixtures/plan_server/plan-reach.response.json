@@ -1,0 +1,263 @@
+{
+  "at": {
+    "lat": 39.9601,
+    "lon": -83.0055
+  },
+  "heightM": 4.6,
+  "reach": [
+    {
+      "key": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "name": "Hilltop Water Tower",
+      "role": "repeater",
+      "lat": 39.9821,
+      "lon": -83.0412,
+      "km": 3.42,
+      "bearingDeg": 312,
+      "verdict": "likely",
+      "marginDb": 2.8,
+      "rssiDbm": -109.6,
+      "los": true,
+      "fresnelClearancePct": 72.4,
+      "nearby": {
+        "pings": 14,
+        "bestSnr": 6.5,
+        "lastAt": "2026-12-09T18:22:04.000Z"
+      },
+      "heights": {
+        "rows": [
+          {
+            "ft": 5,
+            "marginDb": 1.2,
+            "verdict": "likely"
+          },
+          {
+            "ft": 10,
+            "marginDb": 1.9,
+            "verdict": "likely"
+          },
+          {
+            "ft": 15,
+            "marginDb": 2.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 20,
+            "marginDb": 3.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 25,
+            "marginDb": 5.0,
+            "verdict": "likely"
+          },
+          {
+            "ft": 30,
+            "marginDb": 6.5,
+            "verdict": "likely"
+          },
+          {
+            "ft": 40,
+            "marginDb": 8.0,
+            "verdict": "likely"
+          },
+          {
+            "ft": 50,
+            "marginDb": 9.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 60,
+            "marginDb": 11.8,
+            "verdict": "likely"
+          },
+          {
+            "ft": 80,
+            "marginDb": 13.9,
+            "verdict": "likely"
+          },
+          {
+            "ft": 100,
+            "marginDb": 16.2,
+            "verdict": "likely"
+          }
+        ],
+        "clearAtFt": 5,
+        "workableAtFt": 5
+      }
+    },
+    {
+      "key": "b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c",
+      "name": "Downtown Roof",
+      "role": "repeater",
+      "lat": 39.9612,
+      "lon": -82.9988,
+      "km": 6.81,
+      "bearingDeg": 118,
+      "verdict": "marginal",
+      "marginDb": -6.1,
+      "rssiDbm": -121.3,
+      "los": false,
+      "fresnelClearancePct": -12.0,
+      "nearby": null,
+      "heights": {
+        "rows": [
+          {
+            "ft": 5,
+            "marginDb": -8.4,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 10,
+            "marginDb": -7.4,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 15,
+            "marginDb": -6.1,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 20,
+            "marginDb": -4.5,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 25,
+            "marginDb": -2.6,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 30,
+            "marginDb": -0.5,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 40,
+            "marginDb": 1.9,
+            "verdict": "likely"
+          },
+          {
+            "ft": 50,
+            "marginDb": 4.5,
+            "verdict": "likely"
+          },
+          {
+            "ft": 60,
+            "marginDb": 7.4,
+            "verdict": "likely"
+          },
+          {
+            "ft": 80,
+            "marginDb": 10.6,
+            "verdict": "likely"
+          },
+          {
+            "ft": 100,
+            "marginDb": 14.1,
+            "verdict": "likely"
+          }
+        ],
+        "clearAtFt": 40,
+        "workableAtFt": 5
+      }
+    },
+    {
+      "key": "c0ffee00112233445566778899aabbccddeeff00112233445566778899aabbcc",
+      "name": "River Valley",
+      "role": "repeater",
+      "lat": 39.9015,
+      "lon": -83.112,
+      "km": 11.9,
+      "bearingDeg": 221,
+      "verdict": "unlikely",
+      "marginDb": -21.4,
+      "rssiDbm": null,
+      "los": false,
+      "fresnelClearancePct": -140.2,
+      "nearby": {
+        "pings": 0,
+        "bestSnr": null,
+        "lastAt": null
+      },
+      "heights": {
+        "rows": [
+          {
+            "ft": 5,
+            "marginDb": -24.0,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 10,
+            "marginDb": -22.9,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 15,
+            "marginDb": -21.4,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 20,
+            "marginDb": -19.6,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 25,
+            "marginDb": -17.6,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 30,
+            "marginDb": -15.2,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 40,
+            "marginDb": -12.6,
+            "verdict": "unlikely"
+          },
+          {
+            "ft": 50,
+            "marginDb": -9.7,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 60,
+            "marginDb": -6.4,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 80,
+            "marginDb": -2.9,
+            "verdict": "marginal"
+          },
+          {
+            "ft": 100,
+            "marginDb": 1.0,
+            "verdict": "likely"
+          }
+        ],
+        "clearAtFt": 100,
+        "workableAtFt": 50
+      }
+    }
+  ],
+  "summary": {
+    "clear": 1,
+    "marginal": 1,
+    "blocked": 1,
+    "heardNearby": 1,
+    "clearAtFt": 5,
+    "headline": "Yes. From 15 ft you should reach 1 repeater clearly, and 1 more on a good day."
+  },
+  "pending": [],
+  "tested": 3,
+  "repeaterHeightM": 9.144,
+  "model": {
+    "name": "LoRa Lab drive-calibrated estimate on the terrain profile",
+    "freqMHz": 910.525,
+    "sensitivityDbm": -127.5
+  },
+  "asOf": "2026-12-12T00:00:00.000Z",
+  "computeMs": 4120
+}

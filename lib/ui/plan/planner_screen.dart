@@ -278,7 +278,8 @@ class PlannerScreenState extends State<PlannerScreen> {
   void _syncOverlay() {
     final c = _c;
     if (c == null) return;
-    final ids = {for (final n in c.nodes) n.id};
+    // A mode's links join plan nodes, or its own targets (My spot's rays from the person's spot to each repeater).
+    final ids = {for (final n in c.nodes) n.id, for (final t in _modeOverlay.targets) t.id};
     _overlay.showPlan(PlanOverlay(
       planId: c.plan.id,
       nodes: [
@@ -780,6 +781,10 @@ class PlannerScreenState extends State<PlannerScreen> {
         openNodePicker: _openPicker,
         editNode: _edit,
         addSpot: _startAdd,
+        startIntent: (kind, nodeId, {otherId}) => _startMode(
+          kind == PlanModeIntentKind.coverageOf ? PlanModeId.coverage : PlanModeId.link,
+          PlanModeIntent(kind, nodeId, otherId: otherId, seq: ++_intentSeq),
+        ),
       );
 
   MapLayerState get _layers => _layersModel.layerState;

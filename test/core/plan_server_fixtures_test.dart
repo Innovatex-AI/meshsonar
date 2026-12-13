@@ -124,4 +124,116 @@ void main() {
       PlanVerifyResult.parse((e as Map).cast<String, dynamic>());
     }
   });
+
+  // ---- Planner round 6 (meshcore-insights PR #571): heights on plan-link, progress on plan-suggest, plan-reach.
+  test('plan-link heights (round 6): both ends swept 5-100 ft, sorted, survive the stored copy', () {
+    final est = PlanLinkResult.parse(_f('plan-link.estimate.response.json'));
+    final a = est.heights!.a!;
+    expect(a.rows.map((r) => r.ft), [5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100]);
+    expect(a.clearAtFt, 5);
+    expect(a.workableAtFt, 5);
+    expect(est.heights!.b, isNotNull);
+    final meas = PlanLinkResult.parse(_f('plan-link.measured.response.json')).heights!;
+    expect(meas.a!.clearAtFt, 10);
+    expect(meas.a!.workableAtFt, 5);
+    final again = PlanLinkResult.parse(planLinkResultJson(est)).heights!;
+    expect(again.a!.rows.length, 11);
+    expect(again.a!.rows.first.marginDb, a.rows.first.marginDb);
+    expect(again.b!.clearAtFt, est.heights!.b!.clearAtFt);
+  });
+
+  test('plan-link heights: absent or unreadable on older servers is null, never a failure', () {
+    final j = _f('plan-link.estimate.response.json')..remove('heights');
+    expect(PlanLinkResult.parse(j).heights, isNull);
+    expect(PlanLinkResult.parse({...j, 'heights': {'a': null, 'b': null}}).heights, isNull);
+    expect(PlanLinkResult.parse({...j, 'heights': 'x'}).heights, isNull);
+    final one = PlanLinkResult.parse({
+      ...j,
+      'heights': {
+        'a': {
+          'rows': [
+            {'ft': 10, 'marginDb': -3, 'verdict': 'marginal'},
+            {'ft': 5, 'marginDb': -12.5, 'verdict': 'unlikely'},
+            {'ft': 15, 'verdict': 'likely'},
+          ],
+          'clearAtFt': null,
+          'workableAtFt': 10,
+        },
+        'b': null,
+      },
+    }).heights!;
+    expect(one.a!.rows.map((r) => r.ft), [5, 10]);
+    expect(one.a!.clearAtFt, isNull);
+    expect(one.b, isNull);
+  });
+
+  test('plan-suggest progress (round 6): read while preparing, kept in the stored copy, null on older answers', () {
+    final r = PlanSuggestResult.parse(_f('plan-suggest.preparing.json'));
+    expect(r.preparing, isTrue);
+    expect(r.progress!.status, 'queued');
+    expect(r.progress!.step, 0);
+    expect(r.progress!.steps, 6);
+    expect(r.progress!.label, 'waiting its turn');
+    expect(PlanSuggestResult.parse(planSuggestResultJson(r)).progress!.label, 'waiting its turn');
+    expect(PlanSuggestResult.parse({'sites': <Object>[], 'preparing': true}).progress, isNull);
+  });
+
+  test('plan-reach: rows best first, summary, nearby and heights; survives the stored copy', () {
+    final r = PlanReachResult.parse(_f('plan-reach.response.json'));
+    expect(r.at, const PlanPoint(39.9601, -83.0055));
+    expect(r.heightM, 4.6);
+    expect(r.reach.map((x) => x.verdict), [PlanVerdict.likely, PlanVerdict.marginal, PlanVerdict.unlikely]);
+    expect(r.reach.first.name, 'Hilltop Water Tower');
+    expect(r.reach.first.heardNearby, isTrue);
+    expect(r.reach.first.nearby!.pings, 14);
+    expect(r.reach.first.nearby!.lastAt, DateTime.utc(2026, 12, 9, 18, 22, 4));
+    expect(r.reach.first.los, isTrue);
+    expect(r.reach[1].nearby, isNull);
+    expect(r.reach[2].heardNearby, isFalse);
+    expect(r.reach[2].rssiDbm, isNull);
+    expect(r.reach.first.heights!.rows.length, 11);
+    expect(r.summary.clear, 1);
+    expect(r.summary.blocked, 1);
+    expect(r.summary.clearAtFt, 5);
+    expect(r.summary.headline, startsWith('Yes. From 15 ft'));
+    expect(r.pending, isEmpty);
+    expect(r.tested, 3);
+    expect(r.repeaterHeightM, closeTo(9.144, 1e-9));
+    expect(r.model, startsWith('LoRa Lab'));
+    final again = PlanReachResult.parse(r.toJson());
+    expect(again.reach.length, 3);
+    expect(again.reach.first.nearby!.bestSnr, 6.5);
+    expect(again.reach[1].heights!.clearAtFt, r.reach[1].heights!.clearAtFt);
+    expect(again.summary.headline, r.summary.headline);
+    expect(again.model, r.model);
+    expect(PlanReachResult.parse(_f('plan-reach.pending.response.json')).pending, hasLength(2));
+  });
+
+  test('plan-reach: missing fields take defaults, rows without key or verdict are left out, no at/reach is unreadable', () {
+    final r = PlanReachResult.parse({
+      'at': {'lat': 40.0, 'lon': -83.0},
+      'reach': [
+        {'key': 'abc', 'lat': 40.1, 'lon': -83.1, 'verdict': 'marginal'},
+        {'lat': 40.1, 'lon': -83.1, 'verdict': 'likely'},
+        {'key': 'def', 'lat': 40.1, 'lon': -83.1, 'verdict': 'maybe'},
+      ],
+    });
+    expect(r.reach.single.key, 'abc');
+    expect(r.summary.marginal, 1);
+    expect(r.summary.headline, '');
+    expect(r.heightM, 1.5);
+    expect(() => PlanReachResult.parse({'reach': <Object>[]}), throwsFormatException);
+    expect(() => PlanReachResult.parse({'at': {'lat': 1, 'lon': 2}}), throwsFormatException);
+  });
+
+  test('plan-reach request: the place rounded to about 10 m, the height clamped to what the server takes', () {
+    const q = PlanReachRequest(at: PlanPoint(39.960123456, -83.005549), heightM: 15 * 0.3048);
+    expect(q.toJson(), {'lat': 39.9601, 'lon': -83.0055, 'heightM': 4.6});
+    expect(const PlanReachRequest(at: PlanPoint(1, 2), heightM: 400).toJson()['heightM'], 100.0);
+    expect(const PlanReachRequest(at: PlanPoint(1, 2), heightM: 0).toJson()['heightM'], 0.5);
+    final full = const PlanReachRequest(at: PlanPoint(1, 2), radio: PlanRadio.usDefault, txDbm: 22, gainDbi: 3).toJson();
+    expect(full['radio'], PlanRadio.usDefault.toJson());
+    expect(full.containsKey('kFactor'), isFalse);
+    expect(full.keys, isNot(contains('name')));
+  });
 }

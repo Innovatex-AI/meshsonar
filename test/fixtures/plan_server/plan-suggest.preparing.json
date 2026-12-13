@@ -1,0 +1,29 @@
+{
+  "pool": 0,
+  "sites": [],
+  "preparing": true,
+  "cached": false,
+  "goal": "overall",
+  "radio": {
+    "freqMHz": 910.525,
+    "bwKHz": 62.5,
+    "sf": 7,
+    "cr": 5
+  },
+  "progress": {
+    "status": "queued",
+    "step": 0,
+    "steps": 6,
+    "label": "waiting its turn"
+  },
+  "notes": [
+    "Preparing this region: the candidate sites are being computed. Try again in a few minutes."
+  ],
+  "model": "coverage: profile+bullington+clutter v1; links: drive-calibrated LoRa Lab v1 (E11 sparse grid v2)",
+  "terrain": "AWS Terrain Tiles (Terrarium; USGS 3DEP / SRTM blend), bare earth",
+  "asOf": null,
+  "confidence": {
+    "level": "estimate",
+    "note": "no site table yet"
+  }
+}
