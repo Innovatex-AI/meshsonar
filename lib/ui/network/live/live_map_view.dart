@@ -630,9 +630,12 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     final still = MediaQuery.disableAnimationsOf(context);
     final fd = _c.focusDrawing;
     if (fd != null) draw(fd, packetTypeColor(context, _c.focus!.type), still ? 1e9 : (_c.focusProgress ?? 1e9), 1, liveOriginRole(_c.focus!.origin?.role));
+    // Map round 2 (Dec 13 2026, Andy: "when i click a path, i want to see that path on a map not all the others"): with a packet open,
+    // every other packet fades to a trace, the same rule as the website's Live.
+    final others = fd != null ? 0.15 : 1.0;
     for (final a in _c.animations) {
       final (prog, alpha) = _c.progressOf(a);
-      draw(a.drawing, packetTypeColor(context, a.packet.type), still ? 1e9 : prog, alpha, liveOriginRole(a.packet.origin?.role));
+      draw(a.drawing, packetTypeColor(context, a.packet.type), still ? 1e9 : prog, alpha * others, liveOriginRole(a.packet.origin?.role));
     }
     // The lines and dots stay the picture (the nodes are drawn under them, MAP slices 2 and 3).
     return Stack(
