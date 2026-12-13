@@ -26,7 +26,7 @@ class AdminOverviewView extends StatelessWidget {
       builder: (context, _) {
         final s = c.snapshot;
         return RefreshIndicator(
-          onRefresh: c.refreshOverview,
+          onRefresh: () => c.refreshOverview(full: true),
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -80,7 +80,7 @@ class AdminOverviewView extends StatelessWidget {
         tooltip: 'Refresh',
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         icon: c.loadingOverview ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
-        onPressed: c.loadingOverview ? null : c.refreshOverview,
+        onPressed: c.loadingOverview ? null : () => c.refreshOverview(full: true),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         KeyValueRow('Role', id?.role ?? (c.isRoom ? 'room' : 'repeater')),

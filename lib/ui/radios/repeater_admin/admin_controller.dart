@@ -291,17 +291,28 @@ class RepeaterAdminController extends ChangeNotifier {
     return false;
   }
 
-  Future<void> refreshOverview() async {
+  /// Reads the status (and the firmware version once). [full] also reads telemetry, the clock and the identity (health check).
+  Future<void> refreshOverview({bool full = false}) async {
     if (loadingOverview) return;
     loadingOverview = true;
     loadHistory();
     _notice('overview', null);
     _changed();
     try {
-      snapshot = await session.readSnapshot(onStep: (s) {
+      final before = snapshot;
+      final got = await session.readSnapshot(full: full, onStep: (s) {
         overviewStep = s;
         _changed();
       });
+      // A light read (status only) keeps what earlier reads found: telemetry, the clock, name and board.
+      final bi = before?.identity, gi = got.identity;
+      snapshot = RepeaterSnapshot(
+        stats: got.stats ?? before?.stats,
+        telemetry: got.telemetry ?? before?.telemetry,
+        identity: RepeaterIdentity(name: gi.name ?? bi?.name, role: gi.role ?? bi?.role, firmware: gi.firmware ?? bi?.firmware, board: gi.board ?? bi?.board),
+        clock: got.clock ?? before?.clock,
+        problems: got.problems,
+      );
       final st = snapshot?.stats;
       if (st != null) _stamp(st);
       if (snapshot!.problems.isNotEmpty) _notice('overview', snapshot!.problems.join('\n'));
@@ -426,16 +437,29 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<void> loadSettings({bool force = false}) async {
     if (loadingSettings || !session.isAdmin) return;
-    if (settings.isNotEmpty && !force) return;
+    // Skip only when every setting on the screen was read already (the health check reads a few, and that used to stop the
+    // Settings page from ever reading the rest).
+    if (!force && visibleSettings.every((d) => d.secret || d.getCommand == null || settings[d.key] != null)) return;
     loadingSettings = true;
     _notice('settings', null);
     _changed();
     try {
-      final only = [for (final d in repeaterSettings) if (!isRoom || _roomHas(d)) d];
-      settings = await session.readSettings(only: only, onProgress: (d, t) {
-        settingsProgress = (done: d, total: t);
-        _changed();
-      });
+      // Only the settings this repeater's screen shows, in screen order, each shown the moment it is read.
+      final only = [for (final d in visibleSettings) if (force || settings[d.key] == null) d];
+      final got = await session.readSettings(
+        only: only,
+        onProgress: (d, t) {
+          settingsProgress = (done: d, total: t);
+          _changed();
+        },
+        onValue: (v) {
+          settings = {...settings, v.def.key: v};
+          _changed();
+        },
+        // three silent reads in a row: the repeater is gone for now; stop instead of waiting out every remaining setting
+        giveUpAfterSilent: 3,
+      );
+      settings = {...settings, ...got};
       _recomputeFindings();
     } catch (e) {
       if (!_lostLink(e)) _notice('settings', _msg(e));
@@ -590,7 +614,7 @@ class RepeaterAdminController extends ChangeNotifier {
     try {
       healthStep = 'Status';
       _changed();
-      await refreshOverview();
+      await refreshOverview(full: true);
       if (session.isAdmin) {
         healthStep = 'Settings';
         _changed();
@@ -660,7 +684,14 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<ActionResult> syncClock() async {
     final r = await session.syncClock(Confirmation.yes);
-    if (r.ok) unawaited(refreshOverview());
+    if (r.ok) {
+      // `clock sync` sets the repeater's clock to the phone's: show that at once instead of asking again over the air.
+      final e = now().toUtc().millisecondsSinceEpoch ~/ 1000;
+      final s = snapshot;
+      snapshot = RepeaterSnapshot(stats: s?.stats, telemetry: s?.telemetry, identity: s?.identity ?? const RepeaterIdentity(), clock: ClockCheck(e, e), problems: s?.problems ?? const []);
+      _recomputeFindings();
+      _changed();
+    }
     return r;
   }
 

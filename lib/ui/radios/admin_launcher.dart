@@ -84,7 +84,16 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   final contact = [for (final c in lookup.contacts) if (c.publicKeyHex == keyHex.toLowerCase()) c].firstOrNull;
   if (!context.mounted) return;
   final controller = RepeaterAdminController(
-    session: RepeaterAdminSession(radio: session, keyHex: keyHex, nodeType: isRoom ? AdvType.room : AdvType.repeater, contactName: name),
+    // The radio's one shared remote-request queue (the firmware has a single pending slot for these requests, so the Tools'
+    // telemetry and this page must take turns), and one retry on silence instead of two: a lost read costs one more wait, not
+    // two, and the person's Refresh is the next try, as in the official MeshCore app.
+    session: RepeaterAdminSession(
+        radio: session,
+        keyHex: keyHex,
+        nodeType: isRoom ? AdvType.room : AdvType.repeater,
+        contactName: name,
+        queue: session.remoteQueue,
+        readRetries: 1),
     title: name,
     isRoom: isRoom,
     regionPreset: app.viewingPreset,
