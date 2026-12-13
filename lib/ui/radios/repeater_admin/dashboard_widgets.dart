@@ -110,11 +110,13 @@ class GroupRow extends StatelessWidget {
             ])
           // iOS settings row: the title takes the room it needs, the value sits at the right edge (it used to start
           // mid-row and push titles onto two lines).
-          : Row(children: [
-              Expanded(child: titleW),
-              if (valueW != null) ...[const SizedBox(width: Gap.m), Flexible(child: valueW)],
-              if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
-            ]),
+          : LayoutBuilder(
+              builder: (context, box) => Row(children: [
+                if (valueW == null) Expanded(child: titleW) else ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55), child: titleW),
+                if (valueW != null) ...[const SizedBox(width: Gap.m), Expanded(child: valueW)],
+                if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
+              ]),
+            ),
     );
     return Semantics(
       key: rowKey,
