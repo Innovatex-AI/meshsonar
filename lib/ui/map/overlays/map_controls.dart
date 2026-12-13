@@ -13,7 +13,9 @@ const double kControlGap = 12;
 /// following heading-up (tap = north-up). Apple Maps' three-state location button.
 /// [showWhole] (build 77, Round 5 D-13): a map of one past drive (no live position): the button frames the whole drive again,
 /// "Show whole drive", instead of jumping to the last ping and following it.
-enum RecenterMode { notFollowing, followingNorthUp, followingHeadingUp, showWhole }
+/// [locate] / [locateFollowing] (Dec 13 2026): no drive running, so no heading to turn by: every tap shows where the phone is
+/// now (a fresh fix). Filled while the map is following the phone, outlined when it is not.
+enum RecenterMode { notFollowing, followingNorthUp, followingHeadingUp, showWhole, locate, locateFollowing }
 
 class MapControlButton extends StatelessWidget {
   final Widget icon;
@@ -65,6 +67,9 @@ class MapControlColumn extends StatelessWidget {
   final RecenterMode recenterMode;
   final VoidCallback onRecenter;
 
+  /// A fresh fix is being waited for: a spinner rings the location button.
+  final bool locating;
+
   /// The map's press-and-hold actions as a visible button (Round 1 N8: "Meet here" was long-press only). Null = no button.
   final VoidCallback? onMore;
   const MapControlColumn({
@@ -76,6 +81,7 @@ class MapControlColumn extends StatelessWidget {
     required this.recenterVisible,
     required this.recenterMode,
     required this.onRecenter,
+    this.locating = false,
     this.onMore,
   });
 
@@ -84,6 +90,7 @@ class MapControlColumn extends StatelessWidget {
         RecenterMode.followingNorthUp => 'Following, north up. Tap for heading up',
         RecenterMode.followingHeadingUp => 'Following, heading up. Tap for north up',
         RecenterMode.showWhole => 'Show whole drive',
+        RecenterMode.locate || RecenterMode.locateFollowing => 'Show my location',
       };
 
   @override
@@ -119,14 +126,23 @@ class MapControlColumn extends StatelessWidget {
         MapControlButton(
           key: const Key('map-recenter'),
           visible: recenterVisible,
-          label: recenterLabel(recenterMode),
+          label: locating ? 'Finding your location' : recenterLabel(recenterMode),
           onPressed: onRecenter,
-          icon: Icon(switch (recenterMode) {
-            RecenterMode.notFollowing => Icons.near_me_outlined,
-            RecenterMode.followingNorthUp => Icons.near_me,
-            RecenterMode.followingHeadingUp => Icons.navigation_rounded,
-            RecenterMode.showWhole => Icons.fit_screen_rounded,
-          }),
+          icon: Stack(alignment: Alignment.center, children: [
+            Icon(switch (recenterMode) {
+              RecenterMode.notFollowing || RecenterMode.locate => Icons.near_me_outlined,
+              RecenterMode.followingNorthUp || RecenterMode.locateFollowing => Icons.near_me,
+              RecenterMode.followingHeadingUp => Icons.navigation_rounded,
+              RecenterMode.showWhole => Icons.fit_screen_rounded,
+            }),
+            if (locating)
+              SizedBox(
+                key: const Key('map-locating'),
+                width: kControlButton - 8,
+                height: kControlButton - 8,
+                child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+              ),
+          ]),
         ),
       ],
     );

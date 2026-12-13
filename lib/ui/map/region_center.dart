@@ -19,8 +19,11 @@ LatLng? viewedRegionCenter(AppState s) {
 
 /// The phone's position for a map that is not following a drive: shown at once from the last-known fix, then moved to
 /// the fresh fix (the map recentres only while the person has not dragged it). Null when the phone was never located,
-/// or the person is viewing a region they picked that does not contain it.
+/// or the person is viewing a region they picked that does not contain it (unless they tapped the location button: then
+/// the phone is shown wherever it is).
 LatLng? idleMapPosition(AppState s) {
+  final p = s.phoneFix;
+  if (s.locateAsked && p != null) return LatLng(p.fix.lat, p.fix.lon);
   final m = s.mapStart;
   return m.kind == MapStartKind.phone ? LatLng(m.lat!, m.lon!) : null;
 }

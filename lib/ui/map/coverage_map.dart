@@ -382,6 +382,12 @@ class CoverageMap extends StatefulWidget {
   /// Compass) and this opens the layers sheet. Null = the older FAB buttons.
   final VoidCallback? onLayers;
 
+  /// The location button with no live puck (no drive running): asks the app for a fresh fix (AppState.locateNow). With it the
+  /// button is always shown, even before the phone was ever located, and a tap always recentres and locates; without it the
+  /// button keeps the drive's three states. [locating] = a fix is being waited for (the button shows a spinner).
+  final VoidCallback? onLocate;
+  final bool locating;
+
 
   /// Overlay clearances (see MapOverlayHost.topClearance / bottomClearance): the full-bleed Drive map keeps its slots out of the
   /// status bar and above the panel without ever being resized.
@@ -492,6 +498,8 @@ class CoverageMap extends StatefulWidget {
     this.topTrailing,
     this.bottom,
     this.onLayers,
+    this.onLocate,
+    this.locating = false,
     this.topClearance = 0,
     this.bottomClearance = 0,
     this.creditClearance,
@@ -1574,6 +1582,15 @@ class _CoverageMapState extends State<CoverageMap> {
     }
     final pos = widget.position;
     if (!_follow || !_ready) return; // a map the person moved is never moved by code: pings and fixes just draw
+    // The location button was tapped with no position on screen yet (or on an overview): its fix lands at street level.
+    if (_locateZoomPending && pos != null && pos != old.position) {
+      _locateZoomPending = false;
+      if (_controller.camera.zoom < 11) {
+        _vc.firstFixZoomDone = true;
+        _controller.move(pos, _locateZoom);
+        return;
+      }
+    }
     // First real GPS location after opening on an overview (zoomed out past 12): zoom in to street level, once per session.
     // Pings never change the zoom.
     if (old.position == null && pos != null && !_vc.firstFixZoomDone && _controller.camera.zoom < 12) {
@@ -1774,6 +1791,24 @@ class _CoverageMapState extends State<CoverageMap> {
     } else {
       _keepAt(target);
     }
+  }
+
+  /// Zoom a location-button tap brings an overview map in to (the same street level as the first fix of a session).
+  static const double _locateZoom = 13.6;
+  bool _locateZoomPending = false;
+
+  /// The location button with no drive: follow again, go to the held position now (zooming in from an overview), and ask the
+  /// app for a fresh fix; when it lands, [didUpdateWidget] moves the camera to it (still following, zoom kept).
+  void _locate() {
+    if (_prefs.headingUp) _prefs.headingUp = false;
+    _locateZoomPending = true;
+    _recenter();
+    final pos = widget.position;
+    if (_ready && pos != null && _controller.camera.zoom < 11) {
+      _locateZoomPending = false;
+      _controller.move(pos, _locateZoom);
+    }
+    widget.onLocate?.call();
   }
 
   void _northUp() {
@@ -2722,9 +2757,14 @@ class _CoverageMapState extends State<CoverageMap> {
       final havePos = pos != null || latest != null;
       // A past drive's map (framed on its pings, no live position): the button shows the whole drive again (Round 5 D-13).
       final whole = widget.fitToPings && !widget.follow && widget.puck == null && pos == null && widget.pings.length >= 2;
+      // No live puck (no drive): heading-up has nothing to turn by, so the button is a plain "show my location" (Dec 13 2026: a tap
+      // while following used to flip heading-up and nothing visible happened).
+      final locate = !whole && widget.onLocate != null && widget.puck?.pose == null;
       final mode = whole
           ? RecenterMode.showWhole
-          : (!_follow ? RecenterMode.notFollowing : (_prefs.headingUp ? RecenterMode.followingHeadingUp : RecenterMode.followingNorthUp));
+          : locate
+              ? (_follow && havePos ? RecenterMode.locateFollowing : RecenterMode.locate)
+              : (!_follow ? RecenterMode.notFollowing : (_prefs.headingUp ? RecenterMode.followingHeadingUp : RecenterMode.followingNorthUp));
       return ValueListenableBuilder<double>(
         key: _buttonsKey,
         valueListenable: _rotationN,
@@ -2737,12 +2777,16 @@ class _CoverageMapState extends State<CoverageMap> {
             if (_prefs.headingUp) _prefs.headingUp = false;
             _northUp();
           },
-          recenterVisible: havePos,
+          recenterVisible: havePos || locate,
           recenterMode: mode,
+          locating: locate && widget.locating,
           // Press-and-hold actions ("Meet here") are also a button (Round 1 N8): they act on the middle of the map.
           onMore: widget.interactive && widget.moreButton && widget.onLongPress != null ? () => _onLongPress(_controller.camera.center) : null,
           onRecenter: () {
             switch (mode) {
+              case RecenterMode.locate:
+              case RecenterMode.locateFollowing:
+                _locate();
               case RecenterMode.showWhole:
                 _showWholeDrive();
               case RecenterMode.notFollowing:

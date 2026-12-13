@@ -16,8 +16,9 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
-/// What a consumer needs. Higher index wins: idle (region watcher) < track (MeshTrack sharing between drives) < drive.
-enum HubProfile { idle, track, drive }
+/// What a consumer needs. Higher index wins: idle (region watcher) < track (MeshTrack sharing between drives) < locate (the map's
+/// location button between drives: precise, no filter, for a few seconds) < drive.
+enum HubProfile { idle, track, locate, drive }
 
 class _Consumer {
   final HubProfile profile;

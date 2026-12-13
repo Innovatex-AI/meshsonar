@@ -487,6 +487,9 @@ class _MapPane extends StatelessWidget {
           // Not driving: the phone's position (last-known at once, then the fresh fix) so the map opens on it.
           position: model.position ?? (model.pings.isEmpty ? idleMapPosition(s) : null),
           puck: model.puck,
+          // The location button between drives: a fresh fix (permission asked on the tap when needed), not just a camera move.
+          onLocate: () => unawaited(s.locateNow()),
+          locating: s.locating,
           telemetry: model.telemetry,
           rotatable: rotatable,
           topClearance: topClearance,

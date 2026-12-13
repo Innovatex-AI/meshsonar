@@ -17,6 +17,9 @@ class _Src implements IdleLocationSource {
   }
 
   @override
+  Stream<GeoFix> locate() => const Stream.empty();
+
+  @override
   Future<bool> hasAlways() async => always;
   @override
   Future<bool> permitted() async => allowed;

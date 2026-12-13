@@ -102,4 +102,54 @@ void main() {
     await pumpEventQueue();
     expect(hub.starts, 3);
   });
+
+  test('one-shot fixes asked for at the same moment share ONE platform request (iOS dropped all but the last)', () async {
+    final src = GeolocatorLocationSource(tuning: DriveGpsTuning(), platform: TargetPlatform.iOS)
+      ..debugMayLocate = (() async => true);
+    final answer = Completer<Position>();
+    src.debugGetCurrentPosition = (_) => answer.future;
+    final a = src.current(), b = src.current(), c = src.current();
+    await pumpEventQueue();
+    expect(src.oneShotRequests, 1);
+    answer.complete(Position(
+        longitude: -83.0,
+        latitude: 40.0,
+        timestamp: DateTime.now(),
+        accuracy: 8,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0));
+    final got = await Future.wait([a, b, c]);
+    expect(got.map((f) => f?.lat), [40.0, 40.0, 40.0]);
+    // Done: the next call is a new request.
+    src.debugGetCurrentPosition = (_) async => Position(
+        longitude: -83.0,
+        latitude: 41.0,
+        timestamp: DateTime.now(),
+        accuracy: 8,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: 0,
+        headingAccuracy: 0,
+        speed: 0,
+        speedAccuracy: 0);
+    expect((await src.current())?.lat, 41.0);
+    expect(src.oneShotRequests, 2);
+  });
+
+  test('no permission or services: no request at all, null at once', () async {
+    final src = GeolocatorLocationSource(tuning: DriveGpsTuning(), platform: TargetPlatform.iOS)
+      ..debugMayLocate = (() async => false)
+      ..debugGetCurrentPosition = ((_) => Completer<Position>().future);
+    expect(await src.current(), isNull);
+    expect(src.oneShotRequests, 0);
+  });
+
+  test('Android one-shot carries a time limit, so a timed-out request is cancelled (the GPS does not stay on)', () {
+    final src = GeolocatorLocationSource(tuning: DriveGpsTuning(), platform: TargetPlatform.android);
+    expect((src.oneShotSettings() as AndroidSettings).timeLimit, GeolocatorLocationSource.oneShotTimeout);
+  });
 }
