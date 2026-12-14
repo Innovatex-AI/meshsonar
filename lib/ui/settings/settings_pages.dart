@@ -72,7 +72,7 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
     'storage' => [
         const SettingsPageRow('storage-items'),
         ...diagnosticsSectionRows(context),
-        const SettingsPageRow('diagnostics-advanced'),
+        if (settingsPage('diagnostics-advanced').isAvailable(s)) const SettingsPageRow('diagnostics-advanced'),
       ],
     _ => aboutSectionRows(context),
   };
@@ -105,6 +105,8 @@ List<Widget> settingsPageRows(BuildContext context, String id) {
     'storage-items' => storageSectionRows(context),
     'diagnostics-advanced' => diagnosticsAdvancedRows(context),
     'delivery' => const [DeliveryRows()],
+    'chat-options' => chatOptionRows(context),
+    'alert-types' => alertTypeRows(context),
     _ => [AppListTile(title: Text('Nothing here: ${s.settings.serverUrl}'))],
   };
 }

@@ -42,6 +42,21 @@ void main() {
     }
   });
 
+  test('a long city and a long link: a note that would pass MeshCore\'s 160 bytes is skipped, never cut', () {
+    final c = _Clock();
+    final place = PingNotePlace(city: 'C' * PingNotePlace.maxCity, url: '${'s' * 60}.meshsonar.com');
+    final n = rig(c, place: place);
+    for (var i = 0; i < 30; i++) {
+      final t = _send(n);
+      n.recordResult(heardBy: 1);
+      if (t != null) {
+        expect(utf8.encode(t).length, lessThanOrEqualTo(PingNotes.maxLineBytes));
+        expect(31 + 2 + utf8.encode('${formatPingText('k3v9x2q7aa')} $t').length, lessThanOrEqualTo(160));
+      }
+      c.advance(const Duration(minutes: 5));
+    }
+  });
+
   test('the first ping carries a start note; the next ones are plain until 12 minutes have passed', () {
     final c = _Clock();
     final n = rig(c);

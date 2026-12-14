@@ -12,6 +12,7 @@ import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/model.dart';
+import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
 
 import 'fakes.dart';
 import 'fakes_m1.dart';
@@ -131,7 +132,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('Settings → Antenna: the connected radio\'s row can\'t be edited or forgotten during a drive',
+    testWidgets('the connected radio\'s antenna can\'t be edited or forgotten during a drive',
         (tester) async {
       useTallScreen(tester);
       final h = Harness();
@@ -144,27 +145,24 @@ void main() {
       await h.state.startDrive();
       await tester.pumpAndSettle();
       expect(h.state.driving, isTrue);
-      await openSettings(tester);
-      final row = find.byKey(const ValueKey('antenna-profile-abcdef0123'));
-      await scrollSettingsTo(tester, row, step: 150);
-      await tester.tap(row, warnIfMissed: false);
-      await tester.pumpAndSettle();
+      // The connected radio's antenna cannot be edited or forgotten from its saved-radio actions during a drive.
+      await openSavedRadioAntenna(tester, 'abcdef0123');
       expect(sheet, findsNothing, reason: 'no editing the antenna a running drive is recording');
-      final forget = find.byKey(const ValueKey('antenna-forget-abcdef0123'));
-      if (forget.evaluate().isNotEmpty) {
-        expect(isEnabled(tester, forget), isFalse);
-        await tester.tap(forget, warnIfMissed: false);
-        await tester.pumpAndSettle();
-      }
+      expect(find.textContaining('Locked while this radio is on a drive'), findsOneWidget);
+      dismissAppToast();
+      await tester.pumpAndSettle();
+      await openSavedRadioActions(tester, 'abcdef0123');
+      await tester.tap(find.byKey(const Key('saved-radio-antenna-forget')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('antenna-forget-confirm')), findsNothing);
       expect(h.settings.saved.antennaProfiles.keys, contains('abcdef0123'));
+      dismissAppToast();
+      await tester.pumpAndSettle();
 
-      // After the drive both work again.
+      // After the drive it works again.
       await h.state.stopDrive();
       await tester.pumpAndSettle();
-      await scrollSettingsTo(tester, row, step: 150);
-      await tester.tap(row);
-      await tester.pumpAndSettle();
+      await openSavedRadioAntenna(tester, 'abcdef0123');
       expect(sheet, findsOneWidget);
       await drain(tester);
     });

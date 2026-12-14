@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/chat/message_bubble.dart';
 
-ChatMessage _m(ConvKind kind, {int? hops, bool out = false}) => ChatMessage(
+ChatMessage _m(ConvKind kind, {int? hops, bool out = false, int? hashSize}) => ChatMessage(
       id: 'x',
       radioId: 'r',
       convKind: kind,
@@ -15,6 +15,7 @@ ChatMessage _m(ConvKind kind, {int? hops, bool out = false}) => ChatMessage(
       state: out ? MessageState.sent : MessageState.received,
       dedupeKey: 'k',
       pathLen: hops,
+      hashSize: hashSize,
     );
 
 void main() {
@@ -28,5 +29,13 @@ void main() {
     expect(hopsCaption(_m(ConvKind.dm, hops: 2)), isNull);
     expect(hopsCaption(_m(ConvKind.channel, hops: 2, out: true)), isNull);
     expect(hopsCaption(_m(ConvKind.channel)), isNull);
+  });
+
+  test('Settings > Messages switches: hops off hides it; path hash size adds "· 2-byte"', () {
+    expect(hopsCaption(_m(ConvKind.channel, hops: 2, hashSize: 2), hops: false), isNull);
+    expect(hopsCaption(_m(ConvKind.channel, hops: 2, hashSize: 2), hashSize: true), 'via 2 repeaters · 2-byte');
+    expect(hopsCaption(_m(ConvKind.channel, hops: 2, hashSize: 2)), 'via 2 repeaters');
+    expect(hopsCaption(_m(ConvKind.channel, hops: 0, hashSize: 2), hashSize: true), 'Direct');
+    expect(hopsCaption(_m(ConvKind.channel, hops: 2, hashSize: 4), hashSize: true), 'via 2 repeaters', reason: 'MeshCore hashes are 1 to 3 bytes');
   });
 }

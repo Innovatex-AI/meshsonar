@@ -386,6 +386,10 @@ class SimulatedTransport implements ByteTransport {
   /// Bytes per path hash on air (1, 2 or 3; firmware path_hash_mode + 1).
   final int pathHashSize;
 
+  /// Off-grid repeat mode, as set by SET_RADIO_PARAMS byte 11.
+  bool _repeat = false;
+  bool get repeatOn => _repeat;
+
   /// Noise floor reported by CMD_GET_STATS; null = behave like firmware without stats (ERR unsupported).
   final int? noiseFloorDbm;
 
@@ -835,6 +839,7 @@ class SimulatedTransport implements ByteTransport {
           manufacturer: meshSonar ? simMeshSonarBoard : 'MeshSonar Simulator',
           firmwareVersion: firmwareVersion,
           pathHashMode: pathHashSize - 1,
+          repeat: _repeat,
         ));
       case Cmd.setDeviceTime:
         if (frame.length < 5) return _emit(encodeErr(ErrCode.illegalArg));
@@ -1018,10 +1023,14 @@ class SimulatedTransport implements ByteTransport {
         if (fk < 150000 || fk > 2500000 || sf < 5 || sf > 12 || cr < 5 || cr > 8 || bw < 7000 || bw > 500000) {
           return _emit(encodeErr(ErrCode.illegalArg));
         }
+        // Firmware 9+: byte 11 is the repeat flag, and a missing byte means off (MyMesh.cpp 1415-1440).
+        final rep = frame.length > 11 && frame[11] != 0;
+        if (rep && !repeatAllowedAt(fk)) return _emit(encodeErr(ErrCode.illegalArg));
         _freqKhz = fk;
         _bwHz = bw;
         _sf = sf;
         _cr = cr;
+        _repeat = rep;
         _emit(encodeOk());
       case Cmd.signStart when meshSonar:
         _signData = BytesBuilder();

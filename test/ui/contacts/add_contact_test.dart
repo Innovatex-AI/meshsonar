@@ -248,37 +248,12 @@ void main() {
       return rig;
     }
 
-    testWidgetsT('switches write to the radio: ask first, then per-type, overwrite and hop limit', (tester) async {
-      final rig = await pumpSettings(tester);
-      expect(find.byKey(const Key('set-repeaters')), findsNothing, reason: 'per-type switches only matter once the radio asks first');
-      await tester.tap(find.byKey(const Key('set-ask')));
-      await tester.pumpAndSettle();
-      expect(rig.port.policy.askBeforeAdding, isTrue);
-      await tester.ensureVisible(find.byKey(const Key('set-repeaters')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('set-repeaters')));
-      await tester.pumpAndSettle();
-      expect(rig.port.policy.autoAddRepeaters, isTrue);
-      expect(rig.port.policy.autoAddChat, isFalse);
-      await tester.ensureVisible(find.byKey(const Key('set-overwrite')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('set-overwrite')));
-      await tester.pumpAndSettle();
-      expect(rig.port.policy.overwriteOldest, isTrue);
-      await tester.ensureVisible(find.byKey(const Key('set-hops')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('set-hops')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Direct only').last);
-      await tester.pumpAndSettle();
-      expect(rig.port.policy.maxHops, 1);
-    });
-
-    testWidgetsT('radio away: the switches are off and the sentence says why', (tester) async {
-      await pumpSettings(tester, link: false);
-      expect(find.text('Connect your radio to change this.'), findsOneWidget);
-      final sw = tester.widget<SwitchListTile>(find.byKey(const Key('set-ask')));
-      expect(sw.onChanged, isNull);
+    testWidgetsT('the sheet holds no radio switches: one row links to the rules in Radio settings (overhaul 12-13)', (tester) async {
+      await pumpSettings(tester);
+      expect(find.byKey(const Key('set-ask')), findsNothing);
+      expect(find.byKey(const Key('set-hops')), findsNothing);
+      expect(find.byKey(const Key('contacts-radio-rules')), findsOneWidget);
+      expect(find.text('Contact rules on your radio'), findsOneWidget);
     });
 
     testWidgetsT('ignored nodes can be restored', (tester) async {

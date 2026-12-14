@@ -14,9 +14,10 @@ import 'package:meshsonar/ui/map/coverage_map.dart';
 
 import '../fakes.dart';
 import 'repeater_probe.dart';
+import '../../support/h3_paths.dart';
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -109,5 +110,5 @@ void main() {
     expect(find.text('Heard in 2 cells  ·  tap to expand'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
     expect(find.text('+2.5 dB'), findsOneWidget);
-  });
+  }, skip: _load() == null);
 }

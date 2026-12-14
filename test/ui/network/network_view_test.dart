@@ -324,7 +324,7 @@ void main() {
       radio.discoverGate!.complete((ok: true, message: '2 nodes answered.'));
       await tester.pump();
       await tester.pump();
-      expect(find.text('Discover nearby'), findsWidgets);
+      expect(find.text('Discover nearby nodes'), findsWidgets);
       dismissAppToast();
     });
 

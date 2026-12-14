@@ -10,9 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/network_coverage.dart';
+import 'support/h3_paths.dart';
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) {
       continue;
     }
@@ -47,7 +48,7 @@ CoverageCell _cell({
 
 void main() {
   final h3 = _load();
-  final skip = h3 == null ? 'libh3 not found (brew install h3)' : false;
+  final skip = h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false;
 
   group('levelFor: best SNR (the website\'s own 4-step thresholds)', () {
     test('nothing heard is none, regardless of other fields', () {

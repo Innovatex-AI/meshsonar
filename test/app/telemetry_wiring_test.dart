@@ -24,6 +24,7 @@ import 'package:meshsonar/radio/packet.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 
 import '../ui/fakes.dart';
+import '../support/h3_paths.dart';
 
 class _TeleClient extends FakeCmatClient implements TelemetryTransport, ObserverStatusTransport, DriveEndTransport {
   _TeleClient(super.baseUrl);
@@ -116,7 +117,7 @@ RxPacket _pkt(DateTime at, int salt, {List<int>? key}) => RxPacket(
     rssiDbm: -90);
 
 H3? _loadH3() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib']) {
+  for (final path in h3LibPaths) {
     if (!File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -266,7 +267,7 @@ void main() {
       expect(h.tele.bodies.last.contains('-82.99'), isFalse);
       expect(pk['raw'], isA<String>(), reason: 'announces are public: raw allowed');
       expect(pk.containsKey('channel'), isFalse);
-    }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
+    }, skip: h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false);
 
     test('Region only: no cell', () async {
       final h = await _ready(before: (h) => h.location.currentFix = () => GeoFix(lat: 39.9612, lon: -82.9988, at: h.now));
@@ -274,7 +275,7 @@ void main() {
       await h.state.updateSettings(h.state.settings.copyWith(telemetryRegionOnly: true));
       final j = await sendOne(h, _advert(h.now, List.filled(32, 0x12)));
       expect(((j['packets'] as List).single as Map).containsKey('cell'), isFalse);
-    }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
+    }, skip: h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false);
 
     test('the observer block: random id, mode, radio settings; never the radio name or public key', () async {
       final h = await _ready();
@@ -327,7 +328,7 @@ void main() {
       final j = await sendOne(h, _advert(h.now, List.filled(32, 0x15)));
       expect((j['observer'] as Map)['mode'], 'background');
       expect(((j['packets'] as List).single as Map)['cell'], matches(RegExp(r'^87[0-9a-f]{13}$')));
-    }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
+    }, skip: h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false);
 
     // P2 (Nov 10 2026), simplified in 0.38: the radio block always carries the drive antenna profile's mount.
     test('the observer radio block sends the drive antenna, also in the heartbeat', () async {

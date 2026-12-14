@@ -244,7 +244,7 @@ void main() {
       expect(e.section, 'wardriving', reason: e.id);
       expect(e.page, e.id == 'battery-mode' ? isNull : 'battery', reason: e.id);
     }
-    expect(settingsEntry('battery-gps').where, 'Driving > Battery details');
+    expect(settingsEntry('battery-gps').where, 'Driving > Advanced battery settings');
     expect(resolveSettingsTarget('battery')?.page, 'battery', reason: 'the pre-76 section id opens the page');
   });
 

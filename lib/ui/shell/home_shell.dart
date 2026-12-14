@@ -72,7 +72,6 @@ class _HomeShellState extends State<HomeShell> {
   AppState? _state;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   bool _antennaSheetScheduled = false;
-  bool _presetDialogOpen = false;
   bool _restored = false;
   StreamSubscription<PushTap>? _pushTaps;
 
@@ -166,6 +165,18 @@ class _HomeShellState extends State<HomeShell> {
 
   void _onPendingOpen() {
     if (!mounted || _alerts?.coordinator.pendingOpen.value == null) return;
+    // Notices that are not messages (new node, contact list full, radio disconnected) open a place, not a chat.
+    final v = _alerts!.coordinator.pendingOpen.value!;
+    if (v.startsWith('tab:')) {
+      _alerts!.coordinator.takePendingOpen();
+      if (v == 'tab:contacts') _shell.select(AppTab.contacts);
+      if (v == 'tab:radio') openConnect(context);
+      return;
+    }
+    if (v.isEmpty) {
+      _alerts!.coordinator.takePendingOpen();
+      return;
+    }
     // A drive on the Drive tab stays on screen: the conversation opens over it and Back returns to the map.
     if (!(_shell.tab == AppTab.drive && (_state?.driving ?? false))) _shell.select(AppTab.chat);
     final key = _alerts!.coordinator.takePendingOpen();
@@ -488,16 +499,6 @@ class _HomeShellState extends State<HomeShell> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _antennaSheetScheduled = false;
         if (mounted && s.takeAntennaPrompt()) showAntennaSheet(context, userInitiated: false);
-      });
-    }
-    // A border crossing into a region with a different radio preset: ask (never while driving; never touches the radio).
-    final prompt = s.presetPrompt;
-    if (prompt != null && !s.driving && !_presetDialogOpen) {
-      _presetDialogOpen = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await showPresetPrompt(context, prompt, onAnswer: (v) => s.resolvePresetPrompt(switchView: v));
-        _presetDialogOpen = false;
       });
     }
     if (s.pendingNotice == null) return;

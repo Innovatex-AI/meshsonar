@@ -51,8 +51,11 @@ class ConversationAvatar extends StatelessWidget {
     final style = avatarStyle(row.avatarSeed, c);
     final squared = row.isChannel || row.kind == RowKind.room || row.kind == RowKind.system;
     final repeater = row.kind == RowKind.repeater;
-    final fill = row.kind == RowKind.system ? c.surfaceHigh : (repeater ? c.warning : style.fill);
-    final ink = row.kind == RowKind.system ? c.textMuted : Colors.white;
+    // Channels are orange (the colour of your own bubbles, white text passes 4.5:1 in both modes): rule D8.
+    final fill = row.kind == RowKind.system
+        ? c.surfaceHigh
+        : (repeater ? c.warning : (row.isChannel ? c.bubbleOut : style.fill));
+    final ink = row.kind == RowKind.system ? c.textMuted : (row.isChannel ? c.bubbleOutText : Colors.white);
     final badge = badgeFor(row.kind);
     return ExcludeSemantics(
       child: SizedBox(
@@ -157,7 +160,11 @@ class ConversationTile extends StatefulWidget {
 
   /// Extra screen-reader actions (Pin, Mute, Delete).
   final Map<CustomSemanticsAction, VoidCallback> actions;
-  const ConversationTile({super.key, required this.row, required this.stamp, this.onTap, this.selected = false, this.actions = const {}});
+
+  /// Settings > Messages > Show chat previews (official app): off hides the last message text (the draft and delivery
+  /// words stay).
+  final bool showPreview;
+  const ConversationTile({super.key, required this.row, required this.stamp, this.onTap, this.selected = false, this.actions = const {}, this.showPreview = true});
 
   @override
   State<ConversationTile> createState() => _ConversationTileState();
@@ -203,9 +210,12 @@ class _ConversationTileState extends State<ConversationTile> {
       if (!r.hasDraft && r.delivery == RowDelivery.failed)
         TextSpan(text: 'Not delivered · ', style: subStyle.copyWith(color: c.danger, fontWeight: FontWeight.w600)),
       if (!r.hasDraft && r.delivery == RowDelivery.queued) TextSpan(text: 'Waiting to send · ', style: subStyle),
-      if (r.previewSender != null) TextSpan(text: '${r.previewSender}: ', style: subStyle.copyWith(color: c.textPrimary)),
+      if (r.previewSender != null && widget.showPreview) TextSpan(text: '${r.previewSender}: ', style: subStyle.copyWith(color: c.textPrimary)),
       // Unread: the preview is as bright as the name, so new messages stand out down the list (as in Messages).
-      TextSpan(text: text, style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : (unread && !r.muted ? subStyle.copyWith(color: c.textPrimary) : subStyle)),
+      if (!widget.showPreview && !r.hasDraft)
+        TextSpan(text: unread ? '${r.unread} new' : '', style: unread && !r.muted ? subStyle.copyWith(color: c.textPrimary) : subStyle)
+      else
+        TextSpan(text: text, style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : (unread && !r.muted ? subStyle.copyWith(color: c.textPrimary) : subStyle)),
     ];
 
     final trailing = <Widget>[

@@ -16,8 +16,7 @@ import '../app.dart';
 import '../info/method_screens.dart';
 import '../map/legend_sheet.dart' show showMapLegend;
 import '../onboarding/onboarding_screen.dart';
-import '../radio/device_settings_screen.dart';
-import '../radios/radio_setup/radio_setup_screen.dart';
+import '../radio/radio_page.dart';
 import '../settings_screen.dart';
 import '../account/devices_screen.dart';
 import '../account/reports_history_screen.dart';
@@ -59,10 +58,10 @@ class _MoreTabState extends State<MoreTab> {
   }
 
   Widget _screenFor(MoreItem item) => switch (item) {
-        MoreItem.radioSettings => const DeviceSettingsScreen(),
+        MoreItem.radioSettings => const RadioPage(),
         MoreItem.help => MoreHelpScreen(onOpen: (i) => _open(i, keep: true)),
         MoreItem.about => const AboutScreen(),
-        MoreItem.radioSetup => const RadioSetupScreen(),
+        MoreItem.radioSetup => const RadioPage(),
         MoreItem.method => const MethodScreen(),
         MoreItem.devices => const DevicesScreen(),
         MoreItem.myReports => const ReportsHistoryScreen(),

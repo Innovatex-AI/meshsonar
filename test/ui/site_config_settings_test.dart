@@ -40,11 +40,7 @@ void main() {
   // once, in My radio's settings (it was repeated here, with a path to a row that did not exist).
   Future<void> openRadioScreen(WidgetTester tester) async {
     await closeSettingsPage(tester);
-    await showSetting(tester, 'radio-tab-link');
-    await tester.tap(find.byKey(const Key('radio-tab-link')));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const Key('radio-region-preset')), 200,
-        scrollable: find.descendant(of: find.byKey(const Key('radio-list')), matching: find.byType(Scrollable)).first);
+    await showSetting(tester, 'radio-region-preset');
     await tester.pumpAndSettle();
   }
 
@@ -65,7 +61,7 @@ void main() {
     final h = await openSettings(tester, siteConfig: const SiteConfig(region: _region, radioPreset: _preset));
     expect(h.state.connected, isFalse);
     await openRadioScreen(tester);
-    expect(find.byKey(const Key('radio-not-connected')), findsOneWidget);
+    expect(find.text('Connect your radio to compare.'), findsOneWidget);
     expect(find.byKey(const Key('radio-region-compare')), findsOneWidget);
     expect(find.textContaining('MeshCore US Recommended'), findsOneWidget);
   });
@@ -84,7 +80,7 @@ void main() {
     await openRadioScreen(tester);
     expect(find.byKey(const Key('radio-region-compare')), findsOneWidget);
     expect(find.textContaining('MeshCore US Recommended'), findsOneWidget);
-    expect(find.textContaining('915.000'), findsWidgets);
+    expect(find.textContaining('Your radio differs in'), findsOneWidget);
   });
 
   testWidgets('a server-URL change clears the old siteConfig immediately, never shows it against the new server',

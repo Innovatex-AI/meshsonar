@@ -816,6 +816,13 @@ class Settings {
   /// Metric / imperial / auto (phone locale).
   final UnitsPreference units;
 
+  /// 12 / 24-hour clock or the phone's choice; light / dark theme or the phone's (Settings > Units & display, like the site).
+  final ClockPreference clock;
+  final ThemePreference theme;
+
+  /// Settings > Storage > Tester tools is shown (tap the version in About 7 times; overhaul 12-13).
+  final bool testerTools;
+
   /// Per-quantity exceptions to [units] (distance, speed, height, temperature, pressure); empty = all follow it.
   final UnitOverrides unitOverrides;
 
@@ -913,6 +920,9 @@ class Settings {
     this.regionManual,
     this.regionLast,
     this.units = UnitsPreference.auto,
+    this.clock = ClockPreference.auto,
+    this.theme = ThemePreference.auto,
+    this.testerTools = false,
     this.unitOverrides = const UnitOverrides(),
     this.timeZone = TimeZonePreference.phone,
     this.telemetryEnabled = true,
@@ -954,6 +964,9 @@ class Settings {
     bool clearRegionManual = false,
     String? regionLast,
     UnitsPreference? units,
+    ClockPreference? clock,
+    ThemePreference? theme,
+    bool? testerTools,
     UnitOverrides? unitOverrides,
     TimeZonePreference? timeZone,
     bool? telemetryEnabled,
@@ -994,6 +1007,9 @@ class Settings {
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
         units: units ?? this.units,
+        clock: clock ?? this.clock,
+        theme: theme ?? this.theme,
+        testerTools: testerTools ?? this.testerTools,
         unitOverrides: unitOverrides ?? this.unitOverrides,
         timeZone: timeZone ?? this.timeZone,
         telemetryEnabled: telemetryEnabled ?? this.telemetryEnabled,
@@ -1035,6 +1051,9 @@ class Settings {
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
         if (units != UnitsPreference.auto) 'units': units.name,
+        if (clock != ClockPreference.auto) 'clock': clock.name,
+        if (theme != ThemePreference.auto) 'theme': theme.name,
+        if (testerTools) 'tester_tools': true,
         if (!unitOverrides.isEmpty) 'unit_overrides': unitOverrides.toJson(),
         if (timeZone != TimeZonePreference.phone) 'time_zone': timeZone.name,
         if (!telemetryEnabled) 'telemetry_enabled': false,
@@ -1077,6 +1096,9 @@ class Settings {
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),
         units: UnitsPreference.parse(j['units']),
+        clock: ClockPreference.parse(j['clock']),
+        theme: ThemePreference.parse(j['theme']),
+        testerTools: j['tester_tools'] == true,
         unitOverrides: UnitOverrides.fromJson(j['unit_overrides']),
         timeZone: TimeZonePreference.parse(j['time_zone']),
         telemetryEnabled: j['telemetry_enabled'] is bool ? j['telemetry_enabled'] as bool : true,

@@ -72,8 +72,8 @@ void main() {
         expect(NetworkSection.byName(s.name), s);
       }
       expect(NetworkSection.byName('nope'), isNull);
-      expect(networkRegionSections.map((s) => s.label).toList(), ['Live', 'Packets', 'Nodes', 'Channels', 'Observers', 'Analytics', 'Tools'], reason: 'build 72: Live first, no Home');
-      expect(networkHubSections.map((s) => s.label).toList(), ['Regions', 'Channels', 'Analytics', 'Tools']);
+      expect(networkRegionSections.map((s) => s.label).toList(), ['Live', 'Packets', 'Nodes', 'Channel log', 'Observers', 'Analytics', 'Tools'], reason: 'build 72: Live first, no Home; build 117: channels are chats in Chats, Network keeps the Channel log');
+      expect(networkHubSections.map((s) => s.label).toList(), ['Regions', 'Channel log', 'Analytics', 'Tools']);
     });
 
     test('the live map of one packet keeps the contract form /map?panel=live&packet=', () {

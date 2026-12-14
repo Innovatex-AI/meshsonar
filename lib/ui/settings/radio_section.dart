@@ -1,95 +1,63 @@
-// Settings > Radio, the one home of everything about your radio (build 83): Set up my radio (name, position, power,
-// frequency), Device settings (contacts, privacy, delivery, PIN, backup, restart: each radio setting has exactly one home),
-// the MeshSonar radio page for a MeshSonar radio, Compare with region preset (read-only), Auto-connect, the saved radios list and each
-// radio's antenna setup. The pinging controls (channel, discovery, interval, distance, listen window) are Driving.
-import 'package:flutter/material.dart';
+// Settings > Radio (app overhaul, Dec 13): ONE way into the radio's own settings, Radio settings (name, position,
+// frequency, power, antenna, repeat mode, contacts, privacy, PIN, backup, restart), then the MeshSonar radio page for a
+// MeshSonar radio, Auto-connect and the saved radios list. Each saved radio's antenna is set from its row there. The
+// pinging controls (channel, discovery, interval, distance, listen window) are Driving.
+import 'package:flutter/material.dart' hide Radio;
 
-import '../design/app_surfaces.dart' show showAppAlert;
 import '../../alerts/alert_prefs.dart';
 import '../../alerts/alerts_runtime.dart';
-import '../../core/antenna_profile.dart';
-import '../antenna_sheet.dart';
 import '../app.dart';
+import '../../core/model.dart' show Radio;
+import '../../core/radio_presets.dart' show compareRegionPreset;
 import '../msradio/ms_radio_page.dart' show MsRadioEntryRow;
-import '../radio/device_settings_screen.dart';
-import '../radio/radio_screen.dart';
-import '../radios/radio_setup/radio_setup_screen.dart';
+import '../region/preset_info.dart';
+import '../radio/radio_page.dart';
 import '../saved_radios_screen.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
-import '../../radio/path_tools.dart' show unnamedLabel;
 
 /// Under the Auto-connect choices: mid-drive reconnect is not governed by the setting.
 const String autoConnectFooter = 'While driving, a dropped radio is always reconnected.';
 
-const String radioHelp = 'Only Set up my radio and Device settings change your radio. Each change is read back from it.';
+const String radioHelp = 'Only Radio settings changes your radio. Each change is read back from it.';
 
 List<Widget> radioSectionRows(BuildContext context) {
   final s = AppScope.of(context);
-  final st = s.settings;
   return [
+    // The merged pages keep their ids as anchors on the one row (old links, search, tests).
     SettingsAnchor(
       id: 'radio-setup',
-      child: AppListTile(
-        key: const Key('radio-setup-link'),
-        leading: const Icon(Icons.tune),
-        title: Text(settingsEntry('radio-setup').title),
-        subtitle: Text(s.connected ? 'Name, position, power, frequency' : 'Connect a radio to change it'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioSetupScreen())),
+      child: SettingsAnchor(
+        id: 'device-settings',
+        child: SettingsAnchor(
+          id: 'antenna',
+          child: SettingsAnchor(
+            id: 'radio-settings',
+            child: AppListTile(
+              key: const Key('radio-settings-link'),
+              leading: const Icon(Icons.tune),
+              title: Text(settingsEntry('radio-settings').title),
+              subtitle: Text(s.connected ? 'Name, frequency, power, antenna, contacts, PIN, backup' : 'Connect a radio to change it'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage())),
+            ),
+          ),
+        ),
       ),
     ),
-    SettingsAnchor(
-      id: 'device-settings',
-      child: AppListTile(
-        key: const Key('device-settings-link'),
-        leading: const Icon(Icons.settings_outlined),
-        title: Text(settingsEntry('device-settings').title),
-        subtitle: Text(s.connected ? 'Contacts, privacy, delivery, PIN, backup, restart' : 'Connect a radio to change it'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
+    // The viewed region's preset, read-only, also with no radio connected (it was the Compare with region preset page).
+    const SettingsAnchor(
+      id: 'radio-tab',
+      child: SettingsAnchor(
+        id: 'site-radio-preset',
+        child: SettingsAnchor(id: 'region-preset', child: RegionPresetTile()),
       ),
     ),
     // A MeshSonar Firmware radio only: nothing for a stock MeshCore radio.
     const SettingsAnchor(id: 'ms-radio', child: MsRadioEntryRow()),
-    SettingsAnchor(
-      id: 'radio-tab',
-      // Server (advanced) > Radio preset (until build 77) showed the same comparison: its id lands here.
-      child: SettingsAnchor(
-        id: 'site-radio-preset',
-        child: AppListTile(
-          key: const Key('radio-tab-link'),
-          leading: const Icon(Icons.settings_input_antenna),
-          title: Text(settingsEntry('radio-tab').title),
-          subtitle: Text(
-            s.connected ? 'What your radio reports, next to the region\'s preset.' : 'No radio connected. Tap to connect one.',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioScreen())),
-        ),
-      ),
-    ),
     const SettingsAnchor(id: 'auto-connect', child: AutoConnectTile()),
     const SettingsAnchor(id: 'saved-radios', child: SavedRadiosRow()),
-    SettingsAnchor(
-      id: 'antenna',
-      child: Column(
-        key: const Key('antenna-group'),
-        children: [
-          if (st.antennaProfiles.isEmpty)
-            AppListTile(
-              key: const Key('antenna-none'),
-              leading: const Icon(Icons.info_outline),
-              title: const Text('Antenna: no radio set up yet'),
-              subtitle: const Text('Connect a radio and MeshSonar asks about its antenna.'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioScreen())),
-            ),
-          for (final e in st.antennaProfiles.entries) AntennaProfileTile(radioKey: e.key, profile: e.value),
-        ],
-      ),
-    ),
   ];
 }
 
@@ -168,47 +136,61 @@ class SavedRadiosRow extends StatelessWidget {
   }
 }
 
-/// One saved radio in Settings → Radio: tap to edit, or forget it (it is asked again on its next connect).
-class AntennaProfileTile extends StatelessWidget {
-  final String radioKey;
-  final AntennaProfile profile;
-  const AntennaProfileTile({super.key, required this.radioKey, required this.profile});
-
-  Future<void> _forget(BuildContext context, String name) async {
-    final s = AppScope.read(context);
-    final ok = await showAppAlert(
-      context,
-      title: 'Forget the antenna of $name?',
-      message:
-          'Its drives keep what they recorded. The next time this radio connects, MeshSonar asks '
-          'about its antenna again.',
-      confirmLabel: 'Forget',
-      destructive: true,
-      confirmKey: const Key('antenna-forget-confirm'),
-    );
-    if (ok == true) await s.forgetAntennaProfile(radioKey);
-  }
+/// Settings > Radio > Region preset: the frequency settings the viewed region's repeaters use, where they come from, and,
+/// with a radio connected, whether it matches. Read-only; changing the radio is on Radio settings.
+class RegionPresetTile extends StatelessWidget {
+  const RegionPresetTile({super.key});
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final name = s.radioName(radioKey) ?? unnamedLabel(radioKey, 'Radio');
-    // The radio in use keeps its antenna until the drive ends (the drive has already recorded it).
-    final locked = s.driving && s.selfInfo?.publicKey.toLowerCase() == radioKey;
+    final t = Theme.of(context);
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final region = s.viewingRegion;
+    final preset = s.viewingPreset;
+    final loaded = s.siteConfig != null && s.siteConfigIsForViewing;
+    final Radio? radio = s.connected ? s.selfInfo?.radio : null;
+    String fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    final Widget body;
+    if (!loaded) {
+      body = Text('The region preset has not loaded yet.', style: muted);
+    } else if (preset == null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('This region has no suggested preset.', style: muted),
+          const SizedBox(height: 4),
+          NoPresetNote(regionName: region?.name ?? 'This region', none: s.viewingPresetNone),
+        ],
+      );
+    } else {
+      final cmp = radio == null ? null : compareRegionPreset(radio, preset);
+      final prov = presetProvenanceText(preset);
+      body = Column(
+        key: const Key('radio-region-compare'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${preset.name}: ${preset.freqMhz.toStringAsFixed(3)} MHz, ${fmt(preset.bwKhz)} kHz, SF${preset.sf}, CR${preset.cr}'),
+          if (prov != null) Text(prov, key: const Key('radio-region-provenance'), style: muted),
+          Text(
+            radio == null
+                ? 'Connect your radio to compare.'
+                : cmp!.allMatch
+                ? 'Your radio matches.'
+                : cmp.anyDiffers
+                ? 'Your radio differs in: ${cmp.differing.join(', ')}. Change it in Radio settings.'
+                : 'Your radio did not report enough to compare.',
+            key: const Key('radio-region-verdict'),
+            style: muted,
+          ),
+        ],
+      );
+    }
     return AppListTile(
-      key: ValueKey('antenna-profile-$radioKey'),
-      leading: Icon(locked ? Icons.lock_outline : Icons.settings_input_antenna),
-      title: Text('Antenna: $name'),
-      subtitle: locked
-          ? SettingsWhyNot('${profile.summaryIn(s.units)}\nLocked while this radio is on a drive: stop the drive to change it.')
-          : Text(profile.summaryIn(s.units)),
-      trailing: IconButton(
-        key: ValueKey('antenna-forget-$radioKey'),
-        tooltip: 'Forget this radio\'s antenna',
-        icon: const Icon(Icons.delete_outline),
-        onPressed: locked ? null : () => _forget(context, name),
-      ),
-      onTap: locked ? null : () => showAntennaSheet(context, radioKey: radioKey),
+      key: const Key('radio-region-preset'),
+      leading: const Icon(Icons.settings_input_antenna),
+      title: Text(region == null ? 'Region preset' : 'Region preset: ${region.name}'),
+      subtitle: body,
     );
   }
 }

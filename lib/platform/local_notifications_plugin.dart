@@ -89,7 +89,7 @@ class PluginLocalNotifications implements LocalNotifications {
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
         // Try again is sent by the running app over its radio link, like Reply.
         DarwinNotificationCategory(_failedCategory, actions: [
-          DarwinNotificationAction.plain(_retryAction, 'Try again', options: {DarwinNotificationActionOption.foreground}),
+          DarwinNotificationAction.plain(_retryAction, 'Send again', options: {DarwinNotificationActionOption.foreground}),
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
@@ -204,7 +204,7 @@ class PluginLocalNotifications implements LocalNotifications {
               semanticAction: SemanticAction.reply,
               inputs: [AndroidNotificationActionInput(label: 'Message')]),
         if (n.canReply) const AndroidNotificationAction(_readAction, 'Mark as read', showsUserInterface: false, semanticAction: SemanticAction.markAsRead),
-        if (n.canRetry) const AndroidNotificationAction(_retryAction, 'Try again', showsUserInterface: true),
+        if (n.canRetry) const AndroidNotificationAction(_retryAction, 'Send again', showsUserInterface: true),
       ],
     );
     final darwin = DarwinNotificationDetails(

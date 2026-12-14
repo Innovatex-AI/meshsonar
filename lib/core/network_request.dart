@@ -25,7 +25,7 @@ enum NetworkSection {
   live('Live'),
   packets('Packets'),
   nodes('Nodes'),
-  channels('Channels'),
+  channels('Channel log'),
   observers('Observers'),
   analytics('Analytics'),
   tools('Tools'),

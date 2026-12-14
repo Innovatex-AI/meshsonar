@@ -276,7 +276,6 @@ void main() {
           await _deadEnds(tester, h.state, at: {
             'section:wardriving': () =>
                 expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'Send pings'),
-            'section:radio': () => expect(find.textContaining('Locked while this radio is on a drive'), findsOneWidget),
             'driving-advanced': () =>
                 expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (build 77: on Ping details)'),
           }),
@@ -294,7 +293,7 @@ void main() {
     });
 
     test('information rows are only the read-only status rows', () {
-      expect(settingsEntries.where((e) => e.info).map((e) => e.id), unorderedEquals(['site-region', 'last-upload', 'ping-message', 'ping-airtime', 'wardrive-counters', 'observer-status', 'diagnostics-power-counters']));
+      expect(settingsEntries.where((e) => e.info).map((e) => e.id), unorderedEquals(['site-region', 'region-preset', 'last-upload', 'ping-message', 'ping-airtime', 'wardrive-counters', 'observer-status', 'diagnostics-power-counters']));
     });
   });
 
@@ -311,9 +310,7 @@ void main() {
       'privacy-location',
       'privacy-zones',
       'privacy-policy',
-      'radio-tab-link',
-      'device-settings-link',
-      'antenna-none',
+      'radio-settings-link',
       'diagnostics-log',
       'message-log',
       'report-problem',

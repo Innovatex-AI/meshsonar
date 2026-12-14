@@ -16,6 +16,27 @@ enum UnitsPreference {
   static UnitsPreference parse(Object? v) => UnitsPreference.values.firstWhere((e) => e.name == v, orElse: () => UnitsPreference.auto);
 }
 
+/// Clock: follow the phone (default), or always 12-hour or 24-hour (the site's Display > Clock: auto / 12 / 24).
+enum ClockPreference {
+  auto,
+  h12,
+  h24;
+
+  static ClockPreference parse(Object? v) => ClockPreference.values.firstWhere((e) => e.name == v, orElse: () => ClockPreference.auto);
+
+  /// True for a 24-hour clock, given what the phone is set to.
+  bool use24(bool phone24) => switch (this) { ClockPreference.auto => phone24, ClockPreference.h12 => false, ClockPreference.h24 => true };
+}
+
+/// Theme: follow the phone (default), or always light or dark (the site's Display > Theme).
+enum ThemePreference {
+  auto,
+  light,
+  dark;
+
+  static ThemePreference parse(Object? v) => ThemePreference.values.firstWhere((e) => e.name == v, orElse: () => ThemePreference.auto);
+}
+
 /// Countries whose road signs and everyday speech are imperial.
 const Set<String> imperialCountries = {'US', 'LR', 'MM'};
 

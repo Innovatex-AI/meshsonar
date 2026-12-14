@@ -1,0 +1,104 @@
+// Settings > Messages > What alerts you (overhaul, build 117, as the official MeshCore app): contact, channel and room
+// messages each have a switch; new nodes (off by default), radio disconnected (background only) and contact list full are
+// notices that open a tab, never a chat.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/alerts/alert_coordinator.dart';
+import 'package:meshsonar/alerts/alert_prefs.dart';
+import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/chat/radio_bridge.dart';
+import 'package:meshsonar/platform/local_notifications.dart';
+
+import '../chat/support.dart' show radioA;
+import 'alert_coordinator_test.dart' show Rig, chText, dm, settle;
+
+const newKey = 'c0ffee0000000000000000000000000000000000000000000000000000000001';
+
+void main() {
+  test('defaults: messages on, new nodes off, disconnected and contacts full on; saved and read back', () async {
+    final dir = await Directory.systemTemp.createTemp('alert_types');
+    final f = File('${dir.path}/alerts.json');
+    final p = AlertPrefs(f, false);
+    expect([p.contactMessages, p.channelMessages, p.roomMessages, p.newNodes, p.disconnected, p.contactsFull], [true, true, true, false, true, true]);
+    await p.setChannelMessages(false);
+    await p.setNewNodes(true);
+    final q = AlertPrefs(f, false);
+    await q.load();
+    expect(q.channelMessages, isFalse);
+    expect(q.newNodes, isTrue);
+    expect(q.contactMessages, isTrue);
+    await dir.delete(recursive: true);
+  });
+
+  test('channel messages off: a channel message is quiet, a direct message still alerts', () async {
+    final r = Rig();
+    r.h.bob();
+    final ch = await r.h.channel(1, 'Ohio', ChannelKind.private);
+    await r.prefs.setChannelMessages(false);
+    await r.start();
+    r.h.service.handleInbound(chText(ch.slot!, 100, 'Ann: hello all'));
+    await settle();
+    expect(r.n.shown, isEmpty);
+    r.h.service.handleInbound(dm(101, 'hi'));
+    await settle();
+    expect(r.n.shown.single.payload, r.h.bobConv);
+  });
+
+  test('contact messages off: a direct message is quiet', () async {
+    final r = Rig();
+    r.h.bob();
+    await r.prefs.setContactMessages(false);
+    await r.start();
+    r.h.service.handleInbound(dm(100, 'hi'));
+    await settle();
+    expect(r.n.shown, isEmpty);
+  });
+
+  test('new node: only when switched on, only the first time, and it opens Contacts', () async {
+    final r = Rig();
+    await r.start();
+    r.h.service.handleInbound(const InboundAdvert(radioId: radioA, publicKey: newKey, name: 'Hilltop'));
+    await settle();
+    expect(r.n.shown, isEmpty, reason: 'off by default');
+    await r.prefs.setNewNodes(true);
+    r.h.service.handleInbound(const InboundAdvert(radioId: radioA, publicKey: newKey, name: 'Hilltop'));
+    await settle();
+    expect(r.n.shown, isEmpty, reason: 'heard before');
+    r.h.service.handleInbound(InboundAdvert(radioId: radioA, publicKey: newKey.replaceFirst('c0', 'd0'), name: 'Ridge'));
+    await settle();
+    final s = r.n.shown.single;
+    expect(s.title, 'New node nearby');
+    expect(s.body, contains('Ridge'));
+    expect(s.payload, NoticeKind.newNode.payload);
+  });
+
+  test('radio disconnected: a notification in the background, nothing on screen, nothing when switched off', () async {
+    final r = Rig();
+    await r.start(foreground: true);
+    await r.c.linkLost('INNOVATEX');
+    expect(r.n.shown, isEmpty);
+    expect(r.c.bannersShown, 0, reason: 'on screen the app already shows it');
+    r.c.setForeground(false);
+    await r.c.linkLost('INNOVATEX');
+    expect(r.n.shown.single.title, 'Radio disconnected');
+    expect(r.n.shown.single.body, startsWith('INNOVATEX'));
+    expect(r.n.shown.single.payload, 'tab:radio');
+    await r.prefs.setDisconnected(false);
+    await r.c.linkLost('INNOVATEX');
+    expect(r.n.shown, hasLength(1));
+  });
+
+  test('notices obey the master switch and permission', () async {
+    final r = Rig();
+    await r.start();
+    await r.prefs.setEnabled(false);
+    await r.c.notice(NoticeKind.contactsFull, 'Contact list full', 'x');
+    expect(r.n.shown, isEmpty);
+    await r.prefs.setEnabled(true);
+    r.n.state = NotificationPermission.denied;
+    await r.c.refreshPermission();
+    await r.c.notice(NoticeKind.contactsFull, 'Contact list full', 'x');
+    expect(r.n.shown, isEmpty);
+  });
+}

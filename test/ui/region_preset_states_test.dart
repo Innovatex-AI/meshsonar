@@ -35,21 +35,15 @@ Future<Harness> openSettings(WidgetTester tester, SiteConfig sc, {List<RegionInd
   return h;
 }
 
-/// Build 77 (round 5 S6): the region's preset is shown once, in My radio's settings (Settings > Radio), not again on
-/// Server (advanced).
+/// The region's preset is shown once, read-only, in Settings > Radio > Region preset (app overhaul; it was the Compare
+/// with region preset page).
 Future<void> openRadioPreset(WidgetTester tester) async {
-  await showSetting(tester, 'radio-tab-link');
-  await tester.tap(find.byKey(const Key('radio-tab-link')));
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(find.byKey(const Key('radio-region-preset')), 200,
-      scrollable: find.descendant(of: find.byKey(const Key('radio-list')), matching: find.byType(Scrollable)).first);
+  await showSetting(tester, 'radio-region-preset');
   await tester.pumpAndSettle();
 }
 
-Future<void> backToSettings(WidgetTester tester) async {
-  await tester.pageBack();
-  await tester.pumpAndSettle();
-}
+/// The preset is a row of Settings itself now: nothing to go back from.
+Future<void> backToSettings(WidgetTester tester) async => tester.pumpAndSettle();
 
 void main() {
   group('parsing', () {

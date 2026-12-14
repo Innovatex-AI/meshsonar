@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:meshsonar/alerts/saved_radios_store.dart';
+import 'package:meshsonar/ui/saved_radios_screen.dart' show showSavedRadioActions;
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/ui/onboarding/ui_prefs.dart' show uiPrefsFor;
@@ -1188,12 +1190,12 @@ Future<void> openDrivesTab(WidgetTester tester) async {
   await _openToolsRow(tester, 'tools-drives');
 }
 
-/// Old "Radio" tab: Settings > Radio > My radio's settings (the read-only comparison with the region's preset).
+/// Settings > Radio > Radio settings (the one page of the radio's own settings, app overhaul).
 Future<void> openRadioTab(WidgetTester tester) async {
   await openSettingsTab(tester);
   await tester.tap(find.byKey(const Key('section-nav-radio')));
   await tester.pumpAndSettle();
-  final row = find.byKey(const Key('radio-tab-link'));
+  final row = find.byKey(const Key('radio-settings-link'));
   await tester.scrollUntilVisible(row, 200,
       scrollable: find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first);
   await tester.tap(row);
@@ -1265,4 +1267,20 @@ Future<void> dismissAppSheets(WidgetTester tester) async {
     await tester.tapAt(const Offset(2, 2));
     await tester.pumpAndSettle();
   }
+}
+
+
+/// The antenna of a saved radio, from its action sheet (app overhaul: the antenna follows the radio; there is no separate
+/// Settings > Antenna list). Opens the actions of a saved radio with [keyHex] and, unless [tap] is false, taps its antenna row.
+Future<void> openSavedRadioActions(WidgetTester tester, String keyHex, {String name = 'Truck Radio'}) async {
+  final ctx = tester.element(find.byType(Scaffold).first);
+  final store = SavedRadiosStore(initial: [SavedRadio(id: 'test:$keyHex', name: name, publicKeyHex: keyHex)]);
+  unawaited(showSavedRadioActions(ctx, store, store.radios.first));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openSavedRadioAntenna(WidgetTester tester, String keyHex, {String name = 'Truck Radio'}) async {
+  await openSavedRadioActions(tester, keyHex, name: name);
+  await tester.tap(find.byKey(const Key('saved-radio-antenna')));
+  await tester.pumpAndSettle();
 }

@@ -104,14 +104,13 @@ void main() {
     expect(h.state.currentRegion?.code, 'DAY');
     await tester.pump(const Duration(milliseconds: 100));
     expect(h.state.viewingRegion?.code, 'DAY');
-    expect(h.state.presetPrompt, isNull);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('Entered Dayton, US'), findsOneWidget);
     expect(h.lastKnown.saved?.lon, closeTo(-84.02, 1e-9));
     await tester.pumpAndSettle();
   });
 
-  testWidgets('different preset: the view is held and a prompt is raised; nothing is switched silently', (tester) async {
+  testWidgets('different preset: the view follows and the notice says where to compare; no prompt', (tester) async {
     final h = _IdleHarness(differentPreset: true);
     h.client.regionsIndexResult = const [cmh, day];
     await h.pumpApp(tester);
@@ -122,8 +121,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     }
     expect(h.state.currentRegion?.code, 'DAY');
-    expect(h.state.presetPrompt, isNotNull);
-    expect(h.state.viewingRegion?.code, 'CMH');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(h.state.viewingRegion?.code, 'DAY');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('compare in Settings > Radio > Region preset'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 

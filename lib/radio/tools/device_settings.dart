@@ -124,7 +124,19 @@ class DeviceSnapshot {
   final DeviceInfoFrame? info;
   final BattAndStorageFrame? battery;
   final ContactPolicy? policy;
-  const DeviceSnapshot({required this.config, this.info, this.battery, this.policy});
+
+  /// The radio's sensor settings (CMD_GET_CUSTOM_VARS): only what its board has, e.g. {gps: 1, gps_interval: 900}. Null when
+  /// it did not answer.
+  final Map<String, String>? customVars;
+
+  /// The radio's default region scope (CMD_GET_DEFAULT_FLOOD_SCOPE). Null when the firmware has none to report; a frame
+  /// with a null name = no default.
+  final DefaultFloodScopeFrame? defaultScope;
+  const DeviceSnapshot({required this.config, this.info, this.battery, this.policy, this.customVars, this.defaultScope});
+
+  /// The board has a GPS the companion firmware can switch (ENV_INCLUDE_GPS boards report "gps").
+  bool get hasGps => customVars?.containsKey('gps') ?? false;
+  bool get gpsOn => customVars?['gps'] == '1';
 
   TelemetryModes get telemetry => TelemetryModes.fromByte(config.telemetryModes);
   String? get firmwareVersion => info?.firmwareVersion;
@@ -249,7 +261,16 @@ class DeviceSettingsTool with ToolChanges {
     final info = await _readInfo();
     final battery = await _readBattery();
     final policy = await _readPolicy();
-    _snapshot = DeviceSnapshot(config: RadioConfig.fromFrame(si), info: info, battery: battery, policy: policy);
+    final vars = await _readSmall(encodeGetCustomVars());
+    final scope = await _readSmall(encodeGetDefaultFloodScope());
+    _snapshot = DeviceSnapshot(
+      config: RadioConfig.fromFrame(si),
+      info: info,
+      battery: battery,
+      policy: policy,
+      customVars: vars is CustomVarsFrame ? vars.vars : null,
+      defaultScope: scope is DefaultFloodScopeFrame ? scope : null,
+    );
     _applyFirmwareGates();
     notifyChanged();
     return _snapshot;
@@ -272,6 +293,47 @@ class DeviceSettingsTool with ToolChanges {
       if (_unavailable[DeviceFeature.console]?.startsWith('Needs firmware') ?? false) _unavailable.remove(DeviceFeature.console);
     }
   }
+
+  /// One read that older firmware may refuse (ERR) or not know: anything but an answer is null, never an error.
+  Future<Frame?> _readSmall(Uint8List cmd) async {
+    if (!radio.isConnected) return null;
+    try {
+      return await radio.send(cmd, priority: CommandPriority.admin);
+    } on TimeoutException {
+      return null;
+    } on StateError {
+      return null;
+    }
+  }
+
+  /// Radio GPS on or off (the official app's switch): CMD_SET_CUSTOM_VAR "gps:1" / "gps:0". The firmware also saves it, so
+  /// it survives a reboot. Only for boards that report a GPS.
+  Future<DeviceResult> setGps(bool on) => _exclusive(() async {
+        final s = await _send(encodeSetCustomVar('gps', on ? '1' : '0'));
+        if (s.failure != null) return s.failure!;
+        final k = deviceErrorOf(s.frame!);
+        if (k != null) return DeviceResult.fail(deviceErrorText(k, what: 'the GPS'), k);
+        await read();
+        return DeviceResult.ok(on ? 'The radio\u2019s GPS is on.' : 'The radio\u2019s GPS is off.');
+      });
+
+  /// The radio's default region scope: every flood it sends is scoped to [name] unless an app picks another one. Null
+  /// clears it (floods go to every region). [key16] is the region's key (the hashtag key of its name, as MeshCore's
+  /// region map derives it).
+  Future<DeviceResult> setDefaultScope(String? name, Uint8List? key16) => _exclusive(() async {
+        final Uint8List cmd;
+        try {
+          cmd = encodeSetDefaultFloodScope(name, key16);
+        } on ArgumentError {
+          return DeviceResult.fail('A region name is 1 to 30 characters.', DeviceErrorKind.invalid);
+        }
+        final s = await _send(cmd);
+        if (s.failure != null) return s.failure!;
+        final k = deviceErrorOf(s.frame!);
+        if (k != null) return DeviceResult.fail(deviceErrorText(k, what: 'a default region'), k);
+        await read();
+        return DeviceResult.ok(name == null ? 'No default region: floods go everywhere.' : 'Default region set to $name.');
+      });
 
   Future<DeviceInfoFrame?> _readInfo() async {
     try {
@@ -349,6 +411,15 @@ class DeviceSettingsTool with ToolChanges {
     }
   }
 
+  /// How many channel slots hold a channel. Reads every slot, so the screen asks once, after the first paint.
+  Future<int?> channelCount() async {
+    try {
+      return (await radio.channels()).where((c) => !c.isEmpty).length;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ------------------------------------------------------------ guarded send
 
   Future<({Frame? frame, DeviceResult? failure})> _send(Uint8List frame) async {
@@ -421,7 +492,7 @@ class DeviceSettingsTool with ToolChanges {
     );
   }
 
-  /// "Confirm delivery twice" (multi-acks).
+  /// "Direct message acks" (multi_acks: 1 or 2).
   Future<DeviceResult> setMultiAcks(bool on) => _setOther(
         what: 'extra acknowledgements',
         change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: f.advertLocPolicy, acks: on ? 1 : 0),
@@ -543,6 +614,16 @@ class DeviceSettingsTool with ToolChanges {
       return const DeviceResult.ok('Saved: the radio holds the new PIN. It applies the next time you pair.');
     });
   }
+
+  /// "Random PIN" (the official app's PIN type): PIN 0 makes the radio pick a new random PIN at every start and show it
+  /// on its screen, so only boards with a screen should use it.
+  Future<DeviceResult> setRandomPin() => _exclusive(() async {
+        final s = await _send(encodeSetDevicePin(0));
+        if (s.failure != null) return s.failure!;
+        final k = deviceErrorOf(s.frame!);
+        if (k != null) return DeviceResult.fail(deviceErrorText(k, what: 'a Bluetooth PIN'), k);
+        return const DeviceResult.ok('Saved: the radio picks a random PIN each time it starts and shows it on its screen.');
+      });
 
   // ------------------------------------------------------------ reboot / factory reset
 

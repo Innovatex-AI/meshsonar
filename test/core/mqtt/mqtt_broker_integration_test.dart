@@ -169,6 +169,9 @@ void main() {
         expect((jsonDecode(will.payload) as Map)['origin_id'], rfcPublicHex.toUpperCase());
         await _until(() => broker.connectedClients.length == 2, what: 'reconnect');
         await _until(() => engine.statuses.single.state == ObserverFeedState.connected, what: 'connected again');
+        // "Connected" comes before the new online status reaches the broker: wait for it, or it lands after `before`.
+        bool isOnline(BrokerMessage m) => !m.will && m.topic == online.topic && (jsonDecode(m.payload) as Map)['status'] == 'online';
+        await _until(() => broker.messages.where(isOnline).length == 2, what: 'online again');
         final before = broker.messages.length;
         engine.update(engineState(slots: [s.copyWith(enabled: false)], sign: radio.sign));
         await _until(() => broker.messages.length > before, what: 'offline on stop');

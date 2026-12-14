@@ -140,8 +140,8 @@ void main() {
     expect(get(m.id).state, MessageState.failed);
   });
 
-  test('flood fallback off: only the direct tries, no reset path', () async {
-    h.service.deliverySettings = const DeliverySettings(directTries: 3, floodTries: 4, floodFallback: false);
+  test('flood attempts 0 (no fallback): only the direct tries, no reset path', () async {
+    h.service.deliverySettings = const DeliverySettings(directTries: 3, floodTries: 0);
     h.bob(path: true);
     final m = sendDm('hi');
     await runOut(h);
@@ -151,12 +151,13 @@ void main() {
   });
 
   test('delivery settings are clamped, stored in the chat database and survive a new service', () {
-    h.service.deliverySettings = const DeliverySettings(directTries: 9, floodTries: -3, floodFallback: false);
-    expect(h.service.deliverySettings, const DeliverySettings(directTries: 4, floodTries: 0, floodFallback: false));
+    h.service.deliverySettings = const DeliverySettings(directTries: 14, floodTries: -3);
+    expect(h.service.deliverySettings, const DeliverySettings(directTries: 10, floodTries: 0), reason: 'official ranges: 0 to 10');
     final again = ChatService(store: h.store, sink: h.sink, nowMs: h.clock.call, autoTimer: false);
-    expect(again.deliverySettings, const DeliverySettings(directTries: 4, floodTries: 0, floodFallback: false));
+    expect(again.deliverySettings, const DeliverySettings(directTries: 10, floodTries: 0));
     expect(DeliverySettings.defaults.totalTries, 8);
-    expect(const DeliverySettings(floodFallback: false).totalTries, 4);
+    expect(const DeliverySettings(floodTries: 0).totalTries, 4);
+    expect(const DeliverySettings(directTries: 0, floodTries: 0).totalTries, 1, reason: 'a message is always sent once');
   });
 
   test('a message on its way keeps the plan it started with when the settings change', () async {
@@ -457,7 +458,7 @@ void main() {
     expect(text, contains('confirmation ack=000003ee matched try 7'));
     expect(text, contains('it had been marked not delivered'));
     expect(text, contains('again for an already delivered message'));
-    expect(text, contains('Delivery settings: 4 direct tries, 4 flood tries, flood fallback on'));
+    expect(text, contains('Delivery settings: 4 direct attempts, 4 flood attempts'));
     expect(text, contains('Times in UTC'), reason: 'an exported diagnostics log is UTC whatever the Time zone setting, and says so');
     expect(text, contains('2025-10-09 '), reason: 'the fake clock starts at 1760000000000 = 2025-10-09 08:53:20 UTC');
     expect(MessageLog.utcStamp(1760000000123), '2025-10-09 08:53:20.123');

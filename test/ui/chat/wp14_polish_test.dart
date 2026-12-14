@@ -133,7 +133,7 @@ void main() {
       setSize(tester);
       await tester.pumpWidget(host(Scaffold(body: ListView(children: [MessagesChatRows(controller: kit.controller)]))));
       await tester.pump();
-      expect(find.text('Quick replies'), findsOneWidget);
+      expect(find.text('Quick Messages'), findsOneWidget);
       expect(find.textContaining('${defaultQuickReplies.length} saved'), findsOneWidget);
       expect(loadReturnSends(kit.store), isFalse);
       await tester.tap(find.byKey(const Key('chat-return-sends')));

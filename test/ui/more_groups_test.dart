@@ -29,7 +29,7 @@ void main() {
     const rows = [
       'tools-my-repeaters', // Your network (build 100)
       'tools-drives', 'tools-planner', 'tools-network', 'tools-conditions', // Coverage (Conditions: build 92)
-      'tools-trace', 'tools-discover', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', // Radio tools
+      'tools-trace', 'tools-discover', 'tools-regions', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', // Radio tools
       'tools-leaderboard', 'tools-observerJoin', // Community (Observers only with radio proof)
     ];
     final list = find.byKey(const Key('tools-list'));

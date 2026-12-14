@@ -23,6 +23,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../chat/chat_service.dart';
+import '../chat/contact_manager.dart' show ContactSyncState;
 import '../chat/events.dart';
 import '../chat/models.dart';
 import '../core/meshtrack/mt_wire.dart' show MtPosition, mtReadable, parseMeshTrack;
@@ -93,6 +94,8 @@ class AlertCoordinator extends ChangeNotifier {
 
   ChatService? _chat;
   StreamSubscription<ChatEvent>? _sub;
+  StreamSubscription<ContactSyncState>? _fullSub;
+  bool _wasFull = false;
   NotificationPermission _permission = NotificationPermission.notDetermined;
   bool _foreground = true;
   bool _inited = false;
@@ -188,8 +191,17 @@ class AlertCoordinator extends ChangeNotifier {
   /// Chat service to listen to. Call again to replace (a new store after a restore).
   void attachChat(ChatService chat) {
     unawaited(_sub?.cancel());
+    unawaited(_fullSub?.cancel());
     _chat = chat;
     _sub = chat.events.listen(_onEvent);
+    _wasFull = chat.contacts.radioListFull;
+    _fullSub = chat.contacts.states.listen((s) {
+      final full = s.tableFull;
+      if (full && !_wasFull && prefs.contactsFull) {
+        unawaited(notice(NoticeKind.contactsFull, 'Contact list full', 'Your radio has no room for new contacts. Remove some in Contacts > Radio list.'));
+      }
+      _wasFull = full;
+    });
     unawaited(_refreshBadge());
   }
 
@@ -271,6 +283,8 @@ class AlertCoordinator extends ChangeNotifier {
         await _refreshBadge();
       case ChatEventKind.messageUpdated:
         await handleUpdated(e.messageId);
+      case ChatEventKind.nodeDiscovered:
+        if (prefs.newNodes && e.convKey != null) await notice(NoticeKind.newNode, 'New node nearby', '${e.name ?? 'A node'} announced itself. Add it in Contacts.', key: e.convKey);
       default:
         break;
     }
@@ -286,6 +300,16 @@ class AlertCoordinator extends ChangeNotifier {
     }
     final cv = chat.conversation(m.convKey);
     if (cv != null && cv.isSystem) {
+      suppressed++;
+      return;
+    }
+    // Per type (Settings > Notifications, as the official app): contact, channel and room messages each have a switch.
+    final kind = switch (m.convKind) {
+      ConvKind.dm => MessageAlertKind.contact,
+      ConvKind.channel => MessageAlertKind.channel,
+      ConvKind.room => MessageAlertKind.room,
+    };
+    if (!prefs.messagesOf(kind)) {
       suppressed++;
       return;
     }
@@ -460,6 +484,47 @@ class AlertCoordinator extends ChangeNotifier {
     return null;
   }
 
+  /// The radio link dropped while the app is in the background (Settings > Notifications > Radio disconnected). On
+  /// screen the app already says so, so nothing is shown then.
+  Future<void> linkLost(String? radioName) async {
+    if (_foreground || !prefs.disconnected) return;
+    await notice(NoticeKind.disconnected, 'Radio disconnected', '${radioName ?? 'Your radio'} is no longer connected. Messages wait on the radio until you reconnect.');
+  }
+
+  /// A notice that is not a message: new node, contact list full, radio disconnected. Same master switch, permission,
+  /// sound and quiet hours as messages; one notification per kind, replaced by the next. In the app it is a banner.
+  Future<void> notice(NoticeKind kind, String title, String body, {String? key}) async {
+    if (!prefs.enabled) {
+      suppressed++;
+      return;
+    }
+    final payload = kind.payload;
+    if (_foreground) {
+      bannersShown++;
+      if (!_banners.isClosed) _banners.add(InAppBanner(payload, title, body));
+      return;
+    }
+    if (_permission != NotificationPermission.granted) {
+      suppressed++;
+      return;
+    }
+    try {
+      await notifications.show(AlertNotification(
+        id: notificationIdFor('notice:${kind.name}'),
+        threadId: 'notice:${kind.name}',
+        title: title,
+        body: body,
+        payload: payload,
+        silent: !prefs.sound || prefs.quiet.contains(_clock()),
+        vibrate: prefs.vibrate,
+        badge: _chat?.unreadBadge() ?? 0,
+      ));
+      shown++;
+    } catch (_) {
+      suppressed++;
+    }
+  }
+
   static String _clip(String raw) {
     final t = alertPreviewText(raw); // never the raw text: no photo address or key, no MeshTrack wire text
     return clipPreview(t, previewChars);
@@ -467,6 +532,7 @@ class AlertCoordinator extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_fullSub?.cancel());
     unawaited(_sub?.cancel());
     unawaited(_banners.close());
     unawaited(_conversations.close());
@@ -509,4 +575,14 @@ class OutsideSend {
         'too long' => 'Too long for one radio message by ${actualBytes! - maxBytes!} ${actualBytes! - maxBytes! == 1 ? 'byte' : 'bytes'}. Say it shorter.',
         _ => 'MeshSonar could not send that.',
       };
+}
+
+/// Notices that are not messages. [payload] is what a tap hands back: the app opens that tab, not a conversation.
+enum NoticeKind {
+  newNode('tab:contacts'),
+  contactsFull('tab:contacts'),
+  disconnected('tab:radio');
+
+  final String payload;
+  const NoticeKind(this.payload);
 }

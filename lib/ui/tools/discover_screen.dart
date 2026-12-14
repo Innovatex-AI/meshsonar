@@ -22,7 +22,7 @@ class DiscoverScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ToolPage(
         id: 'discover',
-        title: 'Discover nearby',
+        title: 'Discover nearby nodes',
         about: 'Discover nearby finds the repeaters, rooms and sensors in direct range of your radio and measures the signal both ways.',
         builder: (context, host, tools) => _DiscoverBody(key: ValueKey(identityHashCode(tools)), host: host, tools: tools, contact: contact),
       );

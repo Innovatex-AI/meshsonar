@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/cmat_client.dart';
 import 'package:meshsonar/core/repeater_reach.dart';
+import '../support/h3_paths.dart';
 
 const _key = 'da5dc89c937225aadced4a1cb8a689c0d34ccab96576a0d0f69f3186c879c854';
 
@@ -197,7 +198,7 @@ void main() {
 
   group('hexagon answer (reachH3)', () {
     H3? engine() {
-      for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+      for (final path in h3LibPaths) {
         if (path.startsWith('/') && !File(path).existsSync()) continue;
         try {
           return const H3FfiFactory().byPath(path);

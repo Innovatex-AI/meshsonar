@@ -59,7 +59,7 @@ class NetworkSectionStrip extends StatefulWidget {
         NetworkSection.live => 'Live map of radio traffic',
         NetworkSection.packets => 'Every radio message heard',
         NetworkSection.nodes => 'Radios on the network',
-        NetworkSection.channels => 'Public group chats',
+        NetworkSection.channels => 'Public channel messages heard by observers',
         NetworkSection.observers => 'Stations that listen and report',
         NetworkSection.analytics => 'Charts and findings',
         NetworkSection.tools => 'Look-ups and radio tools',
@@ -309,8 +309,8 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
       // Native since build 77 (Round 2 W6): the person's own starred and claimed repeaters.
       AnalyticsNativeRow(
         slug: analyticsMyRepeatersSlug,
-        label: 'My Repeaters',
-        about: 'The repeaters you starred or claimed in the app',
+        label: 'My repeaters\' traffic',
+        about: 'How your starred and claimed repeaters carry traffic in this region',
         builder: (_) => KeyedSubtree(key: const Key('network-my-repeaters'), child: MyRepeatersPanel(baseUrl: r.url, regionSlug: r.slug)),
       ),
       // Dec 12 2026: "Did my message get out?" (website twin /analytics/my-messages).

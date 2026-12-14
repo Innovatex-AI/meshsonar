@@ -20,7 +20,7 @@ import 'settings_pages.dart' show openSettingsPage;
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String batteryHelp = 'Each power setting on its own. Changing one makes the mode Custom.';
+const String batteryHelp = 'Every power setting on its own. Changing one makes the mode Custom.';
 
 const List<String> _kw = ['battery', 'power', 'energy', 'drain', 'saver'];
 
@@ -364,7 +364,7 @@ class BatteryModePicker extends StatelessWidget {
     BatteryMode.maxData: 'Everything as often as it can: screen on, best GPS, 120 Hz map.',
     BatteryMode.balanced: 'Full coverage data, less waste. The default.',
     BatteryMode.saver: 'For a long day: the phone locks, standard GPS, uploads when the drive ends.',
-    BatteryMode.custom: 'You changed a setting in Battery details. Pick a mode to set them all again.',
+    BatteryMode.custom: 'You changed a setting in Advanced battery settings. Pick a mode to set them all again.',
   };
 
   @override

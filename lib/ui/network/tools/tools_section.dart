@@ -12,8 +12,6 @@
 // arrow to the list; an unknown id shows the list. A row tapped in the list opens the tool as its own page.
 import 'package:flutter/material.dart';
 
-import '../../../radio/session.dart' show LinkState;
-import '../../app.dart' show AppScope;
 import '../../design/tokens.dart';
 import '../../radio/inset_list.dart';
 import '../../tools/adverts_screen.dart';
@@ -21,7 +19,6 @@ import '../../tools/discover_screen.dart';
 import '../../tools/noise_screen.dart';
 import '../../tools/rx_log_screen.dart';
 import '../../tools/telemetry_screen.dart';
-import '../../tools/tools_host.dart';
 import '../../tools/trace_screen.dart';
 import '../analytics/in_place_header.dart';
 import '../analytics/site_page_view.dart';
@@ -50,12 +47,12 @@ const List<ToolEntry> toolEntries = [
   ToolEntry('scope-audit', 'Scope audit', 'Which repeaters pass on which regions', ToolGroup.site),
   ToolEntry('compare', 'Compare observers', 'What two observers both hear, and what only one does', ToolGroup.site, aliases: ['observers-compare']),
   ToolEntry('definition', 'Region definition', 'Which regions cover a spot on the map', ToolGroup.site, aliases: ['region', 'region-def']),
-  ToolEntry('radio-trace', 'Send a trace', 'Send a test packet along repeaters you choose', ToolGroup.radio, aliases: ['trace-path', 'send-trace']),
-  ToolEntry('discover', 'Discover', 'Find repeaters in direct range of your radio', ToolGroup.radio),
-  ToolEntry('adverts', 'Announce', 'Announce your radio and see who else announced', ToolGroup.radio),
-  ToolEntry('rx-log', 'Rx log', 'Every packet your radio hears, live', ToolGroup.radio, aliases: ['rxlog', 'rx_log']),
-  ToolEntry('noise', 'Noise floor', 'How quiet the channel is at your radio', ToolGroup.radio, aliases: ['noise-floor']),
-  ToolEntry('telemetry', 'Telemetry', 'Battery and sensor readings from a node', ToolGroup.radio),
+  ToolEntry('radio-trace', 'Trace path', 'Signal at every hop of a route', ToolGroup.radio, aliases: ['trace-path', 'send-trace']),
+  ToolEntry('discover', 'Discover nearby nodes', 'Repeaters and rooms that hear you directly', ToolGroup.radio),
+  ToolEntry('adverts', 'Announce', 'Announce your radio, see who announced', ToolGroup.radio),
+  ToolEntry('rx-log', 'Rx log', 'Every packet your radio hears', ToolGroup.radio, aliases: ['rxlog', 'rx_log']),
+  ToolEntry('noise', 'Noise floor', 'Interference and airtime', ToolGroup.radio, aliases: ['noise-floor']),
+  ToolEntry('telemetry', 'Telemetry', 'Battery and sensors of any node', ToolGroup.radio),
 ];
 
 /// The tools whose name or description holds every word of [query] (any case), in list order. An empty query = all.
@@ -204,43 +201,6 @@ class _ToolsSectionState extends State<ToolsSection> {
 
   List<Widget> _rows(ToolGroup g) => _rowsOf(toolEntries.where((e) => e.group == g));
 
-  /// The radio behind the radio tools, when the app (or a test) provides one; null in a bare widget test.
-  ToolsHost? _host(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<ToolsHostScope>();
-    if (scope != null) return scope.host;
-    final app = AppScope.maybeOf(context);
-    return app == null ? null : AppStateToolsHost.of(app);
-  }
-
-  /// The radio group: says whether a radio is connected, and offers Connect as its first row when none is, so a
-  /// person does not open six tools to read "Radio not connected" six times.
-  Widget _radioGroup(BuildContext context) {
-    final host = _host(context);
-    final rows = _rows(ToolGroup.radio);
-    if (host == null) return InsetGroup(header: 'With your radio', footer: 'These use your connected radio.', rows: rows);
-    return ListenableBuilder(
-      listenable: host,
-      builder: (context, _) {
-        final ready = host.tools != null;
-        final name = host.radioName;
-        final waiting = host.linkState == LinkState.connecting || host.linkState == LinkState.reconnecting;
-        return InsetGroup(
-          header: 'With your radio',
-          footer: ready
-              ? 'Using ${name == null || name.isEmpty ? 'your connected radio' : name}.'
-              : waiting
-                  ? 'Connecting to your radio. These work as soon as it is back.'
-                  : 'No radio is connected. Connect one to use these.',
-          rows: [
-            if (!ready && !waiting)
-              InsetRow(key: const Key('tools-connect-radio'), title: 'Connect a radio', subtitle: 'Bluetooth, to a MeshCore radio', onTap: () => host.openConnect(context)),
-            ...rows,
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
@@ -249,7 +209,8 @@ class _ToolsSectionState extends State<ToolsSection> {
     }
     final t = Theme.of(context);
     final query = _find.text.trim();
-    final found = query.isEmpty ? const <ToolEntry>[] : toolsMatching(query);
+    final listed = toolEntries.where((e) => e.group != ToolGroup.radio).length;
+    final found = query.isEmpty ? const <ToolEntry>[] : toolsMatching(query).where((e) => e.group != ToolGroup.radio).toList();
     return ListView(
       key: const Key('tools-section'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -283,13 +244,13 @@ class _ToolsSectionState extends State<ToolsSection> {
           Padding(
             key: const Key('tools-find-none'),
             padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.l, 0, Layout.screenMargin, 0),
-            child: Text('No tool matches "$query". Clear the search to see all ${toolEntries.length}.', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            child: Text('No tool matches "$query". Clear the search to see all $listed.', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           )
         else if (query.isNotEmpty)
-          InsetGroup(header: '${found.length} of ${toolEntries.length} tools', rows: _rowsOf(found))
+          InsetGroup(header: '${found.length} of $listed tools', rows: _rowsOf(found))
         else ...[
+          // The radio tools are one list, on the Tools tab (app overhaul): not repeated here. Their ids still open them.
           InsetGroup(header: 'Look things up', rows: _rows(ToolGroup.network)),
-          _radioGroup(context),
           InsetGroup(header: 'More tools', footer: 'Web pages that open inside the app. They need an internet connection.', rows: _rows(ToolGroup.site)),
         ],
       ],

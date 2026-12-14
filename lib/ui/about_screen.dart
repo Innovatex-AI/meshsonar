@@ -1,4 +1,6 @@
 // About: what MeshSonar is, its GPL licence, and third-party notices.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
@@ -101,18 +103,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 4),
             const Text('Maps MeshCore radio coverage as you drive. Free and open source.', key: Key('about-summary')),
             const SizedBox(height: 8),
-            AppListTile(
-              key: const Key('about-version'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.info_outline),
-              title: Text(version == null ? 'Version unknown' : 'Version $version'),
-              subtitle: const Text('Tap to copy'),
-              trailing: const Icon(Icons.copy, size: 18),
-              onTap: () async {
-                await Clipboard.setData(ClipboardData(text: 'MeshSonar ${version ?? 'unknown version'}'));
-                if (context.mounted) showAppToast(context, 'Version copied.', kind: AppToastKind.success);
-              },
-            ),
+            _VersionTile(version: version),
             AppListTile(
               key: const Key('about-discord'),
               contentPadding: EdgeInsets.zero,
@@ -193,4 +184,49 @@ class AboutScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The version row: a tap copies it; 7 taps in a row turn Settings > Storage > Tester tools on or off.
+class _VersionTile extends StatefulWidget {
+  final String? version;
+  const _VersionTile({required this.version});
+  @override
+  State<_VersionTile> createState() => _VersionTileState();
+}
+
+class _VersionTileState extends State<_VersionTile> {
+  int _taps = 0;
+  DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> _tap() async {
+    final now = DateTime.now();
+    _taps = now.difference(_last) > const Duration(seconds: 2) ? 1 : _taps + 1;
+    _last = now;
+    final s = AppScope.read(context);
+    if (_taps >= 7) {
+      _taps = 0;
+      final on = !s.settings.testerTools;
+      await s.updateSettings(s.settings.copyWith(testerTools: on));
+      if (mounted) {
+        showAppToast(context, on ? 'Tester tools are on: Settings > Storage > Tester tools.' : 'Tester tools are hidden again.',
+            kind: AppToastKind.success);
+      }
+      return;
+    }
+    if (_taps == 1) {
+      await Clipboard.setData(ClipboardData(text: 'MeshSonar ${widget.version ?? 'unknown version'}'));
+      if (mounted) showAppToast(context, 'Version copied.', kind: AppToastKind.success);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppListTile(
+        key: const Key('about-version'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.info_outline),
+        title: Text(widget.version == null ? 'Version unknown' : 'Version ${widget.version}'),
+        subtitle: const Text('Tap to copy'),
+        trailing: const Icon(Icons.copy, size: 18),
+        onTap: () => unawaited(_tap()),
+      );
 }

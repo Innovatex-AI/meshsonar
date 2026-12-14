@@ -18,6 +18,7 @@ import 'package:meshsonar/ui/chat/message_menu.dart';
 
 import '../../support/photo_fakes.dart';
 import 'chat_kit.dart';
+import '../../support/composer_plus.dart';
 
 void main() {
   late ChatKit kit;
@@ -48,7 +49,7 @@ void main() {
   }
 
   Future<void> sendPhoto(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('composer-photo')));
+    await plusItem(tester, 'composer-photo');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-source-sheet')), findsOneWidget);
     await tester.tap(find.byKey(const Key('photo-library')));
@@ -61,7 +62,7 @@ void main() {
     await pump(tester, dm());
     await tester.enterText(find.byKey(const Key('composer-field')), 'summit view');
     await tester.pump();
-    await tester.tap(find.byKey(const Key('composer-photo')));
+    await plusItem(tester, 'composer-photo');
     await tester.pumpAndSettle();
     expect(find.textContaining('encrypted on this phone'), findsOneWidget);
     await tester.tap(find.byKey(const Key('photo-library')));
@@ -109,7 +110,8 @@ void main() {
     testWidgets('DM without e2e on the server: no photo button, never a plain fallback', (tester) async {
       transport.config = const PhotoConfig(enabled: true);
       await pump(tester, dm());
-      expect(find.byKey(const Key('composer-photo')), findsNothing);
+      await openPlus(tester);
+    expect(find.byKey(const Key('composer-photo')), findsNothing);
       expect(transport.uploads, isEmpty);
     });
 
@@ -117,7 +119,8 @@ void main() {
       transport.config = const PhotoConfig(enabled: true);
       final ch = await kit.channel(2, 'Crew', kind: ChannelKind.private);
       await pump(tester, ch.convKey);
-      expect(find.byKey(const Key('composer-photo')), findsNothing);
+      await openPlus(tester);
+    expect(find.byKey(const Key('composer-photo')), findsNothing);
     });
 
     testWidgets('Public channel without e2e: the plain photo button is still there and uploads plain', (tester) async {
@@ -212,7 +215,7 @@ void main() {
   testWidgets('a thumbnail that cannot be made says why and uploads nothing', (tester) async {
     picker.thumbError = const PhotoPrepareException('Could not make a preview of that photo.');
     await pump(tester, dm());
-    await tester.tap(find.byKey(const Key('composer-photo')));
+    await plusItem(tester, 'composer-photo');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('photo-library')));
     await tester.pumpAndSettle();

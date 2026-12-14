@@ -22,7 +22,7 @@ import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/state_views.dart';
 import '../design/tokens.dart';
-import '../radio/device_settings_screen.dart';
+import '../radio/radio_page.dart';
 import '../radios/admin_launcher.dart' show openRepeaterAdmin, openRoom;
 import '../tools/adverts_screen.dart';
 import '../tools/discover_screen.dart';
@@ -156,11 +156,11 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('announce-sheet'),
-      title: 'Announce myself',
+      title: 'Announce',
       message: 'Sends your radio’s name and position to other radios so they list you.',
       actions: const [
-        AppAction('Nearby only', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
-        AppAction('Wider, through repeaters', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
+        AppAction('Announce nearby', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
+        AppAction('Announce to the mesh', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
       ],
     );
     if (wide == null || !mounted) return;
@@ -186,8 +186,8 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
       sheetKey: const Key('tools-sheet'),
       title: 'Radio tools',
       actions: const [
-        AppAction('Trace a route', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
-        AppAction('Discover nearby', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
+        AppAction('Trace path', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
+        AppAction('Discover nearby nodes', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
         AppAction('Rx log', NetworkTool.rxLog, key: Key('tools-rxlog'), symbol: AppSymbols.waveform),
         AppAction('Announce', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
       ],
@@ -202,7 +202,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
-  void _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen()));
+  void _openSettings() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage()));
 
   Future<void> _seeAllNearby() => showAppSheet<void>(
         context,
@@ -318,7 +318,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
                 key: const Key('network-empty-discover'),
                 minimumSize: const Size(Hit.min, Hit.min),
                 onPressed: _discovering ? null : _discover,
-                child: const Text('Discover nearby'),
+                child: const Text('Discover nearby nodes'),
               ),
             ])
           else
@@ -395,7 +395,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
                   minimumSize: const Size(Hit.min, Hit.min),
                   padding: const EdgeInsets.symmetric(horizontal: Gap.m),
                   onPressed: _announce,
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Announce myself', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Announce', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
                 ),
                 CupertinoButton.tinted(
                   key: const Key('network-tools'),
@@ -453,7 +453,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
             onPressed: _discovering ? null : _discover,
             child: _discovering
                 ? const Row(mainAxisSize: MainAxisSize.min, children: [CupertinoActivityIndicator(radius: 8), SizedBox(width: Gap.s), Text('Discovering…')])
-                : const Text('Discover nearby'),
+                : const Text('Discover nearby nodes'),
           ),
         ),
     ]);

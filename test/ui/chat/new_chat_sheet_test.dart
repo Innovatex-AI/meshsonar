@@ -424,6 +424,8 @@ void main() {
       final key = ch.convKey;
       final actions = ChatListActions(kit.controller);
       await pumpTab(tester);
+      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
+      await tester.pumpAndSettle();
       Future<void> pick(String text) async {
         final row = kit.controller.conversationRows().firstWhere((r) => r.key == key);
         final ctx = tester.element(find.byKey(Key('conv-$key')));

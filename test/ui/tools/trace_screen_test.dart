@@ -132,6 +132,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Pick on the map: repeaters with a position, tapped in order, become the path', (tester) async {
+    final cs = [
+      contact(key('d0', 0), 'Hill', lat: 40.0, lon: -83.0),
+      contact(key('d1', 1), 'Tower', lat: 40.1, lon: -83.1),
+      contact(key('d2', 2), 'Nowhere'),
+    ];
+    final (tools, _) = fakeTools(contacts: cs);
+    final host = FakeToolsHost()..toolsValue = tools;
+    await pumpTool(tester, const TraceScreen(), host);
+    await settleReal(tester, real: const Duration(milliseconds: 50));
+    await tapKey(tester, 'trace-add-map');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('trace-map-screen')), findsOneWidget);
+    expect(find.byKey(Key('trace-map-pin-${cs[2].publicKeyHex.substring(0, 8)}')), findsNothing, reason: 'no position, not on the map');
+    await tester.tap(find.byKey(Key('trace-map-pin-${cs[1].publicKeyHex.substring(0, 8)}')));
+    await tester.pump();
+    await tester.tap(find.byKey(Key('trace-map-pin-${cs[0].publicKeyHex.substring(0, 8)}')));
+    await tester.pump();
+    expect(find.text('Tower > Hill'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('trace-map-done')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('trace-hop-0')), matching: find.text('Tower')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Hill')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('hop order: move, remove, clear; at most 8 hops', (tester) async {
     final cs = [for (var i = 0; i < 3; i++) contact(key('c$i', i), 'Rep $i')];
     final (tools, _) = fakeTools(contacts: cs);

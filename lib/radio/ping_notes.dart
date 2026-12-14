@@ -12,6 +12,11 @@
 //
 // The ping text stays "MS:" + tag at the start, so echo matching (the whole text, wardrive_engine.dart), the drive upload
 // (by tag) and observers are unchanged. A note adds one space and the line.
+//
+// MeshCore standard: a channel message is "<sender name>: <text>" and the radio cuts it at MAX_TEXT_LEN = 160 bytes
+// (src/helpers/BaseChatMesh.h, sendGroupMessage). A node name is at most 31 bytes, so a note line is at most
+// [PingNotes.maxLineBytes]; a longer one (long city + long link) is skipped, never cut mid-link.
+import 'dart:convert' show utf8;
 import 'dart:math' as math;
 
 enum PingNoteKind { start, mid, end }
@@ -91,6 +96,9 @@ class PingNotes {
 
   /// Off in Settings: no notes at all.
   final bool Function() enabled;
+
+  /// MeshCore MAX_TEXT_LEN (160) - the longest name and ": " (33) - "MS:" + the 10-character tag + a space (14).
+  static const int maxLineBytes = 160 - 33 - 14;
 
   static const Duration minGap = Duration(minutes: 12);
   static const Duration maxGap = Duration(minutes: 18);
@@ -181,6 +189,7 @@ class PingNotes {
       if (n.kind != kind || _used.contains(n.template)) continue;
       if (n.needsCity && p.city == null) continue;
       final line = n.render(city: p.city, url: p.url);
+      if (utf8.encode(line).length > maxLineBytes) continue;
       _pending = (line: line, template: n.template, kind: kind);
       return line;
     }

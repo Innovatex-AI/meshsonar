@@ -373,8 +373,25 @@ class CellRasterLayerState extends State<CellRasterLayer> {
     });
   }
 
+  // What the newest picture was painted for. A camera taller or wider than the largest picture (4000 px a side) can never be
+  // covered: painting again for the same camera gives the same picture, so it is not repainted (that looped every frame).
+  Object? _paintedData;
+  MapCamera? _paintedCamera;
+
+  bool _wouldRepaintSame(MapCamera camera, CellLayerData data) {
+    final p = _paintedCamera;
+    return p != null &&
+        identical(_paintedData, data) &&
+        p.zoom == camera.zoom &&
+        p.center == camera.center &&
+        p.rotation == camera.rotation &&
+        p.nonRotatedSize == camera.nonRotatedSize;
+  }
+
   void _paint(MapCamera camera, double dpr) {
     final data = widget.data;
+    _paintedData = data;
+    _paintedCamera = camera;
     final size = camera.nonRotatedSize;
     final diag = math.sqrt(size.width * size.width + size.height * size.height);
     // A square that covers the screen at ANY rotation, with margin to drive in before the next paint.
@@ -426,7 +443,9 @@ class CellRasterLayerState extends State<CellRasterLayer> {
       return const SizedBox.shrink();
     }
     final r = _render;
-    if (r == null || !renderCovers(r, camera, data, rezoomLevels: _budget.rezoomLevels)) _schedule(camera, dpr);
+    if (r == null || (!renderCovers(r, camera, data, rezoomLevels: _budget.rezoomLevels) && !_wouldRepaintSame(camera, data))) {
+      _schedule(camera, dpr);
+    }
     if (r == null) return const SizedBox.shrink();
     return IgnorePointer(
       child: RepaintBoundary(

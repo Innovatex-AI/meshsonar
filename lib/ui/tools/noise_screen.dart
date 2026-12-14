@@ -46,7 +46,7 @@ class _NoiseScreenState extends State<NoiseScreen> {
   Widget build(BuildContext context) {
     return ToolPage(
       id: 'noise',
-      title: 'Noise floor and health',
+      title: 'Noise floor',
       about: 'Noise floor shows how quiet the channel is at your radio, live, and whether something nearby is interfering.',
       builder: (context, host, tools) {
         _attach(tools);

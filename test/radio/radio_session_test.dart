@@ -199,15 +199,16 @@ void main() {
       expect(radio.sentDirect.map((d) => d.attempt), [0, 1, 4]);
     });
 
-    test('DM text limit: 160 bytes on tries 1-4, 158 from the fifth try on; try numbers above 7 are refused', () async {
+    test('DM text limit: 160 bytes on tries 1-4, 158 from the fifth try on; try numbers above 19 are refused', () async {
       final ann = radio.contactKeys.first;
       expect((await session.sendContactMessage(ann, 'x' * 160, attempt: 3, timestamp: 1)).isAccepted, isTrue);
       final late = await session.sendContactMessage(ann, 'x' * 159, attempt: 4, timestamp: 1);
       expect(late.failure, SendFailure.tooLong);
       expect(late.detail, contains('158'));
       expect((await session.sendContactMessage(ann, 'x' * 158, attempt: 7, timestamp: 1)).isAccepted, isTrue);
-      expect((await session.sendContactMessage(ann, 'x', attempt: 8, timestamp: 1)).isFailed, isTrue);
-      expect(radio.sentFrames.where((f) => f[0] == Cmd.sendTxtMsg).map((f) => f[2]), [3, 7], reason: 'what cannot be carried never reaches the radio');
+      expect((await session.sendContactMessage(ann, 'x', attempt: 19, timestamp: 1)).isAccepted, isTrue);
+      expect((await session.sendContactMessage(ann, 'x', attempt: 20, timestamp: 1)).isFailed, isTrue);
+      expect(radio.sentFrames.where((f) => f[0] == Cmd.sendTxtMsg).map((f) => f[2]), [3, 7, 19], reason: 'what cannot be carried never reaches the radio');
     });
 
     test('DM failures: unknown contact, malformed key, too long', () async {

@@ -13,7 +13,6 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/app_widgets.dart' show AppSwitchTile;
-import '../design/avatar_style.dart';
 import '../design/tokens.dart';
 import '../meshtrack/group_sheet.dart' show showGroupSheet;
 import '../meshtrack/meshtrack_binding.dart';
@@ -295,6 +294,31 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     if (mounted) setState(() {});
   }
 
+  static const _retentionChoices = <int?>[null, 365, 90, 30, 7];
+  static String _retentionLabel(int? days) => switch (days) {
+        null || <= 0 => 'Forever',
+        365 => '1 year',
+        _ => '$days days',
+      };
+
+  /// Message retention per channel (the official app's channel setting): older messages are deleted from this phone.
+  Future<void> _editRetention(Channel ch) async {
+    final cur = c.service.conversation(ch.convKey)?.retentionDays;
+    final pick = await showAppActionSheet<int>(
+      context,
+      sheetKey: const Key('retention-sheet'),
+      title: 'Keep messages',
+      message: 'Messages older than this are deleted from this phone.',
+      actions: [
+        for (final d in _retentionChoices) AppAction(_retentionLabel(d), d ?? 0, checked: (cur ?? 0) == (d ?? 0), key: Key('retention-${d ?? 0}')),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    c.service.setConversationRetentionDays(ch.radioId, ch.convKey, pick == 0 ? null : pick);
+    c.service.applyRetention();
+    setState(() {});
+  }
+
   /// Who wrote here lately (the last 500 messages), most active first; tap one to hide or show their messages.
   Widget _people(BuildContext context, Channel ch) {
     final blocked = c.service.blockedSenders;
@@ -361,7 +385,6 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
       ChannelKind.system => 'Wardrive channel',
     };
     final heard = _heardToday(ch);
-    final style = avatarStyle(ch.convKey, col);
     final letters = ch.name.replaceAll('#', '').trim();
     final initial = letters.isEmpty ? '#' : letters.substring(0, 1).toUpperCase();
     final regionSub = ch.regionScope == null ? 'None: the whole mesh' : ch.regionScope!;
@@ -390,8 +413,8 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                           width: 72,
                           height: 72,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: style.fill, borderRadius: BorderRadius.circular(72 * 0.28)),
-                          child: Text(initial, textScaler: TextScaler.noScaling, style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w600)),
+                          decoration: BoxDecoration(color: col.bubbleOut, borderRadius: BorderRadius.circular(72 * 0.28)),
+                          child: Text(initial, textScaler: TextScaler.noScaling, style: TextStyle(color: col.bubbleOutText, fontSize: 28, fontWeight: FontWeight.w600)),
                         ),
                         const SizedBox(height: Gap.s),
                         Text(ch.name, key: const Key('channel-title'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.title2.copyWith(color: col.textPrimary)),
@@ -517,6 +540,17 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                   if (ch.kind == ChannelKind.private)
                     InsetGroup(rows: [InsetRow(key: const Key('rename-row'), title: 'Rename', value: ch.name, onTap: () => _rename(ch))]),
                 ],
+                if (!ch.isSystem)
+                  InsetGroup(
+                    footer: 'Older messages in this channel are deleted from this phone. Nothing changes on the radio.',
+                    rows: [
+                      InsetRow(
+                          key: const Key('retention-row'),
+                          title: 'Keep messages',
+                          value: _retentionLabel(c.service.conversation(ch.convKey)?.retentionDays),
+                          onTap: () => _editRetention(ch)),
+                    ],
+                  ),
                 InsetGroup(rows: [
                   if (!ch.isSystem) InsetRow(key: const Key('clear-history'), title: 'Clear messages on this phone', chevron: false, onTap: () => _clearHistory(ch)),
                   if (!ch.isSystem) InsetRow(key: const Key('delete-channel'), title: 'Delete channel', destructive: true, chevron: false, onTap: () => _delete(ch)),

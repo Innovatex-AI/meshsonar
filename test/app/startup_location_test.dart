@@ -71,7 +71,6 @@ void main() {
     expect(h.state.currentRegion?.code, 'CMH', reason: 'one fresh fix re-seeds: no 3-fix border hysteresis at launch');
     expect(h.state.viewingRegion?.code, 'CMH');
     expect(h.state.mapStart.lon, -83.0);
-    expect(h.state.presetPrompt, isNull);
     expect(h.state.pendingNotice ?? '', isNot(contains('Entered')));
     expect(last.saves.last.lon, -83.0, reason: 'fresh fixes are saved as the next launch\'s last-known');
   });
@@ -85,7 +84,6 @@ void main() {
     expect(h.state.phoneFixNote, 'Last known location, 3 d ago');
     expect(h.state.mapStart.kind, MapStartKind.phone);
     expect(h.state.viewingRegion?.code, 'DAY');
-    expect(h.state.presetPrompt, isNull);
     expect(h.state.pendingNotice, isNull);
     expect(h.state.diagnostics.lines.join('\n'), isNot(contains('No GPS fix at launch')),
         reason: 'only said when there is nothing at all to show');
@@ -106,7 +104,6 @@ void main() {
       expect(h.state.regionFixKnown, isTrue);
       expect(h.state.mapStart.kind, MapStartKind.phone);
       expect(h.state.phoneFixNote, 'Last known location, 2 d ago');
-      expect(h.state.presetPrompt, isNull);
       expect(h.state.pendingNotice, isNull);
     });
 
@@ -122,7 +119,6 @@ void main() {
       expect(h.state.viewingRegion?.code, 'CMH');
       expect(h.state.settings.regionLast, 'CMH');
       expect(h.state.mapStart.kind, MapStartKind.region, reason: 'the stale fix is elsewhere: the remembered region wins');
-      expect(h.state.presetPrompt, isNull);
       expect(h.state.pendingNotice, isNull);
     });
 
@@ -136,7 +132,6 @@ void main() {
       expect(h.state.phoneFixNote, 'Last known location, 3 d ago');
       expect(h.state.currentRegion, isNull);
       expect(h.state.settings.regionLast, isNull, reason: 'the first-region guess is not remembered');
-      expect(h.state.presetPrompt, isNull);
       expect(h.state.pendingNotice, isNull);
     });
 
@@ -155,7 +150,6 @@ void main() {
       expect(h.state.viewingRegion?.code, 'DAY');
       expect(h.state.phoneFixNote, isNull);
       expect(h.state.pendingNotice ?? '', isNot(contains('Entered')));
-      expect(h.state.presetPrompt, isNull);
     });
 
     test('an OS-cached fix older than 72 h from the GPS call does not switch the region either', () async {

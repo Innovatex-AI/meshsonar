@@ -4,7 +4,7 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/heard.dart' show RepeaterLookup;
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/units.dart';
-import 'package:meshsonar/ui/report/drive_report.dart';
+import 'package:meshsonar/core/drive_report.dart';
 
 import 'fakes.dart';
 import 'settings_controls_test.dart' show openSettings, show, valueText;

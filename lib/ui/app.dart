@@ -46,7 +46,9 @@ class AppScope extends InheritedNotifier<AppState> {
 /// Navigator and its Overlay, so all of those get the same style a Material would give (`textTheme.bodyMedium`) instead.
 /// Pinned by test/ui/no_debug_underline_test.dart.
 Widget meshSonarAppBuilder(BuildContext context, Widget? child) {
-  use24HourClock = MediaQuery.alwaysUse24HourFormatOf(context); // build 77: times follow the phone's 12/24-hour choice
+  // Times follow the phone's 12/24-hour choice unless Settings > Clock picks one (app overhaul, like the site).
+  final pref = AppScope.maybeOf(context)?.settings.clock ?? ClockPreference.auto;
+  use24HourClock = pref.use24(MediaQuery.alwaysUse24HourFormatOf(context));
   return DefaultTextStyle(style: Theme.of(context).textTheme.bodyMedium ?? const TextStyle(), child: child ?? const SizedBox.shrink());
 }
 
@@ -92,7 +94,11 @@ class _MeshSonarAppState extends State<MeshSonarApp> {
               debugShowCheckedModeBanner: false,
               theme: meshSonarTheme(Brightness.light, palette: palette, definition: def),
               darkTheme: meshSonarTheme(Brightness.dark, palette: palette, definition: def),
-              themeMode: meshSonarThemeMode(),
+              themeMode: switch (scope.settings.theme) {
+                ThemePreference.light => ThemeMode.light,
+                ThemePreference.dark => ThemeMode.dark,
+                ThemePreference.auto => meshSonarThemeMode(),
+              },
               builder: meshSonarAppBuilder,
               home: RadioProofHost(child: FirstRunGate(builder: () => const HomeShell())),
             ),

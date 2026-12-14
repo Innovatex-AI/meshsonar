@@ -928,8 +928,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
     final manual = byCode(_settings.regionManual);
     if (manual != null) return manual;
-    final hold = byCode(_viewHoldCode);
-    if (hold != null) return hold; // a different-preset border crossing waits for the person's answer
     if (_currentRegion != null) return _currentRegion;
     final f = _lastRegionFix;
     if (f != null) {
@@ -1061,7 +1059,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _refreshSyncedNames();
     // The first-region fallback (nothing picked, never located) is not remembered: it is a guess, and remembering it
     // would hide the hub view (Stream 4) on the next launch without a fix.
-    final guess = _settings.regionManual == null && _viewHoldCode == null && _currentRegion == null && _lastRegionFix == null;
+    final guess = _settings.regionManual == null && _currentRegion == null && _lastRegionFix == null;
     if (v != null && v.code != _settings.regionLast && !(guess && _settings.regionLast == null)) {
       _settings = _settings.copyWith(regionLast: v.code);
       unawaited(services.settingsStore.save(_settings).catchError((_) {}));
@@ -1153,7 +1151,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (u.nearEdge || u.alsoIn.isNotEmpty || (u.current == null && regionIndex.isNotEmpty)) unawaited(_refineOutlines(fix));
     if (_loaded) _refreshSyncedNames();
     if (u.changed) {
-      _viewHoldCode = null;
       final next = u.current;
       if (next != null && u.previous != null) unawaited(_onRegionChanged(u.previous!, next));
     }
@@ -1198,26 +1195,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// "near the border"; the tracker already refuses to flap there).
   bool get regionNearEdge => _regionNearEdge;
 
-  String? _viewHoldCode;
-  RegionPresetPrompt? _presetPrompt;
-
-  /// A pending "this region uses a different radio preset" question for the person; null when none. The UI shows
-  /// a dialog (not while driving) and answers through [resolvePresetPrompt]. The radio is never changed by it.
-  RegionPresetPrompt? get presetPrompt => _presetPrompt;
-
-  /// Answer the prompt: [switchView] true = show the new region now (the person will change their radio themselves);
-  /// false = keep showing the region they were in.
-  void resolvePresetPrompt({required bool switchView}) {
-    final p = _presetPrompt;
-    if (p == null) return;
-    _presetPrompt = null;
-    if (switchView) _viewHoldCode = null;
-    notifyListeners();
-  }
-
-  /// Genuine crossing into [next] from [prev] (the tracker has already debounced it). Same radio preset (or nothing
-  /// to compare): tell the person and, when following GPS, the view switches by itself. Different preset: hold the
-  /// view and ask. Nothing here ever touches the radio.
+  /// Genuine crossing into [next] from [prev] (the tracker has already debounced it). The view follows GPS (unless the
+  /// person chose a region) and a short notice says so. When the region's suggested preset differs from the radio,
+  /// the notice says where to compare (Settings > Radio > Region preset); there is no question to answer (overhaul
+  /// 12-13: the border prompt was removed). Nothing here ever touches the radio.
   Future<void> _onRegionChanged(RegionIndexEntry prev, RegionIndexEntry next) async {
     SiteConfig? sc;
     try {
@@ -1230,15 +1211,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final preset = sc?.radioPreset;
     final manual = _settings.regionManual != null;
     final differs = radio != null && preset != null && !presetMatchesRadio(preset, radio);
-    if (!differs) {
-      // No preset on file for the region we entered: say so, never imply the radio is right for it.
-      final none = sc != null && preset == null ? ' It has no radio preset on file; check your radio with your local community.' : '';
-      _say(manual ? 'Entered ${next.name}. Still viewing your chosen region.$none' : 'Entered ${next.name}. Now showing ${next.code}.$none');
-    } else {
-      if (!manual) _viewHoldCode = prev.code;
-      _presetPrompt = RegionPresetPrompt(from: prev, to: next, preset: preset, radio: radio);
-      _say('Entered ${next.name}. It uses a different radio preset; your radio was not changed.');
-    }
+    // No preset on file for the region we entered: say so, never imply the radio is right for it.
+    final none = sc != null && preset == null ? ' It has no radio preset on file; check your radio with your local community.' : '';
+    final diff = differs ? ' Its suggested radio preset differs from your radio; compare in Settings > Radio > Region preset.' : '';
+    _say(manual ? 'Entered ${next.name}. Still viewing your chosen region.$none$diff' : 'Entered ${next.name}. Now showing ${next.code}.$none$diff');
     notifyListeners();
   }
 
