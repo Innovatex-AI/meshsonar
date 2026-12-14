@@ -35,8 +35,8 @@ class _FirstRunGateState extends State<FirstRunGate> {
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
           if (!mounted || !s.connected) return;
           s.takeAntennaPrompt(); // the setup page has the antenna row: one page, not a page and then a sheet
+          _toChats(); // Chats under the setup page, so closing it lands there
           await openSetup(context);
-          if (mounted) _toChats();
         });
       case OnboardingExit.simulator:
         final ok = await s.connectSimulator();
