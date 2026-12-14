@@ -350,7 +350,7 @@ class RecordingClient implements CmatClient {
   @override
   Future<List<PingObservation>> driveStatus(String driverKey, String sessionId) => throw UnimplementedError();
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email}) => throw UnimplementedError();
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) => throw UnimplementedError();
   @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async =>
       (status: DriverKeyStatus.approved, display: 'KD8XYZ');

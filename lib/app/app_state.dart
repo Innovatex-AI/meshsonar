@@ -34,6 +34,7 @@ import '../core/drive_env_cache.dart';
 import '../core/power_profile.dart';
 import '../core/plan/plan_store.dart';
 import '../core/driver_account.dart';
+import '../core/driver_settings.dart' show SettingField;
 import '../core/driver_summary.dart';
 import '../core/map_links.dart';
 import '../core/repeater_reach.dart';
@@ -412,7 +413,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _keyBusy = true;
     notifyListeners();
     try {
-      await updateSettings(_settings.copyWith(pendingDriverKey: next));
+      await _updateKey(_settings.copyWith(pendingDriverKey: next));
       try {
         await client.rotateKey(old, next);
       } on CmatException catch (e) {
@@ -421,10 +422,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           unawaited(settlePendingKey());
           return 'No answer from the server. The new key is kept safe on this phone and the app will check which key is live.';
         }
-        await updateSettings(_settings.copyWith(clearPendingKey: true));
+        await _updateKey(_settings.copyWith(clearPendingKey: true));
         return friendlyError(e, action: 'Making a new key');
       }
-      await updateSettings(_settings.copyWith(driverKey: next, clearPendingKey: true));
+      await _updateKey(_settings.copyWith(driverKey: next, clearPendingKey: true));
       await clearDriverSummaryCache();
       return null;
     } finally {
@@ -442,7 +443,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final r = await client.status(pending);
       if (_settings.pendingDriverKey != pending) return;
       if (r.status == DriverKeyStatus.approved || r.status == DriverKeyStatus.pending) {
-        await updateSettings(_settings.copyWith(driverKey: pending, keyStatus: r.status, display: r.display, clearPendingKey: true));
+        await _updateKey(_settings.copyWith(driverKey: pending, keyStatus: r.status, display: r.display, clearPendingKey: true));
         await clearDriverSummaryCache();
         notifyListeners();
         return;
@@ -474,7 +475,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     } on CmatException catch (e) {
       if (e.status != 401) rethrow;
     }
-    await updateSettings(_settings.copyWith(clearKey: true, autoKey: false));
+    await _updateKey(_settings.copyWith(clearKey: true, autoKey: false, clearSignupKey: true));
+    await _dropSignupKeyCopy();
     await clearDriverSummaryCache();
     if (alsoOnPhone) {
       final recording = _session?.id;
@@ -664,7 +666,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final vault = _keyVault ??= DriverKeyVault(store);
       final r = await vault.reconcile(host, _settings.driverKey);
       if (r.adopted && r.key != null && !hasKey) {
-        await updateSettings(_settings.copyWith(driverKey: r.key, keyStatus: DriverKeyStatus.pending));
+        await _updateKey(_settings.copyWith(driverKey: r.key, keyStatus: DriverKeyStatus.pending));
         unawaited(refreshKeyStatus(quiet: true));
       }
     } catch (e) {
@@ -3814,6 +3816,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<void> init() async {
     try {
       _settings = await services.settingsStore.load();
+      _settingsUnreadable = false;
+    } on SettingsUnreadable catch (e) {
+      // There but locked (a background launch before the first unlock): run on defaults in memory, write nothing over the
+      // real file and make no driver key until it can be read (double sign-up fix, Dec 14 2026).
+      _settings = const Settings();
+      _settingsUnreadable = true;
+      diagnostics.add('Settings file could not be read yet ($e); waiting before saving or making a key');
     } catch (e) {
       _settings = const Settings();
       _notice = 'Settings couldn\'t be read, so defaults are in use.';
@@ -3908,6 +3917,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<void> updateSettings(Settings s) async {
     // `meshtrack.*` belongs to the MeshTrack wiring: a settings screen's copy made earlier never rolls it back.
     if (_mt != null) s = s.copyWith(meshtrack: _settings.meshtrack);
+    // The driver key belongs to the account code below (requestKey, forgetKey, rotation...). A settings screen's copy made
+    // before the key arrived carries no key: saving it must not drop the key, or the next launch signs up again (one of
+    // the double sign-up causes, Dec 14 2026). Only [_keyWriteAllowed] writes may remove or swap it.
+    if (!_keyWriteAllowed && s.driverKey != _settings.driverKey && s.serverUrl == _settings.serverUrl) {
+      s = _withAccountOf(s, _settings);
+    }
     final keyBefore = _settings.driverKey;
     // Keys belong to one server: a new server URL with the old key would only be refused, so the key goes with it.
     // Another address of the same server (lib/core/server_url.dart sameServerHosts) keeps it.
@@ -3915,7 +3930,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         !isSameServer(s.serverUrl, _settings.serverUrl) &&
         s.driverKey != null &&
         s.driverKey == _settings.driverKey) {
-      s = s.copyWith(clearKey: true);
+      s = s.copyWith(clearKey: true, clearSignupKey: true);
       _keyError = null;
     }
     // A new server means a new (or no) region/preset; the old one must never display against the new server, so it
@@ -3967,12 +3982,56 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // Not cleared immediately like siteConfig/networkCoverage: the phone's physical region hasn't changed just
     // because the server did, and the old index is a defensible stale guess until the new one answers.
     if (serverChanged) unawaited(refreshRegionIndex());
+    if (_settingsUnreadable) return; // never write defaults over a settings file we could not read; kept in memory
     try {
       await services.settingsStore.save(s);
     } catch (e) {
       _say('Couldn\'t save settings. ${friendlyError(e, action: 'Saving')}');
     }
   }
+
+  /// The settings file was there but could not be read at launch (locked phone). Nothing is saved and no key is made
+  /// until [_rereadSettings] reads it.
+  bool _settingsUnreadable = false;
+
+  /// Reads the settings file again after a launch that could not ([_settingsUnreadable]). True once it is readable.
+  Future<bool> _rereadSettings() async {
+    if (!_settingsUnreadable) return true;
+    try {
+      final read = await services.settingsStore.load();
+      _settingsUnreadable = false;
+      _settings = read;
+      diagnostics.add('Settings file readable again; using it');
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Set only around the writes that are meant to change the driver key.
+  bool _keyWriteAllowed = false;
+
+  /// A key change: lets [updateSettings] remove or replace the driver key.
+  Future<void> _updateKey(Settings s) async {
+    _keyWriteAllowed = true;
+    try {
+      await updateSettings(s);
+    } finally {
+      _keyWriteAllowed = false;
+    }
+  }
+
+  static Settings _withAccountOf(Settings s, Settings cur) => cur.driverKey == null
+      ? s.copyWith(clearKey: true, signupKey: cur.signupKey, autoKey: cur.autoKey)
+      : s.copyWith(
+          driverKey: cur.driverKey,
+          keyStatus: cur.keyStatus,
+          display: cur.display,
+          pendingDriverKey: cur.pendingDriverKey,
+          clearPendingKey: cur.pendingDriverKey == null,
+          signupKey: cur.signupKey,
+          autoKey: cur.autoKey);
 
   /// Auto-pings are paused for this drive (the mini drive bar's Pause pings): the engine runs with interval 0 (manual
   /// pings only) until resumed. Never saved; a new drive always starts unpaused.
@@ -4032,7 +4091,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<bool>? _ensureKeyInFlight;
 
   Future<bool> _ensureKeyOnce() async {
-    if (!_loaded || hasKey || !_settings.autoKey || _keyBusy) return hasKey;
+    if (!_loaded || _keyBusy) return hasKey;
+    if (!await _rereadSettings()) return false; // a locked settings file is not a new phone: no sign-up until it reads
+    if (hasKey || !_settings.autoKey) return hasKey;
     if (!services.mayAutoCreateKey(_settings.serverUrl)) return false; // a dev build never makes a driver on production
     final now = DateTime.now();
     if (_autoKeyNotBefore != null && now.isBefore(_autoKeyNotBefore!)) return false;
@@ -4064,31 +4125,111 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// The generic registration name. The server shows drivers as "Driver N" unless a callsign is set.
   static const autoKeyName = 'MeshSonar driver';
 
+  /// Signs this phone up (`driver-request`). One phone is one driver: the request carries a key this phone made and saved
+  /// (settings and Keychain/Keystore) BEFORE it goes out, so a retry after a lost answer, the automatic and the manual
+  /// sign-up racing, or a reinstall that kept the Keychain all get the SAME driver back from the server (Dec 14 2026; the
+  /// server answers 200 `existing`). An older server ignores the key and returns its own, which is then kept as the phone's.
   Future<bool> requestKey({required String name, String? callsign, String? email}) async {
+    if (hasKey) return true; // a key arrived meanwhile (the automatic sign-up finished): never a second sign-up
     _keyBusy = true;
     _keyError = null;
     notifyListeners();
     final server = _settings.serverUrl;
     try {
+      final signup = await _signupKey();
+      if (signup == null) {
+        _keyError = 'This phone\'s secure storage is locked. Unlock the phone and try again.';
+        return false;
+      }
       final r = await client.requestKey(
         name: name.trim().length < 2 ? autoKeyName : name.trim(), // the server wants 2-60 characters
         callsign: _blankToNull(callsign),
         email: _blankToNull(email),
+        key: signup,
       );
       if (_settings.serverUrl != server) {
         _keyError = 'The server changed while the key was being requested. Request it again.';
         return false;
       }
-      await updateSettings(_settings.copyWith(driverKey: r.key, keyStatus: r.status, display: r.display, autoKey: true));
+      await _updateKey(_settings.copyWith(driverKey: r.key, keyStatus: r.status, display: r.display, autoKey: true, signupKey: r.key));
+      if (r.key != signup) await _writeSignupKeyCopy(r.key); // an older server made its own key: that one is the phone's now
+      // The account already existed (the automatic sign-up won the race): what the form asked for is set the normal way.
+      final cs = _blankToNull(callsign);
+      if (r.existing && cs != null) unawaited(driverSettings.set(SettingField.callsign, cs));
+      unawaited(driverSettings.sync()); // a callsign or name chosen before the key existed goes up now
       if (r.status == DriverKeyStatus.approved) unawaited(refreshRepeaters(quiet: true));
       return true;
     } catch (e) {
+      if (e is CmatException && e.status == 409) {
+        // The server knows this phone's sign-up key and it was turned off. Start over with a new key next time.
+        await _updateKey(_settings.copyWith(clearSignupKey: true));
+        await _dropSignupKeyCopy();
+      }
       _keyError = friendlyError(e, action: 'The key request');
       return false;
     } finally {
       _keyBusy = false;
       notifyListeners();
     }
+  }
+
+  static String _signupRef(String host) => 'driver-signup.${host.toLowerCase()}';
+  String get _serverHost => Uri.tryParse(_settings.serverUrl)?.host ?? '';
+  Future<String?>? _signupKeyRun;
+
+  /// This phone's sign-up key for the current server: the Keychain copy (survives a reinstall on iOS), else the settings
+  /// copy, else a new one; saved in both places before it is used. One at a time, so two callers never make two keys.
+  /// Null when the secure storage cannot be read right now (locked): better no sign-up than a second driver.
+  Future<String?> _signupKey() {
+    final running = _signupKeyRun;
+    if (running != null) return running;
+    final run = _makeSignupKey();
+    _signupKeyRun = run;
+    return run.whenComplete(() {
+      if (identical(_signupKeyRun, run)) _signupKeyRun = null;
+    });
+  }
+
+  Future<String?> _makeSignupKey() async {
+    final store = services.secretStore;
+    final host = _serverHost;
+    String? k;
+    if (store != null && host.isNotEmpty) {
+      try {
+        final b = await store.read(_signupRef(host));
+        final v = b == null ? null : utf8.decode(b, allowMalformed: false);
+        if (v != null && isDriverKeyShape(v)) k = v;
+      } catch (e) {
+        diagnostics.add('Sign-up key: secure storage not readable now ($e)');
+        return null;
+      }
+    }
+    final saved = _settings.signupKey;
+    k ??= saved != null && isDriverKeyShape(saved) ? saved : null;
+    k ??= newDriverKey();
+    if (_settings.signupKey != k) await _updateKey(_settings.copyWith(signupKey: k));
+    await _writeSignupKeyCopy(k);
+    return k;
+  }
+
+  Future<void> _writeSignupKeyCopy(String key) async {
+    final store = services.secretStore;
+    final host = _serverHost;
+    if (store == null || host.isEmpty) return;
+    try {
+      await store.write(_signupRef(host), Uint8List.fromList(utf8.encode(key)));
+    } catch (_) {
+      // without the copy only the reinstall recovery is lost; settings.json still holds the key
+    }
+  }
+
+  Future<void> _dropSignupKeyCopy() async {
+    final store = services.secretStore;
+    final host = _serverHost;
+    if (store == null || host.isEmpty) return;
+    try {
+      await store.delete(_signupRef(host));
+    } catch (_) {}
   }
 
   /// Uses a driver key created on the website (or copied from another device). The key is checked with the
@@ -4121,7 +4262,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         _keyError = 'That key $why. Create a new one at ${webPage('/me/devices')}.';
         return false;
       }
-      await updateSettings(_settings.copyWith(driverKey: key, keyStatus: r.status, display: r.display));
+      await _updateKey(_settings.copyWith(driverKey: key, keyStatus: r.status, display: r.display));
       if (r.status == DriverKeyStatus.approved) unawaited(refreshRepeaters(quiet: true));
       return true;
     } catch (e) {
@@ -4176,7 +4317,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   Future<void> forgetKey() async {
-    await updateSettings(_settings.copyWith(clearKey: true, autoKey: false)); // removed on purpose: never re-created unasked
+    // removed on purpose: never re-created unasked; a later "Create my key" is a new sign-up, so its phone-made key goes too
+    await _updateKey(_settings.copyWith(clearKey: true, autoKey: false, clearSignupKey: true));
+    await _dropSignupKeyCopy();
     await clearDriverSummaryCache(); // the account's drive list must not outlive its key on this phone
   }
 

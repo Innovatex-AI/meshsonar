@@ -195,16 +195,18 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   }
 
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email}) async {
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) async {
     final j = await _send('POST', 'driver-request',
-        body: {'name': name, 'callsign': ?callsign, 'email': ?email}, ok: const {200, 201});
-    final key = j['key'];
-    if (key is! String || key.isEmpty) throw const CmatException('server did not return a driver key');
+        body: {'name': name, 'callsign': ?callsign, 'email': ?email, 'key': ?key}, ok: const {200, 201});
+    // A server that knew the phone's own key may leave it out of the answer: the phone already has it.
+    final got = j['key'] is String && (j['key'] as String).isNotEmpty ? j['key'] as String : key;
+    if (got == null || got.isEmpty) throw const CmatException('server did not return a driver key');
     return KeyRequestResult(
       driverId: j['driverId'] as String? ?? '',
-      key: key,
+      key: got,
       status: parseDriverKeyStatus(j['status']),
       display: j['display'] as String? ?? '',
+      existing: j['existing'] == true,
     );
   }
 
