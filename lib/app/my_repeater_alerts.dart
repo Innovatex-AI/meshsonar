@@ -86,19 +86,31 @@ class MyRepeaterAlerts extends ChangeNotifier {
     } catch (_) {/* a broken file starts over */}
   }
 
-  Future<void> _save() async {
+  int _saveSeq = 0;
+
+  /// Each save lands whole: it is written beside the file, then renamed over it, so a read after a restart never sees a
+  /// half-written file. When saves overlap, only the newest one is renamed in (an older one finishing late is dropped).
+  Future<void> _save() => _write(++_saveSeq);
+
+  Future<void> _write(int seq) async {
     final f = file;
     if (f == null) return;
     try {
       await f.parent.create(recursive: true);
-      await f.writeAsString(jsonEncode({
+      final tmp = File('${f.path}.$seq.tmp');
+      await tmp.writeAsString(jsonEncode({
         'enabled': _enabled,
         'quietMin': _quietMin,
         'muted': [..._muted]..sort(),
         'list': [for (final e in _list) {'key': e.key, 'label': ?e.label}],
         'token': ?_token,
         'env': ?_env,
-      }));
+      }), flush: true);
+      if (seq == _saveSeq) {
+        await tmp.rename(f.path);
+      } else {
+        await tmp.delete();
+      }
     } catch (_) {}
   }
 
@@ -211,7 +223,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
       api.close();
       _busy = false;
       notifyListeners();
-      unawaited(_save());
+      unawaited(_save()); // queued behind any other save; screens never wait on the disk
     }
   }
 }

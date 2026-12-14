@@ -130,5 +130,21 @@ void main() {
     await t.pump();
     expect(st.paints, 2, reason: 'running off the painted area repaints once');
   });
-}
 
+  testWidgets('a map taller than the largest picture paints once and settles (it used to repaint every frame)', (t) async {
+    final data = ring(const LatLng(40, -83), n: 10);
+    t.view.physicalSize = const Size(432, 8000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      home: FlutterMap(
+        options: const MapOptions(initialCenter: LatLng(40, -83), initialZoom: 15),
+        children: [CellRasterLayer(key: const Key('cells'), data: data)],
+      ),
+    ));
+    await t.pumpAndSettle();
+    final st = t.state<CellRasterLayerState>(find.byKey(const Key('cells')));
+    expect(st.paints, 1);
+    expect(t.binding.hasScheduledFrame, isFalse);
+  });
+}

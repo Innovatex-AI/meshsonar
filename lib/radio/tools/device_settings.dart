@@ -492,7 +492,7 @@ class DeviceSettingsTool with ToolChanges {
     );
   }
 
-  /// "Confirm delivery twice" (multi-acks).
+  /// "Direct message acks" (multi_acks: 1 or 2).
   Future<DeviceResult> setMultiAcks(bool on) => _setOther(
         what: 'extra acknowledgements',
         change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: f.advertLocPolicy, acks: on ? 1 : 0),

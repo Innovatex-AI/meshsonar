@@ -16,6 +16,7 @@ import 'package:meshsonar/radio/packet.dart';
 import 'package:meshsonar/radio/protocol.dart' show AdvType;
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/radio/tools/advert_decode.dart' show buildAdvertPayload;
+import '../support/h3_paths.dart';
 
 final _at = DateTime.utc(2026, 11, 8, 12);
 
@@ -42,7 +43,7 @@ RxPacket _group(List<int> key, {String text = 'meet at noon'}) => RxPacket(
 String _hex(List<int> b) => [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
 
 H3? _loadH3() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib']) {
+  for (final path in h3LibPaths) {
     if (!File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -199,5 +200,5 @@ void main() {
     expect(h3.getResolution(BigInt.parse(id, radix: 16)), 7);
     final r = TelemetryRecord.fromRx(_pkt(PayloadType.advert, List.filled(110, 3)), cell: id)!;
     expect(r.toJsonV2()['cell'], id);
-  }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
+  }, skip: h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false);
 }

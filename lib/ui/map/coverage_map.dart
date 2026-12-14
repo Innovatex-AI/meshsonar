@@ -1826,6 +1826,10 @@ class _CoverageMapState extends State<CoverageMap> {
   void dispose() {
     _status.dispose();
     _tipTimer?.cancel();
+    for (final t in _effectTimers) {
+      t.cancel();
+    }
+    _effectTimers.clear();
     MainMapFocus.notifier.removeListener(_onFocusRequest);
     MainMapFocus.zoomRequest.removeListener(_onZoomRequest);
     _hits.dispose();
@@ -2042,6 +2046,18 @@ class _CoverageMapState extends State<CoverageMap> {
   List<NewCellFlash> _flashes = const [];
   List<FirstHeard> _rings = const [];
 
+  /// Short-lived effect timers (cell flash, first-heard ring): cancelled with the map so none fires after it is gone.
+  final Set<Timer> _effectTimers = {};
+
+  void _effectTimer(Duration d, VoidCallback done) {
+    late final Timer timer;
+    timer = Timer(d, () {
+      _effectTimers.remove(timer);
+      if (mounted) done();
+    });
+    _effectTimers.add(timer);
+  }
+
   /// A drive cell that was not on the map before flashes once (the first picture of a map does not flash).
   void _noteNewCells() {
     final ls = widget.layerState ?? kDefaultLayerState;
@@ -2057,8 +2073,7 @@ class _CoverageMapState extends State<CoverageMap> {
     ];
     if (fresh.isEmpty) return;
     _flashes = [..._flashes, ...fresh.take(6)];
-    Timer(const Duration(milliseconds: 800), () {
-      if (!mounted) return;
+    _effectTimer(const Duration(milliseconds: 800), () {
       setState(() => _flashes = [for (final f in _flashes) if (!fresh.any((n) => n.id == f.id)) f]);
     });
   }
@@ -2078,8 +2093,7 @@ class _CoverageMapState extends State<CoverageMap> {
     if (fresh.isEmpty) return;
     firstHeardTap();
     _rings = [..._rings, ...fresh];
-    Timer(const Duration(milliseconds: 1300), () {
-      if (!mounted) return;
+    _effectTimer(const Duration(milliseconds: 1300), () {
       setState(() => _rings = [for (final r in _rings) if (!fresh.any((n) => n.key == r.key)) r]);
     });
   }

@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 
 import '../radio/radio_page.dart' show RadioPage;
+import '../design/adaptive_tiles.dart';
 import '../design/app_surfaces.dart';
+import '../design/app_symbols.dart';
 import '../theme.dart';
 import 'contacts_controller.dart';
 
@@ -38,14 +40,14 @@ class _ContactsSettingsSheetState extends State<ContactsSettingsSheet> {
               const SizedBox(height: Gap.s),
               // Overhaul 12-13: the radio's contact rules (Add new contacts automatically, by type, distance, a full list)
               // have one home, Settings > Radio > Radio settings > Contacts. This sheet links there.
-              ListTile(
+              AppListTile(
                 key: const Key('contacts-radio-rules'),
                 contentPadding: EdgeInsets.zero,
                 minTileHeight: 56,
-                leading: const Icon(Icons.settings_input_antenna),
+                leading: const AppSymbolIcon(AppSymbols.antenna),
                 title: const Text('Contact rules on your radio'),
                 subtitle: const Text('Who your radio adds by itself, by type and distance. In Radio settings.'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const AppSymbolIcon(AppSymbols.chevronRight),
                 onTap: () {
                   Navigator.of(context).pop();
                   openRadioContactRules(context);

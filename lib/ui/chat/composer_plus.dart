@@ -9,10 +9,12 @@
 //
 // Keys: 'share-contact-sheet', 'share-contact-search', 'share-contact-<first 8 hex>'; 'share-channel-sheet',
 // 'share-channel-<slot or id>'; 'map-spot-screen', 'map-spot-crosshair', 'map-spot-share'.
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../chat/models.dart';
+import '../design/adaptive_tiles.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
@@ -74,9 +76,9 @@ class _ContactPickerState extends State<_ContactPicker> {
         if (widget.contacts.length > 6)
           Padding(
             padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.s),
-            child: TextField(
+            child: CupertinoSearchTextField(
               key: const Key('share-contact-search'),
-              decoration: const InputDecoration(hintText: 'Search contacts', isDense: true),
+              placeholder: 'Search contacts',
               onChanged: (v) => setState(() => _q = v),
             ),
           ),
@@ -88,7 +90,7 @@ class _ContactPickerState extends State<_ContactPicker> {
                   itemCount: shown.length,
                   itemBuilder: (context, i) {
                     final x = shown[i];
-                    return ListTile(
+                    return AppListTile(
                       key: Key('share-contact-${x.publicKey.substring(0, 8)}'),
                       leading: AppSymbolIcon(x.type == ContactType.companion ? AppSymbols.person : AppSymbols.antenna, color: c.textMuted),
                       title: Text(x.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -178,7 +180,7 @@ class _MapSpotScreenState extends State<MapSpotScreen> {
                   style: AppType.footnote.copyWith(color: c.textPrimary)),
             ),
             const SizedBox(height: Gap.s),
-            FilledButton(
+            CupertinoButton.filled(
               key: const Key('map-spot-share'),
               onPressed: () => Navigator.of(context).pop(_centre),
               child: const Text('Share this spot'),
