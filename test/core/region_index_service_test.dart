@@ -335,7 +335,7 @@ void main() {
       final s = RegionIndexService(
         fetch: () async {
           calls++;
-          if (err != null) throw err!;
+          if (err != null) throw err;
           return index.take(3).toList();
         },
         cache: _CountingCache(),
