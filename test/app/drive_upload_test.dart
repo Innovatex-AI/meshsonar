@@ -339,6 +339,8 @@ class RecordingClient implements CmatClient {
   @override
   Future<DriverSettings> driverSettings(String driverKey) => throw UnimplementedError();
   @override
+  Future<void> setDriverEmail(String driverKey, String email) => throw UnimplementedError();
+  @override
   Future<DriverSettings> setDriverSettings(String driverKey, Map<String, Object?> fields) => throw UnimplementedError();
   @override
   Future<ZonePurgeResult> purgeZones(String driverKey, List<PrivacyZone> zones, {bool dryRun = false}) => throw UnimplementedError();
@@ -350,7 +352,7 @@ class RecordingClient implements CmatClient {
   @override
   Future<List<PingObservation>> driveStatus(String driverKey, String sessionId) => throw UnimplementedError();
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email}) => throw UnimplementedError();
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) => throw UnimplementedError();
   @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async =>
       (status: DriverKeyStatus.approved, display: 'KD8XYZ');

@@ -205,7 +205,7 @@ void main() {
       expect(h.proof.requestCalls, 0, reason: 'no new driver was made');
     });
 
-    testWidgets('flag OFF: the same reinstall makes a new key exactly as before and the Keychain stays untouched', (tester) async {
+    testWidgets('flag OFF: the same reinstall makes a new key, the radio-proof copy stays untouched and the new key is kept as the sign-up copy', (tester) async {
       useTallScreen(tester);
       final h = ProofHarness();
       h.settings
@@ -218,7 +218,12 @@ void main() {
       expect(h.state.hasKey, isTrue);
       expect(h.proof.requestCalls, 1);
       expect(h.state.settings.driverKey, isNot(_driverKey));
-      expect(h.secretStore.length, 1, reason: 'still only what the test put there');
+      final host = Uri.parse(h.state.settings.serverUrl).host;
+      expect(await DriverKeyVault(h.secretStore).read(host), _driverKey, reason: 'the radio-proof copy is untouched');
+      // Since build 118 the phone keeps its own sign-up key in the Keychain before it asks (one phone = one account), so a
+      // reinstall from now on sends the same key and gets the same driver back.
+      expect(h.secretStore.length, 2);
+      expect(String.fromCharCodes((await h.secretStore.read('driver-signup.${host.toLowerCase()}'))!), h.state.settings.driverKey);
     });
 
     test('vault: reconcile prefers settings, adopts only when settings is empty, ignores junk', () async {

@@ -223,12 +223,33 @@ class FakeCmatClient implements CmatClient {
   String? lastStatusKey;
   Map<String, String?>? lastRequest;
 
+  /// The phone-made sign-up key of each driver-request, in order (double sign-up fix).
+  final List<String?> requestKeys = [];
+
+  /// Answer like the server with the idempotent sign-up: the phone's own key comes back as the driver key.
+  bool honourSignupKey = false;
+
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email}) async {
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) async {
     requestCalls++;
+    requestKeys.add(key);
     lastRequest = {'name': name, 'callsign': callsign, 'email': email};
     if (requestError != null) throw requestError!;
+    if (honourSignupKey && key != null) {
+      final first = requestKeys.where((k) => k == key).length == 1;
+      return KeyRequestResult(
+          driverId: requestResult.driverId, key: key, status: requestResult.status, display: requestResult.display, existing: !first);
+    }
     return requestResult;
+  }
+
+  /// Emails sent with driver-email, in order; [emailError] makes the call throw.
+  final List<String> linkedEmails = [];
+  Object? emailError;
+  @override
+  Future<void> setDriverEmail(String driverKey, String email) async {
+    if (emailError != null) throw emailError!;
+    linkedEmails.add(email);
   }
 
   @override
@@ -505,8 +526,12 @@ class FakeSettingsStore implements SettingsStore {
   /// The app creates a driver key by itself on a phone with none. Off here so a test about a no-key phone stays one;
   /// tests about the automatic key set it (or keep `autoKey` in the saved settings and set this true).
   bool autoKeyOn = false;
+
+  /// When set, [load] throws it (a settings file that is there but locked: [SettingsUnreadable]).
+  Object? loadError;
   @override
   Future<Settings> load() async {
+    if (loadError != null) throw loadError!;
     final base = autoKeyOn ? saved : saved.copyWith(autoKey: false);
     if (!seedAntennaProfile) return base;
     final j = base.toJson();

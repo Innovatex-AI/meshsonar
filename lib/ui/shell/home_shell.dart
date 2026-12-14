@@ -24,6 +24,7 @@ import '../chat/network_radio.dart' show AppNetworkRadio;
 import '../map/main_map_focus.dart' show MainMapFocus;
 import '../radio/radio_bar_button.dart' show openRadio;
 import '../drive_screen.dart';
+import '../onboarding/setup_screen.dart' show openSetup, setupDue;
 import '../onboarding/ui_prefs.dart';
 import 'blur_bar.dart';
 import '../../chat/conversation_row.dart' show unreadCountLabel;
@@ -72,6 +73,7 @@ class _HomeShellState extends State<HomeShell> {
   AppState? _state;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   bool _antennaSheetScheduled = false;
+  bool _setupScheduled = false;
   bool _restored = false;
   StreamSubscription<PushTap>? _pushTaps;
 
@@ -493,6 +495,17 @@ class _HomeShellState extends State<HomeShell> {
   void _onState() {
     final s = _state;
     if (s == null || !mounted) return;
+    // First use (Dec 14 2026): a radio is connected and this phone's account still has no name of its own: the setup page,
+    // once. It carries the antenna row, so the antenna sheet is not shown on top of it.
+    if (!_setupScheduled && setupDue(s)) {
+      _setupScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !setupDue(s)) return;
+        s.takeAntennaPrompt();
+        unawaited(openSetup(_contentKey.currentContext ?? context));
+      });
+      return;
+    }
     // A radio connected for the first time: ask about its antenna once the connect screen has closed.
     if (s.antennaPromptPending && !_antennaSheetScheduled) {
       _antennaSheetScheduled = true;

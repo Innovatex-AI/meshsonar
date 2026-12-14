@@ -151,7 +151,7 @@ void main() {
       expect(prefs.telemetryDisclosed, isTrue);
     });
 
-    testWidgets('Connect radio: the Connect screen alone; a connect lands on Chats', (tester) async {
+    testWidgets('Connect radio: the Connect screen alone; a connect opens setup over Chats', (tester) async {
       final (h, _) = await firstRun(tester);
       await tester.tap(find.byKey(const Key('onboarding-next')));
       await tester.pumpAndSettle();
@@ -163,7 +163,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.state.connected, isTrue);
       expect(find.byType(ConnectScreen), findsNothing);
+      // Build 118: Set up MeshSonar opens over Chats once the radio is connected; closing it leaves Chats.
+      expect(find.byKey(const Key('setup-screen')), findsOneWidget);
       expect(ShellController.active?.tab, AppTab.chat, reason: 'a radio connected from the intro lands on Chats');
+      await tester.tap(find.byKey(const Key('setup-later')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('setup-screen')), findsNothing);
+      expect(ShellController.active?.tab, AppTab.chat);
     });
 
     testWidgets('Try a demo connects the simulator and lands on Chats', (tester) async {

@@ -4,12 +4,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Brand colours shared with the app icon and the iOS launch screen.
+/// The intro's colours: signal orange on graphite (tokens v2, rule D8: no teal or purple outside the logo). Until Dec 14
+/// 2026 the intro was still teal.
 class Brand {
-  static const Color deep = Color(0xFF062A2C); // icon / launch background
-  static const Color teal = Color(0xFF0E4D4F);
-  static const Color glow = Color(0xFF3EE0CF); // sonar arcs (theme accent, dark)
-  static const Color ping = Color(0xFFFFC857); // the ping, the Bluetooth glyph and the key (brand art; not repeaters)
+  static const Color deep = Color(0xFF0A0E13); // graphite paper (tokens v2 dark bg)
+  static const Color teal = Color(0xFF1C232D); // the gradient's top: graphite surfaceHighest (name kept for callers)
+  static const Color glow = Color(0xFFFF7A00); // sonar arcs and lit repeaters: the accent orange
+  static const Color ping = Color(0xFFFFFFFF); // the ping, the Bluetooth glyph and the key: white on graphite
 }
 
 /// Concentric sonar arcs sweeping out from a ping, with repeaters lighting up. Animates gently.
@@ -98,7 +99,7 @@ class SonarPainter extends CustomPainter {
         ..color = Brand.glow.withValues(alpha: (1 - t).clamp(0, 1) * 0.9)
         ..strokeWidth = size.width * 0.02,
     );
-    // Repeaters: light up when the wave passes them, in the accent teal (build 77: amber is for warnings, and repeaters
+    // Repeaters: light up when the wave passes them, in the accent orange (build 77: amber is for warnings, and repeaters
     // are no longer amber anywhere in the app)
     final reps = [const Offset(-0.78, -0.62), const Offset(0.0, -1.0), const Offset(0.78, -0.62)];
     for (final o in reps) {

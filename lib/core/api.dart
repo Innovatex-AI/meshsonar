@@ -105,7 +105,10 @@ class KeyRequestResult {
   final String key; // shown once by the server; store it
   final DriverKeyStatus status;
   final String display;
-  const KeyRequestResult({required this.driverId, required this.key, required this.status, required this.display});
+
+  /// The server already had this phone's sign-up key: the same driver came back, nothing new was made.
+  final bool existing;
+  const KeyRequestResult({required this.driverId, required this.key, required this.status, required this.display, this.existing = false});
 }
 
 class UploadResult {
@@ -420,7 +423,10 @@ class PingObservation {
 /// any community's server that implements the spec works.
 abstract class CmatClient {
   Uri get baseUrl;
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email});
+  /// `POST driver-request`. [key] is a key this phone made and saved BEFORE the call ([newDriverKey]): a server that knows it
+  /// answers with the same driver (a retry, a race or a reinstall never makes a second one); an older server ignores it and
+  /// returns a key of its own, which is the one to keep.
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key});
   Future<({DriverKeyStatus status, String display})> status(String driverKey);
   Future<UploadResult> upload(String driverKey, DriveBatch batch);
   Future<List<RepeaterRef>> repeaters(String driverKey);
@@ -463,6 +469,9 @@ abstract class CmatClient {
   Future<DriverPrivacy> driverPrivacy(String driverKey) => throw const CmatException('not supported by this client');
 
   /// `GET /api/cmh/driver-settings` (`capabilities.driverSettings`). Throws [CmatException].
+  /// `POST driver-email`: puts [email] on this phone's key so the website offers "Link this phone" when that email signs in.
+  Future<void> setDriverEmail(String driverKey, String email) => throw const CmatException('not supported by this client');
+
   Future<DriverSettings> driverSettings(String driverKey) => throw const CmatException('not supported by this client');
 
   /// `POST /api/cmh/driver-settings`: sends only the fields in [fields] (keys: callsign, display, anonymous,
@@ -753,6 +762,11 @@ class Settings {
   /// A replacement key the phone made for `driver-key-rotate` and has not yet confirmed: kept so a lost answer cannot lock
   /// the phone out. Resolved at the next key check (the server knows exactly one of the two keys). Null normally.
   final String? pendingDriverKey;
+
+  /// The key this phone made for its sign-up (`driver-request` with `key`), saved before the request goes out so every
+  /// retry sends the same one and the server answers with the same driver. A copy also lives in the Keychain/Keystore
+  /// (a reinstall that kept it gets its account back). Kept after the sign-up; cleared when the person removes the key.
+  final String? signupKey;
   final DriverKeyStatus keyStatus;
   final String? display;
   final String channel;
@@ -900,6 +914,7 @@ class Settings {
     this.serverUrl = defaultServerUrl,
     this.driverKey,
     this.pendingDriverKey,
+    this.signupKey,
     this.keyStatus = DriverKeyStatus.none,
     this.display,
     this.channel = '#wardriving',
@@ -944,6 +959,8 @@ class Settings {
     String? driverKey,
     String? pendingDriverKey,
     bool clearPendingKey = false,
+    String? signupKey,
+    bool clearSignupKey = false,
     DriverKeyStatus? keyStatus,
     String? display,
     String? channel,
@@ -987,6 +1004,7 @@ class Settings {
         serverUrl: serverUrl ?? this.serverUrl,
         driverKey: clearKey ? null : (driverKey ?? this.driverKey),
         pendingDriverKey: clearKey || clearPendingKey ? null : (pendingDriverKey ?? this.pendingDriverKey),
+        signupKey: clearSignupKey ? null : (signupKey ?? this.signupKey),
         keyStatus: clearKey ? DriverKeyStatus.none : (keyStatus ?? this.keyStatus),
         display: clearKey ? null : (display ?? this.display),
         channel: channel ?? this.channel,
@@ -1030,6 +1048,7 @@ class Settings {
         'server_url': serverUrl,
         'driver_key': driverKey,
         if (pendingDriverKey != null) 'pending_driver_key': pendingDriverKey,
+        if (signupKey != null) 'signup_key': signupKey,
         'key_status': keyStatus.name,
         'display': display,
         'channel': channel,
@@ -1073,6 +1092,7 @@ class Settings {
         serverUrl: _str(j['server_url']) ?? defaultServerUrl,
         driverKey: _str(j['driver_key']),
         pendingDriverKey: _str(j['pending_driver_key']),
+        signupKey: _str(j['signup_key']),
         keyStatus: DriverKeyStatus.values.firstWhere((s) => s.name == j['key_status'], orElse: () => DriverKeyStatus.none),
         display: _str(j['display']),
         channel: _str(j['channel']) ?? '#wardriving',
@@ -1257,7 +1277,16 @@ class MeshTrackSettings {
 /// The Drive panel's once-per-install "New" tag on the MeshTrack row ([MeshTrackSettings.panelTag]).
 enum MtPanelTag { notYet, show, seen }
 
+/// The settings file exists but cannot be read right now (locked phone, I/O error). Not the same as "no settings yet".
+class SettingsUnreadable implements Exception {
+  final String message;
+  const SettingsUnreadable(this.message);
+  @override
+  String toString() => 'Settings unreadable: $message';
+}
+
 abstract class SettingsStore {
+  /// Throws [SettingsUnreadable] when the file is there but cannot be read; a missing file is plain defaults.
   Future<Settings> load();
   Future<void> save(Settings settings);
 }

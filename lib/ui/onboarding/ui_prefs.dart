@@ -15,6 +15,9 @@ class UiPrefs extends ChangeNotifier {
   bool _onboardingSeen;
   bool _telemetryDisclosed;
 
+  /// The first-use setup page (lib/ui/onboarding/setup_screen.dart) was shown once; it never opens by itself again.
+  bool _setupSeen;
+
   /// The shell tab last open (AppTab.name), so the app comes back where the person left it. Null = never chosen.
   String? _lastTab;
 
@@ -27,8 +30,11 @@ class UiPrefs extends ChangeNotifier {
   bool _loaded;
 
   /// [telemetryDisclosed] defaults to true so tests and file-less runs never open the disclosure sheet.
-  UiPrefs({bool seen = false, Map<String, String>? labels, bool telemetryDisclosed = true})
+  /// [setupSeen] defaults to true so tests and file-less runs never open the setup page by themselves.
+  UiPrefs({bool seen = false, Map<String, String>? labels, bool telemetryDisclosed = true, bool setupSeen = true})
       : _onboardingSeen = seen,
+        // ignore: prefer_initializing_formals
+        _setupSeen = setupSeen,
         // ignore: prefer_initializing_formals
         _telemetryDisclosed = telemetryDisclosed,
         _disclosedVersion = telemetryDisclosed ? collectionDisclosureVersion : 0,
@@ -37,6 +43,7 @@ class UiPrefs extends ChangeNotifier {
 
   UiPrefs._unloaded()
       : _onboardingSeen = false,
+        _setupSeen = false,
         _telemetryDisclosed = false,
         _disclosedVersion = 0,
         _labels = {},
@@ -105,6 +112,15 @@ class UiPrefs extends ChangeNotifier {
 
   Future<void> load() async {}
 
+  bool get setupSeen => _setupSeen;
+
+  Future<void> markSetupSeen() async {
+    if (_setupSeen) return;
+    _setupSeen = true;
+    notifyListeners();
+    await persist();
+  }
+
   Future<void> markOnboardingSeen() async {
     if (_onboardingSeen) return;
     _onboardingSeen = true;
@@ -137,6 +153,7 @@ class UiPrefs extends ChangeNotifier {
   Map<String, dynamic> toJson() => {
         'onboarding_seen': _onboardingSeen,
         'telemetry_disclosed': _telemetryDisclosed,
+        if (_setupSeen) 'setup_seen': true,
         if (_lastTab != null) 'last_tab': _lastTab,
         if (_drivePanelDetent != null) 'drive_panel_detent': _drivePanelDetent,
         if (_disclosedVersion > 0) collectionDisclosedKey: _disclosedVersion,
@@ -161,6 +178,7 @@ class FileUiPrefs extends UiPrefs {
         if (j is Map) {
           _onboardingSeen = j['onboarding_seen'] == true;
           _telemetryDisclosed = j['telemetry_disclosed'] == true;
+          _setupSeen = j['setup_seen'] == true;
           final lt = j['last_tab'];
           _lastTab = lt is String ? lt : null;
           final dp = j['drive_panel_detent'];
