@@ -78,11 +78,11 @@ enum AppTab {
 /// the server offers radio proof (`AppState.radioProofCapable`). [repeaters] and [radio] both open More > Radio; [help] the Help page.
 /// Build 83: these open on the Tools tab; every other item opens on the Settings tab ([AppTab.more]).
 const Set<MoreItem> toolsItems = {
-  MoreItem.drives, MoreItem.trace, MoreItem.discover, MoreItem.adverts, MoreItem.rxLog,
+  MoreItem.drives, MoreItem.trace, MoreItem.discover, MoreItem.regions, MoreItem.adverts, MoreItem.rxLog,
   MoreItem.noiseFloor, MoreItem.telemetry, MoreItem.observerJoin, MoreItem.observers, MoreItem.leaderboard, MoreItem.conditions,
 };
 
-enum MoreItem { drives, radio, myRadios, wardriving, notifications, settings, about, legend, privacy, howItWorks, repeaters, trace, discover, adverts, rxLog, noiseFloor, telemetry, radioSetup, observerJoin, method, devices, myReports, leaderboard, chat, observer, help, radioSettings, observers, conditions }
+enum MoreItem { drives, radio, myRadios, wardriving, notifications, settings, about, legend, privacy, howItWorks, repeaters, trace, discover, adverts, rxLog, noiseFloor, telemetry, radioSetup, observerJoin, method, devices, myReports, leaderboard, chat, observer, help, radioSettings, observers, conditions, regions }
 
 /// What a request to open the Plan tab carries (release 0.38, Master Planner). The Plan tab takes it with
 /// [ShellController.takePendingPlan] when it is shown.

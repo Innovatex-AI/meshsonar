@@ -291,13 +291,10 @@ class _ContactsViewState extends State<ContactsView> {
         text: 'Your radio saves everyone it hears as a contact, strangers too. Ask you first instead?',
         actions: [
           _CardButton(const Key('ask-keep'), 'Keep automatic', () => _m.answerPolicyPrompt('keep')),
-          _CardButton(const Key('ask-yes'), 'Ask me first', () async {
-            try {
-              await _m.setPolicy(_m.state.policy!.copyWith(askBeforeAdding: true));
-              _m.answerPolicyPrompt('ask');
-            } catch (_) {
-              if (context.mounted) showAppToast(context, 'The radio did not take that. Try again in a moment.', kind: AppToastKind.error);
-            }
+          // Overhaul 12-13: the rule has one home; this opens it instead of changing it here.
+          _CardButton(const Key('ask-yes'), 'Change in Radio settings', () {
+            _m.answerPolicyPrompt('ask');
+            openRadioContactRules(context);
           }, bold: true),
         ],
       );

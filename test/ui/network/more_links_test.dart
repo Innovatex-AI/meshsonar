@@ -13,7 +13,7 @@ import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTi
 import 'package:meshsonar/ui/shell/chat_tab.dart';
 import 'package:meshsonar/ui/shell/chat_tab_host.dart';
 import 'package:meshsonar/ui/info/method_screens.dart';
-import 'package:meshsonar/ui/radio/device_settings_screen.dart';
+import 'package:meshsonar/ui/radio/radio_page.dart';
 import 'package:meshsonar/ui/settings/settings_pages.dart' show SettingsPageScreen;
 import 'package:meshsonar/ui/shell/shell_controller.dart';
 
@@ -124,7 +124,7 @@ void main() {
     await home(AppTab.more);
     shell.openMore(MoreItem.radioSettings);
     await tester.pumpAndSettle();
-    expect(find.byType(DeviceSettingsScreen), findsOneWidget, reason: '"Open radio settings" opens Device settings');
+    expect(find.byType(RadioPage), findsOneWidget, reason: '"Open radio settings" opens Radio settings');
     await home(AppTab.more);
 
     // Help (Settings > About > Help).

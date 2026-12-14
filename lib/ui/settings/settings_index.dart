@@ -4,7 +4,7 @@
 // (test/ui/settings_search_test.dart fails for an entry without a row). The Privacy and Observer sections keep their
 // entries in their own files (privacySettingsEntries, observerSettingsEntries), spread in here in display order, so the
 // work on those sections never edits this file.
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
@@ -79,7 +79,7 @@ const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('claims', 'driver', 'Claimed radios', Icons.verified_user_outlined, 'The radios you manage, and claiming one.'),
   SettingsPageInfo('account-advanced', 'driver', 'Server (advanced)', Icons.dns_outlined, 'Server URL and what this server says about your region.'),
   SettingsPageInfo('uploads', 'wardriving', 'Uploads', Icons.cloud_upload_outlined, 'When drives go to the server.'),
-  SettingsPageInfo('battery', 'wardriving', 'Battery details', Icons.tune, 'What is running now, and each power setting.'),
+  SettingsPageInfo('battery', 'wardriving', 'Advanced battery settings', Icons.tune, 'Every power setting on its own, and what is running now.'),
   SettingsPageInfo('driving-advanced', 'wardriving', 'Ping details', Icons.science_outlined,
       'Channel, listen window, keep repeaters lit, what goes on the air, airtime, this drive.', was: 'Advanced'),
   SettingsPageInfo('units', 'display', 'Units per quantity', Icons.straighten, 'A different unit for distance, speed, height, temperature or pressure.'),
@@ -88,11 +88,20 @@ const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('sharing', 'privacy', 'What is shared', Icons.fact_check_outlined, 'A switch for each kind of drive data, and the full list.'),
   SettingsPageInfo('meshtrack', 'privacy', 'MeshTrack', Icons.people_alt_outlined, 'Friends on the map: groups, position, rate.',
       available: meshTrackAvailable),
-  SettingsPageInfo('delivery', 'notifications', 'Message delivery', Icons.send_outlined, 'Direct tries, flood tries, flood fallback.'),
+  SettingsPageInfo('alert-types', 'notifications', 'What alerts you', Icons.notifications_outlined, 'Contact, channel and room messages, new nodes, radio disconnected, contact list full.'),
+  SettingsPageInfo('chat-options', 'notifications', 'Chat options', Icons.tune, 'Auto focus, oldest unread, drafts, previews, hops.'),
+  SettingsPageInfo('delivery', 'notifications', 'Message delivery', Icons.send_outlined, 'Direct and flood attempts, direct message acks.'),
   SettingsPageInfo('storage-items', 'storage', 'Storage on this phone', Icons.storage_outlined, 'Drives, saved region data, repeater names.'),
   SettingsPageInfo('diagnostics-advanced', 'storage', 'Tester tools', Icons.science_outlined, 'Bluetooth test, map health overlay, power counters.',
-      was: 'Advanced'),
+      was: 'Advanced', available: _testerTools),
 ];
+
+/// Tester tools show only after 7 taps on the version in About (or in a debug build).
+bool _testerTools(AppState s) => testerToolsAlwaysShown || s.settings.testerTools;
+
+/// Debug builds always show Tester tools; a test sets this false to see what a TestFlight / Play user sees.
+@visibleForTesting
+bool testerToolsAlwaysShown = kDebugMode;
 
 SettingsPageInfo settingsPage(String id) => settingsPages.firstWhere((p) => p.id == id);
 
@@ -117,10 +126,16 @@ const Map<String, (String, String?, String)> settingsSectionAliases = {
 
 /// Rows that were merged into another row keep their id as a second anchor on it.
 const Map<String, String> settingsEntryAliases = {
+  'delivery-fallback': 'delivery-flood', // overhaul 12-13: the Flood fallback switch became Flood attempts 0 (official app)
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):
-  'site-radio-preset': 'radio-tab', // Server (advanced) no longer repeats the preset comparison of Compare with region preset
+  'site-radio-preset': 'region-preset', // Server (advanced) no longer repeats the preset comparison
+  // App overhaul (Dec 13): three radio pages became Radio settings; each saved radio's antenna is set on it or in Saved radios.
+  'radio-setup': 'radio-settings',
+  'device-settings': 'radio-settings',
+  'radio-tab': 'region-preset',
+  'antenna': 'radio-settings',
   'sync-during-drive': 'auto-sync', // one Upload choice in place of two switches
   'chat-haptics': 'ui-haptics', // More > Chat's "Vibrate on taps" was the Haptics switch
 };
@@ -228,6 +243,10 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('time-zone', 'display', 'Time zone',
       'Show times in your phone\'s time or in UTC. Server daily totals, the diagnostics log and exports stay UTC.',
       was: 'Units & display', keywords: ['utc', 'local', 'clock', 'time', 'timezone', 'gmt']),
+  SettingsEntry('clock', 'display', 'Clock', 'Times in 12-hour or 24-hour form, or as your phone shows them. Same choice as on the website.',
+      was: 'Units & display', keywords: ['clock', '12 hour', '24 hour', 'am', 'pm', 'military time', 'time format']),
+  SettingsEntry('theme', 'display', 'Theme', 'Light or dark, or follow your phone. Same choice as on the website.',
+      was: 'Units & display', keywords: ['theme', 'dark', 'light', 'dark mode', 'night', 'appearance']),
   SettingsEntry('unit-distance', 'display', 'Distance',
       'Drive distance, GPS accuracy and minimum distance: km and m, or miles and feet.',
       page: 'units', was: 'Units & display', keywords: ['distance', 'miles', 'km', 'kilometres', 'feet', 'metres', 'mi', 'ft', 'units']),
@@ -255,25 +274,25 @@ const List<SettingsEntry> settingsEntries = [
   // Observer: the entries live next to their rows (lib/ui/settings/observer_section.dart).
   ...observerSettingsEntries,
   // Radio
-  SettingsEntry('radio-setup', 'radio', 'Set up my radio', 'Name, position, power and frequency of the connected radio.',
-      keywords: ['radio setup', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora', 'preset', 'spreading factor',
-        'bandwidth', 'coding rate'], was: 'Radio'),
-  // Settings round (Dec 11): the radio's own behaviour has one home, Device settings. It was only reachable from the
-  // connect screen and the preset comparison, and two of its switches were repeated in Set up my radio under other names.
-  SettingsEntry('device-settings', 'radio', 'Device settings',
-      'Contacts, privacy, delivery, Bluetooth PIN, backup and restart of the connected radio.',
+  // App overhaul (Dec 13): Set up my radio, Device settings and Compare with region preset are one page, Radio settings,
+  // laid out like the official MeshCore app. The antenna of each radio is on it too.
+  SettingsEntry('radio-settings', 'radio', 'Radio settings',
+      'Name, position, frequency, TX power, antenna, repeat mode, contacts, telemetry, PIN, backup and restart of the connected radio.',
       was: 'Radio',
-      keywords: ['device settings', 'contacts', 'auto add', 'add new contacts myself', 'manual add', 'telemetry', 'privacy', 'share position',
-        'announce', 'advert', 'location', 'confirm delivery twice', 'multi ack', 'ack', 'acks', 'bluetooth pin', 'pin', 'backup', 'export',
-        'import', 'restore', 'reboot', 'restart', 'factory reset', 'path hash', 'console', 'cli', 'radio tools']),
+      keywords: ['radio setup', 'set up my radio', 'device settings', 'name', 'node name', 'position', 'tx power', 'power', 'frequency', 'lora',
+        'preset', 'region preset', 'compare', 'spreading factor', 'sf', 'bandwidth', 'coding rate', 'cr', 'mhz', 'antenna', 'gain', 'dbi',
+        'height', 'mount', 'repeat', 'repeat mode', 'contacts', 'auto add', 'add new contacts', 'manual add', 'max hops', 'telemetry',
+        'privacy', 'share position', 'announce', 'advert', 'location', 'bluetooth pin', 'pin', 'backup', 'export', 'import', 'restore',
+        'reboot', 'restart', 'factory reset', 'path hash', 'console', 'cli', 'firmware', 'battery', 'public key']),
+  SettingsEntry('region-preset', 'radio', 'Region preset',
+      'The frequency settings the repeaters of the region you view use, where they come from, and whether your radio matches.',
+      was: 'Radio',
+      keywords: ['region preset', 'radio preset', 'preset', 'compare', 'check my radio', 'radio details', 'frequency', 'bandwidth',
+        'spreading factor', 'sf', 'cr', 'mhz', 'lora'],
+      info: true),
   // Only while a radio on MeshSonar Firmware is connected (MsRadioEntryRow shows nothing for a stock MeshCore radio).
   SettingsEntry('ms-radio', 'radio', 'MeshSonar radio', 'Pairing, firmware and sharing of a MeshSonar radio.',
       keywords: ['meshsonar radio', 'meshsonar firmware', 'wifi radio', 'hand off'], was: 'Radio', available: _msRadioConnected),
-  SettingsEntry('radio-tab', 'radio', 'Compare with region preset',
-      'What the connected radio reports, compared with the region\'s preset. Read-only.',
-      was: 'Radio',
-      keywords: ['radio', 'firmware', 'battery', 'companion', 'preset', 'connect', 'radio details', 'check my radio', 'region preset',
-        'radio preset', 'frequency', 'bandwidth', 'spreading factor', 'sf', 'cr', 'mhz', 'lora']),
   SettingsEntry('auto-connect', 'radio', 'Auto-connect',
       'On: MeshSonar connects to your auto-connect radio by itself, at launch and when you come back to the app. Off: tap a radio to connect.',
       was: 'Radio', keywords: ['auto connect', 'autoconnect', 'reconnect', 'automatic', 'launch', 'startup', 'bluetooth', 'connect', 'off']),
@@ -317,9 +336,6 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('wardrive-counters', 'wardriving', 'This drive',
       'Pings sent, repeaters that heard them and observers that confirmed them, for the drive in progress.',
       page: 'driving-advanced', was: 'Wardriving', keywords: ['counter', 'observer', 'confirmed', 'heard', 'repeaters', 'hop', 'intake', 'pings sent'], info: true),
-  SettingsEntry('antenna', 'radio', 'Antenna',
-      'Each radio\'s antenna setup, saved with every drive so coverage compares like with like.',
-      was: 'Radio', keywords: ['antenna', 'gain', 'dbi', 'height', 'mount', 'mast', 'mag-mount']),
   // Claimed radios (server ownership claims; code ids keep the old "my-radios" name)
   SettingsEntry('my-radios', 'driver', 'Claimed radios',
       'The radios you manage: change a name, hide a position, give one up. Managing never changes whether a radio\'s data counts.',
@@ -357,33 +373,60 @@ const List<SettingsEntry> settingsEntries = [
       'A problem report that was not sent yet, kept so nothing you wrote is lost.',
       page: 'storage-items', was: 'Data & storage', keywords: ['report', 'draft', 'discard'], available: _hasSavedReport),
   // Messages (build 77: the Notifications section, with delivery and the chat rows first)
-  SettingsEntry('delivery-direct', 'notifications', 'Direct tries',
-      'How many times a direct message is sent the way your radio knows, 1 to 4.',
+  SettingsEntry('delivery-direct', 'notifications', 'Direct message attempts',
+      'How many times a direct message is sent the way your radio knows, 0 to 10.',
       page: 'delivery', was: 'Notifications', keywords: ['delivery', 'retry', 'retries', 'tries', 'attempts', 'direct', 'route', 'send', 'message']),
-  SettingsEntry('delivery-fallback', 'notifications', 'Flood fallback',
-      'After the direct tries, reset the route and try again by flood.',
-      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'fallback', 'reset path', 'route', 'search', 'message']),
-  SettingsEntry('delivery-flood', 'notifications', 'Flood tries',
-      'How many flood tries follow the direct ones, 0 to 4.',
-      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'retry', 'retries', 'tries', 'attempts', 'message']),
-  SettingsEntry('delivery-confirm-twice', 'notifications', 'Confirm delivery twice',
-      'A setting of your radio itself, in Settings > Radio > Device settings.',
+  SettingsEntry('delivery-flood', 'notifications', 'Flood attempts',
+      'How many flood attempts follow the direct ones after a reset path, 0 to 10. 0 = no flood fallback.',
+      page: 'delivery', was: 'Notifications', keywords: ['delivery', 'flood', 'fallback', 'reset path', 'retry', 'retries', 'tries', 'attempts', 'message']),
+  SettingsEntry('delivery-confirm-twice', 'notifications', 'Direct message acks',
+      'How many delivery confirmations your radio sends for each direct message it gets: 1 or 2. A setting of the radio itself.',
       page: 'delivery', was: 'Notifications', keywords: ['ack', 'acks', 'multi ack', 'confirm', 'delivery', 'twice']),
-  SettingsEntry('chat-quick-replies', 'notifications', 'Quick replies',
+  SettingsEntry('chat-quick-replies', 'notifications', 'Quick Messages',
       'Short messages you send with one tap in a chat.',
-      was: 'Chat settings', keywords: ['chat', 'quick', 'replies', 'canned', 'templates', 'shortcut', 'message']),
+      was: 'Chat settings', keywords: ['chat', 'quick', 'replies', 'canned', 'templates', 'shortcut', 'message', 'quick replies']),
   SettingsEntry('chat-return-sends', 'notifications', 'Return sends',
       'With a hardware keyboard, Return sends the message.',
       was: 'Chat settings', keywords: ['chat', 'keyboard', 'return', 'enter', 'send', 'hardware keyboard']),
   SettingsEntry('chat-keep-screen-on', 'notifications', 'Keep screen on in chats',
       'The screen stays on while a chat is open.',
       was: 'Chat settings', keywords: ['chat', 'screen on', 'screen', 'awake', 'sleep', 'dim', 'wakelock', 'display']),
+  SettingsEntry('chat-autofocus', 'notifications', 'Auto focus composer',
+      'Open a chat with the keyboard up, ready to type.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['chat', 'keyboard', 'focus', 'composer', 'type', 'auto focus']),
+  SettingsEntry('chat-jump-unread', 'notifications', 'Jump to oldest unread',
+      'Open a chat at the first message you have not read, instead of the newest.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['chat', 'unread', 'oldest', 'scroll', 'jump', 'first unread']),
+  SettingsEntry('chat-save-drafts', 'notifications', 'Save drafts',
+      'Keep what you typed in each chat when you leave it.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['chat', 'draft', 'drafts', 'typed', 'unsent']),
+  SettingsEntry('chat-previews', 'notifications', 'Show chat previews',
+      'The last message under each chat in the Chats list.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['chat', 'preview', 'previews', 'last message', 'list', 'privacy']),
+  SettingsEntry('chat-show-hops', 'notifications', 'Show hops on channel messages',
+      '"Direct" or "via 2 repeaters" under channel and room messages.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['hops', 'repeaters', 'path', 'channel', 'via', 'direct']),
+  SettingsEntry('chat-show-hash-size', 'notifications', 'Show path hash size',
+      'The path hash size (1, 2 or 3 bytes) beside the hops of channel and room messages.',
+      page: 'chat-options', was: 'Chat settings', keywords: ['path hash', 'hash size', 'bytes', 'path', 'channel']),
   SettingsEntry('chat-photos-autoload', 'notifications', 'Load photos automatically',
       'Photos in chats load by themselves. Off: tap a photo to load it.',
       was: 'Chat settings', keywords: ['chat', 'photo', 'photos', 'image', 'picture', 'download', 'autoload', 'data']),
   SettingsEntry('notif-enabled', 'notifications', 'Message alerts',
       'The master switch for notifications and in-app banners. Messages are still saved when it is off.',
       was: 'Notifications', keywords: ['notifications', 'alerts', 'push', 'badge', 'turn off']),
+  SettingsEntry('notif-contact-msgs', 'notifications', 'Contact messages', 'Alert for direct messages from your contacts.',
+      page: 'alert-types', was: 'Notifications', keywords: ['direct', 'dm', 'contact', 'private message', 'alert']),
+  SettingsEntry('notif-channel-msgs', 'notifications', 'Channel messages', 'Alert for messages on your channels.',
+      page: 'alert-types', was: 'Notifications', keywords: ['channel', 'group', 'public', 'hashtag', 'alert']),
+  SettingsEntry('notif-room-msgs', 'notifications', 'Room messages', 'Alert for messages in room servers.',
+      page: 'alert-types', was: 'Notifications', keywords: ['room', 'room server', 'bbs', 'alert']),
+  SettingsEntry('notif-new-nodes', 'notifications', 'New node nearby', 'Alert when a node you never heard before announces itself.',
+      page: 'alert-types', was: 'Notifications', keywords: ['new contact', 'discovered', 'announce', 'advert', 'node', 'nearby']),
+  SettingsEntry('notif-disconnected', 'notifications', 'Radio disconnected', 'Alert when the radio drops while the app is in the background.',
+      page: 'alert-types', was: 'Notifications', keywords: ['disconnect', 'bluetooth', 'link lost', 'connection', 'radio']),
+  SettingsEntry('notif-contacts-full', 'notifications', 'Contact list full', 'Alert when your radio has no room for a new contact.',
+      page: 'alert-types', was: 'Notifications', keywords: ['contacts full', 'full', 'no room', 'contact list', 'limit']),
   SettingsEntry('notif-sound', 'notifications', 'Sound', 'Play the system sound with an alert.',
       was: 'Notifications', keywords: ['notification sound', 'silent', 'beep', 'ding'], available: _appHasSoundAndQuiet),
   SettingsEntry('notif-vibrate', 'notifications', 'Vibrate', 'Vibrate with an alert (Android).',

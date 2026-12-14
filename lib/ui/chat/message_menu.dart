@@ -81,8 +81,8 @@ abstract final class MessageMenu {
         MessageMenuEntry(MessageMenuId.openLink, l.length > 36 ? 'Open ${l.substring(0, 33)}…' : 'Open $l', AppSymbols.globe, link: l),
       if (hasMap) const MessageMenuEntry(MessageMenuId.pathMap, 'Route on map', AppSymbols.map),
       const MessageMenuEntry(MessageMenuId.details, 'Full details', AppSymbols.infoCircle),
-      if (m.state == MessageState.failed) const MessageMenuEntry(MessageMenuId.retry, 'Try Again', AppSymbols.arrowUpCircleFill),
-      if (canResend) const MessageMenuEntry(MessageMenuId.resend, 'Resend', AppSymbols.arrowUpCircleFill),
+      if (m.state == MessageState.failed) const MessageMenuEntry(MessageMenuId.retry, 'Send again', AppSymbols.arrowUpCircleFill),
+      if (canResend) const MessageMenuEntry(MessageMenuId.resend, 'Send again', AppSymbols.arrowUpCircleFill),
       if (cancel) const MessageMenuEntry(MessageMenuId.cancel, 'Cancel sending', AppSymbols.xmarkCircleFill),
       for (var i = 0; i < shots.length; i++)
         if (isOwnPhoto?.call(shots[i]) ?? false)
@@ -123,7 +123,7 @@ Future<FailedChoice?> showFailedSheet(BuildContext context) {
     sheetKey: const Key('failed-sheet'),
     title: 'Not delivered',
     actions: const [
-      AppAction('Try Again', FailedChoice.retry, isDefault: true, symbol: AppSymbols.arrowUpCircleFill, key: Key('failed-retry')),
+      AppAction('Send again', FailedChoice.retry, isDefault: true, symbol: AppSymbols.arrowUpCircleFill, key: Key('failed-retry')),
       AppAction('Details', FailedChoice.details, symbol: AppSymbols.infoCircle, key: Key('failed-details')),
       AppAction('Delete', FailedChoice.delete, destructive: true, symbol: AppSymbols.trash, key: Key('failed-delete')),
     ],

@@ -92,7 +92,7 @@ void main() {
       expect(searchSettings('data & storage').map((e) => e.id), contains('storage-drives'), reason: 'old section name');
       expect(searchSettings('drives & uploads').map((e) => e.id), contains('sync-every'), reason: 'old section name');
       expect(searchSettings('wardriving').map((e) => e.id), containsAll(['channel', 'ping-airtime']), reason: 'old section name');
-      expect(searchSettings('battery details').map((e) => e.id), contains('battery-gps'), reason: 'page name');
+      expect(searchSettings('advanced battery settings').map((e) => e.id), contains('battery-gps'), reason: 'page name');
       for (final e in settingsEntries) {
         expect(e.was, isNotNull, reason: '${e.id} keeps the name of its pre-76 section');
         expect(searchSettings(e.was!).map((x) => x.id), contains(e.id), reason: '${e.id} by "${e.was}"');
@@ -102,14 +102,15 @@ void main() {
 
     test('build 77: old words still find the renamed, moved and removed rows', () {
       List<String> ids(String q) => searchSettings(q).map((e) => e.id).toList();
-      expect(ids('radio details'), contains('radio-tab'));
-      expect(ids('check my radio'), contains('radio-tab'));
-      expect(settingsEntry('radio-tab').title, 'Compare with region preset');
-      // Settings round (Dec 11): the radio's own behaviour has one home, found by any of its names.
-      for (final q in ['device settings', 'bluetooth pin', 'factory reset', 'confirm delivery twice', 'auto add', 'backup']) {
-        expect(ids(q), contains('device-settings'), reason: q);
+      expect(ids('radio details'), contains('region-preset'));
+      expect(ids('check my radio'), contains('region-preset'));
+      expect(settingsEntry('radio-tab').title, 'Region preset', reason: 'the old Compare page id lands on the preset row');
+      // App overhaul (Dec 13): the radio's own settings have one home, Radio settings, found by any of the old names.
+      for (final q in ['device settings', 'set up my radio', 'bluetooth pin', 'factory reset', 'auto add', 'backup', 'antenna', 'repeat mode', 'tx power']) {
+        expect(ids(q), contains('radio-settings'), reason: q);
       }
-      expect(ids('radio preset'), contains('radio-tab'), reason: 'Server (advanced) no longer repeats it');
+      expect(ids('confirm delivery twice'), contains('delivery-confirm-twice'));
+      expect(ids('radio preset'), contains('region-preset'), reason: 'Server (advanced) no longer repeats it');
       expect(resolveSettingsTarget('site-radio-preset')!.section, 'radio');
       expect(ids('heard list hold'), contains('heard-hold'));
       expect(settingsEntry('heard-hold').title, 'Keep repeaters lit');
@@ -131,7 +132,7 @@ void main() {
       expect(ids('vibrate on taps'), contains('ui-haptics'), reason: 'it was the Haptics switch: one row');
       expect(settingsEntry('chat-haptics').id, 'ui-haptics');
       expect(ids('retries'), containsAll(['delivery-direct', 'delivery-flood']));
-      expect(ids('flood fallback').first, 'delivery-fallback');
+      expect(ids('flood fallback').first, 'delivery-flood');
       expect(ids('message log').first, 'message-log');
       expect(ids('devices and keys'), contains('driver-key'));
       expect(sectionInfo('notifications').title, 'Messages');

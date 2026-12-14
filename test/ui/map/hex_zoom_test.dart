@@ -11,10 +11,11 @@ import 'package:meshsonar/core/coverage_query.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/h3_paths.dart';
 
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -25,7 +26,7 @@ H3? _load() {
 
 void main() {
   final h3 = _load();
-  final skip = h3 == null; // libh3 not found (brew install h3)
+  final skip = h3 == null; // libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)
 
   final pings = [
     for (var i = 0; i < 6; i++) DrivePing(id: 'p$i', ts: DateTime.utc(2026, 10, 16, 18, 0, i), lat: 40.126 + i * 0.002, lon: -82.93 + i * 0.002, echoes: const [Echo(repeater: 'a1b2', snrDb: 3)]),

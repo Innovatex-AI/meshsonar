@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../alerts/alerts_runtime.dart';
 import '../alerts/saved_radios_store.dart';
 import '../app/app_state.dart' show RadioKind;
+import 'antenna_sheet.dart';
 import 'app.dart';
 import 'connect_screen.dart' show ConnectScreen;
 import 'design/app_surfaces.dart';
@@ -33,7 +34,7 @@ String lastConnectedText(DateTime? at, DateTime now) {
   return 'Last connected on ${tf.dateOnly(at)}';
 }
 
-enum _RadioAction { nickname, star, followRecent, forget }
+enum _RadioAction { nickname, antenna, forgetAntenna, star, followRecent, forget }
 
 /// Forgets [r] (chat history, contacts and the antenna setup stay) and offers Undo. Returns true when it was forgotten.
 Future<bool> forgetSavedRadio(BuildContext context, SavedRadiosStore store, SavedRadio r) async {
@@ -65,6 +66,10 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
     actions: [
       AppAction(r.nickname == null ? 'Add a nickname' : 'Change nickname', _RadioAction.nickname,
           symbol: AppSymbols.squareAndPencil, key: const Key('saved-radio-nickname')),
+      // The antenna follows the radio (app overhaul): set it here for any saved radio, or on Radio settings while connected.
+      if (r.publicKeyHex != null) AppAction(_antennaLabel(context, r), _RadioAction.antenna, symbol: AppSymbols.antenna, key: const Key('saved-radio-antenna')),
+      if (r.publicKeyHex != null && AppScope.maybeOf(context)?.settings.antennaProfiles[r.publicKeyHex!.toLowerCase()] != null)
+        AppAction('Forget its antenna', _RadioAction.forgetAntenna, symbol: AppSymbols.trash, key: const Key('saved-radio-antenna-forget')),
       if (!starred || !store.starPinned)
         AppAction('Always auto-connect to this radio', _RadioAction.star, symbol: AppSymbols.star, key: const Key('saved-radio-star')),
       if (starred && store.starPinned)
@@ -85,6 +90,32 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
         validate: (v) => v.trim().length > 40 ? 'Keep it to 40 characters' : null,
       );
       if (n != null) await store.setNickname(r.id, n);
+    case _RadioAction.antenna:
+      final app = AppScope.maybeOf(context);
+      final key = r.publicKeyHex!.toLowerCase();
+      // The radio on a running drive keeps its antenna until the drive ends (the drive has already recorded it).
+      if (app != null && app.driving && app.selfInfo?.publicKey.toLowerCase() == key) {
+        showAppToast(context, 'Locked while this radio is on a drive: stop the drive to change its antenna.', kind: AppToastKind.error);
+        return;
+      }
+      await showAntennaSheet(context, radioKey: key);
+    case _RadioAction.forgetAntenna:
+      final app = AppScope.maybeOf(context);
+      final key = r.publicKeyHex!.toLowerCase();
+      if (app == null) return;
+      if (app.driving && app.selfInfo?.publicKey.toLowerCase() == key) {
+        showAppToast(context, 'Locked while this radio is on a drive: stop the drive to change its antenna.', kind: AppToastKind.error);
+        return;
+      }
+      final ok = await showAppAlert(
+        context,
+        title: 'Forget the antenna of ${r.displayName}?',
+        message: 'Its drives keep what they recorded. The next time this radio connects, MeshSonar asks about its antenna again.',
+        confirmLabel: 'Forget',
+        destructive: true,
+        confirmKey: const Key('antenna-forget-confirm'),
+      );
+      if (ok == true) await app.forgetAntennaProfile(key);
     case _RadioAction.star:
       await store.pinStar(r.id);
     case _RadioAction.followRecent:
@@ -92,6 +123,12 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
     case _RadioAction.forget:
       await forgetSavedRadio(context, store, r);
   }
+}
+
+String _antennaLabel(BuildContext context, SavedRadio r) {
+  final app = AppScope.maybeOf(context);
+  final p = app?.settings.antennaProfiles[r.publicKeyHex!.toLowerCase()];
+  return p == null ? 'Set up its antenna' : 'Antenna: ${p.summaryIn(app!.units)}';
 }
 
 /// The saved radios as cards. [onConnect] is called with a tapped radio; [connectingId] shows a spinner on that one.
@@ -179,6 +216,8 @@ class _SavedRadioCard extends StatelessWidget {
       else
         '${inRange ? 'In range · ' : ''}${lastConnectedText(r.lastConnected, now)}',
       [if (r.nickname != null) r.name, ?r.model, if (starred) 'Auto-connect'].join(' · '),
+      // The antenna follows the radio: shown on its row so the person sees which setup each radio has.
+      ?_antennaLine(context, r),
     ].where((l) => l.isNotEmpty).join('\n');
     final card = Card(
       child: AppListTile(
@@ -352,3 +391,11 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
 /// Unawaited helper for callers that do not need the result.
 void openSavedRadios(BuildContext context) =>
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SavedRadiosScreen())));
+
+/// "Antenna: Roof mag-mount · 5.8 dBi · 5 ft" for a radio with a saved antenna; null otherwise.
+String? _antennaLine(BuildContext context, SavedRadio r) {
+  final k = r.publicKeyHex?.toLowerCase();
+  final app = AppScope.maybeOf(context);
+  final p = k == null ? null : app?.settings.antennaProfiles[k];
+  return p == null || p.isUnknown ? null : 'Antenna: ${p.summaryIn(app!.units)}';
+}

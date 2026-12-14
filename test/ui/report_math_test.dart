@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/heard.dart';
 import 'package:meshsonar/core/model.dart';
-import 'package:meshsonar/ui/report/drive_report.dart';
+import 'package:meshsonar/core/drive_report.dart';
 
 final t0 = DateTime.utc(2026, 10, 16, 18);
 DrivePing p(String id, int sec, double lat, double lon,

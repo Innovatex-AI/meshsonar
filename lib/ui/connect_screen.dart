@@ -23,7 +23,7 @@ import 'saved_radios_screen.dart';
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
 import 'chat/network_radio.dart' show AppNetworkRadio;
-import 'radio/device_settings_screen.dart' show DeviceSettingsScreen;
+import 'radio/radio_page.dart';
 
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
@@ -423,11 +423,11 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('radio-announce-sheet'),
-      title: 'Announce myself',
+      title: 'Announce',
       message: 'Sends your radio’s name and position to other radios so they list you.',
       actions: const [
-        AppAction('Nearby only', false, key: Key('radio-announce-nearby')),
-        AppAction('Wider, through repeaters', true, key: Key('radio-announce-wide')),
+        AppAction('Announce nearby', false, key: Key('radio-announce-nearby')),
+        AppAction('Announce to the mesh', true, key: Key('radio-announce-wide')),
       ],
     );
     if (wide == null || !mounted) return;
@@ -479,7 +479,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
               children: [
                 FilledButton.tonal(
                   key: const Key('radio-settings'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeviceSettingsScreen())),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage())),
                   child: const Text('Radio settings'),
                 ),
                 OutlinedButton(

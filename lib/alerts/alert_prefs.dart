@@ -9,6 +9,9 @@
 //  * showText = false: a lock screen is a public place. A notification then reads "Alex: New message" (who and where
 //    help triage; the words stay private). Turn it on to see the text. We choose the safe side and say so in Settings.
 //  * quiet hours off. When on, alerts still arrive and count, silently.
+//  * Per type, as the official MeshCore app's notification settings (overhaul, build 117): contact, channel and room
+//    messages on; "Radio disconnected" on (only while the app is in the background: on screen the app already says so);
+//    "Contact list full" on; "New node nearby" off (a busy mesh would buzz all day).
 //  * autoConnect = on (always): the behaviour before the setting existed (reconnect at launch and on coming back to the
 //    front). Mid-drive reconnect is not governed by it and always runs. Build 77 (redesign round 5, decision 5): one
 //    on/off switch; a file saved with the old "At launch only" reads as On.
@@ -77,6 +80,12 @@ class AlertPrefs extends ChangeNotifier {
   bool _keepAliveIos = false;
   AutoConnectMode _autoConnect = AutoConnectMode.always;
   QuietHours _quiet = const QuietHours();
+  bool _contactMsgs = true;
+  bool _channelMsgs = true;
+  bool _roomMsgs = true;
+  bool _newNodes = false;
+  bool _disconnected = true;
+  bool _contactsFull = true;
 
   /// True where the phone itself decides the alert sound and quiet hours (iPhone: per-app Sounds and Focus). Then Settings
   /// shows no Sound or Quiet hours rows, [sound] is true and [quiet] is off. Tests pass it; the app passes
@@ -94,6 +103,24 @@ class AlertPrefs extends ChangeNotifier {
   /// Message text in notifications. Default false (see the file header).
   bool get showText => _showText;
   QuietHours get quiet => systemSoundAndQuiet ? const QuietHours() : _quiet;
+
+  /// Messages from a contact (direct messages).
+  bool get contactMessages => _contactMsgs;
+
+  /// Messages on a channel.
+  bool get channelMessages => _channelMsgs;
+
+  /// Messages in a room server.
+  bool get roomMessages => _roomMsgs;
+
+  /// A node the phone has never heard before announced itself.
+  bool get newNodes => _newNodes;
+
+  /// The radio link dropped while the app was in the background.
+  bool get disconnected => _disconnected;
+
+  /// The radio refused a new contact because its contact list is full.
+  bool get contactsFull => _contactsFull;
 
   /// We showed the system prompt once. On iOS this is the only way to tell "denied" from "never asked".
   bool get asked => _asked;
@@ -124,6 +151,12 @@ class AlertPrefs extends ChangeNotifier {
       _keepAliveIos = j['iosWakeKeeper'] == true;
       _autoConnect = AutoConnectMode.fromId(j['autoConnect']);
       _quiet = QuietHours.fromJson(j['quiet']);
+      _contactMsgs = j['contactMessages'] != false;
+      _channelMsgs = j['channelMessages'] != false;
+      _roomMsgs = j['roomMessages'] != false;
+      _newNodes = j['newNodes'] == true;
+      _disconnected = j['disconnected'] != false;
+      _contactsFull = j['contactsFull'] != false;
       notifyListeners();
     } catch (_) {
       // a damaged file costs the choices, never the app: defaults apply
@@ -148,6 +181,12 @@ class AlertPrefs extends ChangeNotifier {
             'iosWakeKeeper': _keepAliveIos,
             'autoConnect': _autoConnect.id,
             'quiet': _quiet.toJson(),
+            'contactMessages': _contactMsgs,
+            'channelMessages': _channelMsgs,
+            'roomMessages': _roomMsgs,
+            'newNodes': _newNodes,
+            'disconnected': _disconnected,
+            'contactsFull': _contactsFull,
           }),
           flush: true);
       await tmp.rename(f.path);
@@ -198,4 +237,43 @@ class AlertPrefs extends ChangeNotifier {
     _autoConnect = m;
     await _save();
   }
+
+  Future<void> setContactMessages(bool v) async {
+    _contactMsgs = v;
+    await _save();
+  }
+
+  Future<void> setChannelMessages(bool v) async {
+    _channelMsgs = v;
+    await _save();
+  }
+
+  Future<void> setRoomMessages(bool v) async {
+    _roomMsgs = v;
+    await _save();
+  }
+
+  Future<void> setNewNodes(bool v) async {
+    _newNodes = v;
+    await _save();
+  }
+
+  Future<void> setDisconnected(bool v) async {
+    _disconnected = v;
+    await _save();
+  }
+
+  Future<void> setContactsFull(bool v) async {
+    _contactsFull = v;
+    await _save();
+  }
+
+  /// Whether messages of [kind] alert at all (the per-conversation mode still applies on top).
+  bool messagesOf(MessageAlertKind kind) => switch (kind) {
+        MessageAlertKind.contact => _contactMsgs,
+        MessageAlertKind.channel => _channelMsgs,
+        MessageAlertKind.room => _roomMsgs,
+      };
 }
+
+enum MessageAlertKind { contact, channel, room }

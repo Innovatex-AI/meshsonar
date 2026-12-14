@@ -94,7 +94,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ),
         CooldownButton(
           key: const Key('adverts-send-flood'),
-          label: 'Send to the whole mesh',
+          label: 'Announce to the mesh',
           icon: Icons.campaign_outlined,
           filled: false,
           cooldown: () => _adverts.cooldown(flood: true),

@@ -7,9 +7,10 @@ import 'package:h3_ffi/h3_ffi.dart';
 import 'package:meshsonar/core/hex_cells.dart';
 import 'package:meshsonar/core/map_links.dart';
 import 'package:meshsonar/core/repeater_reach.dart';
+import '../support/h3_paths.dart';
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -28,7 +29,7 @@ RepeaterReach _reach(List<ReachCell> cells) => RepeaterReach(
 
 void main() {
   final h3 = _load();
-  final skip = h3 == null ? 'libh3 not found (brew install h3)' : false;
+  final skip = h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false;
 
   group('CellLinks.parse', () {
     test('reads rows, lower-cases keys, keeps unknown numbers null', () {

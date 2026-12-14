@@ -6,6 +6,7 @@ import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_menu.dart';
 
 import 'chat_kit.dart';
+import '../../support/composer_plus.dart';
 
 void main() {
   late ChatKit kit;
@@ -107,14 +108,14 @@ void main() {
     setSize(tester);
     await pump(tester);
     expect(find.byKey(const Key('quick-strip')), findsNothing);
-    await tester.tap(find.byKey(const Key('composer-quick')));
+    await plusItem(tester, 'composer-quick');
     await tester.pump();
     expect(find.byKey(const Key('quick-On my way')), findsOneWidget);
     await tester.tap(find.byKey(const Key('quick-On my way')));
     await tester.pump();
     expect(find.text('On my way'), findsWidgets);
     expect(kit.sink.channels, isEmpty);
-    await tester.tap(find.byKey(const Key('composer-quick')));
+    await plusItem(tester, 'composer-quick');
     await tester.pump();
     await tester.enterText(find.byKey(const Key('composer-field')), 'hi @A');
     await tester.pump();

@@ -21,6 +21,7 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import 'app_time_pick.dart';
 import 'messages_section.dart';
+import 'settings_pages.dart' show SettingsPageRow;
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -107,6 +108,40 @@ String _hm(TimeOfDay t) {
   final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
   return '$h:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
 }
+
+/// Settings > Messages > What alerts you: one switch per kind, as the official MeshCore app's notification settings.
+List<Widget> alertTypeRows(BuildContext context) => [
+      ValueListenableBuilder<AlertsRuntime?>(
+        valueListenable: AlertsHost.runtime,
+        builder: (context, rt, _) => rt == null
+            ? const AppListTile(key: Key('notif-unavailable'), leading: Icon(Icons.notifications_off_outlined), title: Text('Alerts are not available in this build'))
+            : ListenableBuilder(
+                listenable: rt.prefs,
+                builder: (context, _) {
+                  final p = rt.prefs;
+                  Widget row(String id, IconData icon, String sub, bool value, Future<void> Function(bool) set) => SettingsAnchor(
+                        id: id,
+                        child: AppSwitchListTile(
+                          key: Key(id),
+                          secondary: Icon(icon),
+                          title: Text(settingsEntry(id).title),
+                          subtitle: Text(p.enabled ? sub : 'Message alerts are off, so nothing alerts you.'),
+                          value: value,
+                          onChanged: p.enabled ? set : null,
+                        ),
+                      );
+                  return Column(children: [
+                    row('notif-contact-msgs', Icons.person_outline, 'Direct messages from your contacts.', p.contactMessages, p.setContactMessages),
+                    row('notif-channel-msgs', Icons.tag, 'Messages on your channels.', p.channelMessages, p.setChannelMessages),
+                    row('notif-room-msgs', Icons.forum_outlined, 'Messages in room servers you joined.', p.roomMessages, p.setRoomMessages),
+                    row('notif-new-nodes', Icons.radar, 'A node you have never heard before announces itself. Off by default: a busy mesh has many.', p.newNodes, p.setNewNodes),
+                    row('notif-disconnected', Icons.bluetooth_disabled, 'The radio drops while the app is in the background.', p.disconnected, p.setDisconnected),
+                    row('notif-contacts-full', Icons.group_off_outlined, 'Your radio has no room for a new contact.', p.contactsFull, p.setContactsFull),
+                  ]);
+                },
+              ),
+      ),
+    ];
 
 /// The rows of Settings > Messages: delivery and the chat rows first, then the alerts.
 List<Widget> notificationsSectionRows(BuildContext context) {
@@ -197,6 +232,7 @@ class _NotificationRows extends StatelessWidget {
                 },
               ),
             ),
+            const SettingsPageRow('alert-types'),
             if (!prefs.systemSoundAndQuiet)
               SettingsAnchor(
                 id: 'notif-sound',

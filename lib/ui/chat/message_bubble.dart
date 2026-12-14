@@ -10,6 +10,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../../chat/quick_replies.dart' show ChatPref, loadChatPref;
+import '../../app/chat_wiring.dart';
 import '../../app/photo_controller.dart';
 import '../../chat/bubble_grouping.dart';
 import '../../chat/delivery_state.dart';
@@ -484,7 +486,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       // The chips under the bubble are inside the excluded visible tree: VoiceOver reaches them as actions of the bubble.
       if (coord != null) const CustomSemanticsAction(label: 'Open in Planner'): () => openCoordinateInPlanner(context, coord),
       if (coord != null) const CustomSemanticsAction(label: 'Open on map'): () => openCoordinateOnMap(context, coord),
-      if (failed) const CustomSemanticsAction(label: 'Try Again'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.retry, 'Try Again', AppSymbols.arrowUpCircleFill)),
+      if (failed) const CustomSemanticsAction(label: 'Send again'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.retry, 'Send again', AppSymbols.arrowUpCircleFill)),
       if (m.isPending || w.onCancel != null) const CustomSemanticsAction(label: 'Cancel sending'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.cancel, 'Cancel sending', AppSymbols.xmarkCircleFill)),
       if (!m.isPending && w.onCancel == null) const CustomSemanticsAction(label: 'Delete'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.delete, 'Delete', AppSymbols.trash, destructive: true)),
     };
@@ -646,14 +648,19 @@ class _MessageBubbleState extends State<MessageBubble> {
           padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
           minimumSize: Size(Hit.min, Hit.of(context)),
           onPressed: () => resend(m.id),
-          child: Text('Resend', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
+          child: Text('Send again', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
         ),
       ]);
     }
     // Incoming time line (and the quiet time of an own message that needs no status): the weak-signal anomaly rides along.
     final snr = m.snr;
     final weak = !mine && snr != null && signalBars(snr) == 0;
-    final hops = mine ? null : hopsCaption(m);
+    final store = ChatWiring.controller.value?.store;
+    final hops = mine
+        ? null
+        : hopsCaption(m,
+            hops: store == null || loadChatPref(store, ChatPref.showHops),
+            hashSize: store != null && loadChatPref(store, ChatPref.showPathHashSize));
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -675,12 +682,17 @@ class _MessageBubbleState extends State<MessageBubble> {
 /// repeaters" (the official MeshCore app shows the hop count under channel messages by default since v1.51; the V4 does
 /// too). The app's plain words: the same "Via n repeaters" as the info strip. Null for direct messages (their route is on
 /// the contact) and when the radio did not say.
-String? hopsCaption(ChatMessage m) {
-  if (m.isOutgoing || m.convKind == ConvKind.dm) return null;
+///
+/// Settings > Messages (official app switches): [hops] off hides it; [hashSize] adds the path hash size ("· 2-byte") for
+/// a message that came through repeaters, when the radio reported it.
+String? hopsCaption(ChatMessage m, {bool hops = true, bool hashSize = false}) {
+  if (!hops || m.isOutgoing || m.convKind == ConvKind.dm) return null;
   final h = m.pathLen;
   if (h == null) return null;
   if (h == 0) return 'Direct';
-  return 'via $h ${h == 1 ? 'repeater' : 'repeaters'}';
+  final size = m.hashSize;
+  final hash = hashSize && size != null && size >= 1 && size <= 3 ? ' · $size-byte' : '';
+  return 'via $h ${h == 1 ? 'repeater' : 'repeaters'}$hash';
 }
 
 /// What the info strip says, as one sentence for VoiceOver: the route, the signal in plain words, the time.

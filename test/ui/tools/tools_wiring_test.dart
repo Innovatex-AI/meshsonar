@@ -11,23 +11,22 @@ import '../../support/tools_app_harness.dart';
 import '../fakes.dart';
 
 void main() {
-  // Build 83: Set up my radio is in Settings > Radio; every radio tool is a row of the Tools tab (and still under Tools on
-  // the radio card in Contacts > Nodes and Network explorer > Tools).
-  testWidgets('Set up my radio opens from Settings > Radio; with no radio it says so and offers to connect', (tester) async {
+  // App overhaul: Radio settings is in Settings > Radio; every radio tool is a row of the Tools tab.
+  testWidgets('Radio settings opens from Settings > Radio; with no radio it says so and offers to connect', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
     await openSettingsTab(tester);
-    await scrollSettingsUntil(tester, find.byKey(const Key('radio-setup-link')));
-    await tester.tap(find.byKey(const Key('radio-setup-link')));
+    await scrollSettingsUntil(tester, find.byKey(const Key('radio-settings-link')));
+    await tester.tap(find.byKey(const Key('radio-settings-link')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('tool-radio-setup')), findsOneWidget);
+    expect(find.byKey(const Key('tool-radio')), findsOneWidget);
     expect(find.text('Radio not connected'), findsOneWidget);
     expect(find.byKey(const Key('tool-connect')), findsOneWidget);
   });
 
   for (final (item, id, title) in [
-    ('noiseFloor', 'noise', 'Noise floor and health'),
+    ('noiseFloor', 'noise', 'Noise floor'),
     ('telemetry', 'telemetry', 'Telemetry'),
   ]) {
     testWidgets('$title opens from Tools; with no radio it says so and offers to connect', (tester) async {

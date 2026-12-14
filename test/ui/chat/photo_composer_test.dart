@@ -14,6 +14,7 @@ import 'package:meshsonar/ui/chat/message_menu.dart';
 
 import '../../support/photo_fakes.dart';
 import 'chat_kit.dart';
+import '../../support/composer_plus.dart';
 
 void main() {
   late ChatKit kit;
@@ -43,7 +44,7 @@ void main() {
   Future<String> dm() async => (await kit.channel(1, 'Public', kind: ChannelKind.public)).convKey;
 
   Future<void> sendPhoto(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('composer-photo')));
+    await plusItem(tester, 'composer-photo');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-source-sheet')), findsOneWidget);
     await tester.tap(find.byKey(const Key('photo-library')));
@@ -53,18 +54,20 @@ void main() {
   testWidgets('no button while photo-config says off or the server cannot be reached', (tester) async {
     transport.config = PhotoConfig.disabled;
     await pump(tester, await dm());
+    await openPlus(tester);
     expect(find.byKey(const Key('composer-photo')), findsNothing);
     transport
       ..config = const PhotoConfig(enabled: true)
       ..configError = const PhotoError(PhotoErrorKind.network);
     await tester.pumpWidget(const SizedBox());
     await pump(tester, ConvKey.dm(bobKey));
+    await openPlus(tester);
     expect(find.byKey(const Key('composer-photo')), findsNothing);
   });
 
   testWidgets('without an approved driver key the button explains instead of picking', (tester) async {
     await pump(tester, await dm(), approved: false);
-    await tester.tap(find.byKey(const Key('composer-photo')));
+    await plusItem(tester, 'composer-photo');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('photo-needs-key')), findsOneWidget);
     expect(find.textContaining('driver key'), findsWidgets);

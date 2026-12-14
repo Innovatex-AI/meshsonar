@@ -43,3 +43,36 @@ const String keepScreenOnKey = 'chat_keep_screen_on';
 bool loadKeepScreenOn(ChatStore store) => store.db.setting(keepScreenOnKey) == '1';
 
 void saveKeepScreenOn(ChatStore store, bool on) => store.db.putSetting(keepScreenOnKey, on ? '1' : null);
+
+/// The official MeshCore app's Message page switches (overhaul 12-13), stored in the chat `settings` table. Each reads
+/// its default when nothing was saved.
+enum ChatPref {
+  /// Keep what is typed in each chat as a draft. On by default (drafts were always kept before the switch existed).
+  saveDrafts('chat_save_drafts', true),
+
+  /// Open a chat with the keyboard up, ready to type. Off by default.
+  autoFocusComposer('chat_autofocus_composer', false),
+
+  /// Open a chat at the oldest unread message instead of the newest. On by default (the app did that already, C-U4).
+  jumpToOldestUnread('chat_jump_oldest_unread', true),
+
+  /// The last message under each chat in the Chats list. On by default.
+  showChatPreviews('chat_show_previews', true),
+
+  /// "Direct" / "via 2 repeaters" under channel and room messages. On by default (official app since v1.51).
+  showHops('chat_show_hops', true),
+
+  /// The path hash size (1, 2 or 3 bytes) beside the hops. Off by default.
+  showPathHashSize('chat_show_hash_size', false);
+
+  final String key;
+  final bool byDefault;
+  const ChatPref(this.key, this.byDefault);
+}
+
+bool loadChatPref(ChatStore store, ChatPref p) {
+  final v = store.db.setting(p.key);
+  return v == null ? p.byDefault : v == '1';
+}
+
+void saveChatPref(ChatStore store, ChatPref p, bool on) => store.db.putSetting(p.key, on == p.byDefault ? null : (on ? '1' : '0'));

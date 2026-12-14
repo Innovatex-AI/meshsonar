@@ -20,9 +20,10 @@ import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
 import 'package:meshsonar/ui/map/layers/registry.dart';
 
 import '../fakes.dart';
+import '../../support/h3_paths.dart';
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);

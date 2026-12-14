@@ -58,7 +58,7 @@ import '../design/app_widgets.dart' show TipCard, appTipStore;
 import 'composer.dart';
 import 'reaction_picker.dart';
 import '../../chat/reactions.dart';
-import '../../chat/quick_replies.dart' show loadKeepScreenOn;
+import '../../chat/quick_replies.dart' show ChatPref, loadChatPref, loadKeepScreenOn;
 import '../device_feedback.dart';
 import '../../core/photo_api.dart' show anyPhotoIdOf;
 import 'photo_widgets.dart';
@@ -233,7 +233,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       } else {
         // C-U4: with unread messages the thread opens AT the first unread, with the true count. (Build 76 opened at the
         // bottom and counted only the unread among the 40 loaded, so 63 unread read "40 new messages".)
-        final first = unread > 0 ? _findFirstUnread(unread) : null;
+        final first = unread > 0 && loadChatPref(c.store, ChatPref.jumpToOldestUnread) ? _findFirstUnread(unread) : null;
         final win = first == null ? null : c.service.pageAround(widget.convKey, first.id, before: _unreadContext, after: _pageSize);
         if (first != null && win != null) {
           _setWindow(win.page, hasNewer: win.hasNewer);
@@ -441,6 +441,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
         }
       case ChatEventKind.conversationChanged:
       case ChatEventKind.systemChanged:
+      case ChatEventKind.nodeDiscovered:
         break;
     }
   }
@@ -1094,6 +1095,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           // Same seed as the Chats list row (conversation_row.dart avatarSeed), so a conversation has one colour everywhere.
           seed: ch != null ? '${ch.id}' : (_contact?.publicKey ?? ConvKey.body(widget.convKey)),
           square: _kind != ConvKind.dm,
+          channel: ch != null,
           subtitle: _subtitle(),
           onTap: hasInfo ? _openInfo : null,
         ),
@@ -1205,7 +1207,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                 padding: EdgeInsets.zero,
                 minimumSize: Size.square(Hit.of(context)),
                 onPressed: _retryAll,
-                child: const Text('Retry all'),
+                child: const Text('Send all again'),
               ),
             ]),
           ),
@@ -1439,7 +1441,8 @@ class _TitleBlock extends StatelessWidget {
   final bool square;
   final Widget subtitle;
   final VoidCallback? onTap;
-  const _TitleBlock({required this.title, required this.seed, required this.square, required this.subtitle, this.onTap});
+  final bool channel;
+  const _TitleBlock({required this.title, required this.seed, required this.square, required this.subtitle, this.onTap, this.channel = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1450,8 +1453,9 @@ class _TitleBlock extends StatelessWidget {
       width: 32,
       height: 32,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: style.fill, shape: square ? BoxShape.rectangle : BoxShape.circle, borderRadius: square ? BorderRadius.circular(9) : null),
-      child: Text(ch, style: AppType.subhead.copyWith(color: style.initials, fontWeight: FontWeight.w600)),
+      // Channels are orange everywhere (rule D8), as in the Chats list.
+      decoration: BoxDecoration(color: channel ? c.bubbleOut : style.fill, shape: square ? BoxShape.rectangle : BoxShape.circle, borderRadius: square ? BorderRadius.circular(9) : null),
+      child: Text(ch, style: AppType.subhead.copyWith(color: channel ? c.bubbleOutText : style.initials, fontWeight: FontWeight.w600)),
     );
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: Hit.of(context), maxWidth: 260),

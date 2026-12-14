@@ -1,13 +1,11 @@
-// Plain-language explanation shown BEFORE iOS's one-shot "Always" location prompt, plus the region-change preset
-// question. Both are full explanations first, system prompt / action second. The explainer's words live in
+// Plain-language explanation shown BEFORE iOS's one-shot "Always" location prompt, and the preset line used by the
+// Region preset row. The explanation comes first, the system prompt second. The explainer's words live in
 // lib/ui/settings/data_sharing.dart (locationPoints), shared with Settings > Privacy & data sharing.
 import 'package:flutter/material.dart';
 
-import '../core/region_preset.dart';
 import '../platform/always_location.dart';
 import '../platform/open_url.dart' show openAppSettingsPage;
-import 'design/app_surfaces.dart' show showAppSheet, showAppToast;
-import 'design/sheet_detents.dart';
+import 'design/app_surfaces.dart' show showAppToast;
 import 'theme.dart' show Gap;
 import 'settings/data_sharing.dart' show locationPoints;
 import 'design/adaptive_tiles.dart';
@@ -143,64 +141,3 @@ String presetLine(double? freqMhz, double? bwKhz, int? sf, int? cr) {
   return parts.isEmpty ? 'Not reported yet' : parts.join(' · ');
 }
 
-/// A border crossing landed in a region whose radio preset differs from the connected radio. The app never changes
-/// the radio; this only asks what the person wants to look at.
-Future<void> showPresetPrompt(BuildContext context, RegionPresetPrompt p, {required void Function(bool switchView) onAnswer}) {
-  final r = p.radio;
-  return showAppSheet<void>(
-    context,
-    detents: formSheetDetents(context),
-    dismissible: false,
-    userInitiated: false,
-    builder: (ctx, controller) => Column(
-      key: const Key('region-preset-dialog'),
-      children: [
-        Expanded(
-          child: ListView(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, Gap.m),
-            children: [
-              Semantics(header: true, child: Text('${p.to.name} uses different radio settings', style: Theme.of(ctx).textTheme.titleLarge)),
-              const SizedBox(height: Gap.m),
-              Text('Your radio', style: Theme.of(ctx).textTheme.bodySmall),
-              Text(presetLine(r.freqMhz, r.bwKhz, r.sf, r.cr), key: const Key('region-preset-radio')),
-              const SizedBox(height: 10),
-              Text('${p.preset.name} (${p.to.code})', style: Theme.of(ctx).textTheme.bodySmall),
-              Text(presetLine(p.preset.freqMhz, p.preset.bwKhz, p.preset.sf, p.preset.cr), key: const Key('region-preset-region')),
-              const SizedBox(height: 12),
-              const Text('Your radio is not changed. To use it here, change its preset in Settings > Radio > Set up my radio.', key: Key('region-preset-note')),
-            ],
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.l + MediaQuery.viewPaddingOf(ctx).bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                key: const Key('region-preset-switch'),
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  onAnswer(true);
-                },
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                child: Text('Show ${p.to.name}'),
-              ),
-              const SizedBox(height: Gap.xs),
-              TextButton(
-                key: const Key('region-preset-stay'),
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  onAnswer(false);
-                },
-                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                child: Text('Keep showing ${p.from.name}'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}

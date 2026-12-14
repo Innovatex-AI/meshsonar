@@ -6,9 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/drive_next.dart';
+import '../support/h3_paths.dart';
 
 H3? _load() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib', 'libh3.so']) {
+  for (final path in h3LibPaths) {
     if (path.startsWith('/') && !File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);
@@ -90,5 +91,5 @@ void main() {
     for (var i = 1; i < un.length; i++) {
       expect(un[i].distanceM, greaterThanOrEqualTo(un[i - 1].distanceM));
     }
-  }, skip: h3 == null ? 'libh3 not found (brew install h3)' : false);
+  }, skip: h3 == null ? 'libh3 not found (Mac: brew install h3; Linux: apt install libh3-1)' : false);
 }

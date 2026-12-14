@@ -28,6 +28,7 @@ import 'package:meshsonar/ui/map/sheets/coverage_cell_sheet.dart';
 import 'package:meshsonar/ui/theme.dart';
 
 import '../fakes.dart';
+import '../../support/h3_paths.dart';
 
 Map<String, dynamic> _json(String n) => jsonDecode(File('test/fixtures/coverage_v2/$n').readAsStringSync()) as Map<String, dynamic>;
 Uint8List _bytes(String n) => File('test/fixtures/coverage_v2/$n').readAsBytesSync();
@@ -237,7 +238,7 @@ void main() {
 
 // ---------------------------------------------------------------------------------------------- tap -> inspector, real H3
 H3? _loadH3() {
-  for (final path in const ['/opt/homebrew/lib/libh3.dylib', '/usr/local/lib/libh3.dylib']) {
+  for (final path in h3LibPaths) {
     if (!File(path).existsSync()) continue;
     try {
       return const H3FfiFactory().byPath(path);

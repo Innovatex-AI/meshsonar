@@ -123,8 +123,9 @@ void main() {
     expect(valueText(tester, 'min-distance'), '100 m');
   });
 
-  // 0.4.0 (spec m1-app-0.4.0 §4): the global antenna type toggle is gone; each radio has its own row.
-  testWidgets('antenna: no global type toggle; each saved radio shows its mount, gain and height', (tester) async {
+  // The antenna follows the radio (app overhaul): no global toggle and no separate antenna list in Settings; each saved
+  // radio's actions show its mount, gain and height.
+  testWidgets('antenna: no global type toggle or list; each saved radio shows its mount, gain and height', (tester) async {
     await openSettings(tester,
         settings: const Settings().copyWith(antennaProfiles: {
           'abcdef0123': AntennaProfile(
@@ -134,17 +135,20 @@ void main() {
         }));
     expect(find.byKey(const Key('antenna-type')), findsNothing);
     expect(find.byKey(const Key('settings-antenna-external')), findsNothing);
+    expect(find.byKey(const Key('antenna-group'), skipOffstage: false), findsNothing);
     for (final (key, mount, gain, height) in [
       ('abcdef0123', 'Roof mag-mount', '5.8 dBi', '1.8 m'),
       ('ffee000111', 'Fixed mast', null, '9 m'),
     ]) {
-      await show(tester, 'antenna-profile-$key');
-      final row = find.byKey(ValueKey('antenna-profile-$key'));
+      await openSavedRadioActions(tester, key);
+      final row = find.byKey(const Key('saved-radio-antenna'));
       expect(find.descendant(of: row, matching: find.textContaining(mount)), findsWidgets, reason: key);
       if (gain != null) expect(find.descendant(of: row, matching: find.textContaining(gain)), findsWidgets, reason: key);
       expect(find.descendant(of: row, matching: find.textContaining(height)), findsWidgets, reason: key);
       expect(find.descendant(of: row, matching: find.textContaining('dBi')), gain == null ? findsNothing : findsWidgets,
           reason: '"Don\'t know" gain shows no dBi value');
+      Navigator.of(tester.element(row)).pop();
+      await tester.pumpAndSettle();
     }
   });
 

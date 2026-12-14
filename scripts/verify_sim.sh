@@ -25,7 +25,7 @@
 # Build 77: the tour ends with the steps plan-results, chat-thread, leaderboard, progress and drive-sync-states (screenshots
 # plan-*, chat-*, leaderboard*, progress*, drive-card-*, drive-detail-*, drive-delete-confirm-*, drives-*). They need the
 # location grant and the debug Simulator radio like the drive steps. Run once per theme: TOUR_APPEARANCE=dark (default) | light.
-# For each device: boot, `flutter build ios --simulator`, install + launch com.meshsonar.app, then run
+# For each device: boot, `flutter build ios --simulator -d <udid>` (the Watch companion needs the device id), install + launch com.meshsonar.app, then run
 # integration_test/verify_screens_test.dart (screens listed in integration_test/screens.dart) and screenshot every
 # "SCREEN <name>" it prints. Prints screenshot paths and the app's installed version. Talks to production, no sign-in.
 set -euo pipefail
@@ -120,7 +120,7 @@ build_drive_harness() {
   HARNESS_APP="$SRC/build/ios/iphonesimulator/Runner.app"
   if [ "${NO_BUILD:-0}" = 1 ] && [ -d "$HARNESS_APP" ]; then echo "-- harness build skipped (NO_BUILD=1)"; return 0; fi
   echo "-- harness build (debug, simulator, target $FLOW_TEST)"
-  flutter build ios --simulator --debug --no-pub --target "$FLOW_TEST" 2>&1 | tail -3 | tee "$OUT/harness-build.log"
+  flutter build ios --simulator --debug --no-pub ${UDID:+-d "$UDID"} --target "$FLOW_TEST" 2>&1 | tail -3 | tee "$OUT/harness-build.log"
   [ -d "$HARNESS_APP" ] || { echo "!! harness build produced no Runner.app"; exit 2; }
 }
 
@@ -200,7 +200,7 @@ for NAME in "${LIST[@]}"; do
   fi
   sim ui "$UDID" appearance "${TOUR_APPEARANCE:-dark}"   # the screen tour runs in one theme (default dark, Andy Nov 10)
   echo "-- build ($MODE, simulator)"
-  flutter build ios --simulator "--$MODE" 2>&1 | tail -3 | tee "$D/build.log"
+  flutter build ios --simulator "--$MODE" -d "$UDID" 2>&1 | tail -3 | tee "$D/build.log"
   APP="$SRC/build/ios/iphonesimulator/Runner.app"
   [ -d "$APP" ] || { echo "!! build produced no Runner.app"; FAIL=1; continue; }
   sim terminate "$UDID" "$BUNDLE" 2>/dev/null || true

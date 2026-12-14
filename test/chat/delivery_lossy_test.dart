@@ -187,7 +187,7 @@ void main() {
       await rig.settled(m.id, MessageState.failed);
       expect(rig.codesFrom(from), [Cmd.sendTxtMsg, Cmd.sendTxtMsg, Cmd.resetPath, Cmd.sendTxtMsg]);
 
-      rig.chat.deliverySettings = const DeliverySettings(directTries: 3, floodTries: 4, floodFallback: false);
+      rig.chat.deliverySettings = const DeliverySettings(directTries: 3, floodTries: 0);
       from = radio.commands.length;
       final m2 = rig.send(carol, 'no fallback');
       await rig.settled(m2.id, MessageState.failed);
@@ -569,7 +569,7 @@ void main() {
     print(text);
     expect(text, startsWith('MeshSonar message log\n'));
     expect(text, contains('App: test build'));
-    expect(text, contains('queued: 2 tries (1 before the reset, fallback on), send 0'));
+    expect(text, contains('queued: 2 tries (1 before the reset, 1 flood), send 0'));
     expect(text, contains('> SEND_TXT_MSG(2) len=26 type=0 try=0'));
     expect(text, contains('< SENT(6) direct ack='));
     expect(text, contains('try 1 sent direct (the radio said so), est 40ms, waiting 48ms'));

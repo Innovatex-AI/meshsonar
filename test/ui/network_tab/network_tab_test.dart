@@ -122,7 +122,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Analyze')), findsNothing);
     expect(find.byKey(const Key('network-back')), findsOneWidget);
     final labels = [for (final s in networkRegionSections) s.label];
-    expect(labels, ['Live', 'Packets', 'Nodes', 'Channels', 'Observers', 'Analytics', 'Tools']);
+    expect(labels, ['Live', 'Packets', 'Nodes', 'Channel log', 'Observers', 'Analytics', 'Tools']);
     for (final s in networkRegionSections) {
       expect(find.descendant(of: find.byKey(const Key('network-sections')), matching: find.byKey(Key('network-section-${s.name}'), skipOffstage: false)), findsOneWidget,
           reason: s.name);

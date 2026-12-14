@@ -97,17 +97,14 @@ void main() {
     expect(find.byKey(const Key('channels-sort')), findsNothing);
   });
 
-  testWidgets('the Chats inbox keeps direct messages and channels in their own labelled sections', (tester) async {
+  testWidgets('the Chats inbox holds people; channels are only in the Channels segment (overhaul 12-13)', (tester) async {
     await seed();
     await pumpTab(tester);
     expect(find.byKey(const Key('section-direct')), findsOneWidget);
-    expect(find.byKey(const Key('section-channels')), findsOneWidget);
+    expect(find.byKey(const Key('section-channels')), findsNothing);
     expect(find.byKey(const Key('section-rooms')), findsNothing, reason: 'no rooms, no empty Rooms header');
-    final dm = find.byKey(Key('conv-${ConvKey.dm(bobKey)}'));
-    expect(dm, findsOneWidget);
-    // Bob's DM is older than #zebra's last message, yet it sits in Direct messages above the Channels header.
-    expect(y(tester, dm), lessThan(y(tester, find.byKey(const Key('section-channels')))));
-    expect(y(tester, find.text('#zebra')), greaterThan(y(tester, find.byKey(const Key('section-channels')))));
+    expect(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')), findsOneWidget);
+    expect(find.text('#zebra'), findsNothing);
   });
 
   testWidgets('Channels: every channel (also one with no messages), Public first, then recent; A–Z sorts by name', (tester) async {
