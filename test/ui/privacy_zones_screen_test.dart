@@ -327,7 +327,8 @@ void main() {
       await scrollTop(tester);
       expect(find.textContaining('as soon as this phone has a driver key'), findsOneWidget);
       expect(h.zc.posts, isEmpty);
-      await h.state.updateSettings(h.state.settings.copyWith(driverKey: 'secretkey-abcdef-1234', keyStatus: DriverKeyStatus.approved));
+      // The key arrives the way it does in the app (sign-up), not by a settings copy: those may not add or swap the key.
+      expect(await h.state.requestKey(name: 'Phone'), isTrue);
       await tester.pumpAndSettle();
       expect(h.zc.server.length, 1, reason: 'the lazy key arrived, the waiting zone was sent');
     });

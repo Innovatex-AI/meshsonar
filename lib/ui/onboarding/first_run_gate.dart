@@ -2,12 +2,15 @@
 // the intro (or the demo) lands on Chats (build 83; the Map tab before). Build 83: the intro's last page is the notice of
 // what is shared (opt-out, Andy, Oct 2026), so finishing the intro, or having finished it on an older build, counts as
 // having seen it; there is no separate disclosure page or sheet any more.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../connect_screen.dart';
 import 'illustrations.dart';
 import 'onboarding_screen.dart';
+import 'setup_screen.dart';
 import 'ui_prefs.dart';
 
 class FirstRunGate extends StatefulWidget {
@@ -30,13 +33,20 @@ class _FirstRunGateState extends State<FirstRunGate> {
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           if (!mounted) return;
           await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
-          if (mounted && s.connected) _toChats();
+          if (!mounted || !s.connected) return;
+          s.takeAntennaPrompt(); // the setup page has the antenna row: one page, not a page and then a sheet
+          _toChats(); // Chats under the setup page, so closing it lands there
+          await openSetup(context);
         });
       case OnboardingExit.simulator:
         final ok = await s.connectSimulator();
         if (ok && mounted) _toChats();
       case OnboardingExit.lookAround:
         _toTab(AppTab.drive);
+        // No radio yet: the callsign and name can still be set; the radio part fills in once one connects.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(openSetup(context));
+        });
       case OnboardingExit.done:
         break;
     }

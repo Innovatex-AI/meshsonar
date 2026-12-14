@@ -1,4 +1,5 @@
-// Settings persisted as one JSON file, written atomically (temp file + rename). Missing or corrupt → defaults.
+// Settings persisted as one JSON file, written atomically (temp file + rename). Missing or corrupt → defaults; there but
+// unreadable (locked phone) → SettingsUnreadable, so the app never treats a locked file as a new install.
 // Pure Dart: no Flutter imports.
 import 'dart:convert';
 import 'dart:io';
@@ -13,13 +14,21 @@ class FileSettingsStore implements SettingsStore {
 
   @override
   Future<Settings> load() async {
+    if (!await file.exists()) return const Settings();
+    final String text;
     try {
-      if (!await file.exists()) return const Settings();
-      final j = jsonDecode(await file.readAsString());
+      text = await file.readAsString();
+    } on FileSystemException catch (e) {
+      // The file is there but cannot be read right now (iOS: a background launch before the phone was first unlocked).
+      // That is NOT a new install: defaults here would make a second driver and then overwrite the real settings.
+      throw SettingsUnreadable('$e');
+    }
+    try {
+      final j = jsonDecode(text);
       if (j is! Map) return const Settings();
       return Settings.fromJson(j.cast<String, dynamic>());
     } catch (_) {
-      return const Settings();
+      return const Settings(); // damaged content: defaults, as before
     }
   }
 
