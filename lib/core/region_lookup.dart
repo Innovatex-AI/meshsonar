@@ -336,7 +336,7 @@ class RegionIndexService {
   }
 
   /// [due] with a shorter age: the phone is outside every region it knows, so a region added on the server since the last
-  /// fetch (Dec 14 2026: FDY Findlay and the rest of migration 0206) shows within minutes, not after [maxAge] or a relaunch.
+  /// fetch (Dec 14 2026: FDY Findlay and the rest of migration 0207) shows within minutes, not after [maxAge] or a relaunch.
   bool dueAfter(Duration age) {
     final now = clock();
     if (backoffUntil != null && now.isBefore(backoffUntil!)) return false;
