@@ -327,5 +327,33 @@ void main() {
       final raw = jsonDecode(dir.listSync().whereType<File>().firstWhere((f) => f.path.endsWith('.json')).readAsStringSync()) as Map;
       expect(raw['at'], now.toUtc().toIso8601String());
     });
+
+    test('dueAfter: outside every region the phone asks again after a short age, never during a back-off', () async {
+      var now = DateTime.utc(2026, 12, 14, 4);
+      var calls = 0;
+      Object? err;
+      final s = RegionIndexService(
+        fetch: () async {
+          calls++;
+          if (err != null) throw err;
+          return index.take(3).toList();
+        },
+        cache: _CountingCache(),
+        clock: () => now,
+      );
+      expect(s.dueAfter(const Duration(minutes: 10)), isTrue, reason: 'never fetched');
+      await s.refresh();
+      expect(calls, 1);
+      now = now.add(const Duration(minutes: 9));
+      expect(s.dueAfter(const Duration(minutes: 10)), isFalse);
+      expect(s.due, isFalse);
+      now = now.add(const Duration(minutes: 2));
+      expect(s.dueAfter(const Duration(minutes: 10)), isTrue);
+      expect(s.due, isFalse, reason: 'the normal refresh still waits for maxAge');
+      err = const CmatException('server answered 429', status: 429, retryAfterSec: 300);
+      await s.refresh();
+      now = now.add(const Duration(minutes: 1));
+      expect(s.dueAfter(const Duration(minutes: 10)), isFalse, reason: 'backing off');
+    });
   });
 }

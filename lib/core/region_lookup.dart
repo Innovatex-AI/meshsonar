@@ -335,6 +335,15 @@ class RegionIndexService {
     return at == null || now.difference(at) >= maxAge;
   }
 
+  /// [due] with a shorter age: the phone is outside every region it knows, so a region added on the server since the last
+  /// fetch (Dec 14 2026: FDY Findlay and the rest of migration 0207) shows within minutes, not after [maxAge] or a relaunch.
+  bool dueAfter(Duration age) {
+    final now = clock();
+    if (backoffUntil != null && now.isBefore(backoffUntil!)) return false;
+    final at = lastSuccessAt;
+    return at == null || now.difference(at) >= age;
+  }
+
   Future<List<RegionIndexEntry>>? _inFlight;
 
   /// Loads whatever is on disk into [regions], without touching the network. Call once at startup, before the

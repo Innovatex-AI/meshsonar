@@ -1151,6 +1151,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // region found after the radio connected gives slots without their own code a topic at last.
     if (_currentRegion?.code != regionBefore) _updateObserverEngine();
     if (u.nearEdge || u.alsoIn.isNotEmpty || (u.current == null && regionIndex.isNotEmpty)) unawaited(_refineOutlines(fix));
+    // Outside every region the phone knows: the server may have added one here since the last fetch. Ask again (at most every
+    // [outsideIndexAge]; a 304 when nothing changed) so a new region shows while driving, without a relaunch.
+    if (live && u.current == null && _regionIndexService.dueAfter(outsideIndexAge)) unawaited(_refreshRegionIndexOutside());
     if (_loaded) _refreshSyncedNames();
     if (u.changed) {
       final next = u.current;
@@ -1610,6 +1613,21 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     unawaited(_retryPendingUploads());
     unawaited(syncRepeaterLists(SyncTrigger.resume));
     unawaited(_refreshRegionIndexIfDue());
+  }
+
+  /// How often a phone outside every known region asks the server for the region list again.
+  static const Duration outsideIndexAge = Duration(minutes: 10);
+
+  Future<void> _refreshRegionIndexOutside() async {
+    final before = regionIndex;
+    await _regionIndexService.refresh();
+    final err = _regionIndexService.lastError;
+    if (err != null) diagnostics.add('Fetching regions-index failed: $err');
+    if (!identical(before, regionIndex)) {
+      final best = _phoneFix?.fix ?? _lastRegionFix;
+      if (best != null) _updateRegion(best, live: false);
+    }
+    notifyListeners();
   }
 
   /// Back in front after a long time: ask for the region list again (a 304 most of the time), but never while a failure
