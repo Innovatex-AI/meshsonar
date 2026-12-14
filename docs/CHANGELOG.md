@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- Set up MeshSonar: the text fields (Radio name, Callsign, Name on the map, Email) start where the row titles start, like Antenna, instead of 12 px further right.
+
 ## [1.0.18+119] — 2026-12-14 — Regions everywhere, new Discord invite
 
 - **Every part of the USA is in a region.** The server added 15 regions that mirror the IATA codes MeshCore observers already use (FDY Findlay, DFI Defiance, DHN Dothan, CYS Cheyenne, BFF Scottsbluff, COD Cody, GUC Aspen, EFW Ames, FAM Farmington, MUL Albany GA, HNL Honolulu, ANC Anchorage, ELI Bethel, GAL Utqiagvik, KKB Kodiak) and gave the rest of the uncovered land to the nearest region (meshcore-insights migration 0207). When the phone is outside every region it knows, the app now asks for the region list again every 10 minutes, so a new region shows while you drive instead of after a relaunch.
