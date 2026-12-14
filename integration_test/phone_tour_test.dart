@@ -17,7 +17,8 @@ import 'screens.dart';
 final _text = double.tryParse(const String.fromEnvironment('TOUR_TEXT')) ?? 0;
 // TOUR_RADIO=1 connects the debug Simulator radio first, so Chats, Contacts and the radio tools have content.
 const _radio = String.fromEnvironment('TOUR_RADIO') == '1';
-const _toolRows = ['drives', 'planner', 'network', 'trace', 'discover', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'leaderboard', 'observerJoin', 'conditions'];
+// Build 117: the one Tools list, in its order (Trace path, Discover nearby nodes, Discover regions, ... as in the official app).
+const _toolRows = ['my-repeaters', 'drives', 'planner', 'network', 'trace', 'discover', 'regions', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'observerJoin', 'observers', 'leaderboard', 'conditions'];
 // TOUR_ONLY=step1,step2 runs only those steps (e.g. TOUR_ONLY=contacts-map,tools-conditions); empty runs everything.
 const _only = String.fromEnvironment('TOUR_ONLY');
 
