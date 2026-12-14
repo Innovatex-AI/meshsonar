@@ -469,6 +469,9 @@ abstract class CmatClient {
   Future<DriverPrivacy> driverPrivacy(String driverKey) => throw const CmatException('not supported by this client');
 
   /// `GET /api/cmh/driver-settings` (`capabilities.driverSettings`). Throws [CmatException].
+  /// `POST driver-email`: puts [email] on this phone's key so the website offers "Link this phone" when that email signs in.
+  Future<void> setDriverEmail(String driverKey, String email) => throw const CmatException('not supported by this client');
+
   Future<DriverSettings> driverSettings(String driverKey) => throw const CmatException('not supported by this client');
 
   /// `POST /api/cmh/driver-settings`: sends only the fields in [fields] (keys: callsign, display, anonymous,

@@ -339,6 +339,8 @@ class RecordingClient implements CmatClient {
   @override
   Future<DriverSettings> driverSettings(String driverKey) => throw UnimplementedError();
   @override
+  Future<void> setDriverEmail(String driverKey, String email) => throw UnimplementedError();
+  @override
   Future<DriverSettings> setDriverSettings(String driverKey, Map<String, Object?> fields) => throw UnimplementedError();
   @override
   Future<ZonePurgeResult> purgeZones(String driverKey, List<PrivacyZone> zones, {bool dryRun = false}) => throw UnimplementedError();

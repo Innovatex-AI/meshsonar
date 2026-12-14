@@ -211,6 +211,11 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   }
 
   @override
+  Future<void> setDriverEmail(String driverKey, String email) async {
+    await _send('POST', 'driver-email', driverKey: driverKey, body: {'email': email});
+  }
+
+  @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async {
     final j = await _send('GET', 'driver-status', driverKey: driverKey);
     return (status: parseDriverKeyStatus(j['status']), display: j['display'] as String? ?? '');

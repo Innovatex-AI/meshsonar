@@ -243,6 +243,15 @@ class FakeCmatClient implements CmatClient {
     return requestResult;
   }
 
+  /// Emails sent with driver-email, in order; [emailError] makes the call throw.
+  final List<String> linkedEmails = [];
+  Object? emailError;
+  @override
+  Future<void> setDriverEmail(String driverKey, String email) async {
+    if (emailError != null) throw emailError!;
+    linkedEmails.add(email);
+  }
+
   @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async {
     statusCalls++;

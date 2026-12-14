@@ -4173,6 +4173,21 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     }
   }
 
+  /// "Use the website too" (setup page): puts [email] on this phone's key, so the website's Devices page offers Link this
+  /// phone when that email signs in. Returns null when done, else a sentence for the person.
+  Future<String?> linkEmail(String email) async {
+    final key = _settings.driverKey;
+    if (key == null || key.isEmpty) return 'Your account is still being made. Try again in a moment.';
+    try {
+      await client.setDriverEmail(key, email.trim());
+      return null;
+    } on CmatException catch (e) {
+      if (e.status == 409) return 'This phone is already linked to a website account.';
+      if (e.status == 404) return 'This server cannot link phones from the app yet.';
+      return friendlyError(e, action: 'Adding the email');
+    }
+  }
+
   static String _signupRef(String host) => 'driver-signup.${host.toLowerCase()}';
   String get _serverHost => Uri.tryParse(_settings.serverUrl)?.host ?? '';
   Future<String?>? _signupKeyRun;

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import '../app.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../onboarding/setup_screen.dart' show openSetup;
 import '../report_problem_screen.dart' show openReportProblem;
 import 'more_tab.dart' show MoreRow;
 import '../design/adaptive_tiles.dart';
@@ -38,6 +39,16 @@ class MoreHelpScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (c2) => OnboardingScreen(replay: true, onFinish: (_) => Navigator.of(c2).pop()),
               )),
+            ),
+            // Dec 14 2026: the first-use setup again (radio name, frequency preset, callsign, antenna, account).
+            AppListTile(
+              key: const Key('more-setup'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.tune),
+              title: const Text('Set up MeshSonar'),
+              subtitle: const Text('Radio name, frequency, callsign, antenna'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openSetup(context),
             ),
             MoreRow(MoreItem.method, Icons.menu_book_outlined, 'Method', 'How the numbers are worked out', onOpen: onOpen),
             MoreRow(MoreItem.legend, Icons.palette_outlined, 'Map legend', 'What the colours and symbols mean', onOpen: onOpen),
