@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Old radios come off the maps.** A repeater, room server or observer that a person took off the maps, or that has had no traffic or observation for 14 days (MeshSonar admins and region admins set the number), no longer shows on any map in the app: the main map, the network layer, region repeaters, live nodes, link lines, the Planner and estimates. The server withholds its position, so this works on every app version. Nothing is deleted: the node stays on lists, its own page and in the history, and its page says "Off the maps" and why.
+- **Claimed radios: Remove from maps / Put back on maps.** The owner of a claimed repeater or observer can take it off every MeshSonar map from Claimed radios (asks first), and put it back the same way. A radio with no recent traffic stays off until it is heard again. Same words and rule as the website (meshcore-insights migration 0203).
+
 ## [1.0.17+117] — 2026-12-13 — The app overhaul: works like the official MeshCore app
 
 - **One Radio settings page per radio**, in the official MeshCore app's order, with one Save (a check mark). It replaces Set up my radio, Device settings and Compare with region preset. The antenna (mount, gain, height) is edited right under TX power and the planner's My location uses it. New on the page: **Radio GPS** (radios with their own GPS), **Repeat mode** (only on 433.000, 869.495 or 918.000 MHz, as MeshCore allows), **Default region** for flood messages, a random Bluetooth PIN choice, the channel count and View telemetry under Device info.

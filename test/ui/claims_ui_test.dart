@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/app_state.dart' show RadioKind;
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/claim_flow.dart';
+import 'package:meshsonar/core/map_off.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/node_claim.dart';
 import 'package:meshsonar/radio/claim_radio.dart';
@@ -96,6 +97,8 @@ class ClaimsClient extends FakeCmatClient {
       positionPublic: changes.containsKey('positionPublic') ? changes['positionPublic'] as bool? : c.positionPublic,
       notes: changes.containsKey('notes') ? changes['notes'] as String? : c.notes,
       nodeName: c.nodeName,
+      onMap: changes.containsKey('onMap') ? changes['onMap'] as bool? : c.onMap,
+      offMap: changes['onMap'] == false ? const OffMap(reason: 'removed', by: 'owner') : (changes['onMap'] == true ? null : c.offMap),
     );
   }
 }
@@ -295,6 +298,38 @@ void main() {
       expect(h.claims.patches.single, {'displayName': 'North ridge', 'notes': null, 'positionPublic': false});
       expect(find.text('North ridge'), findsOneWidget);
       expect(find.text('Position hidden'), findsOneWidget);
+    });
+
+    testWidgets('Remove from maps: asks first, says nothing is deleted, sends onMap false, then offers Put back on maps', (tester) async {
+      final h = await open(tester);
+      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
+      h.claims.claims.add(NodeClaim(pubkey: k('c'), nodeType: ClaimNodeType.companion, method: ClaimMethod.signature, nodeName: 'Pocket', onMap: true));
+      await openScreen(tester, const MyRadiosScreen());
+      await pumpUntil(tester, () => find.byKey(ValueKey('remove-from-maps-${k('b')}')).evaluate().isNotEmpty);
+      expect(find.byKey(ValueKey('remove-from-maps-${k('c')}')), findsNothing); // a companion is never on the repeater maps
+      await tester.ensureVisible(find.byKey(ValueKey('remove-from-maps-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('remove-from-maps-${k('b')}')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nothing is deleted'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('remove-from-maps-confirm')));
+      await tester.pumpAndSettle();
+      expect(h.claims.patches.single, {'onMap': false});
+      expect(find.text('Off the maps. Removed from the maps by its owner.'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(ValueKey('put-back-on-maps-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('put-back-on-maps-${k('b')}')));
+      await tester.pumpAndSettle();
+      expect(h.claims.patches.last, {'onMap': true});
+      expect(find.byKey(ValueKey('remove-from-maps-${k('b')}')), findsOneWidget);
+    });
+
+    testWidgets('a radio with no recent traffic says so and has no Put back button (it comes back when heard)', (tester) async {
+      final h = await open(tester);
+      h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: false, offMap: const OffMap(reason: 'stale', days: 14)));
+      await openScreen(tester, const MyRadiosScreen());
+      await pumpUntil(tester, () => find.byKey(ValueKey('off-map-${k('b')}')).evaluate().isNotEmpty);
+      expect(find.text('Off the maps. No traffic or observation for 14 days.'), findsOneWidget);
+      expect(find.byKey(ValueKey('put-back-on-maps-${k('b')}')), findsNothing);
+      expect(find.byKey(ValueKey('remove-from-maps-${k('b')}')), findsNothing);
     });
 
     testWidgets('ended claims sit in a collapsed Past radios section with the reason; they are not "owned"', (tester) async {

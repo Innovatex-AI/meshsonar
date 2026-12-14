@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/map_off.dart';
 import '../../../core/network_request.dart';
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
@@ -235,6 +236,7 @@ class NodePageBody extends StatelessWidget {
             ? '${pos.lat.toStringAsFixed(4)}, ${pos.lon.toStringAsFixed(4)}${pos.precision.startsWith('rounded') ? ' (rounded)' : ''}'
             : switch (d.positionReason) {
                 'hidden_by_owner' => 'Position hidden by the owner',
+                'off_map' => offMapLine(d.offMap),
                 'invalid' => 'The announced position is not valid',
                 _ => 'Never announced a position',
               };
