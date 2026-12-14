@@ -7,11 +7,12 @@
 //   GET    /api/cmh/claim-status    ?challengeId=                          -> {state, claim?, seenAdvertAt?}
 //   GET    /api/cmh/my-radios                                              -> {claims: [Claim]}
 //   DELETE /api/cmh/claim           ?pubkey=                               -> {released: true}
-//   PATCH  /api/cmh/claim           {pubkey, displayName?, positionPublic?, notes?} -> {claim}
+//   PATCH  /api/cmh/claim           {pubkey, displayName?, positionPublic?, onMap?, notes?} -> {claim}
 // All with `x-driver-key`. The server NEVER receives a repeater admin password. Pure Dart: no Flutter imports.
 import 'dart:typed_data';
 
 import '../radio/crypto.dart' show fromHex;
+import 'map_off.dart';
 
 /// A 32-byte MeshCore public key as 64 lower-case hex characters.
 final RegExp _pubkeyRe = RegExp(r'^[0-9a-f]{64}$');
@@ -130,6 +131,12 @@ class NodeClaim {
 
   /// Observer claims only, when the server sends it.
   final ObserverHealth? health;
+
+  /// On the MeshSonar maps (site 0203); null when the server does not say (older server).
+  final bool? onMap;
+
+  /// Why it is off the maps, when it is.
+  final OffMap? offMap;
   const NodeClaim({
     required this.pubkey,
     this.nodeType = ClaimNodeType.unknown,
@@ -143,6 +150,8 @@ class NodeClaim {
     this.releasedAt,
     this.endReason,
     this.health,
+    this.onMap,
+    this.offMap,
   });
 
   /// What to call this radio: the owner's name for it, else the name it advertises, else a short key.
@@ -176,6 +185,8 @@ class NodeClaim {
       releasedAt: rel,
       endReason: ended ? parseEndReason(j['releasedReason']) : null,
       health: ObserverHealth.tryParse(j['health']),
+      onMap: j['onMap'] is bool ? j['onMap'] as bool : null,
+      offMap: OffMap.tryParse(j['offMap']),
     );
   }
 }

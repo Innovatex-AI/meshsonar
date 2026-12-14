@@ -19,6 +19,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../etag_client.dart';
+import '../map_off.dart';
 import '../region_dataset_fetch.dart' show regionDatasetUri;
 import '../region_observer_detail_api.dart';
 import '../region_overview_api.dart' show RegionDataStatus, RegionObserver, RegionObservers;
@@ -398,6 +399,9 @@ class NodeDetail {
   final List<NodeAdvert> recentAdverts;
   final String? qr;
   final List<String> src;
+
+  /// Why the position is withheld when positionReason is 'off_map' (site 0203).
+  final OffMap? offMap;
   const NodeDetail({
     required this.key,
     this.prefixes = const {},
@@ -432,6 +436,7 @@ class NodeDetail {
     this.recentAdverts = const [],
     this.qr,
     this.src = const [],
+    this.offMap,
   });
 
   String get prefix => prefixes['1'] ?? key.substring(0, 2);
@@ -454,6 +459,7 @@ class NodeDetail {
       position: PacketPosition.tryParse(d['position']),
       positionReason: _s(d['positionReason']),
       positionSource: _s(d['positionSource']),
+      offMap: OffMap.tryParse(d['offMap']),
       firstSeen: v1Time(d['firstSeen']),
       lastAdvertAt: v1Time(d['lastAdvertAt']),
       lastHeardAt: v1Time(d['lastHeardAt']),

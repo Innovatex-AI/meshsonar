@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Old radios come off the maps.** A repeater, room server or observer that a person took off the maps, or that has had no traffic or observation for 14 days (MeshSonar admins and region admins set the number), no longer shows on any map in the app: the main map, the network layer, region repeaters, live nodes, link lines, the Planner and estimates. The server withholds its position, so this works on every app version. Nothing is deleted: the node stays on lists, its own page and in the history, and its page says "Off the maps" and why.
+- **Claimed radios: Remove from maps / Put back on maps.** The owner of a claimed repeater or observer can take it off every MeshSonar map from Claimed radios (asks first), and put it back the same way. A radio with no recent traffic stays off until it is heard again. Same words and rule as the website (meshcore-insights migration 0203).
+
 ## [1.0.16+116] — 2026-12-13 — Units setting reaches every screen
 
 - **Settings > Units now reaches every screen that still had fixed miles or kilometres.** The Planner's My spot answer ("From 4.6 m you should reach ...", "No repeater within 40 km"), the Find sites reasons and notes ("+4.6 sq mi of new coverage"), Coverage notes and repeater reasons, the wizard's "rounded to about 0.6 mi" lines, the plan's node list ("position about 0.6 mi"), the shared-plan warning and toast, plan exports (KML descriptions, the MeshCore setup notes: "antenna 33 ft above ground"), and the distance column when importing radios now follow Units. So do Conditions ("No long links (31 mi and up)", balloon distance), the drive report's weather captions and its text and PDF export ("a cell of about 3 mi"), the privacy and sharing texts ("your ~3 mi area", "Approximate (~3 mi)", observer position "rounded to about 0.6 mi"), the settings search results, and the map legend.

@@ -9,6 +9,7 @@ import '../../core/time_format.dart' as tf;
 import '../../app/app_state.dart';
 import '../../core/api.dart';
 import '../../core/claim_flow.dart';
+import '../../core/map_off.dart';
 import '../../core/node_claim.dart';
 import '../../core/person_identity.dart' show PersonNotice;
 import '../app.dart';
@@ -36,6 +37,63 @@ Future<void> releaseRadioClaim(BuildContext context, AppState s, NodeClaim c) as
   } on CmatException catch (e) {
     if (!context.mounted) return;
     showAppToast(context, 'Could not give it up: ${e.message}', kind: AppToastKind.error);
+  }
+}
+
+/// Take a claimed radio off every MeshSonar map, or put it back (site 0203, claim PATCH {onMap}). Nothing is deleted.
+Future<void> setRadioOnMap(BuildContext context, AppState s, NodeClaim c, bool onMap) async {
+  if (!onMap) {
+    final ok = await confirmSettingsChange(context,
+        dialogKey: 'remove-from-maps',
+        title: 'Remove ${c.label} from the maps?',
+        body: 'It leaves every MeshSonar map, in the app and on the website. Nothing is deleted: it stays on lists, its own page and in the '
+            'history, and you can put it back any time.',
+        confirmLabel: removeFromMapsLabel);
+    if (!ok || !context.mounted) return;
+  }
+  try {
+    await s.claims.update(c.pubkey, {'onMap': onMap});
+  } on CmatException catch (e) {
+    if (!context.mounted) return;
+    showAppToast(context, 'Could not save: ${e.message}', kind: AppToastKind.error);
+  }
+}
+
+/// The map line on a radio card: why it is off the maps (if it is) and the one button that applies.
+class RadioMapRow extends StatelessWidget {
+  final NodeClaim claim;
+  final AppState state;
+  const RadioMapRow({super.key, required this.claim, required this.state});
+  @override
+  Widget build(BuildContext context) {
+    final c = claim, off = c.offMap, t = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (off != null)
+        Padding(
+          padding: const EdgeInsets.only(top: Gap.xs),
+          child: Text(
+            '$offMapTitle. ${offMapReason(off)}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
+            key: ValueKey('off-map-${c.pubkey}'),
+            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w600),
+          ),
+        ),
+      if (c.onMap == true)
+        TextButton.icon(
+          key: ValueKey('remove-from-maps-${c.pubkey}'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          icon: const Icon(Icons.location_off_outlined),
+          label: const Text(removeFromMapsLabel),
+          onPressed: () => setRadioOnMap(context, state, c, false),
+        )
+      else if (off?.removed == true)
+        TextButton.icon(
+          key: ValueKey('put-back-on-maps-${c.pubkey}'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          icon: const Icon(Icons.location_on_outlined),
+          label: const Text(putBackOnMapsLabel),
+          onPressed: () => setRadioOnMap(context, state, c, true),
+        ),
+    ]);
   }
 }
 
@@ -190,6 +248,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                         Text(claim.pubkey.substring(0, 16), style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
                         if (claim.verifiedAt != null) Text('Claimed ${tf.dateOnly(claim.verifiedAt)}', style: t.textTheme.bodySmall),
                         if (claim.notes != null) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(claim.notes!, style: t.textTheme.bodySmall)),
+                        if (claim.onMap != null && claim.nodeType != ClaimNodeType.companion) RadioMapRow(claim: claim, state: s),
                         const SizedBox(height: Gap.xs),
                         // Build 76: Edit on the left, Give up on the far right, so the two are never side by side.
                         Wrap(alignment: WrapAlignment.spaceBetween, children: [
