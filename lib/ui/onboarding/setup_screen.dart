@@ -228,6 +228,24 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
+  /// A text field that sits in an inset group like a row: no filled box, the text starts where every row title starts
+  /// (the theme's filled box added 12 px inside the row margin, so fields sat to the right of Antenna). Focus shows as
+  /// an orange underline.
+  static InputDecoration _rowField(BuildContext context, String label, {String? helper}) {
+    final c = Theme.of(context).colorScheme;
+    return InputDecoration(
+      labelText: label,
+      helperText: helper,
+      filled: false,
+      contentPadding: const EdgeInsets.symmetric(vertical: Gap.s),
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      errorBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.error)),
+      focusedErrorBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.error, width: 2)),
+      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.primary, width: 2)),
+    );
+  }
+
   List<Widget> _radioSection(BuildContext context, AppState s, ToolsHost host) {
     final t = Theme.of(context);
     final cfg = _config;
@@ -281,7 +299,7 @@ class _SetupScreenState extends State<SetupScreen> {
             child: TextFormField(
               key: const Key('setup-radio-name'),
               controller: _radioName,
-              decoration: const InputDecoration(labelText: 'Radio name', helperText: 'Others see this in chats and on the map.'),
+              decoration: _rowField(context, 'Radio name', helper: 'Others see this in chats and on the map.'),
               textInputAction: TextInputAction.next,
               validator: (v) => (v ?? '').trim() == cfg.name ? null : RadioSetupTool.nameProblem(v ?? ''),
             ),
@@ -317,7 +335,7 @@ class _SetupScreenState extends State<SetupScreen> {
               controller: _callsign,
               textCapitalization: TextCapitalization.characters,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Callsign (optional)'),
+              decoration: _rowField(context, 'Callsign (optional)'),
               textInputAction: TextInputAction.next,
               validator: (v) => callsignProblem(v ?? ''),
             ),
@@ -328,7 +346,7 @@ class _SetupScreenState extends State<SetupScreen> {
               key: const Key('setup-display'),
               controller: _display,
               maxLength: kDisplayNameMax,
-              decoration: const InputDecoration(labelText: 'Name on the map', counterText: ''),
+              decoration: _rowField(context, 'Name on the map').copyWith(counterText: ''),
               textInputAction: TextInputAction.done,
             ),
           ),
@@ -368,7 +386,7 @@ class _SetupScreenState extends State<SetupScreen> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Email for the website (optional)'),
+            decoration: _rowField(context, 'Email for the website (optional)'),
             validator: (v) {
               final t = (v ?? '').trim();
               return t.isEmpty || RegExp(r'^[^\s@]{1,64}@[^\s@]{1,120}\.[^\s@]{2,}$').hasMatch(t) ? null : 'That email doesn\'t look right.';

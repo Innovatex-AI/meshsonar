@@ -124,4 +124,13 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
     expect(h.client.linkedEmails, ['pat@example.com']);
   });
+
+  testWidgets('the text fields start where the row titles start (Radio name, Callsign, Name on the map, Email vs Antenna)', (tester) async {
+    await open(tester);
+    final rowLeft = tester.getTopLeft(find.descendant(of: find.byKey(const Key('setup-antenna')), matching: find.text('Antenna'))).dx;
+    for (final k in ['setup-radio-name', 'setup-callsign', 'setup-display', 'setup-email']) {
+      final textLeft = tester.getTopLeft(find.descendant(of: find.byKey(Key(k)), matching: find.byType(EditableText))).dx;
+      expect(textLeft, moreOrLessEquals(rowLeft, epsilon: 0.5), reason: k);
+    }
+  });
 }
