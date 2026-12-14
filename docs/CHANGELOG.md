@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.18+120] — 2026-12-14 — Setup page fields line up
+
 - Set up MeshSonar: the text fields (Radio name, Callsign, Name on the map, Email) start where the row titles start, like Antenna, instead of 12 px further right.
 
 ## [1.0.18+119] — 2026-12-14 — Regions everywhere, new Discord invite
