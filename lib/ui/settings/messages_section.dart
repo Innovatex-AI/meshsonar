@@ -1,19 +1,20 @@
-// Settings > Messages (build 77, redesign round 5 S1 and M1; round 3 rule 10). The section that was "Notifications" holds,
-// in order: Message delivery (a page), Quick Messages, Return sends, Load photos automatically, then the alert rows
-// (notifications_section.dart). The chat rows were More > Chat settings until build 76; its "Vibrate on taps" switch was
-// the same setting as Map & display > Haptics and is not repeated here.
+// Settings > Messages. The section that was "Notifications" holds, in order: Message delivery (a page), Quick messages,
+// Keep screen on in chats, Chat options (a page), then the alert rows (notifications_section.dart).
 //
-// Message delivery: the official MeshCore Message page (lib/chat/delivery_settings.dart): Direct message attempts 0 to 10,
-// Flood attempts 0 to 10 (0 = no flood), read and written through ChatController.deliverySettings; a message already on its
-// way keeps the plan it started with. Direct message acks 1 or 2 is the radio's own multi_acks, written to the radio and
-// read back (overhaul 12-13).
+// Message delivery, as MeshCore One (lib/chat/delivery_settings.dart, messaging plan r2 4.4 rule 1): Attempts on path 1 to
+// 4, Fall back to flood on or off, Flood attempts 1 to 4, read and written through ChatController.deliverySettings; a
+// message already on its way keeps the plan it started with. Direct message acks 1 or 2 is the radio's own multi_acks,
+// written to the radio and read back.
+//
+// Chat options: Jump to oldest unread, Save drafts, Show chat previews, the two optional message chips (off by default),
+// and Link previews (off by default; with its privacy text).
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
 import '../../app/chat_wiring.dart';
-import '../../app/photo_controller.dart';
 import '../../chat/delivery_settings.dart';
 import '../../chat/quick_replies.dart';
+import '../chat/link_preview.dart' show linkPreviewPrivacyText;
 import '../chat/quick_replies_sheet.dart';
 import '../../radio/tools/device_settings.dart' show DeviceResult;
 import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
@@ -29,11 +30,11 @@ const String deliveryHelp = 'How hard MeshSonar tries to deliver a direct messag
 /// Until a radio has connected once there is no chat database to keep these in.
 const String chatNotReadyReason = 'Connect your radio once to set this.';
 
-/// "4 direct tries, then 4 by flood" / "2 direct tries, no flood": the Message delivery row and the page's summary.
+/// "4 on the path, then 4 by flood" / "2 on the path, no flood": the Message delivery row and the page's summary.
 String deliveryCaption(DeliverySettings d) {
-  final direct = '${d.directTries} direct ${d.directTries == 1 ? 'try' : 'tries'}';
-  if (d.effectiveFloodTries == 0) return '$direct, no flood.';
-  return '$direct, then ${d.effectiveFloodTries} by flood.';
+  final path = '${d.directTries} on the path';
+  if (d.effectiveFloodTries == 0) return '$path, no flood.';
+  return '$path, then ${d.effectiveFloodTries} by flood.';
 }
 
 /// The first rows of Messages: the delivery page and the three chat rows (one widget each, so the section draws its line
@@ -56,36 +57,31 @@ class MessagesChatRows extends StatelessWidget {
   static const List<String> rows = [
     'page-delivery',
     'chat-quick-replies',
-    'chat-return-sends',
     'chat-keep-screen-on',
-    // The official MeshCore app's Message page switches (overhaul 12-13).
-    'chat-autofocus',
+    // Chat options (one page down).
     'chat-jump-unread',
     'chat-save-drafts',
     'chat-previews',
     'chat-show-hops',
     'chat-show-hash-size',
-    'chat-photos-autoload',
+    'chat-link-previews',
   ];
 
   static const Map<String, ChatPref> prefRows = {
-    'chat-autofocus': ChatPref.autoFocusComposer,
     'chat-jump-unread': ChatPref.jumpToOldestUnread,
     'chat-save-drafts': ChatPref.saveDrafts,
     'chat-previews': ChatPref.showChatPreviews,
     'chat-show-hops': ChatPref.showHops,
     'chat-show-hash-size': ChatPref.showPathHashSize,
+    'chat-link-previews': ChatPref.linkPreviews,
   };
 
   /// Tests inject a controller; the app reads [ChatWiring.controller].
   final ChatController? controller;
-
-  /// Tests inject a photo controller; the app reads [PhotoWiring.controller].
-  final PhotoController? photos;
   final String? only;
-  const MessagesChatRows({super.key, this.controller, this.photos, this.only});
+  const MessagesChatRows({super.key, this.controller, this.only});
 
-  Widget _row(BuildContext context, String id, ChatController? c, PhotoController? p) => switch (id) {
+  Widget _row(BuildContext context, String id, ChatController? c) => switch (id) {
         'page-delivery' => SettingsAnchor(
             id: 'page-delivery',
             child: AppListTile(
@@ -99,27 +95,73 @@ class MessagesChatRows extends StatelessWidget {
             ),
           ),
         'chat-quick-replies' => SettingsAnchor(id: id, child: _QuickRepliesRow(controller: c)),
-        'chat-return-sends' => SettingsAnchor(id: id, child: _ReturnSendsRow(controller: c)),
         'chat-keep-screen-on' => SettingsAnchor(id: id, child: _KeepScreenOnRow(controller: c)),
-        _ when prefRows.containsKey(id) => SettingsAnchor(id: id, child: _PrefRow(id: id, pref: prefRows[id]!, controller: c)),
-        _ => SettingsAnchor(id: id, child: _PhotosRow(photos: p)),
+        'chat-link-previews' => SettingsAnchor(id: id, child: _LinkPreviewRows(controller: c)),
+        _ => SettingsAnchor(id: id, child: _PrefRow(id: id, pref: prefRows[id]!, controller: c)),
       };
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([ChatWiring.controller, PhotoWiring.controller]),
+      listenable: ChatWiring.controller,
       builder: (context, _) {
         final c = controller ?? ChatWiring.controller.value;
-        final p = photos ?? PhotoWiring.controller.value;
         return ListenableBuilder(
           listenable: Listenable.merge([?c]),
           builder: (context, _) => only != null
-              ? _row(context, only!, c, p)
-              : Column(children: [for (final id in rows) if (!prefRows.containsKey(id)) _row(context, id, c, p)]),
+              ? _row(context, only!, c)
+              : Column(children: [for (final id in rows) if (!prefRows.containsKey(id)) _row(context, id, c)]),
         );
       },
     );
+  }
+}
+
+/// Settings > Messages > Chat options > Show link previews (off by default), and when it is on: In direct messages, In
+/// channels; with the privacy text under them (messaging plan r2, 4.8 rule 1).
+class _LinkPreviewRows extends StatefulWidget {
+  final ChatController? controller;
+  const _LinkPreviewRows({required this.controller});
+  @override
+  State<_LinkPreviewRows> createState() => _LinkPreviewRowsState();
+}
+
+class _LinkPreviewRowsState extends State<_LinkPreviewRows> {
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final t = Theme.of(context);
+    final on = c != null && loadChatPref(c.store, ChatPref.linkPreviews);
+    Widget sw(String id, ChatPref pref, IconData icon) {
+      final e = settingsEntry(id);
+      return SettingsAnchor(
+        id: id,
+        child: AppSwitchListTile(
+          key: Key(id),
+          secondary: Icon(icon),
+          title: Text(e.title),
+          subtitle: c == null ? const SettingsWhyNot(chatNotReadyReason) : Text(e.summary),
+          value: c == null ? pref.byDefault : loadChatPref(c.store, pref),
+          onChanged: c == null
+              ? null
+              : (v) {
+                  saveChatPref(c.store, pref, v);
+                  setState(() {});
+                  c.refresh();
+                },
+        ),
+      );
+    }
+
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      sw('chat-link-previews', ChatPref.linkPreviews, Icons.link),
+      if (on) sw('chat-link-previews-dm', ChatPref.linkPreviewsDm, Icons.person_outline),
+      if (on) sw('chat-link-previews-channels', ChatPref.linkPreviewsChannels, Icons.tag),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Text(linkPreviewPrivacyText, key: const Key('link-previews-privacy'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      ),
+    ]);
   }
 }
 
@@ -141,42 +183,13 @@ class _QuickRepliesRowState extends State<_QuickRepliesRow> {
       title: Text(settingsEntry('chat-quick-replies').title),
       subtitle: c == null
           ? const SettingsWhyNot(chatNotReadyReason)
-          : Text(replies.isEmpty ? 'None. Tap to add some.' : '${replies.length} saved. Tap one in a chat to send it.'),
+          : Text(replies.isEmpty ? 'None. Tap to add some.' : '${replies.length} saved. In a chat, + then Quick messages puts one in the box.'),
       trailing: c == null ? null : const Icon(Icons.chevron_right),
       onTap: c == null
           ? null
           : () async {
               await showQuickRepliesSheet(context, store: c.store);
               if (mounted) setState(() {});
-            },
-    );
-  }
-}
-
-class _ReturnSendsRow extends StatefulWidget {
-  final ChatController? controller;
-  const _ReturnSendsRow({required this.controller});
-  @override
-  State<_ReturnSendsRow> createState() => _ReturnSendsRowState();
-}
-
-class _ReturnSendsRowState extends State<_ReturnSendsRow> {
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.controller;
-    return AppSwitchListTile(
-      key: const Key('chat-return-sends'),
-      secondary: const Icon(Icons.keyboard_return),
-      title: Text(settingsEntry('chat-return-sends').title),
-      subtitle: c == null
-          ? const SettingsWhyNot(chatNotReadyReason)
-          : const Text('Hardware keyboard only. Shift-Return starts a new line; Command-Return always sends.'),
-      value: c != null && loadReturnSends(c.store),
-      onChanged: c == null
-          ? null
-          : (v) {
-              saveReturnSends(c.store, v);
-              setState(() {});
             },
     );
   }
@@ -194,7 +207,6 @@ class _PrefRow extends StatefulWidget {
 
 class _PrefRowState extends State<_PrefRow> {
   static const _icons = {
-    'chat-autofocus': Icons.keyboard_outlined,
     'chat-jump-unread': Icons.vertical_align_top,
     'chat-save-drafts': Icons.edit_note,
     'chat-previews': Icons.short_text,
@@ -250,30 +262,6 @@ class _KeepScreenOnRowState extends State<_KeepScreenOnRow> {
   }
 }
 
-class _PhotosRow extends StatefulWidget {
-  final PhotoController? photos;
-  const _PhotosRow({required this.photos});
-  @override
-  State<_PhotosRow> createState() => _PhotosRowState();
-}
-
-class _PhotosRowState extends State<_PhotosRow> {
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.photos;
-    return AppSwitchListTile(
-      key: const Key('chat-photos-autoload'),
-      secondary: const Icon(Icons.photo_outlined),
-      title: Text(settingsEntry('chat-photos-autoload').title),
-      subtitle: p == null
-          ? const SettingsWhyNot(chatNotReadyReason)
-          : const Text('Off: tap a photo to load it. Loading contacts the MeshSonar server, which sees your internet address.'),
-      value: p?.autoLoad ?? false,
-      onChanged: p == null ? null : (v) => setState(() => p.autoLoad = v),
-    );
-  }
-}
-
 /// Settings > Messages > Message delivery: the rows of that page (settings_pages.dart puts them on a SettingsPageScreen,
 /// so search lands on each row).
 class DeliveryRows extends StatelessWidget {
@@ -301,7 +289,7 @@ class DeliveryRows extends StatelessWidget {
                 child: _CountRow(
                   id: 'delivery-direct',
                   icon: Icons.near_me_outlined,
-                  caption: 'Sent the way your radio knows to reach the contact. 0 to 10, default 4.',
+                  caption: 'Sent the way your radio knows to reach the contact. 1 to 4, default 4.',
                   min: DeliverySettings.minDirectTries,
                   max: DeliverySettings.maxDirectTries,
                   value: d.directTries,
@@ -311,18 +299,32 @@ class DeliveryRows extends StatelessWidget {
               ),
               divider,
               SettingsAnchor(
-                id: 'delivery-flood',
-                child: _CountRow(
-                  id: 'delivery-flood',
-                  icon: Icons.waves_outlined,
-                  caption: 'After the direct attempts the route is reset and these go to every repeater in range. 0 = none. Default 4.',
-                  min: DeliverySettings.minFloodTries,
-                  max: DeliverySettings.maxFloodTries,
-                  value: d.floodTries,
-                  why: why,
-                  onChanged: (v) => set(d.copyWith(floodTries: v)),
+                id: 'delivery-fallback',
+                child: AppSwitchListTile(
+                  key: const Key('delivery-fallback'),
+                  secondary: const Icon(Icons.waves_outlined),
+                  title: Text(settingsEntry('delivery-fallback').title),
+                  subtitle: why != null ? SettingsWhyNot(why) : const Text('After the attempts on the path, the route is reset and the message goes to every repeater in range.'),
+                  value: d.floodFallback,
+                  onChanged: why != null ? null : (v) => set(d.copyWith(floodFallback: v)),
                 ),
               ),
+              if (d.floodFallback) ...[
+                divider,
+                SettingsAnchor(
+                  id: 'delivery-flood',
+                  child: _CountRow(
+                    id: 'delivery-flood',
+                    icon: Icons.repeat,
+                    caption: 'Flood attempts after the reset. 1 to 4, default 4.',
+                    min: DeliverySettings.minFloodTries,
+                    max: DeliverySettings.maxFloodTries,
+                    value: d.floodTries,
+                    why: why,
+                    onChanged: (v) => set(d.copyWith(floodTries: v)),
+                  ),
+                ),
+              ],
               divider,
               const SettingsAnchor(id: 'delivery-confirm-twice', child: ConfirmTwiceTile()),
               divider,
@@ -339,7 +341,7 @@ class DeliveryRows extends StatelessWidget {
   }
 }
 
-/// A count from [min] to [max] (0 to 10, as the official app) as a slider with the number beside the title. Disabled with
+/// A count from [min] to [max] (1 to 4, as MeshCore One) as a slider with the number beside the title. Disabled with
 /// the reason when [why] is set.
 class _CountRow extends StatelessWidget {
   final String id;

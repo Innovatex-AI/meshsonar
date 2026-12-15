@@ -1,12 +1,15 @@
-// What the Chats list can do to a conversation: pin, mute (with durations), delete. Shared by the swipe actions, the
-// long-press menu and the screen-reader actions, so all three behave the same.
+// What the Chats list can do to a conversation (messaging plan r2, 4.1 rules 10, 11, 13 and 4.10 rule 1; MeshCore One
+// ConversationRowActions): mark read / unread, Mentions only (channels), mute / unmute, pin / unpin, delete. Shared by the
+// swipe actions, the long-press menu and the screen-reader actions, so all three behave the same.
 //
-//   * Delete of a DM or room clears its history on this phone; a bottom toast offers Undo and puts the messages back
-//     (a snapshot is kept in memory for as long as the toast is up and a little after, never on disk);
-//   * Delete of a channel asks first (it also removes the channel from the radio) through the shared action sheet;
+//   * Mute is on or off (no durations); a channel can also be "Mentions only". A timed mute from an older build counts as
+//     muted until its time passes;
+//   * Delete of a direct message clears its history on this phone at once; a toast offers Undo (the snapshot is kept in
+//     memory, never on disk). The contact stays;
+//   * Delete of a room asks first, then clears its history and logs out of it;
+//   * Delete of a channel asks first (it also removes the channel from the radio);
 //   * every action gives the light haptic.
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/chat_controller.dart';
 import '../../chat/conversation_row.dart';
@@ -14,26 +17,19 @@ import '../../chat/db/message_repository.dart' show MessageCursor;
 import '../../chat/models.dart';
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
-import '../contacts/path_manager_screen.dart' show PathManagerScreen;
 import '../design/app_symbols.dart';
-import 'channel_detail_screen.dart';
 import 'chat_navigation.dart';
 
-/// One entry of a conversation's context menu (the long-press menu and its action-sheet fallback share this list).
-enum ChatMenuId { open, pin, mute, markUnread, info, route, copyKey, delete }
+/// One entry of a conversation's long-press menu.
+enum ChatMenuId { markUnread, mentionsOnly, mute, pin, delete }
 
 class ChatMenuEntry {
   final ChatMenuId id;
   final String label;
   final AppSymbol symbol;
   final bool destructive;
-
-  /// Entries are grouped by plan 4.1: [open, pin, mute, mark unread] [info, route, copy key] [delete].
-  final int group;
-  const ChatMenuEntry(this.id, this.label, this.symbol, {this.destructive = false, required this.group});
+  const ChatMenuEntry(this.id, this.label, this.symbol, {this.destructive = false});
 }
-
-enum _MuteChoice { hour, eight, day, forever, mentions }
 
 class ChatListActions {
   /// Test/escape-hatch seam: false = long-press opens the action-sheet fallback instead of the context menu (spike S6).
@@ -61,79 +57,41 @@ class ChatListActions {
 
   static String unreadLabel(ConversationRow r) => (r.unread > 0 || r.markedUnread) ? 'Mark read' : 'Mark unread';
 
-  /// The entries of the context menu for [r], in display order. System rows only get Open.
+  /// The long-press menu for [r], in MeshCore One's order: read toggle, Mentions only (channels), Mute, Pin, Delete.
   List<ChatMenuEntry> menuEntries(ConversationRow r) => [
-        const ChatMenuEntry(ChatMenuId.open, 'Open', AppSymbols.message, group: 0),
-        if (!r.isSystem) ...[
-          ChatMenuEntry(ChatMenuId.pin, r.pinned ? 'Unpin' : 'Pin', r.pinned ? AppSymbols.pinFill : AppSymbols.pin, group: 0),
-          ChatMenuEntry(ChatMenuId.mute, r.muted ? 'Unmute' : 'Mute', r.muted ? AppSymbols.bell : AppSymbols.bellSlash, group: 0),
-          ChatMenuEntry(ChatMenuId.markUnread, unreadLabel(r), AppSymbols.message, group: 0),
-          if (r.isChannel && r.channelId != null) const ChatMenuEntry(ChatMenuId.info, 'Channel info', AppSymbols.infoCircle, group: 1),
-          if (!r.isChannel && r.contactKey != null) ...[
-            const ChatMenuEntry(ChatMenuId.info, 'Contact info', AppSymbols.infoCircle, group: 1),
-            if (r.convKind == ConvKind.dm) const ChatMenuEntry(ChatMenuId.route, 'Route', AppSymbols.route, group: 1),
-          ],
-        ],
-        if (r.contactKey != null) const ChatMenuEntry(ChatMenuId.copyKey, 'Copy key', AppSymbols.docOnDoc, group: 1),
-        if (!r.isSystem) const ChatMenuEntry(ChatMenuId.delete, 'Delete', AppSymbols.trash, destructive: true, group: 2),
+        ChatMenuEntry(ChatMenuId.markUnread, unreadLabel(r), AppSymbols.message),
+        if (r.isChannel) ChatMenuEntry(ChatMenuId.mentionsOnly, r.mentionsOnly ? 'All messages' : 'Mentions only', AppSymbols.bell),
+        ChatMenuEntry(ChatMenuId.mute, r.muted ? 'Unmute' : 'Mute', r.muted ? AppSymbols.bell : AppSymbols.bellSlash),
+        ChatMenuEntry(ChatMenuId.pin, r.pinned ? 'Unpin' : 'Pin', r.pinned ? AppSymbols.pinFill : AppSymbols.pin),
+        const ChatMenuEntry(ChatMenuId.delete, 'Delete', AppSymbols.trash, destructive: true),
       ];
 
-  /// Runs one menu entry. [open] opens the conversation (the list owns navigation and the search reset).
-  Future<void> perform(BuildContext context, ConversationRow r, ChatMenuId id, {required VoidCallback open}) async {
+  Future<void> perform(BuildContext context, ConversationRow r, ChatMenuId id) async {
     switch (id) {
-      case ChatMenuId.open:
-        open();
-      case ChatMenuId.pin:
-        togglePin(r);
-      case ChatMenuId.mute:
-        await mute(context, r);
       case ChatMenuId.markUnread:
         toggleUnread(r);
-      case ChatMenuId.info:
-        _info(context, r);
-      case ChatMenuId.route:
-        await _route(context, r);
-      case ChatMenuId.copyKey:
-        await Clipboard.setData(ClipboardData(text: r.contactKey!));
-        if (context.mounted) showAppToast(context, 'Key copied');
+      case ChatMenuId.mentionsOnly:
+        toggleMentionsOnly(r);
+      case ChatMenuId.mute:
+        toggleMute(r.key, muted: r.muted);
+      case ChatMenuId.pin:
+        togglePin(r);
       case ChatMenuId.delete:
         await delete(context, r);
     }
   }
 
-  void _info(BuildContext context, ConversationRow r) {
-    if (r.isChannel) {
-      final id = r.channelId;
-      if (id != null) ChannelDetailScreen.open(context, controller: chat, channelId: id);
-      return;
-    }
-    final key = r.contactKey, radio = chat.radioId;
-    final c = key == null || radio == null ? null : chat.store.contacts.get(radio, key);
-    if (c != null) navigator?.openProfile(context, c);
-  }
-
-  Future<void> _route(BuildContext context, ConversationRow r) => openRoute(context, r.contactKey);
-
-  /// The Route sheet of the contact with public key [key] (the conversation's menu calls it too).
-  Future<void> openRoute(BuildContext context, String? key) async {
-    final radio = chat.radioId;
-    if (key == null || radio == null || chat.store.contacts.get(radio, key) == null) return;
-    await PathManagerScreen.open(context, manager: chat.service.contacts, publicKey: key, changes: chat);
-  }
-
-  /// The fallback for the long-press menu (Android, or where the context-menu preview is switched off): the same entries as
-  /// one action sheet.
-  Future<void> showMenuSheet(BuildContext context, ConversationRow r, {required VoidCallback open}) async {
-    final entries = menuEntries(r);
+  /// The long-press menu as a sheet (Android, and wherever the iOS context menu is off).
+  Future<void> showMenuSheet(BuildContext context, ConversationRow r) async {
     final choice = await showAppActionSheet<ChatMenuId>(
       context,
       title: r.title,
       actions: [
-        for (final e in entries) AppAction(e.label, e.id, destructive: e.destructive, symbol: e.symbol, key: Key('sheet-${e.id.name}-${r.key}')),
+        for (final e in menuEntries(r)) AppAction(e.label, e.id, destructive: e.destructive, symbol: e.symbol, key: Key('sheet-${e.id.name}-${r.key}')),
       ],
     );
     if (choice == null || !context.mounted) return;
-    await perform(context, r, choice, open: open);
+    await perform(context, r, choice);
   }
 
   void togglePin(ConversationRow r) {
@@ -143,50 +101,37 @@ class ChatListActions {
     chat.service.setPinned(id, r.key, !r.pinned);
   }
 
-  /// Muted -> unmute at once; otherwise ask for how long.
-  Future<void> mute(BuildContext context, ConversationRow r) => muteConversation(context, key: r.key, title: r.title, muted: r.muted);
-
-  /// [mute] for a conversation that has no list row (the open conversation's menu).
-  Future<void> muteConversation(BuildContext context, {required String key, required String title, required bool muted}) async {
+  /// Mute on or off (MeshCore One: no durations).
+  void toggleMute(String key, {required bool muted}) {
     final id = chat.radioId;
     if (id == null) return;
-    final r = (key: key, title: title, muted: muted);
-    if (r.muted) {
-      AppHaptics.light();
-      chat.service.setNotifyMode(id, r.key, NotifyMode.all);
-      return;
-    }
-    final choice = await showAppActionSheet<_MuteChoice>(
-      context,
-      title: 'Mute ${r.title}',
-      message: 'Messages still arrive and are kept. You are just not notified.',
-      actions: const [
-        AppAction('For 1 hour', _MuteChoice.hour, symbol: AppSymbols.bellSlash),
-        AppAction('For 8 hours', _MuteChoice.eight, symbol: AppSymbols.bellSlash),
-        AppAction('For 24 hours', _MuteChoice.day, symbol: AppSymbols.bellSlash),
-        AppAction('Until I unmute', _MuteChoice.forever, symbol: AppSymbols.bellSlash),
-        AppAction('Mentions only', _MuteChoice.mentions, symbol: AppSymbols.bell),
-      ],
-    );
-    if (choice == null) return;
     AppHaptics.light();
-    switch (choice) {
-      case _MuteChoice.hour:
-        chat.service.setNotifyMode(id, r.key, NotifyMode.muted, muteFor: const Duration(hours: 1));
-      case _MuteChoice.eight:
-        chat.service.setNotifyMode(id, r.key, NotifyMode.muted, muteFor: const Duration(hours: 8));
-      case _MuteChoice.day:
-        chat.service.setNotifyMode(id, r.key, NotifyMode.muted, muteFor: const Duration(hours: 24));
-      case _MuteChoice.forever:
-        chat.service.setNotifyMode(id, r.key, NotifyMode.muted);
-      case _MuteChoice.mentions:
-        chat.service.setNotifyMode(id, r.key, NotifyMode.mentionsOnly);
-    }
+    chat.service.setNotifyMode(id, key, muted ? NotifyMode.all : NotifyMode.muted);
+  }
+
+  /// A channel's "Mentions only" on or off.
+  void toggleMentionsOnly(ConversationRow r) {
+    final id = chat.radioId;
+    if (id == null || !r.isChannel) return;
+    AppHaptics.light();
+    chat.service.setNotifyMode(id, r.key, r.mentionsOnly ? NotifyMode.all : NotifyMode.mentionsOnly);
   }
 
   /// Returns true when something was deleted.
   Future<bool> delete(BuildContext context, ConversationRow r) async {
     if (r.isSystem) return false;
+    if (r.isRoom) {
+      final ok = await showAppActionSheet<bool>(
+        context,
+        title: 'Leave ${r.title}?',
+        message: 'Clears the room\'s posts on this phone and logs out of it. The room keeps them; log in again to read them.',
+        actions: const [AppAction('Leave room', true, destructive: true, symbol: AppSymbols.trash)],
+      );
+      if (ok != true) return false;
+      final key = r.contactKey;
+      if (key != null) await chat.logoutRoom(key);
+      if (!context.mounted) return false;
+    }
     if (r.isChannel) {
       final ch = r.channelId == null ? null : chat.store.channels.getById(r.channelId!);
       if (ch == null) return false;

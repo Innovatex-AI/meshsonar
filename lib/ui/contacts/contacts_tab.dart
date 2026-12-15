@@ -7,7 +7,6 @@ import '../../app/chat_controller.dart';
 import '../../chat/models.dart';
 import '../chat/conversation_screen.dart';
 import '../radios/admin_launcher.dart' show openRepeaterAdmin;
-import '../radios/rooms/room_join_bar.dart';
 import 'contacts_controller.dart';
 import 'contacts_view.dart';
 
@@ -44,7 +43,6 @@ class _ContactsTabState extends State<ContactsTab> {
       controller: widget.chat,
       convKey: room ? ConvKey.room(c.prefix) : ConvKey.dm(c.prefix),
       title: c.displayName,
-      header: room ? RoomJoinBar(keyHex: c.publicKey, name: c.displayName) : null,
     );
   }
 

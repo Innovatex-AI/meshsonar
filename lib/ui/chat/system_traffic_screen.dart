@@ -1,5 +1,5 @@
-// Read-only traffic of the System (wardrive) channel: what other drivers' pings put on it. Opened from the System row of
-// the Chats list.
+// Read-only traffic of the wardrive channel: what other drivers' pings put on it. Opened from Tools > Wardrive channel
+// (it left the Chats list in 1.0.19, messaging plan r2 R10).
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -9,7 +9,7 @@ import '../design/app_symbols.dart';
 import '../design/state_views.dart';
 import 'message_bubble.dart';
 
-/// Read-only list of what others posted on the wardrive channel (pings from other MeshSonar and MeshMapper users).
+/// Read-only list of what others posted on the wardrive channel (other drivers' pings).
 class SystemTrafficScreen extends StatefulWidget {
   final ChatController controller;
   final Channel channel;

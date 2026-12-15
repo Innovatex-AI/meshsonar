@@ -1,46 +1,51 @@
-// One message bubble (chat plan 4.2): grouped runs (outer radius 18, inner 6), the time line under the LAST bubble of a run,
-// the five delivery states as glyph + word, the tap-to-open info strip (no timer), links and @mentions, a red failed
-// bubble with its own tap target, and the per-bubble context menu.
+// One message bubble, as MeshCore One draws it (messaging plan r2, 4.2 and 4.3), in MeshSonar's colours:
+//
+//   * radius 16 on every corner, no tail; text padding 10 across, 8 up and down;
+//   * the bubble may grow until 40 pt is left free on the far side, inside 12 pt screen margins (560 pt cap for iPad);
+//   * outgoing: signal orange with white text; incoming: the graphite surface; failed: the danger colour at 80%;
+//   * every bubble carries its time in a small footer inside it: the sender's time (lib/chat/message_time.dart), with a
+//     clock icon when the sender's clock was clearly wrong and the receive time is shown instead;
+//   * own messages: the status icon beside the time (spinner, "n/m" on a later try, tick, or the retry arrow on a red
+//     bubble), and on a channel the repeat chip with the number of repeaters heard;
+//   * incoming in channels and rooms: the sender's name above the first bubble of a run and a 28 pt avatar beside the
+//     last one; optional hop-count and hash-size chips (Settings > Messages, off by default);
+//   * reactions that arrived: up to 3 pills under the bubble, then "+n"; tapping one does nothing;
+//   * a tap on the bubble does nothing; links, the coordinate buttons and the retry arrow take taps; a long-press opens
+//     the message sheet (the conversation screen owns it).
 //
 // Performance: [MessageBubble.signature] names everything the bubble paints. The conversation keeps the last widget per
-// message and hands the SAME instance back while the signature is unchanged, so a delivery change on one message rebuilds
-// that bubble only (test/ui/chat/conversation_perf_test.dart).
+// message and hands the SAME instance back while the signature is unchanged, so a status change on one message rebuilds
+// that bubble only.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../chat/quick_replies.dart' show ChatPref, loadChatPref;
-import '../../app/chat_wiring.dart';
-import '../../app/photo_controller.dart';
 import '../../chat/bubble_grouping.dart';
 import '../../chat/delivery_state.dart';
-import '../../chat/message_info.dart';
-import '../../chat/reactions.dart' show ReactionCount;
 import '../../chat/models.dart';
+import '../../chat/reactions.dart' show ReactionCount;
+import '../../core/meshtrack/mt_wire.dart' show mtReadable;
+import '../design/app_haptics.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/avatar_style.dart';
 import '../design/tokens.dart';
-import '../../core/meshtrack/mt_wire.dart' show mtReadable;
-import '../../core/photo_api.dart' show anyPhotoIdOf;
 import '../map/layers/registry.dart' show kPlanLayerId;
 import '../map/main_map_focus.dart';
 import '../nodes/node_actions.dart' show sendToPlanner, shellControllerFor;
 import '../shell/shell_controller.dart' show PlanNodeSeed, PlanRequest;
 import 'message_format.dart';
-import 'message_menu.dart';
-import 'photo_widgets.dart';
 
+/// Incoming avatar beside the last bubble of a run (channels and rooms).
 const double kBubbleAvatar = 28;
 
-AppSymbol symbolFor(DeliveryGlyph g) => switch (g) {
-      DeliveryGlyph.clock => AppSymbols.clock,
-      DeliveryGlyph.checkmark => AppSymbols.checkmark,
-      DeliveryGlyph.antenna => AppSymbols.antenna,
-      DeliveryGlyph.checkmarkCircleFill => AppSymbols.checkmarkCircleFill,
-      DeliveryGlyph.exclamationCircleFill => AppSymbols.exclamationCircleFill,
-    };
+/// Corner radius of every bubble.
+const double kBubbleRadius = 16;
+
+/// Space kept free on the far side of a bubble, and the screen margin.
+const double kBubbleFarGap = 40;
+const double kBubbleMargin = 12;
 
 // ---------------------------------------------------------------------------------------------------- coordinates (J3)
 
@@ -142,140 +147,122 @@ class _CoordinateChips extends StatelessWidget {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------- optional chips
+
+/// The hop-count chip on an incoming channel or room message (Settings > Messages > Show hops, off by default, as
+/// MeshCore One's path chip): "Direct" or "2 hops". Null for a direct message, your own, or when the radio did not say.
+String? hopsChipText(ChatMessage m) {
+  if (m.isOutgoing || m.convKind == ConvKind.dm) return null;
+  final h = m.pathLen;
+  if (h == null) return null;
+  if (h == 0) return 'Direct';
+  return h == 1 ? '1 hop' : '$h hops';
+}
+
+/// The path hash size chip ("2-byte"), when the message came through repeaters and the size is a MeshCore size (1 to 3).
+String? hashSizeChipText(ChatMessage m) {
+  if (m.isOutgoing || m.convKind == ConvKind.dm) return null;
+  final h = m.pathLen, size = m.hashSize;
+  if (h == null || h == 0 || size == null || size < 1 || size > 3) return null;
+  return '$size-byte';
+}
+
+// ---------------------------------------------------------------------------------------------------- the bubble
+
 class MessageBubble extends StatefulWidget {
   /// Counts `build` calls of bubbles (the performance test reads and resets it). Not used in production paths.
   static int debugBuilds = 0;
 
   final BubbleSlot slot;
 
-  /// Own messages only.
-  final DeliveryUi? delivery;
-
-  /// Show the status line (word + glyph) under this bubble. The conversation decides: the last own message of a run, plus
-  /// any Queued or Failed bubble.
-  final bool showStatus;
+  /// Own messages only: the status icon (null for a received message).
+  final BubbleStatus? status;
   final String? selfName;
-  final bool radioConnected;
 
-  /// Channels and rooms show a 28 pt avatar beside the last bubble of an incoming run.
+  /// Channels and rooms: sender names and avatars on incoming runs.
   final bool avatars;
-  final bool wide;
 
-  /// The info strip is open for this message.
-  final bool expanded;
-  final MessageInfo? info;
+  /// The two optional chips of Settings > Messages.
+  final bool showHops;
+  final bool showHashSize;
+
   final bool highlighted;
-  final String separatorText;
+
+  /// The day line above, when [BubbleSlot.dayAbove] (the full date).
+  final String dayText;
 
   final void Function(String url)? onUrl;
   final void Function(String link)? onMeshLink;
-  final void Function(String id)? onTap;
-  final void Function(String id)? onFailedTap;
-  final void Function(String id, MessageMenuEntry entry)? onMenu;
 
-  /// Long-press fallback (no context menu): the conversation opens the action sheet.
+  /// Long-press: the message sheet.
   final void Function(String id)? onLongPress;
+
+  /// The retry arrow of a failed bubble.
+  final void Function(String id)? onRetry;
+
+  /// Details (a VoiceOver action; the sheet has it too).
   final void Function(String id)? onDetails;
 
-  /// The info card shown under the bubble while its long-press menu is open (CR4); built only then. Null = bubble only.
-  final Widget Function()? infoCard;
-
-  /// A hop of the message's path has a known position: the menu offers "Route on map".
-  final bool hasMap;
-
-  /// Resend a channel message no repeater relayed (shown when [delivery] says it can be resent, CR2).
-  final void Function(String id)? onResend;
-
-  /// Set while the message is still being tried and can be stopped (build 77): the status line then has a Cancel button
-  /// and the menu "Cancel sending". Null = it cannot be cancelled.
-  final void Function(String id)? onCancel;
-
-  /// "Sent 6:14 PM" / "Received Nov 10, 6:14 PM" for the info strip (the strip promised a time and showed none).
-  final String? stamp;
-
-  /// Photo messages: with a controller, MeshSonar photo links draw as thumbnails (null = plain links, as in previews).
-  final PhotoController? photos;
-
-  /// A loaded thumbnail was tapped: open the viewer.
-  final void Function(String url)? onPhoto;
-
-  /// Emoji reactions on this message (lib/chat/reactions.dart), first-seen order.
+  /// Emoji reactions others sent (lib/chat/reactions.dart), first-seen order.
   final List<ReactionCount> reactions;
 
-  /// A reaction chip was tapped: react with the same emoji. Null = chips are not tappable.
-  final void Function(String id, String emoji)? onReact;
+  /// Drawn under the bubble on the same side (the link preview card).
+  final Widget? below;
+
+  /// A change of [below] that must redraw the bubble (the preview's state).
+  final String belowSignature;
 
   const MessageBubble({
     super.key,
     required this.slot,
-    this.delivery,
-    this.showStatus = false,
+    this.status,
     this.selfName,
-    this.radioConnected = true,
     this.avatars = false,
-    this.wide = false,
-    this.expanded = false,
-    this.info,
+    this.showHops = false,
+    this.showHashSize = false,
     this.highlighted = false,
-    this.separatorText = '',
+    this.dayText = '',
     this.onUrl,
     this.onMeshLink,
-    this.onTap,
-    this.onFailedTap,
-    this.onMenu,
     this.onLongPress,
+    this.onRetry,
     this.onDetails,
-    this.infoCard,
-    this.hasMap = false,
-    this.onResend,
-    this.onCancel,
-    this.stamp,
-    this.photos,
-    this.onPhoto,
     this.reactions = const [],
-    this.onReact,
+    this.below,
+    this.belowSignature = '',
   });
 
-  /// A lone bubble (previews, the System traffic list): no grouping, no status line, no menu.
-  MessageBubble.single({super.key, required ChatMessage message, bool showSender = false, this.radioConnected = true})
-      : slot = BubbleSlot(message: message, joinsOlder: false, joinsNewer: false, separatorAbove: false, showSender: showSender),
-        delivery = null,
-        showStatus = false,
+  /// A lone bubble (the System traffic list): no grouping, no footer status, no sheet.
+  MessageBubble.single({super.key, required ChatMessage message, bool showSender = false})
+      : slot = BubbleSlot(message: message, timeMs: message.tsLocalMs, joinsOlder: false, joinsNewer: false, showSender: showSender),
+        status = null,
         selfName = null,
-        avatars = false,
-        wide = false,
-        expanded = false,
-        info = null,
+        avatars = showSender,
+        showHops = false,
+        showHashSize = false,
         highlighted = false,
-        separatorText = '',
+        dayText = '',
         onUrl = null,
         onMeshLink = null,
-        onTap = null,
-        onFailedTap = null,
-        onMenu = null,
         onLongPress = null,
+        onRetry = null,
         onDetails = null,
-        infoCard = null,
-        hasMap = false,
-        onResend = null,
-        onCancel = null,
-        stamp = null,
-        photos = null,
-        onPhoto = null,
         reactions = const [],
-        onReact = null;
+        below = null,
+        belowSignature = '';
 
   ChatMessage get message => slot.message;
 
   /// Everything that changes what this bubble paints.
   String get signature {
     final m = slot.message;
+    final s = status;
     return [
-      m.id, m.state.name, m.attempt, m.repeatsHeard, hasMap, m.ackMs, m.failReason?.name, m.text.length, m.snr, m.rssi, m.pathLen, m.route?.name, //
-      slot.joinsOlder, slot.joinsNewer, slot.separatorAbove, slot.showSender, //
-      delivery?.word, delivery?.detail, showStatus, radioConnected, avatars, wide, expanded, info?.sentence, highlighted, separatorText, selfName,
-      photos != null, photos?.autoLoad, onCancel != null, stamp, //
-      for (final r in reactions) '${r.emoji}${r.count}${r.mine}',
+      m.id, m.state.name, m.attempt, m.repeatsHeard, m.text.length, m.pathLen, m.hashSize, //
+      slot.timeMs, slot.timeAdjusted, slot.joinsOlder, slot.joinsNewer, slot.dayAbove, slot.showSender, slot.gapAbove, //
+      s?.icon.name, s?.tryNow, s?.tryCount, s?.repeats, s?.delivered, //
+      avatars, showHops, showHashSize, highlighted, dayText, selfName, onRetry != null, belowSignature, //
+      for (final r in reactions) '${r.emoji}${r.count}',
     ].join('|');
   }
 
@@ -305,7 +292,7 @@ class _MessageBubbleState extends State<MessageBubble> {
         case PartKind.text:
           out.add(TextSpan(text: p.text));
         case PartKind.url:
-        case PartKind.photo:
+        case PartKind.photo: // plan r2 D4: a received photo link is a plain link
         case PartKind.photoPrivate:
         case PartKind.meshLink:
           final r = TapGestureRecognizer()
@@ -326,27 +313,15 @@ class _MessageBubbleState extends State<MessageBubble> {
     return out;
   }
 
-  BorderRadius _radius(bool mine) {
-    const outer = Radius.circular(18);
-    const inner = Radius.circular(6);
-    final s = widget.slot;
-    // "Older" is above, "newer" below. The square-ish corners face the side the bubble hugs.
-    final upper = s.joinsOlder ? inner : outer;
-    final lower = s.joinsNewer ? inner : outer;
-    return mine
-        ? BorderRadius.only(topLeft: outer, bottomLeft: outer, topRight: upper, bottomRight: lower)
-        : BorderRadius.only(topRight: outer, bottomRight: outer, topLeft: upper, bottomLeft: lower);
-  }
-
   String _spoken(String time) {
     final m = widget.message;
     final who = m.isOutgoing ? 'You' : (m.senderName ?? 'Message');
-    final tail = m.isOutgoing ? (widget.delivery?.detail ?? '') : '';
-    final photos = widget.photos == null ? const <String>[] : photoLinksOf(m.text);
-    final body = photos.isEmpty ? (mtReadable(m.text) ?? m.text) : [if (photos.length == 1) 'Photo' else '${photos.length} photos', textWithoutPhotos(m.text)].where((e) => e.isNotEmpty).join('. ');
-    final sb = StringBuffer('$who, $body');
-    if (tail.isNotEmpty) sb.write(', ${tail[0].toLowerCase()}${tail.substring(1)}');
-    sb.write(', $time');
+    final body = mtReadable(m.text) ?? m.text;
+    final sb = StringBuffer('$who, $body, $time');
+    if (widget.slot.timeAdjusted) sb.write(', time adjusted');
+    final s = widget.status;
+    if (s != null) sb.write(', ${s.word}');
+    if (widget.reactions.isNotEmpty) sb.write(', reactions ${widget.reactions.map((r) => r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji).join(' ')}');
     return sb.toString();
   }
 
@@ -358,150 +333,83 @@ class _MessageBubbleState extends State<MessageBubble> {
     final m = s.message;
     final c = AppColors.of(context);
     final mine = m.isOutgoing;
-    final failed = w.delivery?.stage == DeliveryStage.failed;
-    final bg = mine ? c.bubbleOut : c.surfaceHigh;
-    final fg = mine ? c.bubbleOutText : c.textPrimary;
+    final failed = w.status?.failed ?? false;
+    final bg = failed ? c.danger.withValues(alpha: 0.8) : (mine ? c.bubbleOut : c.surfaceHigh);
+    final fg = (mine || failed) ? c.bubbleOutText : c.textPrimary;
+    final footColor = (mine || failed) ? c.bubbleOutText.withValues(alpha: 0.85) : c.textMuted;
     final base = AppType.body.copyWith(color: fg);
-    final time = timeLabel(context, m.tsLocalMs);
-    final maxW = (MediaQuery.sizeOf(context).width * (w.wide ? 0.6 : 0.78)).clamp(0.0, 560.0);
+    final time = timeLabel(context, s.timeMs);
+    final showAvatar = w.avatars && !mine;
+    final screen = MediaQuery.sizeOf(context).width;
+    final maxW = (screen - kBubbleMargin * 2 - kBubbleFarGap - (showAvatar ? kBubbleAvatar + 6 : 0)).clamp(120.0, 560.0);
     final style = avatarStyle(m.senderPrefix ?? m.senderName ?? 'x', c);
 
-    final photoLinks = w.photos == null ? const <String>[] : photoLinksOf(m.text);
-    final rest = photoLinks.isEmpty ? m.text : textWithoutPhotos(m.text);
-    // A MeshTrack message kept as chat reads as words, not wire text (lib/core/meshtrack/mt_wire.dart mtReadable).
-    final readable = photoLinks.isEmpty ? mtReadable(m.text) : null;
-    final linkColors = (mine ? c.bubbleOutText : c.accent, mine ? c.bubbleOutText : c.accent, mine ? c.bubbleOutText : c.warning);
-    final Widget content = photoLinks.isEmpty
-        ? (readable != null
-            ? Text(readable, key: ValueKey('mt-readable-${m.id}'), style: base.copyWith(fontStyle: FontStyle.italic))
-            : Text.rich(TextSpan(style: base, children: _spans(m.text, linkColors.$1, linkColors.$2, linkColors.$3))))
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final u in photoLinks)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: PhotoThumb(
-                    key: ValueKey('thumb-${m.id}-${anyPhotoIdOf(u)}'),
-                    url: u,
-                    source: w.photos!.source,
-                    autoLoad: w.photos!.autoLoad,
-                    maxWidth: maxW - 8,
-                    onOpen: w.onPhoto,
-                  ),
-                ),
-              if (rest.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
-                  child: Text.rich(TextSpan(style: base, children: _spans(rest, linkColors.$1, linkColors.$2, linkColors.$3))),
-                ),
-            ],
-          );
+    final readable = mtReadable(m.text);
+    final linkInk = (mine || failed) ? c.bubbleOutText : c.accent;
+    final Widget text = readable != null
+        ? Text(readable, key: ValueKey('mt-readable-${m.id}'), style: base.copyWith(fontStyle: FontStyle.italic))
+        : Text.rich(TextSpan(style: base, children: _spans(m.text, linkInk, linkInk, (mine || failed) ? c.bubbleOutText : c.warning)));
 
     final coord = messageCoordinate(m.text);
-    final Widget shown = coord == null
-        ? content
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              content,
-              Padding(
-                padding: EdgeInsets.fromLTRB(photoLinks.isEmpty ? 0 : 10, 8, 0, photoLinks.isEmpty ? 0 : 6),
-                child: _CoordinateChips(messageId: m.id, coordinate: coord, color: mine ? c.bubbleOutText : c.accent),
-              ),
-            ],
-          );
+    final footer = _Footer(
+      messageId: m.id,
+      time: time,
+      adjusted: s.timeAdjusted,
+      status: w.status,
+      color: footColor,
+      hops: w.showHops ? hopsChipText(m) : null,
+      hashSize: w.showHashSize ? hashSizeChipText(m) : null,
+      onRetry: failed && w.onRetry != null ? () => w.onRetry!(m.id) : null,
+    );
 
-    final body = Container(
+    final bubble = Container(
       key: Key('bubble-${m.id}'),
-      constraints: BoxConstraints(maxWidth: maxW, minHeight: Hit.of(context)),
-      padding: photoLinks.isEmpty ? const EdgeInsets.symmetric(horizontal: 14, vertical: 10) : const EdgeInsets.all(4),
+      constraints: BoxConstraints(maxWidth: maxW),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: w.highlighted ? Color.alphaBlend(c.accent.withValues(alpha: 0.35), bg) : bg,
         // Increase Contrast: a hairline edge on every bubble (the fill alone may be too close to the page colour).
-        border: failed ? Border.all(color: c.danger, width: 1.5) : ((MediaQuery.maybeHighContrastOf(context) ?? false) ? Border.all(color: c.textMuted, width: 1) : null),
-        borderRadius: _radius(mine),
+        border: (MediaQuery.maybeHighContrastOf(context) ?? false) ? Border.all(color: c.textMuted, width: 1) : null,
+        borderRadius: BorderRadius.circular(kBubbleRadius),
       ),
-      child: shown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          text,
+          if (coord != null)
+            Padding(padding: const EdgeInsets.only(top: 8), child: _CoordinateChips(messageId: m.id, coordinate: coord, color: linkInk)),
+          const SizedBox(height: 2),
+          Align(alignment: Alignment.centerRight, widthFactor: 1, child: footer),
+        ],
+      ),
     );
 
-    final tappable = GestureDetector(
+    final pressable = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => failed ? w.onFailedTap?.call(m.id) : w.onTap?.call(m.id),
-      child: body,
-    );
-    final menuEntries = MessageMenu.entries(m,
-        hasMap: w.hasMap, canResend: (w.delivery?.canResend ?? false) && w.onResend != null, canCancel: w.onCancel != null || m.isPending, photos: w.photos != null, isOwnPhoto: (u) => w.photos?.isOwn(anyPhotoIdOf(u) ?? '') ?? false);
-    final Widget withMenu = (MessageMenu.apple(context) && MessageMenu.useContextMenu)
-        ? CupertinoContextMenu.builder(
-            enableHapticFeedback: true,
-            actions: [
-              for (final e in menuEntries)
-                Builder(
-                  builder: (menuContext) => CupertinoContextMenuAction(
-                    key: Key('menu-${MessageMenu.keyName(e.id)}-${m.id}'),
-                    isDestructiveAction: e.destructive,
-                    trailingIcon: e.symbol.apple,
-                    onPressed: () {
-                      // Act once the menu has finished closing: opening a screen or sheet while the menu still flies the
-                      // bubble back into the list breaks the bubble's render tree (Path on map, Full details).
-                      final menu = ModalRoute.of(menuContext);
-                      Navigator.of(context, rootNavigator: true).pop();
-                      if (menu != null) {
-                        menu.completed.then((_) => w.onMenu?.call(m.id, e));
-                      } else {
-                        w.onMenu?.call(m.id, e);
-                      }
-                    },
-                    child: Text(e.label),
-                  ),
-                ),
-            ],
-            // The same builder draws the bubble in the list and in the open menu (a PopupRoute): only the open menu adds the card.
-            builder: (context, animation) {
-              final bubble = ConstrainedBox(constraints: BoxConstraints(maxWidth: maxW), child: body);
-              final card = w.infoCard;
-              if (card == null || animation.value < CupertinoContextMenu.animationOpensAt || ModalRoute.of(context) is! PopupRoute) return bubble;
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                  children: [bubble, const SizedBox(height: Gap.s), card()],
-                ),
-              );
+      onLongPress: w.onLongPress == null
+          ? null
+          : () {
+              AppHaptics.light();
+              w.onLongPress!(m.id);
             },
-          )
-        : GestureDetector(behavior: HitTestBehavior.opaque, onLongPress: () => w.onLongPress?.call(m.id), child: tappable);
-    // The context menu builder child has no tap handler of its own; the outer detector carries the tap.
-    final bubbleCore = (MessageMenu.apple(context) && MessageMenu.useContextMenu)
-        ? GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => failed ? w.onFailedTap?.call(m.id) : w.onTap?.call(m.id), child: withMenu)
-        : withMenu;
+      child: bubble,
+    );
 
-    final links = MessageMenu.linksOf(m, photos: w.photos != null);
+    final links = [for (final p in splitMessage(m.text)) if (p.kind != PartKind.text && p.kind != PartKind.mention) p.text];
     final actions = <CustomSemanticsAction, VoidCallback>{
-      const CustomSemanticsAction(label: 'Copy'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.copy, 'Copy', AppSymbols.docOnDoc)),
-      const CustomSemanticsAction(label: 'Details'): () => w.onDetails?.call(m.id),
-      // The chips under the bubble are inside the excluded visible tree: VoiceOver reaches them as actions of the bubble.
+      if (w.onLongPress != null) const CustomSemanticsAction(label: 'Message actions'): () => w.onLongPress!(m.id),
+      if (w.onDetails != null) const CustomSemanticsAction(label: 'Details'): () => w.onDetails!(m.id),
+      if (failed && w.onRetry != null) const CustomSemanticsAction(label: StatusWords.sendAgain): () => w.onRetry!(m.id),
       if (coord != null) const CustomSemanticsAction(label: 'Open in Planner'): () => openCoordinateInPlanner(context, coord),
       if (coord != null) const CustomSemanticsAction(label: 'Open on map'): () => openCoordinateOnMap(context, coord),
-      if (failed) const CustomSemanticsAction(label: 'Send again'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.retry, 'Send again', AppSymbols.arrowUpCircleFill)),
-      if (m.isPending || w.onCancel != null) const CustomSemanticsAction(label: 'Cancel sending'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.cancel, 'Cancel sending', AppSymbols.xmarkCircleFill)),
-      if (!m.isPending && w.onCancel == null) const CustomSemanticsAction(label: 'Delete'): () => w.onMenu?.call(m.id, const MessageMenuEntry(MessageMenuId.delete, 'Delete', AppSymbols.trash, destructive: true)),
     };
-
-    final bubbleSemantics = Semantics(
+    final semantic = Semantics(
       container: true,
       label: _spoken(time),
-      value: w.expanded && w.info != null ? stripSentence(w.info!, w.stamp) : null,
-      hint: w.expanded ? 'Double tap to close the details line' : 'Double tap for how it travelled',
-      onTap: () => failed ? w.onFailedTap?.call(m.id) : w.onTap?.call(m.id),
       customSemanticsActions: actions,
-      // Each link is its own focus node over the bubble (VoiceOver can reach and open it); the visible text is excluded so the
-      // sentence above is read once.
       child: Stack(children: [
-        ExcludeSemantics(child: bubbleCore),
+        ExcludeSemantics(child: pressable),
         for (final l in links)
           Positioned.fill(
             child: Semantics(
@@ -511,225 +419,155 @@ class _MessageBubbleState extends State<MessageBubble> {
               child: const SizedBox.expand(),
             ),
           ),
-        for (final u in photoLinks)
-          Positioned.fill(
-            child: Semantics(
-              button: true,
-              label: 'Photo. Double tap to open',
-              onTap: () => w.onPhoto?.call(u),
-              child: const SizedBox.expand(),
-            ),
-          ),
       ]),
     );
 
-    final failedGlyph = failed
-        ? Semantics(
-            button: true,
-            container: true,
-            excludeSemantics: true,
-            label: 'Not delivered. Choose what to do',
-            onTap: () => w.onFailedTap?.call(m.id),
-            child: GestureDetector(
-              key: Key('failed-glyph-${m.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => w.onFailedTap?.call(m.id),
-              child: SizedBox(width: Hit.of(context), height: Hit.of(context), child: Center(child: AppSymbolIcon(AppSymbols.exclamationCircleFill, size: 24, color: c.danger))),
-            ),
-          )
-        : null;
-
-    final showAvatar = w.avatars && !mine;
-    // The sender's name sits right above the first bubble of their run, and their avatar sits beside that name and bubble,
-    // top-aligned, so the two always read together (iOS group chats). Later bubbles of the run keep the avatar's column empty.
     final senderLabel = (s.showSender && m.senderName != null)
         ? Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 2),
             child: Text(m.senderName!, key: Key('sender-${m.id}'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: AppType.footnote.copyWith(color: c.textMuted)),
+                style: AppType.footnote.copyWith(color: style.name, fontWeight: FontWeight.w600)),
           )
         : null;
+
+    final column = Column(
+      crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?senderLabel,
+        semantic,
+        if (w.reactions.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: _ReactionPills(id: m.id, reactions: w.reactions)),
+        if (w.below != null) Padding(padding: const EdgeInsets.only(top: 2), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxW), child: w.below!)),
+      ],
+    );
+
     final row = Row(
       mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (showAvatar) ...[
           SizedBox(
             width: kBubbleAvatar,
             height: kBubbleAvatar,
-            child: s.firstOfRun ? ExcludeSemantics(child: _Initials(key: Key('avatar-${m.id}'), name: m.senderName ?? '?', fill: style.fill, ink: style.initials)) : null,
+            child: s.lastOfRun ? ExcludeSemantics(child: _Initials(key: Key('avatar-${m.id}'), name: m.senderName ?? '?', fill: style.fill, ink: style.initials)) : null,
           ),
           const SizedBox(width: 6),
         ],
-        ?failedGlyph,
-        Flexible(
-          child: Column(
-            crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [?senderLabel, bubbleSemantics],
-          ),
-        ),
+        Flexible(child: column),
       ],
     );
 
-    final showMeta = s.lastOfRun || w.showStatus;
-    final meta = showMeta ? _metaLine(context, c, time, mine, failed) : null;
-
     return Padding(
-      padding: EdgeInsets.fromLTRB(Layout.screenMargin, s.joinsOlder ? 2 : 8, Layout.screenMargin, 0),
+      padding: EdgeInsets.fromLTRB(kBubbleMargin, s.dayAbove ? 0 : s.gapAbove, kBubbleMargin, 0),
       child: Column(
-        crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (s.separatorAbove) _Separator(text: w.separatorText),
+          if (s.dayAbove && w.dayText.isNotEmpty) DayLine(text: w.dayText),
           row,
-          if (w.reactions.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: 3, left: showAvatar ? kBubbleAvatar + 6 : 0),
-              child: _ReactionChips(id: m.id, reactions: w.reactions, onReact: w.onReact),
-            ),
-          if (meta != null) Padding(padding: EdgeInsets.only(top: 2, left: showAvatar ? kBubbleAvatar + 6 + 4 : 4, right: 4), child: meta),
-          if (w.expanded && w.info != null) _InfoStrip(
-              info: w.info!,
-              mine: mine,
-              stamp: w.stamp,
-              onDetails: w.onDetails == null ? null : () => w.onDetails!(m.id),
-              onCopy: w.onMenu == null || m.text.isEmpty ? null : () => w.onMenu!(m.id, const MessageMenuEntry(MessageMenuId.copy, 'Copy', AppSymbols.docOnDoc)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _metaLine(BuildContext context, AppColors c, String time, bool mine, bool failed) {
-    final d = widget.delivery;
-    final m = widget.message;
-    final muted = AppType.caption.copyWith(color: c.textMuted);
-    if (mine && d != null && widget.showStatus) {
-      final color = failed
-          ? c.danger
-          : (d.stage == DeliveryStage.delivered ? c.accent : (d.canResend ? c.warning : c.textMuted));
-      final status = ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // One size up from the time line and semibold: Sent / Delivered / Not delivered reads at arm's length in a car mount.
-            AppSymbolIcon(symbolFor(d.glyph), size: 15, color: color),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text('${d.word} · $time',
-                  key: Key('status-${m.id}'), style: AppType.footnote.copyWith(color: color, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-      );
-      final resend = widget.onResend;
-      final cancel = widget.onCancel;
-      // Still being tried: one tap stops it (the official app has the same Cancel on a message that is retrying).
-      if (cancel != null && d.pending) {
-        return Row(mainAxisSize: MainAxisSize.min, children: [
-          Flexible(child: status),
-          const SizedBox(width: Gap.s),
-          CupertinoButton(
-            key: Key('cancel-${m.id}'),
-            padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
-            minimumSize: Size(Hit.min, Hit.of(context)),
-            onPressed: () => cancel(m.id),
-            child: Semantics(label: 'Cancel sending', child: Text('Cancel', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600))),
-          ),
-        ]);
-      }
-      if (!d.canResend || resend == null) return status;
-      // Nobody relayed it: one tap sends it again (official app: resend when no repeats were heard; here it is offered by itself).
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(child: status),
-        const SizedBox(width: Gap.s),
-        CupertinoButton(
-          key: Key('resend-${m.id}'),
-          padding: const EdgeInsets.symmetric(horizontal: Gap.xs),
-          minimumSize: Size(Hit.min, Hit.of(context)),
-          onPressed: () => resend(m.id),
-          child: Text('Send again', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
-        ),
-      ]);
-    }
-    // Incoming time line (and the quiet time of an own message that needs no status): the weak-signal anomaly rides along.
-    final snr = m.snr;
-    final weak = !mine && snr != null && signalBars(snr) == 0;
-    final store = ChatWiring.controller.value?.store;
-    final hops = mine
-        ? null
-        : hopsCaption(m,
-            hops: store == null || loadChatPref(store, ChatPref.showHops),
-            hashSize: store != null && loadChatPref(store, ChatPref.showPathHashSize));
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: Text(hops == null ? time : '$time · $hops', key: Key('time-${m.id}'), style: muted)),
-          if (weak) ...[
-            const SizedBox(width: 6),
-            SignalBars(bars: 0, color: c.warning),
-            const SizedBox(width: 4),
-            Text('Weak', style: muted.copyWith(color: c.warning)),
-          ],
         ],
       ),
     );
   }
 }
 
-/// How far a channel or room message came, under its bubble: "Direct" (heard straight from the sender) or "via 2
-/// repeaters" (the official MeshCore app shows the hop count under channel messages by default since v1.51; the V4 does
-/// too). The app's plain words: the same "Via n repeaters" as the info strip. Null for direct messages (their route is on
-/// the contact) and when the radio did not say.
-///
-/// Settings > Messages (official app switches): [hops] off hides it; [hashSize] adds the path hash size ("· 2-byte") for
-/// a message that came through repeaters, when the radio reported it.
-String? hopsCaption(ChatMessage m, {bool hops = true, bool hashSize = false}) {
-  if (!hops || m.isOutgoing || m.convKind == ConvKind.dm) return null;
-  final h = m.pathLen;
-  if (h == null) return null;
-  if (h == 0) return 'Direct';
-  final size = m.hashSize;
-  final hash = hashSize && size != null && size >= 1 && size <= 3 ? ' · $size-byte' : '';
-  return 'via $h ${h == 1 ? 'repeater' : 'repeaters'}$hash';
-}
-
-/// What the info strip says, as one sentence for VoiceOver: the route, the signal in plain words, the time.
-String stripSentence(MessageInfo info, String? stamp) => [
-      info.chips.isEmpty ? info.routeWord : '${info.routeWord}, ${info.chips.join(' › ')}',
-      if (info.signalWord != null) signalPhrase(info.signalWord!),
-      ?stamp,
-    ].join('. ');
-
-/// "Good signal", "Weak signal": the signal in plain words (decision D6).
-String signalPhrase(String word) => '$word signal';
-
-/// The 3-bar signal glyph: shape plus a word elsewhere, never colour alone.
-class SignalBars extends StatelessWidget {
-  final int bars;
+/// The footer inside a bubble: optional chips, the time, the adjusted icon, and for an own message the status.
+class _Footer extends StatelessWidget {
+  final String messageId;
+  final String time;
+  final bool adjusted;
+  final BubbleStatus? status;
   final Color color;
-  final double height;
-  const SignalBars({super.key, required this.bars, required this.color, this.height = 11});
+  final String? hops;
+  final String? hashSize;
+  final VoidCallback? onRetry;
+  const _Footer({required this.messageId, required this.time, required this.adjusted, required this.status, required this.color, this.hops, this.hashSize, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: height * 1.2,
-      height: height,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+    final small = AppType.caption.copyWith(color: color);
+    final st = status;
+    return ExcludeSemantics(
+      excluding: onRetry == null,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        runSpacing: 2,
         children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) const SizedBox(width: 1.5),
-            Expanded(
-              child: Container(
-                height: height * (0.4 + 0.3 * i),
-                decoration: BoxDecoration(color: i < bars ? color : color.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(1)),
-              ),
-            ),
-          ],
+          if (hops != null) _MiniChip(key: Key('chip-hops-$messageId'), text: hops!, color: color),
+          if (hashSize != null) _MiniChip(key: Key('chip-hash-$messageId'), text: hashSize!, color: color),
+          Text(time, key: Key('time-$messageId'), style: small),
+          if (adjusted) AppSymbolIcon(AppSymbols.clockAdjusted, key: Key('adjusted-$messageId'), size: 12, color: color, scaleWithText: false),
+          if (st != null && st.repeats > 0)
+            Row(key: Key('repeats-$messageId'), mainAxisSize: MainAxisSize.min, children: [
+              AppSymbolIcon(AppSymbols.repeatArrows, size: 12, color: color, scaleWithText: false),
+              const SizedBox(width: 2),
+              Text('${st.repeats}', style: small),
+            ]),
+          if (st != null) _statusIcon(context, st, small),
         ],
+      ),
+    );
+  }
+
+  Widget _statusIcon(BuildContext context, BubbleStatus st, TextStyle small) {
+    switch (st.icon) {
+      case StatusIcon.spinner:
+        return Row(key: Key('status-$messageId'), mainAxisSize: MainAxisSize.min, children: [
+          if (st.tryLabel != null) ...[Text(st.tryLabel!, key: Key('tries-$messageId'), style: small.copyWith(fontFeatures: AppType.tabular)), const SizedBox(width: 3)],
+          SizedBox(width: 12, height: 12, child: CupertinoActivityIndicator(radius: 5, color: color)),
+        ]);
+      case StatusIcon.tick:
+        return AppSymbolIcon(st.delivered ? AppSymbols.checkmarkCircleFill : AppSymbols.checkmark,
+            key: Key('status-$messageId'), size: 12, color: color, scaleWithText: false);
+      case StatusIcon.failed:
+        final retry = onRetry;
+        final icon = AppSymbolIcon(AppSymbols.arrowClockwise, size: 14, color: color, scaleWithText: false);
+        if (retry == null) return KeyedSubtree(key: Key('status-$messageId'), child: icon);
+        // The arrow is small; its tap area is not (44 pt, reaching outside the footer).
+        return Semantics(
+          button: true,
+          label: StatusWords.sendAgain,
+          excludeSemantics: true,
+          onTap: retry,
+          child: GestureDetector(
+            key: Key('retry-$messageId'),
+            behavior: HitTestBehavior.translucent,
+            onTap: retry,
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), child: KeyedSubtree(key: Key('status-$messageId'), child: icon)),
+          ),
+        );
+    }
+  }
+}
+
+class _MiniChip extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _MiniChip({super.key, required this.text, required this.color});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        decoration: BoxDecoration(border: Border.all(color: color.withValues(alpha: 0.5), width: 0.5), borderRadius: BorderRadius.circular(6)),
+        child: Text(text, style: AppType.caption.copyWith(color: color)),
+      );
+}
+
+/// The centred line with the full date where the shown day changes (MeshCore One MessageDayDividerView).
+class DayLine extends StatelessWidget {
+  final String text;
+  const DayLine({super.key, required this.text});
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Semantics(
+      header: true,
+      label: text,
+      excludeSemantics: true,
+      child: Container(
+        key: const Key('day-line'),
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
+        alignment: Alignment.center,
+        child: Text(text, textAlign: TextAlign.center, style: AppType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600)),
       ),
     );
   }
@@ -751,162 +589,29 @@ class _Initials extends StatelessWidget {
   }
 }
 
-class _Separator extends StatelessWidget {
-  final String text;
-  const _Separator({required this.text});
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Semantics(
-      header: true,
-      label: text,
-      child: ExcludeSemantics(
-        child: Container(
-          key: const Key('time-separator'),
-          width: double.infinity,
-          padding: const EdgeInsets.only(top: 4, bottom: 8),
-          alignment: Alignment.center,
-          child: Text(text, style: AppType.caption.copyWith(color: c.textMuted, fontWeight: FontWeight.w600)),
-        ),
-      ),
-    );
-  }
-}
-
-/// The line that opens under a tapped bubble: route chips, then the signal in plain words with bars ("Good signal";
-/// decision D6: the dB figures are in Full details, not here), then when it was sent or received. Stays until tapped
-/// again.
-class _InfoStrip extends StatelessWidget {
-  final MessageInfo info;
-  final bool mine;
-  final String? stamp;
-  final VoidCallback? onDetails;
-  final VoidCallback? onCopy;
-  const _InfoStrip({required this.info, required this.mine, this.stamp, this.onDetails, this.onCopy});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final muted = AppType.footnote.copyWith(color: c.textMuted);
-    final reduce = Motion.reduced(context);
-    return AnimatedSize(
-      duration: reduce ? Duration.zero : Motion.listInsert,
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
-        child: Column(
-          key: const Key('info-strip'),
-          crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              alignment: mine ? WrapAlignment.end : WrapAlignment.start,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                Text(info.routeWord, style: muted.copyWith(fontWeight: FontWeight.w600, color: c.textPrimary)),
-                for (var i = 0; i < info.chips.length; i++) ...[
-                  if (i == 0) Text('·', style: muted) else Text('›', style: muted),
-                  _Chip(text: info.chips[i]),
-                ],
-              ],
-            ),
-            if (info.signalWord != null || stamp != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (info.signalWord != null && info.signalBars != null) ...[
-                    SignalBars(bars: info.signalBars!, color: info.signalBars == 0 ? c.warning : c.ok),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text([if (info.signalWord != null) signalPhrase(info.signalWord!), ?stamp].join(' · '), key: const Key('strip-signal'), style: muted),
-                  ),
-                ]),
-              ),
-            // Copy sits beside Details, so copying a message no longer needs a long-press.
-            if (onDetails != null || onCopy != null)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                if (onCopy != null)
-                  CupertinoButton(
-                    key: const Key('strip-copy'),
-                    padding: const EdgeInsets.only(right: Gap.l),
-                    minimumSize: Size.square(Hit.of(context)),
-                    onPressed: onCopy,
-                    child: Text('Copy', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
-                  ),
-                if (onDetails != null)
-                  CupertinoButton(
-                    key: const Key('strip-details'),
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.square(Hit.of(context)),
-                    onPressed: onDetails,
-                    child: Text('Details', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
-                  ),
-              ]),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String text;
-  const _Chip({required this.text});
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(Corners.chip)),
-      child: Text(text, style: AppType.footnote.copyWith(color: c.textPrimary)),
-    );
-  }
-}
-
-/// The emoji under a bubble: one chip per emoji with its count. Tapping one adds the same reaction; the long-press menu
-/// lists who reacted (accessibility label too).
-class _ReactionChips extends StatelessWidget {
+/// Reactions under a bubble: up to 3 pills (emoji, and the count when over 1), then "+n" (MeshCore One
+/// ReactionBadgesView). Display only: tapping does nothing (messaging plan r2, D3).
+class _ReactionPills extends StatelessWidget {
   final String id;
   final List<ReactionCount> reactions;
-  final void Function(String id, String emoji)? onReact;
-  const _ReactionChips({required this.id, required this.reactions, this.onReact});
+  const _ReactionPills({required this.id, required this.reactions});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    // The chip is drawn small (28 pt) but its tap area is the full 44 pt: the transparent band above and below is part of
-    // the target.
-    return Wrap(
-      spacing: 4,
-      runSpacing: 0,
-      children: [
-        for (final r in reactions)
-          Semantics(
-            button: onReact != null && !r.mine,
-            label: '${r.emoji} from ${r.from.join(', ')}',
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: Key('reaction-$id-${r.emoji}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onReact == null || r.mine ? null : () => onReact!(id, r.emoji),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Hit.min),
-                child: Center(widthFactor: 1, heightFactor: 1, child: Container(
-                  constraints: const BoxConstraints(minHeight: 28),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: r.mine ? c.accent.withValues(alpha: 0.16) : c.surfaceHigh,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: r.mine ? c.accent : c.outline, width: 1),
-                  ),
-                  child: Text(r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji, style: AppType.footnote.copyWith(color: c.textPrimary)),
-                )),
-              ),
-            ),
-          ),
-      ],
+    final shown = reactions.take(3).toList();
+    final more = reactions.length - shown.length;
+    Widget pill(Key key, String text) => Container(
+          key: key,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.outline.withValues(alpha: 0.5), width: 0.5)),
+          child: Text(text, style: AppType.footnote.copyWith(color: c.textPrimary)),
+        );
+    return ExcludeSemantics(
+      child: Wrap(spacing: 4, runSpacing: 4, children: [
+        for (final r in shown) pill(Key('reaction-$id-${r.emoji}'), r.count > 1 ? '${r.emoji} ${r.count}' : r.emoji),
+        if (more > 0) pill(Key('reaction-more-$id'), '+$more'),
+      ]),
     );
   }
 }

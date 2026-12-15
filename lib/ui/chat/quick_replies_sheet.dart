@@ -1,4 +1,5 @@
-// Edit the quick replies (chat plan 4.3): the six chips above the composer. Stored in the chat settings (`quick_replies`).
+// Quick messages (messaging plan r2, 4.5 rule 6): picked from a sheet opened from the composer's "+"; picking one fills
+// the box (MeshCore One QuickMessagesPickerSheet). The list is edited here too. Stored in the chat settings (`quick_replies`).
 import 'package:flutter/cupertino.dart';
 
 import '../../chat/quick_replies.dart';
@@ -7,6 +8,30 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/tokens.dart';
+
+/// The edit row of the picker.
+const String _editQuick = '\u0000edit';
+
+/// Opens the quick messages picker. Returns the text picked, or null. "Edit quick messages" opens the editor and then the
+/// picker again.
+Future<String?> pickQuickMessage(BuildContext context, {required ChatStore store}) async {
+  for (;;) {
+    if (!context.mounted) return null;
+    final items = loadQuickReplies(store);
+    final pick = await showAppActionSheet<String>(
+      context,
+      sheetKey: const Key('quick-sheet'),
+      title: 'Quick messages',
+      actions: [
+        for (final r in items) AppAction(r, r, key: Key('quick-$r')),
+        const AppAction('Edit quick messages', _editQuick, symbol: AppSymbols.squareAndPencil, key: Key('quick-edit')),
+      ],
+    );
+    if (pick != _editQuick) return pick;
+    if (!context.mounted) return null;
+    await showQuickRepliesSheet(context, store: store);
+  }
+}
 
 Future<void> showQuickRepliesSheet(BuildContext context, {required ChatStore store}) {
   return showAppSheet<void>(
@@ -52,20 +77,20 @@ class _QuickRepliesBodyState extends State<_QuickRepliesBody> {
     final c = AppColors.of(context);
     return AppSheetScaffold(
       controller: widget.controller,
-      title: 'Quick Messages',
+      title: 'Quick messages',
       secondaryAction: CupertinoButton(
         key: const Key('quick-reset'),
         onPressed: () => setState(() {
           _items = List.of(defaultQuickReplies);
           _save();
         }),
-        child: const Text('Reset to the standard replies'),
+        child: const Text('Reset to the standard messages'),
       ),
       children: [
         if (_items.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Gap.s),
-            child: Text('No quick replies yet. Add one below.', key: const Key('quick-empty'), style: AppType.subhead.copyWith(color: c.textMuted)),
+            child: Text('No quick messages yet. Add one below.', key: const Key('quick-empty'), style: AppType.subhead.copyWith(color: c.textMuted)),
           ),
         for (var i = 0; i < _items.length; i++)
           Container(
@@ -90,7 +115,7 @@ class _QuickRepliesBodyState extends State<_QuickRepliesBody> {
           child: CupertinoTextField(
             key: const Key('quick-add-field'),
             controller: _add,
-            placeholder: 'Add a quick reply',
+            placeholder: 'Add a quick message',
             maxLength: 60,
             textInputAction: TextInputAction.done,
             padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.m),

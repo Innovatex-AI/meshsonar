@@ -433,6 +433,12 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
   }
 
   @override
+  Future<void> roomKeepAlive(String keyHex, int syncSince) {
+    _countAdmin();
+    return _adminOrThrow.roomKeepAlive(keyHex, syncSince);
+  }
+
+  @override
   Future<Uint8List> anonRequest(String keyHex, List<int> request, {Duration? timeout}) {
     _countAdmin();
     return _adminOrThrow.anonRequest(keyHex, request, timeout: timeout);

@@ -83,3 +83,8 @@ redistributed.
 | `faceSmiling` | `face.smiling` | Chat: message menu React |
 | `arrowshapeTurnUpLeft` | `arrowshape.turn.up.left` | Chat: message menu Reply |
 | `circle` | `circle` | Contacts: an unpicked row while picking several |
+| `arrowUp` | `arrow.up` | Chat: Send button |
+| `arrowDown` | `arrow.down` | Chat: scroll to the newest message |
+| `repeatArrows` | `arrow.2.squarepath` | Chat: heard-by-repeaters chip, retry icon on a failed bubble |
+| `clockAdjusted` | `clock.badge.exclamationmark` | Chat: time adjusted (the sender's clock was wrong) |
+| `door` | `door.left.hand.open` | Chats: room avatar |

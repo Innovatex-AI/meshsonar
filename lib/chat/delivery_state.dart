@@ -1,149 +1,109 @@
-// The five delivery states a person sees (chat plan 4.2): Queued, Sent, Heard, Delivered, Failed. Pure Dart.
+// Delivery status of an own message, as MeshCore One draws it (messaging plan r2, D10 and 4.3). Pure Dart.
 //
-// Honest by construction: a state says what the mesh actually proved. A channel message has no acknowledgement, so a channel
-// never reaches Delivered (it caps at Heard). Every state has a glyph AND a word on the conversation screen.
+// Icons only, inside the bubble footer beside the time; the words below are the ONE vocabulary, read by VoiceOver and
+// TalkBack and used in Details, the watch and notifications:
+//
+//   state                          direct message / room       channel
+//   waiting or sending             spinner, "Sending"          spinner, "Sending"
+//   sent, no confirmation yet      spinner, "Sending"          tick, "Sent" (the end state of a channel message)
+//   a later try                    spinner + "n/m",            n/a
+//                                  "Retrying n of m"
+//   confirmed                      tick, "Delivered"           n/a (channels have no receipts)
+//   failed                         red bubble + retry icon,    red bubble + retry icon, "Failed"
+//                                  "Failed"
+//   heard by repeaters             n/a                         repeat chip with the count, "Heard by n repeaters"
+//
+// "n/m": n is the try now running, m is every try the message gets (4 + 4 reads "2/8" on the second try).
+// "Send again" is the one name for the action wherever a word is needed.
 import 'models.dart';
 
-enum DeliveryStage { queued, sent, heard, delivered, failed }
+enum StatusIcon { spinner, tick, failed }
 
-/// Which symbol draws the stage (the UI maps these to AppSymbols; kept here so the table is testable without Flutter).
-enum DeliveryGlyph { clock, checkmark, antenna, checkmarkCircleFill, exclamationCircleFill }
-
-class DeliveryUi {
-  final DeliveryStage stage;
-  final DeliveryGlyph glyph;
-
-  /// The short word on the status line ("Waiting", "Sent", "Heard by 2 repeaters", "Delivered", "Not delivered").
-  final String word;
-
-  /// The sentence shown after a tap and read by VoiceOver.
-  final String detail;
-
-  /// Still moving (queued, sending, between retries): can be cancelled.
-  final bool pending;
-
-  /// A channel message no repeater relayed within [resendAfterMs]: the status offers Resend (CR2).
-  final bool canResend;
-
-  /// Queued, Failed and "No repeater heard it" are shown on any bubble; the others only on the last own message of a run.
-  bool get alwaysVisible => stage == DeliveryStage.queued || stage == DeliveryStage.failed || canResend;
-
-  const DeliveryUi(this.stage, this.glyph, this.word, this.detail, {this.pending = false, this.canResend = false});
+/// The words (one table for the whole app).
+abstract final class StatusWords {
+  static const String sending = 'Sending';
+  static const String sent = 'Sent';
+  static const String delivered = 'Delivered';
+  static const String failed = 'Failed';
+  static const String sendAgain = 'Send again';
+  static const String cancelSending = 'Cancel sending';
+  static String retrying(int n, int m) => 'Retrying $n of $m';
+  static String heardBy(int n) => n == 1 ? 'Heard by 1 repeater' : 'Heard by $n repeaters';
 }
 
-String _repeaters(int n) => n == 1 ? '1 repeater' : '$n repeaters';
+class BubbleStatus {
+  final StatusIcon icon;
 
-String _seconds(int ms) {
-  if (ms < 950) return '$ms ms';
-  final s = ms / 1000;
-  return s < 10 ? '${s.toStringAsFixed(1)} s' : '${s.round()} s';
+  /// The try now running and every try allowed, shown as "n/m" beside the spinner from the second try on. Null otherwise.
+  final int? tryNow;
+  final int? tryCount;
+
+  /// Channel only: how many repeaters were heard relaying it (0 = no chip).
+  final int repeats;
+
+  /// A direct message or room post their radio confirmed (the tick means Delivered, not Sent).
+  final bool delivered;
+
+  const BubbleStatus(this.icon, {this.tryNow, this.tryCount, this.repeats = 0, this.delivered = false});
+
+  bool get failed => icon == StatusIcon.failed;
+  bool get inProgress => icon == StatusIcon.spinner;
+
+  /// "2/8", or null when no try count is shown.
+  String? get tryLabel => tryNow == null || tryCount == null ? null : '$tryNow/$tryCount';
+
+  /// The words for VoiceOver / TalkBack, Details, the watch and notifications.
+  String get word => switch (icon) {
+        StatusIcon.spinner => tryLabel != null ? StatusWords.retrying(tryNow!, tryCount!) : StatusWords.sending,
+        StatusIcon.tick => delivered ? StatusWords.delivered : (repeats > 0 ? '${StatusWords.sent}. ${StatusWords.heardBy(repeats)}' : StatusWords.sent),
+        StatusIcon.failed => StatusWords.failed,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is BubbleStatus && other.icon == icon && other.tryNow == tryNow && other.tryCount == tryCount && other.repeats == repeats && other.delivered == delivered;
+
+  @override
+  int get hashCode => Object.hash(icon, tryNow, tryCount, repeats, delivered);
+
+  @override
+  String toString() => 'BubbleStatus($word)';
 }
 
-/// After this long in Sent the caption shows the try count even on the first try.
-const int slowAfterMs = 20000;
-
-/// A sent channel message that no repeater relayed after this long offers Resend (CR2; repeats normally come back within a
-/// few seconds).
-const int resendAfterMs = 30000;
-
-/// The next time (unix ms) [m]'s status words change by the clock alone (Waiting for confirmation > with the try count; channel Sent > No repeater
-/// heard it), or null when nothing more will change without an event. The conversation screen wakes once at that time.
-int? nextDeliveryChangeMs(ChatMessage m) {
+/// The status of own message [m]. [tryCount] is how many tries it gets (OutboxEntry.maxAttempts; null when unknown, then no
+/// "n/m" is shown). Null for a received message.
+BubbleStatus? bubbleStatus(ChatMessage m, {int? tryCount}) {
   if (!m.isOutgoing) return null;
-  if (m.convKind == ConvKind.channel) {
-    return m.state == MessageState.sent && m.repeatsHeard == 0 ? m.tsLocalMs + resendAfterMs : null;
-  }
-  if (m.state == MessageState.sent || m.state == MessageState.retrying) return m.tsLocalMs + slowAfterMs;
-  return null;
-}
-
-/// [maxAttempts] is how many tries this message gets (the "m" of "try n of m": OutboxEntry.maxAttempts, 8 by default);
-/// [nowMs] the clock. [viaText] is the optional "via 2 repeaters" tail for Delivered.
-DeliveryUi deliveryUi(ChatMessage m, {required bool radioConnected, int? maxAttempts, required int nowMs, String? viaText}) {
   final channel = m.convKind == ConvKind.channel;
   switch (m.state) {
     case MessageState.queued:
-      return DeliveryUi(
-        DeliveryStage.queued,
-        DeliveryGlyph.clock,
-        'Waiting',
-        radioConnected ? 'Waiting for the radio' : 'Will send when your radio connects',
-        pending: true,
-      );
     case MessageState.sending:
-      return DeliveryUi(
-        DeliveryStage.queued,
-        DeliveryGlyph.clock,
-        'Sending',
-        radioConnected ? 'Handing it to the radio' : 'Will send when your radio connects',
-        pending: true,
-      );
     case MessageState.sent:
     case MessageState.retrying:
-      return _sent(m, channel: channel, maxAttempts: maxAttempts, nowMs: nowMs);
-    case MessageState.heard:
-      if (!channel) return _sent(m, channel: false, maxAttempts: maxAttempts, nowMs: nowMs);
-      return _heard(m);
-    case MessageState.acked:
       if (channel) {
-        // Cannot happen (no channel ack exists); never claim Delivered for a channel.
-        return m.repeatsHeard > 0 ? _heard(m) : _sent(m, channel: true, maxAttempts: maxAttempts, nowMs: nowMs);
+        if (m.state == MessageState.sent) return BubbleStatus(StatusIcon.tick, repeats: m.repeatsHeard);
+        return const BubbleStatus(StatusIcon.spinner);
       }
-      final took = m.ackMs == null ? '' : ' · ${_seconds(m.ackMs!)}';
-      return DeliveryUi(DeliveryStage.delivered, DeliveryGlyph.checkmarkCircleFill, 'Delivered', 'Delivered${viaText == null ? '' : ' · $viaText'}$took');
+      // The try now running: a retrying message is between tries, so the next one is attempt + 1.
+      final now = m.state == MessageState.retrying ? m.attempt + 1 : m.attempt;
+      if (tryCount != null && now >= 2) return BubbleStatus(StatusIcon.spinner, tryNow: now > tryCount ? tryCount : now, tryCount: tryCount);
+      return const BubbleStatus(StatusIcon.spinner);
+    case MessageState.heard:
+      if (channel) return BubbleStatus(StatusIcon.tick, repeats: m.repeatsHeard);
+      return const BubbleStatus(StatusIcon.spinner);
+    case MessageState.acked:
+      if (channel) return BubbleStatus(StatusIcon.tick, repeats: m.repeatsHeard);
+      return const BubbleStatus(StatusIcon.tick, delivered: true);
     case MessageState.likelyDelivered:
-      // Removed in build 77 (decision D2). Nothing sets this state any more and migration v6 rewrote stored rows; a row
-      // that still has it (an old backup) is shown as what was proved: no confirmation.
-      if (channel) return m.repeatsHeard > 0 ? _heard(m) : _sent(m, channel: true, maxAttempts: maxAttempts, nowMs: nowMs);
-      return DeliveryUi(DeliveryStage.failed, DeliveryGlyph.exclamationCircleFill, 'Not delivered', FailReason.noAck.describe());
+      // Removed in build 77; an old backup row is shown as what was proved.
+      if (channel) return BubbleStatus(StatusIcon.tick, repeats: m.repeatsHeard);
+      return const BubbleStatus(StatusIcon.failed);
     case MessageState.failed:
-      return DeliveryUi(
-        DeliveryStage.failed,
-        DeliveryGlyph.exclamationCircleFill,
-        'Not delivered',
-        channel ? 'No repeater heard it. Tap to try again.' : (m.failReason?.describe() ?? 'It could not be sent.'),
-      );
+      return const BubbleStatus(StatusIcon.failed);
     case MessageState.received:
-      return const DeliveryUi(DeliveryStage.sent, DeliveryGlyph.checkmark, '', '');
+      return null;
   }
 }
 
-DeliveryUi _heard(ChatMessage m) {
-  final n = m.repeatsHeard < 1 ? 1 : m.repeatsHeard;
-  return DeliveryUi(
-    DeliveryStage.heard,
-    DeliveryGlyph.antenna,
-    'Heard by ${_repeaters(n)}',
-    'Sent. Heard by ${_repeaters(n)}. Channels have no delivery receipts.',
-  );
-}
-
-DeliveryUi _sent(ChatMessage m, {required bool channel, int? maxAttempts, required int nowMs}) {
-  if (channel) {
-    if (m.state == MessageState.sent && m.repeatsHeard == 0 && nowMs - m.tsLocalMs >= resendAfterMs) {
-      return const DeliveryUi(
-        DeliveryStage.sent,
-        DeliveryGlyph.exclamationCircleFill,
-        'No repeater heard it',
-        'No repeater relayed it within 30 seconds. Resend sends it again.',
-        canResend: true,
-      );
-    }
-    return const DeliveryUi(DeliveryStage.sent, DeliveryGlyph.checkmark, 'Sent', 'Sent over the air. Channels have no delivery receipts.');
-  }
-  final tries = m.attempt < 1 ? 1 : m.attempt;
-  final of = maxAttempts == null ? '' : ' of $maxAttempts';
-  // Plain words first: the try count shows from the second try on, or when the first has been out a while. Whether a try
-  // went direct or by flood is the radio's word and is shown in the message details, not guessed here.
-  final slow = tries > 1 || nowMs - m.tsLocalMs > slowAfterMs;
-  if (slow) {
-    return DeliveryUi(
-      DeliveryStage.sent,
-      DeliveryGlyph.checkmark,
-      'Waiting for confirmation (try $tries$of)',
-      'Sent. Waiting for their radio to confirm (try $tries$of).',
-      pending: true,
-    );
-  }
-  return const DeliveryUi(DeliveryStage.sent, DeliveryGlyph.checkmark, 'Waiting for confirmation', 'Sent. Waiting for their radio to confirm.', pending: true);
-}
+/// The one word for [m]'s status (Details, the watch, notifications). Empty for a received message.
+String statusWord(ChatMessage m, {int? tryCount}) => bubbleStatus(m, tryCount: tryCount)?.word ?? '';

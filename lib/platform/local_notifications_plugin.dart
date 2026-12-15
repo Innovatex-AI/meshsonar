@@ -47,7 +47,7 @@ class PluginLocalNotifications implements LocalNotifications {
   static const _messageCategory = 'message';
   static const _replyAction = 'reply';
 
-  /// The iOS category of a "Not delivered" notice, with its Try again button.
+  /// The iOS category of a failed-message notice, with its Send again button.
   static const _failedCategory = 'failed';
   static const _retryAction = 'retry';
   static const _readAction = 'read';
@@ -87,7 +87,7 @@ class PluginLocalNotifications implements LocalNotifications {
           // Mark as read needs no screen: iOS wakes the app in the background for it.
           DarwinNotificationAction.plain(_readAction, 'Mark as read'),
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
-        // Try again is sent by the running app over its radio link, like Reply.
+        // Send again is sent by the running app over its radio link, like Reply.
         DarwinNotificationCategory(_failedCategory, actions: [
           DarwinNotificationAction.plain(_retryAction, 'Send again', options: {DarwinNotificationActionOption.foreground}),
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),

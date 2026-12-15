@@ -1,9 +1,9 @@
-// Message details (chat plan 4.4): a sheet with the hop diagram, the grouped facts (status, route, repeaters, signal, round
-// trip, size, times), every try with its outcome, and Try Again / Copy / Delete. Plain language, no raw milliseconds.
+// Message details (messaging plan r2, 4.6 rule 4; MeshCore One's "Path & Details"): a sheet with the hop chain and the path
+// map, the facts in MeshCore One's order, every try with its outcome, and Send again / Copy / Delete. Plain language, no raw milliseconds.
 // Opened from the bubble menu, the info strip and the failed-bubble sheet through [showMessageDetails].
 //
 // Build 77 (round 3): every try is listed with its number, the route the RADIO reported for it (direct / flood) and what
-// became of it, read from the delivery engine ([ChatService.deliveryProgress]); a message still being tried has Cancel; a
+// became of it, read from the delivery engine ([ChatService.deliveryProgress]); a message still being tried has Cancel sending; a
 // direct message has its message log (what the phone and the radio said to each other, no message text) to read and
 // export; times follow the app's time setting (C-V3); a named repeater in the route opens its page (C-U8); a hop two
 // repeaters share offers "Work out the likely route" (round 2 N-U3).
@@ -20,6 +20,7 @@ import '../../chat/db/outbox_repository.dart';
 import '../../chat/message_log.dart';
 import '../../core/time_format.dart' as tf;
 import '../../chat/delivery_state.dart';
+import '../../chat/message_time.dart';
 import '../../chat/delivery_text.dart';
 import '../../chat/events.dart';
 import '../../chat/hop_resolver.dart';
@@ -51,7 +52,6 @@ Future<void> showMessageDetails(BuildContext context,
 // Build 76 hard-coded 24-hour local time and a raw yyyy-mm-dd date here.
 String _day(int ms) => tf.dateTime(DateTime.fromMillisecondsSinceEpoch(ms), seconds: true);
 
-String _clock(int ms) => tf.timeOfDay(DateTime.fromMillisecondsSinceEpoch(ms), seconds: true);
 
 /// Shares the exported message log as a text file (the share sheet). Tests replace it.
 Future<void> Function(String fileName, String text) shareMessageLog = _shareLogFile;
@@ -137,7 +137,7 @@ class _MessageDetailsState extends State<MessageDetails> {
     final contact = isDm ? store.contacts.byPrefix(m.radioId, ConvKey.body(m.convKey)) : null;
     final resolver = hopResolverFor(store, m.radioId, rosterOf(context));
     final who = m.isOutgoing ? (isDm ? 'To ${contact?.displayName ?? 'unknown contact'}' : 'Sent by you') : 'From ${m.senderName ?? contact?.displayName ?? 'unknown sender'}';
-    // Every try, from the delivery engine: this send's tries, and those of earlier sends (before a Try Again).
+    // Every try, from the delivery engine: this send's tries, and those of earlier sends (before a Send again).
     final progress = m.isOutgoing && isDm ? widget.chat.deliveryProgress(m.id) : null;
     final tries = progress?.tries ?? const <DeliveryAttempt>[];
     final earlier = progress?.earlierTries ?? const <DeliveryAttempt>[];
@@ -145,8 +145,7 @@ class _MessageDetailsState extends State<MessageDetails> {
     final maxAttempts = progress?.tryCount;
     final canCancel = m.isOutgoing && (m.isPending || (progress?.active ?? false));
     final hasLog = m.isOutgoing && isDm && widget.chat.log.forMessage(m.id, limit: 1).isNotEmpty;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final d = deliveryUi(m, radioConnected: true, maxAttempts: maxAttempts, nowMs: nowMs);
+    final statusText = statusWord(m, tryCount: maxAttempts);
     final info = messageInfo(m, resolver: resolver, peer: contact?.displayName ?? m.senderName, contact: contact);
     final isChannel = m.convKind == ConvKind.channel;
     final repeats = isChannel ? repeatViews(m, store.messages.repeatsFor(m.id), resolver) : const <RepeatView>[];
@@ -163,21 +162,29 @@ class _MessageDetailsState extends State<MessageDetails> {
       mapNodes.addAll(info.nodes);
     }
     final canMap = mapNodes.any((n) => n.known && n.hasPosition);
+    // MeshCore One's details (MessageMetadataItem): a sent message: Status, Sent, Round trip, Heard. A received one: Hops,
+    // Path hash size, Region, Signal, Sent (marked Adjusted when the sender's clock was wrong), Original send time (only
+    // then), Received. The route sits above (the hop chain and the map).
+    final shown = messageTime(m);
+    final region = isChannel ? store.channels.getById(int.tryParse(ConvKey.body(m.convKey)) ?? -1)?.regionScope : null;
     final rows = <(String, String)>[
-      if (m.isOutgoing) ('Status', m.state == MessageState.acked ? 'Delivered ${_clock(m.tsLocalMs)}' : d.word),
-      ('Route', info.routeWord + (m.isOutgoing && info.kind == TravelKind.viaRepeaters && !info.routeIsActual ? ' (saved)' : '')),
-      if (info.nodes.isNotEmpty || (!m.isOutgoing && (m.pathLen ?? 0) > 0))
-        ('Repeaters', info.nodes.isNotEmpty ? info.nodes.map((n) => n.description).join(', ') : '${m.pathLen}'),
-      // Plain word first (D6); this is where the numbers live.
-      if (!m.isOutgoing && (m.snr != null || m.rssi != null))
-        ('Signal', [if (m.snr != null) signalWord(m.snr!), if (m.snr != null) 'SNR ${m.snr!.toStringAsFixed(1)} dB', if (m.rssi != null) 'RSSI ${m.rssi} dBm'].join(' · ')),
-      if (!m.isOutgoing && m.airMs != null) ('Time on air', m.airMs! < 1000 ? '${m.airMs} ms' : '${(m.airMs! / 1000).toStringAsFixed(2)} s'),
-      if (m.isOutgoing && m.ackMs != null) ('Round trip', _secs(m.ackMs!)),
-      if (isChannel && m.isOutgoing) ('Heard by', m.repeatsHeard == 0 ? 'No repeater yet' : '${m.repeatsHeard} ${m.repeatsHeard == 1 ? 'repeater' : 'repeaters'}'),
-      if (isChannel && !m.isOutgoing && repeats.length > 1) ('Arrived by', '${repeats.length} routes'),
-      ('Size', '${utf8.encode(m.text).length} bytes'),
-      (m.isOutgoing ? 'Sent' : 'Received', _day(m.tsLocalMs)),
-      if (!m.isOutgoing) ('Their clock', _clock(m.tsSender * 1000)),
+      if (m.isOutgoing) ...[
+        ('Status', statusText),
+        ('Sent', _day(m.tsLocalMs)),
+        if (m.ackMs != null) ('Round trip', _secs(m.ackMs!)),
+        if (isChannel) ('Heard', m.repeatsHeard == 0 ? 'No repeater yet' : StatusWords.heardBy(m.repeatsHeard)),
+      ] else ...[
+        if (m.pathLen != null) ('Hops', m.pathLen == 0 ? 'Direct' : '${m.pathLen}'),
+        if ((m.pathLen ?? 0) > 0 && m.hashSize != null && m.hashSize! >= 1 && m.hashSize! <= 3) ('Path hash size', '${m.hashSize}-byte'),
+        if (region != null && region.isNotEmpty) ('Region', region),
+        // Plain word first (D6); this is where the numbers live.
+        if (m.snr != null || m.rssi != null)
+          ('Signal', [if (m.snr != null) signalWord(m.snr!), if (m.snr != null) 'SNR ${m.snr!.toStringAsFixed(1)} dB', if (m.rssi != null) 'RSSI ${m.rssi} dBm'].join(' · ')),
+        if (isChannel && repeats.length > 1) ('Arrived by', '${repeats.length} routes'),
+        ('Sent', shown.adjusted ? '${_day(shown.ms)} · Adjusted' : _day(shown.ms)),
+        if (shown.adjusted) ('Original send time', _day(m.tsSender * 1000)),
+        ('Received', _day(m.tsLocalMs)),
+      ],
     ];
 
     return ListView(
@@ -319,7 +326,7 @@ class _MessageDetailsState extends State<MessageDetails> {
                 widget.chat.retryFailed(m.id);
                 Navigator.of(context).maybePop();
               },
-              child: const Text('Try Again'),
+              child: const Text(StatusWords.sendAgain),
             ),
           if (canCancel)
             CupertinoButton.filled(

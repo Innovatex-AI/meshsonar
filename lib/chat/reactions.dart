@@ -1,10 +1,12 @@
-// Emoji reactions in the MeshCore One wire format, which other MeshCore apps (meshcore-open, MC1) read too.
-// Spec: MeshCoreOne docs/Reactions.md (github.com/Avi0n/MeshCoreOne).
+// Emoji reactions in the MeshCore One wire format: READ ONLY. MeshSonar no longer sends reactions (messaging plan r2, D3);
+// reactions others send keep folding onto their message. Spec: MeshCoreOne docs/Reactions.md.
 //
 // A reaction is an ordinary text message:
 //   channel:        @[{target sender name}]{emoji}\n{hash}   (older clients: {emoji}@[{name}]\n{hash})
 //   direct message: {emoji}\n{hash}
-// {hash} = Crockford base32 (lower case) of the first 5 bytes of SHA-256(UTF-8(text) + LE32(sender timestamp)).
+//   room post:      @[{target author key prefix}]{emoji}\n{hash}
+// {hash} = Crockford base32 (lower case) of the first 5 bytes of SHA-256(UTF-8(text) + LE32(sender timestamp)); for a room
+// post (no sender timestamp) SHA-256(0x01 + UTF-8(text)).
 //
 // Reactions stay stored as messages (nothing to migrate, and a backup keeps them). The conversation folds them onto
 // the message they target ([foldReactions]); one that matches nothing stays hidden, never shown as raw text.
@@ -15,9 +17,6 @@ import 'package:characters/characters.dart';
 import 'package:crypto/crypto.dart';
 
 import 'models.dart';
-
-/// The emojis offered in the quick row, most used first.
-const List<String> quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏', '👎', '✅'];
 
 const _crockford = '0123456789abcdefghjkmnpqrstvwxyz';
 
@@ -40,6 +39,12 @@ String _base32(List<int> bytes) {
 String reactionHash(String text, int senderTimestamp) {
   final ts = ByteData(4)..setUint32(0, senderTimestamp & 0xFFFFFFFF, Endian.little);
   final digest = sha256.convert([...utf8.encode(text), ...ts.buffer.asUint8List()]).bytes;
+  return _base32(digest.sublist(0, 5));
+}
+
+/// The hash that names a room post (no sender timestamp): SHA-256(0x01 + text).
+String roomReactionHash(String text) {
+  final digest = sha256.convert([0x01, ...utf8.encode(text)]).bytes;
   return _base32(digest.sublist(0, 5));
 }
 
@@ -77,15 +82,6 @@ ReactionWire? parseReaction(String text) {
   return null;
 }
 
-/// The text to send to react to [target] with [emoji]. [selfName] is the name our radio sends under, used when we
-/// react to one of our own channel messages.
-String encodeReaction(ChatMessage target, String emoji, {String? selfName}) {
-  final hash = reactionHash(target.text, target.tsSender);
-  if (target.convKind == ConvKind.dm) return '$emoji\n$hash';
-  final who = target.isOutgoing ? (selfName ?? '') : (target.senderName ?? '');
-  return '@[$who]$emoji\n$hash';
-}
-
 /// One emoji on a message, with who sent it.
 class ReactionCount {
   final String emoji;
@@ -107,10 +103,11 @@ class FoldedReactions {
   const FoldedReactions(this.messages, this.byMessage);
 }
 
-/// Splits [msgs] (any order) into chat and reactions, and puts each reaction on the message it names. Rooms are left
-/// as they are (their reactions use another hash). A reaction counts once per sender and emoji.
+/// Splits [msgs] (any order) into chat and reactions, and puts each reaction on the message it names. A room uses the
+/// no-timestamp hash. A reaction counts once per sender and emoji.
 FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
-  if (msgs.isEmpty || msgs.first.convKind == ConvKind.room) return FoldedReactions(msgs, const {});
+  if (msgs.isEmpty) return FoldedReactions(msgs, const {});
+  final room = msgs.first.convKind == ConvKind.room;
   final keep = <ChatMessage>[];
   final reactions = <(ChatMessage, ReactionWire)>[];
   for (final m in msgs) {
@@ -126,7 +123,7 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
   final byHash = <String, ChatMessage>{};
   final ordered = List.of(keep)..sort((a, b) => a.tsLocalMs.compareTo(b.tsLocalMs));
   for (final m in ordered) {
-    byHash[reactionHash(m.text, m.tsSender)] = m;
+    byHash[room ? roomReactionHash(m.text) : reactionHash(m.text, m.tsSender)] = m;
   }
   final out = <String, Map<String, (Set<String>, bool)>>{};
   for (final (msg, r) in reactions) {
@@ -148,10 +145,10 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
   });
 }
 
-/// "Reply" puts a mention of the sender in front of the text, the way the official MeshCore app does.
+/// "Reply" puts a mention of the sender in front of the text (MeshCore One MentionUtilities), in a direct message too.
 String replyPrefix(ChatMessage m) {
   final n = m.senderName?.trim();
-  if (m.isOutgoing || n == null || n.isEmpty || m.convKind == ConvKind.dm) return '';
+  if (m.isOutgoing || n == null || n.isEmpty) return '';
   return '@[$n] ';
 }
 

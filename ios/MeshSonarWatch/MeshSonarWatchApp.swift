@@ -357,7 +357,7 @@ struct MessageRow: View {
         Text(why).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(message.out ? .trailing : .leading)
       }
       if let onRetry {
-        Button("Try again", action: onRetry).font(.footnote.weight(.semibold)).tint(Color("AccentColor"))
+        Button("Send again", action: onRetry).font(.footnote.weight(.semibold)).tint(Color("AccentColor"))
       }
     }
     .frame(maxWidth: .infinity, alignment: message.out ? .trailing : .leading)

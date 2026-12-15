@@ -1229,6 +1229,12 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
       _binary(keyHex, encodeSendBinaryReq(fromHex(keyHex), request), 'binary request', timeout);
 
   @override
+  Future<void> roomKeepAlive(String keyHex, int syncSince) async {
+    final sent = await _claimCommand(encodeSendBinaryReq(fromHex(keyHex), roomKeepAliveRequest(syncSince)), 'room keep-alive');
+    if (sent is! SentFrame) throw _sendFailure(sent, 'room keep-alive');
+  }
+
+  @override
   Future<Uint8List> anonRequest(String keyHex, List<int> request, {Duration? timeout}) =>
       _binary(keyHex, encodeSendAnonReq(fromHex(keyHex), request), 'anonymous request', timeout);
 

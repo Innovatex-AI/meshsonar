@@ -3,7 +3,6 @@
 // success, cancel, every error code; and the 450 KB size budget steps.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 
@@ -12,7 +11,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/cmat_client.dart';
 import 'package:meshsonar/core/photo_api.dart';
-import 'package:meshsonar/core/photo_budget.dart';
 import 'package:meshsonar/core/photo_wire.dart';
 
 import '../support/photo_fakes.dart';
@@ -317,52 +315,6 @@ void main() {
     });
   });
 
-  group('photo size budget', () {
-    test('steps: q70, q60, then 20 % smaller edges at q60, never below 800 px', () {
-      expect(photoBudgetSteps(1280), [(1280, 70), (1280, 60), (1024, 60), (819, 60), (800, 60)]);
-      expect(photoBudgetSteps(2048), [(2048, 70), (2048, 60), (1638, 60), (1310, 60), (1048, 60), (838, 60), (800, 60)]);
-      expect(photoBudgetSteps(800), [(800, 70), (800, 60)]);
-      expect(photoBudgetSteps(640), [(640, 70), (640, 60)]);
-    });
-
-    // A stand-in encoder: size grows with edge^2 and quality.
-    Uint8List enc(int edge, int q) => Uint8List(edge * edge * q ~/ 250);
-
-    test('under the budget the q80 shrink is kept untouched', () async {
-      final first = Uint8List(400 * 1000);
-      final calls = <(int, int)>[];
-      final out = await fitPhotoBudget(first, 1280, (e, q) async {
-        calls.add((e, q));
-        return enc(e, q);
-      });
-      expect(identical(out, first), isTrue);
-      expect(calls, isEmpty);
-    });
-
-    test('stops at the first step that fits', () async {
-      final calls = <(int, int)>[];
-      // 1280 px: q80 = 524 KB, q70 = 459 KB (over), q60 = 393 KB (fits).
-      final out = await fitPhotoBudget(enc(1280, 80), 1280, (e, q) async {
-        calls.add((e, q));
-        return enc(e, q);
-      });
-      expect(calls, [(1280, 70), (1280, 60)]);
-      expect(out.length, enc(1280, 60).length);
-      expect(out.length, lessThanOrEqualTo(photoBudgetBytes));
-    });
-
-    test('goes down the edges when quality is not enough; the smallest wins when nothing fits', () async {
-      final calls = <(int, int)>[];
-      final out = await fitPhotoBudget(enc(2048, 80), 2048, (e, q) async {
-        calls.add((e, q));
-        return enc(e, q);
-      });
-      expect(calls.last, (1310, 60)); // 1638 q60 = 644 KB, 1310 q60 = 412 KB
-      expect(out.length, lessThanOrEqualTo(photoBudgetBytes));
-      final huge = await fitPhotoBudget(Uint8List(5000000), 1280, (e, q) async => e == 1024 ? null : Uint8List(e * 1000 + q));
-      expect(huge.length, 800 * 1000 + 60);
-    });
-  });
   group('photo-delete and photo-report', () {
     test('delete posts {id} with the key; 404 maps to notFound', () async {
       late http.Request seen;

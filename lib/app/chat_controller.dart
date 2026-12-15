@@ -14,10 +14,12 @@ import '../chat/delivery_settings.dart';
 import '../chat/events.dart';
 import '../chat/models.dart';
 import '../chat/radio_bridge.dart';
+import '../chat/reactions.dart' show parseReaction;
 import '../chat/session_adapter.dart';
 import '../chat/store.dart';
 import '../radio/session.dart' as r;
 import '../radio/tx_arbiter.dart';
+import 'room_sessions.dart';
 
 /// The sink ChatService sends through. It exists before any radio does: messages sent offline wait in the outbox and go
 /// when a session binds. Swapping the adapter is the only thing a reconnect changes.
@@ -56,6 +58,9 @@ class SwitchableSink implements OutboundMessageSink, DeliveryRadioControl {
     return a.sendChannel(radioId: radioId, slot: slot, text: text, timestamp: timestamp, priority: priority);
   }
 }
+
+/// What a refused send says (as MeshCore One's "Unable to Send", in MeshSonar's words).
+const String radioNotConnectedText = 'Radio not connected.';
 
 /// Result of [ChatController.send] for the composer.
 class SendAttempt {
@@ -119,9 +124,12 @@ class ChatController extends ChangeNotifier {
   /// New incoming messages that deserve attention (the notify rules of ChatService applied).
   Stream<ChatMessage> get incoming => _incoming.stream;
 
-  /// The conversation on screen now: no banner for it, and its messages count as read.
+  /// The conversation the person is looking at now: no banner for it, and its messages count as read. As MeshCore One
+  /// (SyncCoordinator+HandlerHelpers): only while the app is in the foreground AND that thread is the open one; the thread
+  /// screen also clears it while another page covers it or another tab is in front (messaging plan r2, 4.2 rule 11).
   String? get activeConversation => _activeConv;
   void setActiveConversation(String? convKey) {
+    if (_activeConv == convKey) return;
     _activeConv = convKey;
     onActiveConversationChanged?.call(convKey);
   }
@@ -141,26 +149,50 @@ class ChatController extends ChangeNotifier {
   /// four queries, one pass.
   List<ConversationRow> conversationRows() {
     final id = _radioId;
+    final summaries = service.conversations(radioId: id, includeEmpty: true);
+    final last = store.messages.lastMessages();
+    // MeshCore One skips your own sent reactions in the preview (older builds sent them).
+    final fallback = <String, String>{};
+    for (final s in summaries) {
+      final l = last[s.key];
+      final text = s.lastPreview;
+      if (l == null || l.direction != Direction.outgoing || text == null || parseReaction(text) == null) continue;
+      final m = store.messages.newestNotOwnReaction(s.key, (t) => parseReaction(t) != null);
+      fallback[s.key] = m?.text ?? '';
+    }
     return buildConversationRows(
-      summaries: service.conversations(radioId: id, includeEmpty: true),
+      summaries: summaries,
       channels: id == null ? const [] : store.channels.list(id, includeSystem: true),
       contacts: id == null ? const [] : store.contacts.list(id, includeBlocked: false),
       lastMessages: {
-        for (final e in store.messages.lastMessages().entries)
-          e.key: LastMessageInfo(direction: e.value.direction, state: e.value.state, senderName: e.value.senderName),
+        for (final e in last.entries) e.key: LastMessageInfo(direction: e.value.direction, state: e.value.state, senderName: e.value.senderName),
       },
       drafts: store.drafts.all(),
       nowMs: now().millisecondsSinceEpoch,
+      failedUnseen: store.messages.unseenFailures(),
+      mentionUnread: store.messages.unreadMentionKeys(selfName ?? service.selfName()),
+      previewFallback: fallback,
     );
   }
 
   // ------------------------------------------------------------------ session
+
+  /// Room logins (one radio, one link). The app's instance unless a test gives its own.
+  RoomSessions rooms = RoomSessions.instance;
+
+  /// Logs out of room [key]: here and on the radio's side (its keep-alive connection ends).
+  Future<void> logoutRoom(String key) async {
+    rooms.loggedOut(key);
+    final s = _session;
+    if (s != null && s.isConnected) await s.logout(key);
+  }
 
   /// Call when the radio session changes (connect, reconnect: a new session object; null: dropped). Safe to call often.
   Future<void> onSession(r.RadioSession? session, {TxArbiter? arbiter}) async {
     if (identical(session, _session)) return;
     await _unbind();
     if (session == null) {
+      rooms.onSession(null, null);
       _changed();
       return;
     }
@@ -180,10 +212,15 @@ class ChatController extends ChangeNotifier {
     sink.adapter = adapter;
     adapter.bind(service);
     _linkSub = session.linkStates.listen((s) {
-      if (s != r.LinkState.connected) _changed();
+      if (s != r.LinkState.connected) {
+        rooms.onSession(null, null);
+        _changed();
+      }
     });
     if (id != null) await admin.syncFromRadio(id);
     service.notifyRadioReady();
+    // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
+    if (identical(_session, session)) rooms.onSession(session, id);
     _changed();
   }
 
@@ -205,7 +242,7 @@ class ChatController extends ChangeNotifier {
 
   // ------------------------------------------------------------------ delivery (build 77, round 3)
 
-  /// Direct tries 1-4, flood tries 0-4, flood fallback on/off. Setting it saves it and tells listeners.
+  /// Attempts on the path 1-4, flood fallback on/off, flood attempts 1-4. Setting it saves it and tells listeners.
   DeliverySettings get deliverySettings => service.deliverySettings;
   set deliverySettings(DeliverySettings v) {
     service.deliverySettings = v;
@@ -242,15 +279,17 @@ class ChatController extends ChangeNotifier {
 
   // ------------------------------------------------------------------ sending
 
-  /// Queues [text] in [convKey]. Never throws; the composer shows [SendAttempt.error]. [forceFlood]: long-press Send,
-  /// flood chosen for this one direct message (one reset path, then the normal send).
-  SendAttempt send(String convKey, String text, {bool forceFlood = false}) {
+  /// Queues [text] in [convKey]. Never throws; the composer shows [SendAttempt.error]. Refused while the radio is not
+  /// connected (nothing stored, as MeshCore One).
+  SendAttempt send(String convKey, String text) {
     final id = _radioId;
     if (id == null) {
       return const SendAttempt.failed('Connect your radio once so MeshSonar knows which radio these messages belong to.');
     }
     try {
-      return SendAttempt.ok(service.send(radioId: id, convKey: convKey, text: text, forceFlood: forceFlood));
+      return SendAttempt.ok(service.send(radioId: id, convKey: convKey, text: text));
+    } on RadioNotConnectedForSend {
+      return const SendAttempt.failed(radioNotConnectedText);
     } on MessageTooLong catch (e) {
       return SendAttempt.failed('That message is ${e.actualBytes} bytes; one message can carry ${e.maxBytes}. Shorten it or split it in two.');
     } on ArgumentError catch (e) {
@@ -284,8 +323,15 @@ class ChatController extends ChangeNotifier {
 
   void _onEvent(ChatEvent e) {
     if (_disposed) return;
+    // A message that fails while its chat is on screen has been seen: no red disc on the Chats row for it.
+    if (e.kind == ChatEventKind.messageUpdated && e.convKey != null && e.convKey == _activeConv) store.messages.markFailuresSeen(e.convKey!);
     if (e.kind == ChatEventKind.messageAdded && e.message != null && !e.message!.isOutgoing) {
       final m = e.message!;
+      // A post from a room: that room is logged in on this link (MeshCore One PersistenceStore+RoomReceive).
+      if (m.convKind == ConvKind.room && _radioId != null) {
+        final room = store.contacts.byPrefix(_radioId!, ConvKey.body(m.convKey));
+        if (room != null) rooms.postArrived(room.publicKey);
+      }
       if (_activeConv == m.convKey) {
         // The person is looking at it: it counts as read right away.
         service.markRead(m.convKey);

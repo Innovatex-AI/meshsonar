@@ -9,9 +9,7 @@ import '../../chat/models.dart';
 import '../contacts/contact_profile_screen.dart';
 import '../contacts/contacts_controller.dart';
 import '../radios/admin_launcher.dart' show openRepeaterAdmin;
-import '../radios/rooms/room_join_bar.dart';
 import 'conversation_screen.dart';
-import 'system_traffic_screen.dart';
 
 class ChatNavigator {
   final ChatController chat;
@@ -30,11 +28,6 @@ class ChatNavigator {
 
   /// A row of the Chats list.
   void openRow(BuildContext context, ConversationRow r) {
-    if (r.isSystem) {
-      final ch = r.channelId == null ? null : chat.store.channels.getById(r.channelId!);
-      if (ch != null) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemTrafficScreen(controller: chat, channel: ch)));
-      return;
-    }
     if (r.isChannel) {
       ConversationScreen.open(
         context,
@@ -53,7 +46,11 @@ class ChatNavigator {
     }
   }
 
-  /// A person or room: its conversation, with the route strip / join header and a way to the profile.
+  /// A search hit: its chat, opened at that message.
+  void openMessage(BuildContext context, String convKey, String messageId, {String? title}) =>
+      ConversationScreen.open(context, controller: chat, convKey: convKey, title: title, anchorMessageId: messageId);
+
+  /// A person or room: its conversation (a room's thread carries its login bar).
   void openContact(BuildContext context, Contact c) {
     if (c.type != ContactType.companion && c.type != ContactType.room) {
       openProfile(context, c);
@@ -65,7 +62,6 @@ class ChatNavigator {
       controller: chat,
       convKey: room ? ConvKey.room(c.prefix) : ConvKey.dm(c.prefix),
       title: c.displayName,
-      header: room ? RoomJoinBar(keyHex: c.publicKey, name: c.displayName) : null,
     );
   }
 

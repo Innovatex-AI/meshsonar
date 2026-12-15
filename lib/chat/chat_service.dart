@@ -25,9 +25,16 @@ import 'events.dart';
 import 'mesh_links.dart';
 import 'models.dart';
 import 'outbox.dart';
-import 'photo_kind.dart';
 import 'radio_bridge.dart';
 import 'store.dart';
+
+/// A new message was refused because the radio is not connected (messaging plan r2 D5, as MeshCore One's send admission):
+/// nothing is stored; the caller keeps the text.
+class RadioNotConnectedForSend implements Exception {
+  const RadioNotConnectedForSend();
+  @override
+  String toString() => 'the radio is not connected';
+}
 
 class MessageTooLong implements Exception {
   final int maxBytes;
@@ -85,15 +92,14 @@ class ChatService {
   late final DeliverySettingsStore _deliveryStore = DeliverySettingsStore(store.db);
   DeliverySettings? _delivery;
 
-  /// How many tries a direct message gets: direct attempts 0-10 (4), flood attempts 0-10 (4; 0 = no flood), as the
-  /// official MeshCore app.
-  /// Stored in the chat database. A message already on its way keeps the plan it started with.
+  /// How many tries a direct message gets: attempts on the path 1-4 (4), fall back to flood on/off (on), flood attempts
+  /// 1-4 (4), as MeshCore One. Stored in the chat database. A message already on its way keeps the plan it started with.
   DeliverySettings get deliverySettings => _delivery ??= _deliveryStore.load();
   set deliverySettings(DeliverySettings v) {
-    final c = DeliverySettings.clamped(directTries: v.directTries, floodTries: v.floodTries);
+    final c = DeliverySettings.clamped(directTries: v.directTries, floodTries: v.floodTries, floodFallback: v.floodFallback);
     _deliveryStore.save(c);
     _delivery = c;
-    log.addChat('delivery settings: ${c.directTries} direct, ${c.floodTries} flood');
+    log.addChat('delivery settings: ${c.directTries} on the path, flood ${c.floodFallback ? c.floodTries : 'off'}');
   }
 
   /// How far the connected radio's clock is AHEAD of the phone, seconds (0 = it took the phone's time). The session adapter
@@ -101,10 +107,17 @@ class ChatService {
   /// than the last thing the radio sent it, so room posts are stamped from the radio's clock when it is ahead (defect M11).
   int radioClockAheadSecs = 0;
 
-  /// Longest text the radio carries (MAX_TEXT_LEN = 10 * 16, firmware). From its fifth try on a direct message carries 158
-  /// (the radio appends the try number), so a text of 159 or 160 bytes gets four tries; [dmTextBytesForAllTries] fits all.
-  static const int maxPacketTextBytes = 160;
-  static const int dmTextBytesForAllTries = 158;
+  /// Longest direct message or room post: 150 bytes, as MeshCore One (ProtocolLimits.maxDirectMessageLength). It sits
+  /// under the firmware's MAX_TEXT_LEN of 160 and under the 158 a fifth or later try can carry, so every DM gets all its
+  /// tries.
+  static const int maxDirectTextBytes = 150;
+
+  /// The whole "name: text" of a channel message: 139 bytes, as MeshCore One (maxChannelMessageTotalLength): the last size
+  /// that stays in 9 AES blocks, so a region and one hop still fit the radio's log frame.
+  static const int maxChannelTotalBytes = 139;
+
+  /// Longest radio name (firmware char[32] minus the terminator): used for the channel limit while the name is unknown.
+  static const int maxRadioNameBytes = 31;
   static const int maxInboundChars = 2000;
 
   /// System (wardrive) channel traffic kept per channel.
@@ -524,22 +537,20 @@ class ChatService {
 
   // ------------------------------------------------------------------ sending
 
-  /// Longest body that fits for [convKey]. Channel messages lose room to the "name: " prefix the firmware adds.
+  /// Longest body that fits for [convKey]: 150 for a person or a room; for a channel 139 minus the radio name's bytes minus
+  /// 2 (the "name: " prefix the firmware adds), as MeshCore One.
   int maxTextBytes(String convKey) {
-    if (ConvKey.kindOf(convKey) != ConvKind.channel) return maxPacketTextBytes;
+    if (ConvKey.kindOf(convKey) != ConvKind.channel) return maxDirectTextBytes;
     final n = utf8.encode(selfName() ?? '').length;
-    return maxPacketTextBytes - (n == 0 ? 32 : n) - 2;
+    return max(0, maxChannelTotalBytes - (n == 0 ? maxRadioNameBytes : n.clamp(0, maxRadioNameBytes)) - 2);
   }
 
-  /// Plain or private photo link for [convKey] (lib/chat/photo_kind.dart).
-  PhotoKind photoKind(String convKey) {
-    Channel? ch;
-    if (ConvKey.kindOf(convKey) == ConvKind.channel) ch = store.channels.getById(int.tryParse(ConvKey.body(convKey)) ?? -1);
-    return photoKindFor(convKey, ch);
-  }
+  /// True when a new message can be accepted now: the radio is connected and ready.
+  bool get canSend => sink?.canSend ?? false;
 
   /// Stores an outgoing message and queues it. Returns at once; delivery state arrives as events.
-  /// Throws [MessageTooLong] or [ArgumentError] (empty text, unknown conversation).
+  /// Throws [RadioNotConnectedForSend] (nothing stored, as MeshCore One), [MessageTooLong] or [ArgumentError] (empty text,
+  /// unknown conversation).
   /// [forceFlood]: long-press Send, "flood" chosen for this one direct message. Done the official way: one reset path
   /// before the first try, then the normal send (the radio then floods because it holds no route). Choosing "direct" there
   /// is the normal send: [forceFlood] false.
@@ -553,6 +564,7 @@ class ChatService {
     if (kind == null) throw ArgumentError('bad conversation $convKey');
     final ob = _ob;
     if (ob == null) throw StateError('no radio sink configured');
+    if (!canSend) throw const RadioNotConnectedForSend();
     if (kind != ConvKind.channel) {
       final c = store.contacts.byPrefix(radioId, ConvKey.body(convKey));
       if (c == null) throw ArgumentError('unknown contact');
@@ -629,13 +641,21 @@ class ChatService {
     }
   }
 
-  /// "Try again" on a failed message: a NEW send, as in the official app. The message gets a new timestamp and its tries
+  /// The retry arrow on a failed message: a NEW send, as in the official app. The message gets a new timestamp and its tries
   /// start again from the first (build 76 reused the old timestamp, so the mesh dropped every retry as a packet already
   /// seen). [forceFlood] as in [send].
   bool retryFailed(String messageId, {bool forceFlood = false}) {
     final ob = _ob;
     if (ob == null) return false;
     final ok = ob.retryFailed(messageId, forceFlood: forceFlood);
+    if (ok) _kick();
+    return ok;
+  }
+
+  /// "Send again" from the message sheet: the same bubble sent again as a new send (any own message that is not still being
+  /// tried). Refused while the radio is not connected.
+  bool sendAgain(String messageId) {
+    final ok = _ob?.sendAgain(messageId) ?? false;
     if (ok) _kick();
     return ok;
   }
@@ -703,9 +723,10 @@ class ChatService {
   /// The app-icon badge: the same number as the Chat tab badge (one rule, docs/FEATURES.md "Unread count").
   int unreadBadge() => unreadMessages();
 
-  /// THE unread rule: unread incoming messages in non-muted, non-system, non-blocked conversations of the radio on screen; a
-  /// conversation marked unread with nothing unread counts one. Everything that shows a count derives from this.
-  int unreadMessages() => store.messages.unreadMessageCount(radioId: listRadioId, nowMs: nowMs());
+  /// THE unread rule: unread incoming messages in non-muted, non-system, non-blocked conversations of the radio on screen (a
+  /// "Mentions only" channel: only messages that mention this radio); a conversation marked unread with nothing unread
+  /// counts one. Everything that shows a count derives from this.
+  int unreadMessages() => store.messages.unreadMessageCount(radioId: listRadioId, nowMs: nowMs(), selfName: selfName());
 
   /// "Mark all as read" on the radio whose list is on screen.
   void markAllRead() {

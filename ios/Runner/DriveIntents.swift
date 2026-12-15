@@ -194,8 +194,9 @@ struct SendMeshMessageIntent: AppIntent {
     let r = await ask("send", ["key": target.key, "text": message]) as? [String: Any]
     if r?["ok"] as? Bool == true { return .result(dialog: "Sent to \(target.title).") }
     if r?["error"] as? String == "no radio" { return .result(dialog: "Connect your radio first.") }
+    if r?["error"] as? String == "not connected" { return .result(dialog: "Radio not connected. Nothing was sent.") }
     if let words = r?["message"] as? String, r?["error"] as? String == "too long" { return .result(dialog: "\(words)") }
-    return .result(dialog: "It didn't send. Try again in the app.")
+    return .result(dialog: "It didn't send. Open MeshSonar to send it.")
   }
 }
 

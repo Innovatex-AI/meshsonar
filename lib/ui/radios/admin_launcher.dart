@@ -20,7 +20,7 @@ import '../../chat/models.dart' show ConvKey;
 import '../design/app_surfaces.dart';
 import 'repeater_admin/admin_controller.dart';
 import 'repeater_admin/repeater_dashboard_screen.dart';
-import 'rooms/room_join_bar.dart';
+import 'rooms/room_bar.dart' show radioIdOf;
 
 /// The one vault of the app run: passwords in memory, and in the Keychain only if the person opts in.
 AdminPasswordVault? _vault;
@@ -111,7 +111,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RepeaterDashboardScreen(controller: controller, keyHex: key, routeLine: route)));
 }
 
-/// A room is a conversation: opens it with the join bar (log in to post) above it. The old stand-alone room screen is gone.
+/// A room is a conversation: its thread carries the login bar (messaging plan r2, 4.7). The old stand-alone room screen is gone.
 Future<void> openRoom(BuildContext context, {required String keyHex, required String name}) async {
   final chat = ChatWiring.controller.value;
   if (chat == null) {
@@ -123,6 +123,5 @@ Future<void> openRoom(BuildContext context, {required String keyHex, required St
     controller: chat,
     convKey: ConvKey.room(keyHex.toLowerCase().substring(0, 12)),
     title: name,
-    header: RoomJoinBar(keyHex: keyHex, name: name),
   );
 }

@@ -1,24 +1,16 @@
-// Fakes for the photo-message tests: a transport that answers per contract v1 without a server, a picture source that hands
-// back fixed states, a picker that returns a prepared photo, a socket ([FakePhotoWire]) for HttpCmatClient's upload that
-// drains at a set rate on (fake) time, stalls or drops on demand, and a tiny real PNG to draw.
+// Fakes for the photo server client tests (HttpCmatClient's photo endpoints, still on the server): a transport that answers
+// per contract v1 without a server and a socket ([FakePhotoWire]) for the upload that drains at a set rate on (fake) time,
+// stalls or drops on demand. The app no longer sends photos (messaging plan r2, D4); received photo links are plain links.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:meshsonar/app/photo_controller.dart';
-import 'package:meshsonar/chat/store.dart';
-import 'package:meshsonar/core/jpeg_meta.dart';
 import 'package:meshsonar/core/photo_api.dart';
-import 'package:meshsonar/core/photo_cache.dart';
 import 'package:meshsonar/core/photo_wire.dart';
-import 'package:meshsonar/platform/photo_picker.dart';
 
 /// A 2x2 opaque PNG (blue), small enough to inline.
 final Uint8List tinyPng = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGOI6jkBRAwQCgAtXga5P89JmQAAAABJRU5ErkJggg==');
-
-/// A real, metadata-free JPEG (the GPS fixture of test/core/jpeg_meta_test.dart after the strip): what a private upload accepts.
-final Uint8List cleanJpeg = stripJpegMetadata(File('test/fixtures/photos/gps_fixture.jpg').readAsBytesSync());
 
 /// The private link of photo id k3Xq9TzA under the golden-vector key (fixed, so tests can predict it).
 const privateKeyA = 'AAECAwQFBgcICQoLDA0ODw';
@@ -113,77 +105,6 @@ class FakePhotoTransport implements PhotoTransport {
 }
 
 /// Answers every photo with one state (per url when set in [byUrl]).
-class FakePhotoSource implements PhotoSource {
-  PhotoFetchState state;
-  final Map<String, PhotoFetchState> byUrl = {};
-  final Set<String> cachedUrls = {};
-  final fetches = <String>[];
-  final forgotten = <String>[];
-  Completer<void>? hold;
-  FakePhotoSource({this.state = PhotoFetchState.ok});
-
-  PhotoFetchState _of(String url) => byUrl[url] ?? state;
-
-  @override
-  Future<List<int>?> cached(String url, PhotoVariant v) async => cachedUrls.contains(url) ? tinyPng : null;
-
-  @override
-  Future<bool> knownRemoved(String url) async => false;
-
-  @override
-  Future<PhotoFetch> fetch(String url, PhotoVariant v) async {
-    fetches.add('$url|${v.name}');
-    if (hold != null) await hold!.future;
-    return switch (_of(url)) {
-      PhotoFetchState.ok => PhotoFetch.ok(tinyPng),
-      PhotoFetchState.removed => const PhotoFetch.removed(),
-      PhotoFetchState.failed => const PhotoFetch.failed(),
-    };
-  }
-
-  @override
-  Future<void> forget(String url) async => forgotten.add(url);
-}
-
-class FakePhotoPicker implements PhotoPicker {
-  PreparedPhoto? next = PreparedPhoto(tinyPng, 2, 2);
-
-  /// What [thumbnail] returns (a clean JPEG by default); [thumbError] makes it throw.
-  PreparedPhoto thumbNext = PreparedPhoto(cleanJpeg, 1, 1);
-  Object? thumbError;
-  int thumbnails = 0;
-  Object? error;
-  final picks = <PhotoPickSource>[];
-  @override
-  Future<PreparedPhoto?> pick(PhotoPickSource source, {int maxEdgePx = 2048}) async {
-    picks.add(source);
-    if (error != null) throw error!;
-    return next;
-  }
-
-  @override
-  Future<PreparedPhoto> thumbnail(PreparedPhoto full, {int edge = 480, int quality = 70}) async {
-    thumbnails++;
-    if (thumbError != null) throw thumbError!;
-    return thumbNext;
-  }
-}
-
-PhotoController fakePhotos(ChatStore store,
-        {FakePhotoTransport? transport, FakePhotoSource? source, FakePhotoPicker? picker, String? key = 'drv-key', bool approved = true}) =>
-    PhotoController(
-      store: store,
-      transport: () => transport ?? FakePhotoTransport(),
-      driverKey: () => key,
-      keyApproved: () => approved,
-      source: source ?? FakePhotoSource(),
-      picker: picker ?? FakePhotoPicker(),
-      nowMs: () => DateTime(2026, 11, 10, 12).millisecondsSinceEpoch,
-    );
-
-/// The socket under HttpCmatClient.uploadPhoto, without a network. Each write completes after `chunk / bytesPerSecond` of
-/// (fake) time; [stallAfterBytes] makes the write that would pass it hang until abort; [connectError] / [writeError] throw;
-/// [answer] builds the reply from the request ([answerDelay] later, or never when [neverAnswer]).
 class FakePhotoWire implements PhotoWire {
   int? bytesPerSecond;
   int? stallAfterBytes;
