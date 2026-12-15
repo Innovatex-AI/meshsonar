@@ -27,7 +27,7 @@ class DeliverySettings {
   /// 4 attempts on the path, then one reset path, then 4 flood attempts.
   static const DeliverySettings defaults = DeliverySettings();
 
-  /// The values a person can pick, kept inside MeshCore One's ranges. A flood count of 0 (how builds before 1.0.19 stored
+  /// The values a person can pick, kept inside MeshCore One's ranges. A flood count of 0 (how builds before 1.0.21 stored
   /// "no flood") turns the fallback off and keeps the default count for when it is turned on again.
   factory DeliverySettings.clamped({int? directTries, int? floodTries, bool? floodFallback}) {
     final f = floodTries ?? defaultFloodTries;

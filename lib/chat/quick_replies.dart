@@ -49,7 +49,7 @@ enum ChatPref {
   showChatPreviews('chat_show_previews', true),
 
   /// The hop-count chip on incoming channel and room messages. Off by default, as MeshCore One's path chip (plan r2 4.2
-  /// rule 13). (Builds before 1.0.19 stored it under another key with "on" as the default; that key is not read.)
+  /// rule 13). (Builds before 1.0.21 stored it under another key with "on" as the default; that key is not read.)
   showHops('chat_show_hops_chip', false),
 
   /// The path hash size chip (1, 2 or 3 bytes). Off by default.
