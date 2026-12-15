@@ -77,4 +77,52 @@ void main() {
     kit.store.db.putSetting('last_radio_id', radioB);
     expect(kit.service.unreadMessages(), 1, reason: 'the other radio keeps its unread');
   });
+
+  test('a "Mentions only" channel counts only messages that mention this radio in the badge (MeshCore One)', () async {
+    final ch = await kit.channel(1, 'Ohio');
+    kit.incoming(ch, 'Dave', 'net at 8');
+    kit.incoming(ch, 'Dave', '@[Me] are you on?');
+    kit.incoming(ch, 'Eve', 'copy');
+    expect(kit.service.unreadMessages(), 3);
+    kit.service.setNotifyMode(radioA, ch.convKey, NotifyMode.mentionsOnly);
+    expect(kit.service.unreadMessages(), 1, reason: 'only the mention counts');
+    expect(kit.controller.conversationRows().single.unread, 3, reason: 'the row still counts all unread (grey)');
+    expect(kit.controller.conversationRows().single.mentionUnread, isTrue);
+    kit.service.markRead(ch.convKey);
+    expect(kit.service.unreadMessages(), 0);
+    expect(kit.controller.conversationRows().single.mentionUnread, isFalse);
+  });
+
+  test('a failed own message lights the red disc until its chat is seen; an older failure from before 1.0.19 does not', () async {
+    kit.bob();
+    final ch = await kit.channel(1, 'Ohio');
+    final m = kit.service.send(radioId: radioA, convKey: ch.convKey, text: 'hi');
+    kit.store.messages.update(m.id, state: MessageState.failed, failReason: FailReason.radioBusy);
+    expect(kit.store.messages.unseenFailures(), {ch.convKey});
+    expect(kit.controller.conversationRows().single.failedUnseen, isTrue);
+    kit.service.markRead(ch.convKey);
+    expect(kit.store.messages.unseenFailures(), isEmpty, reason: 'opening the chat clears it');
+    // A message the person cancelled is not a failure to tell about.
+    final c2 = kit.service.send(radioId: radioA, convKey: ch.convKey, text: 'second');
+    kit.store.messages.update(c2.id, state: MessageState.failed, failReason: FailReason.cancelled);
+    expect(kit.store.messages.unseenFailures(), isEmpty);
+  });
+
+  test('a failure while its chat is on screen is seen at once (no red disc for it)', () async {
+    final ch = await kit.channel(1, 'Ohio');
+    kit.controller.setActiveConversation(ch.convKey);
+    kit.sink.failNext = const RadioRejected('no');
+    final m = kit.service.send(radioId: radioA, convKey: ch.convKey, text: 'hi');
+    await kit.service.pump();
+    await Future<void>.delayed(Duration.zero);
+    expect(kit.store.messages.get(m.id)!.state, MessageState.failed);
+    expect(kit.store.messages.unseenFailures(), isEmpty);
+    kit.controller.setActiveConversation(null);
+    kit.sink.failNext = const RadioRejected('no');
+    final m2 = kit.service.send(radioId: radioA, convKey: ch.convKey, text: 'again');
+    await kit.service.pump();
+    await Future<void>.delayed(Duration.zero);
+    expect(kit.store.messages.get(m2.id)!.state, MessageState.failed);
+    expect(kit.store.messages.unseenFailures(), {ch.convKey}, reason: 'not looking: the disc shows');
+  });
 }

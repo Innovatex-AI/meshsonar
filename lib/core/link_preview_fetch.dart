@@ -96,7 +96,8 @@ Uri? previewableUri(String url) {
   final scheme = u.scheme.toLowerCase();
   if (scheme != 'https' && scheme != 'http') return null;
   if (u.userInfo.isNotEmpty) return null; // a link with a login in it is never fetched
-  return u.replace(scheme: 'https', port: (u.hasPort && u.port != 80 && u.port != 443) ? u.port : null, fragment: '');
+  final https = Uri(scheme: 'https', host: u.host, port: (u.hasPort && u.port != 80 && u.port != 443) ? u.port : null, path: u.path, query: u.hasQuery ? u.query : null);
+  return https;
 }
 
 /// Reads the title and picture from [html] (only the head matters; the whole text is searched for robustness).

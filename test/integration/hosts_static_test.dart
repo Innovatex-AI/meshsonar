@@ -27,6 +27,8 @@ const allowedLiteralHosts = {...allowedServerHosts, 'www.opengis.net', 'map.mesh
 // coverage_v2.dart: the coverage v2 reads (tiles, cell, meta) go to the configured MeshSonar server only (WP5, Nov 8 2026).
 // photo_wire.dart: the photo upload's socket (dart:io HttpClient for real per-chunk progress); it only opens the URL
 // HttpCmatClient.endpoint('photo-upload') hands it, i.e. the configured MeshSonar server.
+// link_preview_fetch.dart: link previews in chat (messaging plan r2, D11): OFF by default; when the person turns them on,
+// the page and picture of a link someone put in a message, https only, private addresses refused, no cookies.
 // www.opengis.net: the KML 2.2 XML namespace URI written into exported plans (lib/core/plan/plan_export.dart); an XML
 // name, never fetched or contacted.
 // api.meshcore.nz: read-only MeshCore community radio-preset list (Andy, Oct 21 2026 decision; Radio tab, on tap only).
@@ -121,7 +123,7 @@ void main() {
     // no host literal.
     // live_api.dart (AZ-3.3) opens one client per /v1/stream connection on the region host, as live_stream.dart does for
     // region-live, so a pause really drops the socket.
-    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'photo_cache.dart', 'photo_wire.dart', 'ms_api.dart', 'radio_downloads.dart', 'repeater_watch_api.dart', 'wardrive_api.dart'}), isEmpty);
+    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'link_preview_fetch.dart', 'photo_wire.dart', 'ms_api.dart', 'radio_downloads.dart', 'repeater_watch_api.dart', 'wardrive_api.dart'}), isEmpty);
     expect(hosts.keys.where((h) => h.contains('meshmapper')), isEmpty);
   });
 

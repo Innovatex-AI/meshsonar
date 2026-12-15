@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/reactions.dart';
@@ -36,10 +38,30 @@ void main() {
     }
   });
 
-  test('encodes channel, own and DM reactions', () {
-    expect(encodeReaction(msg('1', 'Hello mesh'), '👍'), '@[Bob]👍\nzd3bpqv3');
-    expect(encodeReaction(msg('1', 'Hello mesh', dir: Direction.outgoing, sender: null), '👍', selfName: 'Me'), '@[Me]👍\nzd3bpqv3');
-    expect(encodeReaction(msg('1', 'Hello mesh', kind: ConvKind.dm), '👍'), '👍\nzd3bpqv3');
+  test('no send path remains: MeshSonar only reads reactions (messaging plan r2, D3)', () {
+    final src = File('lib/chat/reactions.dart').readAsStringSync();
+    expect(src.contains('encodeReaction'), isFalse);
+    expect(File('lib/ui/chat/reaction_picker.dart').existsSync(), isFalse);
+  });
+
+  test('room posts: the no-timestamp hash (SHA-256 of 0x01 + text) and the key-prefix form fold onto the post', () {
+    final post = msg('p', 'Meet at the tower', kind: ConvKind.room, local: 1, sender: 'Ann');
+    final h = roomReactionHash('Meet at the tower');
+    expect(h.length, 8);
+    expect(h, isNot(reactionHash('Meet at the tower', post.tsSender)), reason: 'a room post has no sender timestamp in its hash');
+    final f = foldReactions([
+      msg('r1', '@[A1B2C3D4]👍\n$h', kind: ConvKind.room, sender: 'Cy', local: 2),
+      msg('r2', '@[A1B2C3D4]👍\n$h', kind: ConvKind.room, sender: 'Cy', local: 3), // the same person twice
+      post,
+    ]);
+    expect(f.messages.map((m) => m.id), ['p'], reason: 'a room reaction is never shown as a text bubble');
+    expect(f.byMessage['p']!.single.count, 1);
+  });
+
+  test('a reaction whose target is not loaded stays hidden', () {
+    final f = foldReactions([msg('r', '@[Bob]👍\nzd3bpqv3'), msg('x', 'other')]);
+    expect(f.messages.map((m) => m.id), ['x']);
+    expect(f.byMessage, isEmpty);
   });
 
   test('folds reactions onto their message, counts each sender once, hides reactions', () {
@@ -63,6 +85,7 @@ void main() {
     expect(reactionReadable('@[Bob]👍\nzd3bpqv3'), 'Reacted 👍');
     expect(reactionReadable('hi'), isNull);
     expect(replyPrefix(msg('1', 'x')), '@[Bob] ');
-    expect(replyPrefix(msg('1', 'x', kind: ConvKind.dm)), '');
+    expect(replyPrefix(msg('1', 'x', kind: ConvKind.dm)), '@[Bob] ', reason: 'MeshCore One: Reply in a DM mentions too');
+    expect(replyPrefix(msg('1', 'x', dir: Direction.outgoing)), '');
   });
 }

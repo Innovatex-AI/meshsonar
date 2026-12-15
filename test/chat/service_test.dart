@@ -189,9 +189,10 @@ void main() {
       h.bob();
       final ch = await h.channel(1, 'Ohio', ChannelKind.private);
       expect(() => h.service.send(radioId: radioA, convKey: h.bobConv, text: '  '), throwsArgumentError);
-      expect(() => h.service.send(radioId: radioA, convKey: h.bobConv, text: 'x' * 161), throwsA(isA<MessageTooLong>()));
-      h.service.send(radioId: radioA, convKey: h.bobConv, text: 'x' * 160);
-      expect(h.service.maxTextBytes(ch.convKey), 160 - 2 - 2);
+      expect(() => h.service.send(radioId: radioA, convKey: h.bobConv, text: 'x' * 151), throwsA(isA<MessageTooLong>()));
+      h.service.send(radioId: radioA, convKey: h.bobConv, text: 'x' * 150);
+      // MeshCore One: 139 minus the radio name's bytes minus 2 (the harness radio is "Me").
+      expect(h.service.maxTextBytes(ch.convKey), 139 - 2 - 2);
     });
 
     test('two identical sends in one second both go out with distinct timestamps', () async {

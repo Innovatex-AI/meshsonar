@@ -122,7 +122,7 @@ void main() {
     final db = sqlite3.openInMemory();
     migrateDatabase(db, chatMigrations.sublist(0, 6));
     expect(db.select("SELECT name FROM sqlite_master WHERE name = 'deleted_messages'"), isEmpty);
-    expect(migrateDatabase(db, chatMigrations), 7);
+    expect(migrateDatabase(db, chatMigrations), chatMigrations.last.version);
     expect(db.select("SELECT name FROM sqlite_master WHERE name = 'deleted_messages'"), hasLength(1));
     db.close();
   });

@@ -150,14 +150,25 @@ void main() {
     expect(get(m.id).failReason, FailReason.noAck);
   });
 
-  test('delivery settings are clamped, stored in the chat database and survive a new service', () {
-    h.service.deliverySettings = const DeliverySettings(directTries: 14, floodTries: -3);
-    expect(h.service.deliverySettings, const DeliverySettings(directTries: 10, floodTries: 0), reason: 'official ranges: 0 to 10');
+  test('delivery settings are clamped to MeshCore One\'s ranges, stored in the chat database and survive a new service', () {
+    h.service.deliverySettings = const DeliverySettings(directTries: 14, floodTries: 9);
+    expect(h.service.deliverySettings, const DeliverySettings(directTries: 4, floodTries: 4), reason: '1 to 4 on the path, 1 to 4 by flood');
+    h.service.deliverySettings = const DeliverySettings(directTries: 2, floodFallback: false);
     final again = ChatService(store: h.store, sink: h.sink, nowMs: h.clock.call, autoTimer: false);
-    expect(again.deliverySettings, const DeliverySettings(directTries: 10, floodTries: 0));
+    expect(again.deliverySettings, const DeliverySettings(directTries: 2, floodFallback: false));
+    expect(again.deliverySettings.totalTries, 2);
     expect(DeliverySettings.defaults.totalTries, 8);
-    expect(const DeliverySettings(floodTries: 0).totalTries, 4);
-    expect(const DeliverySettings(directTries: 0, floodTries: 0).totalTries, 1, reason: 'a message is always sent once');
+  });
+
+  test('values saved by older builds (0 to 10) load as 1 to 4; a saved 0 flood turns the fallback off', () {
+    for (final (direct, flood, wantDirect, wantFallback) in [(0, 4, 1, true), (7, 4, 4, true), (10, 10, 4, true), (3, 0, 3, false)]) {
+      h.store.db.putSetting(DeliverySettingsStore.directKey, '$direct');
+      h.store.db.putSetting(DeliverySettingsStore.floodKey, '$flood');
+      h.store.db.putSetting(DeliverySettingsStore.fallbackKey, '1');
+      final d = DeliverySettingsStore(h.store.db).load();
+      expect((d.directTries, d.floodFallback), (wantDirect, wantFallback), reason: 'saved $direct / $flood');
+      expect(d.floodTries, inInclusiveRange(1, 4));
+    }
   });
 
   test('a message on its way keeps the plan it started with when the settings change', () async {
@@ -257,17 +268,15 @@ void main() {
     expect(h.sink.added.length, 1, reason: 'the contact is added once per message, not in a loop');
   });
 
-  test('text limit: 160 bytes get the four tries that can carry them; 158 bytes get all eight; 161 are refused', () async {
+  test('text limit (MeshCore One): a DM of exactly 150 bytes gets all eight tries; 151 are refused', () async {
     h.bob();
-    final m160 = sendDm('a' * 160);
-    expect(h.store.outbox.get(m160.id)!.maxAttempts, 4, reason: 'tries 5 and up carry 158 bytes at most');
+    final m150 = sendDm('a' * 150);
+    expect(h.store.outbox.get(m150.id)!.maxAttempts, 8, reason: 'every DM gets every try: 150 fits the 158 a late try can carry');
     await runOut(h);
-    expect(h.sink.directs.length, 4);
-    expect(h.sink.directs.map((d) => d.attempt), [0, 1, 2, 3]);
-    final m158 = sendDm('b' * 158);
-    expect(h.store.outbox.get(m158.id)!.maxAttempts, 8);
-    expect(() => sendDm('c' * 161), throwsA(isA<MessageTooLong>()));
-    expect(ChatService.dmTextBytesForAllTries, 158);
+    expect(h.sink.directs.length, 8);
+    expect(h.sink.directs.map((d) => d.attempt), [0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(() => sendDm('c' * 151), throwsA(isA<MessageTooLong>()));
+    expect(ChatService.maxDirectTextBytes, 150);
   });
 
   test('rule 16: a contact who has never confirmed needs to add you; one confirmation ends that for good', () async {
@@ -302,30 +311,58 @@ void main() {
     expect(h.sink.directs.length, 8);
   });
 
-  test('radio not connected: stays queued, consumes no attempts, sends after reconnect', () async {
+  test('radio not connected: a new message is refused and nothing is stored (MeshCore One, plan r2 D5)', () {
     h.bob();
     h.sink.connected = false;
+    expect(() => sendDm('hi'), throwsA(isA<RadioNotConnectedForSend>()));
+    expect(h.store.messages.page(h.bobConv).messages, isEmpty);
+    expect(h.store.outbox.count(), 0);
+  });
+
+  test('the link drops after a message was accepted: it waits, uses no tries, with no time limit, and goes when the radio is back (Q2 A)', () async {
+    h.bob();
     final m = sendDm('hi');
+    h.sink.connected = false;
     for (var i = 0; i < 5; i++) {
       await h.service.pump();
       h.clock.advance(11000);
     }
     expect(get(m.id).state, MessageState.queued);
     expect(get(m.id).attempt, 0);
+    h.clock.advance(7 * 3600 * 1000); // the old 6-hour hold is gone
+    await h.service.pump();
+    expect(get(m.id).state, MessageState.queued);
     h.sink.connected = true;
+    h.service.notifyRadioReady();
     await h.service.pump();
     expect(get(m.id).state, MessageState.sent);
     expect(get(m.id).attempt, 1);
   });
 
-  test('queued too long while disconnected: gives up with notConnected', () async {
+  test('Send again while the radio is not connected is refused; a failed message stays failed', () async {
     h.bob();
-    h.sink.connected = false;
     final m = sendDm('hi');
-    h.clock.advance(7 * 3600 * 1000);
-    await h.service.pump();
+    await runOut(h);
     expect(get(m.id).state, MessageState.failed);
-    expect(get(m.id).failReason, FailReason.notConnected);
+    h.sink.connected = false;
+    expect(h.service.retryFailed(m.id), isFalse);
+    expect(h.service.sendAgain(m.id), isFalse);
+    expect(get(m.id).state, MessageState.failed);
+  });
+
+  test('Send again on a delivered DM is the same bubble sent again: new timestamp, tries from 1', () async {
+    h.bob();
+    final m = sendDm('hi');
+    await h.service.pump();
+    h.service.handleInbound(const InboundAck(radioId: radioA, ackCode: 1000));
+    expect(get(m.id).state, MessageState.acked);
+    final ts = get(m.id).tsSender;
+    h.clock.advance(5000);
+    expect(h.service.sendAgain(m.id), isTrue);
+    expect(get(m.id).tsSender, greaterThan(ts));
+    await h.service.pump();
+    expect(get(m.id).attempt, 1);
+    expect(h.store.messages.page(h.bobConv).messages, hasLength(1), reason: 'the same bubble, not a new message');
   });
 
   test('radio busy (no free packet): the same try is asked again after 0.5, 1 and 2 s; still busy after that gives up', () async {

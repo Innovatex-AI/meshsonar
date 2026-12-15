@@ -7,7 +7,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshsonar/chat/conversation_row.dart';
 import 'package:meshsonar/chat/db/outbox_repository.dart';
 import 'package:meshsonar/chat/delivery_state.dart';
 import 'package:meshsonar/chat/delivery_text.dart';
@@ -183,15 +182,13 @@ void main() {
       expect(get(m.id).failReason, FailReason.noAck);
     });
 
-    test('an old row that still says likelyDelivered reads as Not delivered everywhere', () {
+    test('an old row that still says likelyDelivered reads as Failed', () {
       h.bob();
       final m = sendDm('hi');
       h.store.db.raw.execute("UPDATE messages SET state = 'likelyDelivered' WHERE id = ?", [m.id]);
-      final ui = deliveryUi(get(m.id), radioConnected: true, nowMs: h.clock.ms);
-      expect(ui.word, 'Not delivered');
-      expect(ui.stage, DeliveryStage.failed);
-      expect(deliveryLabel(get(m.id)), 'Not delivered');
-      expect(deliveryFor(const LastMessageInfo(direction: Direction.outgoing, state: MessageState.likelyDelivered), isChannel: false), RowDelivery.failed);
+      final st = bubbleStatus(get(m.id))!;
+      expect(st.icon, StatusIcon.failed);
+      expect(statusWord(get(m.id)), 'Failed');
     });
   });
 
@@ -240,30 +237,29 @@ void main() {
   });
 
   group('wording', () {
-    test('Sending, then Waiting for confirmation, never a bare Sent for a DM', () async {
+    test('Sending until confirmed, never a bare Sent for a DM', () async {
       h.bob();
       final m = sendDm('hi');
       h.store.messages.update(m.id, state: MessageState.sending, attempt: 1);
-      expect(deliveryUi(get(m.id), radioConnected: true, nowMs: h.clock.ms).word, 'Sending');
+      expect(statusWord(get(m.id)), 'Sending');
       h.store.messages.update(m.id, state: MessageState.queued, attempt: 0);
       await h.service.pump();
-      final ui = deliveryUi(get(m.id), radioConnected: true, nowMs: h.clock.ms, maxAttempts: 8);
-      expect(ui.word, 'Waiting for confirmation');
-      expect(ui.stage, DeliveryStage.sent);
-      expect(ui.pending, isTrue, reason: 'a message still retrying can be cancelled');
+      final st = bubbleStatus(get(m.id), tryCount: 8)!;
+      expect(st.icon, StatusIcon.spinner);
+      expect(st.word, 'Sending');
+      expect(h.service.deliveryProgress(m.id).active, isTrue, reason: 'a message still being tried can be cancelled');
     });
 
-    test('"try n of m" from the second try on, with the real numbers; no "wider search" guess on the last try', () async {
+    test('"n/m" from the second try on, with the real numbers', () async {
       h.bob(path: true);
       final m = sendDm('hi');
       await runFor(5000);
-      var ui = deliveryUi(get(m.id), radioConnected: true, nowMs: h.clock.ms, maxAttempts: h.store.outbox.get(m.id)!.maxAttempts);
-      expect(ui.word, 'Waiting for confirmation (try 2 of 8)');
-      expect(deliveryLabel(get(m.id), maxAttempts: 8), 'Waiting for confirmation (try 2 of 8)');
+      var st = bubbleStatus(get(m.id), tryCount: h.store.outbox.get(m.id)!.maxAttempts)!;
+      expect(st.tryLabel, '2/8');
+      expect(st.word, 'Retrying 2 of 8');
       await runFor(30000);
-      ui = deliveryUi(get(m.id), radioConnected: true, nowMs: h.clock.ms, maxAttempts: 8);
-      expect(ui.word, 'Waiting for confirmation (try 8 of 8)');
-      expect(ui.detail, isNot(contains('wider')));
+      st = bubbleStatus(get(m.id), tryCount: 8)!;
+      expect(st.tryLabel, '8/8');
     });
 
     test('message details: each try with the route the radio reported and its outcome', () async {

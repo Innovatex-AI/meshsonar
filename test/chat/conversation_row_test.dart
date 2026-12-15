@@ -1,5 +1,6 @@
-// The Chats list row model (chat/conversation_row.dart): ordering, pin, System last, drafts, the own-last delivery glyph,
-// muted conversations kept out of the badge, and 500 rows computed in one go.
+// The Chats list row model (chat/conversation_row.dart, messaging plan r2 4.1): one list, ordering, pin, the wardrive
+// channel left out, drafts, the failed-send disc, the "@" disc, an own reaction skipped in the preview, the filter, muted
+// conversations kept out of the badge, and 500 rows computed in one go.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/conversation_row.dart';
 import 'package:meshsonar/chat/models.dart';
@@ -31,8 +32,20 @@ List<ConversationRow> build({
   List<Contact> contacts = const [],
   Map<String, LastMessageInfo> last = const {},
   Map<String, String> drafts = const {},
+  Set<String> failed = const {},
+  Set<String> mentions = const {},
+  Map<String, String> fallback = const {},
 }) =>
-    buildConversationRows(summaries: summaries, channels: channels, contacts: contacts, lastMessages: last, drafts: drafts, nowMs: now);
+    buildConversationRows(
+        summaries: summaries,
+        channels: channels,
+        contacts: contacts,
+        lastMessages: last,
+        drafts: drafts,
+        nowMs: now,
+        failedUnseen: failed,
+        mentionUnread: mentions,
+        previewFallback: fallback);
 
 void main() {
   test('pinned first, then newest first, ties broken by title so the order never shuffles', () {
@@ -45,13 +58,25 @@ void main() {
     expect(rows.map((r) => r.title), ['Person 3', 'Person 2', 'Person 4', 'Person 1']);
   });
 
-  test('the System (wardrive) channel is always last, even when it is the newest', () {
+  test('the wardrive (System) channel is not a chat: it is left out of the list (it is in Tools)', () {
     final ch = const Channel(id: 9, radioId: radio, slot: 0, name: '#wardriving', kind: ChannelKind.system);
     final sys = ConversationSummary(key: 'c:9', kind: ConvKind.channel, radioId: radio, title: '#wardriving', lastTsMs: 999, lastPreview: 'ping', isSystem: true);
     final rows = build(summaries: [sys, dm(1, ts: 5)], channels: [ch], contacts: [person(1)]);
-    expect(rows.map((r) => r.title), ['Person 1', '#wardriving']);
-    expect(rows.last.isSystem, isTrue);
-    expect(rows.last.kind, RowKind.system);
+    expect(rows.map((r) => r.title), ['Person 1']);
+  });
+
+  test('people, channels and rooms are ONE list, newest first', () {
+    final ch = const Channel(id: 3, radioId: radio, slot: 1, name: 'Ohio', kind: ChannelKind.public);
+    final rows = build(
+      summaries: [
+        dm(1, ts: 10),
+        ConversationSummary(key: 'c:3', kind: ConvKind.channel, radioId: radio, title: 'Ohio', lastTsMs: 30, lastPreview: 'net'),
+        ConversationSummary(key: ConvKey.room(keyOf(5)), kind: ConvKind.room, radioId: radio, title: 'Room', lastTsMs: 20, lastPreview: 'hi'),
+      ],
+      channels: [ch],
+      contacts: [person(1), person(5, type: ContactType.room)],
+    );
+    expect(rows.map((r) => r.title), ['Ohio', 'Person 5', 'Person 1']);
   });
 
   test('joined channels are listed even with no messages; empty DMs are not', () {
@@ -73,66 +98,72 @@ void main() {
     expect(rows.single.preview, 'Shared their position (MeshTrack)');
   });
 
-  test('a draft replaces the preview and lists a conversation that has no messages yet', () {
+  test('a draft lists a conversation that has no messages yet, but is not shown as the preview (MeshCore One)', () {
     final key = ConvKey.dm(keyOf(2));
-    final rows = build(summaries: [dm(1, ts: 50)], contacts: [person(1), person(2)], drafts: {key: ' are you still there ', ConvKey.dm(keyOf(1)): ''});
+    final rows = build(summaries: [dm(1, ts: 50)], contacts: [person(1), person(2)], drafts: {key: ' are you still there ', ConvKey.dm(keyOf(1)): 'typing'});
     expect(rows.map((r) => r.key), contains(key));
     final d = rows.firstWhere((r) => r.key == key);
     expect(d.hasDraft, isTrue);
-    expect(d.preview, 'are you still there');
+    expect(d.preview, '', reason: 'no messages yet: the row says "No messages yet"');
     expect(d.title, 'Person 2');
-    expect(rows.firstWhere((r) => r.title == 'Person 1').hasDraft, isFalse, reason: 'whitespace-only drafts do not count');
+    expect(rows.firstWhere((r) => r.title == 'Person 1').preview, 'hello 1', reason: 'the last message, not the draft');
   });
 
-  group('own last message glyph', () {
-    RowDelivery of(MessageState s, {bool channel = false, Direction d = Direction.outgoing}) =>
-        deliveryFor(LastMessageInfo(direction: d, state: s), isChannel: channel);
-
-    test('maps every outgoing state', () {
-      expect(of(MessageState.queued), RowDelivery.queued);
-      expect(of(MessageState.sending), RowDelivery.queued);
-      expect(of(MessageState.retrying), RowDelivery.queued);
-      expect(of(MessageState.sent), RowDelivery.sent);
-      expect(of(MessageState.heard), RowDelivery.heard);
-      expect(of(MessageState.acked), RowDelivery.delivered);
-      expect(of(MessageState.failed), RowDelivery.failed);
-    });
-    test('channels never show Delivered (no receipts): the cap is Heard', () {
-      expect(of(MessageState.acked, channel: true), RowDelivery.heard);
-    });
-    test('incoming messages and no message show no glyph', () {
-      expect(of(MessageState.received, d: Direction.incoming), RowDelivery.none);
-      expect(deliveryFor(null, isChannel: false), RowDelivery.none);
-    });
-    test('a draft hides the glyph', () {
-      final k = ConvKey.dm(keyOf(1));
-      final rows = build(
-        summaries: [dm(1, ts: 5)],
-        contacts: [person(1)],
-        last: {k: const LastMessageInfo(direction: Direction.outgoing, state: MessageState.acked)},
-        drafts: {k: 'typing'},
-      );
-      expect(rows.single.delivery, RowDelivery.none);
-    });
+  test('the red disc and the "@" disc come from the store\'s sets', () {
+    final k1 = ConvKey.dm(keyOf(1)), k2 = ConvKey.dm(keyOf(2));
+    final rows = build(summaries: [dm(1, ts: 1), dm(2, ts: 2)], contacts: [person(1), person(2)], failed: {k1}, mentions: {k2});
+    expect(rows.firstWhere((r) => r.key == k1).failedUnseen, isTrue);
+    expect(rows.firstWhere((r) => r.key == k1).mentionUnread, isFalse);
+    expect(rows.firstWhere((r) => r.key == k2).mentionUnread, isTrue);
+    expect(rows.firstWhere((r) => r.key == k2).failedUnseen, isFalse);
   });
 
-  test('channels and rooms prefix the last incoming message with the sender; DMs and own messages do not', () {
+  test('an own sent reaction is skipped in the preview: the message before it shows', () {
+    final k = ConvKey.dm(keyOf(1));
+    final rows = build(summaries: [dm(1, ts: 1, preview: '👍\nzd3bpqv3')], contacts: [person(1)], fallback: {k: 'see you at 8'});
+    expect(rows.single.preview, 'see you at 8');
+  });
+
+  test('channel rows have no sender prefix (MeshCore One)', () {
     final ch = const Channel(id: 3, radioId: radio, slot: 1, name: 'Ohio', kind: ChannelKind.public);
-    final summaries = [
-      ConversationSummary(key: 'c:3', kind: ConvKind.channel, radioId: radio, title: 'Ohio', lastTsMs: 10, lastPreview: 'net at 8'),
-      dm(1, ts: 5),
-    ];
     final rows = build(
-      summaries: summaries,
+      summaries: [ConversationSummary(key: 'c:3', kind: ConvKind.channel, radioId: radio, title: 'Ohio', lastTsMs: 10, lastPreview: 'net at 8')],
       channels: [ch],
-      contacts: [person(1)],
-      last: {
-        'c:3': const LastMessageInfo(direction: Direction.incoming, state: MessageState.received, senderName: 'Dave'),
-        ConvKey.dm(keyOf(1)): const LastMessageInfo(direction: Direction.incoming, state: MessageState.received, senderName: 'Person 1'),
-      },
+      last: {'c:3': const LastMessageInfo(direction: Direction.incoming, state: MessageState.received, senderName: 'Dave')},
     );
-    expect(rows.firstWhere((r) => r.isChannel).previewSender, 'Dave');
-    expect(rows.firstWhere((r) => !r.isChannel).previewSender, isNull);
+    expect(rows.single.preview, 'net at 8');
+  });
+
+  group('filter', () {
+    final ch = const Channel(id: 3, radioId: radio, slot: 1, name: 'Ohio', kind: ChannelKind.public);
+    List<ConversationRow> rows() => build(
+          summaries: [
+            dm(1, ts: 1, unread: 2),
+            dm(2, ts: 2, unread: 3, mode: NotifyMode.muted),
+            ConversationSummary(key: 'c:3', kind: ConvKind.channel, radioId: radio, title: 'Ohio', lastTsMs: 3, lastPreview: 'x'),
+            ConversationSummary(key: ConvKey.room(keyOf(5)), kind: ConvKind.room, radioId: radio, title: 'Room', lastTsMs: 4, lastPreview: 'hi', unread: 1),
+          ],
+          channels: [ch],
+          contacts: [person(1), person(2), person(5, type: ContactType.room)],
+        );
+    List<String> under(ChatFilter f) => [for (final r in rows()) if (r.shownUnder(f)) r.title];
+
+    test('All shows everything', () => expect(under(ChatFilter.all).length, 4));
+    test('Unread leaves muted chats out', () => expect(under(ChatFilter.unread), ['Person 5', 'Person 1']));
+    test('DMs, Channels, Rooms', () {
+      expect(under(ChatFilter.dms), ['Person 2', 'Person 1']);
+      expect(under(ChatFilter.channels), ['Ohio']);
+      expect(under(ChatFilter.rooms), ['Person 5']);
+    });
+  });
+
+  test('the unread count is loud for All, quiet when muted or mentions only', () {
+    final rows = build(summaries: [dm(1, ts: 1, unread: 1), dm(2, ts: 2, unread: 1, mode: NotifyMode.muted), dm(3, ts: 3, unread: 1, mode: NotifyMode.mentionsOnly)],
+        contacts: [person(1), person(2), person(3)]);
+    expect(rows.firstWhere((r) => r.title == 'Person 1').loudUnread, isTrue);
+    expect(rows.firstWhere((r) => r.title == 'Person 2').loudUnread, isFalse);
+    expect(rows.firstWhere((r) => r.title == 'Person 3').loudUnread, isFalse);
+    expect(rows.firstWhere((r) => r.title == 'Person 3').mentionsOnly, isTrue);
   });
 
   test('contact types pick the avatar kind', () {
@@ -169,7 +200,7 @@ void main() {
       expect(rows.firstWhere((r) => r.title == 'Person 3').muted, isFalse);
       expect(unreadMessageTotal(rows), 6);
     });
-    test('System unread never counts', () {
+    test('wardrive (System) unread never counts', () {
       final ch = const Channel(id: 9, radioId: radio, slot: 0, name: '#wardriving', kind: ChannelKind.system);
       final sys = ConversationSummary(key: 'c:9', kind: ConvKind.channel, radioId: radio, title: '#wardriving', lastTsMs: 1, unread: 40, isSystem: true);
       expect(unreadMessageTotal(build(summaries: [sys], channels: [ch])), 0);
