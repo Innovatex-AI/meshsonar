@@ -5,6 +5,19 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.22+124] — 2026-12-15 — Messaging works like MeshCore One
+
+- **One Chats list** of people, channels and rooms, newest first, "Pinned" on top when something is pinned. A filter (All, Unread, DMs, Channels, Rooms), one compose button with New Chat and New Channel, search in two groups. MeshTrack and the wardrive channel moved to Tools.
+- **The row**: no delivery words; a red disc until you see a failed message, an "@" for an unread mention, the unread count; rooms say Logged in / Tap to log in. Mute is on or off; channels can be Mentions only (the badge then counts only mentions).
+- **The thread**: bubbles with no tail and the time inside each one; the sender's time (with a clock icon when their clock is clearly wrong); status as icons (spinner, "2/8", tick, a red bubble with a retry arrow; a repeat count on channel messages). Opens at the "New messages" line, holds still while new messages arrive and a button counts them. A tap does nothing; a long-press opens one sheet (Reply, Send again, Cancel sending, Copy, Details, Block sender, Delete).
+- **Messages you were not looking at stay unread**: a message is read only while the app is in front and that chat is on screen.
+- **Nothing you type is cut**: 150 bytes for a person or room, 139 minus your radio name for a channel; a counter shows near the limit and Send stays off over it. The 4-try cap on long messages is gone.
+- **No send while the radio is off**: the message is refused and stays in the box and the draft; nothing goes out hours later. Siri, CarPlay, the watch and notification replies say so too. Tries are 1 to 4 on the path and 1 to 4 by flood.
+- **Rooms**: the thread shows Log in, the composer, or View only; logins end when the link drops and come back by themselves when it returns; a keep-alive while the room is on screen.
+- **Link previews**, off by default (Settings > Messages > Chat options), with the privacy note.
+- Removed: sending reactions (others' still show), sending photos (photo links are plain links), Select, the tap info strip, Send all again, tips, Mark all read, timed mute, Return sends, Auto focus, the long-press Send route choice, Share Channel and Share Location from Map in "+".
+- Fixed a crash risk at chat start-up (the badge read the radio name before the controller existed).
+
 ## [1.0.21+123] — 2026-12-18 — Drives map the dead spots again
 
 - **Checks and floods take turns.** Where the map has no result from the last 14 days, dead spots included, the automatic pings alternate every 30 s: a zero-hop check, then a #wardriving flood. So one flood a minute at most per driver, never two in a row (Andy 2026-12-18: 1.0.19 cut "no answer" and gap pings from about 5 a mile to 0.2, so drives added almost no dead-spot data). Roads mapped in the last 14 days still get zero-hop checks only. Same idea as MeshMapper's Hybrid mode.

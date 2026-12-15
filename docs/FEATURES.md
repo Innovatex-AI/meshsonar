@@ -278,118 +278,67 @@ Files: profile `lib/core/power_profile.dart` (`PowerSettings`, `PowerProfile`, `
 - **Diagnostics > Power counters** (`diagnostics-power-counters`, information row with Refresh): since the app started, GPS minutes by accuracy, screen-on, compass, map frames, radio commands, radio message checks, internet requests and timer wake-ups, each with a per-hour rate (no rate under one minute). Stays on the phone.
 - **Drive report battery line** (`report-battery-line`, under the hero): "Battery: 82% → 61% (−21% in 1 h 40 min, −12.6%/h), mode Balanced" from the Phone battery samples (first to last); no per-hour rate under 10 minutes; hidden with fewer than 2 samples (category off or a very short drive). The mode is the one in force at drive start (Saver while Low Power Mode overrode), recorded locally in `sessions/<id>/power_mode.txt` (never uploaded or exported; drives before build 70 have no mode). The same line is in the text and PDF exports when it has loaded.
 
-## Chat (Chat tab, unreleased)
+## Chat (Chats tab, 1.0.19 messaging plan r2)
 
-Files: `ui/chat/*`, `ui/contacts/*`, `ui/shell/chat_tab*.dart`, `app/chat_controller.dart`, `app/chat_wiring.dart`, `chat/*`. Chat uses only the
-radio and the on-phone database: no key, no server, no website counterpart (app-only by design; the only website chat content is the
-`/channels` how-to and the airtime policy page). Secrets stay in the Keychain. The redesigned Chat (Chat redesign WP0 to WP15) is the only
-Chat UI: the `chatRedesign` switch in More > Developer and the old Contacts | Channels tab are gone. Plan: `meshsonar-infra/docs/planning/chat-redesign-plan-2026-11-02.md`.
+Files: `ui/chat/*`, `ui/shell/chat_tab*.dart`, `app/chat_controller.dart`, `app/chat_wiring.dart`, `app/room_sessions.dart`, `chat/*`,
+`core/link_preview_fetch.dart`. Chat uses the radio and the on-phone database; the only network use is link previews, which are off
+until the person turns them on. The flow follows MeshCore One (behaviour only, no code). Plan:
+`~/INX-Work/meshsonar-plans/2026-12-15_messaging-plan-r2.md`.
 
-- **Shell.** Large "Chat" title with a New button (Cmd-N), a pinned **Chats | Contacts | Channels | Network** control (Cmd-1/2/3/4; a cold launch starts
-  on Chats, the choice is remembered for the session only; the labels stay on one line, shrunk to fit on small phones) and a collapsing search field. One status banner replaces every per-tab offline note.
-  The tab badge counts unread messages (muted and System excluded; see **Unread count**, below). From 900 pt of tab width (iPad, Split View) it is two columns: the lists in a
-  380 pt sidebar and the open conversation beside them; Cmd-K is a quick switcher there. Two one-time tips (swipe a conversation, Network).
-- **Chats inbox and Channels (chat + radio round CR1).** Chats is the inbox in labelled sections: **Direct messages**, **Channels**,
-  **Rooms**, **System** (an empty section has no header), each pinned first then newest, with the same swipe and long-press actions.
-  **Channels** lists every channel, also one with no messages yet: Public first, then the others by **Recent** activity or **A–Z** (a
-  sort control above the list, remembered for the session), the System channel last, a count of channels, search by name, and "No
-  channels yet" with Join Public when there are none. New channels come from the compose button (join Public, # channel, link, create).
-- **Chats.** One list of direct messages, channels and rooms, pinned first then newest, the wardrive channel in a System group at the bottom
-  (never unread, never notifies; View traffic is read-only). Row: 52 pt avatar with a type badge, delivery glyph before your own last message,
-  "Draft:" prefix, pin and mute marks, unread pill. Swipe right Pin / Mark unread, left Mute (1 h / 8 h / 24 h / until I unmute / mentions only)
-  and Delete (a DM is cleared with Undo, a channel asks first); long-press previews the last two messages. Pull down reads the radio again.
-- **New chat sheet.** To: field filtering people, recent and favourite people, New message, Join a hashtag channel, Join Public, Create a private
-  channel (QR, link and secret when done), Scan a QR code, Paste a link or key, Add a contact. Failures are one plain sentence inside the form.
-- **Conversation.** Grouped bubbles, five delivery states with a glyph and a word (Waiting, Sent, Heard by N repeaters, Delivered, Not
-  delivered; channels never say Delivered), tap a bubble for how it travelled (route, SNR, RSSI, time on air), long-press for the info card and Copy / Open link /
-  Route on map / Full details / Try Again / Select / Delete (see "Message info" below), Retry all, jump-to-latest capsule.
-  **Deleting (1.0.10):** Delete is on every message (one still being sent stops, then goes; official app v1.44) with Undo; **Select**
-  (long-press or ⋯ > Select messages) ticks several: Select all, Copy, Delete (N) asks first, Undo restores all, Back leaves select mode.
-  Deletes are from this phone only (MeshCore has no recall). A deleted or cleared message is remembered 30 days
-  (`deleted_messages`, chat DB v7) so a sender's retry, the radio inbox re-sending after a dropped link, or a late channel copy does
-  not bring it back; Undo and backup restore do. Title is one target to the profile or Channel info with Direct / Via N
-  repeaters / Searching / No route yet; ellipsis menu Search, Route, Mute, Info. Composer: pill, byte ring, quick-reply chips (More > Chat),
-  @mention strip, "Trimmed to fit", offline hint with Connect, Cmd-Return. (The "This route may be broken" card is removed in build 77.)
-- **Message info (chat + radio round CR4).** Long-press any message, sent or received: the bubble lifts with an **info card** under it:
-  the route as a chain (You › Ridge › Hill › Maya, or the sender › hops › you), hops, SNR and RSSI, time on air, for a sent channel
-  message "Heard by N repeaters" and "Relayed by Ridge, Hill +1", for a received one "Arrived by N routes", and the times (sent,
-  delivered with the round trip; received and the sender's clock). Actions under it: Copy, Route on map (when a hop has a known position),
-  Full details, Try Again, Cancel, Delete; an action runs once the menu has closed. **Hop names**: the repeaters and rooms on your radio
-  first, then the network roster (MeshSonar plus the public MeshCore map); a prefix two known repeaters share shows in the warning colour
-  with "2 possible" and the candidates; an unknown one shows as ?a1. A sent DM shows the route it actually used (recorded at send; older
-  messages show the saved route, marked "(saved)"). **Full details** adds the chain, Route on map, and REPEATS (each: who relayed it, the
-  full path, signal, seconds after sending) or ARRIVALS for a received channel message. **Route on map**: the hops with a known position in
-  order, joined by a line for one route; the repeaters of a sent channel message are separate points (each relayed it on its own); hops
-  without a position are listed under the map.
-- **Delivery clarity and sending choices (chat + radio round CR2).** A channel message no repeater relayed within 30 s says **No
-  repeater heard it** (warning colour, shown on any bubble) with a **Resend** button beside the status and in the long-press menu; Resend
-  sends the same text again (refused once a repeater has relayed it). The conversation redraws by itself at the moment a status changes
-  by time alone ("Mesh is slow" after 20 s, "No repeater heard it" after 30 s), so a quiet conversation never shows a stale word.
-  **Long-press Send** on a direct message (person or room): **Send** (the saved route, searching on the last try) or **Send and search
-  for a new route** (every try searches; like the official app's long-press Send). Channels have no such choice (they always reach
-  everyone nearby).
-- **Never locked (build 76, Andy Nov 25 2026).** The composer is always available: a running drive or the car's speed never disables typing or
-  sending, and there is no notice or switch about who is holding the phone.
-- **No chat in the Drive tab (build 62, Andy Nov 12 2026).** The Drive tab is for the coverage map and the drive. The old Messages
-  row / button and the Chat-in-Drive sheet (`chat_drive_sheet.dart`) are gone; messaging lives only in the Chat tab (its own System /
-  wardrive items are unchanged). Incoming-message banners and the Chat tab badge still work while driving.
-- **Unread count (one rule, build 62).** `ChatController.unreadMessages` is THE number: unread incoming messages in the conversations of
-  the radio on screen that are **not muted (while muted), not system, not from a blocked contact**; direct messages, rooms and channels
-  all count; reactions are not messages and do not count; a conversation marked unread with nothing unread counts one. Everything that
-  shows a count derives from it: the Chat tab badge, the Chats "Mark all as read" control (shown only when it is above zero), the
-  app-icon badge (`ChatService.unreadBadge` = `unreadMessages`), and the pill on each non-muted row (their sum equals the badge; a muted row
-  still shows its own grey pill but is not in the total). All print it with `unreadCountLabel`: the number up to 99, then "99+". They clear
-  together (open the conversation, or Mark all as read). Test: `test/ui/chat/unread_agreement_test.dart`.
-- **Contacts.** People only, Favourites first then A-Z under sticky letter headers; one collapsed "New nodes nearby" row; "Manage contacts" and
-  "N of M on your radio" at the foot; swipe right Message / Favourite, left Ping / Remove (Undo). Add contact is the top-right button. Details in
-  "Contacts and direct messages" below.
-- **Contact profile.** One inset-grouped screen: avatar, "Person · Via 2 repeaters", "Heard 2 min ago", Share and Edit in the nav bar, tiles per kind
-  (Person: Message, Ping, Route, Stats. Repeater: Dashboard, Ping, Route. Room: Open room, Ping, Route. Sensor: Telemetry, Ping, Route), cards for
-  Route, Last delivery, Public key, Location, Notes, Mute and Share. Edit sheet holds name, notes, favourite, keep-on-radio, Block, Remove.
-- **Route and Ping.** Route screen: diagram, Find a route now (path discovery), Test this route, Reset route (asks first), Advanced (hash size,
-  recent deliveries, route history, Trace and Discover pre-filled). Build 77: the route modes (Automatic / Keep this route / Always search) and
-  "Choose repeaters yourself" are removed; the radio alone decides direct or flood, as in the official MeshCore app. Ping: a person by route discovery, a repeater, room or sensor by a trace with signal per hop; "Not heard" is its own
-  state; long-press Ping for Direct only and 2 or 3 byte IDs; results are kept in the contact's ping history.
-- **Stats.** The Stats tile (person) and Telemetry tile (sensor) open a sheet fed through the remote request queue; says what the other radio
-  withheld; sensors get a refresh switch and sparklines.
-- **Network.** A radio card (name, battery, firmware, frequency, Announce myself, Tools: Trace, Discover, Rx log, Adverts), Heard nearby with Add /
-  Ignore, then Repeaters, Rooms and Sensors (five each, Show all). Repeaters and rooms swipe to Log in / Ping. More > Radios and tools has one row
-  that leads here; the old Repeaters list, Trace, Discover, Adverts and Rx log rows are gone from More.
-- **Channels.** Rows show last message, time, unread, pin, mute, and "Not on your radio right now" for a channel another app removed (Channel info
-  offers "Put it back on the radio"). Channel info is an inset-grouped page: QR + `meshcore://channel/add` link + copy, secret on request (private
-  only), notifications, pin, **Region** (limits how far messages are repeated), rename (private only), clear, delete; the radio slot sits under
-  Details. Errors say what to do: radio away, no free slot, firmware without channels, bad link or secret, duplicate name.
-- **Device settings** (top of the Radio screen when connected): battery and storage, firmware, auto-add by type, max hops, telemetry permissions,
-  share location in adverts, path hash size, Console, Bluetooth PIN, encrypted backup and restore, Reboot, Factory reset (type RESET). Every write is
-  read back and offers Undo; a row the firmware cannot do is hidden and listed with its reason.
-- **Accessibility and design.** SF Pro only, shared popup helpers (`showAppSheet` / `showAppAlert` / `showAppActionSheet` / `showAppToast`), a
-  widget-ban lint for Chat folders, Dynamic Type through AX5, 44 pt targets, Increase Contrast and Reduce Transparency honoured, VoiceOver actions
-  on every swipe action. Haptics switch in Settings; More > Chat holds Quick replies, Return sends, Load photos automatically and Haptics.
-- **Photo messages** (unreleased; plan meshsonar-infra `docs/planning/photo-messages-2026-11-10.md`, API contract v1). A camera button in the
-  composer (shown only when the server's `photo-config` says photos are on; without an approved driver key it explains instead) offers Take Photo
-  or Choose from Library. The phone shrinks the picture to the server's `maxEdgePx` long edge, JPEG q80; above 450 KB it re-encodes at q70, then
-  q60, then 20 % smaller edges (never below 800 px). It removes every metadata segment (EXIF, GPS, XMP, comments); a picture whose metadata cannot
-  be proven gone is not sent. It uploads with real progress (bytes the socket took; "Processing…" once the body is out), Cancel and Retry
-  (resends the prepared bytes). It gives up only on a stall: no byte out for 45 s, no answer 60 s after the last byte, or 10 min in all, and then
-  says "Upload stalled — your connection is too slow right now"; an unreachable server says "Could not reach". Then it puts the 32-byte link
-  `https://meshsonar.com/p/<id>` at the end of the text, counted by the byte meter. If the text plus link would not fit, nothing is trimmed: the
-  composer says how many bytes to cut and adds the link as soon as they are. Every server refusal (401, 403, 413, 415, 429 with the wait, 503) has
-  its own sentence. Received photo links draw as a rounded thumbnail with the rest of the text ("Photo, loads when online" offline, "Photo
-  removed" after deletion); tap for the full-screen viewer (pinch zoom, Save to Photos, Share, Report with a reason, Delete photo for your own
-  uploads, which the phone remembers); the long-press menu has the same entries. More > Chat > **Load photos automatically** (on): off, bubbles
-  show "Tap to load photo", since loading contacts the MeshSonar server. Other clients see a plain link that opens the web page. The radio
-  only ever carries the link text.
-- **Private (end-to-end encrypted) photos** (unreleased; spec meshsonar-infra `docs/planning/photo-e2e-private-2026-11-12.md`). The app decides from the
-  conversation, with no toggle: a direct message, a room and a channel whose secret is not derivable from its name (a private channel) send a
-  **private** photo; Public and `#hashtag` channels (readable by anyone who knows the name) keep the plain link. A private photo is never sent as
-  a plain link: if the server's `photo-config` lacks `e2e: true`, the photo button is hidden in private conversations. The phone makes a 480 px
-  q70 thumb and the full image (same shrink and 450 KB budget), proves neither has EXIF/GPS, encrypts both with AES-128-GCM under a fresh random
-  key and uploads only ciphertext (`photo-upload-enc`). The message carries `https://meshsonar.com/e/<id>#<key>` (55 bytes, so a DM has 104 bytes
-  left for text); the key is the URL fragment, which browsers never send. Receiving: the bubble fetches and decrypts the thumb (the decrypted
-  copy stays in the on-phone photo cache), tap opens the full photo; "Photo expired" after the server's 30-day deletion; a key that does not open
-  it shows the quiet placeholder. Share sends the link text, Report asks "Let moderators see this photo?" and sends the key only on yes;
-  notifications show "[Private photo]" instead of the link. A link without a valid 22-character key stays an ordinary link.
-- **Parity.** Chat, contacts, path management, ping, repeater login and the repeater dashboard are app-only by design (HANDOFF section 71 D5).
+- **Chats list.** Title "Chats", the radio button, a filter (All, Unread, DMs, Channels, Rooms; Unread leaves muted chats out), one
+  compose icon with **New Chat** (pick a person or room) and **New Channel** (create a private channel, join a private channel,
+  scan a QR code, join Public, join a # channel), and search ("Search conversations": chat names, and message text in a second
+  group; a message hit opens the chat at that message). ONE list of people, channels and rooms, newest first; with something pinned
+  it has "Pinned" and "Chats" headers, otherwise none. No segments, no "Mark all read", no tips, no offline banner. The wardrive
+  channel is not a chat: its traffic is under Tools > Wardrive channel; MeshTrack is under Tools.
+- **Row.** 44 pt avatar (a person's initials; a channel in orange with a globe, # or lock; a room with a door); name, mute mark
+  (bell-slash, or "@" for mentions only) and the time (today the time, "Yesterday", then month and day); the last message text
+  ("No messages yet"), a red disc while a failed message is not seen yet, an "@" disc for an unread mention, the unread count
+  (orange; grey when muted or mentions only). A room's second line is "Logged in" / "Tap to log in". Swipe right: read toggle,
+  Pin; left: Delete, Mute (on or off). Long-press: read toggle, Mentions only (channels), Mute, Pin, Delete (iOS context menu,
+  Android bottom sheet). Delete: a DM is cleared with Undo (the contact stays); a room asks, clears and logs out; a channel asks.
+- **Thread.** Header: avatar, name and one line (a person: "Flood" / "Direct" / "Direct · 2 hops"; a channel: its region; a room:
+  Guest / Member / Admin / Not logged in); the title opens Info; one Search button. Bubbles: radius 16, no tail; outgoing orange,
+  incoming graphite, failed red; runs of one sender within 300 s; 14 / 8 / 2 pt spacing; sender name above and a 28 pt avatar
+  beside incoming runs in channels and rooms; a full-date day line. Every bubble shows its time inside: the sender's time, or the
+  receive time with a clock icon when the sender's clock is more than 5 minutes ahead or 6 months behind. Order is by receive time.
+- **Status** (icons in the bubble, words only for VoiceOver, Details, the watch and notifications): spinner while sending; "n/m"
+  from the second try; a tick (a filled tick when a DM is delivered); a channel message is "Sent" once the radio takes it, with a
+  repeat chip counting repeaters heard; failed is a red bubble with a retry arrow (the same bubble sent again, new timestamp, tries
+  from 1; refused while the radio is not connected). Optional hop and hash-size chips (Settings > Messages, off by default).
+- **Opening and scrolling.** With unread messages the thread opens with a "New messages" line on screen above the first unread
+  (the real row, not an estimate); otherwise at the bottom. While reading older messages new ones never move the view: a round
+  button counts them and goes to the bottom; sending goes to the bottom.
+- **Read rule.** A message is read only while the app is in front, the thread is the page on top and (iPad) the Chats tab is in
+  front. Coming back marks it read and shows the "New messages" line. A failure while the thread is on screen is seen at once.
+- **Message sheet** (long-press, bottom sheet on iOS and Android): Reply (inserts @[Name]) on received messages, Send again on your
+  settled messages, Cancel sending while a DM is still being tried, Copy, Details, Block sender (received channel messages),
+  Delete. A tap on a bubble does nothing; links, coordinates and the retry arrow take taps. No reactions are sent; reactions others
+  send show as up to 3 pills then "+n" (room reactions too).
+- **Details**: a sent message: Status, Sent, Round trip, Heard; a received one: Hops, Path hash size, Region, Signal, Sent (marked
+  Adjusted), Original send time (only when adjusted), Received; the hop chain, the route map, every try with its outcome.
+- **Composer**: "+", the field (1 to 5 lines), Send. Limits: 150 bytes for a person or room, 139 minus the radio name minus 2
+  for a channel. Nothing is ever cut: within 20 bytes the counter shows used/limit, red when over, and Send is off. Send stays in
+  place, greyed, when the text cannot go (empty, too long, radio not connected, within 1 s of the last send). Radio not
+  connected: one line "Radio not connected." with Connect; nothing is stored and the text stays in the box and the draft. "+"
+  (not in rooms): Share location, Share contact, Share my info, Quick messages; each puts text in the box. "@" in a channel offers
+  recent names. Screen Return is a new line, hardware Return sends. The box never takes focus by itself. Drafts are kept per chat.
+- **Sending**: attempts on the path 1 to 4, Fall back to flood on/off, flood attempts 1 to 4 (default 4 + 4). A message accepted
+  before the link dropped waits with no time limit and goes when the radio is back. Siri, CarPlay, the watch and a notification
+  reply follow the same rule: with the radio off they say so (a notification reply is kept as the chat's draft and a "Message not
+  sent" notification says so).
+- **Rooms.** The bottom of a room thread is exactly one of: "Not logged in. Tap to log in."; the composer (member or admin);
+  "View only. Log in as a member to post." Logins belong to one radio and one link: a dropped link logs every room out, the same
+  radio back logs them in again with the saved password; a post that arrives marks the room logged in; opening a room logs in by
+  itself with a saved password (no Face ID prompt). While on screen a keep-alive goes every 90 s; two misses log it out.
+- **Link previews** (Settings > Messages > Chat options, **off by default**; In direct messages / In channels, each on once
+  previews are on; off shows "Tap to load preview"). The first link of a message, fetched when its bubble comes on screen: https
+  only, no cookies, a generic User-Agent, 5 s and 512 KB for the page, 2 MB for the picture, 5 redirects each checked, private and
+  reserved addresses refused (also by name), 3 at a time. A card under the bubble (picture, title, domain); failure shows nothing.
+  One saved preview per link. Never in rooms; MeshSonar photo links stay plain links.
+- **Notifications, mute, unread count.** Mute is on or off; a channel can be "Mentions only" (notifies and counts in the badge
+  only for messages that mention you). The tab badge and the app badge count unread messages of non-muted chats of the radio on
+  screen; the row count has no cap.
 
 ## Repeater administration and rooms (unreleased)
 

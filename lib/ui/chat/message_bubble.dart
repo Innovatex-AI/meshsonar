@@ -413,6 +413,7 @@ class _MessageBubbleState extends State<MessageBubble> {
         for (final l in links)
           Positioned.fill(
             child: Semantics(
+              container: true,
               link: true,
               label: 'Link, $l',
               onTap: () => l.toLowerCase().startsWith('meshcore://') ? w.onMeshLink?.call(l) : w.onUrl?.call(l),

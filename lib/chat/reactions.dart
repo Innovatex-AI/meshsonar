@@ -126,6 +126,8 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
     byHash[room ? roomReactionHash(m.text) : reactionHash(m.text, m.tsSender)] = m;
   }
   final out = <String, Map<String, (Set<String>, bool)>>{};
+  // First seen first: the pills keep the order the reactions arrived in.
+  reactions.sort((a, b) => a.$1.tsLocalMs != b.$1.tsLocalMs ? a.$1.tsLocalMs.compareTo(b.$1.tsLocalMs) : a.$1.seq.compareTo(b.$1.seq));
   for (final (msg, r) in reactions) {
     final target = byHash[r.hash];
     if (target == null) continue;

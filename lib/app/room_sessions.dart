@@ -69,7 +69,8 @@ class RoomSessions extends ChangeNotifier {
   /// logged out; when a link to a radio comes up, the rooms logged in on that radio earlier in this run are handed to
   /// [relogin]. Returns those keys.
   List<String> onSession(Object? session, String? radioId) {
-    if (identical(session, _session) && radioId == _radioId) return const [];
+    // No link: every room is logged out (also before the first link of this run).
+    if (identical(session, _session) && radioId == _radioId && session != null) return const [];
     final hadAny = _now.isNotEmpty;
     _now.clear();
     _session = session;
