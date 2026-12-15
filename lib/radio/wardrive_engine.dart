@@ -27,6 +27,7 @@ import '../core/model.dart';
 import 'companion_link.dart';
 import 'ping_gate.dart';
 import 'crypto.dart';
+import 'inbound.dart' show FloodScope;
 import 'packet.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
@@ -141,7 +142,43 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// The most one driver floods automatically (Andy 2026-12-15: "3 minutes" is the cap; plan v2 section 11, Stage 1 item 3).
   /// Between floods, and on mapped roads, the automatic ping is zero-hop discovery (radios that cannot discover stay quiet
   /// and listen). Manual pings count against it: an automatic flood waits [floodMinGap] after any flood.
-  Duration floodMinGap = const Duration(minutes: 3);
+  /// Null = floods off: the region forces zero-hop checks only, or its budget is 0 (meshcore-insights wardrive-checkin). The app
+  /// sets it from the region's shared budget during a drive, and to 6 minutes when the budget cannot be fetched.
+  Duration? floodMinGap = const Duration(minutes: 3);
+
+  /// Survey mode (plan v2 section 4): floods also on mapped roads, still never closer than [floodMinGap].
+  bool survey = false;
+
+  /// Non-null = transmit nothing now (the region forces listen only); the text is the status the driver sees.
+  String? Function()? transmitHold;
+
+  /// MeshSonar drivers active in this region, this one included (wardrive-checkin). Repeaters answer 4 zero-hop checks per
+  /// 2 minutes for everyone together, so checks spread out by this factor (at most 4).
+  int nearbyDrivers = 1;
+
+  /// After an answered check, the next waits until the car is this far from it (new ground).
+  double newGroundM = 250;
+
+  /// Emit a "no answer" DrivePing for a check nobody answered (uploaded only to a server that stores it as its own result).
+  bool emitNoAnswer = true;
+
+  /// Level 0 (plan v2): listen to every flood the radio hears, and to other drivers' check answers, during every drive.
+  bool listenAlways = true;
+
+  /// The region scope floods carry (null = the radio's own default scope).
+  FloodScope? floodScope;
+
+  int _missRun = 0;
+  ({double lat, double lon})? _lastAnsweredAt;
+  Duration? _lastOverheardMono;
+  final Set<int> _ownTags = {};
+  StreamSubscription<ControlPacket>? _overhearSub;
+
+  /// Other drivers' zero-hop check answers this phone overheard and recorded (Level 0).
+  int overheardAnswers = 0;
+
+  /// The gap between two zero-hop checks now: 30 s, spread by the drivers nearby, doubled after each miss (up to 8x).
+  Duration get discoverGap => discoverMinGap * (nearbyDrivers.clamp(1, 4) * (1 << math.min(_missRun, 3)));
 
   /// What the radio will put on a flood, in words ("unscoped", "scope #us-oh"), shown while a flood goes out. Empty = unknown.
   String floodScopeLabel = '';
@@ -386,6 +423,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     } else {
       _setStatus(EngineState.driving, config.intervalSec > 0 ? 'Driving' : 'Ready (manual pings)');
       _startAuto();
+      if (listenAlways) _startPassive(collect: false);
     }
   }
 
@@ -405,9 +443,30 @@ class DefaultWardriveEngine implements WardriveEngine {
     _secret = secret;
     await _rxSub?.cancel();
     final bound = l;
-    _rxSub = l.rxPackets.listen((rx) => _collector?.call(rx), onDone: () {
+    _rxSub = l.rxPackets.listen((rx) {
+      _collector?.call(rx);
+      // Level 0: every drive listens. Not while a ping of ours is on the air or its late repeats may still arrive (those are its echoes).
+      if (_passiveActive && !_config.listenOnly && !_busy && _tail == null) _onPassiveHeard(rx);
+    }, onDone: () {
       if (identical(link, bound)) _onRadioLost(); // a late "done" from a link we already replaced is not a new drop
     });
+    await _overhearSub?.cancel();
+    _overhearSub = l is MeshCoreCompanionLink && listenAlways ? l.controlPackets.listen(_onControl) : null;
+  }
+
+  /// Level 0: another driver's zero-hop check answered by a repeater in range reaches this radio too. It proves the repeater
+  /// is here (the phone heard it directly) and that the shared answer budget was just used, so our own check waits.
+  void _onControl(ControlPacket c) {
+    if (!_running || c.pathLen != 0) return;
+    final d = DiscoverResponse.tryParse(c.payload);
+    if (d == null || d.nodeType != 2 /* ADV_TYPE_REPEATER */ || _ownTags.contains(d.tag)) return;
+    _lastOverheardMono = _mono();
+    overheardAnswers++;
+    final key = toHex(d.publicKey);
+    final snr = _inRange(c.snrDb, -40, 40);
+    final prev = _passiveBest[key];
+    if (prev != null && (prev.snrDb ?? double.negativeInfinity) >= (snr ?? double.negativeInfinity)) return;
+    _passiveBest[key] = Echo(repeater: key, snrDb: snr, rssiDbm: _inRange(c.rssiDbm.toDouble(), -160, 0), hops: 1);
   }
 
   @override
@@ -437,6 +496,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     } else {
       _setStatus(EngineState.driving, _config.intervalSec > 0 ? 'Driving' : 'Ready (manual pings)');
       _startAuto();
+      if (listenAlways && !_passiveActive) _startPassive(collect: false);
     }
   }
 
@@ -467,7 +527,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     if (!_busy) _closeTail();
     _running = false;
     _stopAuto();
-    if (_config.listenOnly) _stopPassive();
+    if (_passiveActive) _stopPassive();
     _setStatus(EngineState.error, 'Radio disconnected');
   }
 
@@ -480,19 +540,23 @@ class DefaultWardriveEngine implements WardriveEngine {
 
   // ------------------------------------------------------------------ passive (listen-only) pipeline
 
-  void _startPassive() {
+  bool _passiveActive = false;
+
+  void _startPassive({bool collect = true}) {
+    _passiveActive = true;
     _passiveBest.clear();
     _passiveOrigin = _lastFix == null ? null : (lat: _lastFix!.lat, lon: _lastFix!.lon);
     _passiveFlushDeadline = _clock().add(passiveFlushInterval);
-    _collector = _onPassiveHeard;
+    if (collect) _collector = _onPassiveHeard;
     _passiveTimer = Timer.periodic(tick, (_) {
       if (_radioGone()) return;
       final deadline = _passiveFlushDeadline;
       if (deadline != null && !_clock().isBefore(deadline)) _flushPassive();
     });
     try {
+      // In a drive that sends pings the cadence already takes every fix into the window: here only the 25 m flush rule.
       _passiveFixSub = location.fixes.listen((f) {
-        final e = _ingest(f);
+        final e = collect ? _ingest(f) : f;
         if (e != null) _onPassiveFix(e);
       }, onError: (Object _) {});
     } catch (_) {
@@ -500,7 +564,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     }
     // Don't wait on the GPS stream's own cadence for a starting position: ask once up front too, same helper the
     // ping flows use, so a batch heard before the stream's first fix still has somewhere to land.
-    if (_passiveOrigin == null) {
+    if (_passiveOrigin == null && collect) {
       unawaited(_selectFix(first: false).then((p) {
         final f = p?.fix;
         if (f != null && _passiveOrigin == null && _running) _passiveOrigin = (lat: f.lat, lon: f.lon);
@@ -522,12 +586,10 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// channel's own secret; keys the sighting by the LAST path hop (the repeater we actually, physically heard —
   /// see the pipeline note above), keeping the best SNR per repeater since the last flush.
   void _onPassiveHeard(RxPacket rx) {
-    final secret = _secret;
-    if (secret == null) return;
     final pkt = MeshPacket.tryParse(rx.raw);
     if (pkt == null) return;
-    if (pkt.payloadType != PayloadType.grpTxt || !pkt.isFlood || pkt.path.isEmpty) return;
-    if (decryptGroupText(secret, pkt.payload) == null) return;
+    // Level 0 (plan v2): a repeater is heard passively when it repeats anyone's flood traffic, whatever the packet is.
+    if (!pkt.isFlood || pkt.path.isEmpty) return;
     final repeater = pkt.pathHex.last;
     final snr = _inRange(rx.snrDb, -40, 40);
     final prev = _passiveBest[repeater];
@@ -569,6 +631,8 @@ class DefaultWardriveEngine implements WardriveEngine {
   }
 
   void _stopPassive() {
+    final listenOnly = _config.listenOnly;
+    _passiveActive = false;
     _passiveTimer?.cancel();
     _passiveTimer = null;
     final sub = _passiveFixSub;
@@ -576,7 +640,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     if (sub != null) unawaited(sub.cancel());
     _flushPassive(); // save whatever's pending rather than drop it
     _passiveFlushDeadline = null;
-    _collector = null;
+    if (listenOnly) _collector = null;
   }
 
   // ------------------------------------------------------------------ auto pinging
@@ -779,17 +843,40 @@ class DefaultWardriveEngine implements WardriveEngine {
       }
       // Plan v2 Stage 1: a flood only where the map has no good result in 14 days, and at most one per [floodMinGap];
       // everywhere else zero-hop discovery; a radio that cannot discover sends nothing then and keeps listening.
-      final mapped = mappedHere?.call(pick.fix.lat, pick.fix.lon) ?? false;
+      final held = transmitHold?.call();
+      if (held != null) {
+        _hold('region_listen');
+        _wait(PingWait.time, null, message: held);
+        _retryMono = _mono() + const Duration(seconds: 5);
+        return;
+      }
+      final mapped = !survey && (mappedHere?.call(pick.fix.lat, pick.fix.lon) ?? false);
       final lastFlood = _lastFloodMono;
-      final floodWait = lastFlood == null ? Duration.zero : lastFlood + floodMinGap - _mono();
-      final flood = !mapped && floodWait <= Duration.zero;
+      final gap = floodMinGap;
+      final floodWait = gap == null ? null : (lastFlood == null ? Duration.zero : lastFlood + gap - _mono());
+      final flood = !mapped && floodWait != null && floodWait <= Duration.zero;
       if (!flood) {
         if (_canDiscover) {
           final last = _lastDiscoverMono;
-          if (last != null && _mono() - last < discoverMinGap) {
+          final dg = discoverGap;
+          if (last != null && _mono() - last < dg) {
             _hold('discover_gap');
-            _wait(PingWait.time, null, message: 'Next check of nearby repeaters in ${_secs(last + discoverMinGap - _mono())}');
-            _retryMono = last + discoverMinGap;
+            _wait(PingWait.time, null, message: 'Next check of nearby repeaters in ${_secs(last + dg - _mono())}');
+            _retryMono = last + dg;
+            return;
+          }
+          final heard = _lastOverheardMono;
+          if (heard != null && _mono() - heard < discoverMinGap) {
+            _hold('overheard');
+            _wait(PingWait.time, null, message: 'Heard another driver\'s check here: listening instead');
+            _retryMono = heard + discoverMinGap;
+            return;
+          }
+          final at = _lastAnsweredAt;
+          if (at != null && haversineM(at.lat, at.lon, pick.fix.lat, pick.fix.lon) < newGroundM) {
+            _hold('same_ground');
+            _wait(PingWait.distance, null, message: 'Checked here: next check on new ground');
+            _retryMono = _mono() + const Duration(seconds: 5);
             return;
           }
         } else {
@@ -797,8 +884,10 @@ class DefaultWardriveEngine implements WardriveEngine {
           _wait(PingWait.time, null,
               message: mapped
                   ? 'Mapped here: listening, no flood needed'
-                  : 'Listening. Next flood allowed in ${_secs(floodWait)} (one every ${floodMinGap.inMinutes} min at most)');
-          _retryMono = _mono() + (mapped ? const Duration(seconds: 5) : floodWait);
+                  : floodWait == null
+                      ? 'Listening. This region has floods off'
+                      : 'Listening. Next flood allowed in ${_secs(floodWait)} (one every ${_secs(gap!)} at most)');
+          _retryMono = _mono() + (mapped || floodWait == null ? const Duration(seconds: 5) : floodWait);
           return;
         }
       }
@@ -835,6 +924,9 @@ class DefaultWardriveEngine implements WardriveEngine {
   Future<DrivePing> pingNow() async {
     if (!_running || _stopping) throw StateError('Not driving: start() first');
     if (_config.listenOnly) throw StateError('Listen-only: this drive transmits nothing, including manual pings');
+    final held = transmitHold?.call();
+    if (held != null) throw StateError(held);
+    if (floodMinGap == null) throw StateError('This region has floods off: zero-hop checks only');
     return _serial(() async {
       if (!_running || _stopping) throw StateError('Not driving');
       final pick = await _selectFix(first: false);
@@ -953,7 +1045,10 @@ class DefaultWardriveEngine implements WardriveEngine {
       sendMono = _mono();
       onPingSent?.call(sentAt);
       // The command is issued BEFORE anything that tells the UI (status fan-out runs in microtasks once we yield).
-      final sending = link.sendChannelText(idx, text);
+      final lk = link;
+      final sending = lk is MeshCoreCompanionLink && floodScope != null
+          ? lk.sendChannelText(idx, text, scope: floodScope)
+          : link.sendChannelText(idx, text);
       _setStatus(EngineState.pinging, floodScopeLabel.isEmpty ? 'Pinging' : 'Pinging ${_config.channel}, $floodScopeLabel');
       await sending;
       ackMs = _clock().difference(sentAt).inMilliseconds; // command queued + written + the radio's OK
@@ -1102,6 +1197,8 @@ class DefaultWardriveEngine implements WardriveEngine {
         return (ping: null, sent: false);
       }
       final tag = _rng.nextInt(0x7fffffff) + 1;
+      _ownTags.add(tag);
+      if (_ownTags.length > 64) _ownTags.remove(_ownTags.first);
       sub = l.controlPackets.listen((c) => ctl.add(_Ctl(c)));
       final sentAt = _clock();
       final sendMono = _mono();
@@ -1127,7 +1224,22 @@ class DefaultWardriveEngine implements WardriveEngine {
       if (neighbor == null) {
         // "No answer" (plan v2 V6): the repeaters' shared limiter may be spent, or none is in range. Not a gap, no flood.
         discoveryMisses++;
+        _missRun++;
         noAnswerSpots.add((lat: fix.lat, lon: fix.lon, at: sentAt.toUtc()));
+        if (emitNoAnswer && !_pings.isClosed) {
+          _pings.add(DrivePing(
+            id: id,
+            ts: sentAt.toUtc(),
+            lat: fix.lat,
+            lon: fix.lon,
+            gpsAccuracyM: _inRange(fix.accuracyM, 0, 10000),
+            speedMps: _inRange(fix.speedMps, 0, 150),
+            noiseFloorDbm: _inRange(noise, -160, 0),
+            txDbm: _inRange(_config.txDbm, -10, 40),
+            windowMs: w.inMilliseconds,
+            noAnswer: true,
+          ));
+        }
         _emitTrace({'v': 1, 'discover': id, 'answered': false, 'no_answer': true, 'at': sentAt.toUtc().toIso8601String()});
         if (_running && !_stopping) {
           if (_config.intervalSec > 0) {
@@ -1154,6 +1266,8 @@ class DefaultWardriveEngine implements WardriveEngine {
         txDbm: _inRange(_config.txDbm, -10, 40),
         windowMs: w.inMilliseconds,
       );
+      _missRun = 0;
+      _lastAnsweredAt = (lat: fix.lat, lon: fix.lon);
       _emitTrace({'v': 1, 'discover': id, 'answered': true, 'rep': neighbor.repeater, 'n': answers.length, 'at': sentAt.toUtc().toIso8601String()});
       if (!_pings.isClosed) _pings.add(ping);
       if (_running && !_stopping) {
@@ -1419,7 +1533,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     _stopping = true;
     if (wasRunning) _setStatus(EngineState.stopping, 'Stopping');
     _stopAuto();
-    if (_config.listenOnly) _stopPassive(); // flushes whatever's pending rather than dropping it
+    if (_passiveActive) _stopPassive(); // flushes whatever's pending rather than dropping it
     // Let a ping that is already on the air finish its listen window so its data isn't lost.
     final inflight = _inFlight;
     if (inflight != null) {
@@ -1432,6 +1546,8 @@ class DefaultWardriveEngine implements WardriveEngine {
     health.record('timing', summary.toJson());
     await _rxSub?.cancel();
     _rxSub = null;
+    await _overhearSub?.cancel();
+    _overhearSub = null;
     _collector = null;
     _stopping = false;
     _setStatus(EngineState.idle, 'Stopped');

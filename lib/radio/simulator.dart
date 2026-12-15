@@ -1429,6 +1429,14 @@ class SimulatedTransport implements ByteTransport {
     return true;
   }
 
+  /// Another driver's zero-hop check answered by [r]: the answer reaches this radio too (Level 0 tests). [tag] is not ours.
+  void injectOverheardDiscoverAnswer(SimulatedRepeater r, {int tag = 0x5a5a5a5a, double snrDb = 6.0}) {
+    if (!_connected) return;
+    final t = [tag & 0xff, (tag >> 8) & 0xff, (tag >> 16) & 0xff, (tag >> 24) & 0xff];
+    final resp = <int>[0x90 | 2, (snrDb * 4).round().clamp(-128, 127) & 0xff, ...t, ...r.publicKey];
+    _emit(encodeControlDataPush(snrDb, (_nf + snrDb).round().clamp(-140, -20), 0, resp));
+  }
+
   /// Some other node's channel message "in the air" (header-only interest: the RX log shows it as a channel packet).
   void injectChatter(String sender, String text, {int slot = 0, List<int> pathHashes = const [0x1a], double snrDb = 2.0}) {
     if (!_connected || slot < 0 || slot >= _slots.length) return;

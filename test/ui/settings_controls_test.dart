@@ -3,6 +3,7 @@
 // that page by itself when the row lives there, and goes back to the first level for a row that does not.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/wardrive_api.dart' show DriveMode;
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/core/api.dart';
@@ -57,7 +58,7 @@ void main() {
 
   test('stored values outside the ranges are clamped on load', () {
     final s = Settings.fromJson({'interval_sec': 0, 'min_distance_m': 5000, 'sync_every_min': 99, 'antenna': {'type': 'mag-mount'}});
-    expect(s.intervalSec, 10);
+    expect(s.intervalSec, 30, reason: 'the automatic ping is never closer than 30 s (wardriving plan v2)');
     expect(s.minDistanceM, 500);
     expect(s.syncEveryMin, 30);
     expect(s.antenna.type, 'internal');
@@ -69,8 +70,8 @@ void main() {
     expect(valueText(tester, 'interval'), 'Every 30 s');
     await show(tester, 'min-distance');
     expect(valueText(tester, 'min-distance'), '15 m');
-    // Build 76 cut the section's paragraph to one line; it still says an auto-ping needs both conditions.
-    expect(find.text('An auto-ping goes out when the time has passed and you have moved the distance.'), findsOneWidget);
+    // The section's paragraph says an automatic ping needs both conditions, and that mapped roads get zero-hop checks only.
+    expect(find.textContaining('An automatic ping goes out when the time has passed and you have moved the distance.'), findsOneWidget);
     expect(find.textContaining('manual'), findsNothing);
     expect(find.textContaining('0 = '), findsNothing);
   });
@@ -78,7 +79,7 @@ void main() {
   testWidgets('sliders save their stop and the label follows', (tester) async {
     final h = await openSettings(tester);
     await slideTo(tester, 'interval-slider', 0);
-    expect(h.settings.saved.intervalSec, 10);
+    expect(h.settings.saved.intervalSec, 30);
     await slideTo(tester, 'interval-slider', intervalStops.length - 1);
     expect(h.settings.saved.intervalSec, 120);
     expect(valueText(tester, 'interval'), 'Every 120 s');
@@ -209,15 +210,15 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('page-uploads-caption'))).data, endsWith('last upload failed.'));
   });
 
-  testWidgets('send pings off (listen-only): greys the interval/distance sliders, persists, and locks the switch while driving',
+  testWidgets('Listen only: greys the interval/distance sliders, persists, and the mode locks while driving',
       (tester) async {
     final h = await openSettings(tester);
     await show(tester, 'send-pings');
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('send-pings'))).value, isTrue, reason: 'sending is the default');
+    expect(h.settings.saved.discoveryMode, isFalse, reason: 'Standard (sending) is the default');
     expect(tester.widget<Slider>(find.byKey(const Key('interval-slider'))).onChanged, isNotNull);
     expect(tester.widget<Slider>(find.byKey(const Key('min-distance-slider'))).onChanged, isNotNull);
 
-    await tester.tap(find.byKey(const Key('send-pings')));
+    await tester.tap(find.byKey(const Key('drive-mode-listen')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.discoveryMode, isTrue);
     await show(tester, 'interval-slider');
@@ -225,9 +226,9 @@ void main() {
     await show(tester, 'min-distance-slider');
     expect(tester.widget<Slider>(find.byKey(const Key('min-distance-slider'))).onChanged, isNull);
 
-    // Turned back off (not driving yet), then a drive starts: the switch locks, disabled rather than hidden.
+    // Back to Standard (not driving yet), then a drive starts: the mode locks, disabled rather than hidden.
     await show(tester, 'send-pings');
-    await tester.tap(find.byKey(const Key('send-pings')));
+    await tester.tap(find.byKey(const Key('drive-mode-standard')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.discoveryMode, isFalse);
 
@@ -235,8 +236,8 @@ void main() {
     await h.state.startDrive();
     await tester.pumpAndSettle();
     await show(tester, 'send-pings');
-    expect(tester.widget<SwitchListTile>(find.byKey(const Key('send-pings'))).onChanged, isNull,
-        reason: 'privacy-critical toggle: disabled, not hidden, while a drive is active');
+    expect(tester.widget<SegmentedButton<DriveMode>>(find.byKey(const Key('drive-mode-selector'))).onSelectionChanged, isNull,
+        reason: 'privacy-critical choice: disabled, not hidden, while a drive is active');
     await h.state.stopDrive();
   });
 

@@ -121,7 +121,7 @@ void main() {
     // no host literal.
     // live_api.dart (AZ-3.3) opens one client per /v1/stream connection on the region host, as live_stream.dart does for
     // region-live, so a pause really drops the socket.
-    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'photo_cache.dart', 'photo_wire.dart', 'ms_api.dart', 'radio_downloads.dart', 'repeater_watch_api.dart'}), isEmpty);
+    expect(clients.difference({'live_api.dart', 'cmat_client.dart', 'repeater_directory.dart', 'region_repeaters_api.dart', 'region_overview_api.dart', 'region_reports_api.dart', 'region_packets_api.dart', 'region_analysis_api.dart', 'repeater_detail_api.dart', 'etag_client.dart', 'region_stats_api.dart', 'region_timeline_api.dart', 'coverage_v2.dart', 'live_stream.dart', 'radio_presets.dart', 'repeater_sync.dart', 'tile_source.dart', 'basemap.dart', 'map_definition.dart', 'photo_cache.dart', 'photo_wire.dart', 'ms_api.dart', 'radio_downloads.dart', 'repeater_watch_api.dart', 'wardrive_api.dart'}), isEmpty);
     expect(hosts.keys.where((h) => h.contains('meshmapper')), isEmpty);
   });
 

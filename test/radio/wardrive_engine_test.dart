@@ -264,7 +264,7 @@ void main() {
       expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'a miss is never followed by a flood');
       expect(rig.engine.discoveryMisses, greaterThanOrEqualTo(1));
       expect(rig.engine.noAnswerSpots, isNotEmpty);
-      expect(rig.pings, isEmpty, reason: 'no ping is uploaded for a miss, so the map shows no gap');
+      expect(rig.pings.every((p) => p.noAnswer && !p.heardNothing), isTrue, reason: 'a miss is a "no answer" ping, never a ping nobody heard');
       expect(rig.statuses.any((st) => (st.message ?? '').contains('No answer')), isTrue);
       await rig.engine.stop();
     }, timeout: const Timeout(Duration(seconds: 30)));

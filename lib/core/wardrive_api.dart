@@ -1,0 +1,190 @@
+// Wardriving plan v2 on the server (meshcore-insights migrations 0210 and 0212; docs/PLATFORM_CONTRACT.md "Wardriving region rules").
+//   GET  /api/cmh/wardrive-rules         public: every active region's rules (flood budget, scope, freshness, forced mode, hash size)
+//   POST /api/cmh/wardrive-checkin       x-driver-key: {lat, lon, mode, sending} -> region, rules, activeDrivers, floodIntervalSec
+//   POST /api/cmh/repeater-checks-due    x-driver-key: {keys} -> {regions: [keys], basic: [keys]} this phone should ask now
+//   POST /api/cmh/repeater-checks        x-driver-key: {results, lat, lon} -> {stored}
+// Capabilities `wardriveRules` and `repeaterChecks`. Pure Dart + http.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+/// The quietest mode a region can force: listen (nothing transmitted) or discovery (zero-hop checks only, no floods).
+enum ForcedMode { listen, discovery }
+
+/// The driver's mode (plan v2 section 4): Listen only, Standard (default), Survey (floods also on mapped roads, still capped).
+enum DriveMode { listen, standard, survey }
+
+class WardriveRules {
+  final int floodBudgetPerHour;
+  final String? floodScope;
+  final int freshnessDays;
+  final ForcedMode? forcedMode;
+  final int? pathHashBytes;
+  const WardriveRules({this.floodBudgetPerHour = 20, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
+
+  /// What applies where a region set nothing (and before the server answered).
+  static const defaults = WardriveRules();
+
+  static WardriveRules fromJson(Object? o) {
+    if (o is! Map) return defaults;
+    int? i(Object? v) => v is num && v == v.roundToDouble() ? v.toInt() : null;
+    final b = i(o['floodBudgetPerHour']);
+    final f = i(o['freshnessDays']);
+    final s = o['floodScope'];
+    final h = i(o['pathHashBytes']);
+    return WardriveRules(
+      floodBudgetPerHour: b != null && b >= 0 && b <= 120 ? b : 20,
+      floodScope: s is String && RegExp(r'^[a-z0-9][a-z0-9-]{0,29}$').hasMatch(s) ? s : null,
+      freshnessDays: f != null && f >= 1 && f <= 60 ? f : 14,
+      forcedMode: switch (o['forcedMode']) { 'listen' => ForcedMode.listen, 'discovery' => ForcedMode.discovery, _ => null },
+      pathHashBytes: h == 1 || h == 2 || h == 3 ? h : null,
+    );
+  }
+
+  /// No floods at all here: the budget is 0 or a quiet mode is forced.
+  bool get floodsOff => floodBudgetPerHour == 0 || forcedMode != null;
+
+  /// One driver's flood interval with [drivers] active (this one included): the budget shared, never under 3 minutes.
+  Duration? floodInterval(int drivers) {
+    if (floodsOff) return null;
+    final n = drivers < 1 ? 1 : drivers;
+    final s = (3600 * n / floodBudgetPerHour).ceil();
+    return Duration(seconds: s < 180 ? 180 : s);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WardriveRules &&
+      other.floodBudgetPerHour == floodBudgetPerHour &&
+      other.floodScope == floodScope &&
+      other.freshnessDays == freshnessDays &&
+      other.forcedMode == forcedMode &&
+      other.pathHashBytes == pathHashBytes;
+  @override
+  int get hashCode => Object.hash(floodBudgetPerHour, floodScope, freshnessDays, forcedMode, pathHashBytes);
+}
+
+class CheckinAnswer {
+  final String? region;
+  final WardriveRules rules;
+  final int activeDrivers;
+  final Duration? floodInterval;
+  final Duration validFor;
+  const CheckinAnswer({this.region, required this.rules, required this.activeDrivers, this.floodInterval, required this.validFor});
+
+  static CheckinAnswer? tryParse(Object? o) {
+    if (o is! Map) return null;
+    final a = o['activeDrivers'], f = o['floodIntervalSec'], v = o['validForSec'];
+    if (a is! num) return null;
+    return CheckinAnswer(
+      region: o['region'] is String ? o['region'] as String : null,
+      rules: WardriveRules.fromJson(o['rules']),
+      activeDrivers: a.toInt(),
+      floodInterval: f is num && f >= 180 ? Duration(seconds: f.toInt()) : null,
+      validFor: Duration(seconds: v is num && v > 0 ? v.toInt() : 120),
+    );
+  }
+}
+
+/// One answer of a repeater to MeshCore's anonymous "regions" or "basic" request.
+class RepeaterCheckResult {
+  final String key;
+  final String kind; // 'regions' | 'basic'
+  final bool ok;
+  final List<String>? regions;
+  final int? clockSkewS;
+  final bool? repeatOff;
+  const RepeaterCheckResult.regions(this.key, {required this.ok, this.regions}) : kind = 'regions', clockSkewS = null, repeatOff = null;
+  const RepeaterCheckResult.basic(this.key, {required this.ok, this.clockSkewS, this.repeatOff}) : kind = 'basic', regions = null;
+  Map<String, Object?> toJson() => {
+        'key': key,
+        'kind': kind,
+        'ok': ok,
+        if (ok && kind == 'regions') 'regions': regions ?? const [],
+        if (ok && kind == 'basic') 'clockSkewS': clockSkewS ?? 0,
+        if (ok && kind == 'basic') 'repeatOff': repeatOff ?? false,
+      };
+}
+
+class WardriveApiException implements Exception {
+  final String message;
+  final int? status;
+  const WardriveApiException(this.message, {this.status});
+  @override
+  String toString() => message;
+}
+
+class WardriveApi {
+  final Uri baseUrl;
+  final http.Client _http;
+  final Duration timeout;
+  WardriveApi(this.baseUrl, {http.Client? client, this.timeout = const Duration(seconds: 15)}) : _http = client ?? http.Client();
+
+  Uri _url(String fn) {
+    var path = baseUrl.path;
+    while (path.endsWith('/')) {
+      path = path.substring(0, path.length - 1);
+    }
+    return baseUrl.replace(path: '$path/api/cmh/$fn', query: null, fragment: null);
+  }
+
+  Future<Object?> _call(String method, String fn, {String? driverKey, Object? body}) async {
+    final req = http.Request(method, _url(fn))..headers['accept'] = 'application/json';
+    if (driverKey != null) req.headers['x-driver-key'] = driverKey;
+    if (body != null) {
+      req.headers['content-type'] = 'application/json';
+      req.body = jsonEncode(body);
+    }
+    http.Response res;
+    try {
+      res = await _http.send(req).then(http.Response.fromStream).timeout(timeout);
+    } on TimeoutException {
+      throw const WardriveApiException('timed out');
+    } on SocketException {
+      throw const WardriveApiException('no connection');
+    } on http.ClientException {
+      throw const WardriveApiException('no connection');
+    }
+    Object? j;
+    try {
+      j = jsonDecode(res.body);
+    } catch (_) {}
+    if (res.statusCode != 200) {
+      throw WardriveApiException(j is Map && j['error'] is String ? j['error'] as String : 'HTTP ${res.statusCode}', status: res.statusCode);
+    }
+    return j;
+  }
+
+  /// Every active region's rules, by slug.
+  Future<Map<String, WardriveRules>> rules() async {
+    final j = await _call('GET', 'wardrive-rules');
+    final out = <String, WardriveRules>{};
+    if (j is Map && j['regions'] is List) {
+      for (final r in j['regions'] as List) {
+        if (r is Map && r['slug'] is String) out[r['slug'] as String] = WardriveRules.fromJson(r['rules']);
+      }
+    }
+    return out;
+  }
+
+  Future<CheckinAnswer> checkin(String driverKey, {required double lat, required double lon, required DriveMode mode, required bool sending}) async {
+    final j = await _call('POST', 'wardrive-checkin', driverKey: driverKey, body: {'lat': lat, 'lon': lon, 'mode': mode.name, 'sending': sending});
+    final a = CheckinAnswer.tryParse(j);
+    if (a == null) throw const WardriveApiException('unreadable answer');
+    return a;
+  }
+
+  /// Which of [keys] this phone should ask now, per question (claimed for it for 30 minutes).
+  Future<({List<String> regions, List<String> basic})> checksDue(String driverKey, List<String> keys) async {
+    final j = await _call('POST', 'repeater-checks-due', driverKey: driverKey, body: {'keys': keys});
+    List<String> l(Object? v) => v is List ? [for (final x in v) if (x is String) x] : const [];
+    return j is Map ? (regions: l(j['regions']), basic: l(j['basic'])) : (regions: const <String>[], basic: const <String>[]);
+  }
+
+  Future<void> reportChecks(String driverKey, List<RepeaterCheckResult> results, {double? lat, double? lon}) async {
+    if (results.isEmpty) return;
+    await _call('POST', 'repeater-checks', driverKey: driverKey, body: {'results': [for (final r in results) r.toJson()], 'lat': ?lat, 'lon': ?lon});
+  }
+}

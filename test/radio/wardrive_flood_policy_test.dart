@@ -10,6 +10,9 @@ import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/radio/simulator.dart';
 import 'package:meshsonar/radio/wardrive_engine.dart';
+import 'package:meshsonar/radio/crypto.dart' show toHex;
+import 'package:meshsonar/radio/inbound.dart' show FloodScope;
+import 'dart:typed_data';
 
 const lat0 = 40.1262, lon0 = -82.9293;
 const mLat = 111320.0;
@@ -41,7 +44,8 @@ class Drive {
   final statuses = <EngineStatus>[];
   final floodTimes = <DateTime>[];
 
-  Drive({int firmware = 9, bool answers = true}) {
+  final double speed;
+  Drive({int firmware = 9, bool answers = true, this.speed = 15}) {
     radio = SimulatedTransport(location: SimulatedLocationSource(speedMps: 0), seed: 5, timeScale: 40)..firmwareVerCode = firmware;
     if (answers) {
       radio.repeaters.add(SimulatedRepeater('On the route', lat0, lon0));
@@ -78,7 +82,7 @@ class Drive {
   Future<void> drive(int secs) async {
     for (var i = 0; i < secs; i++) {
       now = now.add(const Duration(seconds: 1));
-      gps.north += 15;
+      gps.north += speed;
       gps.emit();
       await Future<void>.delayed(const Duration(milliseconds: 4));
       while (engine.current.state == EngineState.pinging) {
@@ -123,9 +127,9 @@ void main() {
     await d.start();
     await d.drive(200);
     expect(d.floods, 0);
-    expect(d.engine.discoveryMisses, greaterThanOrEqualTo(4));
+    expect(d.engine.discoveryMisses, 3, reason: 'Stage 4 back-off: t = 0, 30, 90 s (the gap doubles after each miss)');
     expect(d.engine.noAnswerSpots, hasLength(d.engine.discoveryMisses));
-    expect(d.pings, isEmpty);
+    expect(d.pings.every((p) => p.noAnswer && !p.heardNothing), isTrue, reason: '"no answer", never a ping nobody heard');
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -176,5 +180,121 @@ void main() {
     expect(d.statuses.any((s) => s.message == 'Pinging #wardriving, unscoped'), isTrue);
     expect(floodScopeWords('cmh'), 'scope #cmh');
     await d.engine.stop();
+  });
+
+  group('Stage 4: region rules, modes, back-off, new ground, Level 0', () {
+    test('region floods off (forced zero-hop or budget 0): no automatic flood, and Ping now is refused', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => false;
+      d.engine.floodMinGap = null;
+      await d.start();
+      await d.drive(240);
+      expect(d.floods, 0);
+      expect(d.discovers, greaterThanOrEqualTo(3));
+      await expectLater(d.engine.pingNow(), throwsA(isA<StateError>()));
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('region forces listen only: nothing is transmitted, the status says why', () async {
+      final d = Drive();
+      d.engine.transmitHold = () => 'This region asks for listen only: nothing is sent';
+      await d.start();
+      await d.drive(120);
+      expect(d.floods + d.discovers, 0);
+      expect(d.engine.current.message, contains('listen only'));
+      await expectLater(d.engine.pingNow(), throwsA(isA<StateError>()));
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('Survey: floods also on mapped roads, still never closer than the cap', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => true;
+      d.engine.survey = true;
+      await d.start();
+      await d.drive(400);
+      expect(d.floods, 3, reason: 't = 0, 180, 360');
+      for (var i = 1; i < d.floodTimes.length; i++) {
+        expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(minutes: 3)));
+      }
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('the shared budget: with 4 drivers here a flood waits 12 minutes, and checks spread out 4x', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => false;
+      d.engine.floodMinGap = const Duration(minutes: 12);
+      d.engine.nearbyDrivers = 4;
+      await d.start();
+      await d.drive(600);
+      expect(d.floods, 1, reason: 'only the first; the next is due at 12 min');
+      expect(d.discovers, inInclusiveRange(3, 5), reason: 'one check per 2 minutes instead of one per 30 s');
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('back-off: nobody answers, so checks go 30, 60, 120, 240 s apart; each miss is a "no answer" ping, never a flood', () async {
+      final d = Drive(answers: false);
+      d.engine.mappedHere = (lat, lon) => true;
+      await d.start();
+      await d.drive(600);
+      expect(d.floods, 0);
+      expect(d.discovers, inInclusiveRange(4, 6), reason: 't = 0, 30, 90, 210, 450');
+      final na = d.pings.where((p) => p.noAnswer).toList();
+      expect(na.length, d.engine.discoveryMisses);
+      expect(na.every((p) => p.kind == PingKind.tx && p.echoes.isEmpty && p.neighbor == null && p.wireTag == null), isTrue);
+      expect(na.every((p) => !p.heardNothing), isTrue, reason: 'never counted as a ping nobody heard');
+      expect(DriveBatch.outcomeOf(na.first), 'no_answer');
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('new ground: crawling after an answered check, no further check until the car is 250 m on', () async {
+      final d = Drive(speed: 1);
+      d.engine.mappedHere = (lat, lon) => true;
+      await d.start();
+      await d.drive(200);
+      expect(d.discovers, 1, reason: '200 m moved: still the same ground');
+      expect(d.engine.current.message, contains('new ground'));
+      await d.drive(60);
+      expect(d.discovers, 2, reason: 'past 250 m: a new check');
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('Level 0: a drive that sends pings also records repeaters heard repeating anyone\'s traffic, as heard-only (rx) pings', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => true;
+      await d.start();
+      await d.drive(40);
+      d.radio.injectChatter('Someone', 'hello', pathHashes: const [0x3c]);
+      await d.drive(40);
+      final rx = d.pings.where((p) => p.kind == PingKind.rx).toList();
+      expect(rx.map((p) => p.echoes.single.repeater), contains('3c'));
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('Level 0: another driver\'s check answer is recorded with the full key, and our own check gives way for 30 s', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => true;
+      await d.start(); // our check at t = 0
+      await d.drive(25);
+      final before = d.discovers;
+      final r = d.radio.repeaters.first;
+      d.radio.injectOverheardDiscoverAnswer(r);
+      await d.drive(20);
+      expect(d.discovers, before, reason: 'at t = 30 s our check waits: one was just answered for someone else');
+      expect(d.engine.overheardAnswers, 1);
+      await d.drive(40);
+      final rx = d.pings.where((p) => p.kind == PingKind.rx).expand((p) => p.echoes).map((e) => e.repeater);
+      expect(rx, contains(toHex(r.publicKey)));
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('a region scope is put on every flood', () async {
+      final d = Drive();
+      d.engine.mappedHere = (lat, lon) => false;
+      d.engine.floodScope = FloodScope.key(Uint8List(16)..[0] = 7);
+      await d.start();
+      await d.engine.pingNow();
+      expect(d.radio.sentFrames.where((f) => f[0] == 0x36 && f.length == 18), isNotEmpty, reason: 'SET_FLOOD_SCOPE_KEY with the region key before the send');
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
   });
 }

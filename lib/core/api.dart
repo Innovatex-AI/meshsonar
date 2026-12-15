@@ -246,6 +246,15 @@ class SiteConfig {
   /// The server accepts Drive Format v1.3 (per-ping `window_ms` and `outcome`).
   bool get acceptsDriveV13 => driveFormats.contains(driveFormatV13);
 
+  /// v1.3 uploads may carry outcome "no_answer" (`capabilities.noAnswer`, meshcore-insights 0211).
+  bool get noAnswer => capabilities.contains('noAnswer') && acceptsDriveV13;
+
+  /// GET wardrive-rules / POST wardrive-checkin (`capabilities.wardriveRules`, meshcore-insights 0210).
+  bool get wardriveRules => capabilities.contains('wardriveRules');
+
+  /// POST repeater-checks-due / repeater-checks (`capabilities.repeaterChecks`, meshcore-insights 0212).
+  bool get repeaterChecks => capabilities.contains('repeaterChecks');
+
   /// `GET network-repeaters?updated_since=` (`capabilities.networkRepeatersDelta`).
   bool get networkRepeatersDelta => capabilities.contains('networkRepeatersDelta');
 
@@ -803,6 +812,10 @@ class Settings {
   /// Keep a repeater "live" in the heard panel/map for this many pings after it was last heard, then grey it out.
   final int heardHoldPings;
 
+  /// Survey mode (wardriving plan v2): floods also on roads the map already shows, still capped by the region's budget. Off =
+  /// Standard. Ignored while [discoveryMode] (Listen only) is on.
+  final bool survey;
+
   /// Discovery / listen-only mode: the next drive transmits nothing at all (not even the `MS:<tag>` ping) and only
   /// records what it overhears. Locked while a drive is active (the UI disables the switch rather than silently
   /// ignoring a mid-drive change) — see [WardriveConfig.listenOnly].
@@ -921,6 +934,7 @@ class Settings {
     this.syncEveryMin = 5,
     this.heardHoldPings = 3,
     this.discoveryMode = false,
+    this.survey = false,
     this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
@@ -964,6 +978,7 @@ class Settings {
     int? syncEveryMin,
     int? heardHoldPings,
     bool? discoveryMode,
+    bool? survey,
     bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
@@ -1007,6 +1022,7 @@ class Settings {
         syncEveryMin: syncEveryMin ?? this.syncEveryMin,
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
+        survey: survey ?? this.survey,
         lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
@@ -1050,6 +1066,7 @@ class Settings {
         'sync_every_min': syncEveryMin,
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
+        if (survey) 'survey_mode': true,
         if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
@@ -1094,6 +1111,7 @@ class Settings {
         syncEveryMin: (_int(j['sync_every_min']) ?? 5).clamp(minSyncEveryMin, maxSyncEveryMin),
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
+        survey: j['survey_mode'] == true,
         lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),

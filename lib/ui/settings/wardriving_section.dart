@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_state.dart';
 import '../../app/ping_feedback.dart';
 import '../../core/api.dart' show Settings;
+import '../../core/wardrive_api.dart' show DriveMode, ForcedMode;
 import '../../radio/airtime.dart';
 import '../../radio/wardrive_engine.dart' show formatPingText, pingTagLength;
 import '../app.dart';
@@ -25,11 +26,13 @@ const String wardrivingHelp = 'An automatic ping goes out when the time has pass
     'already has a result from the last 14 days it is a zero-hop check of nearby repeaters, never a flood.';
 
 /// The rule, in words, for Settings and the help pages (wardriving plan v2, Stage 1).
-const String automaticPingRule = 'On roads the map shows a result for in the last 14 days, each automatic ping is a zero-hop '
-    'check: only repeaters in direct range answer and nothing travels across the mesh. Where there is no recent result, a '
-    '#wardriving flood goes out, at most once every 3 minutes, with zero-hop checks in between. If no repeater answers a '
-    'check, that spot is recorded as "no answer", not as a gap, and no flood follows. Radios too old for zero-hop checks '
-    'only listen between floods. Ping now always sends one flood.';
+const String automaticPingRule = 'The radio listens all the time and notes every repeater it hears. On roads the map shows a '
+    'result for in the region\'s window (14 days unless the region sets another), each automatic ping is a zero-hop check: '
+    'only repeaters in direct range answer and nothing travels across the mesh. Checks wait for new ground after an answer, '
+    'back off after misses, and give way when another driver just checked here. Where there is no recent result, a '
+    '#wardriving flood goes out within the region\'s shared budget: one every 3 minutes for one driver, less often when '
+    'others drive there too, 6 minutes without phone signal. If no repeater answers a check, that spot is "no answer", not '
+    'a gap, and no flood follows. Radios too old for zero-hop checks only listen between floods. Ping now sends one flood.';
 
 const String _notSendingReason = 'Off while pings are not sent: nothing is transmitted. Turn on "Send pings to the mesh" to '
     'use it.';
@@ -104,21 +107,7 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
   final sending = !st.discoveryMode;
   final tiles = pingCadenceTiles(context);
   return [
-    SettingsAnchor(
-      id: 'send-pings',
-      child: AppSwitchListTile(
-        key: const Key('send-pings'),
-        secondary: Icon(s.driving ? Icons.lock_outline : (sending ? Icons.podcasts : Icons.hearing_outlined)),
-        title: const Text('Send pings to the mesh'),
-        subtitle: s.driving
-            ? const SettingsWhyNot('Locked while driving: stop the drive to change it.')
-            : Text(sending
-                ? 'On: repeaters and observers can hear each ping.'
-                : 'Off (listen-only): nothing is transmitted, so no observer can confirm your drive.'),
-        value: sending,
-        onChanged: s.driving ? null : (v) => s.updateSettings(st.copyWith(discoveryMode: !v)),
-      ),
-    ),
+    const SettingsAnchor(id: 'send-pings', child: WardriveModePicker()),
     SettingsAnchor(id: 'interval', child: tiles[0]),
     SettingsAnchor(id: 'min-distance', child: tiles[1]),
     SettingsAnchor(
@@ -129,9 +118,10 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
         title: const Text('How automatic pings work'),
         subtitle: sending
             ? Text(automaticPingRule, key: const Key('ping-rule-text'))
-            : const SettingsWhyNot('Listen-only drives send nothing: turn on Send pings to the mesh first.'),
+            : const SettingsWhyNot('Listen only sends nothing. Pick Standard or Survey to send pings.'),
       ),
     ),
+    SettingsAnchor(id: 'region-rules', child: RegionRulesTile(state: s)),
     pingFeedbackRows(context),
   ];
 }
@@ -311,7 +301,12 @@ class _FloodScopeTileState extends State<FloodScopeTile> {
       key: const Key('flood-scope'),
       leading: const Icon(Icons.travel_explore),
       title: const Text('Flood scope'),
-      subtitle: Text(floodScopeSummary(s.driveFloodScope, connected: s.connected), key: const Key('flood-scope-text')),
+      subtitle: Text(
+          s.wardriveRulesHere.floodScope == null
+              ? floodScopeSummary(s.driveFloodScope, connected: s.connected)
+              : 'Scope #${s.wardriveRulesHere.floodScope}: set by this region\'s admins, so every MeshSonar flood here carries it. '
+                  'Only repeaters that carry #${s.wardriveRulesHere.floodScope} repeat it.',
+          key: const Key('flood-scope-text')),
     );
   }
 }
@@ -328,4 +323,84 @@ String floodScopeSummary(String? scope, {required bool connected}) {
         'under Radio to keep floods inside it.';
   }
   return 'Scope #$scope: only repeaters that carry #$scope repeat a flood. It is the radio\'s default scope, set under Radio.';
+}
+
+/// Listen only / Standard / Survey (wardriving plan v2 section 4). Locked while driving.
+class WardriveModePicker extends StatelessWidget {
+  const WardriveModePicker({super.key});
+
+  static const hints = {
+    DriveMode.listen: 'Nothing is transmitted. Repeaters heard repeating any traffic are recorded. For regions that ask for passive mapping.',
+    DriveMode.standard: 'Zero-hop checks, and floods only where the map has no recent result, within the region\'s budget. The default.',
+    DriveMode.survey: 'For mapping a new area or one repeater on purpose: floods also on mapped roads, still within the region\'s budget and scope.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final st = s.settings;
+    final cur = st.discoveryMode ? DriveMode.listen : (st.survey ? DriveMode.survey : DriveMode.standard);
+    const label = {DriveMode.listen: 'Listen only', DriveMode.standard: 'Standard', DriveMode.survey: 'Survey'};
+    return AppListTile(
+      key: const Key('send-pings'),
+      leading: Icon(s.driving ? Icons.lock_outline : (cur == DriveMode.listen ? Icons.hearing_outlined : Icons.podcasts)),
+      title: const Text('Wardriving mode'),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 6),
+          child: SegmentedButton<DriveMode>(
+            key: const Key('drive-mode-selector'),
+            showSelectedIcon: false,
+            segments: [
+              for (final m in DriveMode.values) ButtonSegment(value: m, label: segmentLabel(label[m]!, key: Key('drive-mode-${m.name}'))),
+            ],
+            selected: {cur},
+            onSelectionChanged: s.driving
+                ? null
+                : (v) => s.updateSettings(st.copyWith(discoveryMode: v.first == DriveMode.listen, survey: v.first == DriveMode.survey)),
+          ),
+        ),
+        Text(hints[cur]!, key: const Key('drive-mode-now')),
+        if (s.driving) const SettingsWhyNot('Locked while driving: stop the drive to change it.'),
+      ]),
+    );
+  }
+}
+
+/// The rules of the region the phone is in (set by its admins on the website), and the shared budget right now.
+class RegionRulesTile extends StatelessWidget {
+  final AppState state;
+  const RegionRulesTile({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    final r = s.wardriveRulesHere;
+    final c = s.wardriveCheckin;
+    final where = s.currentRegionName ?? 'this area';
+    final lines = <String>[
+      r.forcedMode == ForcedMode.listen
+          ? 'Listen only is required here: nothing is sent.'
+          : r.forcedMode == ForcedMode.discovery
+              ? 'Zero-hop checks only here: no floods.'
+              : r.floodBudgetPerHour == 0
+                  ? 'Floods are off here.'
+                  : '${r.floodBudgetPerHour} floods an hour for the whole region, shared by every MeshSonar driver there.',
+      'No flood where the map has a result from the last ${r.freshnessDays} days.',
+      r.floodScope == null ? 'No scope named: floods carry your radio\'s own.' : 'Floods carry the region scope #${r.floodScope}.',
+      if (r.pathHashBytes != null) 'The region uses ${r.pathHashBytes}-byte path hashes.',
+      if (s.driving && c != null)
+        '${c.activeDrivers} driver${c.activeDrivers == 1 ? '' : 's'} active here now'
+            '${c.floodInterval == null ? '' : ': your floods at most every ${_mins(c.floodInterval!)}'}.',
+      if (s.driving && s.wardriveBudgetOffline) 'No answer from the server: floods at most every 6 minutes until it answers.',
+    ];
+    return AppListTile(
+      key: const Key('region-rules'),
+      leading: const Icon(Icons.policy_outlined),
+      title: Text('Rules in $where'),
+      subtitle: Text(lines.join(' '), key: const Key('region-rules-text')),
+    );
+  }
+
+  static String _mins(Duration d) => d.inSeconds % 60 == 0 ? '${d.inMinutes} min' : '${d.inMinutes} min ${d.inSeconds % 60} s';
 }

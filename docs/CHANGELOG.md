@@ -5,6 +5,17 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.20+122] — 2026-12-15 — Wardriving that respects the region
+
+- **Three modes** in Settings > Driving > Wardriving mode: **Listen only** (nothing transmitted), **Standard** (the default: zero-hop checks, floods only on roads the map has no recent result for) and **Survey** (floods also on mapped roads, for a new area or one repeater on purpose). Every mode stays inside the region's rules.
+- **The region's rules apply.** Each region's admins set a flood budget for the whole region (20 floods an hour unless they set another), the scope floods carry, how recent a map result must be, a forced quiet mode and the path hash size (meshcore-insights 0210). The app follows the region it is in: Settings > Driving shows "Rules in <region>", and a region scope is put on every flood.
+- **The flood budget is shared.** During a drive the app checks in every 2 minutes; with several MeshSonar drivers in the region each one floods less often (one driver every 3 minutes, three drivers every 9 minutes each). Without phone signal it floods at most every 6 minutes. The Drive panel's Floods row shows the scope and the current interval.
+- **Every drive listens.** The radio notes every repeater it hears repeating anyone's traffic (heard-only points), and the answers other drivers' zero-hop checks get. When another driver just checked here, the app listens instead of asking again.
+- **Fewer zero-hop checks.** After an answer, the next check waits for new ground (250 m on); after misses the gap doubles (30 s, 1, 2, 4 minutes); with other drivers nearby checks spread out.
+- **"No answer" goes to the server as its own result** (when the server supports it, meshcore-insights 0211): the map marks a spot as a gap only after misses on two or more drives with nothing heard there.
+- **Repeater health without spamming.** After a zero-hop check, the app may ask an answering repeater which regions it carries and its clock, zero hop and without a login, only when the server says nobody asked it in 3 days (meshcore-insights 0212). The answers feed the website's Repeater regions page (which repeaters have no region set). A contact added only for the question is removed again.
+- Tests: the settings, copy and limit tests that still expected the 1.0.18 behaviour are updated (30 of them failed after 1.0.19; the app itself was right).
+
 ## [1.0.19+121] — 2026-12-15 — Wardriving floods stay rare
 
 - **A flood at most every 3 minutes, and only where the map has no recent result.** An automatic #wardriving flood now goes out only where neither the network map nor this drive has a ping a repeater heard in the last 14 days, and never more often than once every 3 minutes per driver (Ping now counts too). Every other automatic ping is a zero-hop check of the repeaters in direct range: nothing is repeated across the mesh.
