@@ -36,6 +36,28 @@ class PingSettingsChip extends StatelessWidget {
   }
 }
 
+/// "Floods: unscoped" / "Floods: #cmh": the scope this drive's #wardriving floods carry (wardriving plan v2, Stage 1 item 5).
+/// Shown while a drive that sends pings is running; opens Settings > Driving > Ping details.
+class FloodScopeRow extends StatelessWidget {
+  final AppState state;
+  const FloodScopeRow({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    if (!s.driving || s.settings.discoveryMode) return const SizedBox.shrink();
+    final scope = s.driveFloodScope;
+    return DrivePanelRow(
+      key: const Key('flood-scope-row'),
+      icon: Icons.travel_explore,
+      label: 'Floods',
+      value: scope == null ? 'Radio default scope' : (scope.isEmpty ? 'Unscoped' : '#$scope'),
+      semanticsHint: 'Which region scope this drive\'s floods carry',
+      onTap: () => openSettingsTarget(Navigator.of(context), 'flood-scope'),
+    );
+  }
+}
+
 /// Opens Settings > Driving, the one home of the ping settings (overhaul 12-13: no second copy of the sliders). Changes
 /// there reach a running drive at once (AppState._applyPingCadence).
 void openPingSettings(BuildContext context) {

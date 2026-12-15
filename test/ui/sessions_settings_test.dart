@@ -221,7 +221,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await slide('interval-slider', 7); // 10, 15, … → 45
+    await slide('interval-slider', 3); // 30, 35, … → 45
     expect(h.settings.saved.intervalSec, 45);
     await slide('min-distance-slider', 8); // … 200, 250
     expect(h.settings.saved.minDistanceM, 250);

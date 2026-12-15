@@ -77,10 +77,11 @@ import '../radio/radio_api.dart';
 import '../radio/radio_session_impl.dart';
 import '../core/mqtt/radio_handoff.dart' show MeshSonarRadioUplink, RadioBacklogPuller, RadioHandoffStatus;
 import '../radio/companion_link.dart' show MeshCoreCompanionLink;
+import '../radio/protocol.dart' show DefaultFloodScopeFrame, encodeGetDefaultFloodScope;
 import '../radio/session.dart' show LinkState;
 import '../radio/session_manager.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
-import '../radio/wardrive_engine.dart' show DefaultWardriveEngine;
+import '../radio/wardrive_engine.dart' show DefaultWardriveEngine, floodScopeWords;
 import 'gps_monitor.dart';
 import '../core/privacy_zone_store.dart' show MemoryPrivacyZoneStore;
 import '../core/region_neighbours.dart';
@@ -105,7 +106,6 @@ import 'chat_controller.dart' show ChatController;
 import 'meshtrack_wiring.dart' show FileMtLastKnownStore, MeshTrackGroupOps, MeshTrackService, MeshTrackWiring, MtChatBinding, MtLastKnownStore;
 import 'drive_auto_end_notice.dart';
 import 'drive_power_governor.dart' show DriveAutoEnd;
-import '../radio/ping_notes.dart';
 
 part 'observer_wiring.dart';
 
@@ -2699,6 +2699,35 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// This drive's well-covered cells (smart pinging, Settings > Drive).
   final SmartPingCells _smartCells = SmartPingCells();
 
+  /// The scope this drive's floods carry: '' = unscoped, a name = that region, null = not known (no radio answer).
+  String? _driveFloodScope;
+  String? get driveFloodScope => _driveFloodScope;
+
+  /// The radio's saved default flood scope, which is what a wardrive flood carries (the app sends pings "don't care" and
+  /// clears any chat override first: lib/radio/scope_guard.dart). '' = unscoped, null = could not be read. Firmware before
+  /// v1.15 (ver code 11) has no default scope, so its floods are unscoped.
+  Future<String?> _readFloodScope() async {
+    final l = _link;
+    if (l is! MeshCoreCompanionLink) return null;
+    final code = l.firmwareVerCode;
+    if (code != null && code < 11) return '';
+    try {
+      final f = await l.sendToolCommand(encodeGetDefaultFloodScope()).timeout(const Duration(seconds: 3));
+      if (f is DefaultFloodScopeFrame) return f.name ?? '';
+    } catch (_) {}
+    return null;
+  }
+
+  /// Reads the flood scope again for the settings page (no drive needed). Null when no radio answers.
+  Future<String?> refreshFloodScope() async {
+    final v = await _readFloodScope();
+    if (v != null) {
+      _driveFloodScope = v;
+      notifyListeners();
+    }
+    return v;
+  }
+
   /// The drive's Live Activity (iOS Lock Screen and Dynamic Island). main.dart sets the real one; tests leave this.
   DriveActivitySink driveActivity = const NoDriveActivity();
   final Set<String> _actRepeaters = {};
@@ -3170,22 +3199,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         }
       });
       _smartCells.clear();
+      _driveFloodScope = null;
       if (engine is DefaultWardriveEngine) {
-        engine.skipHere = (lat, lon) => _settings.smartPing && _smartCells.covered(lat, lon);
-        // Hybrid pinging (Andy 2026-12-10, "Hybrid like MeshMapper"): where this drive or the network map already has
-        // recent coverage, a zero-hop discovery request instead of a #wardriving flood; a flood when nobody answers.
-        engine.discoverHere = (lat, lon) => _settings.smartPing && (_smartCells.covered(lat, lon) || (_recentCoverage()?.covered(lat, lon) ?? false));
-      }
-      // MeshSonar notes in pings: the city and link come from the region the phone is in now (GPS against the region
-      // index), never from the region being viewed; unknown means the notes without a city and meshsonar.com.
-      if (engine is DefaultWardriveEngine) {
-        engine.notes = PingNotes(
-          enabled: () => _settings.pingNotes,
-          place: () {
-            final r = _currentRegion;
-            return r == null ? const PingNotePlace() : PingNotePlace.fromRegion(name: r.name, siteUrl: r.url, slug: r.slug);
-          },
-        );
+        // Wardriving plan v2, Stage 1 (Andy 2026-12-15): where this drive or the network map has a good result from the last
+        // 14 days, the automatic ping is zero-hop discovery only; elsewhere it may flood, at most once every 3 minutes.
+        engine.mappedHere = (lat, lon) => _smartCells.covered(lat, lon) || (_recentCoverage()?.covered(lat, lon) ?? false);
+        if (!s.discoveryMode) {
+          final scope = await _readFloodScope();
+          _driveFloodScope = scope;
+          engine.floodScopeLabel = scope == null ? '' : floodScopeWords(scope);
+        }
       }
       final txW = info?.radio.txDbm == null ? null : _dbmToWatts(info!.radio.txDbm!);
       await engine.start(WardriveConfig(

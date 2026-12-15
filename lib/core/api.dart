@@ -808,16 +808,6 @@ class Settings {
   /// ignoring a mid-drive change) — see [WardriveConfig.listenOnly].
   final bool discoveryMode;
 
-  /// Smart pinging, Hybrid like MeshMapper (Andy 2026-12-10): where this drive (two pings 2+ repeaters heard in the
-  /// ~250 m cell) or the network map (heard within 14 days) already has coverage, an automatic ping is a zero-hop discovery
-  /// request instead of a #wardriving flood; no answer floods. Radios before firmware v8 skip drive-covered cells instead.
-  /// Manual pings always flood.
-  final bool smartPing;
-
-  /// MeshSonar notes in pings (lib/radio/ping_notes.dart): a short line about MeshSonar on the first and last ping of a
-  /// drive and about every 15 minutes, only after a ping a repeater heard. On unless turned off.
-  final bool pingNotes;
-
   /// The radio's cell type for the battery estimate: false = Li-ion / LiPo (most boards), true = LiFePO4.
   final bool lifepo4;
 
@@ -900,7 +890,9 @@ class Settings {
       : copyWith(collectionOff: on ? ({...collectionOff}..remove(id)) : {...collectionOff, id});
 
   /// Allowed ranges (UI sliders and clamping).
-  static const int minIntervalSec = 10, maxIntervalSec = 120;
+  /// The automatic ping is at least 30 s apart: repeaters answer 4 discovery requests per 2 minutes, shared by everyone
+  /// (wardriving plan v2, Level 1 floor). Floods are capped separately at one per 3 minutes (wardrive_engine.dart).
+  static const int minIntervalSec = 30, maxIntervalSec = 120;
   static const int minDistance = 15, maxDistance = 500;
   /// Default minimum distance between pings (0.26.1: 100 m held pings back at stops and in slow traffic).
   static const int defaultMinDistance = 15;
@@ -929,8 +921,6 @@ class Settings {
     this.syncEveryMin = 5,
     this.heardHoldPings = 3,
     this.discoveryMode = false,
-    this.smartPing = true,
-    this.pingNotes = true,
     this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
@@ -974,8 +964,6 @@ class Settings {
     int? syncEveryMin,
     int? heardHoldPings,
     bool? discoveryMode,
-    bool? smartPing,
-    bool? pingNotes,
     bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
@@ -1019,8 +1007,6 @@ class Settings {
         syncEveryMin: syncEveryMin ?? this.syncEveryMin,
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
-        smartPing: smartPing ?? this.smartPing,
-        pingNotes: pingNotes ?? this.pingNotes,
         lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
@@ -1064,8 +1050,6 @@ class Settings {
         'sync_every_min': syncEveryMin,
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
-        if (!smartPing) 'smart_ping': false,
-        if (!pingNotes) 'ping_notes': false,
         if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
@@ -1110,8 +1094,6 @@ class Settings {
         syncEveryMin: (_int(j['sync_every_min']) ?? 5).clamp(minSyncEveryMin, maxSyncEveryMin),
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
-        smartPing: j['smart_ping'] is bool ? j['smart_ping'] as bool : true,
-        pingNotes: j['ping_notes'] is bool ? j['ping_notes'] as bool : true,
         lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),

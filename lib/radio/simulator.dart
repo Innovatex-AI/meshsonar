@@ -386,6 +386,9 @@ class SimulatedTransport implements ByteTransport {
   /// Bytes per path hash on air (1, 2 or 3; firmware path_hash_mode + 1).
   final int pathHashSize;
 
+  /// FIRMWARE_VER_CODE the simulated companion reports (9 = v1.11-era; below 8 = no zero-hop discovery).
+  int firmwareVerCode = 9;
+
   /// Off-grid repeat mode, as set by SET_RADIO_PARAMS byte 11.
   bool _repeat = false;
   bool get repeatOn => _repeat;
@@ -832,7 +835,7 @@ class SimulatedTransport implements ByteTransport {
       case Cmd.deviceQuery:
         if (frame.length >= 2) _appTargetVer = frame[1];
         _emit(encodeDeviceInfo(
-          firmwareVerCode: 9,
+          firmwareVerCode: firmwareVerCode,
           maxContactsHalf: (maxContacts ~/ 2).clamp(1, 255),
           maxChannels: _slots.length,
           buildDate: '1 Oct 2026',

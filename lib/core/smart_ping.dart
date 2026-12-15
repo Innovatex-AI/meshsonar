@@ -1,16 +1,15 @@
-// Smart pinging: skip an automatic ping where this drive has already measured the coverage well. Pure Dart.
+// Where an automatic flood is not needed (wardriving plan v2, Stage 1). Pure Dart.
 //
-// The drive is cut into cells of about 250 m (0.0025 degrees of latitude; longitude scaled by latitude so cells stay
-// near square). A cell counts as covered once two of this drive's pings in it were heard by two or more repeaters.
-// Stuck in traffic or driving a loop, the radio then stays quiet until the car reaches a new cell.
+// A flood goes out only where there is no good result from the last 14 days: neither on the network map
+// ([RecentCoverage]) nor from this drive ([SmartPingCells]). Everywhere else the automatic ping is zero-hop discovery.
 import 'dart:math' as math;
 
+/// This drive's own results: cells of about 250 m (0.0025 degrees of latitude; longitude scaled by latitude so cells stay
+/// near square) where a repeater heard one of this drive's pings (a flood echo or a discovery answer).
 class SmartPingCells {
   static const double cellDeg = 0.0025;
-  static const int goodPingsToSkip = 2;
-  static const int repeatersForGood = 2;
 
-  final Map<(int, int), int> _good = {};
+  final Set<(int, int)> _good = {};
 
   (int, int) _cell(double lat, double lon) {
     final lonDeg = cellDeg / math.max(0.2, math.cos(lat * math.pi / 180));
@@ -19,20 +18,19 @@ class SmartPingCells {
 
   /// One ping of this drive and how many repeaters heard it.
   void record(double lat, double lon, int repeatersHeard) {
-    if (repeatersHeard < repeatersForGood) return;
-    final c = _cell(lat, lon);
-    _good[c] = (_good[c] ?? 0) + 1;
+    if (repeatersHeard < 1) return;
+    _good.add(_cell(lat, lon));
   }
 
-  /// An automatic ping here would add little.
-  bool covered(double lat, double lon) => (_good[_cell(lat, lon)] ?? 0) >= goodPingsToSkip;
+  /// This drive already has a good result here.
+  bool covered(double lat, double lon) => _good.contains(_cell(lat, lon));
 
   void clear() => _good.clear();
 }
 
-/// Hybrid pinging (MeshMapper's Hybrid mode): spots the network map already shows as recently covered. There an automatic
-/// ping checks nearby repeaters with a zero-hop discovery request instead of flooding the #wardriving channel
-/// (lib/radio/wardrive_engine.dart `discoverHere`). Built from the public coverage cells the app already holds: a cell
+/// The network map's recent results: spots the network map already shows as recently covered. There an automatic
+/// ping checks nearby repeaters with a zero-hop discovery request and never floods the #wardriving channel
+/// (lib/radio/wardrive_engine.dart `mappedHere`). Built from the public coverage cells the app already holds: a cell
 /// counts when a repeater heard a ping there within [maxAge]. On the hexagon grid cells are grouped at [hexRes] (about
 /// 170 m across) so a fix matches the cell it is in; on the square grid by the grid's own squares.
 class RecentCoverage {
