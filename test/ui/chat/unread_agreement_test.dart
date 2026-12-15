@@ -1,6 +1,7 @@
-// APP-3 (build 62): ONE unread rule, shown the same everywhere. The Chat tab badge, the Chats "Mark all as read" control (shown only
-// when the count is above zero), the app-icon badge and the pills on the conversation rows all derive from
-// ChatController.unreadMessages: unread incoming messages in non-muted, non-system conversations. docs/FEATURES.md "Unread count".
+// APP-3 (build 62): ONE unread rule, shown the same everywhere. The Chat tab badge, the app-icon badge and the counts on the
+// Chats rows all derive from ChatController.unreadMessages: unread incoming messages in non-muted, non-system
+// conversations. docs/FEATURES.md "Unread count". Messaging plan r2: no "Mark all read" (MeshCore One has none; per-row swipe
+// and the Unread filter cover it); the row count has no cap (MeshCore One UnreadBadges), the tab badge caps at 99+.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/chat_wiring.dart';
@@ -75,36 +76,30 @@ void main() {
 
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7)); // the in-app banner has gone
-    expect(find.byKey(const Key('chat-mark-all-read')), findsOneWidget, reason: 'shown exactly when the count is above zero');
-    // Overhaul 12-13: the Chats segment lists people (Bob 2); channels are in the Channels segment.
-    expect(rowPills(tester), ['2']);
-
-    // C-U5: the Unread chip says the same number and shows every unread chat, channels too.
-    expect(find.text('Unread $expected'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('chat-unread-filter')));
-    await tester.pump();
+    expect(find.byKey(const Key('chat-mark-all-read')), findsNothing, reason: 'MeshCore One has no Mark all read');
+    // One list: Ohio 3 and Bob 2 (counted), Family 2 (muted, a grey count that is NOT in the badge); no wardrive row.
     final pills = rowPills(tester);
-    // Rows: Ohio 3, Bob 2 (counted) and Family 2 (muted, a grey pill that is NOT in the badge). The system channel has no row here.
-    expect(pills.toList()..sort(), ['2', '2', '3'], reason: 'every row left has something unread');
-    expect(pills.map(int.parse).reduce((a, b) => a + b) - 2, expected, reason: 'row pills minus the muted row equal the badge');
+    expect(pills.toList()..sort(), ['2', '2', '3']);
+    expect(pills.map(int.parse).reduce((a, b) => a + b) - 2, expected, reason: 'row counts minus the muted row equal the badge');
+    expect(find.text('Wardrive'), findsNothing);
 
-    // Clearing: Mark all read (a labelled action) clears the tab badge, the control and every non-muted pill together,
-    // says how many, and Undo puts the chats back as unread.
-    expect(find.text('Mark all read'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('chat-mark-all-read')));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(kit.controller.unreadMessages, 0);
-    expect(tabBadge(tester), isNull);
-    expect(find.byKey(const Key('chat-mark-all-read')), findsNothing);
-    expect(find.text('$expected marked read'), findsOneWidget);
-    expect(find.byKey(const Key('chats-no-unread')), findsOneWidget, reason: 'the filter is still on: nothing unread');
-    await tester.tap(find.text('Undo'));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(kit.controller.unreadMessages, greaterThan(0));
-    expect(find.byKey(const Key('chat-mark-all-read')), findsOneWidget);
+    // The Unread filter leaves the muted chat out.
+    await tester.tap(find.byKey(const Key('chat-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unread').last);
+    await tester.pumpAndSettle();
+    expect(rowPills(tester).toList()..sort(), ['2', '3']);
+
+    // Reading a chat clears its count in the badge and on its row together.
+    kit.service.markRead(ohio.convKey);
+    kit.controller.refresh();
+    await tester.pump();
+    expect(kit.controller.unreadMessages, 2);
+    expect(tabBadge(tester), '2');
+    expect(rowPills(tester), ['2']);
   });
 
-  testWidgets('every badge caps the same way: 99+', (tester) async {
+  testWidgets('the tab badge caps at 99+; the row shows the whole count', (tester) async {
     setSize(tester);
     kit.bob();
     final busy = await kit.channel(1, 'Busy', kind: ChannelKind.hashtag);
@@ -118,9 +113,7 @@ void main() {
     expect(tabBadge(tester), '99+');
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
-    await tester.tap(find.byKey(const Key('segment-channels')));
-    await tester.pump();
-    expect(rowPills(tester), ['99+']);
+    expect(rowPills(tester), ['120']);
   });
 
   test('unreadCountLabel: the number up to 99, then 99+', () {
@@ -144,8 +137,6 @@ void main() {
     expect(tabBadge(tester), '1');
     await tapTab(tester, 'Chats');
     await tester.pump(const Duration(seconds: 7));
-    await tester.tap(find.byKey(const Key('segment-channels')));
-    await tester.pump();
     expect(rowPills(tester), ['1']);
   });
 }

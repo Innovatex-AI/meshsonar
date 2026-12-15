@@ -1,4 +1,4 @@
-// The real shell with the real chat provider: Chat tab (Contacts | Channels), unread badge (the Drive tab has no chat entry).
+// The real shell with the real chat provider: the Chats tab (one list), the unread badge (the Drive tab has no chat entry).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/chat_wiring.dart';
@@ -22,7 +22,7 @@ void main() {
     kit.dispose();
   });
 
-  testWidgets('Chats tab: Chats is the default segment, the Contacts tab is a real list, the badge counts unread messages, search filters', (tester) async {
+  testWidgets('Chats tab: one list with channels in it, the Contacts tab is a real list, the badge counts unread messages, search filters', (tester) async {
     setSize(tester);
     final ch = await kit.channel(1, 'Ohio');
     kit.bob();
@@ -33,12 +33,9 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('chat-badge')), findsOneWidget);
     await tapTab(tester, 'Chats');
-    expect(find.byKey(const Key('chat-segments')), findsOneWidget);
+    expect(find.byKey(const Key('chat-segments')), findsNothing);
     await tester.pump(const Duration(seconds: 7)); // the banner has gone
-    expect(find.text('Ohio'), findsNothing, reason: 'channels are in the Channels segment only (overhaul 12-13)');
-    await tester.tap(find.byKey(const Key('segment-channels')));
-    await tester.pump();
-    expect(find.text('Ohio'), findsOneWidget, reason: 'Channels lists the channel');
+    expect(find.text('Ohio'), findsOneWidget, reason: 'one list: the channel is in it (messaging plan r2)');
     await tapTab(tester, 'Contacts');
     expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab is a real list, not a placeholder');
     await tapTab(tester, 'Chats');
@@ -67,13 +64,11 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('shell-rail')), matching: find.text('Chats')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-pane-empty')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('segment-channels')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Ohio'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-pane-empty')), findsNothing);
     expect(find.byKey(const Key('composer-field')), findsOneWidget, reason: 'the conversation is in the pane');
-    expect(find.byKey(const Key('chat-segments')), findsOneWidget, reason: 'the list is still on screen beside it');
+    expect(find.byKey(const Key('chat-scroll')), findsOneWidget, reason: 'the list is still on screen beside it');
     await tester.pump(const Duration(seconds: 7));
   });
 }

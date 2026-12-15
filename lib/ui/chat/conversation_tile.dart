@@ -150,6 +150,7 @@ class _ConversationTileState extends State<ConversationTile> {
     final titleStyle = AppType.headline.copyWith(color: c.textPrimary);
     final subStyle = AppType.subhead.copyWith(color: c.textMuted);
     final stampStyle = AppType.subhead.copyWith(color: c.textMuted, fontFeatures: AppType.tabular);
+    final stampBelow = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5;
     final room = r.isRoom && widget.roomLoggedIn != null;
     final roomState = room ? (widget.roomLoggedIn! ? 'Logged in' : 'Tap to log in') : null;
 
@@ -210,10 +211,14 @@ class _ConversationTileState extends State<ConversationTile> {
                           const SizedBox(width: 4),
                           Text('@', key: Key('mentions-only-${r.key}'), style: AppType.footnote.copyWith(color: c.textMuted, fontWeight: FontWeight.w700)),
                         ],
-                        const Spacer(),
-                        const SizedBox(width: Gap.s),
-                        Text(widget.stamp, maxLines: 1, style: stampStyle),
+                        if (!stampBelow) ...[
+                          const Spacer(),
+                          const SizedBox(width: Gap.s),
+                          Text(widget.stamp, maxLines: 1, style: stampStyle),
+                        ],
                       ]),
+                      // Large text: the time goes under the name, as Messages does, instead of squeezing it.
+                      if (stampBelow) Text(widget.stamp, maxLines: 1, overflow: TextOverflow.ellipsis, style: stampStyle),
                       const SizedBox(height: 2),
                       Row(children: [
                         Expanded(child: line2),

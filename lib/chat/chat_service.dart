@@ -737,9 +737,11 @@ class ChatService {
     }
   }
 
+  /// The person read [convKey]: its messages are read and its failed messages seen (the Chats row's red disc goes).
   void markRead(String convKey) {
     final wasMarked = store.messages.conversation(convKey)?.markedUnread ?? false;
-    if (store.messages.markConversationRead(convKey) > 0 || wasMarked) _emit(ChatEvent.conversation(convKey));
+    final failures = store.messages.markFailuresSeen(convKey);
+    if (store.messages.markConversationRead(convKey) > 0 || wasMarked || failures) _emit(ChatEvent.conversation(convKey));
   }
 
   /// "Mark unread": the list shows the conversation as unread (one) until it is opened.

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 // Chat wiring against the simulated radio and an in-memory database.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/channel_secret.dart';
+import 'package:meshsonar/app/chat_controller.dart' show radioNotConnectedText;
 import 'package:meshsonar/app/chat_wiring.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/radio/tx_arbiter.dart';
@@ -91,19 +92,21 @@ void main() {
     expect(h.state.privateChannelKeys, isNull);
   });
 
-  test('outbox resumes: a message written while the radio is away goes out after the reconnect', () async {
+  test('radio away: a new message is refused and nothing is stored; after the reconnect it sends (plan r2 D5)', () async {
     final ctl = (await ChatWiring.attach(h.state))!;
     await h.state.connectSimulator();
     await until(() => ctl.store.channels.list(ctl.radioId ?? '').isNotEmpty, what: 'channel row');
     final pub = ctl.store.channels.list(ctl.radioId!).single;
     await h.state.disconnect(quiet: true);
     await until(() => !ctl.radioConnected, what: 'unbound');
-    final r = ctl.send(pub.convKey, 'sent while away');
-    expect(r.ok, isTrue);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(ctl.service.page(pub.convKey).messages.first.isPending, isTrue, reason: 'waits in the outbox');
+    final r = ctl.send(pub.convKey, 'typed while away');
+    expect(r.ok, isFalse);
+    expect(r.error, radioNotConnectedText);
+    expect(ctl.service.page(pub.convKey).messages.where((m) => m.text == 'typed while away'), isEmpty, reason: 'nothing stored');
     expect(await h.state.connectSimulator(), isTrue);
-    await until(() => h.scanner.lastTransport!.sentChannel.any((e) => e.text == 'sent while away'), what: 'queued message delivered', timeout: const Duration(seconds: 20));
+    await until(() => ctl.radioConnected, what: 'bound again');
+    expect(ctl.send(pub.convKey, 'typed while away').ok, isTrue);
+    await until(() => h.scanner.lastTransport!.sentChannel.any((e) => e.text == 'typed while away'), what: 'sent after the reconnect', timeout: const Duration(seconds: 20));
   });
 
   test('reconnect: messages the radio stored while the phone was away are pulled in and saved (Andy, 2026-12-06)', () async {

@@ -50,22 +50,25 @@ class ChatWiring {
     if (controller.value != null) return controller.value;
     final store = await open();
     final sink = SwitchableSink();
-    late final ChatController ctl;
+    // Nullable, not late: the service asks for the name while the controller is still being built (its first unread
+    // count), and there is no name before a radio connects anyway.
+    ChatController? built;
     final service = ChatService(
       store: store,
       sink: sink,
-      selfName: () => ctl.selfName,
+      selfName: () => built?.selfName,
       nowMs: () => app.services.clock().millisecondsSinceEpoch,
       // A full contact download holds the radio's command queue for its whole length: not while pings are going out.
       deferContactSync: () => app.driving,
     );
-    ctl = ChatController(
+    final ctl = ChatController(
       store: store,
       service: service,
       sink: sink,
       wardriveChannelName: () => app.settings.channel,
       now: app.services.clock,
     );
+    built = ctl;
     appTipStore = ChatDbTipStore(store); // one-time tips are remembered across launches
     service.start();
     service.applyRetention();
