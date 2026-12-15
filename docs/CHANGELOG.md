@@ -5,6 +5,15 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.19+121] — 2026-12-15 — Wardriving floods stay rare
+
+- **A flood at most every 3 minutes, and only where the map has no recent result.** An automatic #wardriving flood now goes out only where neither the network map nor this drive has a ping a repeater heard in the last 14 days, and never more often than once every 3 minutes per driver (Ping now counts too). Every other automatic ping is a zero-hop check of the repeaters in direct range: nothing is repeated across the mesh.
+- **No flood after a missed check.** When no repeater answers a zero-hop check, the spot is recorded as "no answer" on the phone. It is not uploaded as a dead spot and no flood follows. Repeaters answer only 4 checks every 2 minutes, shared by everyone nearby, so a miss often means the budget was spent, not that there is no coverage.
+- **Pings carry only `MS:` and the tag.** The MeshSonar notes (and the setting), the note that waited for a heard repeater and the extra ping at the end of a drive are removed.
+- **Which scope a flood carries** shows on the Drive panel (Floods) and in Settings > Driving > Ping details: the radio's default scope, or Unscoped.
+- Radios too old for zero-hop checks flood on the same 3-minute cap and only listen in between.
+- The automatic ping interval is 30 s to 2 min (it was 10 s to 2 min); an older setting below 30 s becomes 30 s. Smart pinging is no longer a switch: it is how every drive works. Settings > Driving explains the rule under "How automatic pings work".
+
 ## [1.0.18+120] — 2026-12-14 — Setup page fields line up
 
 - Set up MeshSonar: the text fields (Radio name, Callsign, Name on the map, Email) start where the row titles start, like Antenna, instead of 12 px further right.

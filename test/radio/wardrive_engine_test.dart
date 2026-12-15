@@ -226,17 +226,15 @@ void main() {
     await rig.engine.stop();
   });
 
-  group('Hybrid pinging (MeshMapper Hybrid, Andy 2026-12-10)', () {
-    test('a covered spot gets a zero-hop discovery ping, not a #wardriving flood', () async {
+  group('Wardriving plan v2, Stage 1: discovery on mapped roads, no flood after a miss', () {
+    test('a mapped spot gets a zero-hop discovery ping, not a #wardriving flood', () async {
       final rig = Rig(speedMps: 13, gpsScale: 20);
-      // A repeater where the drive starts, so a repeater answers every time: with only the default ones a few km away the
-      // simulated link sometimes drops the answer, the engine (rightly) floods instead, and the test failed about 1 run in 3.
+      // A repeater where the drive starts, so a repeater answers every time.
       final here = rig.radio.location.positionAt(DateTime.now());
       rig.radio.repeaters.add(SimulatedRepeater('Right Here', here.lat, here.lon));
       await rig.open();
-      rig.engine.discoverHere = (lat, lon) => true;
-      await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
-      // Wait for the discovery ping itself instead of assuming it is the first ping.
+      rig.engine.mappedHere = (lat, lon) => true;
+      await rig.engine.start(const WardriveConfig(intervalSec: 30, minDistanceM: 15, listenWindow: window));
       for (var i = 0; i < 30 && !rig.pings.any((q) => q.wireTag == null); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
@@ -247,38 +245,52 @@ void main() {
       expect(p.echoes.every((e) => e.hops == 1), isTrue);
       expect(p.echoes.first.repeater, p.neighbor!.repeater, reason: 'strongest answer first, and it is the neighbor');
       expect(p.echoes.map((e) => e.repeater).toSet().length, p.echoes.length, reason: 'one echo per repeater');
-      expect(DriveBatch.outcomeOf(p), 'echo', reason: 'uploaded as heard, not "no reply" (the 1.0.9-1.0.10 bug)');
-      expect(p.heardNothing, isFalse);
+      expect(DriveBatch.outcomeOf(p), 'echo', reason: 'uploaded as heard, not "no reply"');
       expect(p.pktHash, isNull);
       expect(rig.radio.sentFrames.where((f) => f[0] == 55), isNotEmpty, reason: 'CMD_SEND_CONTROL_DATA (discover)');
-      expect(rig.engine.discoveryPings, greaterThanOrEqualTo(1));
-      expect(rig.pings.where((q) => q.wireTag != null && q.ts.isAfter(p.ts)), isEmpty, reason: 'covered: no flood after an answered discovery');
+      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'mapped: never a flood');
+      expect(rig.engine.floodPings, 0);
       await rig.engine.stop();
     }, timeout: const Timeout(Duration(seconds: 30)));
 
-    test('no repeater answers the discovery: the spot is a gap, so it floods after all', () async {
+    test('no repeater answers the discovery: "no answer", no flood, nothing painted as a gap', () async {
       final rig = Rig(speedMps: 13, gpsScale: 20);
       rig.radio.repeaters.clear();
       await rig.open();
-      rig.engine.discoverHere = (lat, lon) => true;
-      await rig.engine.start(const WardriveConfig(intervalSec: 10, minDistanceM: 15, listenWindow: window));
+      rig.engine.mappedHere = (lat, lon) => true;
+      await rig.engine.start(const WardriveConfig(intervalSec: 30, minDistanceM: 15, listenWindow: window));
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       expect(rig.radio.sentFrames.where((f) => f[0] == 55), isNotEmpty);
-      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isNotEmpty, reason: 'flooded once nobody answered');
+      expect(rig.radio.sentFrames.where((f) => f[0] == 3), isEmpty, reason: 'a miss is never followed by a flood');
       expect(rig.engine.discoveryMisses, greaterThanOrEqualTo(1));
-      expect(rig.pings.first.neighbor, isNull);
+      expect(rig.engine.noAnswerSpots, isNotEmpty);
+      expect(rig.pings, isEmpty, reason: 'no ping is uploaded for a miss, so the map shows no gap');
+      expect(rig.statuses.any((st) => (st.message ?? '').contains('No answer')), isTrue);
       await rig.engine.stop();
     }, timeout: const Timeout(Duration(seconds: 30)));
 
-    test('an uncovered spot floods as before; manual pings always flood', () async {
+    test('an unmapped spot floods; manual pings always flood and carry only MS: and the tag', () async {
       final rig = Rig(speedMps: 0);
       await rig.open();
-      rig.engine.discoverHere = (lat, lon) => false;
+      rig.engine.mappedHere = (lat, lon) => false;
       await rig.engine.start(manual());
       await rig.engine.pingNow();
-      expect(rig.radio.sentFrames.where((f) => f[0] == 3), hasLength(1));
+      final sends = rig.radio.sentFrames.where((f) => f[0] == 3).toList();
+      expect(sends, hasLength(1));
+      expect(String.fromCharCodes(sends.single.sublist(7)), matches(RegExp(r'^MS:[0-9a-z]{10}$')));
       expect(rig.radio.sentFrames.where((f) => f[0] == 55), isEmpty);
+      expect(rig.engine.floodPings, 1);
       await rig.engine.stop();
+    });
+
+    test('stop sends nothing more: no end-of-drive ping', () async {
+      final rig = Rig(speedMps: 0);
+      await rig.open();
+      await rig.engine.start(manual());
+      await rig.engine.pingNow();
+      final before = rig.radio.sentFrames.length;
+      await rig.engine.stop();
+      expect(rig.radio.sentFrames.skip(before).where((f) => f[0] == 3 || f[0] == 55), isEmpty);
     });
   });
 

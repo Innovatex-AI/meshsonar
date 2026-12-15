@@ -2,9 +2,12 @@
 // are sent at all, what exactly goes on the air, what it costs in airtime, how often, and what became of the ones of the
 // current drive (heard by repeaters on the phone, confirmed by observers on the server).
 //
-// Honest by construction: MeshSonar only ever transmits ONE thing while wardriving, the ping "MS:" + 10 random characters on
-// the wardrive channel, as an ordinary flood group text. That text is the message the network's observers hear and report.
-// "Send pings to the mesh" off = listen-only (discovery): nothing is transmitted and no observer can confirm anything.
+// Honest by construction: MeshSonar transmits two things while wardriving. A zero-hop discovery request (only repeaters in
+// direct range answer; nothing is repeated), and, where the map has no result from the last 14 days and at most once every 3
+// minutes, the flood ping "MS:" + 10 random characters on the wardrive channel. That flood is what the network's observers
+// hear and report. "Send pings to the mesh" off = listen-only: nothing is transmitted and no observer can confirm anything.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
@@ -18,7 +21,15 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String wardrivingHelp = 'An auto-ping goes out when the time has passed and you have moved the distance.';
+const String wardrivingHelp = 'An automatic ping goes out when the time has passed and you have moved the distance. Where the map '
+    'already has a result from the last 14 days it is a zero-hop check of nearby repeaters, never a flood.';
+
+/// The rule, in words, for Settings and the help pages (wardriving plan v2, Stage 1).
+const String automaticPingRule = 'On roads the map shows a result for in the last 14 days, each automatic ping is a zero-hop '
+    'check: only repeaters in direct range answer and nothing travels across the mesh. Where there is no recent result, a '
+    '#wardriving flood goes out, at most once every 3 minutes, with zero-hop checks in between. If no repeater answers a '
+    'check, that spot is recorded as "no answer", not as a gap, and no flood follows. Radios too old for zero-hop checks '
+    'only listen between floods. Ping now always sends one flood.';
 
 const String _notSendingReason = 'Off while pings are not sent: nothing is transmitted. Turn on "Send pings to the mesh" to '
     'use it.';
@@ -35,13 +46,13 @@ List<Widget> pingCadenceTiles(BuildContext context, {String prefix = ''}) {
       key: Key('${prefix}interval'),
       sliderKey: Key('${prefix}interval-slider'),
       icon: Icons.timer_outlined,
-      title: 'Auto-ping',
+      title: 'Automatic ping',
       stops: intervalStops,
       value: st.intervalSec,
       label: (v) => 'Every $v s',
-      caption: 'Shorter maps more, but uses more airtime on the shared mesh.',
+      caption: 'How often a zero-hop check may go out. Floods are never more often than once every 3 minutes.',
       disabledReason: _notSendingReason,
-      minLabel: '10 s',
+      minLabel: '${Settings.minIntervalSec} s',
       maxLabel: '2 min',
       enabled: sending,
       onChanged: (v) => s.updateSettings(s.settings.copyWith(intervalSec: v)),
@@ -54,7 +65,7 @@ List<Widget> pingCadenceTiles(BuildContext context, {String prefix = ''}) {
       stops: units.minDistanceStops(distanceStops),
       value: st.minDistanceM,
       label: units.sliderDistance,
-      caption: 'No auto-ping until you have moved this far (skips red lights).',
+      caption: 'No automatic ping until you have moved this far (skips red lights).',
       disabledReason: _notSendingReason,
       minLabel: units.sliderDistance(units.minDistanceStops(distanceStops).first),
       maxLabel: units.sliderDistance(units.minDistanceStops(distanceStops).last),
@@ -111,29 +122,14 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
     SettingsAnchor(id: 'interval', child: tiles[0]),
     SettingsAnchor(id: 'min-distance', child: tiles[1]),
     SettingsAnchor(
-      id: 'smart-ping',
-      child: AppSwitchListTile(
-        key: const Key('smart-ping'),
-        secondary: const Icon(Icons.auto_awesome_outlined),
-        title: const Text('Smart pinging'),
+      id: 'ping-rule',
+      child: AppListTile(
+        key: const Key('ping-rule'),
+        leading: const Icon(Icons.rule),
+        title: const Text('How automatic pings work'),
         subtitle: sending
-            ? const Text('Where the map already shows recent coverage, checks nearby repeaters with a zero-hop request instead of flooding the mesh. Pings flood only in gaps and new areas, and when no repeater answers.')
-            : const SettingsWhyNot('Listen-only drives send no pings: turn on Send pings to the mesh first.'),
-        value: st.smartPing,
-        onChanged: sending ? (v) => s.updateSettings(st.copyWith(smartPing: v)) : null,
-      ),
-    ),
-    SettingsAnchor(
-      id: 'ping-notes',
-      child: AppSwitchListTile(
-        key: const Key('ping-notes'),
-        secondary: const Icon(Icons.campaign_outlined),
-        title: const Text('Add a MeshSonar note now and then'),
-        subtitle: sending
-            ? const Text('The first and last ping of a drive, and about one every 15 minutes, carry a short line with your area\'s map link. Only after a repeater heard you.')
-            : const SettingsWhyNot('Listen-only drives send no pings: turn on Send pings to the mesh first.'),
-        value: st.pingNotes,
-        onChanged: sending ? (v) => s.updateSettings(st.copyWith(pingNotes: v)) : null,
+            ? Text(automaticPingRule, key: const Key('ping-rule-text'))
+            : const SettingsWhyNot('Listen-only drives send nothing: turn on Send pings to the mesh first.'),
       ),
     ),
     pingFeedbackRows(context),
@@ -150,7 +146,8 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
   final airMs = info == null
       ? null
       : wardrivePingAirtimeMs(radioName: info.name, sf: info.radio.sf, bwKhz: info.radio.bwKhz, cr: info.radio.cr);
-  final shareOfTime = airMs == null || st.intervalSec <= 0 ? null : 100 * airMs / (st.intervalSec * 1000);
+  // Floods: at most one every 3 minutes (wardrive_engine.dart floodMinGap).
+  final shareOfTime = airMs == null || st.intervalSec <= 0 ? null : 100 * airMs / (180 * 1000);
   final shown = info?.name.isNotEmpty == true ? info!.name : 'Your radio';
   return [
     SettingsAnchor(
@@ -211,17 +208,19 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
         ]),
       ),
     ),
+    SettingsAnchor(id: 'flood-scope', child: FloodScopeTile(state: s)),
     SettingsAnchor(
       id: 'ping-airtime',
       child: AppListTile(
         key: const Key('ping-airtime'),
         leading: const Icon(Icons.timer_outlined),
-        title: const Text('Airtime per ping'),
+        title: const Text('Airtime per flood'),
         subtitle: Text(
           airMs == null
-              ? 'Connect a radio to see how long one ping is on the air.'
-              : 'About ${airtimeLabel(airMs)} on air at SF${info!.radio.sf} / ${info.radio.bwKhz!.toStringAsFixed(1)} kHz'
-                  '${shareOfTime == null || !sending ? '' : ', ${shareOfTime.toStringAsFixed(1)}% of the time at one ping every ${st.intervalSec} s'}.',
+              ? 'Connect a radio to see how long one flood is on the air.'
+              : 'About ${airtimeLabel(airMs)} on air at SF${info!.radio.sf} / ${info.radio.bwKhz!.toStringAsFixed(1)} kHz for this radio, '
+                  'and again for every repeater that repeats it'
+                  '${shareOfTime == null || !sending ? '' : '. At most ${shareOfTime.toStringAsFixed(2)}% of the time at one flood every 3 minutes'}.',
         ),
       ),
     ),
@@ -285,4 +284,48 @@ String observerLine(AppState s) {
     ObserverFeedbackState.unavailable => 'Observers: this server does not report them.',
     ObserverFeedbackState.noKey => 'Observers: needs a driver key, because only uploaded pings can be matched.',
   };
+}
+
+/// "Flood scope": the region a #wardriving flood carries, read from the radio (its saved default scope). Unscoped floods
+/// reach every repeater that allows them; a scoped flood stops at repeaters that do not list that region.
+class FloodScopeTile extends StatefulWidget {
+  final AppState state;
+  const FloodScopeTile({super.key, required this.state});
+  @override
+  State<FloodScopeTile> createState() => _FloodScopeTileState();
+}
+
+class _FloodScopeTileState extends State<FloodScopeTile> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.state.connected && !widget.state.driving) unawaited(widget.state.refreshFloodScope());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    return AppListTile(
+      key: const Key('flood-scope'),
+      leading: const Icon(Icons.travel_explore),
+      title: const Text('Flood scope'),
+      subtitle: Text(floodScopeSummary(s.driveFloodScope, connected: s.connected), key: const Key('flood-scope-text')),
+    );
+  }
+}
+
+/// The flood scope in words for the settings row and the drive screen.
+String floodScopeSummary(String? scope, {required bool connected}) {
+  if (scope == null) {
+    return connected
+        ? 'Could not read the radio\'s scope. Floods carry whatever default scope the radio has saved.'
+        : 'Connect a radio to see which scope its floods carry.';
+  }
+  if (scope.isEmpty) {
+    return 'Unscoped: a flood reaches every repeater that allows unscoped traffic. Set a default scope for your region '
+        'under Radio to keep floods inside it.';
+  }
+  return 'Scope #$scope: only repeaters that carry #$scope repeat a flood. It is the radio\'s default scope, set under Radio.';
 }

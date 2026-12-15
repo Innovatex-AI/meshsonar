@@ -163,6 +163,7 @@ class MediumContent {
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AntennaChip(state: s),
         PingSettingsChip(state: s),
+        FloodScopeRow(state: s),
         LogButton(state: s),
         if (!driving && onWhereToDrive != null)
           DrivePanelRow(

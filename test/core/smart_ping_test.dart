@@ -3,27 +3,25 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/smart_ping.dart';
 
 void main() {
-  test('a cell is covered after two pings heard by 2+ repeaters', () {
+  test('a cell has a good result once one of this drive\'s pings was heard by a repeater', () {
     final c = SmartPingCells();
-    c.record(40.0001, -83.0001, 3);
+    c.record(40.0001, -83.0001, 0); // nobody heard it: not a result
     expect(c.covered(40.0002, -83.0002), isFalse);
-    c.record(40.0003, -83.0003, 1); // weak ping: not counted
-    expect(c.covered(40.0002, -83.0002), isFalse);
-    c.record(40.0004, -83.0004, 2);
+    c.record(40.0003, -83.0003, 1);
     expect(c.covered(40.0002, -83.0002), isTrue);
     expect(c.covered(40.01, -83.0002), isFalse); // ~1 km north: a new cell
     c.clear();
     expect(c.covered(40.0002, -83.0002), isFalse);
   });
 
-  test('setting defaults on, survives JSON, written only when off', () {
-    expect(const Settings().smartPing, isTrue);
-    expect(const Settings().toJson().containsKey('smart_ping'), isFalse);
-    final off = const Settings().copyWith(smartPing: false);
-    expect(Settings.fromJson(off.toJson()).smartPing, isFalse);
+  test('the old smart_ping and ping_notes settings are gone and an old settings file still loads', () {
+    final s = Settings.fromJson({...const Settings().toJson(), 'smart_ping': false, 'ping_notes': true, 'interval_sec': 10});
+    expect(s.toJson().containsKey('smart_ping'), isFalse);
+    expect(s.toJson().containsKey('ping_notes'), isFalse);
+    expect(s.intervalSec, 30, reason: 'the automatic ping is never closer than 30 s');
   });
 
-  group('RecentCoverage (Hybrid pinging)', () {
+  group('RecentCoverage (no flood on mapped roads)', () {
     final now = DateTime.utc(2026, 12, 10, 3);
     String ago(int days) => now.subtract(Duration(days: days)).toIso8601String();
     test('square grid: a cell a repeater heard in the last 14 days counts; silent or old cells do not', () {

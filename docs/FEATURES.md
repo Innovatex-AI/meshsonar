@@ -550,14 +550,24 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
 
 (`DefaultWardriveEngine`, settings *Auto-ping*, *Minimum distance* and *Listen window*; Settings > Wardriving, or the Drive tab's "Ping ..." chip)
 
-- An auto-ping goes out when **both** of these are true:
-  1. **Time:** at least `intervalSec` (10–120 s; default 30) since the last ping, auto or manual. The gap is never
+- An automatic ping is due when **both** of these are true:
+  1. **Time:** at least `intervalSec` (30–120 s; default 30) since the last ping, auto or manual. The gap is never
      shorter than one listen window (4–20 s, default 10, setting *Listen window*; extended while repeats still arrive, see PROTOCOL 5.4).
-  2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 100) from where the last
+  2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 15) from where the last
      ping was sent (haversine, R = 6,371 km).
-- **Smart pinging** (build 84, Settings > Driving, on by default, `core/smart_ping.dart`): an automatic ping is skipped in a
-  ~250 m cell where this drive already has two pings that two or more repeaters heard. The status reads "Well covered here:
-  next ping in a new area" and checks again every 5 s. Manual pings always go; listen-only drives ignore it.
+- **What a due ping sends** (wardriving plan v2, Stage 1, build 121; `DefaultWardriveEngine.mappedHere`, `floodMinGap`):
+  - **Flood** (`MS:` + 10 random characters on the wardrive channel, nothing else) only where neither the network map nor this
+    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), and at most **once every 3 minutes**.
+    Ping now counts against the 3 minutes.
+  - Otherwise a **zero-hop discovery request** (firmware ver code 8+): only repeaters in direct range answer, nothing is
+    repeated, at most one every 30 s (repeaters answer 4 per 2 minutes, shared by everyone). An answer is a heard ping with
+    a one-hop echo per answering repeater. **No answer** is kept on the phone (`noAnswerSpots`, the trace) and is not
+    uploaded, so it never paints a gap; it is never followed by a flood.
+  - A radio that cannot discover sends nothing between floods and on mapped roads ("Mapped here: listening, no flood needed").
+  - No notes, no end-of-drive ping: the 1.0.x ping notes and their scheduler are gone.
+- **Flood scope** (Settings > Driving > Ping details, and the Drive panel's Floods row): the radio's saved default scope
+  (CMD_GET_DEFAULT_FLOOD_SCOPE, firmware ver code 11+), which is what a flood carries; older firmware has none, so its
+  floods are unscoped.
 - The **first ping goes out as soon as the drive has a fix of 50 m or better** (time and distance are both met at once); until
   then the status says "Waiting for GPS (N s)". After 20 s it takes any fix inside 100 m. A cached first fix is never used.
 - Due times sit on a grid of the interval on a monotonic clock: a ping that goes out late (a slow fix, a busy phone) does not push

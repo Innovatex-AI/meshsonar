@@ -22,16 +22,19 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Drive.',
     'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least ${u.distance(15)}, '
-        'it sends a short ping on #wardriving and listens for 10 seconds.',
+        'it checks which repeaters are in direct range with a zero-hop request. Where the map has no result from the last 14 days it sends a short '
+        'ping on #wardriving instead, at most once every 3 minutes, and listens for 10 seconds.',
   ),
   (
     'Repeaters answer.',
-    'Each repeater that repeats the ping is written down with how strongly it was heard (SNR). A ping nobody repeated is kept too: that is how a dead spot shows.',
+    'Each repeater that answers or repeats is written down with how strongly it was heard (SNR). A flood nobody repeated is kept too: that is how a dead spot shows. '
+        'A zero-hop check nobody answered is "no answer", not a dead spot: repeaters answer only 4 checks every 2 minutes, shared by everyone nearby.',
   ),
   (
-    'Smart pinging saves airtime.',
-    'Where a repeater heard someone at that spot in the last 14 days, the app sends a zero-hop discover instead of a flood: only repeaters in direct range '
-        'answer and nothing is passed on. An answer counts as heard, with the signal both ways. No answer, and the full ping goes out.',
+    'Floods stay rare.',
+    'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 14 days the app only sends zero-hop '
+        'checks: only repeaters in direct range answer and nothing is passed on. An answer counts as heard, with the signal both ways. No answer never '
+        'turns into a flood.',
   ),
   (
     'The region\'s map fills in.',
@@ -79,11 +82,11 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
 List<_Section> _methodSectionsFor(Units u) => <_Section>[
   _Section('What counts as heard', [
     'A ping is heard when at least one repeater repeated it straight back to the radio that sent it. Only repeaters that answered directly (one hop) count for the '
-        'map. A Smart pinging discover that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A ping nobody answered '
-        'is kept: it is how a dead zone shows.',
+        'map. A zero-hop check that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A flood nobody repeated '
+        'is kept: it is how a dead zone shows. A zero-hop check nobody answered is not uploaded as a dead zone.',
     <String>[
-      'Auto-ping 30 s (10 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
-      'Smart pinging looks back 14 days and sends at most one discover every 30 s.',
+      'Automatic ping 30 s (30 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
+      'Floods: only where the map has no result from the last 14 days, at most one every 3 minutes. Zero-hop checks: at most one every 30 s.',
       'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
     ],
   ], fold: true, open: true),
