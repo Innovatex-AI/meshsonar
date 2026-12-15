@@ -1,6 +1,8 @@
-// Round 3, the MeshTrack side of Chat: C-U2 (friends' position updates in a channel that is not a group are one line and an
-// offer, never a bubble each, never unread), C-U7 (a group's thread opens its group in one tap) and D4 ("Share my position"
-// in a direct message, following the privacy zones and Exact / Approximate).
+// Round 3, the MeshTrack side of Chat: C-U2 (friends' position updates in a channel that is not a group are taken out of
+// chat, never a bubble each, never unread) and D4 (Share location in the composer's "+", following the privacy zones and
+// Exact / Approximate). Messaging plan r2 (R9) moved MeshTrack notes out of threads, so the thread shows none of this, and
+// Share location now fills the box like MeshCore One: nothing is sent until Send.
+import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
@@ -36,8 +38,6 @@ void main() {
       expect(rig.svc.onChannelText(MtInboundText(channelId: 3, text: 'Jo: see you there', receivedAt: rig.clock)), isFalse, reason: 'ordinary chat stays chat');
       final s = rig.svc.strayShares(3);
       expect({for (final x in s) x.name: x.updates}, {'Jo': 2, 'Sam': 1});
-      expect(strayPositionsLine(s), anyOf('Sam and Jo shared their positions · 3 updates', 'Jo and Sam shared their positions · 3 updates'));
-      expect(strayPositionsLine([s.firstWhere((x) => x.name == 'Jo')]), 'Jo shared their position · 2 updates');
       // The channel becomes a group: what was heard goes on the map and the line goes away.
       rig.svc.addGroup(3, 'Club');
       expect(rig.svc.strayShares(3), isEmpty);
@@ -45,7 +45,7 @@ void main() {
       await rig.svc.dispose();
     });
 
-    testWidgets('the thread shows ONE line for them and offers "Use for MeshTrack" once', (tester) async {
+    testWidgets('the thread shows no MeshTrack line or offer, and they are never unread', (tester) async {
       phone(tester);
       final rig = MtRig();
       final ch = await kit.channel(3, 'Club');
@@ -55,34 +55,12 @@ void main() {
       }
       await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
       await tester.pump();
-      expect(find.text('Jo shared their position · 6 updates'), findsOneWidget);
-      expect(find.byKey(const Key('stray-offer')), findsOneWidget);
-      expect(kit.controller.unreadMessages, 0, reason: 'never unread');
-      await tester.tap(find.byKey(const Key('stray-offer-use')));
-      await tester.pumpAndSettle();
-      expect(rig.ops.calls, contains('use:${ch.id}'));
+      expect(find.textContaining('shared their position'), findsNothing);
       expect(find.byKey(const Key('stray-offer')), findsNothing);
+      expect(find.byKey(const Key('conv-mt-group')), findsNothing);
+      expect(kit.controller.unreadMessages, 0, reason: 'never unread');
       await rig.done(tester);
     });
-  });
-
-  testWidgets('C-U7: a MeshTrack group\'s thread has a people button that opens the group', (tester) async {
-    phone(tester);
-    final rig = MtRig();
-    final ch = await kit.channel(4, 'Family');
-    rig.svc.addGroup(ch.id!, 'Family');
-    final other = await kit.channel(5, 'Ohio');
-    await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: other.convKey)));
-    await tester.pump();
-    expect(find.byKey(const Key('conv-mt-group')), findsNothing, reason: 'not a group');
-    await tester.pumpWidget(rig.host(ConversationScreen(key: UniqueKey(), controller: kit.controller, convKey: ch.convKey)));
-    await tester.pump();
-    expect(find.byKey(const Key('conv-mt-group')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('conv-mt-group')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Family'), findsWidgets);
-    expect(find.byKey(const Key('conv-mt-group')), findsOneWidget);
-    await rig.done(tester);
   });
 
   group('D4: Share my position in a direct message', () {
@@ -108,26 +86,22 @@ void main() {
       await rig.svc.dispose();
     });
 
-    testWidgets('the composer button confirms who gets it and how fine, then sends one ordinary message', (tester) async {
+    testWidgets('Share location puts the position in the box; nothing is sent until Send', (tester) async {
       phone(tester);
       final rig = MtRig();
       rig.fix();
       kit.bob();
       await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ConvKey.dm(bobKey))));
       await tester.pump();
-      await openPlus(tester);
-      expect(find.byKey(const Key('composer-position')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('composer-position')));
+      await plusItem(tester, 'composer-share-location');
       await tester.pumpAndSettle();
-      expect(find.text('Share my position with Bob?'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('share-position-confirm')));
-      await tester.pumpAndSettle();
-      final sent = kit.store.messages.page(ConvKey.dm(bobKey)).messages.single;
-      expect(sent.text, startsWith('My position: '));
+      final field = tester.widget<CupertinoTextField>(find.byKey(const Key('composer-field')));
+      expect(field.controller!.text, startsWith('My position: '));
+      expect(kit.store.messages.page(ConvKey.dm(bobKey)).messages, isEmpty, reason: 'no confirmation sheet and no send by itself');
       await rig.done(tester);
     });
 
-    testWidgets('inside a privacy zone nothing is sent and the reason is said; a channel says everyone there can read it', (tester) async {
+    testWidgets('inside a privacy zone the box stays empty and the reason is said; channels get Share location too', (tester) async {
       phone(tester);
       final rig = MtRig();
       rig.fix();
@@ -135,20 +109,19 @@ void main() {
       kit.bob();
       await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ConvKey.dm(bobKey))));
       await tester.pump();
-      await plusItem(tester, 'composer-position');
+      await plusItem(tester, 'composer-share-location');
       await tester.pump();
       expect(find.textContaining('privacy zone'), findsOneWidget);
+      final field = tester.widget<CupertinoTextField>(find.byKey(const Key('composer-field')));
+      expect(field.controller!.text, isEmpty);
       expect(kit.store.messages.page(ConvKey.dm(bobKey)).messages, isEmpty);
+      dismissAppToast();
       rig.zones = const PrivacyZones([]);
       final ch = await kit.channel(1, 'Ohio');
       await tester.pumpWidget(rig.host(ConversationScreen(key: UniqueKey(), controller: kit.controller, convKey: ch.convKey)));
       await tester.pump();
       await openPlus(tester);
-      expect(find.byKey(const Key('composer-position')), findsOneWidget, reason: 'channels can get a position too, as in the official app');
-      await tester.tap(find.byKey(const Key('composer-position')));
-      await tester.pumpAndSettle();
-      expect(find.text('Share my position?'), findsOneWidget);
-      expect(find.textContaining('Everyone here can read it.'), findsOneWidget);
+      expect(find.byKey(const Key('composer-share-location')), findsOneWidget, reason: 'channels can get a position too, as in MeshCore One');
       await rig.done(tester);
     });
   });

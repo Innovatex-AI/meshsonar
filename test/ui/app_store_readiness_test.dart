@@ -183,10 +183,11 @@ void main() {
 
     test('no unused permission strings: no peripheral role, only the prompts the app triggers', () {
       expect(plist, isNot(contains('NSBluetoothPeripheralUsageDescription')));
-      for (final k in ['NSBluetoothAlwaysUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription']) {
+      for (final k in ['NSBluetoothAlwaysUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSCameraUsageDescription']) {
         expect(plist, contains(k));
       }
-      for (final k in ['NSMicrophoneUsageDescription', 'NSContactsUsageDescription', 'NSUserTrackingUsageDescription']) {
+      // Chat photos were removed in 1.0.21 (messaging plan r2, R13): no photo library prompts.
+      for (final k in ['NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSMicrophoneUsageDescription', 'NSContactsUsageDescription', 'NSUserTrackingUsageDescription']) {
         expect(plist, isNot(contains(k)), reason: k);
       }
     });
@@ -200,19 +201,11 @@ void main() {
       expect(plist, isNot(contains('NSAllowsArbitraryLoads')));
     });
 
-    test('the camera string names its two uses: a photo for a chat, and Scan QR code (nothing from a scan is recorded)', () {
+    test('the camera string says it is for Scan QR code only, and nothing from a scan is recorded', () {
       final m = RegExp(r'NSCameraUsageDescription</key>\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
-      expect(m, contains('Take a photo to share in a chat'));
-      expect(m, contains('uploaded'), reason: 'photos leave the phone; the string must say so');
       expect(m, contains('Scan QR code'));
-      expect(m, contains('nothing from a scan is recorded'));
-    });
-
-    test('the photo library strings are plain: pick a photo for a chat, save a photo from a chat', () {
-      String v(String k) => RegExp('$k</key>\\s*<string>(.*?)</string>', dotAll: true).firstMatch(plist)!.group(1)!;
-      expect(v('NSPhotoLibraryUsageDescription'), startsWith('Pick a photo to share in a chat.'));
-      expect(v('NSPhotoLibraryUsageDescription'), contains('uploaded'), reason: 'photos leave the phone; the string must say so');
-      expect(v('NSPhotoLibraryAddUsageDescription'), 'Save a photo from a chat to your Photos.');
+      expect(m, contains('Nothing from a scan is recorded'));
+      expect(m.toLowerCase(), isNot(contains('photo')));
     });
 
     test('the Always string says background use is for recording a drive, not "never when not driving" nor region tracking', () {
@@ -291,9 +284,10 @@ void main() {
       expect(v('NSLocationWhenInUseUsageDescription'), allOf(contains('region'), contains('map')));
     });
 
-    test('privacy manifest declares what the app collects: photos (uploaded), coarse and precise location, all linked, none for tracking', () {
+    test('privacy manifest declares what the app collects: coarse and precise location, all linked, none for tracking; no photos', () {
       final m = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
-      for (final type in ['PhotosorVideos', 'CoarseLocation', 'PreciseLocation', 'UserID', 'OtherUserContent']) {
+      expect(m, isNot(contains('NSPrivacyCollectedDataTypePhotosorVideos')), reason: 'chat photos were removed in 1.0.21');
+      for (final type in ['CoarseLocation', 'PreciseLocation', 'UserID', 'OtherUserContent']) {
         final block = RegExp('<string>NSPrivacyCollectedDataType$type</string>(.*?)</dict>', dotAll: true).firstMatch(m);
         expect(block, isNotNull, reason: '$type must be declared');
         expect(block!.group(1), contains('NSPrivacyCollectedDataTypeLinked</key>\n\t\t\t<true/>'), reason: '$type is linked to the driver key');

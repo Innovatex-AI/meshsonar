@@ -156,7 +156,7 @@ String? hopsChipText(ChatMessage m) {
   final h = m.pathLen;
   if (h == null) return null;
   if (h == 0) return 'Direct';
-  return h == 1 ? '1 hop' : '$h hops';
+  return h == 1 ? '1 hop' : '$h hops'; // copy-ok: opt-in Show hops chip (Settings > Chat options), as in MeshCore One
 }
 
 /// The path hash size chip ("2-byte"), when the message came through repeaters and the size is a MeshCore size (1 to 3).
@@ -534,7 +534,11 @@ class _Footer extends StatelessWidget {
             key: Key('retry-$messageId'),
             behavior: HitTestBehavior.translucent,
             onTap: retry,
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), child: KeyedSubtree(key: Key('status-$messageId'), child: icon)),
+            // A full-size target (44 pt, 48 on Android): the failed bubble's footer is that tall.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: Hit.of(context), minHeight: Hit.of(context)),
+              child: Center(widthFactor: 1, heightFactor: 1, child: KeyedSubtree(key: Key('status-$messageId'), child: icon)),
+            ),
           ),
         );
     }

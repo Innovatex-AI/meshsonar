@@ -36,9 +36,9 @@ String roomSubtitle({required bool joined}) => joined ? 'Room · Joined' : 'Room
 /// The grey line under a direct message's name in its thread (MeshCore One ChatConversationType): "Flood" while the radio
 /// has no route, "Direct" for a neighbour, "Direct · 2 hops" along a saved route.
 String dmThreadLine(Contact? c) {
-  if (c == null || !c.hasPath) return 'Flood';
+  if (c == null || !c.hasPath) return 'Flood'; // copy-ok: thread header route line, as in MeshCore One
   final n = c.pathHops ?? 0;
-  return n == 0 ? 'Direct' : 'Direct · $n ${n == 1 ? 'hop' : 'hops'}';
+  return n == 0 ? 'Direct' : 'Direct · $n ${n == 1 ? 'hop' : 'hops'}'; // copy-ok: thread header route line, as in MeshCore One
 }
 
 /// A channel thread's grey line: its region, or nothing.

@@ -87,11 +87,11 @@ void main() {
     expect(ShellController.active!.tab, AppTab.contacts);
     expect(find.byKey(const Key('network-subtitle')), findsOneWidget);
     expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
-    // Chats has no Radio segment.
+    // Chats is one list since 1.0.21 (messaging plan r2): no Radio segment, no Channels segment.
     await tapShellTab(tester, 'Chats');
     await settleLive(tester);
     expect(find.byKey(const Key('segment-radio')), findsNothing);
-    expect(find.byKey(const Key('segment-channels')), findsOneWidget);
+    expect(find.byKey(const Key('segment-channels')), findsNothing);
   });
 
   testWidgets('reachability: every entry the old More list had is still reachable', (tester) async {

@@ -1155,9 +1155,11 @@ class NewMessagesLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
         child: Row(children: [
           Expanded(child: Container(height: 1, color: c.accent)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-            child: Text('New messages', style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w700)),
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+              child: Text('New messages', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.accent, fontWeight: FontWeight.w700)),
+            ),
           ),
           Expanded(child: Container(height: 1, color: c.accent)),
         ]),

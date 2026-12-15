@@ -48,11 +48,27 @@ void main() {
       expect(r.c.pendingOpen.value, isNull, reason: 'nothing opens');
     });
 
-    test('with no radio known it opens the conversation instead', () async {
+    test('with no radio known (MeshCore One): the reply is kept as the draft and a notification says it was not sent', () async {
       final r = Rig();
       r.h.bob();
       await r.start();
       r.n.onReply!(r.h.bobConv, 'hello');
+      await settle();
+      expect(r.c.replyFailures, 1);
+      expect(r.c.pendingOpen.value, isNull, reason: 'in the background nothing opens');
+      expect(r.h.service.loadDraft(r.h.bobConv), 'hello', reason: 'nothing typed is lost');
+      final s = r.n.shown.single;
+      expect(s.title, 'Message not sent');
+      expect(s.body, contains('Your reply is saved'));
+      expect(s.payload, r.h.bobConv);
+    });
+
+    test('with no radio known while the app is open: the chat opens, where the draft is', () async {
+      final r = Rig();
+      r.h.bob();
+      await r.start(foreground: true);
+      r.n.onReply!(r.h.bobConv, 'hello');
+      await settle();
       expect(r.c.replyFailures, 1);
       expect(r.c.pendingOpen.value, r.h.bobConv);
     });

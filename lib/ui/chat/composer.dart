@@ -392,7 +392,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                           borderRadius: BorderRadius.circular(20),
                           border: over ? Border.all(color: colors.danger, width: 1) : null,
                         ),
-                        constraints: const BoxConstraints(minHeight: 36),
+                        // A full-size target (44 pt, 48 on Android); the pill looks like MeshCore One's.
+                        constraints: BoxConstraints(minHeight: Hit.of(context)),
                         child: CupertinoTextField(
                           key: const Key('composer-field'),
                           controller: _text,
@@ -404,7 +405,8 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
                           placeholderStyle: AppType.body.copyWith(color: colors.textMuted),
                           style: AppType.body.copyWith(color: colors.textPrimary),
                           cursorColor: colors.accent,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          // Tall enough to be a full-size target itself (VoiceOver and TalkBack focus the field).
+                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: Hit.of(context) > 44 ? 13 : 11),
                           decoration: null,
                           textCapitalization: TextCapitalization.sentences,
                           keyboardType: TextInputType.multiline,

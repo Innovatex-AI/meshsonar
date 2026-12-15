@@ -1,23 +1,18 @@
-// The composer's + menu (official MeshCore order): My Contact Info, Share Contact, Share Channel and Share Location from
-// Map put a link or position in the field (never send by themselves); Quick Messages toggles the strip.
+// The composer's "+" (messaging plan r2, 4.5 rule 5; MeshCore One ChatShareMenu minus Pixel Paint): Share location (with
+// MeshTrack in the build), Share contact, Share my info, Quick messages. Each puts text in the box; nothing sends by itself.
+// Not in rooms. Photo, Share Channel and Share Location from Map are gone (D4, R13, R17).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/chat/mesh_links.dart';
 import 'package:meshsonar/chat/models.dart';
-import 'package:meshsonar/ui/chat/composer_plus.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 
 import 'chat_kit.dart';
 import '../../support/composer_plus.dart';
 
 void main() {
   late ChatKit kit;
-  setUp(() {
-    kit = ChatKit();
-    MessageMenu.useContextMenu = false;
-  });
+  setUp(() => kit = ChatKit());
   tearDown(() => kit.dispose());
 
   String field(WidgetTester t) => t.widget<EditableText>(find.descendant(of: find.byKey(const Key('composer-field')), matching: find.byType(EditableText))).controller.text;
@@ -28,14 +23,17 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the menu lists the official items in order, and nothing is sent by picking one', (tester) async {
+  testWidgets('the items in order; Share my info puts my contact link in and nothing is sent', (tester) async {
     kit.bob();
     await open(tester, ConvKey.dm(bobKey));
     await openPlus(tester);
-    final labels = ['My Contact Info', 'Share Channel', 'Share Contact', 'Share Location from Map', 'Quick Messages'];
+    final labels = ['Share contact', 'Share my info', 'Quick messages'];
     final ys = [for (final l in labels) tester.getCenter(find.text(l)).dy];
-    expect(ys, [...ys]..sort(), reason: 'official order');
-    await tester.tap(find.byKey(const Key('composer-my-contact')));
+    expect(ys, [...ys]..sort());
+    for (final gone in ['Photo', 'Share Channel', 'Share Location from Map', 'My Contact Info']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    await tester.tap(find.byKey(const Key('composer-my-info')));
     await tester.pumpAndSettle();
     final link = MeshLinks.parse(field(tester));
     expect(link, isA<ContactLink>());
@@ -44,7 +42,7 @@ void main() {
     expect(kit.sink.directs, isEmpty);
   });
 
-  testWidgets('Share Contact picks one contact and puts its link in; Share Channel puts the channel link in', (tester) async {
+  testWidgets('Share contact picks one contact and puts its link in', (tester) async {
     kit.bob();
     final ch = await kit.channel(2, 'Crew');
     await open(tester, ch.convKey);
@@ -56,44 +54,24 @@ void main() {
     final c = MeshLinks.parse(field(tester));
     expect(c, isA<ContactLink>());
     expect((c as ContactLink).publicKey, bobKey);
-
-    await tester.enterText(find.byKey(const Key('composer-field')), '');
-    await plusItem(tester, 'composer-share-channel');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('share-channel-2')));
-    await tester.pumpAndSettle();
-    final l = MeshLinks.parse(field(tester));
-    expect(l, isA<ChannelLink>());
-    expect((l as ChannelLink).name, 'Crew');
-    expect(l.secret, List.filled(16, 3));
     expect(kit.sink.channels, isEmpty);
   });
 
-  testWidgets('a link that does not fit after the text says so and leaves the text alone', (tester) async {
+  testWidgets('a link after a long text goes in whole: nothing is cut, the counter says it is over', (tester) async {
     kit.bob();
     await open(tester, ConvKey.dm(bobKey));
     final long = 'x' * 120;
     await tester.enterText(find.byKey(const Key('composer-field')), long);
     await tester.pump();
-    await plusItem(tester, 'composer-my-contact');
+    await plusItem(tester, 'composer-my-info');
     await tester.pumpAndSettle();
-    expect(field(tester), long);
-    expect(find.textContaining('Shorten the message by'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    expect(field(tester), startsWith('$long meshcore://contact/add?'));
+    expect(find.byKey(const Key('composer-counter')), findsOneWidget);
   });
 
-  testWidgets('Share Location from Map: pan under the cross, Share this spot puts the position in', (tester) async {
-    setSize(tester);
-    LatLng? got;
-    await tester.pumpWidget(host(Builder(
-      builder: (context) => TextButton(onPressed: () async => got = await pickMapSpot(context, start: const LatLng(40.0, -83.0), tiles: false), child: const Text('go')),
-    )));
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('map-spot-crosshair')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('map-spot-share')));
-    await tester.pumpAndSettle();
-    expect(got!.latitude, closeTo(40.0, 1e-6));
-    expect(mapSpotText(got!), 'Location: 40.00000, -83.00000');
+  testWidgets('no "+" in a room', (tester) async {
+    kit.store.contacts.upsert(const Contact(radioId: radioA, publicKey: 'e0e0000000000000000000000000000000000000000000000000000000000001', type: ContactType.room, name: 'North room'));
+    await open(tester, ConvKey.room('e0e000000000'));
+    expect(find.byKey(const Key('composer-plus')), findsNothing);
   });
 }

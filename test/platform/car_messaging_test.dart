@@ -256,7 +256,7 @@ void main() {
     await _settle();
     final rows = await r.call('messages', {'key': r.h.bobConv});
     final mine = rows.firstWhere((x) => x['id'] == m.id);
-    expect(mine['label'], 'Not delivered');
+    expect(mine['label'], 'Failed', reason: 'one vocabulary (messaging plan r2, slice 4)');
     expect(mine['canRetry'], isTrue);
     expect(mine['why'], contains('No confirmation came back'));
 

@@ -174,8 +174,8 @@ class _MessageDetailsState extends State<MessageDetails> {
         if (m.ackMs != null) ('Round trip', _secs(m.ackMs!)),
         if (isChannel) ('Heard', m.repeatsHeard == 0 ? 'No repeater yet' : StatusWords.heardBy(m.repeatsHeard)),
       ] else ...[
-        if (m.pathLen != null) ('Hops', m.pathLen == 0 ? 'Direct' : '${m.pathLen}'),
-        if ((m.pathLen ?? 0) > 0 && m.hashSize != null && m.hashSize! >= 1 && m.hashSize! <= 3) ('Path hash size', '${m.hashSize}-byte'),
+        if (m.pathLen != null) ('Hops', m.pathLen == 0 ? 'Direct' : '${m.pathLen}'), // copy-ok: Details sheet
+        if ((m.pathLen ?? 0) > 0 && m.hashSize != null && m.hashSize! >= 1 && m.hashSize! <= 3) ('Path hash size', '${m.hashSize}-byte'), // copy-ok: Details sheet
         if (region != null && region.isNotEmpty) ('Region', region),
         // Plain word first (D6); this is where the numbers live.
         if (m.snr != null || m.rssi != null)

@@ -95,4 +95,32 @@ void main() {
     }
     expect(hits, isEmpty, reason: 'Use noMatchesTitle() from chat/chat_copy.dart:\n${hits.join('\n')}');
   });
+
+  // Messaging plan r2, slice 4 (D10): one word for sending a failed message again, "Send again", everywhere a person reads
+  // it: the thread, the menu, Details, notifications, CarPlay and Android Auto. "Try again", "Resend", "Retry" and
+  // "Retry all" must not come back as a label in chat strings ("…then try again." in an error sentence is fine).
+  test('chat says "Send again", never Try again / Resend / Retry as a label', () {
+    final banned = RegExp(r'^(try again|retry( all)?|resend( all)?)$|\bresend', caseSensitive: false);
+    final files = <File>[
+      ...Directory('lib/ui/chat').listSync().whereType<File>(),
+      ...Directory('lib/chat').listSync().whereType<File>(),
+      File('lib/ui/contacts/message_details.dart'),
+      File('lib/alerts/alert_coordinator.dart'),
+      File('lib/platform/car_messaging.dart'),
+    ].where((f) => f.path.endsWith('.dart') && f.existsSync());
+    final hits = <String>[];
+    for (final f in files) {
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final l = lines[i].trimLeft();
+        // A `case 'retry':` is the watch's message op name, never read by a person.
+        if (l.startsWith('//') || l.startsWith('case ')) continue;
+        for (final m in literal.allMatches(l)) {
+          final text = m.group(1) ?? m.group(2) ?? '';
+          if (banned.hasMatch(text)) hits.add('${f.path}:${i + 1}: $text');
+        }
+      }
+    }
+    expect(hits, isEmpty, reason: hits.join('\n'));
+  });
 }

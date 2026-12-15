@@ -126,11 +126,6 @@ const Map<String, (String, String?, String)> settingsSectionAliases = {
 
 /// Rows that were merged into another row keep their id as a second anchor on it.
 const Map<String, String> settingsEntryAliases = {
-  // 1.0.19 (messaging plan r2): Return sends, Auto focus composer and Load photos automatically are gone; their ids land
-  // on the Messages rows that are left.
-  'chat-return-sends': 'chat-quick-replies',
-  'chat-autofocus': 'chat-jump-unread',
-  'chat-photos-autoload': 'chat-link-previews',
   'observer-share': 'telemetry-toggle', // "Share with MeshSonar" was under Privacy and under Observer: one switch now
   'privacy-zones-website': 'privacy-zones', // the website link is on the Privacy zones page
   // Build 77 (redesign round 5):

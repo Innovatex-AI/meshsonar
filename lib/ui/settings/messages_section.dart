@@ -96,7 +96,8 @@ class MessagesChatRows extends StatelessWidget {
           ),
         'chat-quick-replies' => SettingsAnchor(id: id, child: _QuickRepliesRow(controller: c)),
         'chat-keep-screen-on' => SettingsAnchor(id: id, child: _KeepScreenOnRow(controller: c)),
-        'chat-link-previews' => SettingsAnchor(id: id, child: _LinkPreviewRows(controller: c)),
+        // Each of its switches carries its own anchor; a second anchor here would reuse the same GlobalKey.
+        'chat-link-previews' => _LinkPreviewRows(controller: c),
         _ => SettingsAnchor(id: id, child: _PrefRow(id: id, pref: prefRows[id]!, controller: c)),
       };
 
@@ -153,8 +154,10 @@ class _LinkPreviewRowsState extends State<_LinkPreviewRows> {
       );
     }
 
+    final main = sw('chat-link-previews', ChatPref.linkPreviews, Icons.link);
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      sw('chat-link-previews', ChatPref.linkPreviews, Icons.link),
+      // While previews are off the two kinds are hidden: a search result for either lands on the main switch.
+      if (on) main else SettingsAnchor(id: 'chat-link-previews-dm', child: SettingsAnchor(id: 'chat-link-previews-channels', child: main)),
       if (on) sw('chat-link-previews-dm', ChatPref.linkPreviewsDm, Icons.person_outline),
       if (on) sw('chat-link-previews-channels', ChatPref.linkPreviewsChannels, Icons.tag),
       Padding(

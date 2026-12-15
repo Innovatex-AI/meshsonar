@@ -1,6 +1,6 @@
-// Build 77 (redesign round 5 S1, S3, M1; round 3 rule 10): Settings > Messages > Message delivery (direct tries, flood
-// tries, flood fallback, the radio's own "Confirm delivery twice" switch), the chat rows that were More > Chat
-// settings, and Storage & diagnostics > Message log (shown in the app's time, copied in UTC with secrets hidden).
+// Settings > Messages > Message delivery (MeshCore One: attempts on the path, flood fallback, flood attempts; the radio's
+// own direct message acks), the chat rows and Chat options (messaging plan r2), and Storage & diagnostics > Message log
+// (shown in the app's time, copied in UTC with secrets hidden).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,14 +22,13 @@ Widget _rows(Widget child, Harness h) => AppScope(
 
 void main() {
   test('deliveryCaption says the plan in words', () {
-    expect(deliveryCaption(DeliverySettings.defaults), '4 direct tries, then 4 by flood.');
-    expect(deliveryCaption(const DeliverySettings(directTries: 1, floodTries: 2)), '1 direct try, then 2 by flood.');
-    expect(deliveryCaption(const DeliverySettings(directTries: 2, floodTries: 0)), '2 direct tries, no flood.');
-    expect(deliveryCaption(const DeliverySettings(directTries: 3, floodTries: 0)), '3 direct tries, no flood.');
+    expect(deliveryCaption(DeliverySettings.defaults), '4 on the path, then 4 by flood.');
+    expect(deliveryCaption(const DeliverySettings(directTries: 1, floodTries: 2)), '1 on the path, then 2 by flood.');
+    expect(deliveryCaption(const DeliverySettings(directTries: 2, floodFallback: false)), '2 on the path, no flood.');
   });
 
   group('Message delivery rows', () {
-    testWidgets('defaults 4 / 4; official ranges 0 to 10; a choice is saved in the chat database and read by new messages', (tester) async {
+    testWidgets('MeshCore One: Attempts on path 1 to 4, Fall back to flood, Flood attempts 1 to 4; saved and read by new messages', (tester) async {
       setSize(tester, h: 1200);
       final kit = ChatKit();
       addTearDown(kit.dispose);
@@ -39,37 +38,29 @@ void main() {
       Slider slider(String id) => tester.widget<Slider>(find.byKey(Key('$id-slider')));
       expect(slider('delivery-direct').value, 4);
       expect(slider('delivery-flood').value, 4);
-      expect(find.byKey(const Key('delivery-fallback')), findsNothing, reason: 'no separate switch: Flood attempts 0 is off, as in the official app');
-      expect(find.text('New messages: 4 direct tries, then 4 by flood. Up to 8 tries in all.'), findsOneWidget);
       for (final id in ['delivery-direct', 'delivery-flood']) {
-        expect(slider(id).min, 0);
-        expect(slider(id).max, 10);
+        expect(slider(id).min, 1);
+        expect(slider(id).max, 4);
       }
-      expect(find.text('Direct message attempts: 4'), findsOneWidget);
+      expect(find.byKey(const Key('delivery-fallback')), findsOneWidget);
+      expect(find.text('Attempts on path: 4'), findsOneWidget);
       expect(find.text('Flood attempts: 4'), findsOneWidget);
+      expect(find.text('New messages: 4 on the path, then 4 by flood. Up to 8 tries in all.'), findsOneWidget);
 
       slider('delivery-direct').onChanged!(2);
       await tester.pumpAndSettle();
       expect(kit.controller.deliverySettings.directTries, 2);
       expect(DeliverySettingsStore(kit.store.db).load().directTries, 2, reason: 'kept in the chat database');
-      slider('delivery-flood').onChanged!(10);
+      slider('delivery-flood').onChanged!(3);
       await tester.pumpAndSettle();
-      expect(kit.controller.deliverySettings, const DeliverySettings(directTries: 2, floodTries: 10));
-      expect(find.text('New messages: 2 direct tries, then 10 by flood. Up to 12 tries in all.'), findsOneWidget);
+      expect(find.text('New messages: 2 on the path, then 3 by flood. Up to 5 tries in all.'), findsOneWidget);
 
-      slider('delivery-flood').onChanged!(0);
+      await tester.tap(find.byKey(const Key('delivery-fallback')));
       await tester.pumpAndSettle();
       expect(kit.controller.deliverySettings.floodFallback, isFalse);
       expect(kit.controller.deliverySettings.totalTries, 2);
-      expect(find.text('New messages: 2 direct tries, no flood. Up to 2 tries in all.'), findsOneWidget);
-    });
-
-    test('a saved "Flood fallback off" from before the overhaul reads as Flood attempts 0', () {
-      final kit = ChatKit();
-      addTearDown(kit.dispose);
-      kit.store.db.putSetting(DeliverySettingsStore.fallbackKey, '0');
-      kit.store.db.putSetting(DeliverySettingsStore.floodKey, '3');
-      expect(DeliverySettingsStore(kit.store.db).load().floodTries, 0);
+      expect(find.byKey(const Key('delivery-flood')), findsNothing, reason: 'the count shows only with the fallback on');
+      expect(find.text('New messages: 2 on the path, no flood. Up to 2 tries in all.'), findsOneWidget);
     });
 
     testWidgets('Direct message acks 1 or 2: the radio\'s own setting, off with the reason while no radio is connected', (tester) async {
@@ -82,7 +73,7 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.textContaining('Connect your radio to change it')), findsOneWidget);
       expect(find.text('Direct message acks'), findsOneWidget);
       expect(tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-acks-selector'))).onSelectionChanged, isNull);
-      expect(find.byType(Switch), findsNothing);
+      expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.byType(Switch)), findsNothing, reason: '1 or 2, not a switch');
       expect(find.textContaining('Device settings'), findsNothing);
     });
 
@@ -93,12 +84,12 @@ void main() {
       await tester.pumpWidget(_rows(const DeliveryRows(), h));
       expect(tester.widget<Slider>(find.byKey(const Key('delivery-direct-slider'))).onChanged, isNull);
       expect(tester.widget<Slider>(find.byKey(const Key('delivery-flood-slider'))).onChanged, isNull);
-      expect(find.text(chatNotReadyReason), findsNWidgets(2));
+      expect(find.text(chatNotReadyReason), findsNWidgets(3), reason: 'path attempts, flood fallback, flood attempts');
     });
   });
 
-  group('the chat rows (were More > Chat settings)', () {
-    testWidgets('quick replies, Return sends and Load photos; no second haptics switch', (tester) async {
+  group('the chat rows', () {
+    testWidgets('delivery, Quick messages, Keep screen on; no Return sends, no Load photos, no second haptics switch', (tester) async {
       setSize(tester, h: 1200);
       final kit = ChatKit();
       addTearDown(kit.dispose);
@@ -106,23 +97,42 @@ void main() {
       await h.state.init();
       await tester.pumpWidget(_rows(MessagesChatRows(controller: kit.controller), h));
       expect(find.byKey(const Key('page-delivery')), findsOneWidget);
-      expect(find.text('4 direct tries, then 4 by flood.'), findsOneWidget);
+      expect(find.text('4 on the path, then 4 by flood.'), findsOneWidget);
       expect(find.textContaining('${defaultQuickReplies.length} saved'), findsOneWidget);
       expect(find.byKey(const Key('chat-haptics')), findsNothing, reason: 'Haptics lives in Map & display only');
-      expect(loadReturnSends(kit.store), isFalse);
-      await tester.tap(find.byKey(const Key('chat-return-sends')));
-      await tester.pumpAndSettle();
-      expect(loadReturnSends(kit.store), isTrue);
-      // Official app v1.41: keep the screen on in conversations. Off by default.
+      expect(find.byKey(const Key('chat-return-sends')), findsNothing);
+      expect(find.byKey(const Key('chat-photos-autoload')), findsNothing);
       expect(loadKeepScreenOn(kit.store), isFalse);
       await tester.tap(find.byKey(const Key('chat-keep-screen-on')));
       await tester.pumpAndSettle();
       expect(loadKeepScreenOn(kit.store), isTrue);
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('chat-photos-autoload'))).onChanged, isNull,
-          reason: 'no photo controller in this test: greyed with the reason');
-      // The order of S1: delivery, Quick replies, Return sends, Load photos.
-      final ys = [for (final k in ['page-delivery', 'chat-quick-replies', 'chat-return-sends', 'chat-keep-screen-on', 'chat-photos-autoload']) tester.getTopLeft(find.byKey(Key(k))).dy];
+      final ys = [for (final k in ['page-delivery', 'chat-quick-replies', 'chat-keep-screen-on']) tester.getTopLeft(find.byKey(Key(k))).dy];
       expect(ys, [...ys]..sort());
+    });
+
+    testWidgets('Chat options: the chips off by default; link previews off by default with the privacy note; on shows the two kinds', (tester) async {
+      setSize(tester, h: 1400);
+      final kit = ChatKit();
+      addTearDown(kit.dispose);
+      final h = Harness();
+      await h.state.init();
+      await tester.pumpWidget(_rows(Builder(builder: (c) => Column(children: [for (final id in MessagesChatRows.prefRows.keys) MessagesChatRows(controller: kit.controller, only: id)])), h));
+      for (final id in ['chat-show-hops', 'chat-show-hash-size', 'chat-link-previews']) {
+        expect(find.byKey(Key(id)), findsOneWidget, reason: id);
+      }
+      expect(loadChatPref(kit.store, ChatPref.showHops), isFalse);
+      expect(loadChatPref(kit.store, ChatPref.showPathHashSize), isFalse);
+      expect(loadChatPref(kit.store, ChatPref.linkPreviews), isFalse);
+      expect(find.byKey(const Key('link-previews-privacy')), findsOneWidget);
+      expect(find.byKey(const Key('chat-link-previews-dm')), findsNothing);
+      await tester.tap(find.byKey(const Key('chat-link-previews')));
+      await tester.pumpAndSettle();
+      expect(loadChatPref(kit.store, ChatPref.linkPreviews), isTrue);
+      expect(find.byKey(const Key('chat-link-previews-dm')), findsOneWidget);
+      expect(find.byKey(const Key('chat-link-previews-channels')), findsOneWidget);
+      expect(loadChatPref(kit.store, ChatPref.linkPreviewsDm), isTrue);
+      expect(loadChatPref(kit.store, ChatPref.linkPreviewsChannels), isTrue);
+      expect(find.byKey(const Key('chat-autofocus')), findsNothing);
     });
   });
 

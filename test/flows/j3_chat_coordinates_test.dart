@@ -8,7 +8,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/chat/bubble_grouping.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/chat/message_bubble.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 import 'package:meshsonar/ui/map/layers/registry.dart' show kPlanLayerId;
 import 'package:meshsonar/ui/map/main_map_focus.dart';
 import 'package:meshsonar/ui/shell/shell_controller.dart';
@@ -63,7 +62,6 @@ void main() {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessageMenu.useContextMenu = false;
     });
     tearDown(() => kit.dispose());
 
@@ -75,7 +73,7 @@ void main() {
 
     Widget bubble(ChatMessage m) => MessageBubble(
         key: ValueKey(m.id),
-        slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, separatorAbove: false, showSender: false));
+        slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, showSender: false));
 
     testWidgets('a message with coordinates shows both chips; one without shows none; hidden or (0, 0) shows none', (tester) async {
       setSize(tester);
@@ -114,7 +112,6 @@ void main() {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessageMenu.useContextMenu = false;
     });
     tearDown(() => kit.dispose());
 
@@ -125,7 +122,7 @@ void main() {
     }
 
     Widget bubble(ChatMessage m) => MessageBubble(
-        slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, separatorAbove: false, showSender: false));
+        slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, showSender: false));
 
     testWidgets('Open in Planner: a pin from the message lands in the planner as a planned site', (tester) async {
       phone(tester);
