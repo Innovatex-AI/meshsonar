@@ -293,7 +293,7 @@ void main() {
     });
 
     test('information rows are only the read-only status rows', () {
-      expect(settingsEntries.where((e) => e.info).map((e) => e.id), unorderedEquals(['site-region', 'region-preset', 'last-upload', 'ping-message', 'ping-airtime', 'wardrive-counters', 'observer-status', 'diagnostics-power-counters']));
+      expect(settingsEntries.where((e) => e.info).map((e) => e.id), unorderedEquals(['site-region', 'region-preset', 'last-upload', 'ping-message', 'ping-airtime', 'wardrive-counters', 'observer-status', 'diagnostics-power-counters', 'ping-rule', 'region-rules', 'flood-scope']));
     });
   });
 

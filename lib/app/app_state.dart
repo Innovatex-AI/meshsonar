@@ -81,6 +81,9 @@ import '../radio/protocol.dart' show DefaultFloodScopeFrame, encodeGetDefaultFlo
 import '../radio/session.dart' show LinkState;
 import '../radio/session_manager.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
+import '../core/wardrive_api.dart';
+import '../radio/repeater_probe.dart';
+import '../radio/inbound.dart' show FloodScope;
 import '../radio/wardrive_engine.dart' show DefaultWardriveEngine, floodScopeWords;
 import 'gps_monitor.dart';
 import '../core/privacy_zone_store.dart' show MemoryPrivacyZoneStore;
@@ -1957,6 +1960,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   RecentCoverage? _recentCov;
+  Duration? _recentFresh;
   PublicCoverage? _recentFrom;
   DateTime? _recentAt;
 
@@ -1967,11 +1971,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (cov == null) return null;
     final now = DateTime.now();
     final at = _recentAt;
-    if (_recentCov != null && identical(cov, _recentFrom) && at != null && now.difference(at) < const Duration(hours: 1)) return _recentCov;
+    final fresh = Duration(days: wardriveRulesHere.freshnessDays);
+    if (_recentCov != null && identical(cov, _recentFrom) && _recentFresh == fresh && at != null && now.difference(at) < const Duration(hours: 1)) {
+      return _recentCov;
+    }
+    _recentFresh = fresh;
     final h = cov.grid.kind == CoverageGridKind.h3 ? _hexEngine() : null;
     _recentCov = RecentCoverage.build(
       cells: [for (final c in cov.cells) (lat: c.lat, lon: c.lon, heard: c.heard, lastAt: c.lastAt, h3: c.h3)],
       now: now,
+      maxAge: fresh,
       gridRes: cov.grid.res,
       cellDeg: cov.grid.cellDeg,
       hexOf: h == null ? null : (lat, lon, res) => hexCellOf(h, lat, lon, res: res),
@@ -2699,6 +2708,150 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// This drive's well-covered cells (smart pinging, Settings > Drive).
   final SmartPingCells _smartCells = SmartPingCells();
 
+  // ------------------------------------------------------------------ wardriving region rules (plan v2, Stage 3/4)
+
+  /// Every region's wardriving rules from the server (GET wardrive-rules), by slug; fetched at most hourly.
+  Map<String, WardriveRules> _wardriveRules = const {};
+  DateTime? _wardriveRulesAt;
+  Timer? _checkinTimer;
+  CheckinAnswer? _checkin;
+  DateTime? _checkinAt;
+  bool _checkinFailed = false;
+  DateTime? _probeAt;
+  final Set<String> _probedThisDrive = {};
+
+  /// The name of the region the phone is in by GPS, null when unknown.
+  String? get currentRegionName => _currentRegion?.name;
+
+  /// The rules of the region the phone is in (defaults where it set nothing or the server has none).
+  WardriveRules get wardriveRulesHere {
+    final slug = _currentRegion?.slug;
+    final c = _checkin;
+    if (c != null && c.region != null && c.region == slug) return c.rules;
+    return (slug == null ? null : _wardriveRules[slug]) ?? WardriveRules.defaults;
+  }
+
+  /// The latest answer of the shared flood budget (null before the first check-in of a drive).
+  CheckinAnswer? get wardriveCheckin => _checkin;
+
+  /// True when the last check-in failed: the drive floods at most every 6 minutes until one gets through.
+  bool get wardriveBudgetOffline => _checkinFailed;
+
+  WardriveApi _wardriveApi() => services.wardriveApiFactory(Uri.tryParse(_settings.serverUrl) ?? Uri.parse(const Settings().serverUrl));
+
+  Future<void> refreshWardriveRules({bool force = false}) async {
+    final at = _wardriveRulesAt;
+    if (!force && at != null && services.clock().difference(at) < const Duration(hours: 1)) return;
+    try {
+      _wardriveRules = await _wardriveApi().rules();
+      _wardriveRulesAt = services.clock();
+      notifyListeners();
+    } catch (_) {
+      // An older server (404) or no signal: the defaults apply.
+    }
+  }
+
+  DriveMode get _driveMode => _settings.discoveryMode ? DriveMode.listen : (_settings.survey ? DriveMode.survey : DriveMode.standard);
+
+  /// Applies the region's rules to [engine] now: forced quiet mode, scope, flood interval and the drivers nearby.
+  void _applyWardriveRules(DefaultWardriveEngine engine) {
+    final r = wardriveRulesHere;
+    engine.transmitHold = () => wardriveRulesHere.forcedMode == ForcedMode.listen ? 'This region asks for listen only: nothing is sent' : null;
+    final scope = r.floodScope;
+    engine.floodScope = scope == null ? null : FloodScope.key(hashtagSecret16(scope));
+    if (scope != null) engine.floodScopeLabel = floodScopeWords(scope);
+    final c = _checkin;
+    final fresh = c != null && _checkinAt != null && services.clock().difference(_checkinAt!) <= c.validFor + const Duration(seconds: 60);
+    if (r.floodsOff) {
+      engine.floodMinGap = null;
+    } else if (fresh && !_checkinFailed) {
+      engine.floodMinGap = c.floodInterval ?? r.floodInterval(c.activeDrivers);
+    } else {
+      // No answer from the server: assume we are not alone (plan v2 Level 3).
+      final own = r.floodInterval(1)!;
+      engine.floodMinGap = own > const Duration(minutes: 6) ? own : const Duration(minutes: 6);
+    }
+    engine.nearbyDrivers = fresh && !_checkinFailed ? c.activeDrivers : 1;
+  }
+
+  Future<void> _startWardriveRules(DefaultWardriveEngine engine) async {
+    _checkin = null;
+    _checkinAt = null;
+    _checkinFailed = false;
+    _probedThisDrive.clear();
+    await refreshWardriveRules().timeout(const Duration(seconds: 4), onTimeout: () {});
+    if (!_settings.discoveryMode) await _wardriveCheckin(engine).timeout(const Duration(seconds: 5), onTimeout: () {});
+    _applyWardriveRules(engine);
+    _checkinTimer?.cancel();
+    if (_settings.discoveryMode) return;
+    _checkinTimer = Timer.periodic(const Duration(seconds: 120), (_) {
+      final e = _engine;
+      if (e is DefaultWardriveEngine && driving) unawaited(_wardriveCheckin(e).then((_) => _applyWardriveRules(e)));
+    });
+  }
+
+  void _stopWardriveRules() {
+    _checkinTimer?.cancel();
+    _checkinTimer = null;
+  }
+
+  Future<void> _wardriveCheckin(DefaultWardriveEngine engine) async {
+    final key = _settings.driverKey;
+    final f = engine.current.lastFix ?? _lastRegionFix;
+    if (key == null || key.isEmpty || f == null) {
+      _checkinFailed = true;
+      return;
+    }
+    try {
+      final a = await _wardriveApi().checkin(key, lat: f.lat, lon: f.lon, mode: _driveMode, sending: !_settings.discoveryMode && !pingsPaused);
+      _checkin = a;
+      _checkinAt = services.clock();
+      _checkinFailed = false;
+    } catch (_) {
+      _checkinFailed = true;
+    }
+  }
+
+  /// Plan v2 section 6: after a zero-hop check answered, ask the answering repeaters MeshCore's anonymous "regions" and "basic"
+  /// questions, but only those the server says nobody asked in 3 days, at most one round per 2 minutes, never during a ping.
+  Future<void> _probeRepeaters(DrivePing ping) async {
+    final caps = _siteConfig;
+    if (caps != null && !caps.repeaterChecks) return;
+    final key = _settings.driverKey;
+    final l = _link;
+    if (key == null || key.isEmpty || l is! MeshCoreCompanionLink || !l.isConnected) return;
+    final now = services.clock();
+    if (_probeAt != null && now.difference(_probeAt!) < const Duration(minutes: 2)) return;
+    final keys = [
+      for (final e in ping.echoes)
+        if (e.hops == 1 && RegExp(r'^[0-9a-f]{64}$').hasMatch(e.repeater) && !_probedThisDrive.contains(e.repeater)) e.repeater,
+    ];
+    if (keys.isEmpty) return;
+    _probeAt = now;
+    _probedThisDrive.addAll(keys);
+    final api = _wardriveApi();
+    try {
+      final due = await api.checksDue(key, keys.take(8).toList());
+      final all = {...due.regions, ...due.basic};
+      final results = <RepeaterCheckResult>[];
+      for (final k in all) {
+        if (!driving || _engine?.current.state == EngineState.pinging) break;
+        final a = await RepeaterProbe(l).ask(k, regions: due.regions.contains(k), basic: due.basic.contains(k));
+        if (a == null) continue;
+        if (a.regionsAsked) results.add(RepeaterCheckResult.regions(k, ok: a.regions != null, regions: a.regions));
+        if (a.basicAsked) {
+          final c = a.clock;
+          results.add(RepeaterCheckResult.basic(k,
+              ok: c != null, clockSkewS: c == null ? null : c.epochSecs - services.clock().toUtc().millisecondsSinceEpoch ~/ 1000, repeatOff: c?.repeatDisabled));
+        }
+      }
+      await api.reportChecks(key, results, lat: ping.lat, lon: ping.lon);
+      if (results.isNotEmpty) diagnostics.add('Repeater checks: ${results.length} answer(s) reported (${all.length} repeater(s) due)');
+    } catch (_) {
+      // Best effort: nothing about the drive depends on it.
+    }
+  }
+
   /// The scope this drive's floods carry: '' = unscoped, a name = that region, null = not known (no radio answer).
   String? _driveFloodScope;
   String? get driveFloodScope => _driveFloodScope;
@@ -3201,14 +3354,17 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _smartCells.clear();
       _driveFloodScope = null;
       if (engine is DefaultWardriveEngine) {
-        // Wardriving plan v2, Stage 1 (Andy 2026-12-15): where this drive or the network map has a good result from the last
-        // 14 days, the automatic ping is zero-hop discovery only; elsewhere it may flood, at most once every 3 minutes.
+        // Wardriving plan v2 (Andy 2026-12-15): where this drive or the network map has a good result from the region's freshness
+        // window (default 14 days), the automatic ping is zero-hop discovery only; elsewhere it may flood, at most as often as the
+        // region's shared budget allows (wardrive-checkin), never more than once every 3 minutes.
         engine.mappedHere = (lat, lon) => _smartCells.covered(lat, lon) || (_recentCoverage()?.covered(lat, lon) ?? false);
+        engine.survey = s.survey && !s.discoveryMode;
         if (!s.discoveryMode) {
           final scope = await _readFloodScope();
           _driveFloodScope = scope;
           engine.floodScopeLabel = scope == null ? '' : floodScopeWords(scope);
         }
+        await _startWardriveRules(engine);
       }
       final txW = info?.radio.txDbm == null ? null : _dbmToWatts(info!.radio.txDbm!);
       await engine.start(WardriveConfig(
@@ -3296,7 +3452,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _observerPingResolved(ping.pktHash, tx: ping.kind == PingKind.tx);
     final sid = _session?.id;
     if (sid == null) return;
+    if (ping.noAnswer) {
+      // "No answer" is upload-only: no count, no map, no heard list (wardriving plan v2, V6).
+      _enqueueWrite(sid, ping);
+      return;
+    }
     _pingCount++;
+    if (ping.kind == PingKind.tx && !ping.noAnswer && ping.wireTag == null && ping.echoes.isNotEmpty) unawaited(_probeRepeaters(ping));
     if (ping.kind == PingKind.tx) {
       _txCount++;
       onTxPing?.call(ping);
@@ -3519,6 +3681,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   Future<void> _teardownEngine() async {
+    _stopWardriveRules();
     unawaited(_gpsMonitor?.dispose());
     _gpsMonitor = null;
     gpsHealth.value = GpsHealth.idle;

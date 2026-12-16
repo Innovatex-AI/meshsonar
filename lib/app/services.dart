@@ -6,6 +6,7 @@ import 'dart:io';
 
 import '../core/observer_identity.dart';
 import '../core/api.dart';
+import '../core/wardrive_api.dart';
 import 'build_flags.dart' show mayAutoCreateDriverKey;
 import '../core/gps_health.dart' show BackgroundLocation;
 import '../core/claim_flow.dart' show ClaimRestoreStore;
@@ -98,6 +99,9 @@ class AppServices {
 
   final WardriveEngine Function(CompanionLink link, LocationSource location) engineFactory;
   final RepeaterCache repeaterCache;
+
+  /// The wardriving rules, shared flood budget and repeater-check client (meshcore-insights 0210/0212).
+  final WardriveApi Function(Uri baseUrl) wardriveApiFactory;
 
   /// Where export files are written before sharing.
   final Future<Directory> Function() exportDir;
@@ -212,6 +216,7 @@ class AppServices {
     this.meshTrackLocation,
     required this.engineFactory,
     required this.repeaterCache,
+    this.wardriveApiFactory = _defaultWardriveApi,
     required this.exportDir,
     required this.shareFile,
     this.shareFiles,
@@ -251,3 +256,5 @@ class AppServices {
   /// Public node directory (map.meshcore.io) for names/positions CMAT doesn't know. Null = not used (tests).
   final RepeaterDirectory? directory;
 }
+
+WardriveApi _defaultWardriveApi(Uri baseUrl) => WardriveApi(baseUrl);

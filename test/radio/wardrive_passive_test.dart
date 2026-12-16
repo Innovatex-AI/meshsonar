@@ -281,7 +281,7 @@ void main() {
     expect(r.pings, hasLength(1), reason: 'the trailing partial window is saved, not lost, on stop');
   });
 
-  test('filters: a non-flood, an empty path, and traffic on an unknown channel are never turned into rx pings',
+  test('filters: a non-flood and an empty path are never rx pings; traffic on a channel we cannot read still is (Level 0: any traffic)',
       () async {
     final r = Rig();
     await r.start();
@@ -306,7 +306,7 @@ void main() {
     ).toBytes();
     r.link.heard(noPath);
 
-    // A different channel's secret: can't be decrypted on #wardriving's key, so it's noise, not traffic.
+    // A different channel's secret: we cannot read it, but repeater 0x22 repeated it, so the radio heard 0x22 (plan v2 Level 0).
     // Layout: [header][pathLenByte][path (1 byte)][payload: channel-hash byte, then the ciphertext] — flip the
     // channel-hash byte so decryptGroupText's channel check fails.
     final otherChannel = ambientGrpTxt([0x22]);
@@ -314,7 +314,7 @@ void main() {
     r.link.heard(tampered);
 
     await r.advance(const Duration(seconds: 31));
-    expect(r.pings, isEmpty);
+    expect(r.pings.map((p) => p.echoes.single.repeater), ['22']);
     await r.engine.stop();
   });
 

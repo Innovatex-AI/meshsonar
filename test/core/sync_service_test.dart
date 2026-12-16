@@ -139,6 +139,35 @@ void main() {
     expect((await store.sessions()).single.syncedCount, 10);
   });
 
+  test('"no answer" pings (plan v2): kept out of the drive\'s own lists; never sent to a server without noAnswer; sent as outcome no_answer to one with it', () async {
+    final s = await drive(2);
+    final na = DrivePing(id: 'na-1', ts: DateTime.now().toUtc().subtract(const Duration(hours: 4)), lat: 40.1, lon: -82.9, windowMs: 7000, noAnswer: true);
+    await store.appendPing(s.id, na);
+    expect((await store.pings(s.id)).map((p) => p.id), isNot(contains('na-1')), reason: 'no map, list or count sees it');
+    final r = await sync.syncSession(s.id);
+    expect(r.error, isNull);
+    expect(server.uploads.expand((u) => (u['pings'] as List).cast<Map>()).map((p) => p['id']), isNot(contains('na-1')));
+    expect(await store.unsyncedPings(s.id), isEmpty, reason: 'done: this server has no place for it, so nothing stays pending');
+
+    final s2 = await drive(1);
+    await store.appendPing(s2.id, DrivePing(id: 'na-2', ts: DateTime.now().toUtc().subtract(const Duration(hours: 4)), lat: 40.1, lon: -82.9, windowMs: 7000, noAnswer: true));
+    final bodies = <Map<String, dynamic>>[];
+    final v13 = MockClient((req) async {
+      final b = jsonDecode(req.body) as Map<String, dynamic>;
+      bodies.add(b);
+      return http.Response(jsonEncode({'sessionId': b['session']['id'], 'stored': (b['pings'] as List).length, 'duplicate': 0, 'rejected': 0, 'rejections': []}), 200);
+    });
+    final caps = DefaultSyncService(
+      store: store, client: HttpCmatClient(Uri.parse('https://cmat.test'), client: v13), settings: settings,
+      capabilities: () async => const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'),
+          driveFormats: ['meshsonar.drive.v1', 'meshsonar.drive.v1.3'], capabilities: {'noAnswer'}),
+    );
+    expect((await caps.syncSession(s2.id)).error, isNull);
+    expect(bodies.last['format'], 'meshsonar.drive.v1.3');
+    final p = (bodies.last['pings'] as List).cast<Map>().firstWhere((x) => x['id'] == 'na-2');
+    expect([p['kind'], p['outcome'], p['echoes'], p.containsKey('no_answer')], ['tx', 'no_answer', [], false]);
+  });
+
   test('12,001 pings → 3 requests of ≤5,000, all marked synced', () async {
     final s = makeSession();
     await store.startSession(s);

@@ -34,6 +34,7 @@ class SmartPingCells {
 /// counts when a repeater heard a ping there within [maxAge]. On the hexagon grid cells are grouped at [hexRes] (about
 /// 170 m across) so a fix matches the cell it is in; on the square grid by the grid's own squares.
 class RecentCoverage {
+  /// The default freshness window; a region can set its own (wardrive rules `freshnessDays`).
   static const Duration maxAge = Duration(days: 14);
   static const int hexRes = 9;
 
@@ -49,6 +50,7 @@ class RecentCoverage {
   factory RecentCoverage.build({
     required Iterable<({double lat, double lon, int heard, String lastAt, String? h3})> cells,
     required DateTime now,
+    Duration maxAge = RecentCoverage.maxAge,
     int? gridRes,
     required double cellDeg,
     Object? Function(double lat, double lon, int res)? hexOf,

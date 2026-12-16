@@ -223,6 +223,11 @@ class DrivePing {
   /// The listen window actually used for this tx ping, in ms (the 10 s base, longer when the adaptive extension ran).
   /// Kept on disk; goes on the wire only in a Drive Format v1.3 body ([DriveBatch.v13]). Null on rx pings and old pings.
   final int? windowMs;
+
+  /// A zero-hop discovery nobody answered (wardriving plan v2, V6): "no answer", never a gap on its own. Kept out of every
+  /// local list, map and count (DriveStore.pings leaves it out); uploaded as outcome "no_answer" when the server lists the
+  /// `noAnswer` capability (meshcore-insights 0211), otherwise never sent.
+  final bool noAnswer;
   const DrivePing({
     required this.id,
     required this.ts,
@@ -239,9 +244,10 @@ class DrivePing {
     this.wireTag,
     this.txDbm,
     this.windowMs,
+    this.noAnswer = false,
   });
 
-  bool get heardNothing => kind == PingKind.tx && echoes.isEmpty && neighbor == null;
+  bool get heardNothing => kind == PingKind.tx && !noAnswer && echoes.isEmpty && neighbor == null;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -260,6 +266,7 @@ class DrivePing {
         'tx_dbm': txDbm,
         // Local-only unless v1.3: DriveBatch strips it from older bodies (the v1.1 key set is pinned by a golden test).
         'window_ms': ?windowMs,
+        if (noAnswer) 'no_answer': true,
       };
   factory DrivePing.fromJson(Map<String, dynamic> j) => DrivePing(
         id: j['id'] as String,
@@ -277,6 +284,7 @@ class DrivePing {
         wireTag: j['wire_tag'] as String?,
         txDbm: (j['tx_dbm'] as num?)?.toDouble(),
         windowMs: (j['window_ms'] as num?)?.toInt(),
+        noAnswer: j['no_answer'] == true,
       );
 
   static final _hex16 = RegExp(r'^[0-9a-f]{16}$');
@@ -305,11 +313,12 @@ class DriveBatch {
   const DriveBatch({required this.app, required this.session, required this.pings, this.context, this.v13 = false});
 
   /// `outcome` is derived from the echo list the same way the server checks it: `echo` iff at least one echo.
-  static String outcomeOf(DrivePing p) => p.echoes.isEmpty ? 'no_reply' : 'echo';
+  static String outcomeOf(DrivePing p) => p.noAnswer ? 'no_answer' : (p.echoes.isEmpty ? 'no_reply' : 'echo');
 
   Map<String, dynamic> _pingJson(DrivePing p) {
     final j = p.toJson();
     j.remove('window_ms');
+    j.remove('no_answer');
     if (v13 && p.kind == PingKind.tx) {
       final w = p.windowMs;
       if (w != null && w >= windowMsMin && w <= windowMsMax) j['window_ms'] = w;

@@ -111,17 +111,19 @@ class DefaultSyncService implements SyncService {
     final st = store;
     final ctx = st is DriveContextLedger ? st as DriveContextLedger : null;
     final sent = st is ContextSyncLedger ? st as ContextSyncLedger : null;
-    var accepts = false, accepts13 = false;
+    var accepts = false, accepts13 = false, noAnswer = false;
     if (capabilities != null) {
       try {
         final caps = await capabilities!();
         accepts = ctx != null && sent != null && caps?.acceptsDriveV12 == true;
         accepts13 = caps?.acceptsDriveV13 == true;
+        noAnswer = caps?.noAnswer == true;
       } catch (_) {}
     }
     return _Run(
       v12: accepts,
       v13: accepts13,
+      noAnswer: noAnswer,
       ctx: ctx,
       sent: sent,
       off: {for (final c in dataCategories) if (c.id != CategoryId.packetHeaders && !on(c.id)) c.id},
@@ -219,6 +221,15 @@ class DefaultSyncService implements SyncService {
     final resendToken = await ledger.sessionResendToken(sessionId);
     final rejectedBefore = await ledger.rejectedIds(sessionId);
     var pending = (await store.unsyncedPings(sessionId)).where((p) => !rejectedBefore.contains(p.id)).toList();
+    // "No answer" (a zero-hop discovery nobody answered) goes up only to a server that stores it as its own result; anywhere
+    // else it would read as a dead spot, so it stays on the phone and is not asked about again.
+    if (!run.noAnswer) {
+      final done = [for (final p in pending) if (p.noAnswer) p.id];
+      if (done.isNotEmpty) {
+        await store.markSynced(sessionId, done); // finished: this server has no place for them
+        pending = [for (final p in pending) if (!p.noAnswer) p];
+      }
+    }
     final gate = zones;
     if (gate != null) {
       // Fail closed: zones not known = nothing leaves the phone (the pings stay queued, the next sync tries again).
@@ -553,13 +564,14 @@ class DefaultSyncService implements SyncService {
 class _Run {
   final bool v12;
   final bool v13;
+  final bool noAnswer;
   final DriveContextLedger? ctx;
   final ContextSyncLedger? sent;
   final Set<String> off;
   final bool weatherOn;
   final DateTime Function() now;
   const _Run(
-      {required this.v12, this.v13 = false, required this.ctx, required this.sent, required this.off, required this.weatherOn, required this.now});
+      {required this.v12, this.v13 = false, this.noAnswer = false, required this.ctx, required this.sent, required this.off, required this.weatherOn, required this.now});
 }
 
 /// One session's context that the server does not have yet.

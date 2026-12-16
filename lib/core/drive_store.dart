@@ -605,7 +605,8 @@ class JsonlDriveStore implements DriveStore, TraceStore, MapHealthStore, SyncLed
   Future<DriveSession?> session(String sessionId) => _locked(sessionId, () => _readSession(sessionId));
 
   @override
-  Future<List<DrivePing>> pings(String sessionId) => _locked(sessionId, () => _readPings(sessionId));
+  Future<List<DrivePing>> pings(String sessionId) =>
+      _locked(sessionId, () async => (await _readPings(sessionId)).where((p) => !p.noAnswer).toList()); // "no answer" is upload-only
 
   @override
   Future<List<DrivePing>> unsyncedPings(String sessionId) => _locked(sessionId, () async {

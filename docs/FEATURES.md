@@ -565,6 +565,17 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
     uploaded, so it never paints a gap; it is never followed by a flood.
   - A radio that cannot discover sends nothing between floods and on mapped roads ("Mapped here: listening, no flood needed").
   - No notes, no end-of-drive ping: the 1.0.x ping notes and their scheduler are gone.
+- **Modes and region rules** (build 122, `core/wardrive_api.dart`, Settings > Driving): Listen only / Standard / Survey; the rules of
+  the region the phone is in (GET wardrive-rules): flood budget per hour for the region (default 20), scope, freshness (default 14 days,
+  `RecentCoverage.build(maxAge:)`), forced quiet mode, path hash size. POST wardrive-checkin every 2 minutes sets the engine's
+  `floodMinGap` (budget shared by the active drivers, never under 3 minutes; 6 minutes without an answer; null = floods off) and
+  `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
+- **Level 0 listening** (build 122): every drive records repeaters heard repeating any flood traffic (rx pings) and other drivers' discovery
+  answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer and back off
+  (x2 per miss, up to x8). A miss is a `noAnswer` DrivePing: never in local lists or maps (`DriveStore.pings` leaves it out), uploaded as
+  outcome "no_answer" only to a server with capability `noAnswer`.
+- **Repeater health** (build 122, `radio/repeater_probe.dart`): anonymous "regions" and "basic" requests, zero hop only, to repeaters that
+  just answered a check, only when POST repeater-checks-due says they are due (3 days); results to POST repeater-checks.
 - **Flood scope** (Settings > Driving > Ping details, and the Drive panel's Floods row): the radio's saved default scope
   (CMD_GET_DEFAULT_FLOOD_SCOPE, firmware ver code 11+), which is what a flood carries; older firmware has none, so its
   floods are unscoped.

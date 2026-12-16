@@ -35,7 +35,7 @@ void main() {
       keyStatus: DriverKeyStatus.approved,
       display: 'KE4BFI',
       channel: '#test',
-      intervalSec: 15,
+      intervalSec: 45,
       minDistanceM: 50,
       antenna: Antenna(type: 'external', gainDbi: 3, heightM: 1.5),
       autoSync: false,

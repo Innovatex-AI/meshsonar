@@ -46,12 +46,20 @@ class FloodScopeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     if (!s.driving || s.settings.discoveryMode) return const SizedBox.shrink();
-    final scope = s.driveFloodScope;
+    final region = s.wardriveRulesHere;
+    final scope = region.floodScope ?? s.driveFloodScope;
+    final c = s.wardriveCheckin;
+    final where = region.forcedMode != null || region.floodBudgetPerHour == 0
+        ? 'Off here'
+        : scope == null
+            ? 'Radio default scope'
+            : (scope.isEmpty ? 'Unscoped' : '#$scope');
+    final every = c?.floodInterval == null ? '' : ' · ${c!.floodInterval!.inMinutes} min';
     return DrivePanelRow(
       key: const Key('flood-scope-row'),
       icon: Icons.travel_explore,
       label: 'Floods',
-      value: scope == null ? 'Radio default scope' : (scope.isEmpty ? 'Unscoped' : '#$scope'),
+      value: '$where$every',
       semanticsHint: 'Which region scope this drive\'s floods carry',
       onTap: () => openSettingsTarget(Navigator.of(context), 'flood-scope'),
     );
