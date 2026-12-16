@@ -30,7 +30,7 @@ Future<void> hold(WidgetTester t, String name) async {
 
 Future<void> back(WidgetTester t) async {
   await popToRoots(t);
-  await openShellTab(t, 'Chats');
+  await openShellTab(t, 'Chat');
   await pumpFor(t, const Duration(seconds: 1));
 }
 
@@ -63,7 +63,7 @@ void main() {
       expect(await state.connectSimulator(), isTrue);
       await pumpFor(t, const Duration(seconds: 3));
       await closeAntennaSheet(t);
-      await openShellTab(t, 'Chats');
+      await openShellTab(t, 'Chat');
       await pumpFor(t, const Duration(seconds: 2));
 
       final radio = scanner.lastTransport!;
