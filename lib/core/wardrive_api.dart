@@ -22,7 +22,7 @@ class WardriveRules {
   final int freshnessDays;
   final ForcedMode? forcedMode;
   final int? pathHashBytes;
-  const WardriveRules({this.floodBudgetPerHour = 20, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
+  const WardriveRules({this.floodBudgetPerHour = 60, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
 
   /// What applies where a region set nothing (and before the server answered).
   static const defaults = WardriveRules();
@@ -35,7 +35,7 @@ class WardriveRules {
     final s = o['floodScope'];
     final h = i(o['pathHashBytes']);
     return WardriveRules(
-      floodBudgetPerHour: b != null && b >= 0 && b <= 120 ? b : 20,
+      floodBudgetPerHour: b != null && b >= 0 ? (b > 60 ? 60 : b) : 60,
       floodScope: s is String && RegExp(r'^[a-z0-9][a-z0-9-]{0,29}$').hasMatch(s) ? s : null,
       freshnessDays: f != null && f >= 1 && f <= 60 ? f : 14,
       forcedMode: switch (o['forcedMode']) { 'listen' => ForcedMode.listen, 'discovery' => ForcedMode.discovery, _ => null },
@@ -46,12 +46,12 @@ class WardriveRules {
   /// No floods at all here: the budget is 0 or a quiet mode is forced.
   bool get floodsOff => floodBudgetPerHour == 0 || forcedMode != null;
 
-  /// One driver's flood interval with [drivers] active (this one included): the budget shared, never under 3 minutes.
-  Duration? floodInterval(int drivers) {
+  /// One driver's automatic flood interval: the region's budget is per driver (Andy 2026-12-18), so other drivers nearby do not
+  /// stretch it; never under one a minute. Null = no floods here. [drivers] is kept for older callers and ignored.
+  Duration? floodInterval([int drivers = 1]) {
     if (floodsOff) return null;
-    final n = drivers < 1 ? 1 : drivers;
-    final s = (3600 * n / floodBudgetPerHour).ceil();
-    return Duration(seconds: s < 180 ? 180 : s);
+    final s = (3600 / floodBudgetPerHour).ceil();
+    return Duration(seconds: s < 60 ? 60 : s);
   }
 
   @override
@@ -82,7 +82,7 @@ class CheckinAnswer {
       region: o['region'] is String ? o['region'] as String : null,
       rules: WardriveRules.fromJson(o['rules']),
       activeDrivers: a.toInt(),
-      floodInterval: f is num && f >= 180 ? Duration(seconds: f.toInt()) : null,
+      floodInterval: f is num && f >= 60 ? Duration(seconds: f.toInt()) : null,
       validFor: Duration(seconds: v is num && v > 0 ? v.toInt() : 120),
     );
   }

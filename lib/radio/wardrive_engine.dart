@@ -139,12 +139,13 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// unmapped: the automatic ping may flood, at most once per [floodMinGap]. Manual pings always flood.
   bool Function(double lat, double lon)? mappedHere;
 
-  /// The most one driver floods automatically (Andy 2026-12-15: "3 minutes" is the cap; plan v2 section 11, Stage 1 item 3).
-  /// Between floods, and on mapped roads, the automatic ping is zero-hop discovery (radios that cannot discover stay quiet
-  /// and listen). Manual pings count against it: an automatic flood waits [floodMinGap] after any flood.
+  /// The most one driver floods automatically: one a minute (Andy 2026-12-18, replacing the 3-minute cap of 1.0.19: coverage
+  /// first, but never a flood every 15 s). With the 30 s cadence automatic pings alternate: a zero-hop check, then a flood, then a
+  /// check. On mapped roads the automatic ping is a zero-hop check only (radios that cannot discover stay quiet and listen).
+  /// Manual pings count against it: an automatic flood waits [floodMinGap] after any flood.
   /// Null = floods off: the region forces zero-hop checks only, or its budget is 0 (meshcore-insights wardrive-checkin). The app
-  /// sets it from the region's shared budget during a drive, and to 6 minutes when the budget cannot be fetched.
-  Duration? floodMinGap = const Duration(minutes: 3);
+  /// sets it from the region's per-driver budget during a drive.
+  Duration? floodMinGap = const Duration(minutes: 1);
 
   /// Survey mode (plan v2 section 4): floods also on mapped roads, still never closer than [floodMinGap].
   bool survey = false;
@@ -177,8 +178,13 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// Other drivers' zero-hop check answers this phone overheard and recorded (Level 0).
   int overheardAnswers = 0;
 
-  /// The gap between two zero-hop checks now: 30 s, spread by the drivers nearby, doubled after each miss (up to 8x).
-  Duration get discoverGap => discoverMinGap * (nearbyDrivers.clamp(1, 4) * (1 << math.min(_missRun, 3)));
+  /// The gap between two zero-hop checks now: 30 s, spread by the drivers nearby. A miss does not slow the checks down (1.0.20
+  /// doubled the gap after each miss, up to 8x, and so went nearly silent in dead spots): no repeater heard the request, so it
+  /// cost nobody anything, and the next check on new ground is exactly the dead-spot data the map needs.
+  Duration get discoverGap => discoverMinGap * nearbyDrivers.clamp(1, 4);
+
+  /// Misses in a row (shown in the trace; it no longer stretches [discoverGap]).
+  int get missRun => _missRun;
 
   /// What the radio will put on a flood, in words ("unscoped", "scope #us-oh"), shown while a flood goes out. Empty = unknown.
   String floodScopeLabel = '';
@@ -192,6 +198,13 @@ class DefaultWardriveEngine implements WardriveEngine {
 
   Duration? _lastDiscoverMono;
   Duration? _lastFloodMono;
+
+  /// The last automatic ping was a flood: the next one is a zero-hop check when the radio can send one, so two automatic
+  /// floods never go out back to back.
+  bool _lastAutoFlood = false;
+
+  /// Check, flood, check on unmapped roads (on by default). Off only in replays that measure the cadence with a flood every ping.
+  bool alternateChecks = true;
 
   /// Floods this drive sent (automatic and manual).
   int floodPings = 0;
@@ -854,29 +867,31 @@ class DefaultWardriveEngine implements WardriveEngine {
       final lastFlood = _lastFloodMono;
       final gap = floodMinGap;
       final floodWait = gap == null ? null : (lastFlood == null ? Duration.zero : lastFlood + gap - _mono());
-      final flood = !mapped && floodWait != null && floodWait <= Duration.zero;
+      // What would hold a zero-hop check back now (null = a check may go out).
+      ({String hold, PingWait wait, String message, Duration retry})? checkHeld;
+      if (_canDiscover) {
+        final last = _lastDiscoverMono;
+        final dg = discoverGap;
+        final heard = _lastOverheardMono;
+        final at = _lastAnsweredAt;
+        if (last != null && _mono() - last < dg) {
+          checkHeld = (hold: 'discover_gap', wait: PingWait.time, message: 'Next check of nearby repeaters in ${_secs(last + dg - _mono())}', retry: last + dg);
+        } else if (heard != null && _mono() - heard < discoverMinGap) {
+          checkHeld = (hold: 'overheard', wait: PingWait.time, message: 'Heard another driver\'s check here: listening instead', retry: heard + discoverMinGap);
+        } else if (at != null && haversineM(at.lat, at.lon, pick.fix.lat, pick.fix.lon) < newGroundM) {
+          checkHeld = (hold: 'same_ground', wait: PingWait.distance, message: 'Checked here: next check on new ground', retry: _mono() + const Duration(seconds: 5));
+        }
+      }
+      // Check, flood, check: after an automatic flood the next ping is a check when one may go out now.
+      final alternate = alternateChecks && _lastAutoFlood && _canDiscover && checkHeld == null;
+      final flood = !mapped && !alternate && floodWait != null && floodWait <= Duration.zero;
       if (!flood) {
         if (_canDiscover) {
-          final last = _lastDiscoverMono;
-          final dg = discoverGap;
-          if (last != null && _mono() - last < dg) {
-            _hold('discover_gap');
-            _wait(PingWait.time, null, message: 'Next check of nearby repeaters in ${_secs(last + dg - _mono())}');
-            _retryMono = last + dg;
-            return;
-          }
-          final heard = _lastOverheardMono;
-          if (heard != null && _mono() - heard < discoverMinGap) {
-            _hold('overheard');
-            _wait(PingWait.time, null, message: 'Heard another driver\'s check here: listening instead');
-            _retryMono = heard + discoverMinGap;
-            return;
-          }
-          final at = _lastAnsweredAt;
-          if (at != null && haversineM(at.lat, at.lon, pick.fix.lat, pick.fix.lon) < newGroundM) {
-            _hold('same_ground');
-            _wait(PingWait.distance, null, message: 'Checked here: next check on new ground');
-            _retryMono = _mono() + const Duration(seconds: 5);
+          final h = checkHeld;
+          if (h != null) {
+            _hold(h.hold);
+            _wait(h.wait, null, message: h.message);
+            _retryMono = h.retry;
             return;
           }
         } else {
@@ -907,8 +922,14 @@ class DefaultWardriveEngine implements WardriveEngine {
         if (_dueMono != dueNow) return null;
         if ((_metresLeft(pick.fix) ?? 1) > 0) return null;
         // A missed discovery is "no answer": never a flood after it (plan v2 Stage 1 item 2).
-        if (!flood) return (await _discoverPing(pick, due: dueNow)).ping;
-        return _ping(pick, due: dueNow);
+        if (!flood) {
+          final r = await _discoverPing(pick, due: dueNow);
+          if (r.sent) _lastAutoFlood = false;
+          return r.ping;
+        }
+        final p = await _ping(pick, due: dueNow);
+        if (p != null) _lastAutoFlood = true;
+        return p;
       });
     } catch (_) {
       // status already reported by _ping; don't hammer a failing radio
