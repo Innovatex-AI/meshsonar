@@ -12,7 +12,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: HowItWorksScreen(onReplayTour: () => replayed++)));
       expect(find.textContaining('Phones that drive, observers that listen all day'), findsOneWidget);
       expect(find.textContaining('Drive.', findRichText: true), findsOneWidget);
-      expect(find.textContaining('Floods stay rare.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Floods only where they add something.', findRichText: true), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       for (final h in ['Observers listen all day', 'One map everywhere', 'Check your repeaters', 'Plan', 'Regions']) {
         await tester.dragUntilVisible(find.text(h), find.byType(ListView).first, const Offset(0, -150));

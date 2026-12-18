@@ -555,24 +555,26 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
      shorter than one listen window (4–20 s, default 10, setting *Listen window*; extended while repeats still arrive, see PROTOCOL 5.4).
   2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 15) from where the last
      ping was sent (haversine, R = 6,371 km).
-- **What a due ping sends** (wardriving plan v2, Stage 1, build 121; `DefaultWardriveEngine.mappedHere`, `floodMinGap`):
+- **What a due ping sends** (build 123, Andy 2026-12-18; `DefaultWardriveEngine.mappedHere`, `floodMinGap`, `alternateChecks`):
   - **Flood** (`MS:` + 10 random characters on the wardrive channel, nothing else) only where neither the network map nor this
-    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), and at most **once every 3 minutes**.
-    Ping now counts against the 3 minutes.
+    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), dead spots included, and at most **once a
+    minute**. There the automatic pings **alternate**: a check, then a flood, then a check, so two automatic floods never go out
+    back to back (a check that is held back, e.g. waiting for new ground, does not block the flood). Ping now counts against the minute.
   - Otherwise a **zero-hop discovery request** (firmware ver code 8+): only repeaters in direct range answer, nothing is
     repeated, at most one every 30 s (repeaters answer 4 per 2 minutes, shared by everyone). An answer is a heard ping with
-    a one-hop echo per answering repeater. **No answer** is kept on the phone (`noAnswerSpots`, the trace) and is not
-    uploaded, so it never paints a gap; it is never followed by a flood.
-  - A radio that cannot discover sends nothing between floods and on mapped roads ("Mapped here: listening, no flood needed").
+    a one-hop echo per answering repeater. **No answer** is uploaded as outcome "no_answer" (server capability `noAnswer`);
+    the map paints it as a gap only after misses on two drives with nothing heard there.
+  - A flood nobody repeats is a ping nobody heard (outcome `no_reply`): a gap on the map, as in 1.0.18.
+  - A radio that cannot discover floods once a minute on unmapped roads and listens on mapped ones ("Mapped here: listening, no flood needed").
   - No notes, no end-of-drive ping: the 1.0.x ping notes and their scheduler are gone.
 - **Modes and region rules** (build 122, `core/wardrive_api.dart`, Settings > Driving): Listen only / Standard / Survey; the rules of
-  the region the phone is in (GET wardrive-rules): flood budget per hour for the region (default 20), scope, freshness (default 14 days,
+  the region the phone is in (GET wardrive-rules): flood budget per hour for each driver (default 60, at most 60; build 123), scope, freshness (default 14 days,
   `RecentCoverage.build(maxAge:)`), forced quiet mode, path hash size. POST wardrive-checkin every 2 minutes sets the engine's
-  `floodMinGap` (budget shared by the active drivers, never under 3 minutes; 6 minutes without an answer; null = floods off) and
+  `floodMinGap` (the per-driver budget, never under a minute, the same without an answer; null = floods off) and
   `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
 - **Level 0 listening** (build 122): every drive records repeaters heard repeating any flood traffic (rx pings) and other drivers' discovery
-  answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer and back off
-  (x2 per miss, up to x8). A miss is a `noAnswer` DrivePing: never in local lists or maps (`DriveStore.pings` leaves it out), uploaded as
+  answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer; a miss
+  does not slow them down (build 123; 122 doubled the gap per miss, up to x8). A miss is a `noAnswer` DrivePing: never in local lists or maps (`DriveStore.pings` leaves it out), uploaded as
   outcome "no_answer" only to a server with capability `noAnswer`.
 - **Repeater health** (build 122, `radio/repeater_probe.dart`): anonymous "regions" and "basic" requests, zero hop only, to repeaters that
   just answered a check, only when POST repeater-checks-due says they are due (3 days); results to POST repeater-checks.

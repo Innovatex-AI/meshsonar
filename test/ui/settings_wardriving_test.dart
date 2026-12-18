@@ -40,7 +40,7 @@ void main() {
   testWidgets('Wardriving mode: Standard by default; Listen only sends nothing; Survey is saved; each says what it does', (tester) async {
     final h = await openSettings(tester);
     await show(tester, 'send-pings');
-    expect(textOf(tester, 'drive-mode-now'), startsWith('Zero-hop checks, and floods only where the map has no recent result'));
+    expect(textOf(tester, 'drive-mode-now'), startsWith('Zero-hop checks, and a flood a minute at most where the map has no recent result'));
     await tester.tap(find.byKey(const Key('drive-mode-listen')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.discoveryMode, isTrue);
@@ -58,7 +58,7 @@ void main() {
     await openSettings(tester);
     await show(tester, 'region-rules');
     final t = textOf(tester, 'region-rules-text');
-    expect(t, contains('20 floods an hour for the whole region'));
+    expect(t, contains('One flood a minute at most for each driver.'));
     expect(t, contains('last 14 days'));
     expect(t, contains("No scope named: floods carry your radio's own."));
   });
@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     await show(tester, 'ping-airtime');
     expect(find.textContaining('on air at SF'), findsOneWidget);
-    expect(find.textContaining('one flood every 3 minutes'), findsOneWidget);
+    expect(find.textContaining('one flood a minute'), findsOneWidget);
   });
 
   testWidgets('This drive: counts pings sent and repeater hearings, and says where the observer numbers stand', (tester) async {

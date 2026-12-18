@@ -5,6 +5,15 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.21+123] — 2026-12-18 — Drives map the dead spots again
+
+- **Checks and floods take turns.** Where the map has no result from the last 14 days, dead spots included, the automatic pings alternate every 30 s: a zero-hop check, then a #wardriving flood. So one flood a minute at most per driver, never two in a row (Andy 2026-12-18: 1.0.19 cut "no answer" and gap pings from about 5 a mile to 0.2, so drives added almost no dead-spot data). Roads mapped in the last 14 days still get zero-hop checks only. Same idea as MeshMapper's Hybrid mode.
+- **No back-off after misses.** A check nobody answers no longer doubles the wait for the next one (1.0.20 went 30 s, 1, 2, 4 minutes and nearly stopped in dead spots). Nobody heard the request, so it cost the mesh nothing.
+- **A flood nobody repeats is a gap on the map again**, as in 1.0.18. A check nobody answers stays "no answer" until misses from two drives agree.
+- **The flood limit is per driver, not shared.** The region's budget is floods an hour for each driver (default 60, one a minute; meshcore-insights). Other drivers nearby no longer stretch it, and no answer from the server no longer drops it to one every 6 minutes. Region admins can still lower it, turn floods off or ask for listen only.
+- Radios too old for zero-hop checks flood once a minute on unmapped roads and listen on mapped ones (was once every 3 minutes).
+- Expected: about 2 to 4 automatic pings a mile, about half of them floods (1.0.18: about 7 floods a mile; 1.0.19: 1.7 pings a mile).
+
 ## [1.0.20+122] — 2026-12-15 — Wardriving that respects the region
 
 - **Three modes** in Settings > Driving > Wardriving mode: **Listen only** (nothing transmitted), **Standard** (the default: zero-hop checks, floods only on roads the map has no recent result for) and **Survey** (floods also on mapped roads, for a new area or one repeater on purpose). Every mode stays inside the region's rules.

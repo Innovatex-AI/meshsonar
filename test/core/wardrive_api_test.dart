@@ -14,9 +14,11 @@ void main() {
     final r = WardriveRules.fromJson({'floodBudgetPerHour': 10, 'floodScope': 'us-oh', 'freshnessDays': 21, 'forcedMode': null, 'pathHashBytes': 2});
     expect([r.floodBudgetPerHour, r.floodScope, r.freshnessDays, r.forcedMode, r.pathHashBytes], [10, 'us-oh', 21, null, 2]);
     expect(WardriveRules.fromJson({'floodBudgetPerHour': -3, 'floodScope': 'Bad!', 'pathHashBytes': 4}), WardriveRules.defaults);
-    expect(WardriveRules.defaults.floodInterval(1), const Duration(minutes: 3));
-    expect(WardriveRules.defaults.floodInterval(3), const Duration(minutes: 9));
+    expect(WardriveRules.defaults.floodBudgetPerHour, 60);
+    expect(WardriveRules.defaults.floodInterval(1), const Duration(minutes: 1));
+    expect(WardriveRules.defaults.floodInterval(3), const Duration(minutes: 1), reason: 'per driver: other drivers do not stretch it');
     expect(r.floodInterval(1), const Duration(minutes: 6));
+    expect(WardriveRules.fromJson({'floodBudgetPerHour': 120}).floodBudgetPerHour, 60, reason: 'never more than one a minute');
     expect(const WardriveRules(forcedMode: ForcedMode.discovery).floodInterval(1), isNull);
     expect(const WardriveRules(floodBudgetPerHour: 0).floodsOff, isTrue);
   });
@@ -26,7 +28,7 @@ void main() {
     final c = MockClient((req) async {
       seen.add(req);
       return switch (req.url.path) {
-        '/api/cmh/wardrive-rules' => http.Response(jsonEncode({'regions': [{'slug': 'cmh', 'rules': {'floodBudgetPerHour': 20, 'freshnessDays': 14}}]}), 200),
+        '/api/cmh/wardrive-rules' => http.Response(jsonEncode({'regions': [{'slug': 'cmh', 'rules': {'floodBudgetPerHour': 60, 'freshnessDays': 14}}]}), 200),
         '/api/cmh/wardrive-checkin' => http.Response(jsonEncode({'region': 'cmh', 'rules': {}, 'activeDrivers': 2, 'floodIntervalSec': 360, 'validForSec': 120}), 200),
         '/api/cmh/repeater-checks-due' => http.Response(jsonEncode({'regions': ['ab' * 32], 'basic': []}), 200),
         _ => http.Response(jsonEncode({'stored': 1}), 200),

@@ -2734,7 +2734,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// The latest answer of the shared flood budget (null before the first check-in of a drive).
   CheckinAnswer? get wardriveCheckin => _checkin;
 
-  /// True when the last check-in failed: the drive floods at most every 6 minutes until one gets through.
+  /// True when the last check-in failed: the region's last known per-driver rules apply until one gets through.
   bool get wardriveBudgetOffline => _checkinFailed;
 
   WardriveApi _wardriveApi() => services.wardriveApiFactory(Uri.tryParse(_settings.serverUrl) ?? Uri.parse(const Settings().serverUrl));
@@ -2765,11 +2765,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (r.floodsOff) {
       engine.floodMinGap = null;
     } else if (fresh && !_checkinFailed) {
-      engine.floodMinGap = c.floodInterval ?? r.floodInterval(c.activeDrivers);
+      engine.floodMinGap = c.floodInterval ?? r.floodInterval();
     } else {
-      // No answer from the server: assume we are not alone (plan v2 Level 3).
-      final own = r.floodInterval(1)!;
-      engine.floodMinGap = own > const Duration(minutes: 6) ? own : const Duration(minutes: 6);
+      // No answer from the server: the region's own per-driver budget (one a minute unless its admins set fewer).
+      engine.floodMinGap = r.floodInterval();
     }
     engine.nearbyDrivers = fresh && !_checkinFailed ? c.activeDrivers : 1;
   }
