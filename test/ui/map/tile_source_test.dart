@@ -169,7 +169,7 @@ void main() {
     expect(await p.load(url, cancel: never), [1, 2, 3]);
   });
 
-  test('concurrency is bounded, newest request first, and a cancelled tile never goes out', () async {
+  test('concurrency is bounded, one burst goes out in the order asked (middle of the screen first), a cancelled tile never goes out', () async {
     final gate = TileFetchGate(maxConcurrent: 2);
     final c = ScriptClient(delay: const Duration(milliseconds: 30));
     final p = make(c, gate: gate);
@@ -182,9 +182,10 @@ void main() {
     await Future.wait(futures);
     expect(c.maxInFlight, lessThanOrEqualTo(2));
     expect(c.sent.map((u) => u.path), isNot(contains('/3.png')), reason: 'cancelled while queued: no request');
-    // 0 and 1 started at once; of the queued 2..5 the newest (5) went before 2
+    // 0 and 1 started at once; the queued 2..5 were asked in one burst and go out in that order (flutter_map asks for the
+    // middle of the screen first; until Dec 19 2026 the last asked, the edge of the pan buffer, went first)
     final order = c.sent.map((u) => u.path).toList();
-    expect(order.indexOf('/5.png'), lessThan(order.indexOf('/2.png')));
+    expect(order.indexOf('/2.png'), lessThan(order.indexOf('/5.png')));
     expect(p.stats.total(TileOutcome.cancelled), 1);
   });
 
@@ -242,10 +243,26 @@ void main() {
       final c = gate.acquire(never);
       expect(await a, isNull, reason: 'oldest waiter dropped');
       first!.release();
-      final got = await c;
-      expect(got, isNotNull, reason: 'newest is served first');
+      final got = await b;
+      expect(got, isNotNull, reason: 'same burst: served in the order asked');
       got!.release();
-      expect(await b, isNotNull);
+      expect(await c, isNotNull);
+    });
+
+    test('a newer burst (the screen after a pan) is served before an older one, each in the order asked', () async {
+      final gate = TileFetchGate(maxConcurrent: 1, maxWaiting: 10);
+      final first = await gate.acquire(never);
+      final order = <String>[];
+      Future<void> ask(String n) => gate.acquire(never).then((p) {
+        order.add(n);
+        p!.release();
+      });
+      final older = [ask('o1'), ask('o2')];
+      await Future<void>.delayed(TileFetchGate.burstGap * 2);
+      final newer = [ask('n1'), ask('n2')];
+      first!.release();
+      await Future.wait([...older, ...newer]);
+      expect(order, ['n1', 'n2', 'o1', 'o2']);
     });
   });
 

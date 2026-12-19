@@ -5,6 +5,14 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.23+125] — 2026-12-19 — Maps load fast
+
+- **Every street map loads about four times less.** The map now draws 512-point tiles one zoom level down, the way MapLibre and the website do. Only the tiles in view are loaded, as MapLibre does. An iPhone screen at a city zoom is 6 tiles (about 0.5 MB) instead of 35 (about 2 MB: the 15 in view plus a ring around the screen). This covers the Drive map, the small maps, the Planner, reports, contacts, the zones editor and every other app map. CarPlay already uses Apple's map.
+- **A tile shows as soon as it is drawn.** Before, every tile was also saved to disk as a 230 KB PNG (about 25 ms each), and the tile waited for that save. Drawn tiles now stay in memory for every map, and the downloaded tile data stays on disk.
+- **The middle of the screen loads first.** The download queue served the newest request first, and the map asks for the middle first, so the edge of the screen went out first and the middle came last. Now the newest screen goes first, middle first.
+- **More at once:** 12 downloads at a time on a phone (was 6) and 16 on an iPad (was 10). 16 tiles can be in progress at a time (was 8), because a tile holds its place while it downloads.
+- vector_map_tiles 9.0.0-beta.13 is vendored in `packages/vector_map_tiles` (the package is discontinued) with these changes. See docs/MAP_SPEED.md.
+
 ## [1.0.22+124] — 2026-12-18 — Messaging: clearer delivery, one chat list, nothing sent hours later
 
 - **One Chats list** of people, channels and rooms, newest first, "Pinned" on top when something is pinned. A filter (All, Unread, DMs, Channels, Rooms), one compose button with New Chat and New Channel, search in two groups. MeshTrack and the wardrive channel moved to Tools.
