@@ -84,13 +84,13 @@ void main() {
       await pumpFor(t, const Duration(seconds: 2));
       radio.injectChannelMessage(0, 'Cleo N8CLO', '@[Ann KE8ANN] see https://meshsonar.com for the map', pathLen: 3);
       await pumpFor(t, const Duration(seconds: 2));
-      radio.injectDirectMessage('Dan KD8DAN', 'Are you on the net tonight?');
+      radio.injectDirectMessage('Bob W8BOB', 'Are you on the net tonight?');
       await pumpFor(t, const Duration(seconds: 2));
       radio.injectNewAdvert('Lounge', type: 3, lat: 40.1, lon: -83.0);
       await pumpFor(t, const Duration(seconds: 3));
 
       // Pin the person so the list shows both sections.
-      final dan = ctl.conversationRows().firstWhere((r) => r.title == 'Dan KD8DAN');
+      final dan = ctl.conversationRows().firstWhere((r) => r.title == 'Bob W8BOB');
       ctl.service.setPinned(rid, dan.key, true);
       await pumpFor(t, const Duration(seconds: 2));
       await hold(t, 'chats-list');
@@ -151,7 +151,7 @@ void main() {
       await back(t);
 
       // Direct message: one delivered, one that fails.
-      await t.tap(find.text('Dan KD8DAN').first);
+      await t.tap(find.text('Bob W8BOB').first);
       await pumpFor(t, const Duration(seconds: 2));
       await t.enterText(find.byKey(const Key('composer-field')), 'Yes, at 8.');
       await pumpFor(t, const Duration(milliseconds: 600));
