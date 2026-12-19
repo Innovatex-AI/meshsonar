@@ -39,6 +39,19 @@ Future<void> toTab(WidgetTester t, AppTab tab) async {
   await pumpFor(t, const Duration(seconds: 1));
 }
 
+/// Opens a conversation by tapping its row (by key, never a title that may also be in a header).
+Future<void> openRow(WidgetTester t, String convKey) async {
+  final row = find.byKey(ValueKey('row-$convKey'));
+  if (!await waitFor(t, row, timeout: const Duration(seconds: 6))) throw StateError('no row for $convKey');
+  await t.ensureVisible(row.first);
+  await pumpFor(t, const Duration(milliseconds: 500));
+  await t.tap(row.first);
+  await pumpFor(t, const Duration(seconds: 3));
+  if (find.byKey(const Key('composer-field')).evaluate().isEmpty && find.byKey(const Key('room-bottom-login')).evaluate().isEmpty) {
+    throw StateError('the thread for $convKey did not open');
+  }
+}
+
 Future<void> longPress(WidgetTester t, Finder f) async {
   final g = await t.startGesture(t.getCenter(f));
   await pumpFor(t, const Duration(milliseconds: 1200));
@@ -114,9 +127,12 @@ void main() {
         await t.tapAt(const Offset(4, 400));
         await pumpFor(t, const Duration(seconds: 1));
       }
+      await popToRoots(t);
+      await toTab(t, AppTab.chat);
 
       // Channel thread; then one of mine with a repeat heard.
-      await t.tap(find.text('Public').first);
+      final pub = ctl.conversationRows().firstWhere((r) => r.title == 'Public');
+      await openRow(t, pub.key);
       await pumpFor(t, const Duration(seconds: 3));
       await hideKeyboard(t);
       await hold(t, 'channel-thread');
@@ -157,7 +173,7 @@ void main() {
       await back(t);
 
       // Direct message: one delivered, one that fails.
-      await t.tap(find.text('Bob W8BOB').first);
+      await openRow(t, dan.key);
       await pumpFor(t, const Duration(seconds: 2));
       await t.enterText(find.byKey(const Key('composer-field')), 'Yes, at 8.');
       await pumpFor(t, const Duration(milliseconds: 600));
@@ -178,10 +194,9 @@ void main() {
       await hold(t, 'chats-list-failed-mark');
 
       // Room: the row says Tap to log in; the thread's bottom offers Log in.
-      final room = find.text('Lounge');
-      if (await waitFor(t, room, timeout: const Duration(seconds: 4))) {
-        await t.tap(room.first);
-        await pumpFor(t, const Duration(seconds: 2));
+      final roomRow = ctl.conversationRows().where((r) => r.title == 'Lounge').firstOrNull;
+      if (roomRow != null) {
+        await openRow(t, roomRow.key);
         await hold(t, 'room-thread-login');
         await back(t);
       } else {

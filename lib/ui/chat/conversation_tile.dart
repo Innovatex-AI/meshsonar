@@ -78,7 +78,12 @@ class ConversationAvatar extends StatelessWidget {
         decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
         child: symbol != null
             ? AppSymbolIcon(symbol, size: size * 0.48, color: ink, scaleWithText: false)
-            : Text(_initials(row), maxLines: 1, textScaler: TextScaler.noScaling, style: TextStyle(color: ink, fontSize: size * 0.38, fontWeight: FontWeight.w600)),
+            : Text(
+                _initials(row),
+                maxLines: 1,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(color: ink, fontSize: size * 0.38, fontWeight: FontWeight.w600),
+              ),
       ),
     );
   }
@@ -156,17 +161,33 @@ class _ConversationTileState extends State<ConversationTile> {
 
     final Widget line2;
     if (room) {
-      line2 = Row(mainAxisSize: MainAxisSize.min, children: [
-        if (widget.roomLoggedIn!) ...[AppSymbolIcon(AppSymbols.checkmarkCircleFill, size: 14, color: c.ok, scaleWithText: false), const SizedBox(width: 4)],
-        Flexible(
-          child: Text(roomState!, key: Key('room-state-${r.key}'), maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: subStyle.copyWith(color: widget.roomLoggedIn! ? c.ok : c.textMuted)),
-        ),
-      ]);
+      line2 = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.roomLoggedIn!) ...[
+            AppSymbolIcon(AppSymbols.checkmarkCircleFill, size: 14, color: c.ok, scaleWithText: false),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              roomState!,
+              key: Key('room-state-${r.key}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: subStyle.copyWith(color: widget.roomLoggedIn! ? c.ok : c.textMuted),
+            ),
+          ),
+        ],
+      );
     } else {
       final text = !widget.showPreview ? '' : (r.preview.isEmpty ? emptyPreview(r) : r.preview);
-      line2 = Text(text, key: Key('preview-${r.key}'), maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : subStyle);
+      line2 = Text(
+        text,
+        key: Key('preview-${r.key}'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : subStyle,
+      );
     }
 
     final marks = <Widget>[
@@ -202,31 +223,47 @@ class _ConversationTileState extends State<ConversationTile> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(children: [
-                        Flexible(child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)),
-                        if (r.muted) ...[
-                          const SizedBox(width: 4),
-                          AppSymbolIcon(AppSymbols.bellSlash, key: Key('muted-${r.key}'), size: 13, color: c.textMuted, scaleWithText: false),
-                        ] else if (r.mentionsOnly) ...[
-                          const SizedBox(width: 4),
-                          Text('@', key: Key('mentions-only-${r.key}'), style: AppType.footnote.copyWith(color: c.textMuted, fontWeight: FontWeight.w700)),
+                      Row(
+                        children: [
+                          // The name and its marks take what is left; the time always sits at the right edge.
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+                                ),
+                                if (r.muted) ...[
+                                  const SizedBox(width: 4),
+                                  AppSymbolIcon(AppSymbols.bellSlash, key: Key('muted-${r.key}'), size: 13, color: c.textMuted, scaleWithText: false),
+                                ] else if (r.mentionsOnly) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '@',
+                                    key: Key('mentions-only-${r.key}'),
+                                    style: AppType.footnote.copyWith(color: c.textMuted, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (!stampBelow) ...[const SizedBox(width: Gap.s), Text(widget.stamp, maxLines: 1, style: stampStyle)],
                         ],
-                        if (!stampBelow) ...[
-                          const Spacer(),
-                          const SizedBox(width: Gap.s),
-                          Text(widget.stamp, maxLines: 1, style: stampStyle),
-                        ],
-                      ]),
+                      ),
                       // Large text: the time goes under the name, as Messages does, instead of squeezing it.
                       if (stampBelow) Text(widget.stamp, maxLines: 1, overflow: TextOverflow.ellipsis, style: stampStyle),
                       const SizedBox(height: 2),
-                      Row(children: [
-                        Expanded(child: line2),
-                        if (marks.isNotEmpty) ...[
-                          const SizedBox(width: Gap.s),
-                          Row(mainAxisSize: MainAxisSize.min, children: [for (final m in marks) Padding(padding: const EdgeInsets.only(left: 4), child: m)]),
+                      Row(
+                        children: [
+                          Expanded(child: line2),
+                          if (marks.isNotEmpty) ...[
+                            const SizedBox(width: Gap.s),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [for (final m in marks) Padding(padding: const EdgeInsets.only(left: 4), child: m)],
+                            ),
+                          ],
                         ],
-                      ]),
+                      ),
                     ],
                   ),
                 ),
@@ -266,7 +303,11 @@ class _MentionDisc extends StatelessWidget {
       height: 20,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-      child: Text('@', textScaler: TextScaler.noScaling, style: AppType.caption.copyWith(color: c.onAccent, fontWeight: FontWeight.w700)),
+      child: Text(
+        '@',
+        textScaler: TextScaler.noScaling,
+        style: AppType.caption.copyWith(color: c.onAccent, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -286,7 +327,12 @@ class _UnreadCount extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(color: loud ? c.bubbleOut : c.textMuted.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(10)),
-      child: Text('$count', maxLines: 1, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5), style: AppType.num(13).copyWith(color: Colors.white)),
+      child: Text(
+        '$count',
+        maxLines: 1,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
+        style: AppType.num(13).copyWith(color: Colors.white),
+      ),
     );
   }
 }
