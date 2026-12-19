@@ -68,6 +68,12 @@ void main() {
       expect(await state.connectSimulator(), isTrue);
       await pumpFor(t, const Duration(seconds: 3));
       await closeAntennaSheet(t);
+      // The first connect of a radio opens "Set up MeshSonar": Not now.
+      if (await waitFor(t, find.byKey(const Key('setup-later')), timeout: const Duration(seconds: 8))) {
+        await t.tap(find.byKey(const Key('setup-later')));
+        await pumpFor(t, const Duration(seconds: 2));
+      }
+      await closeAntennaSheet(t, wait: const Duration(seconds: 2));
       await toTab(t, AppTab.chat);
       await pumpFor(t, const Duration(seconds: 2));
 
