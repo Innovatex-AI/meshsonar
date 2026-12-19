@@ -158,10 +158,6 @@ String mtChatCardLine(MeshTrackState s) {
   return '$names. ${mtChip(s).label}.';
 }
 
-/// The New chat sheet entry.
-const String mtNewGroupEntry = 'New MeshTrack group';
-const String mtNewGroupEntryBody = 'A private channel for friends to see each other on the Drive map';
-
 // ------------------------------------------------------------------------------------------------ sheet header
 
 /// The status line at the top of the Group sheet; null when not sharing.

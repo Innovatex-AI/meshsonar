@@ -7,7 +7,7 @@ import WatchConnectivity
 ///   conversations          -> ["rows": [[key, title, kind, unread, pinned, lastTsMs]]]
 ///   messages {key, limit}  -> ["rows": [[id, sender, text, tsMs, out, state, label?, why?, canRetry?]]]
 ///   send {key, text}       -> ["ok": Bool, "error": String?, "message": String?, "id": String?]
-///   retry {id}             -> ["ok": Bool, "message": String?]   (Try again on a failed message)
+///   retry {id}             -> ["ok": Bool, "message": String?]   (Send again on a failed message)
 ///   quickReplies           -> ["rows": [String]]                 (the phone's quick replies)
 ///   markRead {keys}        -> ["ok": true]
 ///   status                 -> ["connected", "radio", "driving", "pings", "heard"]
@@ -68,7 +68,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         if let id = m?["id"] as? String { out["id"] = id }
         replyHandler(out)
       }
-    case "retry":   // Try again on a failed message, as on the phone's bubble
+    case "retry":   // Send again on a failed message, as on the phone's bubble
       let id = message["id"] as? String ?? ""
       chats.call("retry", ["id": id], timeout: 15) { r in
         let m = r as? [String: Any]

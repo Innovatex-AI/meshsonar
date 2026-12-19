@@ -28,6 +28,12 @@ import '../tools/trace_screen.dart';
 import '../design/adaptive_tiles.dart';
 import '../radio/radio_bar_button.dart';
 import '../tools/regions_screen.dart';
+import '../design/app_surfaces.dart' show showAppToast;
+import '../../app/chat_wiring.dart';
+import '../chat/system_traffic_screen.dart';
+import '../meshtrack/group_sheet.dart' show showGroupSheet;
+import '../meshtrack/meshtrack_binding.dart' show MeshTrackUi;
+import '../meshtrack/meshtrack_copy.dart' show mtChatCardLine, mtChatCardTitle;
 
 class ToolsTab extends StatefulWidget {
   const ToolsTab({super.key});
@@ -157,6 +163,9 @@ class ToolsList extends StatelessWidget {
             row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
                 () => shell?.select(AppTab.network)),
             item(MoreItem.conditions, Icons.waves, 'Propagation Lab', 'Will radio reach further tonight? Tropo and ducting outlook'),
+            // MeshTrack moved here from Chats (messaging plan r2, R9): friends on the map, their groups.
+            if (MeshTrackUi.of(context) case final mt?)
+              row('meshtrack', Icons.people_alt_outlined, mtChatCardTitle, mtChatCardLine(mt.service.state), () => showGroupSheet(context)),
             header('Radio tools'),
             item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
             item(MoreItem.discover, Icons.radar, 'Discover nearby nodes', radio ?? 'Repeaters and rooms that hear you directly'),
@@ -165,6 +174,8 @@ class ToolsList extends StatelessWidget {
             item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', radio ?? 'Every packet your radio hears'),
             item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),
             item(MoreItem.telemetry, Icons.thermostat_outlined, 'Telemetry', radio ?? 'Battery and sensors of any node'),
+            // The wardrive channel's traffic moved here from Chats (messaging plan r2, R10): it is not a chat.
+            row('wardrive-traffic', Icons.podcasts, 'Wardrive channel', 'What other drivers\' pings put on the wardrive channel', () => openWardriveTraffic(context)),
             header('Community'),
             if (s.radioProofCapable) item(MoreItem.observers, Icons.cell_tower, 'My observers', 'Your observers and radios'),
             item(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
@@ -175,4 +186,16 @@ class ToolsList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tools > Wardrive channel: the read-only traffic of this radio's wardrive channel, or a note when there is none yet.
+void openWardriveTraffic(BuildContext context) {
+  final chat = ChatWiring.controller.value;
+  final id = chat?.radioId;
+  final ch = chat == null || id == null ? null : chat.store.channels.systemChannels(id).where((c) => c.id != null).firstOrNull;
+  if (chat == null || ch == null) {
+    showAppToast(context, 'No wardrive channel on this radio yet. It is set up when you start a drive.');
+    return;
+  }
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SystemTrafficScreen(controller: chat, channel: ch)));
 }

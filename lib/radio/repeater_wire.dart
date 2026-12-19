@@ -15,6 +15,7 @@ import 'protocol.dart';
 
 /// Request type bytes inside CMD_SEND_BINARY_REQ (50).
 abstract final class BinaryReqType {
+  static const keepAlive = 0x02;
   static const accessList = 0x05;
   static const neighbours = 0x06;
   static const owner = 0x07;
@@ -57,6 +58,10 @@ List<int> neighboursRequest({int count = 8, int offset = 0, int order = 0, int p
       prefixLen & 0xff,
       ...random.take(4),
     ];
+
+/// Room keep-alive request: [2][sync since u32 little endian] (simple_room_server MyMesh.cpp REQ_TYPE_KEEP_ALIVE).
+List<int> roomKeepAliveRequest(int syncSince) =>
+    [BinaryReqType.keepAlive, syncSince & 0xff, (syncSince >> 8) & 0xff, (syncSince >> 16) & 0xff, (syncSince >> 24) & 0xff];
 
 const List<int> accessListRequest = [BinaryReqType.accessList, 0, 0];
 const List<int> ownerRequest = [BinaryReqType.owner];

@@ -167,9 +167,10 @@ Future<DemoChat> seedDemoChat(ChatService service, {required int nowMs, int seed
 }
 
 /// Seeded sends are never transmitted: their state is set by hand.
+/// Accepts a message (the seed sets each one's state itself and never pumps, so nothing is ever handed to a radio).
 class _SeedSink implements OutboundMessageSink {
   @override
-  bool get canSend => false;
+  bool get canSend => true;
   @override
   Future<SendReceipt> sendDirect({required String radioId, required String contactPublicKey, required String text, required int timestamp, required int attempt}) =>
       throw const RadioNotConnected();

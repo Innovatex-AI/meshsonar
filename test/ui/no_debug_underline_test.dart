@@ -15,7 +15,6 @@ import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_info_card.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 import 'package:meshsonar/ui/contacts/message_details.dart';
 
 import 'chat/chat_kit.dart';
@@ -124,11 +123,10 @@ void main() {
     });
   });
 
-  group('chat: long-press card, Full details, Path on map', () {
+  group('chat: message sheet, Details, Route on map', () {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessageMenu.useContextMenu = true;
       MessagePathMapScreen.mapBuilder = (context, placed, connect) => Text('MAP ${placed.length}', key: const Key('fake-map'));
     });
     tearDown(() {
@@ -143,7 +141,7 @@ void main() {
           home: home,
         );
 
-    testWidgets('every frame of: open the context menu, Path on map (push and back), Full details (open and close)', (tester) async {
+    testWidgets('every frame of: the message sheet, Details (open and close), Route on map (push and back)', (tester) async {
       setSize(tester);
       kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: 'a1'.padRight(64, '0'), type: ContactType.repeater, name: 'Ridge', lat: 40, lon: -83));
       final ch = await kit.channel(1, 'Ohio');
@@ -159,7 +157,7 @@ void main() {
       Navigator.of(tester.element(find.byType(Scaffold))).push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
       expect(await _watch(tester), isEmpty, reason: 'opening the conversation');
 
-      // Hold the bubble: the menu lifts it into a PopupRoute and adds the info card.
+      // Hold the bubble: the message sheet (MeshCore One's long-press menu) comes up.
       final g = await tester.startGesture(tester.getCenter(find.byKey(Key('bubble-${m.id}'))));
       final opening = <String>{};
       for (var i = 0; i < 20; i++) {
@@ -168,27 +166,24 @@ void main() {
       }
       await g.up();
       opening.addAll(await _watch(tester));
-      expect(find.byKey(const Key('message-info-card')), findsOneWidget);
-      expect(opening, isEmpty, reason: 'the lifted bubble, the info card and the menu actions');
+      expect(find.byKey(const Key('act-details')), findsOneWidget);
+      expect(opening, isEmpty, reason: 'the message sheet and its actions');
 
-      // Path on map: closes the menu, then pushes the map page (CupertinoPageRoute).
-      await tester.tap(find.byKey(Key('menu-pathMap-${m.id}')));
-      expect(await _watch(tester, frames: 30), isEmpty, reason: 'menu closing and the path map sliding in');
+      // Details: the sheet item opens the Details page.
+      await tester.tap(find.byKey(const Key('act-details')));
+      expect(await _watch(tester, frames: 30), isEmpty, reason: 'sheet closing and Details opening');
+      expect(find.byType(MessageDetails), findsOneWidget);
+
+      // Route on map from Details, and back.
+      await tester.ensureVisible(find.byKey(const Key('details-map')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('details-map')));
+      expect(await _watch(tester, frames: 30), isEmpty, reason: 'the route map sliding in');
       expect(find.byKey(const Key('path-map-screen')), findsOneWidget);
       Navigator.of(tester.element(find.byKey(const Key('path-map-screen')))).pop();
-      expect(await _watch(tester), isEmpty, reason: 'path map sliding out');
-
-      // Full details: the sheet.
-      final g2 = await tester.startGesture(tester.getCenter(find.byKey(Key('bubble-${m.id}'))));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
-      await g2.up();
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('menu-details-${m.id}')));
-      expect(await _watch(tester, frames: 30), isEmpty, reason: 'Full details sheet opening');
-      expect(find.byType(MessageDetails), findsOneWidget);
+      expect(await _watch(tester), isEmpty, reason: 'route map sliding out');
       Navigator.of(tester.element(find.byType(MessageDetails))).pop();
-      expect(await _watch(tester), isEmpty, reason: 'Full details sheet closing');
+      expect(await _watch(tester), isEmpty, reason: 'Details closing');
     });
   });
 }

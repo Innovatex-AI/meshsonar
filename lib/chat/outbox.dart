@@ -23,7 +23,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../radio/crypto.dart' show sha256;
-import '../radio/protocol.dart' show expectedDmAck, maxDmTextBytesFor, maxDmTextBytesLateTry, maxDmWireAttempt;
+import '../radio/protocol.dart' show expectedDmAck, maxDmTextBytesFor;
 import 'db/outbox_repository.dart';
 import 'delivery_settings.dart';
 import 'events.dart';
@@ -51,11 +51,10 @@ class RetryPolicy {
   final int busyBaseMs;
   final int maxBusyRetries;
 
-  /// How long to wait before looking again when the radio is not connected (tries are not used up).
+  /// How long to wait before looking again when the radio is not connected (tries are not used up). A message accepted
+  /// while the radio was connected waits for it with no time limit, as MeshCore One's send queue (messaging plan r2, Q2 A);
+  /// a NEW message is refused while the radio is not connected (ChatService.send).
   final int notConnectedRecheckMs;
-
-  /// A message older than this is dropped (never sent: notConnected; sent but unanswered: expired).
-  final int maxQueueAgeMs;
 
   /// Minimum gap between two sends from the same app (the official app waits 1 s between sends, v1.40.0).
   final int minGapMs;
@@ -67,7 +66,6 @@ class RetryPolicy {
     this.busyBaseMs = 500,
     this.maxBusyRetries = 3,
     this.notConnectedRecheckMs = 10000,
-    this.maxQueueAgeMs = 6 * 3600 * 1000,
     this.minGapMs = 1000,
   });
 
@@ -171,11 +169,9 @@ class Outbox {
       return;
     }
     final s = settings();
-    var total = min(s.totalTries, maxDmWireAttempt + 1);
-    // Tries 5 and up carry 158 bytes at most (the radio appends the try number to the packet): a longer text gets the
-    // tries that can carry it.
-    if (utf8.encode(m.text).length > maxDmTextBytesLateTry) total = min(total, 4);
-    total = max(1, total);
+    // At most 8 tries (MeshCore One AckCodeBuilder: the radio remembers 8 confirmation codes). Every text of 150 bytes or
+    // fewer fits every try, so no message gets fewer tries for its length.
+    final total = max(1, min(s.totalTries, 8));
     store.outbox.enqueue(OutboxEntry(
       messageId: m.id,
       dueAtMs: now,
@@ -185,7 +181,7 @@ class Outbox {
       directTries: s.directTries,
       round: round,
     ));
-    _say('queued: $total tries (${min(s.directTries, total)} before the reset, ${s.floodTries} flood)${forceFlood ? ', flood chosen' : ''}, send $round', id: m.id);
+    _say('queued: $total tries (${min(s.directTries, total)} before the reset, ${s.effectiveFloodTries} flood)${forceFlood ? ', flood chosen' : ''}, send $round', id: m.id);
   }
 
   /// Sends a channel message again that no repeater relayed (Resend). Same text; the radio stamps the time. The copies heard
@@ -194,6 +190,7 @@ class Outbox {
     final m = store.messages.get(messageId);
     if (m == null || !m.isOutgoing || m.convKind != ConvKind.channel || m.isPending || m.repeatsHeard > 0) return false;
     if (m.state != MessageState.sent && m.state != MessageState.failed) return false;
+    if (!sink.canSend) return false; // never accepted while the radio is not connected (plan r2 4.3 rule 4)
     store.db.transaction(() {
       store.messages.update(m.id, state: MessageState.queued, attempt: 0, clearFailReason: true);
       enqueue(m);
@@ -256,12 +253,6 @@ class Outbox {
         m.state == MessageState.received ||
         m.state == MessageState.failed) {
       store.outbox.remove(e.messageId);
-      return;
-    }
-    if (now - e.createdMs > policy.maxQueueAgeMs) {
-      store.outbox.closeOpenAttempts(m.id, TryOutcome.noConfirmation);
-      if (m.convKind != ConvKind.channel) _say('gave up: it waited too long', id: m.id);
-      _fail(m, m.attempt == 0 ? FailReason.notConnected : FailReason.expired);
       return;
     }
     if (m.convKind == ConvKind.channel) {
@@ -630,21 +621,33 @@ class Outbox {
     return m.id;
   }
 
-  /// The person pressed retry on a failed message. Official behaviour: a NEW send. The message gets a new sender timestamp
-  /// and its tries start again from try number 0 with today's [DeliverySettings]. (Build 76 restarted at try 0 with the OLD
-  /// timestamp, so every retry was a packet the mesh had already seen and dropped.) The tries of the earlier send stay in
-  /// the log, and a late confirmation for one of them still marks the message delivered.
+  /// The retry arrow on a failed message. Official behaviour: a NEW send of the same bubble. It gets a new sender timestamp
+  /// and its tries start again from try number 0 with today's [DeliverySettings]. The tries of the earlier send stay in the
+  /// log, and a late confirmation for one of them still marks the message delivered.
   bool retryFailed(String messageId, {bool forceFlood = false}) {
     final m = store.messages.get(messageId);
     if (m == null || m.state != MessageState.failed) return false;
+    return _sendAgain(m, forceFlood: forceFlood);
+  }
+
+  /// "Send again" from the message sheet (MeshCore One sendAgain): the same bubble is sent again, whatever became of it
+  /// (failed, delivered, sent on a channel), as a new send with a new timestamp. Not while it is still being tried.
+  bool sendAgain(String messageId) {
+    final m = store.messages.get(messageId);
+    if (m == null || !m.isOutgoing || m.isPending) return false;
+    if (m.state == MessageState.sending || (m.state == MessageState.sent && m.convKind != ConvKind.channel && store.outbox.get(m.id) != null)) return false;
+    return _sendAgain(m);
+  }
+
+  bool _sendAgain(ChatMessage m, {bool forceFlood = false}) {
     if (!sink.canSend) {
-      // Official app v1.51: "messages are now marked as failed if trying to resend when disconnected". The message stays
-      // failed, with the reason that it can be retried once the radio is back.
-      if (m.failReason != FailReason.notConnected) {
+      // Official app v1.51: "messages are now marked as failed if trying to resend when disconnected". Plan r2 4.3 rule 4:
+      // refused; a failed bubble stays red.
+      if (m.state == MessageState.failed && m.failReason != FailReason.notConnected) {
         store.messages.update(m.id, state: MessageState.failed, failReason: FailReason.notConnected);
         notify(ChatEvent.updated(m.convKey, m.id));
       }
-      _say('try again while the radio is not connected: stays failed (not connected)', id: m.id);
+      _say('send again while the radio is not connected: refused', id: m.id);
       return false;
     }
     final now = nowMs();
@@ -662,7 +665,7 @@ class Outbox {
       }
       store.messages.retimestamp(m.id, ts, key);
       store.messages.update(m.id, state: MessageState.queued, attempt: 0, clearFailReason: true);
-      _say('retry by the person: a new send with a new timestamp (ts $ts)', id: m.id);
+      _say('send again by the person: a new send with a new timestamp (ts $ts)', id: m.id);
       enqueue(store.messages.get(m.id)!, forceFlood: forceFlood, round: store.outbox.lastRound(m.id) + 1);
     });
     _addedToRadio.remove(m.id);

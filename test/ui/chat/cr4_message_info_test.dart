@@ -8,11 +8,8 @@ import 'package:meshsonar/chat/hop_resolver.dart';
 import 'package:meshsonar/chat/message_info.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
-import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_info_card.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 import 'package:meshsonar/ui/contacts/message_details.dart';
-import 'package:meshsonar/ui/theme.dart';
 
 import 'chat_kit.dart';
 
@@ -98,7 +95,6 @@ void main() {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessageMenu.useContextMenu = true;
       MessagePathMapScreen.mapBuilder = (context, placed, connect) =>
           Text('MAP ${placed.map((n) => n.label).join(',')} connect=$connect', key: const Key('fake-map'));
     });
@@ -106,17 +102,6 @@ void main() {
       kit.dispose();
       MessagePathMapScreen.mapBuilder = null;
     });
-
-    /// The iOS context menu opens on a held press (as a finger does), not on the test's quick long-press.
-    Future<void> holdOn(WidgetTester tester, Finder f) async {
-      final g = await tester.startGesture(tester.getCenter(f));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pump(const Duration(milliseconds: 500));
-      await g.up();
-      await tester.pumpAndSettle();
-    }
-
-    Widget iosHost(Widget child) => MaterialApp(theme: meshSonarTheme(Brightness.light).copyWith(platform: TargetPlatform.iOS), home: child);
 
     Future<(Channel, ChatMessage)> sentWithRepeats(WidgetTester tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -134,37 +119,50 @@ void main() {
       return (ch, kit.store.messages.get(m.id)!);
     }
 
-    testWidgets('long-press a sent channel message: the card says who relayed it; Path on map shows the repeaters as points', (tester) async {
-      final (ch, m) = await sentWithRepeats(tester);
-      await tester.pumpWidget(iosHost(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
+    testWidgets('details of a sent channel message: the route map shows the repeaters as points (the map is inside Details, R4)', (tester) async {
+      final (_, m) = await sentWithRepeats(tester);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: MessageDetails(chat: kit.service, messageId: m.id))));
       await tester.pumpAndSettle();
-      await holdOn(tester, find.byKey(Key('bubble-${m.id}')));
-      expect(find.byKey(const Key('message-info-card')), findsOneWidget);
-      expect(find.textContaining('Heard by 2 repeaters'), findsWidgets);
-      expect(find.text('Relayed by Ridge, Hill'), findsOneWidget);
-      expect(find.byKey(const Key('card-times')), findsOneWidget);
-      await tester.tap(find.byKey(Key('menu-pathMap-${m.id}')));
+      expect(find.text('Heard'), findsOneWidget);
+      expect(find.text('Heard by 2 repeaters'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('details-map')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('path-map-screen')), findsOneWidget);
       expect(find.text('MAP Ridge connect=false'), findsOneWidget, reason: 'only Ridge has a position; no line between separate repeats');
       expect(find.byKey(const Key('path-map-missing')), findsOneWidget, reason: 'Hill has no position and is listed under the map');
     });
 
-    testWidgets('a received message with known hops: the card shows the chain sender › hops › you', (tester) async {
+    testWidgets('details of a received message with known hops: the chain sender › hops › you, Hops, hash size, signal, the times', (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       kit.store.contacts.upsert(rep('a1', 'Ridge'));
       final ch = await kit.channel(1, 'Ohio');
-      kit.service.handleInbound(InboundChannelText(radioId: radioA, channelSlot: 1, timestamp: 500, text: 'Ann: hello', snr: 4.25, pathLen: 1, pathHashes: 'a1', hashSize: 1, rssi: -97));
+      kit.service.handleInbound(InboundChannelText(radioId: radioA, channelSlot: 1, timestamp: kit.clockMs ~/ 1000 - 60, text: 'Ann: hello', snr: 4.25, pathLen: 1, pathHashes: 'a1', hashSize: 1, rssi: -97));
       final m = kit.store.messages.page(ch.convKey).messages.single;
-      await tester.pumpWidget(iosHost(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: MessageDetails(chat: kit.service, messageId: m.id))));
       await tester.pumpAndSettle();
-      await holdOn(tester, find.byKey(Key('bubble-${m.id}')));
       expect(find.byKey(const Key('hop-chain')), findsOneWidget);
       expect(find.textContaining('SNR 4.3 dB · RSSI -97 dBm'), findsOneWidget);
-      expect(find.byKey(Key('menu-pathMap-${m.id}')), findsNothing, reason: 'Ridge has no known position');
-      expect(find.byKey(Key('menu-details-${m.id}')), findsOneWidget);
+      for (final label in ['Hops', 'Path hash size', 'Signal', 'Sent', 'Received']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('1-byte'), findsOneWidget);
+      expect(find.text('Original send time'), findsNothing, reason: 'only when the sender clock was adjusted');
+      expect(find.text('Their clock'), findsNothing);
+    });
+
+    testWidgets('details of a message from a clearly wrong clock: Sent is marked Adjusted, with the original send time', (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final ch = await kit.channel(1, 'Ohio');
+      kit.service.handleInbound(InboundChannelText(radioId: radioA, channelSlot: 1, timestamp: 1000, text: 'Ann: from 1970'));
+      final m = kit.store.messages.page(ch.convKey).messages.single;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: MessageDetails(chat: kit.service, messageId: m.id))));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('· Adjusted'), findsOneWidget);
+      expect(find.text('Original send time'), findsOneWidget);
     });
 
     testWidgets('details lists every repeat with who relayed it, the path, signal and delay', (tester) async {

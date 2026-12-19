@@ -23,7 +23,7 @@ void main() {
   setUp(() => kit = ChatKit());
   tearDown(() => kit.dispose());
 
-  testWidgets('Chats row: a MeshTrack group channel has the badge and says so to VoiceOver; other channels do not', (tester) async {
+  testWidgets('Chats row: like MeshCore One, a MeshTrack group channel carries no type mark (plan r2: row, R19, D6)', (tester) async {
     phone(tester);
     final rig = MtRig();
     rig.svc.addGroup(5, 'Family');
@@ -36,9 +36,9 @@ void main() {
         ConversationTile(key: const Key('t6'), row: row(6, 'Club'), stamp: '12:00', onTap: () {}),
       ]),
     )));
-    expect(find.descendant(of: find.byKey(const Key('t5')), matching: find.byKey(const Key('meshtrack-badge'))), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('t6')), matching: find.byKey(const Key('meshtrack-badge'))), findsNothing);
-    expect(find.bySemanticsLabel(RegExp(r'^Family, MeshTrack group')), findsOneWidget);
+    expect(find.byKey(const Key('meshtrack-badge')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'MeshTrack')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'^Family')), findsWidgets);
     sem.dispose();
     await rig.done(tester);
   });
@@ -49,7 +49,7 @@ void main() {
     kit.incoming(ch, 'Jo N8JO', 'MT1 @86GV429W+H34 s40 c46');
     final m = kit.service.page(ch.convKey).messages.first;
     await tester.pumpWidget(host(MessageBubble(
-        key: ValueKey(m.id), slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, separatorAbove: false, showSender: true))));
+        key: ValueKey(m.id), slot: BubbleSlot(message: m, joinsOlder: false, joinsNewer: false, showSender: true))));
     expect(find.text('Shared their position (MeshTrack)'), findsOneWidget);
     expect(find.textContaining('MT1'), findsNothing);
   });

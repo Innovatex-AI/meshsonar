@@ -10,10 +10,8 @@
 //   * publishes the controller in [ChatWiring.controller] and, through lib/ui/chat/chat_tab_provider.dart, the Chat tab
 //     in [ChatTabHost.provider].
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../chat/tip_store.dart';
 import '../ui/design/app_widgets.dart' show appTipStore;
@@ -24,15 +22,14 @@ import '../chat/events.dart' show ChatEvent, ChatEventKind;
 import '../chat/private_channel_keys.dart';
 import '../chat/models.dart' show ChannelKind;
 import '../core/model.dart' show PingKind;
-import '../core/photo_api.dart' show PhotoTransport;
-import '../core/photo_cache.dart';
-import '../platform/photo_picker.dart';
 import '../ui/chat/chat_tab_provider.dart';
 import '../ui/chat/conversation_screen.dart';
 import '../ui/shell/chat_tab_host.dart';
 import 'app_state.dart';
 import 'chat_controller.dart';
-import 'photo_controller.dart';
+import 'room_sessions.dart';
+import '../radio/session.dart' show RadioSession;
+import '../ui/radios/rooms/room_bar.dart' show reloginRooms;
 
 class ChatWiring {
   ChatWiring._();
@@ -53,22 +50,25 @@ class ChatWiring {
     if (controller.value != null) return controller.value;
     final store = await open();
     final sink = SwitchableSink();
-    late final ChatController ctl;
+    // Nullable, not late: the service asks for the name while the controller is still being built (its first unread
+    // count), and there is no name before a radio connects anyway.
+    ChatController? built;
     final service = ChatService(
       store: store,
       sink: sink,
-      selfName: () => ctl.selfName,
+      selfName: () => built?.selfName,
       nowMs: () => app.services.clock().millisecondsSinceEpoch,
       // A full contact download holds the radio's command queue for its whole length: not while pings are going out.
       deferContactSync: () => app.driving,
     );
-    ctl = ChatController(
+    final ctl = ChatController(
       store: store,
       service: service,
       sink: sink,
       wardriveChannelName: () => app.settings.channel,
       now: app.services.clock,
     );
+    built = ctl;
     appTipStore = ChatDbTipStore(store); // one-time tips are remembered across launches
     service.start();
     service.applyRetention();
@@ -114,6 +114,10 @@ class ChatWiring {
       }
     };
 
+    // Rooms logged in on a radio are logged in again when the link to it returns (messaging plan r2, 4.7 rule 3).
+    RoomSessions.instance.relogin = (session, keys) async {
+      if (session is RadioSession) await reloginRooms(RoomSessions.instance, session, keys);
+    };
     _sessions = app.radioSessions.sessions.listen((s) => unawaited(ctl.onSession(s, arbiter: app.radioSessions.arbiter)));
     if (app.radioSession != null) unawaited(ctl.onSession(app.radioSession, arbiter: app.radioSessions.arbiter));
 
@@ -126,28 +130,6 @@ class ChatWiring {
     ChatTabHost.openConversation = (context, convKey) => ConversationScreen.open(context,
         controller: ctl, convKey: convKey, title: service.conversation(convKey)?.title);
 
-    // Photo messages: images cached on disk (Library/Caches, which iOS may clear), uploads with the driver key.
-    Directory cacheDir;
-    try {
-      cacheDir = Directory('${(await getApplicationCacheDirectory()).path}${Platform.pathSeparator}photo_cache');
-    } catch (_) {
-      cacheDir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}meshsonar_photo_cache');
-    }
-    PhotoWiring.controller.value ??= PhotoController(
-      store: store,
-      transport: () {
-        final c = app.client;
-        return c is PhotoTransport ? (c as PhotoTransport) : null;
-      },
-      driverKey: () => app.settings.driverKey,
-      keyApproved: () => app.keyApproved,
-      source: HttpPhotoCache(cacheDir),
-      picker: DevicePhotoPicker(),
-      nowMs: () => app.services.clock().millisecondsSinceEpoch,
-    );
-    // A key that gets approved later turns the button from "explain" to "ready".
-    app.addListener(_photoKeyListener);
-
     controller.value = ctl;
     _provider = ChatTabProviderImpl(ctl);
     ChatTabHost.provider.value = _provider;
@@ -155,20 +137,7 @@ class ChatWiring {
   }
 
   /// Tears the wiring down (tests, or a wipe of chat data).
-  static bool? _lastKeyApproved;
-  static void _photoKeyListener() {
-    final a = _app?.keyApproved;
-    if (a == _lastKeyApproved) return;
-    _lastKeyApproved = a;
-    final p = PhotoWiring.controller.value;
-    p?.keyStateChanged();
-  }
-
   static Future<void> detach() async {
-    _app?.removeListener(_photoKeyListener);
-    final p = PhotoWiring.controller.value;
-    PhotoWiring.controller.value = null;
-    p?.dispose();
     await _sessions?.cancel();
     _sessions = null;
     await _channelEvents?.cancel();

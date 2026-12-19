@@ -1,5 +1,5 @@
-// "Not delivered" notices (messaging round, 2026-12-11): a message of yours that was given up on while you were not
-// looking at its conversation is told about, with Try again; sends from outside the chat screen say why they did not go.
+// "Failed" notices (messaging round, 2026-12-11; words from messaging plan r2, slice 4): a message of yours that was given
+// up on while you were not looking at its conversation is told about, with Send again; sends from outside the chat screen say why they did not go.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/alerts/alert_coordinator.dart';
 import 'package:meshsonar/alerts/alert_prefs.dart';
@@ -47,13 +47,13 @@ class Rig {
 }
 
 void main() {
-  test('in the background: one "Not delivered" notification with Try again, apart from the new-message slot', () async {
+  test('in the background: one "Failed" notification with Send again, apart from the new-message slot', () async {
     final r = Rig();
     await r.start();
     await r.sendAndFail('meet at the tower');
     final s = r.failedShown.single;
-    expect(s.title, 'Not delivered to Bob');
-    expect(s.body, 'Your message was not delivered.', reason: 'message text stays hidden unless previews are on');
+    expect(s.title, 'Bob · Failed');
+    expect(s.body, 'Your message failed.', reason: 'message text stays hidden unless previews are on');
     expect(s.payload, r.h.bobConv);
     expect(s.id, failedNotificationIdFor(r.h.bobConv));
     expect(s.id, isNot(notificationIdFor(r.h.bobConv)));
@@ -68,7 +68,7 @@ void main() {
     expect(r.failedShown.single.body, 'meet at the tower');
   });
 
-  test('Try again on the notification sends it again as a new send and clears the notice', () async {
+  test('Send again on the notification sends it again as a new send and clears the notice', () async {
     final r = Rig();
     await r.start();
     final id = await r.sendAndFail('hello');
@@ -81,7 +81,7 @@ void main() {
     expect(r.c.pendingOpen.value, isNull);
   });
 
-  test('Try again with the radio gone opens the conversation so the person sees why', () async {
+  test('Send again with the radio gone opens the conversation so the person sees why', () async {
     final r = Rig();
     await r.start();
     await r.sendAndFail('hello');
@@ -108,12 +108,12 @@ void main() {
     await settle();
     expect(r.failedShown, isEmpty);
     expect(banners, hasLength(1));
-    expect((banners.single as InAppBanner).title, 'Not delivered to Bob');
+    expect((banners.single as InAppBanner).title, 'Bob · Failed');
 
     r.c.setVisibleConversation(r.h.bobConv);
     await r.sendAndFail('second');
     await settle();
-    expect(banners, hasLength(1), reason: 'the bubble already says Not delivered');
+    expect(banners, hasLength(1), reason: 'the bubble already shows it failed');
   });
 
   test('opening the conversation removes its notice', () async {

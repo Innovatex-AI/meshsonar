@@ -47,7 +47,7 @@ struct WatchMessage: Identifiable, Hashable {
   let tsMs: Int64
   let out: Bool
   let state: String
-  /// The phone's own status word (Sending, Sent, Heard 2 times, Delivered, Not delivered); nil from an older phone build.
+  /// The phone's own status word (Sending, Retrying 2 of 8, Sent, Delivered, Failed); nil from an older phone build.
   let label: String?
   /// Why it was not delivered, in the phone's words.
   let why: String?
@@ -75,8 +75,8 @@ struct WatchMessage: Identifiable, Hashable {
     switch state {
     case "queued", "sending", "sent", "retrying": return "Sending"
     case "acked": return "Delivered"
-    case "heard": return "Heard by a repeater"
-    case "failed": return "Not delivered"
+    case "heard": return "Sent"
+    case "failed": return "Failed"
     default: return nil
     }
   }

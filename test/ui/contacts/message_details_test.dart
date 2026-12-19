@@ -59,10 +59,15 @@ void main() {
     rig.store.messages.insert(msg('in1', out: false, state: MessageState.received, snr: 7.5, pathLen: 2));
     await open(tester, 'in1');
     expect(find.text('From Ann KE8ANN'), findsOneWidget);
-    expect(find.text('Via 2 repeaters'), findsOneWidget);
-    expect(find.text('Strong · SNR 7.5 dB'), findsOneWidget, reason: 'plain word first (D6); the numbers live here');
-    expect(find.byKey(const Key('details-Their clock')), findsOneWidget);
-    expect(find.text('11 bytes'), findsOneWidget);
+    // MeshCore One's order for a received message: Hops, (Path hash size), (Region), Signal, Sent, Received.
+    String row(String k) => tester.widget<Text>(find.byKey(Key('details-$k'))).data!;
+    expect(row('Hops'), '2');
+    expect(row('Signal'), 'Strong · SNR 7.5 dB', reason: 'plain word first (D6); the numbers live here');
+    expect(find.byKey(const Key('details-Sent')), findsOneWidget);
+    expect(find.byKey(const Key('details-Received')), findsOneWidget);
+    expect(find.byKey(const Key('details-Original send time')), findsNothing, reason: 'only when the sender clock was corrected');
+    final ys = [for (final k in ['Hops', 'Signal', 'Sent', 'Received']) tester.getTopLeft(find.byKey(Key('details-$k'))).dy];
+    expect(ys, [...ys]..sort());
     expect(find.byKey(const Key('details-failure')), findsNothing);
     expect(find.byKey(const Key('details-retry')), findsNothing);
   });
@@ -70,10 +75,11 @@ void main() {
   tw('incoming direct and weak', (tester) async {
     setScreen(tester, h: 2400);
     await rig.withContacts(1);
-    rig.store.messages.insert(msg('in2', out: false, state: MessageState.received, snr: -5, pathLen: null));
+    rig.store.messages.insert(msg('in2', out: false, state: MessageState.received, snr: -5, pathLen: 0));
     await open(tester, 'in2');
-    expect(find.text('Direct'), findsOneWidget);
-    expect(find.text('Fair · SNR -5.0 dB'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('details-Hops'))).data, 'Direct');
+    expect(tester.widget<Text>(find.byKey(const Key('details-Signal'))).data, 'Fair · SNR -5.0 dB');
+    expect(find.byKey(const Key('details-Path hash size')), findsNothing, reason: 'no hops, no hash');
   });
 
   tw('outgoing acked: status, route, every try, which one was acknowledged', (tester) async {
@@ -84,9 +90,8 @@ void main() {
     rig.store.outbox.addAttempt(const DeliveryAttempt(messageId: 'out1', attempt: 2, sentAtMs: 1760000005000, route: Route.direct, expectedAck: 22));
     await open(tester, 'out1');
     expect(find.text('To Node 1'), findsOneWidget);
-    expect(find.textContaining('Delivered'), findsWidgets);
-    expect(find.text('2.4 s'), findsOneWidget);
-    expect(find.text('Saved route'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('details-Status'))).data, 'Delivered');
+    expect(tester.widget<Text>(find.byKey(const Key('details-Round trip'))).data, '2.4 s');
     // Each try with the route as the radio reported it and its outcome (build 77).
     expect(find.textContaining('Try 1 · flood'), findsOneWidget);
     expect(find.textContaining('Try 2 · direct'), findsOneWidget);
@@ -96,7 +101,7 @@ void main() {
     expect(find.textContaining('searched'), findsNothing, reason: 'build 76 wording');
   });
 
-  tw('outgoing failed after three tries: the explanation, Retry restarts it, Copy text', (tester) async {
+  tw('outgoing failed after three tries: the explanation, Send again restarts it, Copy text', (tester) async {
     setScreen(tester, h: 2400);
     await rig.withContacts(1);
     final m = rig.chat.send(radioId: radioA, convKey: conv, text: 'ping?');
@@ -106,7 +111,7 @@ void main() {
     rig.store.messages.update(m.id, state: MessageState.failed, attempt: 3, failReason: FailReason.noAck);
     rig.store.outbox.remove(m.id);
     await open(tester, m.id);
-    expect(find.text('Not delivered'), findsWidgets);
+    expect(tester.widget<Text>(find.byKey(const Key('details-Status'))).data, 'Failed');
     expect(find.textContaining('No confirmation came back after 3 tries'), findsOneWidget);
     expect(find.textContaining('all to everyone nearby'), findsOneWidget);
     expect(find.textContaining('may not have you as a contact'), findsOneWidget);
@@ -118,7 +123,7 @@ void main() {
     final after = rig.store.messages.get(m.id)!;
     expect(after.state, MessageState.queued);
     expect(after.failReason, isNull);
-    expect(find.byKey(const Key('message-details')), findsNothing, reason: 'the sheet closes after Try again');
+    expect(find.byKey(const Key('message-details')), findsNothing, reason: 'the sheet closes after Send again');
   });
 
   tw('failed after the direct tries and the flood fallback: says how they went, never guesses a route change', (tester) async {
@@ -203,7 +208,7 @@ void main() {
     rig.store.messages.insert(msg('c1', kind: ConvKind.channel, convKey: 'c:1', state: MessageState.heard, repeats: 3, route: Route.flood));
     await open(tester, 'c1');
     expect(find.text('Sent by you'), findsOneWidget);
-    expect(find.text('3 repeaters'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('details-Heard'))).data, 'Heard by 3 repeaters');
     expect(find.byKey(const Key('details-retry')), findsNothing);
   });
 

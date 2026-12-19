@@ -33,6 +33,20 @@ String channelSubtitle(Channel? ch) {
 
 String roomSubtitle({required bool joined}) => joined ? 'Room · Joined' : 'Room · Not joined';
 
+/// The grey line under a direct message's name in its thread (MeshCore One ChatConversationType): "Flood" while the radio
+/// has no route, "Direct" for a neighbour, "Direct · 2 hops" along a saved route.
+String dmThreadLine(Contact? c) {
+  if (c == null || !c.hasPath) return 'Flood'; // copy-ok: thread header route line, as in MeshCore One
+  final n = c.pathHops ?? 0;
+  return n == 0 ? 'Direct' : 'Direct · $n ${n == 1 ? 'hop' : 'hops'}'; // copy-ok: thread header route line, as in MeshCore One
+}
+
+/// A channel thread's grey line: its region, or nothing.
+String? channelThreadLine(Channel? ch) {
+  final r = ch?.regionScope;
+  return r == null || r.trim().isEmpty ? null : r.trim();
+}
+
 /// Names a hop hash: the repeater contact whose public key starts with [hashHex], or `?a1` when none or several match.
 String hopName(String hashHex, Iterable<Contact> repeaters) {
   final h = hashHex.toLowerCase();

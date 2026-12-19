@@ -20,24 +20,11 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
 
   void dispose() {
     navigator.dispose();
-    unreadOnly.dispose();
+    filter.dispose();
   }
 
   @override
-  final ValueNotifier<bool> unreadOnly = ValueNotifier<bool>(false);
-
-  @override
-  VoidCallback? markAllReadWithUndo() {
-    final radioId = controller.service.listRadioId;
-    final was = [for (final r in controller.conversationRows()) if (r.unread > 0 && !r.isSystem) r.key];
-    controller.service.markAllRead();
-    if (radioId == null || was.isEmpty) return null;
-    return () {
-      for (final k in was) {
-        controller.service.markUnread(radioId, k);
-      }
-    };
-  }
+  final ValueNotifier<ChatFilter> filter = ValueNotifier<ChatFilter>(ChatFilter.all);
 
   @override
   Listenable get changes => controller;
@@ -49,35 +36,19 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
   bool get isEmpty => controller.isEmpty;
 
   @override
-  void markAllRead() => controller.service.markAllRead();
-
-  // ---- the tab (Chats | Contacts | Channels | Network)
-  @override
-  Widget chatsSliver(BuildContext context, ChatTabArgs args) => ValueListenableBuilder<bool>(
-        valueListenable: unreadOnly,
-        builder: (context, only, _) => ChatsListView(
-        controller: controller,
-        unreadOnly: only,
-        onShowAll: () => unreadOnly.value = false,
-        onNew: args.onNew,
-        navigator: navigator,
-        query: args.query,
-        selectedKey: args.selectedKey,
-        onConnect: args.onConnect,
-        onOpened: args.onOpened,
-      ),
-      );
-
-  @override
-  Widget channelsSliver(BuildContext context, ChatTabArgs args) => ChatsListView(
-        controller: controller,
-        mode: ChatsListMode.channels,
-        onNew: args.onNew,
-        navigator: navigator,
-        query: args.query,
-        selectedKey: args.selectedKey,
-        onConnect: args.onConnect,
-        onOpened: args.onOpened,
+  Widget chatsSliver(BuildContext context, ChatTabArgs args) => ValueListenableBuilder<ChatFilter>(
+        valueListenable: filter,
+        builder: (context, f, _) => ChatsListView(
+          controller: controller,
+          navigator: navigator,
+          filter: f,
+          onClearFilter: () => filter.value = ChatFilter.all,
+          onNewChannel: () => newChannel(context),
+          query: args.query,
+          selectedKey: args.selectedKey,
+          onConnect: args.onConnect,
+          onOpened: args.onOpened,
+        ),
       );
 
   @override
@@ -103,10 +74,11 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
   @override
   Future<void> refresh() => controller.refreshFromRadio();
 
-  /// The New chat sheet (plan 4.13).
   @override
-  Future<void> newChat(BuildContext context, {required VoidCallback showContacts}) =>
-      showNewChatSheet(context, controller, navigator: navigator, showContacts: showContacts);
+  Future<void> newChat(BuildContext context) => showNewChatSheet(context, controller, navigator: navigator, sheet: NewSheet.chat);
+
+  @override
+  Future<void> newChannel(BuildContext context) => showNewChatSheet(context, controller, navigator: navigator, sheet: NewSheet.channel);
 
   @override
   Future<void> quickSwitch(BuildContext context) => showQuickSwitcher(context, controller, navigator);

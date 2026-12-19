@@ -755,3 +755,80 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
     );
   }
 }
+
+// ------------------------------------------------------------------------------------------------ menu from a button
+
+/// A button that opens a short menu: the iOS pull-down menu (CupertinoMenuAnchor) on Apple platforms; on Android a
+/// Material menu from the button, or the small bottom sheet when [sheetOnAndroid] (the composer's "+", messaging plan r2
+/// 4.5 rule 5). [builder] draws the button and gets the opener. Tests and tools can open it with the button's key.
+class AppMenuAnchor<T> extends StatefulWidget {
+  final List<AppAction<T>> actions;
+  final void Function(T value) onSelected;
+  final Widget Function(BuildContext context, VoidCallback open) builder;
+  final bool sheetOnAndroid;
+  final Key? sheetKey;
+  const AppMenuAnchor({super.key, required this.actions, required this.onSelected, required this.builder, this.sheetOnAndroid = false, this.sheetKey});
+
+  @override
+  State<AppMenuAnchor<T>> createState() => _AppMenuAnchorState<T>();
+}
+
+class _AppMenuAnchorState<T> extends State<AppMenuAnchor<T>> {
+  final MenuController _menu = MenuController();
+
+  void _pick(T v) {
+    AppHaptics.selection();
+    widget.onSelected(v);
+  }
+
+  Future<void> _sheet() async {
+    final v = await showAppActionSheet<T>(context, sheetKey: widget.sheetKey, actions: widget.actions);
+    if (v != null && mounted) _pick(v);
+  }
+
+  void _open() {
+    AppHaptics.selection();
+    if (_menu.isOpen) {
+      _menu.close();
+    } else {
+      _menu.open();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_apple(context) && widget.sheetOnAndroid) return widget.builder(context, () => unawaited(_sheet()));
+    if (_apple(context)) {
+      return CupertinoMenuAnchor(
+        key: widget.sheetKey,
+        controller: _menu,
+        menuChildren: [
+          for (final a in widget.actions)
+            CupertinoMenuItem(
+              key: a.key,
+              isDestructiveAction: a.destructive,
+              trailing: a.symbol == null ? null : AppSymbolIcon(a.symbol!, size: 20),
+              onPressed: () => _pick(a.value),
+              child: Text(a.label),
+            ),
+        ],
+        builder: (context, controller, child) => widget.builder(context, _open),
+      );
+    }
+    return MenuAnchor(
+      key: widget.sheetKey,
+      controller: _menu,
+      menuChildren: [
+        for (final a in widget.actions)
+          MenuItemButton(
+            key: a.key,
+            leadingIcon: a.symbol == null ? null : AppSymbolIcon(a.symbol!, size: 22),
+            style: MenuItemButton.styleFrom(minimumSize: const Size(180, Hit.minAndroid)),
+            onPressed: () => _pick(a.value),
+            child: Text(a.label, style: a.destructive ? TextStyle(color: Theme.of(context).colorScheme.error) : null),
+          ),
+      ],
+      builder: (context, controller, child) => widget.builder(context, _open),
+    );
+  }
+}

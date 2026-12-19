@@ -219,19 +219,16 @@ void main() {
       expect(rig.tries(m.id).single.resetBefore, isTrue);
     });
 
-    test('text limit: 160 bytes go out on tries 1-4 only (158 from the fifth try); the radio is never given a try it would refuse', () async {
+    test('text limit: a 150-byte DM goes out on all eight tries; the radio is never given a try it would refuse', () async {
       radio
         ..addContact(bob)
         ..confirmAfter = (_) => null;
       await rig.start();
-      final m = rig.send(bob, 'x' * 160);
-      expect(rig.store.outbox.get(m.id)!.maxAttempts, 4);
+      final m = rig.send(bob, 'x' * 150);
+      expect(rig.store.outbox.get(m.id)!.maxAttempts, 8);
       await rig.settled(m.id, MessageState.failed);
-      expect(radio.sends.map((s) => s.attempt), [0, 1, 2, 3]);
-      final m2 = rig.send(bob, 'y' * 158);
-      await rig.settled(m2.id, MessageState.failed);
-      expect(radio.sends.skip(4).map((s) => s.attempt), [0, 1, 2, 3, 4, 5, 6, 7]);
-      expect(() => rig.send(bob, 'z' * 161), throwsA(isA<MessageTooLong>()));
+      expect(radio.sends.map((s) => s.attempt), [0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(() => rig.send(bob, 'z' * 151), throwsA(isA<MessageTooLong>()));
     });
   });
 

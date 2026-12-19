@@ -1,9 +1,13 @@
-// The New chat sheet (plan 4.13): opened from the New button and Cmd-N. One sheet (detents 0.5 / 0.92) with pages inside it:
-// the start page (To: field, recent and favourite people, the list of things to start) and the channel forms as sheet pages
-// (hashtag with a live key preview, paste a link or key, create a private channel and its success page with the secret and
-// QR). Scan a QR code and Add a contact close the sheet first and then run on the page behind (the camera and the add screen
-// are full pages). Every outcome is returned to [showNewChatSheet], which acts on it once the sheet is gone, so a toast
-// with [Open] is never anchored to a closed sheet.
+// The two sheets of the Chats compose button (messaging plan r2, 4.1 rule 12; MeshCore One ChatsListModifiers):
+//
+//   New Chat     pick a person or room: the To: field, recent and favourite people, everyone in Contacts.
+//   New Channel  Create a private channel, Join a private channel (a link, or a name and its secret), Scan a QR code,
+//                Join the Public channel, Join a # channel.
+//
+// One sheet (detents 0.5 / 0.92) with pages inside it: the channel forms are sheet pages (hashtag with a live key preview,
+// a link or name and secret, create a private channel and its success page with the secret and QR). Scan a QR code closes
+// the sheet first and then runs on the page behind. Every outcome is returned to [showNewChatSheet], which acts on it once
+// the sheet is gone, so a toast with [Open] is never anchored to a closed sheet. Adding a contact is on the Contacts tab.
 //
 //   Cancel is on the leading side; on a form page the leading button reads Back and goes to the start page.
 //   Failures are one plain sentence inline (ChannelAdminException.message); nothing is an alert on top of the keyboard.
@@ -17,15 +21,11 @@ import '../../app/chat_controller.dart';
 import '../../chat/channel_admin.dart';
 import '../../chat/conversation_row.dart';
 import '../../chat/models.dart';
-import '../contacts/add_contact_screen.dart';
 import '../contacts/contact_widgets.dart';
 import '../design/app_symbols.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_type.dart';
 import '../design/tokens.dart';
-import '../meshtrack/group_setup.dart' show openNewGroup;
-import '../meshtrack/meshtrack_binding.dart' show MeshTrackUi;
-import '../meshtrack/meshtrack_copy.dart' show mtNewGroupEntry, mtNewGroupEntryBody;
 import 'channel_flows.dart';
 import 'conversation_tile.dart' show ConversationAvatar;
 import 'chat_navigation.dart';
@@ -46,36 +46,27 @@ class _OpenPerson extends _Outcome {
   const _OpenPerson(this.contact);
 }
 
-class _PickPerson extends _Outcome {
-  const _PickPerson();
-}
-
 class _Scan extends _Outcome {
   const _Scan();
-}
-
-class _AddContact extends _Outcome {
-  const _AddContact();
-}
-
-class _NewMeshTrackGroup extends _Outcome {
-  const _NewMeshTrackGroup();
 }
 
 /// The sentence shown when there is no radio identity to put a channel on.
 const String noRadioForChannelText = 'Connect your radio first. Channels are saved on the radio.';
 
+/// Which of the compose button's two sheets.
+enum NewSheet { chat, channel }
+
 Future<void> showNewChatSheet(
   BuildContext context,
   ChatController controller, {
   required ChatNavigator navigator,
-  required VoidCallback showContacts,
+  NewSheet sheet = NewSheet.chat,
 }) async {
   final out = await showAppSheet<_Outcome>(
     context,
     // Large text needs the room: open at the tall detent only.
-    detents: MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5 ? const [0.92] : const [0.5, 0.92],
-    builder: (ctx, scroll) => _NewChatBody(controller: controller, scroll: scroll),
+    detents: MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5 || sheet == NewSheet.chat ? const [0.92] : const [0.5, 0.92],
+    builder: (ctx, scroll) => _NewChatBody(controller: controller, scroll: scroll, sheet: sheet),
   );
   if (out == null || !context.mounted) return;
   switch (out) {
@@ -83,15 +74,9 @@ Future<void> showNewChatSheet(
       announceJoin(context, controller, join);
     case _OpenPerson(:final contact):
       navigator.openContact(context, contact);
-    case _PickPerson():
-      showContacts();
     case _Scan():
       final link = await ChatUiHooks.scanQr(context);
       if (link != null && context.mounted) await handleMeshLink(context, controller, link);
-    case _AddContact():
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AddContactScreen(controller: navigator.contacts)));
-    case _NewMeshTrackGroup():
-      await openNewGroup(context);
   }
 }
 
@@ -100,7 +85,8 @@ enum _Page { home, hashtag, paste, create, created }
 class _NewChatBody extends StatefulWidget {
   final ChatController controller;
   final ScrollController scroll;
-  const _NewChatBody({required this.controller, required this.scroll});
+  final NewSheet sheet;
+  const _NewChatBody({required this.controller, required this.scroll, required this.sheet});
   @override
   State<_NewChatBody> createState() => _NewChatBodyState();
 }
@@ -212,9 +198,9 @@ class _NewChatBodyState extends State<_NewChatBody> {
   // ------------------------------------------------------------------ chrome
 
   String get _title => switch (_page) {
-        _Page.home => 'New chat',
+        _Page.home => widget.sheet == NewSheet.chat ? 'New chat' : 'New channel',
         _Page.hashtag => 'Join a # channel',
-        _Page.paste => 'Paste a link or key',
+        _Page.paste => 'Join a private channel',
         _Page.create => 'Create a private channel',
         _Page.created => 'Channel created',
       };
@@ -294,6 +280,13 @@ class _NewChatBodyState extends State<_NewChatBody> {
   }
 
   Widget _home(BuildContext context) {
+    if (widget.sheet == NewSheet.channel) {
+      return ListView(controller: widget.scroll, padding: EdgeInsets.zero, children: [
+        if (_error != null) _inlineError(_error!),
+        ..._channelEntries(context),
+        const SizedBox(height: Gap.xl),
+      ]);
+    }
     final q = _to.text.trim();
     final people = _people();
     final children = <Widget>[
@@ -327,7 +320,7 @@ class _NewChatBodyState extends State<_NewChatBody> {
         ));
       }
       if (_error != null) children.add(_inlineError(_error!));
-      children.addAll(_entries(context));
+      children.addAll(_everyone(context, people));
     } else {
       children.addAll(_search(context, q, people));
     }
@@ -372,35 +365,48 @@ class _NewChatBodyState extends State<_NewChatBody> {
           child: Text('No one in Contacts matches "$q".', style: AppType.subhead.copyWith(color: c.textMuted), textAlign: TextAlign.center),
         ),
       if (shortcuts.isNotEmpty) _group(shortcuts),
-      _sectionLabel('Or'),
+    ];
+  }
+
+  /// New Chat with nothing typed: everyone in Contacts who can get a message (people and rooms), by name.
+  List<Widget> _everyone(BuildContext context, List<Contact> people) {
+    final c = AppColors.of(context);
+    if (people.isEmpty) {
+      return [
+        Padding(
+          key: const Key('new-no-people'),
+          padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.l, Layout.screenMargin, Gap.m),
+          child: Text('No one in Contacts yet. Add people on the Contacts tab.', style: AppType.subhead.copyWith(color: c.textMuted), textAlign: TextAlign.center),
+        ),
+      ];
+    }
+    final sorted = List.of(people)..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
+    return [
+      _sectionLabel('Contacts'),
       _group([
-        _tile(AppSymbols.personBadgePlus, 'Add a contact', 'With their link, key or QR code', () => Navigator.pop(context, const _AddContact()), key: const Key('new-contact-search')),
+        for (final p in sorted)
+          CupertinoListTile(
+            key: Key('new-person-${p.prefix}'),
+            backgroundColor: c.surfaceHigh,
+            leading: ContactAvatar(p, size: 40),
+            title: Text(p.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(p.type == ContactType.room ? 'Room' : 'Person', maxLines: 1),
+            onTap: () => Navigator.pop(context, _OpenPerson(p)),
+          ),
       ]),
     ];
   }
 
-  /// The ways to start, in three short groups (one long list of eight read as a wall): a person, a channel, or someone
-  /// or something to add.
-  List<Widget> _entries(BuildContext context) {
+  /// New Channel (MeshCore One ChannelOptionsSheet): the five ways to a channel.
+  List<Widget> _channelEntries(BuildContext context) {
     return [
       const SizedBox(height: Gap.s),
       _group([
-        _tile(AppSymbols.squareAndPencil, 'New message', 'To someone in Contacts', () => Navigator.pop(context, const _PickPerson()), key: const Key('new-message')),
-      ]),
-      _sectionLabel('Channels'),
-      _group([
-        _tile(AppSymbols.globe, 'Join Public channel', 'Everyone in range', _busy ? null : () => _run((a, id) => a.joinPublic(id)), key: const Key('add-public')),
-        _tile(AppSymbols.numberSign, 'Join a # channel', 'By name, like #hamradio', () => _go(_Page.hashtag), key: const Key('add-hashtag')),
         _tile(AppSymbols.lockFill, 'Create a private channel', 'Only people you invite can read it', () => _go(_Page.create), key: const Key('add-create')),
-        // MeshTrack (build 69): a group is a private channel made for it; the New group screen does the rest.
-        if (MeshTrackUi.of(context) != null)
-          _tile(AppSymbols.person2Fill, mtNewGroupEntry, mtNewGroupEntryBody, () => Navigator.pop(context, const _NewMeshTrackGroup()), key: const Key('add-meshtrack')),
-      ]),
-      _sectionLabel('Add'),
-      _group([
-        _tile(AppSymbols.qrcode, 'Scan a QR code', 'A contact or a channel', () => Navigator.pop(context, const _Scan()), key: const Key('add-scan')),
-        _tile(AppSymbols.docOnDoc, 'Paste a link or key', 'A meshcore:// link, or a name and secret', () => _go(_Page.paste), key: const Key('add-paste')),
-        _tile(AppSymbols.personBadgePlus, 'Add a contact', 'With their link, key or QR code', () => Navigator.pop(context, const _AddContact()), key: const Key('new-contact')),
+        _tile(AppSymbols.docOnDoc, 'Join a private channel', 'With its link, or its name and secret', () => _go(_Page.paste), key: const Key('add-paste')),
+        _tile(AppSymbols.qrcode, 'Scan a QR code', 'A channel or a contact', () => Navigator.pop(context, const _Scan()), key: const Key('add-scan')),
+        _tile(AppSymbols.globe, 'Join the Public channel', 'Everyone in range', _busy ? null : () => _run((a, id) => a.joinPublic(id)), key: const Key('add-public')),
+        _tile(AppSymbols.numberSign, 'Join a # channel', 'By name, like #hamradio', () => _go(_Page.hashtag), key: const Key('add-hashtag')),
       ]),
     ];
   }

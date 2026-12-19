@@ -251,12 +251,12 @@ void main() {
       await tester.tap(find.byKey(Key('notif-conv-menu-${h.bobConv}')));
       await tester.pumpAndSettle();
       expect(find.text('Only when mentioned'), findsNothing, reason: 'a contact has no mentions');
-      await tester.tap(find.text('Mute for 8 hours'));
+      await tester.tap(find.text('Mute'));
       await tester.pumpAndSettle();
       final bob = h.service.conversation(h.bobConv)!;
       expect(bob.isMutedAt(h.clock.ms), isTrue);
-      expect(bob.mutedUntilMs, h.clock.ms + const Duration(hours: 8).inMilliseconds);
-      expect(find.textContaining('Muted until'), findsOneWidget);
+      expect(bob.mutedUntilMs, isNull, reason: 'mute is on or off (messaging plan r2): no durations');
+      expect(find.text('Muted'), findsOneWidget);
     });
 
     // Build 76: the whole row opens the choices, not only the small button at its end.
@@ -278,13 +278,14 @@ void main() {
       await tester.tap(find.descendant(of: row, matching: find.text('Ohio')));
       await tester.pumpAndSettle();
       expect(find.text('Alerts for Ohio'), findsOneWidget);
-      for (final choice in ['Only when mentioned', 'Mute for 1 hour', 'Mute for 8 hours', 'Mute for 24 hours', 'Mute until I turn it back on']) {
-        expect(find.text(choice), findsOneWidget, reason: choice);
+      for (final choice in ['All messages', 'Only when mentioned', 'Mute']) {
+        expect(find.descendant(of: find.byType(Navigator).last, matching: find.text(choice)), findsWidgets, reason: choice);
       }
-      await tester.tap(find.text('Mute until I turn it back on'));
+      expect(find.textContaining('Mute for'), findsNothing, reason: 'no durations');
+      await tester.tap(find.text('Mute'));
       await tester.pumpAndSettle();
       expect(h.service.conversation(ch.convKey)!.notifyMode, NotifyMode.muted);
-      expect(find.descendant(of: row, matching: find.text('Muted until you turn it back on')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('Muted')), findsOneWidget);
       expect(find.descendant(of: row, matching: find.byIcon(Icons.notifications_off_outlined)), findsOneWidget, reason: 'the icon says it too');
       // A contact's row: the same sheet, without the mentions choice.
       final bobRow = find.byKey(Key('notif-conv-${h.bobConv}'));
@@ -292,9 +293,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Alerts for Bob'), findsOneWidget);
       expect(find.text('Only when mentioned'), findsNothing, reason: 'a contact has no mentions');
-      await tester.tap(find.text('Mute for 1 hour'));
+      await tester.tap(find.text('Mute'));
       await tester.pumpAndSettle();
-      expect(h.service.conversation(h.bobConv)!.mutedUntilMs, h.clock.ms + const Duration(hours: 1).inMilliseconds);
+      expect(h.service.conversation(h.bobConv)!.notifyMode, NotifyMode.muted);
+      expect(h.service.conversation(h.bobConv)!.mutedUntilMs, isNull);
     });
 
     testWidgetsT('without a chat service it says so', (tester) async {
@@ -308,7 +310,7 @@ void main() {
       ConversationSummary c(NotifyMode m, {int? until}) =>
           ConversationSummary(key: 'k', kind: ConvKind.channel, radioId: 'r', title: 'T', notifyMode: m, mutedUntilMs: until);
       expect(notifyModeLabel(c(NotifyMode.all), now), 'All messages');
-      expect(notifyModeLabel(c(NotifyMode.muted), now), 'Muted until you turn it back on');
+      expect(notifyModeLabel(c(NotifyMode.muted), now), 'Muted');
       expect(notifyModeLabel(c(NotifyMode.muted, until: now.add(const Duration(hours: 2)).millisecondsSinceEpoch), now), 'Muted until 2:00 PM');
       expect(notifyModeLabel(c(NotifyMode.muted, until: now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch), now), 'All messages');
       expect(notifyModeLabel(c(NotifyMode.muted, until: DateTime(2026, 11, 2, 9).millisecondsSinceEpoch), now), 'Muted until tomorrow 9:00 AM');

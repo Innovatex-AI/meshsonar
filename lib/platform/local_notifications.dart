@@ -55,7 +55,7 @@ class AlertNotification {
   /// Offer a Reply field on the notification (a conversation the radio can send to).
   final bool canReply;
 
-  /// A "Not delivered" notice: offer a Try again button ([LocalNotifications.init]'s onRetry gets the payload).
+  /// A failed-message notice: offer a Send again button ([LocalNotifications.init]'s onRetry gets the payload).
   final bool canRetry;
 
   /// The conversation's unread messages, oldest first, when previews are on (Android shows them as a conversation, like
@@ -83,7 +83,7 @@ class AlertNotification {
 abstract class LocalNotifications {
   /// Prepares the plugin. Must NOT trigger any permission prompt. [onTap] gets the payload of a tapped notification
   /// (the conversation key) while the app runs. [onReply] gets the payload and the text typed into the notification's
-  /// Reply field. [onRetry] gets the payload of a "Not delivered" notice whose Try again was pressed. [onMarkRead] gets the
+  /// Reply field. [onRetry] gets the payload of a failed-message notice whose Send again was pressed. [onMarkRead] gets the
   /// payload of a notification whose Mark as read was pressed. Safe to call more than once.
   Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead});
 

@@ -41,7 +41,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../alerts/alert_coordinator.dart';
-import '../chat/delivery_state.dart' show deliveryUi;
+import '../chat/delivery_state.dart' show statusWord;
 import '../chat/delivery_text.dart' show describeFailure;
 import '../chat/models.dart';
 import '../chat/quick_replies.dart' show defaultQuickReplies, loadQuickReplies;
@@ -199,7 +199,7 @@ class CarMessaging {
         double? n(Object? v) => v is num ? v.toDouble() : null;
         return f == null ? const {'state': 'loading'} : await f(n(args['lat']), n(args['lon']));
       case 'retry':
-        // Try again on a failed message (the watch): the same new send as the bubble's Try again.
+        // Send again on a failed message (the watch): the same new send as the bubble's retry icon.
         final id = args['id'];
         final chat = alerts.chat;
         if (id is! String || chat == null) return {'ok': false, 'message': 'MeshSonar is still starting. Try again in a moment.'};
@@ -282,9 +282,9 @@ class CarMessaging {
           'tsMs': m.tsLocalMs,
           'out': m.direction == Direction.outgoing,
           'state': m.state.name,
-          // The phone's own status word (Waiting, Sending, Sent, Heard 2 times, Delivered, Not delivered): one vocabulary on
+          // The phone's own status word (lib/chat/delivery_state.dart StatusWords: Sending, Retrying n of m, Sent, Delivered, Failed): one vocabulary on
           // every screen. Empty for incoming messages.
-          if (m.direction == Direction.outgoing) 'label': deliveryUi(m, radioConnected: true, nowMs: DateTime.now().millisecondsSinceEpoch).word,
+          if (m.direction == Direction.outgoing) 'label': statusWord(m),
           if (m.direction == Direction.outgoing && m.state == MessageState.failed) ...{
             'why': describeFailure(m, chat.deliveryTries(m.id)),
             'canRetry': true,

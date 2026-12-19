@@ -91,9 +91,14 @@ class ChatKit {
     service.handleInbound(InboundChannelText(radioId: radioA, channelSlot: ch.slot!, timestamp: ts ?? clockMs ~/ 1000, text: '$sender: $text', snr: 5.5, pathLen: 2));
   }
 
-  /// Binds a fake radio session to the controller, like a connect.
+  /// Binds a fake radio session to the controller, like a connect. The channels already saved with [channel] are put on
+  /// the fake radio's slots first (same name and secret), so connecting does not take them off the radio.
   Future<FakeRadioSession> connect({FakeRadioSession? session}) async {
     final s = session ?? FakeRadioSession();
+    for (final ch in store.channels.list(radioA)) {
+      final slot = ch.slot;
+      if (slot != null && slot < s.slots.length && s.slots[slot].name.isEmpty) s.put(slot, ch.name, List.filled(16, slot + 1));
+    }
     await controller.onSession(s);
     return s;
   }
@@ -101,6 +106,14 @@ class ChatKit {
   void dispose() {
     controller.dispose();
     store.close();
+  }
+}
+
+/// Pumps [frames] frames 100 ms apart: for screens with a running spinner (a message still being sent), where
+/// pumpAndSettle would wait forever.
+Future<void> settle(WidgetTester tester, [int frames = 10]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
   }
 }
 

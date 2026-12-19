@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
+import 'package:meshsonar/ui/design/avatar_style.dart';
 import 'package:meshsonar/ui/design/tokens.dart';
 
 import 'chat_kit.dart';
@@ -17,7 +17,6 @@ void main() {
   late ChatKit kit;
   setUp(() {
     kit = ChatKit();
-    MessageMenu.useContextMenu = false;
   });
   tearDown(() => kit.dispose());
 
@@ -49,21 +48,26 @@ void main() {
     final m = msgs(ch);
     final short = tester.getSize(find.byKey(Key('bubble-${m[1].id}'))).width;
     final long = tester.getSize(find.byKey(Key('bubble-${m[0].id}'))).width;
-    expect(short, lessThan(100));
+    // The time sits inside the bubble (plan r2, thread look), so even "ok" carries it; still far narrower than a long line.
+    expect(short, lessThan(130));
     expect(long, greaterThan(200));
+    expect(short, lessThan(long / 2));
   });
 
-  testWidgets('the avatar sits beside the first bubble of a run, top-aligned with the grey sender name', (tester) async {
+  testWidgets('like MeshCore One: the name above the first bubble of a run in the sender\'s colour, the avatar beside the last', (tester) async {
     final ch = await thread(tester);
     final m = msgs(ch);
-    expect(find.byKey(Key('avatar-${m[0].id}')), findsOneWidget);
-    expect(find.byKey(Key('avatar-${m[1].id}')), findsNothing, reason: 'one avatar per run, on its first bubble');
-    final avatarTop = tester.getTopLeft(find.byKey(Key('avatar-${m[0].id}'))).dy;
-    final nameTop = tester.getTopLeft(find.byKey(Key('sender-${m[0].id}'))).dy;
-    expect((avatarTop - nameTop).abs(), lessThan(4));
+    expect(find.byKey(Key('sender-${m[0].id}')), findsOneWidget);
+    expect(find.byKey(Key('sender-${m[1].id}')), findsNothing, reason: 'one name per run, above its first bubble');
+    expect(find.byKey(Key('avatar-${m[1].id}')), findsOneWidget);
+    expect(find.byKey(Key('avatar-${m[0].id}')), findsNothing, reason: 'one avatar per run, beside its last bubble');
+    final avatarBottom = tester.getBottomLeft(find.byKey(Key('avatar-${m[1].id}'))).dy;
+    final bubbleBottom = tester.getBottomLeft(find.byKey(Key('bubble-${m[1].id}'))).dy;
+    expect((avatarBottom - bubbleBottom).abs(), lessThan(4), reason: 'bottom-aligned with the last bubble');
     final name = tester.widget<Text>(find.byKey(Key('sender-${m[0].id}')));
     final c = AppColors.of(tester.element(find.byKey(Key('sender-${m[0].id}'))));
-    expect(name.style?.color, c.textMuted, reason: 'quiet grey names; the colour is in the avatar');
+    final want = avatarStyle(m[0].senderPrefix ?? m[0].senderName!, c);
+    expect(name.style?.color, want.name, reason: 'the name is coloured from the sender, as the avatar is');
   });
 
   testWidgets('the header avatar has the same colour as the conversation\'s row in the Chats list', (tester) async {

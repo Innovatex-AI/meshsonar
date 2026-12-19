@@ -41,21 +41,22 @@ void main() {
   testWidgets('first send asks once (our explanation, then nothing more after Not now)', (tester) async {
     setSize(tester);
     final ch = await kit.channel(1, 'Ohio');
+    await kit.connect();
     await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
     await tester.pump();
     await coordinator.refreshPermission();
     await tester.enterText(find.byKey(const Key('composer-field')), 'first');
     await tester.pump();
     await tester.tap(find.byKey(const Key('composer-send')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text(alertsPrePromptTitle), findsOneWidget);
     expect(fake.requests, 0, reason: 'the system prompt waits for Continue');
     await tester.tap(find.byKey(const Key('alerts-preprompt-no')));
-    await tester.pumpAndSettle();
+    await settle(tester, 15); // past the 1 s gap between two sends
     await tester.enterText(find.byKey(const Key('composer-field')), 'second');
     await tester.pump();
     await tester.tap(find.byKey(const Key('composer-send')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text(alertsPrePromptTitle), findsNothing);
     expect(fake.requests, 0);
   });
@@ -63,15 +64,16 @@ void main() {
   testWidgets('Continue shows the system prompt exactly once', (tester) async {
     setSize(tester);
     final ch = await kit.channel(1, 'Ohio');
+    await kit.connect();
     await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
     await tester.pump();
     await coordinator.refreshPermission();
     await tester.enterText(find.byKey(const Key('composer-field')), 'first');
     await tester.pump();
     await tester.tap(find.byKey(const Key('composer-send')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byKey(const Key('alerts-preprompt-yes')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(fake.requests, 1);
     expect(coordinator.permission, NotificationPermission.granted);
   });

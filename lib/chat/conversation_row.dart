@@ -1,11 +1,14 @@
-// ConversationRow: the pure-Dart row model of the Chats list (chat redesign plan 4.1, WP2). Everything the list draws is
-// decided here, once per change, from plain data; the widget only paints it. No Flutter imports.
+// ConversationRow: the pure-Dart row model of the Chats list (messaging plan r2, 4.1; MeshCore One's conversation list).
+// Everything the list draws is decided here, once per change, from plain data; the widget only paints it. No Flutter
+// imports.
 //
-//   * sources: conversation summaries (those with history), the joined channels (always listed, even with no messages yet),
-//     contacts (for the avatar kind), the last message of each conversation (delivery glyph, channel sender prefix) and
-//     drafts (a conversation with a draft is listed even before its first message);
-//   * order: pinned first, then newest first (title, then key, break ties so the order never shuffles); the System group
-//     (the wardrive channel) always last;
+//   * one list: people, channels and rooms (the wardrive System channel is not a chat; it lives in Tools);
+//   * sources: conversation summaries (those with history), the joined channels (listed even with no messages yet),
+//     contacts (for the avatar kind) and drafts (a chat with a draft is listed even before its first message; the draft is
+//     not shown on the row, as MeshCore One);
+//   * order: pinned first, then newest first (title, then key, break ties so the order never shuffles);
+//   * the row: avatar, name, mute mark, time; the last message text (an own reaction is skipped), the red disc for a
+//     failed send not seen yet, the "@" disc for an unread mention, the unread count;
 //   * badge: unread MESSAGES of unmuted, non-system conversations (D19), summed by [unreadMessageTotal].
 import 'reactions.dart' show reactionReadable;
 import '../core/meshtrack/mt_wire.dart' show mtReadable;
@@ -14,9 +17,8 @@ import 'models.dart';
 /// What the avatar and its small type badge show.
 enum RowKind { person, repeater, sensor, room, publicChannel, hashtagChannel, privateChannel, system }
 
-/// The delivery state of the last message when it is the person's own (glyphs: plan 4.2 table). Channels never reach
-/// [delivered] (they have no receipts).
-enum RowDelivery { none, queued, sent, heard, delivered, failed }
+/// The Chats filter (MeshCore One ChatFilter): All, Unread (muted chats left out), DMs, Channels, Rooms.
+enum ChatFilter { all, unread, dms, channels, rooms }
 
 /// The last message of a conversation, as far as the list cares.
 class LastMessageInfo {
@@ -36,14 +38,19 @@ class ConversationRow {
   final String avatarSeed;
   final int? lastTsMs;
 
-  /// Last message text, or the draft text when [hasDraft].
+  /// The last message text (empty: "No messages yet").
   final String preview;
-
-  /// Who said the last incoming message in a channel or room ("Maya"); null for DMs and own messages.
-  final String? previewSender;
   final bool hasDraft;
-  final RowDelivery delivery;
   final int unread;
+
+  /// The chat has a failed own message the person has not seen (the red disc).
+  final bool failedUnseen;
+
+  /// An unread message mentions this radio (the "@" disc).
+  final bool mentionUnread;
+
+  /// All, mentions only (channels) or muted.
+  final NotifyMode notifyMode;
 
   /// Unread because the person chose "Mark unread" (shows as one unread; [unread] is then at least 1).
   final bool markedUnread;
@@ -65,10 +72,11 @@ class ConversationRow {
     required this.avatarSeed,
     this.lastTsMs,
     this.preview = '',
-    this.previewSender,
     this.hasDraft = false,
-    this.delivery = RowDelivery.none,
     this.unread = 0,
+    this.failedUnseen = false,
+    this.mentionUnread = false,
+    this.notifyMode = NotifyMode.all,
     this.markedUnread = false,
     this.muted = false,
     this.pinned = false,
@@ -80,33 +88,23 @@ class ConversationRow {
   });
 
   bool get isChannel => convKind == ConvKind.channel;
+  bool get isRoom => convKind == ConvKind.room;
+  bool get mentionsOnly => notifyMode == NotifyMode.mentionsOnly && !muted;
 
   /// Counts toward the tab badge.
   bool get countsForBadge => !muted && !isSystem && unread > 0;
-}
 
-RowDelivery deliveryFor(LastMessageInfo? last, {required bool isChannel}) {
-  if (last == null || last.direction != Direction.outgoing) return RowDelivery.none;
-  switch (last.state) {
-    case MessageState.queued:
-    case MessageState.sending:
-    case MessageState.retrying:
-      return RowDelivery.queued;
-    case MessageState.sent:
-      return RowDelivery.sent;
-    case MessageState.heard:
-      return RowDelivery.heard;
-    case MessageState.acked:
-      // Channels have no delivery receipts: the most they can show is Heard.
-      return isChannel ? RowDelivery.heard : RowDelivery.delivered;
-    case MessageState.likelyDelivered:
-      // Removed in build 77 (decision D2): never set any more; an old row is shown as what was proved.
-      return isChannel ? RowDelivery.sent : RowDelivery.failed;
-    case MessageState.failed:
-      return RowDelivery.failed;
-    case MessageState.received:
-      return RowDelivery.none;
-  }
+  /// The unread count is drawn in the accent colour (notifications All) or grey (muted, mentions only).
+  bool get loudUnread => !muted && !mentionsOnly;
+
+  /// Whether this row is shown under [f].
+  bool shownUnder(ChatFilter f) => switch (f) {
+        ChatFilter.all => true,
+        ChatFilter.unread => unread > 0 && !muted,
+        ChatFilter.dms => convKind == ConvKind.dm,
+        ChatFilter.channels => isChannel,
+        ChatFilter.rooms => isRoom,
+      };
 }
 
 RowKind _kindOfContact(ContactType t) => switch (t) {
@@ -131,6 +129,9 @@ List<ConversationRow> buildConversationRows({
   required Map<String, LastMessageInfo> lastMessages,
   required Map<String, String> drafts,
   required int nowMs,
+  Set<String> failedUnseen = const {},
+  Set<String> mentionUnread = const {},
+  Map<String, String> previewFallback = const {},
 }) {
   final byChannel = {for (final c in channels) if (c.id != null) c.convKey: c};
   final byPrefix = <String, Contact>{for (final c in contacts) c.prefix: c};
@@ -138,10 +139,8 @@ List<ConversationRow> buildConversationRows({
   final rows = <ConversationRow>[];
 
   ConversationRow make({required String key, required ConvKind convKind, ConversationSummary? s, Channel? ch, Contact? contact}) {
-    final last = lastMessages[key];
     final draft = (drafts[key] ?? '').trim();
     final hasDraft = draft.isNotEmpty;
-    final isChannel = convKind == ConvKind.channel;
     final kind = ch != null
         ? _kindOfChannel(ch)
         : contact != null
@@ -149,12 +148,7 @@ List<ConversationRow> buildConversationRows({
             : (convKind == ConvKind.room ? RowKind.room : RowKind.person);
     final muted = s?.isMutedAt(nowMs) ?? false;
     final title = ch?.name ?? contact?.displayName ?? s?.title ?? key;
-    final lastText = s?.lastPreview;
-    String? sender;
-    if (!hasDraft && lastText != null && (isChannel || convKind == ConvKind.room) && last != null && last.direction == Direction.incoming) {
-      final n = last.senderName;
-      if (n != null && n.isNotEmpty) sender = n;
-    }
+    final lastText = previewFallback[key] ?? s?.lastPreview;
     return ConversationRow(
       key: key,
       convKind: convKind,
@@ -162,11 +156,12 @@ List<ConversationRow> buildConversationRows({
       title: title,
       avatarSeed: ch != null ? '${ch.id}' : (contact?.publicKey ?? ConvKey.body(key)),
       lastTsMs: s?.lastTsMs,
-      preview: hasDraft ? draft : (lastText == null ? '' : (mtReadable(lastText) ?? reactionReadable(lastText) ?? lastText)),
-      previewSender: sender,
+      preview: lastText == null ? '' : (mtReadable(lastText) ?? reactionReadable(lastText) ?? lastText),
       hasDraft: hasDraft,
-      delivery: hasDraft ? RowDelivery.none : deliveryFor(last, isChannel: isChannel),
       unread: (s?.unread ?? 0) > 0 ? s!.unread : ((s?.markedUnread ?? false) ? 1 : 0),
+      failedUnseen: failedUnseen.contains(key),
+      mentionUnread: mentionUnread.contains(key),
+      notifyMode: s?.notifyMode ?? NotifyMode.all,
       markedUnread: s?.markedUnread ?? false,
       muted: muted,
       pinned: s?.pinned ?? false,
@@ -212,9 +207,8 @@ List<ConversationRow> buildConversationRows({
     return t != 0 ? t : a.key.compareTo(b.key);
   }
 
-  final normal = rows.where((r) => !r.isSystem).toList()..sort(cmp);
-  final system = rows.where((r) => r.isSystem).toList()..sort(cmp);
-  return [...normal, ...system];
+  // The wardrive System channel is not a chat: it is in Tools (plan r2 R10).
+  return rows.where((r) => !r.isSystem).toList()..sort(cmp);
 }
 
 /// How every unread badge prints [n]: the number, capped at "99+" (tab badge, row pills, mini bars).

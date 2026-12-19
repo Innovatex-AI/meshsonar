@@ -18,7 +18,6 @@ import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_bubble.dart';
 import 'package:meshsonar/ui/contacts/profile_tiles.dart';
 import 'package:meshsonar/ui/contacts/profile_widgets.dart';
-import 'package:meshsonar/ui/design/app_widgets.dart';
 import 'package:meshsonar/ui/design/tokens.dart';
 import 'package:meshsonar/ui/theme.dart';
 
@@ -79,7 +78,6 @@ void main() {
       expect(find.text('Messages are not getting through'), findsNothing);
       expect(find.byKey(const Key('broken-reset')), findsNothing);
       // What is there instead: Retry all for the failed messages, and the route stays the radio's.
-      expect(find.byKey(const Key('retry-all-banner')), findsOneWidget);
       expect(kit.store.contacts.get(radioA, bobKey)!.hasPath, isTrue);
       dismissAppToast();
     });
@@ -128,28 +126,25 @@ void main() {
     });
   });
 
-  group('More > Chat', () {
-    testWidgets('Return sends is stored, Quick replies shows the count, Haptics switch is there', (tester) async {
+  group('Settings > Messages chat rows', () {
+    testWidgets('Quick messages shows the count and opens the editor; Return sends and Auto focus are gone (plan r2 R24, R25)', (tester) async {
       setSize(tester);
       await tester.pumpWidget(host(Scaffold(body: ListView(children: [MessagesChatRows(controller: kit.controller)]))));
       await tester.pump();
-      expect(find.text('Quick Messages'), findsOneWidget);
+      expect(find.text('Quick messages'), findsOneWidget);
       expect(find.textContaining('${defaultQuickReplies.length} saved'), findsOneWidget);
-      expect(loadReturnSends(kit.store), isFalse);
-      await tester.tap(find.byKey(const Key('chat-return-sends')));
-      await tester.pump();
-      expect(loadReturnSends(kit.store), isTrue);
+      expect(find.byKey(const Key('chat-return-sends')), findsNothing);
+      expect(find.byKey(const Key('chat-autofocus')), findsNothing);
       await tester.tap(find.byKey(const Key('chat-quick-replies')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('quick-add-field')), findsOneWidget);
     });
 
-    testWidgets('with Return sends on, a plain Return sends the message and Shift-Return does not', (tester) async {
+    testWidgets('a hardware Return sends and Shift-Return is a new line (MeshCore One), with no switch', (tester) async {
       setSize(tester);
       kit.bob();
       final conv = ConvKey.dm(bobKey);
       await kit.connect();
-      saveReturnSends(kit.store, true);
       await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: conv)));
       await tester.pump();
       tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('composer-field')), matching: find.byType(EditableText))).focusNode.requestFocus();
@@ -166,21 +161,6 @@ void main() {
       await tester.pump();
       expect(sent(), isTrue);
     });
-
-    testWidgets('with Return sends off (the default), a plain Return does not send', (tester) async {
-      setSize(tester);
-      kit.bob();
-      final conv = ConvKey.dm(bobKey);
-      await kit.connect();
-      await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: conv)));
-      await tester.pump();
-      tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('composer-field')), matching: find.byType(EditableText))).focusNode.requestFocus();
-      await tester.pump();
-      await tester.enterText(find.byKey(const Key('composer-field')), 'hello');
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
-      expect(kit.store.messages.page(conv).messages.where((m) => m.isOutgoing), isEmpty);
-    });
   });
 
   group('one-time tips', () {
@@ -190,24 +170,6 @@ void main() {
       a.markSeen('conv-details-tip');
       expect(ChatDbTipStore(kit.store).seen('conv-details-tip'), isTrue);
       expect(kit.store.db.setting('tip.conv-details-tip'), '1');
-    });
-
-    testWidgets('the conversation tip shows once and a dismiss is remembered', (tester) async {
-      setSize(tester);
-      appTipStore = ChatDbTipStore(kit.store);
-      addTearDown(() => appTipStore = MemoryTipStore());
-      final ch = await kit.channel(1, 'Ohio');
-      kit.incoming(ch, 'Ann', 'hi');
-      await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
-      await tester.pump();
-      expect(find.text('See how a message travelled'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('tip-dismiss')));
-      await tester.pump();
-      expect(find.text('See how a message travelled'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: ch.convKey)));
-      await tester.pump();
-      expect(find.text('See how a message travelled'), findsNothing);
     });
   });
 

@@ -127,12 +127,17 @@ void main() {
       expect(ids('upload during the drive'), contains('auto-sync'));
       expect(ids('upload at end of drive'), contains('auto-sync'));
       expect(settingsEntry('sync-during-drive').id, 'auto-sync');
-      expect(ids('chat settings'), containsAll(['chat-quick-replies', 'chat-return-sends', 'chat-photos-autoload']));
+      expect(ids('chat settings'), contains('chat-quick-replies'));
+      // Removed in 1.0.22 (messaging plan r2, Q6): no row, and no search result pretending to be one.
+      for (final gone in ['chat-return-sends', 'chat-autofocus', 'chat-photos-autoload']) {
+        expect(settingsEntries.where((e) => e.id == gone), isEmpty, reason: gone);
+        expect(settingsEntryAliases.containsKey(gone), isFalse, reason: gone);
+      }
       expect(ids('quick replies').first, 'chat-quick-replies');
       expect(ids('vibrate on taps'), contains('ui-haptics'), reason: 'it was the Haptics switch: one row');
       expect(settingsEntry('chat-haptics').id, 'ui-haptics');
       expect(ids('retries'), containsAll(['delivery-direct', 'delivery-flood']));
-      expect(ids('flood fallback').first, 'delivery-flood');
+      expect(ids('flood fallback').first, 'delivery-fallback', reason: 'the Fall back to flood switch is back (messaging plan r2, slice 3)');
       expect(ids('message log').first, 'message-log');
       expect(ids('devices and keys'), contains('driver-key'));
       expect(sectionInfo('notifications').title, 'Messages');

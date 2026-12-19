@@ -1,10 +1,10 @@
-// The Chats and Contacts tabs (chat plan 3 and 4.1; build 83 split them): a large title with its buttons, a pinned
-// sliding segmented control, a collapsing search field, a status banner only when something is wrong, and the segment's
-// content as slivers under them.
-//   Chats tab:    Chats | Channels   (New, Mark all read)
-//   Contacts tab: People | Nodes     (Add contact; Nodes = the radio's repeaters, rooms and sensors and the nodes heard
-//                                     nearby, More > Radio until build 83)
-// The first segment is the default and a cold launch always opens it; the chosen segment is remembered for the session.
+// The Chats and Contacts tabs: a large title with its buttons, a collapsing search field and the content as slivers.
+//   Chats tab (messaging plan r2, 4.1; MeshCore One): title "Chats", the radio button, a filter (All, Unread, DMs,
+//     Channels, Rooms), one compose icon with "New Chat" and "New Channel", search, and ONE list. No segments, no banner,
+//     no tips, no "Mark all read".
+//   Contacts tab: People | Nodes (Add contact; Nodes = the radio's repeaters, rooms and sensors and the nodes heard
+//     nearby), with the radio's status banner. The first segment is the default; the chosen one is remembered for the
+//     session.
 //
 // Wide screens (>= 900 dp of tab width, Split View and Stage Manager included) keep the two-column layout: this shell in a
 // 380 dp sidebar and the open conversation in a detail column ([ConversationPaneScope]).
@@ -16,8 +16,9 @@ import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../chat/chat_list_extras.dart';
+import '../chat/chats_list_view.dart' show filterLabel;
 import '../chat/conversation_screen.dart' show ConversationPaneScope;
-import '../design/app_surfaces.dart' show showAppToast;
+import '../design/app_surfaces.dart' show AppAction, AppMenuAnchor;
 import '../design/app_haptics.dart';
 import '../design/app_symbols.dart';
 import '../design/app_widgets.dart';
@@ -33,7 +34,7 @@ enum ChatShellSegment { chats, contacts, channels, nodes }
 
 /// Which of the two tabs a [RedesignedChatTab] is.
 enum ChatTabKind {
-  messages('Chats', AppTab.chat, [ChatShellSegment.chats, ChatShellSegment.channels]),
+  messages('Chats', AppTab.chat, [ChatShellSegment.chats]),
   contacts('Contacts', AppTab.contacts, [ChatShellSegment.contacts, ChatShellSegment.nodes]);
 
   final String title;
@@ -147,10 +148,10 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
         final c = AppColors.of(context);
         return CallbackShortcuts(
           bindings: {
-            const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => _select(widget.kind.segments[0]),
-            const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(widget.kind.segments[1]),
+            if (widget.kind.segments.length > 1) const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => _select(widget.kind.segments[0]),
+            if (widget.kind.segments.length > 1) const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(widget.kind.segments[1]),
             const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () => _searchFocus.requestFocus(),
-            if (p != null) SingleActivator(LogicalKeyboardKey.keyN, meta: true): () => _new(context, p),
+            if (p != null && widget.kind == ChatTabKind.messages) SingleActivator(LogicalKeyboardKey.keyN, meta: true): () => p.newChat(context),
             // Quick switcher: iPad width only (the split layout), like the other desktop-style shortcuts.
             if (p != null && MediaQuery.sizeOf(context).width >= splitWidth) SingleActivator(LogicalKeyboardKey.keyK, meta: true): () => p.quickSwitch(context),
           },
@@ -234,83 +235,81 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
     );
   }
 
-  /// C-U5: "Mark all read" says what it did and can be undone ("12 marked read · Undo").
-  void _markAllRead(BuildContext context, ChatTabProvider p) {
-    AppHaptics.light();
-    final n = p.unreadMessages;
-    final extras = p is ChatListExtras ? p as ChatListExtras : null;
-    if (extras == null) {
-      p.markAllRead();
-      return;
-    }
-    final undo = extras.markAllReadWithUndo();
-    if (undo == null) return;
-    showAppToast(context, '$n marked read', actionLabel: 'Undo', onAction: undo);
-  }
+  Widget _searchField(ChatShellSegment seg) => CupertinoSearchTextField(
+        key: const Key('chat-search-field'),
+        controller: _search,
+        focusNode: _searchFocus,
+        placeholder: switch (seg) {
+          ChatShellSegment.nodes => 'Search repeaters, rooms and sensors',
+          _ => 'Search conversations',
+        },
+        onChanged: (_) => setState(() {}),
+        onSuffixTap: () => setState(_search.clear),
+      );
 
-  /// C-U5: the "Unread 4" chip beside search. Shown while something is unread (or while the filter is on).
-  Widget _searchRow(BuildContext context, ChatTabProvider p, ChatShellSegment seg) {
-    final field = CupertinoSearchTextField(
-      key: const Key('chat-search-field'),
-      controller: _search,
-      focusNode: _searchFocus,
-      placeholder: switch (seg) {
-        ChatShellSegment.channels => 'Search channels',
-        ChatShellSegment.nodes => 'Search repeaters, rooms and sensors',
-        _ => 'Search chats and messages',
-      },
-      onChanged: (_) => setState(() {}),
-      onSuffixTap: () => setState(_search.clear),
-    );
-    final extras = p is ChatListExtras ? p as ChatListExtras : null;
-    if (seg != ChatShellSegment.chats || extras == null) return field;
-    return ValueListenableBuilder<bool>(
-      valueListenable: extras.unreadOnly,
-      builder: (context, on, _) {
-        final n = p.unreadMessages;
-        if (n == 0 && !on) return field;
-        final c = AppColors.of(context);
-        return Row(children: [
-          Expanded(child: field),
-          const SizedBox(width: Gap.s),
-          // The chip keeps to about one and a third of its size at the largest text sizes (like the segment labels), so
-          // the search field beside it keeps its room.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.35,
-            child: Semantics(
-            button: true,
-            selected: on,
-            label: on ? 'Showing unread chats only. Show all' : 'Show unread chats only, $n unread',
-            excludeSemantics: true,
-            onTap: () => _toggleUnread(extras),
-            child: CupertinoButton(
-              key: const Key('chat-unread-filter'),
-              padding: const EdgeInsets.symmetric(horizontal: Gap.m),
-              minimumSize: const Size(Hit.min, Hit.min),
-              color: on ? c.selected : c.textMuted.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(Hit.min / 2),
-              onPressed: () => _toggleUnread(extras),
-              child: Text(n > 0 ? 'Unread $n' : 'Unread',
-                  style: TextStyle(color: on ? c.onSelected : c.textPrimary, fontWeight: FontWeight.w600, fontSize: 15)),
+  /// The filter button (MeshCore One ChatFilter): its menu ticks the filter in use; the button is filled while a filter
+  /// other than All is on.
+  Widget _filterButton(BuildContext context, ChatListExtras extras) {
+    final c = AppColors.of(context);
+    return ValueListenableBuilder<ChatFilter>(
+      valueListenable: extras.filter,
+      builder: (context, f, _) => AppMenuAnchor<ChatFilter>(
+        sheetKey: const Key('chat-filter-menu'),
+        actions: [
+          for (final v in ChatFilter.values) AppAction(filterLabel(v), v, checked: v == f, key: Key('chat-filter-${v.name}')),
+        ],
+        onSelected: (v) {
+          extras.filter.value = v;
+          if (_scroll.hasClients) _scroll.jumpTo(0);
+        },
+        builder: (context, open) => Semantics(
+          label: f == ChatFilter.all ? 'Filter' : 'Filter: ${filterLabel(f)}',
+          button: true,
+          excludeSemantics: true,
+          onTap: open,
+          child: CupertinoButton(
+            key: const Key('chat-filter'),
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(Hit.min, Hit.min),
+            onPressed: open,
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: f == ChatFilter.all ? null : c.accent, shape: BoxShape.circle),
+              child: AppSymbolIcon(AppSymbols.lineDecrease, size: 20, color: f == ChatFilter.all ? c.accent : c.onAccent),
             ),
           ),
-          ),
-        ]);
-      },
+        ),
+      ),
     );
   }
 
-  void _toggleUnread(ChatListExtras extras) {
-    AppHaptics.selection();
-    extras.unreadOnly.value = !extras.unreadOnly.value;
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+  /// The compose icon with "New Chat" and "New Channel" (MeshCore One ChatsListModifiers).
+  Widget _composeButton(BuildContext context, ChatTabProvider p) {
+    final c = AppColors.of(context);
+    return AppMenuAnchor<int>(
+      sheetKey: const Key('chat-compose-menu'),
+      actions: const [
+        AppAction('New Chat', 0, symbol: AppSymbols.person, key: Key('compose-new-chat')),
+        AppAction('New Channel', 1, symbol: AppSymbols.numberSign, key: Key('compose-new-channel')),
+      ],
+      onSelected: (v) => v == 0 ? p.newChat(context) : p.newChannel(context),
+      builder: (context, open) => Semantics(
+        label: 'New',
+        button: true,
+        excludeSemantics: true,
+        onTap: open,
+        child: CupertinoButton(
+          key: const Key('chat-new'),
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(Hit.min, Hit.min),
+          onPressed: open,
+          child: AppSymbolIcon(AppSymbols.squareAndPencil, size: 22, color: c.accent),
+        ),
+      ),
+    );
   }
-
-  /// New chat. Its "pick a contact" step shows the Contacts tab's People list.
-  Future<void> _new(BuildContext context, ChatTabProvider p) => p.newChat(context, showContacts: () {
-        _sessionSegments[ChatTabKind.contacts] = ChatShellSegment.contacts;
-        ShellScope.maybeRead(context)?.showContacts(nodes: false);
-      });
 
   Widget _scrollView(BuildContext context, ChatTabProvider p, {String? selectedKey}) {
     final c = AppColors.of(context);
@@ -319,7 +318,6 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
       query: _search.text,
       selectedKey: selectedKey,
       onConnect: () => openConnect(context),
-      onNew: () => _new(context, p),
       onOpened: () {
         if (_search.text.isNotEmpty) setState(_search.clear);
       },
@@ -346,21 +344,6 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
           // Viewer instead): "Mark all read" and "New" then fit beside the large title on every width, the iPad sidebar too.
           trailing: MediaQuery.withNoTextScaling(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-            // C-U5: a labelled action, not a bare check-circle that read as a status light.
-            if (seg == ChatShellSegment.chats && p.unreadMessages > 0)
-              Semantics(
-                label: 'Mark all read',
-                button: true,
-                excludeSemantics: true,
-                onTap: () => _markAllRead(context, p),
-                child: CupertinoButton(
-                  key: const Key('chat-mark-all-read'),
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-                  minimumSize: const Size(Hit.min, Hit.min),
-                  onPressed: () => _markAllRead(context, p),
-                  child: Text('Mark all read', style: TextStyle(color: c.accent, fontWeight: FontWeight.w600, fontSize: 15)),
-                ),
-              ),
             if (seg == ChatShellSegment.contacts && p.contactsMapAction(context) != null)
               Semantics(
                 label: 'Contacts map',
@@ -389,69 +372,28 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
                   child: AppSymbolIcon(AppSymbols.personBadgePlus, size: 22, color: c.accent),
                 ),
               ),
-            // Build 76: a labelled pill ("New"), not a bare pencil: starting a message is one obvious tap.
-            if (widget.kind == ChatTabKind.messages)
-            Semantics(
-              label: 'New chat',
-              button: true,
-              excludeSemantics: true,
-              onTap: () => _new(context, p),
-              child: Tooltip(
-                message: 'New chat',
-                child: CupertinoButton(
-                  key: const Key('chat-new'),
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.m),
-                  minimumSize: const Size(Hit.min, Hit.min),
-                  color: c.accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(Hit.min / 2),
-                  onPressed: () => _new(context, p),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    AppSymbolIcon(AppSymbols.squareAndPencil, size: 18, color: c.accent),
-                    const SizedBox(width: Gap.xs),
-                    Text('New', style: TextStyle(color: c.accent, fontWeight: FontWeight.w600, fontSize: 15)),
-                  ]),
-                ),
-              ),
-            ),
+            if (widget.kind == ChatTabKind.messages && p is ChatListExtras) _filterButton(context, p as ChatListExtras),
+            if (widget.kind == ChatTabKind.messages) _composeButton(context, p),
           ]),
           ),
         ),
         if (seg != ChatShellSegment.contacts) CupertinoSliverRefreshControl(onRefresh: p.refresh),
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _SegmentHeader(kind: widget.kind, selected: seg, onChanged: _select, translucent: translucent, colors: c),
-        ),
-        SliverToBoxAdapter(child: _StatusBanner(onConnect: () => openConnect(context))),
+        if (widget.kind.segments.length > 1)
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _SegmentHeader(kind: widget.kind, selected: seg, onChanged: _select, translucent: translucent, colors: c),
+          ),
+        // MeshCore One's Chats has no connection banner (the composer says it in a thread); Contacts keeps it.
+        if (widget.kind == ChatTabKind.contacts) SliverToBoxAdapter(child: _StatusBanner(onConnect: () => openConnect(context))),
         if (seg != ChatShellSegment.contacts)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
-              child: _searchRow(context, p, seg),
-            ),
-          ),
-        // Two one-time tips, one at a time: the swipe tip first (only once there is a conversation to swipe), then where the radio's lists are.
-        if (seg == ChatShellSegment.chats && _search.text.isEmpty && !p.isEmpty && !appTipStore.seen('chat-swipe-tip'))
-          SliverToBoxAdapter(
-            child: TipCard(
-              tipId: 'chat-swipe-tip',
-              symbol: AppSymbols.message,
-              title: 'Swipe a chat for quick actions',
-              message: 'Swipe a chat to pin, mute or delete, or press and hold it.',
-              onDismissed: () => setState(() {}),
-            ),
-          )
-        else if (seg == ChatShellSegment.chats && _search.text.isEmpty)
-          const SliverToBoxAdapter(
-            child: TipCard(
-              tipId: 'chat-network-tip',
-              symbol: AppSymbols.antenna,
-              title: 'Repeaters, rooms and sensors',
-              message: 'They are in Contacts, under Nodes.',
+              child: _searchField(seg),
             ),
           ),
         switch (seg) {
-          ChatShellSegment.chats => p.chatsSliver(context, args),
-          ChatShellSegment.channels => p.channelsSliver(context, args),
+          ChatShellSegment.chats || ChatShellSegment.channels => p.chatsSliver(context, args),
           ChatShellSegment.nodes => p.networkSliver(context, args),
           ChatShellSegment.contacts => SliverFillRemaining(
               hasScrollBody: true, child: p.contactsSegment(context, seeNearby: () => _select(ChatShellSegment.nodes))),

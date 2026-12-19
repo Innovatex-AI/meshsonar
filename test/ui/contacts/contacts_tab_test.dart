@@ -1,5 +1,5 @@
 // The Contacts half of the Chat tab as the app builds it (ContactsTab over the real ChatController): list -> direct message
-// with the route strip -> contact details, and how the strip follows the radio.
+// with the route line -> contact details, and how the strip follows the radio.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/models.dart';
@@ -52,8 +52,8 @@ void main() {
     await tester.pumpAndSettle();
     await openChat(tester, 'Ann', 1);
     expect(find.byType(ConversationScreen), findsOneWidget);
-    expect(find.byKey(const Key('dm-route-text')), findsOneWidget);
-    expect(find.text('No route yet'), findsOneWidget);
+    // The header's grey line is the route, as MeshCore One says it: "Flood" until the radio learns one.
+    expect(find.text('Flood'), findsOneWidget);
     await tester.tap(find.byKey(const Key('conv-title')));
     await tester.pumpAndSettle();
     expect(find.byType(ContactProfileScreen), findsOneWidget);
@@ -61,6 +61,7 @@ void main() {
 
   testWidgets('a message written in the conversation goes out through the chat service', (tester) async {
     await boot(tester);
+    await kit.connect(); // Send is greyed until a radio is connected (plan r2, Q1)
     await openChat(tester, 'Ann', 1);
     await tester.enterText(find.byKey(const Key('composer-field')), 'hello Ann');
     await tester.pump();
@@ -72,25 +73,25 @@ void main() {
     expect(find.text('hello Ann'), findsOneWidget);
   });
 
-  testWidgets('the route text follows the radio: a learned route says Via N repeaters', (tester) async {
+  testWidgets('the route line follows the radio: a learned route says Direct · n hops', (tester) async {
     await boot(tester);
     await openChat(tester, 'Ann', 1);
-    expect(find.text('No route yet'), findsOneWidget);
+    expect(find.text('Flood'), findsOneWidget);
     port.radioAdd(radioContact(1, name: 'Ann', path: true));
     await kit.service.contacts.pathUpdated(keyN(1));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Via 1 repeater'), findsOneWidget);
-    expect(find.text('No route yet'), findsNothing);
+    expect(find.textContaining(RegExp(r'^Direct')), findsOneWidget);
+    expect(find.text('Flood'), findsNothing);
   });
 
-  testWidgets('radio away: the composer says messages wait', (tester) async {
+  testWidgets('radio away: the composer says the radio is not connected (nothing waits: Send is greyed)', (tester) async {
     await boot(tester);
     await openChat(tester, 'Ann', 1);
     kit.service.contacts.detach();
     await tester.pump();
     await tester.pump();
-    expect(find.text('Radio not connected. Sends when it connects.'), findsOneWidget);
+    expect(find.text('Radio not connected.'), findsOneWidget);
   });
 
   testWidgets('the subtitle says the route the radio holds; build 76 "always search" left in storage is never said', (tester) async {
@@ -98,7 +99,7 @@ void main() {
     kit.store.db.raw.execute("UPDATE contacts SET path_mode = 'flood', force_flood = 1");
     await openChat(tester, 'Ann', 1);
     expect(find.text('Searching'), findsNothing);
-    expect(find.text('No route yet'), findsOneWidget);
+    expect(find.text('Flood'), findsOneWidget);
   });
 
   testWidgets('repeaters and rooms are not in Contacts (they live under Radio)', (tester) async {

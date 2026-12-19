@@ -41,15 +41,10 @@ abstract class ChatTabProvider {
   /// True when there are no conversations at all (the host then shows its own first-run empty state).
   bool get isEmpty;
 
-  /// Marks every conversation of the radio on screen read (the Chats header's "Mark all as read").
-  void markAllRead() {}
 
   // ---- the tab (Chats | Contacts | Channels) and More > Radio ([networkSliver], build 71)
-  /// The Chats inbox, as a sliver: Direct messages, Channels, Rooms and System in labelled sections.
+  /// The Chats list, as a sliver: people, channels and rooms in one list (messaging plan r2, 4.1).
   Widget chatsSliver(BuildContext context, ChatTabArgs args);
-
-  /// The Channels list, as a sliver: every channel (Public first), sorted by recent activity or by name.
-  Widget channelsSliver(BuildContext context, ChatTabArgs args);
 
   /// The radio's own network lists, as a sliver (shown at More > Radio since build 71; was Chat > Radio).
   Widget networkSliver(BuildContext context, ChatTabArgs args);
@@ -67,8 +62,11 @@ abstract class ChatTabProvider {
   /// Pull to refresh: reads the radio again.
   Future<void> refresh();
 
-  /// The New (compose) button. [showContacts] switches the tab to its Contacts segment.
-  Future<void> newChat(BuildContext context, {required VoidCallback showContacts});
+  /// The compose button's "New Chat": pick a person or room.
+  Future<void> newChat(BuildContext context);
+
+  /// The compose button's "New Channel": create, join, scan, Public, #.
+  Future<void> newChannel(BuildContext context);
 
   /// Opens the all-messages search.
   void openMessageSearch(BuildContext context);
@@ -104,8 +102,6 @@ class DebugFixtureChat implements ChatTabProvider {
   @override
   int get unreadMessages => 2;
   @override
-  void markAllRead() {}
-  @override
   bool get isEmpty => false;
   @override
   Widget chatsSliver(BuildContext context, ChatTabArgs args) => SliverList(
@@ -114,10 +110,6 @@ class DebugFixtureChat implements ChatTabProvider {
             AppListTile(title: Text(r.$1), subtitle: const Text('Debug fixture, not a real message'), trailing: Text(r.$2)),
         ]),
       );
-
-  @override
-  Widget channelsSliver(BuildContext context, ChatTabArgs args) =>
-      const SliverToBoxAdapter(child: AppListTile(title: Text('Fixture: Public'), subtitle: Text('Debug fixture, not a real channel')));
 
   @override
   Widget networkSliver(BuildContext context, ChatTabArgs args) =>
@@ -131,7 +123,9 @@ class DebugFixtureChat implements ChatTabProvider {
   Future<void> refresh() async {}
 
   @override
-  Future<void> newChat(BuildContext context, {required VoidCallback showContacts}) async => showContacts();
+  Future<void> newChat(BuildContext context) async {}
+  @override
+  Future<void> newChannel(BuildContext context) async {}
 
   @override
   Future<void> quickSwitch(BuildContext context) async {}

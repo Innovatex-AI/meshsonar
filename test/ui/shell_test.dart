@@ -395,7 +395,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('a provider plugged into ChatTabHost shows Chats | Channels and the unread badge; its radio lists are at Contacts > Nodes', (tester) async {
+    testWidgets('a provider plugged into ChatTabHost shows one list (people and channels together) and the unread badge; its radio lists are at Contacts > Nodes', (tester) async {
       phone(tester);
       final h = Harness();
       ChatTabHost.provider.value = DebugFixtureChat();
@@ -403,7 +403,7 @@ void main() {
       await h.pumpApp(tester);
       expect(find.byKey(const Key('chat-badge')), findsOneWidget);
       await tapShellTab(tester, 'Chat');
-      expect(find.byKey(const Key('chat-segments')), findsOneWidget);
+      expect(find.byKey(const Key('chat-segments')), findsNothing, reason: 'one list since 1.0.22 (messaging plan r2)');
       expect(find.text('Fixture: Alex'), findsOneWidget);
       expect(find.text('Fixture: Public'), findsOneWidget);
       expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');

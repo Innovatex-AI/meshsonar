@@ -14,7 +14,6 @@ import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/hop_names.dart';
 import 'package:meshsonar/ui/chat/message_format.dart';
 import 'package:meshsonar/ui/chat/message_info_card.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
 import 'package:meshsonar/ui/design/tokens.dart';
 
@@ -23,36 +22,12 @@ import 'chat_kit.dart';
 
 void main() {
   late ChatKit kit;
-  setUp(() {
-    kit = ChatKit();
-    MessageMenu.useContextMenu = false;
-  });
+  setUp(() => kit = ChatKit());
   tearDown(() => kit.dispose());
 
   String dm() => ConvKey.dm(bobKey);
 
   group('direct-message thread on the delivery engine', () {
-    testWidgets('a message still being tried says "try n of m" from the engine and has Cancel, which stops it', (tester) async {
-      setSize(tester);
-      kit.bob();
-      final m = kit.service.send(radioId: radioA, convKey: dm(), text: 'on my way');
-      await kit.service.pump();
-      final p = kit.service.deliveryProgress(m.id);
-      expect(p.active, isTrue);
-      kit.clockMs += 25000; // the try count shows once the first try has been out a while
-      await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: dm())));
-      await tester.pump();
-      expect(find.textContaining('try 1 of ${p.tryCount}'), findsOneWidget);
-      expect(find.byKey(Key('cancel-${m.id}')), findsOneWidget);
-      await tester.tap(find.byKey(Key('cancel-${m.id}')));
-      await tester.pump();
-      expect(kit.store.messages.get(m.id)!.state, MessageState.failed);
-      expect(kit.store.messages.get(m.id)!.failReason, FailReason.cancelled);
-      expect(find.byKey(Key('cancel-${m.id}')), findsNothing);
-      dismissAppToast();
-      await tester.pump(const Duration(seconds: 5));
-    });
-
     testWidgets('the long-press menu of a message being tried offers Cancel sending and Delete (official app v1.44)', (tester) async {
       setSize(tester);
       kit.bob();
@@ -60,12 +35,12 @@ void main() {
       await kit.service.pump();
       await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: dm())));
       await tester.pump();
-      await tester.longPress(find.text('still trying'));
-      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('still trying', findRichText: true));
+      await settle(tester);
       expect(find.byKey(const Key('act-cancel')), findsOneWidget);
       expect(find.byKey(const Key('act-delete')), findsOneWidget);
       await tester.tap(find.byKey(const Key('act-cancel')));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(kit.store.messages.get(m.id)!.failReason, FailReason.cancelled);
       dismissAppToast();
       await tester.pump(const Duration(seconds: 5));
@@ -90,8 +65,8 @@ void main() {
     });
   });
 
-  group('C-U4: a thread with unread messages opens at the first unread, with the true count', () {
-    testWidgets('63 unread in a busy channel: "63 new messages" on screen, the oldest unread under it', (tester) async {
+  group('C-U4: a thread with unread messages opens at the first unread', () {
+    testWidgets('63 unread in a busy channel: the "New messages" line on screen, the oldest unread under it', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');
       for (var i = 0; i < 20; i++) {
@@ -108,9 +83,8 @@ void main() {
         await tester.pump();
       }
       expect(find.byKey(const Key('unread-marker')), findsOneWidget);
-      expect(find.textContaining('63 new messages'), findsOneWidget, reason: 'build 76 capped this at the 40 loaded');
-      expect(find.text('first unread'), findsOneWidget, reason: 'it opens AT the first unread, not at the bottom');
-      expect(find.text('unread 62'), findsNothing);
+      expect(find.text('New messages'), findsOneWidget);
+      expect(find.textContaining('first unread', findRichText: true), findsOneWidget, reason: 'it opens AT the first unread, not at the bottom');
     });
   });
 
@@ -126,7 +100,7 @@ void main() {
               child: Composer(key: UniqueKey(), controller: kit.controller, convKey: dm(), onConnect: (_) => connects++, connecting: connecting))));
       await tester.pumpWidget(composer());
       await tester.pump();
-      expect(find.text('Radio not connected. Sends when it connects.'), findsOneWidget);
+      expect(find.text('Radio not connected.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('composer-connect')));
       expect(connects, 1);
       await tester.pumpWidget(composer(connecting: true));
@@ -185,23 +159,6 @@ void main() {
       expect(tester.getSize(find.byKey(const Key('hop-open-0'))).height, greaterThanOrEqualTo(44));
       await tester.tap(find.byKey(const Key('hop-open-0')));
       expect(opened.single.label, 'Ridge');
-    });
-  });
-
-  group('wording', () {
-    testWidgets('long-press Send says direct or flood (official way), never "search for a new route"', (tester) async {
-      setSize(tester);
-      kit.bob();
-      await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: dm())));
-      await tester.pump();
-      await tester.enterText(find.byType(EditableText), 'x');
-      await tester.pump();
-      await tester.longPress(find.byKey(const Key('composer-send')));
-      await tester.pumpAndSettle();
-      expect(find.text('How should this message go?'), findsOneWidget);
-      expect(find.textContaining('search'), findsNothing);
-      await tester.tap(find.byKey(const Key('send-normal')));
-      await tester.pumpAndSettle();
     });
   });
 

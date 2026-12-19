@@ -1,23 +1,30 @@
-// The Chats list row (plan 4.1): 52 pt avatar with a type badge, title and time, a fixed two-line preview slot (so the list
-// can use a prototype extent), delivery glyph before the person's own last text, "Draft:" prefix, pin and mute marks, and
-// the unread pill. Pure painting: [ConversationRow] (lib/chat/conversation_row.dart) decides everything it shows.
+// The Chats list row, as MeshCore One's ConversationRow (messaging plan r2, 4.1 rules 5 to 8):
+//
+//   * a 44 pt avatar, 12 pt gap, two lines;
+//   * line 1: the name (headline, one line), the mute mark (bell-slash when muted, "@" for mentions only), the time
+//     (today: the time; "Yesterday"; older: short month and day);
+//   * line 2: the last message text (subhead, grey, one line; "No messages yet" when empty), then the red disc for a
+//     failed send not seen yet, the "@" disc for an unread mention, and the unread count (orange when notifications are
+//     All, grey when muted or mentions only);
+//   * a room's second line is its login state: "Logged in" or "Tap to log in";
+//   * no delivery words, no type badge, no pin mark; the divider is inset to the text (72 pt).
+// Pure painting: [ConversationRow] (lib/chat/conversation_row.dart) decides what it shows.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../chat/conversation_row.dart';
+import '../../core/time_format.dart' as tf;
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/avatar_style.dart';
 import '../design/tokens.dart';
-import '../meshtrack/meshtrack_binding.dart' show MeshTrackUi;
-import 'message_format.dart' show photoPreview;
+import 'message_format.dart' show dayOf, timeLabel;
 
-const double kRowMinHeight = 72;
-const double kAvatarSize = 52;
-const double kAvatarBadge = 20;
+const double kAvatarSize = 44;
+const double kRowMinHeight = 64;
 
-/// Left inset of the hairline between rows: row padding + avatar + gap.
-const double kRowDividerInset = 16 + kAvatarSize + 12;
+/// Left inset of the hairline between rows (MeshCore One: 72).
+const double kRowDividerInset = 72;
 
 String _initials(ConversationRow r) {
   final name = r.title.replaceAll('#', '').trim();
@@ -28,18 +35,20 @@ String _initials(ConversationRow r) {
   return first(words.first);
 }
 
-AppSymbol? badgeFor(RowKind k) => switch (k) {
-      RowKind.person => null,
-      RowKind.repeater => AppSymbols.antenna,
-      RowKind.room => AppSymbols.bubbles,
-      RowKind.sensor => AppSymbols.thermometer,
-      RowKind.publicChannel => AppSymbols.globe,
-      RowKind.hashtagChannel => AppSymbols.numberSign,
-      RowKind.privateChannel => AppSymbols.lockFill,
-      RowKind.system => AppSymbols.waveform,
-    };
+/// The row's time (MeshCore One ConversationTimestamp): the time today, "Yesterday", else short month and day.
+String rowStamp(BuildContext context, int? ms, {DateTime? now}) {
+  if (ms == null) return '';
+  final n = now ?? DateTime.now();
+  final diff = dayOf(n.millisecondsSinceEpoch).difference(dayOf(ms)).inDays;
+  if (diff <= 0) return timeLabel(context, ms);
+  if (diff == 1) return 'Yesterday';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final w = tf.wallClock(DateTime.fromMillisecondsSinceEpoch(ms));
+  return '${months[w.month - 1]} ${w.day}';
+}
 
-/// Avatar: circle for people, repeaters and sensors; rounded square for channels, rooms and System.
+/// A conversation's avatar: a person's initials on their colour; a channel in orange with a globe (Public), "#" or a lock;
+/// a room with a door (MeshCore One ContactAvatar, ChannelAvatar, RoomConversationRow).
 class ConversationAvatar extends StatelessWidget {
   final ConversationRow row;
   final double size;
@@ -48,106 +57,61 @@ class ConversationAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final AppSymbol? symbol = switch (row.kind) {
+      RowKind.publicChannel => AppSymbols.globe,
+      RowKind.hashtagChannel => AppSymbols.numberSign,
+      RowKind.privateChannel => AppSymbols.lockFill,
+      RowKind.room => AppSymbols.door,
+      RowKind.repeater => AppSymbols.antenna,
+      RowKind.sensor => AppSymbols.thermometer,
+      RowKind.system => AppSymbols.waveform,
+      RowKind.person => null,
+    };
     final style = avatarStyle(row.avatarSeed, c);
-    final squared = row.isChannel || row.kind == RowKind.room || row.kind == RowKind.system;
-    final repeater = row.kind == RowKind.repeater;
-    // Channels are orange (the colour of your own bubbles, white text passes 4.5:1 in both modes): rule D8.
-    final fill = row.kind == RowKind.system
-        ? c.surfaceHigh
-        : (repeater ? c.warning : (row.isChannel ? c.bubbleOut : style.fill));
-    final ink = row.kind == RowKind.system ? c.textMuted : (row.isChannel ? c.bubbleOutText : Colors.white);
-    final badge = badgeFor(row.kind);
+    final fill = row.isChannel ? c.bubbleOut : (symbol != null ? c.surfaceHigh : style.fill);
+    final ink = row.isChannel ? c.bubbleOutText : (symbol != null ? c.accent : style.initials);
     return ExcludeSemantics(
-      child: SizedBox(
+      child: Container(
         width: size,
         height: size,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: fill,
-                shape: squared ? BoxShape.rectangle : BoxShape.circle,
-                borderRadius: squared ? BorderRadius.circular(size * 0.28) : null,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+        child: symbol != null
+            ? AppSymbolIcon(symbol, size: size * 0.48, color: ink, scaleWithText: false)
+            : Text(
+                _initials(row),
+                maxLines: 1,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(color: ink, fontSize: size * 0.38, fontWeight: FontWeight.w600),
               ),
-              child: row.kind == RowKind.system
-                  ? AppSymbolIcon(AppSymbols.waveform, size: 24, color: ink)
-                  : Text(
-                      _initials(row),
-                      maxLines: 1,
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(color: ink, fontSize: size * 0.38, fontWeight: FontWeight.w600),
-                    ),
-            ),
-            if (badge != null && row.kind != RowKind.system)
-              Positioned(
-                right: -3,
-                bottom: -3,
-                child: Container(
-                  width: kAvatarBadge,
-                  height: kAvatarBadge,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.surfaceHigh,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.bg, width: 2),
-                  ),
-                  child: AppSymbolIcon(badge, size: 11, color: repeater ? c.warning : c.textPrimary, scaleWithText: false),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
 }
 
-AppSymbol? deliverySymbol(RowDelivery d) => switch (d) {
-      RowDelivery.none => null,
-      RowDelivery.queued => AppSymbols.clock,
-      RowDelivery.sent => AppSymbols.checkmark,
-      RowDelivery.heard => AppSymbols.antenna,
-      RowDelivery.delivered => AppSymbols.checkmarkCircleFill,
-      RowDelivery.failed => AppSymbols.exclamationCircleFill,
-    };
-
-String deliveryWord(RowDelivery d) => switch (d) {
-      RowDelivery.none => '',
-      RowDelivery.queued => 'Waiting to send',
-      RowDelivery.sent => 'Sent',
-      RowDelivery.heard => 'Heard by a repeater',
-      RowDelivery.delivered => 'Delivered',
-      RowDelivery.failed => 'Not delivered',
-    };
-
-/// What the preview slot says when a conversation has no text yet.
+/// What line 2 says when a chat has no text yet.
 String emptyPreview(ConversationRow r) {
   if (r.offRadio && !r.hasHistory) return 'Not on your radio right now';
-  if (r.kind == RowKind.room) return 'No posts yet';
   return 'No messages yet';
 }
 
-/// One line of the screen-reader label: title, state flags, delivery word, last message.
-String rowSemantics(ConversationRow r, String stamp, {bool meshTrack = false}) {
+/// The screen-reader label of a row.
+String rowSemantics(ConversationRow r, String stamp, {String? roomState, bool showPreview = true}) {
   final b = StringBuffer(r.title);
-  if (r.kind == RowKind.room) b.write(', room');
-  if (meshTrack) b.write(', MeshTrack group');
+  if (r.isRoom) b.write(', room');
   if (r.unread > 0) b.write(', ${r.unread} unread');
+  if (r.mentionUnread) b.write(', you were mentioned');
+  if (r.failedUnseen) b.write(', a message failed');
   if (r.pinned) b.write(', pinned');
   if (r.muted) b.write(', muted');
+  if (r.mentionsOnly) b.write(', mentions only');
   if (r.offRadio) b.write(', not on the radio');
   if (stamp.isNotEmpty) b.write(', $stamp');
   b.write('. ');
-  if (r.hasDraft) {
-    b.write('Draft: ${r.preview}');
-  } else {
-    final w = deliveryWord(r.delivery);
-    if (w.isNotEmpty) b.write('$w. ');
-    if (r.previewSender != null) b.write('${r.previewSender}: ');
-    b.write(r.preview.isEmpty ? emptyPreview(r) : photoPreview(r.preview));
+  if (roomState != null) {
+    b.write(roomState);
+  } else if (showPreview) {
+    b.write(r.preview.isEmpty ? emptyPreview(r) : r.preview);
   }
   return b.toString();
 }
@@ -158,13 +122,24 @@ class ConversationTile extends StatefulWidget {
   final VoidCallback? onTap;
   final bool selected;
 
-  /// Extra screen-reader actions (Pin, Mute, Delete).
+  /// Extra screen-reader actions (Read, Pin, Mute, Delete).
   final Map<CustomSemanticsAction, VoidCallback> actions;
 
-  /// Settings > Messages > Show chat previews (official app): off hides the last message text (the draft and delivery
-  /// words stay).
+  /// Settings > Messages > Show chat previews: off hides the last message text.
   final bool showPreview;
-  const ConversationTile({super.key, required this.row, required this.stamp, this.onTap, this.selected = false, this.actions = const {}, this.showPreview = true});
+
+  /// A room's login state for line 2 ("Logged in" / "Tap to log in"); null for other chats.
+  final bool? roomLoggedIn;
+  const ConversationTile({
+    super.key,
+    required this.row,
+    required this.stamp,
+    this.onTap,
+    this.selected = false,
+    this.actions = const {},
+    this.showPreview = true,
+    this.roomLoggedIn,
+  });
 
   @override
   State<ConversationTile> createState() => _ConversationTileState();
@@ -177,58 +152,55 @@ class _ConversationTileState extends State<ConversationTile> {
   Widget build(BuildContext context) {
     final r = widget.row;
     final c = AppColors.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    final unread = r.unread > 0;
     final titleStyle = AppType.headline.copyWith(color: c.textPrimary);
     final subStyle = AppType.subhead.copyWith(color: c.textMuted);
-    final stampStyle = AppType.subhead.copyWith(color: unread && !r.muted ? c.accent : c.textMuted, fontFeatures: AppType.tabular);
-    final previewHeight = scaler.scale(15) * 1.27 * 2;
-    final stampBelow = scaler.scale(17) > 17 * 1.5;
-    final sym = deliverySymbol(r.delivery);
-    final text = r.preview.isEmpty ? emptyPreview(r) : photoPreview(r.preview);
-    final mt = MeshTrackUi.of(context);
-    final meshTrack = r.isChannel && r.channelId != null && (mt?.ops.isGroup(r.channelId!) ?? false);
-    final title = meshTrack
-        ? Row(children: [
-            Flexible(child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)),
-            const SizedBox(width: Gap.xs),
-            const MeshTrackBadge(),
-          ])
-        : Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
+    final stampStyle = AppType.subhead.copyWith(color: c.textMuted, fontFeatures: AppType.tabular);
+    final stampBelow = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5;
+    final room = r.isRoom && widget.roomLoggedIn != null;
+    final roomState = room ? (widget.roomLoggedIn! ? 'Logged in' : 'Tap to log in') : null;
 
-    final spans = <InlineSpan>[
-      if (r.hasDraft) TextSpan(text: 'Draft: ', style: subStyle.copyWith(color: c.accent, fontWeight: FontWeight.w600)),
-      if (sym != null)
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: AppSymbolIcon(sym, size: 14, color: r.delivery == RowDelivery.failed ? c.danger : (r.delivery == RowDelivery.delivered ? c.accent : c.textMuted)),
+    final Widget line2;
+    if (room) {
+      line2 = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.roomLoggedIn!) ...[
+            AppSymbolIcon(AppSymbols.checkmarkCircleFill, size: 14, color: c.ok, scaleWithText: false),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              roomState!,
+              key: Key('room-state-${r.key}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: subStyle.copyWith(color: widget.roomLoggedIn! ? c.ok : c.textMuted),
+            ),
           ),
-        ),
-      // A message that did not go out, or has not gone yet, says so in words: the small glyph alone is easy to miss.
-      if (!r.hasDraft && r.delivery == RowDelivery.failed)
-        TextSpan(text: 'Not delivered · ', style: subStyle.copyWith(color: c.danger, fontWeight: FontWeight.w600)),
-      if (!r.hasDraft && r.delivery == RowDelivery.queued) TextSpan(text: 'Waiting to send · ', style: subStyle),
-      if (r.previewSender != null && widget.showPreview) TextSpan(text: '${r.previewSender}: ', style: subStyle.copyWith(color: c.textPrimary)),
-      // Unread: the preview is as bright as the name, so new messages stand out down the list (as in Messages).
-      if (!widget.showPreview && !r.hasDraft)
-        TextSpan(text: unread ? '${r.unread} new' : '', style: unread && !r.muted ? subStyle.copyWith(color: c.textPrimary) : subStyle)
-      else
-        TextSpan(text: text, style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : (unread && !r.muted ? subStyle.copyWith(color: c.textPrimary) : subStyle)),
-    ];
+        ],
+      );
+    } else {
+      final text = !widget.showPreview ? '' : (r.preview.isEmpty ? emptyPreview(r) : r.preview);
+      line2 = Text(
+        text,
+        key: Key('preview-${r.key}'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: r.offRadio && r.preview.isEmpty ? subStyle.copyWith(color: c.warning) : subStyle,
+      );
+    }
 
-    final trailing = <Widget>[
-      if (r.pinned) AppSymbolIcon(AppSymbols.pinFill, size: 14, color: c.textMuted, scaleWithText: false),
-      if (r.muted) AppSymbolIcon(AppSymbols.bellSlash, size: 14, color: c.textMuted, scaleWithText: false),
-      if (unread) _UnreadPill(count: r.unread, muted: r.muted),
+    final marks = <Widget>[
+      if (r.failedUnseen) _FailedDisc(key: Key('failed-disc-${r.key}')),
+      if (r.mentionUnread) _MentionDisc(key: Key('mention-disc-${r.key}')),
+      if (r.unread > 0) _UnreadCount(count: r.unread, loud: r.loudUnread),
     ];
 
     return Semantics(
       container: true,
       button: true,
       selected: widget.selected,
-      label: rowSemantics(r, widget.stamp, meshTrack: meshTrack),
+      label: rowSemantics(r, widget.stamp, roomState: roomState, showPreview: widget.showPreview),
       onTap: widget.onTap,
       customSemanticsActions: widget.actions,
       child: ExcludeSemantics(
@@ -239,45 +211,56 @@ class _ConversationTileState extends State<ConversationTile> {
           onTapUp: (_) => setState(() => _down = false),
           onTapCancel: () => setState(() => _down = false),
           child: Container(
-            color: widget.selected
-                ? c.accent.withValues(alpha: 0.14)
-                : (_down ? c.textMuted.withValues(alpha: 0.14) : Colors.transparent),
+            color: widget.selected ? c.accent.withValues(alpha: 0.14) : (_down ? c.textMuted.withValues(alpha: 0.14) : Colors.transparent),
             constraints: const BoxConstraints(minHeight: kRowMinHeight),
             padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: 10),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ConversationAvatar(row: r),
-                const SizedBox(width: Gap.m),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (stampBelow) ...[
-                        // Large text: the time goes under the name, like Messages does, instead of squeezing it.
-                        title,
-                        Text(widget.stamp, maxLines: 1, overflow: TextOverflow.ellipsis, style: stampStyle),
-                      ] else
-                        Row(
-                          children: [
-                            Expanded(child: title),
-                            const SizedBox(width: Gap.s),
-                            Text(widget.stamp, maxLines: 1, style: stampStyle),
-                          ],
-                        ),
-                      const SizedBox(height: 2),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // The name and its marks take what is left; the time always sits at the right edge.
                           Expanded(
-                            child: SizedBox(
-                              height: previewHeight,
-                              child: Text.rich(TextSpan(children: spans), maxLines: 2, overflow: TextOverflow.ellipsis, style: subStyle),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+                                ),
+                                if (r.muted) ...[
+                                  const SizedBox(width: 4),
+                                  AppSymbolIcon(AppSymbols.bellSlash, key: Key('muted-${r.key}'), size: 13, color: c.textMuted, scaleWithText: false),
+                                ] else if (r.mentionsOnly) ...[
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '@',
+                                    key: Key('mentions-only-${r.key}'),
+                                    style: AppType.footnote.copyWith(color: c.textMuted, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          if (trailing.isNotEmpty) ...[
+                          if (!stampBelow) ...[const SizedBox(width: Gap.s), Text(widget.stamp, maxLines: 1, style: stampStyle)],
+                        ],
+                      ),
+                      // Large text: the time goes under the name, as Messages does, instead of squeezing it.
+                      if (stampBelow) Text(widget.stamp, maxLines: 1, overflow: TextOverflow.ellipsis, style: stampStyle),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Expanded(child: line2),
+                          if (marks.isNotEmpty) ...[
                             const SizedBox(width: Gap.s),
-                            Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: trailing),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [for (final m in marks) Padding(padding: const EdgeInsets.only(left: 4), child: m)],
+                            ),
                           ],
                         ],
                       ),
@@ -293,44 +276,59 @@ class _ConversationTileState extends State<ConversationTile> {
   }
 }
 
-/// The small "MeshTrack" mark on a group's channel row in Chats.
-class MeshTrackBadge extends StatelessWidget {
-  const MeshTrackBadge({super.key = const Key('meshtrack-badge')});
-
+/// The red 18 pt disc with a retry arrow: the chat has a failed send not seen yet (MeshCore One FailedSendIndicator).
+class _FailedDisc extends StatelessWidget {
+  const _FailedDisc({super.key});
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(6)),
+      width: 18,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
+      child: const AppSymbolIcon(AppSymbols.arrowClockwise, size: 11, color: Colors.white, scaleWithText: false),
+    );
+  }
+}
+
+/// The "@" disc: an unread message mentions you.
+class _MentionDisc extends StatelessWidget {
+  const _MentionDisc({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
       child: Text(
-        'MeshTrack',
-        maxLines: 1,
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
-        style: AppType.caption.copyWith(color: c.accent, fontWeight: FontWeight.w600),
+        '@',
+        textScaler: TextScaler.noScaling,
+        style: AppType.caption.copyWith(color: c.onAccent, fontWeight: FontWeight.w700),
       ),
     );
   }
 }
 
-class _UnreadPill extends StatelessWidget {
+/// The unread count capsule (no cap on the row, as MeshCore One): orange for All, grey when muted or mentions only.
+class _UnreadCount extends StatelessWidget {
   final int count;
-  final bool muted;
-  const _UnreadPill({required this.count, required this.muted});
+  final bool loud;
+  const _UnreadCount({required this.count, required this.loud});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final label = unreadCountLabel(count);
     return Container(
       key: const Key('unread-pill'),
-      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-      padding: const EdgeInsets.symmetric(horizontal: 7),
+      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: muted ? c.textMuted : c.bubbleOut, borderRadius: BorderRadius.circular(11)),
-      // A badge stays compact: its number stops growing at 1.5x.
+      decoration: BoxDecoration(color: loud ? c.bubbleOut : c.textMuted.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(10)),
       child: Text(
-        label,
+        '$count',
         maxLines: 1,
         textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
         style: AppType.num(13).copyWith(color: Colors.white),

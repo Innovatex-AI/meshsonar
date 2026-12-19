@@ -226,6 +226,8 @@ ON CONFLICT(conv_key) DO UPDATE SET
     }
 
     if (state != null) add('state', state.name);
+    // A new failure is news for the Chats row's red disc until the person sees its chat.
+    if (state == MessageState.failed) add('failure_seen', 0);
     if (attempt != null) add('attempt', attempt);
     if (route != null) add('route', route.name);
     if (expectedAck != null) add('expected_ack', expectedAck);
@@ -256,6 +258,18 @@ ON CONFLICT(conv_key) DO UPDATE SET
         "SELECT * FROM messages WHERE conv_key = ? AND direction = 'out' AND ts_sender = ? AND text = ? ORDER BY seq DESC LIMIT 1", [convKey, tsSender, text]);
     return r.isEmpty ? null : fromRow(r.first);
   }
+
+  /// The person saw [convKey]'s failed messages (its chat is open): the Chats row's red disc goes. True when one changed.
+  bool markFailuresSeen(String convKey) {
+    db.raw.execute('UPDATE messages SET failure_seen = 1 WHERE conv_key = ? AND failure_seen = 0', [convKey]);
+    return db.raw.updatedRows > 0;
+  }
+
+  /// Conversations with a failed own message the person has not seen yet (the red disc on the Chats row).
+  Set<String> unseenFailures() => {
+        for (final r in db.raw.select("SELECT DISTINCT conv_key FROM messages WHERE direction = 'out' AND state = 'failed' AND failure_seen = 0 AND (fail_reason IS NULL OR fail_reason != 'cancelled')"))
+          r['conv_key'] as String,
+      };
 
   List<ChatMessage> byState(Iterable<MessageState> states, {int limit = 1000}) {
     final marks = List.filled(states.length, '?').join(',');
@@ -339,10 +353,40 @@ WHERE (? IS NULL OR cv.radio_id = ?)
 
   /// Badge value of the Chat tab (D19): unread MESSAGES in the conversations the list shows for [radioId]; a conversation
   /// marked unread with nothing unread counts one.
-  int unreadMessageCount({String? radioId, required int nowMs}) {
-    final r = db.raw.select('SELECT coalesce(sum(CASE WHEN u > 0 THEN u WHEN mu = 1 THEN 1 ELSE 0 END), 0) c '
-        'FROM (SELECT $_liveUnread AS u, cv.marked_unread AS mu $_countable)', [radioId, radioId, nowMs]);
+  ///
+  /// A channel set to "Mentions only" counts only unread messages that mention [selfName] (`@[name]`), as MeshCore One
+  /// (PersistenceStore+Metadata); with no name known it counts none.
+  int unreadMessageCount({String? radioId, required int nowMs, String? selfName}) {
+    final mention = selfName == null || selfName.trim().isEmpty ? null : '@[${selfName.trim()}]';
+    final r = db.raw.select(
+        'SELECT coalesce(sum(CASE WHEN u > 0 THEN u WHEN mu = 1 THEN 1 ELSE 0 END), 0) c '
+        "FROM (SELECT CASE WHEN cv.notify_mode = 'mentionsOnly' AND cv.kind = 'channel' "
+        "THEN (SELECT count(*) FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0 AND m.direction = 'in' "
+        'AND ? IS NOT NULL AND instr(lower(m.text), lower(?)) > 0) '
+        'ELSE $_liveUnread END AS u, cv.marked_unread AS mu $_countable)',
+        [mention, mention, radioId, radioId, nowMs]);
     return (r.first['c'] as num).toInt();
+  }
+
+  /// Conversations with an unread message that mentions [selfName] (the "@" disc on the Chats row).
+  Set<String> unreadMentionKeys(String? selfName) {
+    if (selfName == null || selfName.trim().isEmpty) return const {};
+    return {
+      for (final r in db.raw.select(
+          "SELECT DISTINCT conv_key FROM messages WHERE read = 0 AND direction = 'in' AND instr(lower(text), lower(?)) > 0", ['@[${selfName.trim()}]']))
+        r['conv_key'] as String,
+    };
+  }
+
+  /// The newest message of [convKey] that is not an own reaction, for the Chats row preview (MeshCore One skips own sent
+  /// reactions there).
+  ChatMessage? newestNotOwnReaction(String convKey, bool Function(String text) isReaction) {
+    for (final r in db.raw.select('SELECT * FROM messages WHERE conv_key = ? ORDER BY ts_local_ms DESC, seq DESC LIMIT 20', [convKey])) {
+      final m = fromRow(r);
+      if (m.isOutgoing && isReaction(m.text)) continue;
+      return m;
+    }
+    return null;
   }
 
   /// Direction, state and sender of the newest message of every conversation (the Chats list glyph and channel prefix).
@@ -369,6 +413,7 @@ SELECT cv.conv_key k, m.direction d, m.state s, m.sender_name n FROM conversatio
   int markConversationRead(String convKey) => db.transaction(() {
         db.raw.execute('UPDATE messages SET read = 1 WHERE conv_key = ? AND read = 0', [convKey]);
         final n = db.raw.updatedRows;
+        db.raw.execute('UPDATE messages SET failure_seen = 1 WHERE conv_key = ? AND failure_seen = 0', [convKey]);
         db.raw.execute('UPDATE conversations SET unread = 0, marked_unread = 0 WHERE conv_key = ?', [convKey]);
         return n;
       });

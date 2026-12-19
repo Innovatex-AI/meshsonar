@@ -1,7 +1,8 @@
 # Third-party notices
 
-MeshSonar is MIT-licensed. It contains code ported or adapted from the projects below (MIT unless a section names another
-licence) and credits the data, fonts, algorithms and message formats it uses. The full MIT License text is in the section
+MeshSonar is licensed under GPL-3.0-or-later with an added permission to ship through app stores (see LICENSE; versions up
+to 0.50.x were MIT, see LICENSE-MIT-PRIOR). It contains code ported or adapted from the projects below (MIT unless a section
+names another licence) and credits the data, fonts, algorithms and message formats it uses. The full MIT License text is in the section
 "MIT License" below; other licences are linked in their own sections.
 
 ## Radio (lib/radio/)
@@ -40,6 +41,16 @@ free for commercial use). It replaced `flutter_blue_plus` (FlutterBluePlus Licen
 
 Link and QR formats (`meshcore://channel/add`, `meshcore://contact/add`, legacy advert hex) follow MeshCore `docs/qr_codes.md` and
 MeshCore Open `lib/utils/contact_qr.dart` (both MIT, see above); re-implemented, no code copied. Used in: lib/chat/mesh_links.dart.
+
+### MeshCore One
+https://github.com/MeshCore-One/MeshCoreOne (GPL-3.0)
+
+The chat flow follows MeshCore One's behaviour (messaging plan r2): the conversation list and its filter, the thread's runs,
+times and status icons, the sender-clock rule (5 minutes ahead / 6 months behind), the direct-message retry budget (4 on the
+path, one reset, 4 by flood), the 150-byte and 139-byte text limits, room login states and the room keep-alive, the
+reaction wire format (read only) and the link-preview safety rules. Re-implemented from a description of the behaviour; no
+code, strings, icons or other assets were copied. Used in: lib/chat/, lib/ui/chat/, lib/app/room_sessions.dart,
+lib/core/link_preview_fetch.dart.
 
 ### Dependency note: chat packages
 `sqlite3` (MIT, Simon Binder; bundles SQLite, public domain), `flutter_secure_storage` (BSD-3-Clause, Julian Steenbakker),

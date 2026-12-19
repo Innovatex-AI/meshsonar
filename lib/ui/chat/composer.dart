@@ -1,59 +1,48 @@
-// The compose bar (chat plan 4.3): a pill that grows to five lines, a send button whose ring fills with the bytes used (the
-// number appears inside it at 20 or fewer left), a + menu (Quick Messages, photo, position, contact and channel links, a spot on the map; composer_plus.dart), the quick-messages chip strip, an @mention strip, a one-line "Trimmed to fit"
-// caption after an over-long paste and the offline hint. Reply puts the sender's @mention in front (MeshCore style).
+// The composer, as MeshCore One's (messaging plan r2, 4.5): "+", a text field that grows from 1 to 5 lines, and Send.
+//
+//   * Nothing is ever cut. The counter appears within 20 bytes of the limit and reads used/limit ("135/150"); over the
+//     limit it turns the danger colour and Send is off. A paste works the same way.
+//   * Send stays in place, greyed, whenever the text cannot be sent: empty, over the limit, the radio not connected, or
+//     within 1 second of the last send (plan Q1 A).
+//   * With the radio off a new message is refused, nothing is stored, the text stays in the box and in the draft; one line
+//     above the box says "Radio not connected." with Connect.
+//   * "+" (people and channels, not rooms): Share location, Share contact, Share my info, Quick messages. Each puts text in
+//     the box; nothing sends by itself. iOS: a pull-down menu; Android: a small bottom sheet.
+//   * Typing "@" in a channel floats a list of recent names above the box; picking one inserts `@[Name] `.
+//   * Return on the screen keyboard is a new line; Return on a hardware keyboard sends (Shift-Return: a new line). The box
+//     never takes focus by itself when a chat opens.
+//   * The draft is kept per chat: saved 0.5 s after typing stops, when the app goes to the background and when the chat
+//     closes.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
 
 import '../../app/chat_controller.dart';
-import '../../app/photo_controller.dart';
-import '../../chat/photo_kind.dart';
-import '../../core/photo_api.dart';
-import '../../platform/photo_picker.dart' show PhotoPickSource, PhotoPrepareException, PreparedPhoto;
+import '../../app/meshtrack_wiring.dart' show MeshTrackWiring;
 import '../../chat/mesh_links.dart' show MeshLinks;
-import '../../chat/models.dart' show ChannelKind, ContactType, ConvKey, ConvKind;
-import 'package:latlong2/latlong.dart' show LatLng;
+import '../../chat/models.dart' show ContactType, ConvKey, ConvKind;
 import '../../chat/quick_replies.dart';
-import '../design/app_surfaces.dart';
-import '../../chat/send_budget.dart';
 import '../alerts/permission_prompt.dart';
 import '../app.dart' show AppScope;
-import '../../app/meshtrack_wiring.dart' show MeshTrackWiring;
-import '../drive/drive_controls.dart' show openConnect;
-import '../meshtrack/meshtrack_binding.dart';
-import '../meshtrack/meshtrack_copy.dart' show mtResultText;
 import '../design/app_haptics.dart';
+import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_type.dart';
 import '../design/tokens.dart';
+import '../drive/drive_controls.dart' show openConnect;
+import '../meshtrack/meshtrack_binding.dart';
+import '../meshtrack/meshtrack_copy.dart' show mtResultText;
 import 'composer_plus.dart';
-import 'photo_widgets.dart' show showPhotoNeedsKey;
 import 'quick_replies_sheet.dart';
 
-/// Keeps the field inside the packet: typing past the limit is refused (warning haptic), a paste is cut at a character
-/// boundary and reported through [onTrimmed].
-class ByteLimitFormatter extends TextInputFormatter {
-  final int Function() maxBytes;
-  final void Function(bool paste) onTrimmed;
-  ByteLimitFormatter({required this.maxBytes, required this.onTrimmed});
+/// The counter shows when this many bytes or fewer are left (MeshCore One ChatInputBar).
+const int counterWithinBytes = 20;
 
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final max = maxBytes();
-    if (utf8.encode(newValue.text).length <= max) return newValue;
-    final grew = newValue.text.length - oldValue.text.length;
-    final cut = trimToBytes(newValue.text, max);
-    onTrimmed(grew > 2);
-    final end = math.min(newValue.selection.end < 0 ? cut.length : newValue.selection.end, cut.length);
-    return TextEditingValue(text: cut, selection: TextSelection.collapsed(offset: end));
-  }
-
-}
+/// Minimum time between two sends from the composer (MeshCore One, and the official app's 1 s).
+const Duration sendCooldown = Duration(seconds: 1);
 
 /// Text another part of the conversation asks the composer to put in front of what is typed (Reply's mention).
 class ComposerInbox extends ChangeNotifier {
@@ -73,66 +62,67 @@ class ComposerInbox extends ChangeNotifier {
   }
 }
 
+/// The placeholder of the box for a conversation kind (MeshCore One's, in MeshSonar's words).
+String composerPlaceholder(ConvKind kind, {bool publicChannel = false}) => switch (kind) {
+      ConvKind.dm => 'Message',
+      ConvKind.channel => publicChannel ? 'Public channel' : 'Private channel',
+      ConvKind.room => 'Room post',
+    };
+
+/// Used and allowed bytes of [text] (trimmed, as it would be sent).
+({int used, int max}) composerBytes(String text, int max) => (used: utf8.encode(text.trim()).length, max: max);
+
+/// The counter text ("135/150"), or null while more than [counterWithinBytes] are left.
+String? counterText(int used, int max) => max - used <= counterWithinBytes ? '$used/$max' : null;
+
 class Composer extends StatefulWidget {
   final ChatController controller;
   final String convKey;
   final String hint;
 
-  /// Recent senders of a channel, offered when the person types "@". Empty turns the mention strip off.
+  /// Recent senders of a channel, offered when the person types "@". Empty turns mentions off.
   final List<String> mentionNames;
   final VoidCallback? onSent;
 
   /// Set when the conversation is a channel that is no longer on the radio: the bar explains and offers this.
   final VoidCallback? onChannelInfoWhenOffRadio;
 
-  /// Photo messages: the photo button, the upload strip and the link insertion. Null = no photo button.
-  final PhotoController? photos;
-
-  /// "Connect" on the "Radio not connected" note (C-U6). Null = the app's connect sheet.
+  /// "Connect" on the "Radio not connected." note. Null = the app's connect sheet.
   final void Function(BuildContext context)? onConnect;
 
-  /// The radio is being connected or reconnected right now (the note then says so and has no button). Null = read from
-  /// the app state; tests pass it.
+  /// The radio is being connected or reconnected right now. Null = read from the app state; tests pass it.
   final bool? connecting;
-
-  /// The other person's name, for the "Share my position" confirmation (D4).
-  final String? peerName;
 
   /// Text to put at the start of the message (Reply).
   final ComposerInbox? inbox;
 
-  const Composer(
-      {super.key,
-      required this.controller,
-      required this.convKey,
-      this.hint = 'Message',
-      this.mentionNames = const [],
-      this.onSent,
-      this.onChannelInfoWhenOffRadio,
-      this.photos,
-      this.onConnect,
-      this.connecting,
-      this.peerName,
-      this.inbox});
+  const Composer({
+    super.key,
+    required this.controller,
+    required this.convKey,
+    this.hint = 'Message',
+    this.mentionNames = const [],
+    this.onSent,
+    this.onChannelInfoWhenOffRadio,
+    this.onConnect,
+    this.connecting,
+    this.inbox,
+  });
 
   @override
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> {
+class _ComposerState extends State<Composer> with WidgetsBindingObserver {
   late final TextEditingController _text;
   final FocusNode _focus = FocusNode();
   Timer? _debounce;
-  Timer? _trimTimer;
+  Timer? _cooldown;
   String? _error;
-  bool _chips = false;
-  bool _trimmed = false;
-  BudgetLevel _level = BudgetLevel.quiet;
-  List<String> _replies = const [];
-  _PhotoJob? _job;
-  PhotoController? _photosBound;
+  bool _drafts = true;
 
   ChatController get c => widget.controller;
+  ConvKind get _kind => ConvKey.kindOf(widget.convKey) ?? ConvKind.dm;
 
   @override
   void initState() {
@@ -141,20 +131,15 @@ class _ComposerState extends State<Composer> {
     _text = TextEditingController(text: _drafts ? (c.service.loadDraft(widget.convKey) ?? '') : '');
     _text.addListener(_onChanged);
     c.addListener(_onController);
-    _replies = loadQuickReplies(c.store);
-    _level = ByteBudget.of(_text.text, c.service.maxTextBytes(widget.convKey)).level;
-    _bindPhotos();
     widget.inbox?.addListener(_onInbox);
-    // Settings > Messages > Auto focus composer (official app): open with the keyboard up.
-    if (loadChatPref(c.store, ChatPref.autoFocusComposer)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focus.requestFocus();
-      });
-    }
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  /// Settings > Messages > Save drafts (official app). Read once per open chat.
-  bool _drafts = true;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // MeshCore One keeps the draft when the app goes to the background.
+    if (state != AppLifecycleState.resumed) _saveDraft();
+  }
 
   /// Reply: the mention goes first, once; whatever was typed stays after it.
   void _onInbox() {
@@ -166,13 +151,6 @@ class _ComposerState extends State<Composer> {
     _focus.requestFocus();
   }
 
-  void _bindPhotos() {
-    if (identical(_photosBound, widget.photos)) return;
-    _photosBound?.removeListener(_onController);
-    _photosBound = widget.photos?..addListener(_onController);
-    unawaited(_photosBound?.refreshConfig());
-  }
-
   @override
   void didUpdateWidget(Composer old) {
     super.didUpdateWidget(old);
@@ -180,7 +158,6 @@ class _ComposerState extends State<Composer> {
       old.inbox?.removeListener(_onInbox);
       widget.inbox?.addListener(_onInbox);
     }
-    _bindPhotos();
   }
 
   void _onController() {
@@ -188,17 +165,9 @@ class _ComposerState extends State<Composer> {
   }
 
   void _onChanged() {
-    _error = null;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), _saveDraft);
-    final b = ByteBudget.of(_text.text, c.service.maxTextBytes(widget.convKey));
-    final msg = b.announcementFor(_level);
-    if (msg != null && mounted) SemanticsService.sendAnnouncement(View.of(context), msg, Directionality.of(context));
-    _level = b.level;
-    // A photo link that did not fit goes in by itself once enough text was cut.
-    final j = _job;
-    if (j != null && j.stage == _PhotoStage.waitingForRoom && _linkFits(j.result!.url)) _insertLink(j.result!.url);
-    setState(() {});
+    if (mounted) setState(() => _error = null);
   }
 
   void _saveDraft() {
@@ -209,13 +178,11 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
-    // Flush the draft: leaving the screen must not lose what was typed.
+    WidgetsBinding.instance.removeObserver(this);
     _debounce?.cancel();
-    _trimTimer?.cancel();
+    _cooldown?.cancel();
     c.removeListener(_onController);
     widget.inbox?.removeListener(_onInbox);
-    _photosBound?.removeListener(_onController);
-    _job?.cancel.cancel();
     try {
       // Straight to the store: no event while the widget tree is being torn down. Save drafts off: nothing is kept.
       if (_drafts) c.store.drafts.save(widget.convKey, _text.text, c.now().millisecondsSinceEpoch);
@@ -225,167 +192,38 @@ class _ComposerState extends State<Composer> {
     super.dispose();
   }
 
-  void _onTrimmed(bool paste) {
-    AppHaptics.warning();
-    if (!paste) return;
-    _trimTimer?.cancel();
-    // Formatters run inside the framework's edit handling: show the caption on the next frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => _trimmed = true);
-      _trimTimer = Timer(const Duration(seconds: 5), () {
-        if (mounted) setState(() => _trimmed = false);
-      });
-    });
-  }
+  int get _max => c.service.maxTextBytes(widget.convKey);
 
-  /// A direct message (person or room): long-press Send offers direct or flood for this one message.
-  bool get _direct => ConvKey.kindOf(widget.convKey) != ConvKind.channel;
+  bool get _offAir => widget.onChannelInfoWhenOffRadio != null;
 
-  /// Long-press Send on a direct message, as in the official app: direct (the normal send: your radio uses the route it
-  /// has) or flood (one reset of the route, then the normal send, so your radio sends it to everyone nearby and learns a
-  /// new route from the reply). Nothing else is different about the message.
-  Future<void> _chooseRoute() async {
-    AppHaptics.selection();
-    final flood = await showAppActionSheet<bool>(
-      context,
-      sheetKey: const Key('send-route-sheet'),
-      title: 'How should this message go?',
-      message: 'The known route uses the way your radio already reaches them. Everyone nearby clears that route first, so the '
-          'message goes to everyone in range and your radio learns a new way to them. It uses more airtime.',
-      actions: const [
-        AppAction('By the known route', false, isDefault: true, key: Key('send-normal')),
-        AppAction('To everyone nearby', true, key: Key('send-flood')),
-      ],
-    );
-    if (flood != null && mounted) _send(forceFlood: flood);
-  }
+  bool _canSend(int used, int max) =>
+      c.hasRadioIdentity && c.radioConnected && !_offAir && used > 0 && used <= max && _cooldown == null;
 
-  /// D4: "Share my position" is offered in a direct message with a person, when MeshTrack (which holds the privacy zones
-  /// and the Exact / Approximate setting) is in this build.
-  bool _canSharePosition(BuildContext context) => MeshTrackUi.of(context) != null;
-
-  /// D4: one tap, one confirmation that says who gets it and how fine it is, then an ordinary message with the place in
-  /// it. The privacy zones and the Exact / Approximate setting are applied by the MeshTrack service
-  /// ([MeshTrackService.positionMessageText]); nothing is sent from inside a zone.
-  Future<void> _sharePosition() async {
-    final mt = MeshTrackUi.read(context);
-    if (mt == null) return;
-    AppHaptics.selection();
-    final app = AppScope.maybeOf(context);
-    final phone = app?.phoneFix?.fix;
-    final r = mt.service.positionMessageText(fix: phone == null ? null : MeshTrackWiring.mtFixOf(phone));
-    final text = r.text;
-    if (text == null) {
-      showAppToast(context, mtResultText(r.result) ?? 'Your position could not be read. Try again in a moment.');
-      return;
-    }
-    final exact = mt.service.positionMode == MtPositionMode.exact;
-    final who = widget.peerName;
-    final go = await showAppActionSheet<bool>(
-      context,
-      sheetKey: const Key('share-position-sheet'),
-      title: who == null ? 'Share my position?' : 'Share my position with $who?',
-      message: '${ConvKey.kindOf(widget.convKey) == ConvKind.dm ? '' : 'Everyone here can read it. '}${exact ? 'Sends where you are now, to about ${mt.units.distance(3)}.' : 'Sends where you are now, to about ${mt.units.distance(275, approx: true)} (Approximate).'} '
-          'It goes as one message; it does not keep updating. Exact or Approximate is set in Settings, under MeshTrack.',
-      actions: const [AppAction('Share my position', true, isDefault: true, symbol: AppSymbols.location, key: Key('share-position-confirm'))],
-    );
-    if (go != true || !mounted) return;
-    final res = c.send(widget.convKey, text);
-    if (res.ok) {
-      AppHaptics.light();
-      setState(() => _error = null);
-      widget.onSent?.call();
-    } else {
-      setState(() => _error = res.error);
-    }
-  }
-
-  /// The + menu, in the official MeshCore app's order. Each item only shows when it can work here.
-  Future<void> _plus({required bool showPhoto, required bool canShare}) async {
-    AppHaptics.selection();
-    final rid = c.radioId;
-    final me = (c.selfName ?? c.service.selfName())?.trim() ?? '';
-    final pick = await showAppActionSheet<_Plus>(
-      context,
-      sheetKey: const Key('composer-plus-sheet'),
-      actions: [
-        if (rid != null && me.isNotEmpty) const AppAction('My Contact Info', _Plus.me, symbol: AppSymbols.person, key: Key('composer-my-contact')),
-        if (canShare) const AppAction('My Current Position', _Plus.position, symbol: AppSymbols.location, key: Key('composer-position')),
-        if (rid != null) const AppAction('Share Channel', _Plus.channel, symbol: AppSymbols.numberSign, key: Key('composer-share-channel')),
-        if (rid != null) const AppAction('Share Contact', _Plus.contact, symbol: AppSymbols.personBadgePlus, key: Key('composer-share-contact')),
-        const AppAction('Share Location from Map', _Plus.mapSpot, symbol: AppSymbols.map, key: Key('composer-share-map')),
-        if (showPhoto) const AppAction('Photo', _Plus.photo, symbol: AppSymbols.camera, key: Key('composer-photo')),
-        AppAction(_chips ? 'Hide Quick Messages' : 'Quick Messages', _Plus.quick, symbol: AppSymbols.message, key: const Key('composer-quick')),
-      ],
-    );
-    if (pick == null || !mounted) return;
-    switch (pick) {
-      case _Plus.quick:
-        setState(() => _chips = !_chips);
-      case _Plus.photo:
-        await _photoTapped();
-      case _Plus.position:
-        await _sharePosition();
-      case _Plus.me:
-        _putShare(MeshLinks.encodeContact(name: me, publicKey: rid!, type: ContactType.companion));
-      case _Plus.contact:
-        final list = shareableContacts(c.store.contacts.list(rid!, includeBlocked: false));
-        final who = await pickContactToShare(context, list);
-        if (who == null || !mounted) return;
-        _putShare(MeshLinks.encodeContact(name: who.name, publicKey: who.publicKey, type: who.type));
-      case _Plus.channel:
-        final all = [for (final ch in c.store.channels.list(rid!, includeSystem: false)) if (ch.secretRef != null) ch];
-        if (all.isEmpty) {
-          showAppToast(context, 'No channel to share yet.');
-          return;
-        }
-        final ch = await pickChannelToShare(context, all);
-        if (ch == null || !mounted) return;
-        final secret = await c.store.channels.secretOf(ch);
-        if (!mounted) return;
-        if (secret == null) {
-          showAppToast(context, 'The secret of ${ch.name} is not on this phone, so it cannot be shared.');
-          return;
-        }
-        _putShare(MeshLinks.encodeChannel(name: ch.name, secret: secret, regionScope: ch.kind == ChannelKind.public ? null : ch.regionScope));
-      case _Plus.mapSpot:
-        final fix = AppScope.maybeOf(context)?.phoneFix?.fix;
-        final spot = await pickMapSpot(context, start: fix == null ? null : LatLng(fix.lat, fix.lon));
-        if (spot == null || !mounted) return;
-        _putShare(mapSpotText(spot));
-    }
-  }
-
-  /// Adds [text] at the end of the message when it fits in one packet; otherwise says how much is too long.
-  void _putShare(String text) {
-    if (!_linkFits(text)) {
-      final over = _bytesToCut(text);
-      final alone = utf8.encode(text).length > _max;
-      showAppToast(context, alone ? 'That is too long for one message here.' : 'Shorten the message by $over characters first, then try again.');
-      return;
-    }
-    // Not _insertLink: that also clears a photo upload, and a link added while a photo goes up must leave it alone.
-    final t = _withLink(text);
-    _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
-    _focus.requestFocus();
-    setState(() {});
-  }
-
-  void _send({bool forceFlood = false}) {
-    final res = c.send(widget.convKey, _text.text, forceFlood: forceFlood);
+  void _send() {
+    final b = composerBytes(_text.text, _max);
+    if (!_canSend(b.used, b.max)) return;
+    final res = c.send(widget.convKey, _text.text);
     if (res.ok) {
       AppHaptics.light();
       _text.clear();
-      setState(() => _error = null);
+      if (_drafts) c.service.saveDraft(widget.convKey, '');
+      setState(() {
+        _error = null;
+        _cooldown = Timer(sendCooldown, () {
+          if (mounted) setState(() => _cooldown = null);
+        });
+      });
       widget.onSent?.call();
       // First message sent: the right moment to explain alerts (once; never at launch).
       unawaited(offerAlertsAfterFirstAction(context));
     } else {
-      setState(() => _error = res.error);
+      // Refused (radio off, too long): nothing was stored and the text stays in the box.
+      AppHaptics.error();
+      setState(() => _error = res.error == radioNotConnectedText ? null : res.error);
     }
   }
 
+  /// Puts [s] at the cursor (with a space before it when needed) and keeps the keyboard up.
   void _insert(String s) {
     final sel = _text.selection;
     final at = sel.isValid ? sel.start : _text.text.length;
@@ -397,198 +235,47 @@ class _ComposerState extends State<Composer> {
     _focus.requestFocus();
   }
 
-  // ---------- photos ----------
+  // ---------- "+"
 
-  int get _max => c.service.maxTextBytes(widget.convKey);
+  bool _canSharePosition(BuildContext context) => MeshTrackUi.of(context) != null;
 
-  String _withLink(String url) {
-    final t = _text.text.trimRight();
-    return t.isEmpty ? url : '$t $url';
-  }
-
-  bool _linkFits(String url) => utf8.encode(_withLink(url).trim()).length <= _max;
-
-  /// Bytes to cut from the text before [url] fits.
-  int _bytesToCut(String url) => utf8.encode(_withLink(url).trim()).length - _max;
-
-  void _insertLink(String url) {
-    final t = _withLink(url);
-    _job = null;
-    _text.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
-  }
-
-  /// Private (end-to-end encrypted) or plain link for this conversation (lib/chat/photo_kind.dart): decided by the
-  /// conversation, never by the person.
-  bool get _privatePhoto => c.service.photoKind(widget.convKey) == PhotoKind.private;
-
-  Future<void> _photoTapped() async {
-    final p = widget.photos;
-    if (p == null) return;
-    AppHaptics.selection();
-    final private = _privatePhoto;
-    if (p.buttonFor(private ? PhotoKind.private : PhotoKind.plain) == PhotoButton.hidden) return;
-    if (p.button == PhotoButton.needsKey) {
-      await showPhotoNeedsKey(context);
+  /// Share location: the position text (privacy zones and Exact / Approximate applied by the MeshTrack service) goes into
+  /// the box, as MeshCore One's Share Location. Nothing is sent until Send.
+  void _sharePosition() {
+    final mt = MeshTrackUi.read(context);
+    if (mt == null) return;
+    final phone = AppScope.maybeOf(context)?.phoneFix?.fix;
+    final r = mt.service.positionMessageText(fix: phone == null ? null : MeshTrackWiring.mtFixOf(phone));
+    final text = r.text;
+    if (text == null) {
+      showAppToast(context, mtResultText(r.result) ?? 'Your position could not be read. Try again in a moment.');
       return;
     }
-    if (_job != null && _job!.stage == _PhotoStage.uploading) return;
-    final src = await showAppActionSheet<PhotoPickSource>(
-      context,
-      sheetKey: const Key('photo-source-sheet'),
-      title: 'Send a photo',
-      message: private
-          ? 'Location is removed and the photo is encrypted on this phone. Only people who get the message can open it. '
-              'Deleted after 30 days.'
-          : 'Location is removed on this phone. The photo is stored on the MeshSonar server and the message carries a link to it.',
-      actions: const [
-        AppAction('Take Photo', PhotoPickSource.camera, symbol: AppSymbols.camera, key: Key('photo-camera')),
-        AppAction('Choose from Library', PhotoPickSource.library, symbol: AppSymbols.photo, key: Key('photo-library')),
-      ],
-    );
-    if (src == null || !mounted) return;
-    PreparedPhoto? photo, thumb;
-    setState(() => _job = _PhotoJob(_PhotoStage.preparing));
-    try {
-      photo = await p.picker.pick(src, maxEdgePx: p.config.maxEdgePx);
-    } on PhotoPrepareException catch (e) {
-      if (mounted) setState(() => _job = _PhotoJob(_PhotoStage.failed, error: e.message));
-      return;
-    } catch (_) {
-      if (mounted) setState(() => _job = _PhotoJob(_PhotoStage.failed, error: 'Could not read that photo.'));
-      return;
-    }
-    if (!mounted) return;
-    if (photo == null) {
-      setState(() => _job = null);
-      return;
-    }
-    if (private) {
-      try {
-        thumb = await p.picker.thumbnail(photo);
-      } on PhotoPrepareException catch (e) {
-        if (mounted) setState(() => _job = _PhotoJob(_PhotoStage.failed, photo: photo, error: e.message, retryable: false));
-        return;
-      } catch (_) {
-        if (mounted) setState(() => _job = _PhotoJob(_PhotoStage.failed, photo: photo, error: 'Could not read that photo.', retryable: false));
-        return;
-      }
-    }
-    await _upload(photo, thumb: thumb);
+    _insert(text);
   }
 
-  /// [thumb] is set for a private conversation: the photo then goes up encrypted and the link carries the key; a private
-  /// conversation never gets a plain link.
-  Future<void> _upload(PreparedPhoto photo, {PreparedPhoto? thumb}) async {
-    final p = widget.photos;
-    if (p == null) return;
-    final private = _privatePhoto;
-    final job = _PhotoJob(_PhotoStage.uploading, photo: photo, thumb: thumb);
-    setState(() => _job = job);
-    void progress(int sent, int total) {
-      if (!mounted || !identical(_job, job)) return;
-      setState(() => job.progress = total <= 0 ? 0 : sent / total);
-    }
-
-    try {
-      final PhotoUploadResult r;
-      if (private) {
-        final t = thumb ?? await p.picker.thumbnail(photo);
-        job.thumb = t;
-        r = await p.uploadPrivate(photo, t, cancel: job.cancel, onProgress: progress);
-      } else {
-        r = await p.upload(photo.bytes, cancel: job.cancel, onProgress: progress);
-      }
-      if (!mounted || !identical(_job, job)) return;
-      if (_linkFits(r.url)) {
-        _insertLink(r.url);
-        AppHaptics.light();
-      } else {
-        AppHaptics.warning();
-        setState(() => _job = _PhotoJob(_PhotoStage.waitingForRoom, photo: photo, result: r));
-      }
-    } on PhotoPrepareException catch (e) {
-      if (!mounted || !identical(_job, job)) return;
-      setState(() => _job = _PhotoJob(_PhotoStage.failed, photo: photo, thumb: job.thumb, error: e.message, retryable: false));
-    } on PhotoError catch (e) {
-      if (!mounted || !identical(_job, job)) return;
-      setState(() => _job = e.kind == PhotoErrorKind.cancelled ? null : _PhotoJob(_PhotoStage.failed, photo: photo, thumb: job.thumb, error: e.message, retryable: e.kind != PhotoErrorKind.tooLarge && e.kind != PhotoErrorKind.notImage));
-    } catch (_) {
-      if (!mounted || !identical(_job, job)) return;
-      setState(() => _job = _PhotoJob(_PhotoStage.failed, photo: photo, error: const PhotoError(PhotoErrorKind.server).message));
+  Future<void> _plus(_Plus pick) async {
+    final rid = c.radioId;
+    switch (pick) {
+      case _Plus.location:
+        _sharePosition();
+      case _Plus.contact:
+        if (rid == null) return;
+        final list = shareableContacts(c.store.contacts.list(rid, includeBlocked: false));
+        final who = await pickContactToShare(context, list);
+        if (who == null || !mounted) return;
+        _insert(MeshLinks.encodeContact(name: who.name, publicKey: who.publicKey, type: who.type));
+      case _Plus.me:
+        final me = (c.selfName ?? c.service.selfName())?.trim() ?? '';
+        if (rid == null || me.isEmpty) return;
+        _insert(MeshLinks.encodeContact(name: me, publicKey: rid, type: ContactType.companion));
+      case _Plus.quick:
+        final text = await pickQuickMessage(context, store: c.store);
+        if (text != null && mounted) _insert(text);
     }
   }
 
-  void _dropPhoto() {
-    _job?.cancel.cancel();
-    setState(() => _job = null);
-  }
-
-  Widget _photoStrip(AppColors colors) {
-    final j = _job!;
-    final bytes = j.photo?.bytes;
-    final String text;
-    Color tone = colors.textMuted;
-    switch (j.stage) {
-      case _PhotoStage.preparing:
-        text = 'Preparing photo';
-      case _PhotoStage.uploading:
-        // progress counts bytes the network took; at 1 the body is out and the server's answer is awaited.
-        text = j.progress >= 1 ? 'Processing…' : 'Uploading photo ${(j.progress * 100).round()}%';
-      case _PhotoStage.waitingForRoom:
-        final n = _bytesToCut(j.result!.url);
-        text = 'Photo ready. Shorten your message by $n ${n == 1 ? 'byte' : 'bytes'} to add it.';
-        tone = colors.warning;
-      case _PhotoStage.failed:
-        text = j.error ?? 'Could not send the photo.';
-        tone = colors.danger;
-    }
-    Widget btn(Key key, String label, VoidCallback onTap) => CupertinoButton(
-          key: key,
-          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
-          minimumSize: Size.square(Hit.of(context)),
-          onPressed: onTap,
-          child: Text(label, style: AppType.footnote.copyWith(color: colors.accent, fontWeight: FontWeight.w600)),
-        );
-    return Padding(
-      key: const Key('composer-photo-strip'),
-      padding: const EdgeInsets.only(left: Gap.s, bottom: Gap.xs),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: bytes == null
-                ? ColoredBox(color: colors.surfaceHigh, child: const Center(child: CupertinoActivityIndicator()))
-                : Image.memory(bytes, fit: BoxFit.cover, cacheWidth: 120, gaplessPlayback: true),
-          ),
-        ),
-        const SizedBox(width: Gap.s),
-        Expanded(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text, key: const Key('composer-photo-status'), style: AppType.footnote.copyWith(color: tone)),
-            if (j.stage == _PhotoStage.uploading)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Container(
-                  key: const Key('composer-photo-progress'),
-                  height: 3,
-                  decoration: BoxDecoration(color: colors.outline.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: j.progress.clamp(0.0, 1.0),
-                    child: Container(decoration: BoxDecoration(color: colors.accent, borderRadius: BorderRadius.circular(2))),
-                  ),
-                ),
-              ),
-          ]),
-        ),
-        if (j.stage == _PhotoStage.uploading) btn(const Key('composer-photo-cancel'), 'Cancel', _dropPhoto),
-        if (j.stage == _PhotoStage.failed && j.retryable && j.photo != null) btn(const Key('composer-photo-retry'), 'Retry', () => _upload(j.photo!, thumb: j.thumb)),
-        if (j.stage == _PhotoStage.failed || j.stage == _PhotoStage.waitingForRoom) btn(const Key('composer-photo-remove'), 'Remove', _dropPhoto),
-      ]),
-    );
-  }
+  // ---------- mentions
 
   /// "@par" right before the cursor: the partial name, or null.
   String? get _mentionQuery {
@@ -610,53 +297,31 @@ class _ComposerState extends State<Composer> {
     _focus.requestFocus();
   }
 
-  Future<void> _editReplies() async {
-    await showQuickRepliesSheet(context, store: c.store);
-    if (mounted) setState(() => _replies = loadQuickReplies(c.store));
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final max = c.service.maxTextBytes(widget.convKey);
-    final b = ByteBudget.of(_text.text, max);
-    final offAir = widget.onChannelInfoWhenOffRadio != null;
-    final canSend = c.hasRadioIdentity && !offAir && b.used > 0 && !b.over;
-    final showPhoto = !offAir && (widget.photos?.buttonFor(_privatePhoto ? PhotoKind.private : PhotoKind.plain) ?? PhotoButton.hidden) != PhotoButton.hidden;
+    final b = composerBytes(_text.text, _max);
+    final over = b.used > b.max;
+    final canSend = _canSend(b.used, b.max);
+    final counter = counterText(b.used, b.max);
     final mention = _mentionQuery;
-    final mentionHits = mention == null ? const <String>[] : [for (final n in widget.mentionNames) if (n.toLowerCase().startsWith(mention.toLowerCase())) n].take(8).toList();
+    final mentionHits = mention == null ? const <String>[] : [for (final n in widget.mentionNames) if (n.toLowerCase().startsWith(mention.toLowerCase())) n].take(20).toList();
 
-    // The strip slot: mention names while typing "@", else the quick replies when switched on. One line, 44 pt chips.
-    // D4: "Share my position" is a round button beside the field; at the largest text sizes, where the row has no room for
-    // another button, it is the first chip of the quick replies instead.
-    final canShare = !offAir && _canSharePosition(context);
-    final roomy = MediaQuery.textScalerOf(context).scale(17) <= 17 * 1.5;
-    Widget? strip;
-    if (mention != null && mentionHits.isNotEmpty) {
-      strip = _Strip(key: const Key('mention-strip'), children: [
-        for (final n in mentionHits) _Chip(key: Key('mention-$n'), label: n, onTap: () => _pickMention(n)),
-      ]);
-    } else if (_chips) {
-      strip = _Strip(key: const Key('quick-strip'), children: [
-        for (final r in _replies) _Chip(key: Key('quick-$r'), label: r, onTap: () => _insert(r)),
-        _Chip(key: const Key('quick-edit'), label: 'Edit', muted: true, onTap: _editReplies),
-      ]);
-    }
-
-    // C-U6: the note says when the radio is being reconnected, and otherwise has a Connect button (before, the only way
-    // to connect from a thread was to leave it).
     final app = AppScope.maybeOf(context);
     final trying = !c.radioConnected && (widget.connecting ?? ((app?.connecting ?? false) || (app?.reconnecting ?? false)));
-    final offline = !offAir && !c.radioConnected;
-    final note = offAir
+    final String? note = _offAir
         ? 'This channel is not on your radio.'
-        : (trying
-            ? 'Reconnecting to your radio…'
-            : (!c.hasRadioIdentity
-                ? 'Connect your radio once to start chatting.'
-                // At the largest text sizes the short wording keeps the composer from filling the screen (as the Chat tab's
-                // banner does); the Connect button beside it says the rest.
-                : (!c.radioConnected ? (roomy ? 'Radio not connected. Sends when it connects.' : 'Radio not connected.') : null)));
+        : (!c.hasRadioIdentity ? 'Connect your radio once to start chatting.' : (trying ? 'Reconnecting to your radio…' : (!c.radioConnected ? radioNotConnectedText : null)));
+
+    final rid = c.radioId;
+    final me = (c.selfName ?? c.service.selfName())?.trim() ?? '';
+    final plusActions = <AppAction<_Plus>>[
+      if (_canSharePosition(context)) const AppAction('Share location', _Plus.location, symbol: AppSymbols.location, key: Key('composer-share-location')),
+      if (rid != null) const AppAction('Share contact', _Plus.contact, symbol: AppSymbols.personBadgePlus, key: Key('composer-share-contact')),
+      if (rid != null && me.isNotEmpty) const AppAction('Share my info', _Plus.me, symbol: AppSymbols.person, key: Key('composer-my-info')),
+      const AppAction('Quick messages', _Plus.quick, symbol: AppSymbols.message, key: Key('composer-quick')),
+    ];
+    final showPlus = _kind != ConvKind.room && !_offAir;
 
     final bar = Container(
       decoration: BoxDecoration(
@@ -671,21 +336,12 @@ class _ComposerState extends State<Composer> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_trimmed)
-                Padding(
-                  padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.xs),
-                  child: Text('Too long for one message: the end was cut off', key: const Key('composer-trimmed'), style: AppType.footnote.copyWith(color: colors.warning)),
-                ),
-              ?strip,
-              if (_job != null) _photoStrip(colors),
               if (note != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.xs),
-                  // A Wrap, not a Row: at the largest text sizes the button moves under the note instead of squeezing it
-                  // into a one-word-wide column that filled the screen (SE, AX5).
+                  padding: const EdgeInsets.only(left: Gap.s, bottom: Gap.xs),
                   child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text(note, key: const Key('composer-offline'), style: AppType.footnote.copyWith(color: colors.textMuted)),
-                    if (offAir)
+                    if (_offAir)
                       CupertinoButton(
                         key: const Key('composer-channel-info'),
                         padding: const EdgeInsets.symmetric(horizontal: Gap.s),
@@ -693,7 +349,7 @@ class _ComposerState extends State<Composer> {
                         onPressed: widget.onChannelInfoWhenOffRadio,
                         child: Text('Put it back', style: AppType.footnote.copyWith(color: colors.accent, fontWeight: FontWeight.w600)),
                       ),
-                    if (offline && !trying)
+                    if (!_offAir && c.hasRadioIdentity && !c.radioConnected && !trying)
                       CupertinoButton(
                         key: const Key('composer-connect'),
                         padding: const EdgeInsets.symmetric(horizontal: Gap.s),
@@ -705,23 +361,38 @@ class _ComposerState extends State<Composer> {
                 ),
               CallbackShortcuts(
                 bindings: {
-                  const SingleActivator(LogicalKeyboardKey.enter, meta: true): () => canSend ? _send() : null,
-                  // "Return sends" (More > Chat): a plain Return from a hardware keyboard sends; Shift-Return stays a new line.
-                  if (loadReturnSends(c.store)) const SingleActivator(LogicalKeyboardKey.enter): () => canSend ? _send() : null,
+                  // A hardware keyboard: Return sends, Shift-Return is a new line (Cmd-Return sends too).
+                  const SingleActivator(LogicalKeyboardKey.enter): _send,
+                  const SingleActivator(LogicalKeyboardKey.numpadEnter): _send,
+                  const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
                 },
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    _RoundButton(
-                      key: const Key('composer-plus'),
-                      symbol: AppSymbols.plus,
-                      label: 'Add to message',
-                      selected: _chips,
-                      onTap: () => _plus(showPhoto: showPhoto, canShare: canShare),
-                    ),
+                    if (showPlus)
+                      AppMenuAnchor<_Plus>(
+                        sheetKey: const Key('composer-plus-sheet'),
+                        sheetOnAndroid: true,
+                        actions: plusActions,
+                        onSelected: (p) => unawaited(_plus(p)),
+                        builder: (context, open) => _CircleButton(
+                          key: const Key('composer-plus'),
+                          symbol: AppSymbols.plus,
+                          label: 'Add to message',
+                          fill: colors.surfaceHigh,
+                          ink: colors.textMuted,
+                          onTap: open,
+                        ),
+                      ),
+                    if (showPlus) const SizedBox(width: Gap.xs),
                     Expanded(
                       child: Container(
-                        decoration: BoxDecoration(color: colors.surfaceHigh, borderRadius: BorderRadius.circular(22)),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceHigh,
+                          borderRadius: BorderRadius.circular(20),
+                          border: over ? Border.all(color: colors.danger, width: 1) : null,
+                        ),
+                        // A full-size target (44 pt, 48 on Android); the pill looks like MeshCore One's.
                         constraints: BoxConstraints(minHeight: Hit.of(context)),
                         child: CupertinoTextField(
                           key: const Key('composer-field'),
@@ -729,26 +400,45 @@ class _ComposerState extends State<Composer> {
                           focusNode: _focus,
                           minLines: 1,
                           maxLines: 5,
-                          enabled: !offAir,
+                          enabled: !_offAir,
                           placeholder: widget.hint,
                           placeholderStyle: AppType.body.copyWith(color: colors.textMuted),
                           style: AppType.body.copyWith(color: colors.textPrimary),
                           cursorColor: colors.accent,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          // Tall enough to be a full-size target itself (VoiceOver and TalkBack focus the field).
+                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: Hit.of(context) > 44 ? 13 : 11),
                           decoration: null,
                           textCapitalization: TextCapitalization.sentences,
                           keyboardType: TextInputType.multiline,
-                          inputFormatters: [ByteLimitFormatter(maxBytes: () => c.service.maxTextBytes(widget.convKey), onTrimmed: _onTrimmed)],
+                          textInputAction: TextInputAction.newline,
                         ),
                       ),
                     ),
-                    _SendButton(budget: b, enabled: canSend, offline: !c.radioConnected, onTap: _send, onLongPress: _direct ? _chooseRoute : null),
+                    const SizedBox(width: Gap.xs),
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (counter != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(counter,
+                              key: const Key('composer-counter'),
+                              style: AppType.caption.copyWith(color: over ? colors.danger : colors.textMuted, fontWeight: over ? FontWeight.w700 : null, fontFeatures: AppType.tabular)),
+                        ),
+                      _CircleButton(
+                        key: const Key('composer-send'),
+                        symbol: AppSymbols.arrowUp,
+                        label: over ? 'Send. Too long by ${b.used - b.max} bytes' : (c.radioConnected ? 'Send' : 'Send. $radioNotConnectedText'),
+                        fill: canSend ? colors.accent : colors.surfaceHigh,
+                        ink: canSend ? colors.onAccent : colors.textMuted,
+                        enabled: canSend,
+                        onTap: _send,
+                      ),
+                    ]),
                   ],
                 ),
               ),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: Gap.m, top: 2),
+                  padding: const EdgeInsets.only(left: Gap.s, top: 2),
                   child: Text(_error!, key: const Key('composer-error'), style: AppType.footnote.copyWith(color: colors.danger)),
                 ),
             ],
@@ -757,120 +447,66 @@ class _ComposerState extends State<Composer> {
       ),
     );
 
-    if (Blur.opaque(context)) return bar;
-    return ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: Blur.sigma, sigmaY: Blur.sigma), child: bar));
+    final framed = Blur.opaque(context) ? bar : ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: Blur.sigma, sigmaY: Blur.sigma), child: bar));
+    if (mentionHits.isEmpty) return framed;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _MentionList(names: mentionHits, onPick: _pickMention),
+      framed,
+    ]);
   }
 }
 
-enum _Plus { quick, photo, position, me, contact, channel, mapSpot }
+enum _Plus { location, contact, me, quick }
 
-enum _PhotoStage { preparing, uploading, waitingForRoom, failed }
-
-/// The photo being sent from this composer: what it is doing and what the person can do about it.
-class _PhotoJob {
-  final _PhotoStage stage;
-  final PreparedPhoto? photo;
-
-  /// The small copy of a private photo, kept so a retry does not redo it.
-  PreparedPhoto? thumb;
-  final PhotoUploadResult? result;
-  final String? error;
-  final bool retryable;
-  final PhotoCancel cancel = PhotoCancel();
-  double progress = 0;
-  _PhotoJob(this.stage, {this.photo, this.thumb, this.result, this.error, this.retryable = true});
-}
-
-class _Strip extends StatelessWidget {
-  final List<Widget> children;
-  const _Strip({super.key, required this.children});
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: Hit.of(context),
-      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Gap.xs), children: children),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final bool muted;
-  const _Chip({super.key, required this.label, required this.onTap, this.muted = false});
+/// Names offered while typing "@" (up to 20), floating above the box.
+class _MentionList extends StatelessWidget {
+  final List<String> names;
+  final void Function(String name) onPick;
+  const _MentionList({required this.names, required this.onPick});
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: Gap.s),
-      child: Center(
-        child: CupertinoButton(
-          padding: EdgeInsets.zero,
-          minimumSize: Size.square(Hit.of(context)),
-          onPressed: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(Corners.chip + 4)),
-            child: Text(label, style: AppType.subhead.copyWith(color: muted ? c.textMuted : c.textPrimary)),
-          ),
-        ),
+    return Container(
+      key: const Key('mention-list'),
+      constraints: BoxConstraints(maxHeight: Hit.of(context) * 4),
+      decoration: BoxDecoration(color: c.surface, border: Border(top: BorderSide(color: c.outline.withValues(alpha: 0.35), width: 0.5))),
+      child: ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        children: [
+          for (final n in names)
+            Semantics(
+              button: true,
+              label: 'Mention $n',
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: Key('mention-$n'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onPick(n),
+                child: Container(
+                  constraints: BoxConstraints(minHeight: Hit.of(context)),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
+                  child: Text('@$n', style: AppType.body.copyWith(color: c.textPrimary)),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _RoundButton extends StatelessWidget {
+/// A 36 pt round button inside a 44 pt tap target ("+" and Send).
+class _CircleButton extends StatelessWidget {
   final AppSymbol symbol;
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  const _RoundButton({super.key, required this.symbol, required this.label, required this.onTap, this.selected = false});
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      selected: selected,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: CupertinoButton(
-        padding: EdgeInsets.zero,
-        minimumSize: Size.square(Hit.of(context)),
-        onPressed: onTap,
-        child: AppSymbolIcon(symbol, size: 24, color: selected ? c.accent : c.textMuted),
-      ),
-    );
-  }
-}
-
-/// 32 pt send button inside a 44 pt target. The ring around it fills with the bytes used; at 20 or fewer left the number
-/// replaces the arrow (tabular, 11 pt floor); orange at 10 or fewer, red at 0.
-class _SendButton extends StatelessWidget {
-  final ByteBudget budget;
+  final Color fill, ink;
   final bool enabled;
-  final bool offline;
   final VoidCallback onTap;
-
-  /// Direct messages only: choose direct or flood (CR2).
-  final VoidCallback? onLongPress;
-  const _SendButton({required this.budget, required this.enabled, required this.offline, required this.onTap, this.onLongPress});
-
+  const _CircleButton({super.key, required this.symbol, required this.label, required this.fill, required this.ink, required this.onTap, this.enabled = true});
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final level = budget.level;
-    final ringColor = switch (level) {
-      BudgetLevel.full => c.danger,
-      BudgetLevel.warning => c.warning,
-      _ => c.accent,
-    };
-    final fill = enabled ? c.accent : c.surfaceHigh;
-    final ink = enabled ? c.onAccent : c.textMuted;
-    final Widget inner = budget.showNumber
-        ? Text('${budget.left < 0 ? 0 : budget.left}', key: const Key('composer-left'), style: AppType.num(12, weight: FontWeight.w700).copyWith(color: ink))
-        : AppSymbolIcon(offline ? AppSymbols.clock : AppSymbols.arrowUpCircleFill, size: 18, color: ink, scaleWithText: false);
-    final label = budget.full ? 'Send. No room left' : (budget.showNumber ? 'Send. Room for ${budget.left} more' : (offline ? 'Send when the radio connects' : 'Send'));
     return Semantics(
       button: true,
       enabled: enabled,
@@ -878,49 +514,22 @@ class _SendButton extends StatelessWidget {
       excludeSemantics: true,
       onTap: enabled ? onTap : null,
       child: GestureDetector(
-        key: const Key('composer-send'),
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
-        onLongPress: enabled ? onLongPress : null,
         child: SizedBox(
           width: Hit.of(context),
           height: Hit.of(context),
           child: Center(
-            child: CustomPaint(
-              painter: _RingPainter(fraction: budget.showRing ? budget.fraction : 0, color: ringColor, track: c.outline.withValues(alpha: 0.25)),
-              child: Container(
-                key: const Key('composer-ring'),
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                child: Container(width: 30, height: 30, decoration: BoxDecoration(color: fill, shape: BoxShape.circle), alignment: Alignment.center, child: inner),
-              ),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: AppSymbolIcon(symbol, size: 18, color: ink, scaleWithText: false),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  final double fraction;
-  final Color color, track;
-  _RingPainter({required this.fraction, required this.color, required this.track});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (fraction <= 0) return;
-    final rect = Offset.zero & size;
-    final r = rect.deflate(1.5);
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(r, 0, math.pi * 2, false, p..color = track);
-    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * fraction, false, p..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.color != color || old.track != track;
 }

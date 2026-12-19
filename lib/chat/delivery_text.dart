@@ -1,5 +1,5 @@
-// Plain-language delivery text for a direct message: the one-line status under a bubble, and the full explanation in the
-// message details. Pure Dart so the conversation screen and the details sheet share one wording.
+// Plain-language delivery text for a direct message: the full explanation in the message details (the status itself is
+// an icon in the bubble; its words are lib/chat/delivery_state.dart StatusWords). Pure Dart so the conversation screen and the details sheet share one wording.
 //
 // Build 77: whether a try went direct or by flood is what the RADIO reported for that try (rule 11), never a guess from
 // the phone's copy of the route; "Probably delivered" and the "saved route was cleared" wording are gone with the
@@ -15,31 +15,6 @@ String _seconds(int ms) {
   if (ms < 950) return '$ms ms';
   final s = ms / 1000;
   return s < 10 ? '${s.toStringAsFixed(1)} s' : '${s.round()} s';
-}
-
-/// The short line under an outgoing DM. [maxAttempts] is how many tries the message gets (the "m" of "try n of m").
-String deliveryLabel(ChatMessage m, {int? maxAttempts}) {
-  final of = maxAttempts == null ? '' : ' of $maxAttempts';
-  switch (m.state) {
-    case MessageState.queued:
-      return 'Waiting to send';
-    case MessageState.sending:
-      return m.attempt > 1 ? 'Sending (try ${m.attempt}$of)' : 'Sending';
-    case MessageState.sent:
-      return m.attempt > 1 ? 'Waiting for confirmation (try ${m.attempt}$of)' : 'Waiting for confirmation';
-    case MessageState.retrying:
-      return 'Trying again (try ${m.attempt + 1}$of)';
-    case MessageState.acked:
-      final t = m.ackMs == null ? '' : ' in ${_seconds(m.ackMs!)}';
-      return 'Delivered$t';
-    case MessageState.heard:
-      return m.repeatsHeard == 1 ? 'Heard once' : 'Heard ${m.repeatsHeard} times';
-    case MessageState.likelyDelivered: // removed in build 77; an old row reads as what was proved
-    case MessageState.failed:
-      return 'Not delivered';
-    case MessageState.received:
-      return '';
-  }
 }
 
 /// Why a DM was given up, with what was tried. [attempts] is the log from [OutboxRepository.attemptsFor] (all sends of the
@@ -64,7 +39,7 @@ String describeFailure(ChatMessage m, List<DeliveryAttempt> attempts) {
     how = 'your radio did not say how they went';
   }
   return 'No confirmation came back after ${_tries(n)}: $how. They may be out of range or switched off, or they may not have you as a '
-      'contact. Try again sends it as a new message.';
+      'contact. Send again sends it as a new message.';
 }
 
 /// "Via 2 repeaters via a1b2 then c3d4" / "No route yet ..." / "Direct neighbour ...". The route shown is the phone's

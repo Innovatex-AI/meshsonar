@@ -106,7 +106,8 @@ void main() {
         await tester.pumpWidget(host(ConversationScreen(controller: kit.controller, convKey: ch.convKey), brightness: b));
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.textContaining('Not delivered'), findsOneWidget);
+        final failed = kit.service.page(ch.convKey).messages.firstWhere((m) => m.text == 'this one fails');
+        expect(find.byKey(Key('retry-${failed.id}')), findsOneWidget, reason: 'the red bubble with its retry arrow');
         final sem = tester.ensureSemantics();
         await tester.pump();
         expectHeader(tester);

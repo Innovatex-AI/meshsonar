@@ -29,6 +29,13 @@ String dayLabel(BuildContext context, int ms, {DateTime? now}) => tf.calendarDay
 String timeLabel(BuildContext context, int ms) => tf.timeOfDay(_at(ms));
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/// The day line of a thread: the full date in the zone the app shows ("December 14, 2026"), as MeshCore One's divider.
+String dayLineLabel(int ms) {
+  final w = tf.wallClock(_at(ms));
+  return '${_months[w.month - 1]} ${w.day}, ${w.year}';
+}
 
 /// The centred separator above a group: "Today 9:38 AM", "Yesterday 9:02 PM", "Mon 9:38 AM" within a week, else
 /// "Oct 28, 9:38 AM".

@@ -8,7 +8,6 @@ import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/message_bubble.dart';
-import 'package:meshsonar/ui/chat/message_menu.dart';
 
 import 'chat_kit.dart';
 
@@ -16,7 +15,6 @@ void main() {
   late ChatKit kit;
   setUp(() {
     kit = ChatKit();
-    MessageMenu.useContextMenu = false;
   });
   tearDown(() => kit.dispose());
 
@@ -37,6 +35,7 @@ void main() {
 
   testWidgets('5,000 messages: only the page is built, scrolling pages in, a delivery change rebuilds one bubble', (tester) async {
     setSize(tester);
+    final sem = tester.ensureSemantics();
     final ch = await kit.channel(1, 'Ohio');
     for (var i = 0; i < 5000; i++) {
       kit.store.messages.insert(m(ch, 'm$i', i));
@@ -54,14 +53,15 @@ void main() {
     kit.service.handleInbound(InboundRepeatHeard(radioId: radioA, channelSlot: 1, timestamp: last.tsSender, text: 'Me: on my way', pathHashes: 'a1', hops: 1));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.textContaining('Heard by 1 repeater'), findsOneWidget);
+    // No words in the thread (plan r2, 4.3 rule 5): the repeat chip shows the count, VoiceOver reads the words.
+    expect(find.bySemanticsLabel(RegExp('Heard by 1 repeater')), findsOneWidget);
     expect(MessageBubble.debugBuilds, lessThanOrEqualTo(2), reason: 'only the changed bubble (and at most its neighbour) rebuilds, not the list');
 
-    // opening the info strip on one bubble also leaves the others alone
+    // a tap on a bubble does nothing (MeshCore One), so it rebuilds nothing
     MessageBubble.debugBuilds = 0;
     await tester.tap(find.text('message 4999'));
     await tester.pump();
-    expect(MessageBubble.debugBuilds, lessThanOrEqualTo(2));
+    expect(MessageBubble.debugBuilds, 0);
 
     // scrolling back loads older pages without exceptions
     for (var i = 0; i < 12; i++) {
@@ -70,6 +70,7 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.byType(MessageBubble).evaluate().length, lessThan(60));
+    sem.dispose();
   });
 
   testWidgets('VoiceOver: bubble sentence, custom actions, link nodes', (tester) async {
@@ -84,12 +85,13 @@ void main() {
     final incoming = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Ann, see https')));
     final data = incoming.getSemanticsData();
     final labels = [for (final id in data.customSemanticsActionIds ?? <int>[]) CustomSemanticsAction.getAction(id)!.label];
-    expect(labels, containsAll(['Copy', 'Details', 'Delete']));
-    expect(data.hasAction(SemanticsAction.tap), isTrue, reason: 'double tap opens the info strip');
+    // The long-press sheet (reply, copy, details, block, delete) is one action away, Details directly.
+    expect(labels, containsAll(['Message actions', 'Details']));
+    expect(data.hasAction(SemanticsAction.tap), isFalse, reason: 'a tap on a bubble does nothing, as in MeshCore One');
     expect(find.bySemanticsLabel(RegExp(r'^Link, https://meshsonar.com/x')), findsOneWidget);
 
     final mine = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^You, on my way')));
-    expect(mine.label, contains('Heard by'));
+    expect(mine.label, endsWith('Sent'), reason: 'no repeats recorded yet, so no Heard by count');
     handle.dispose();
   });
 
@@ -112,6 +114,6 @@ void main() {
     kit.controller.send(ch.convKey, 'will fail');
     await kit.service.pump();
     await tester.pump();
-    expect(said, contains('Not delivered'));
+    expect(said, contains('Failed'), reason: 'one vocabulary (plan r2, 4.3 rule 5)');
   });
 }

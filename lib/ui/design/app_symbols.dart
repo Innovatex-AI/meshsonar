@@ -114,6 +114,13 @@ abstract final class AppSymbols {
   static const numberSign = AppSymbol('number', CupertinoIcons.number, Icons.tag);
   static const exclamationCircleFill = AppSymbol('exclamationmark.circle.fill', CupertinoIcons.exclamationmark_circle_fill, Icons.error);
 
+  // Chat (messaging plan r2, MeshCore One flow)
+  static const arrowUp = AppSymbol('arrow.up', CupertinoIcons.arrow_up, Icons.arrow_upward);
+  static const arrowDown = AppSymbol('arrow.down', CupertinoIcons.arrow_down, Icons.arrow_downward);
+  static const repeatArrows = AppSymbol('arrow.2.squarepath', CupertinoIcons.arrow_2_squarepath, Icons.repeat);
+  static const clockAdjusted = AppSymbol('clock.badge.exclamationmark', CupertinoIcons.clock, Icons.history_toggle_off);
+  static const door = AppSymbol('door.left.hand.open', CupertinoIcons.person_3, Icons.meeting_room_outlined);
+
   /// Every symbol, for the manifest test and the gallery.
   static const List<AppSymbol> all = [
     car, carFill, message, messageFill, chartBar, ellipsisCircle, map, mapFill, //
@@ -126,7 +133,7 @@ abstract final class AppSymbols {
     location, locationFill, antenna, wifi, bolt, battery, thermometer, tray, waveform, //
     route, gauge, bubbles, qrcode,
     squareAndPencil, globe, numberSign, exclamationCircleFill, checkmarkBubble, squareAndArrowDown, camera, photo, arrowClockwise,
-    undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle,
+    undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle, arrowUp, arrowDown, repeatArrows, clockAdjusted, door,
   ];
 }
 

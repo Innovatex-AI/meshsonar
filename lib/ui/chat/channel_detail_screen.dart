@@ -277,23 +277,6 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     return n;
   }
 
-  Future<void> _muteFor(Channel ch) async {
-    final d = await showAppActionSheet<Duration?>(
-      context,
-      title: 'Mute ${ch.name}',
-      sheetKey: const Key('mute-for-sheet'),
-      actions: const [
-        AppAction('For 1 hour', Duration(hours: 1), key: Key('mute-1h')),
-        AppAction('For 8 hours', Duration(hours: 8), key: Key('mute-8h')),
-        AppAction('For 24 hours', Duration(hours: 24), key: Key('mute-24h')),
-        AppAction('Until I turn it back on', Duration.zero, key: Key('mute-forever')),
-      ],
-    );
-    if (d == null) return;
-    c.service.setNotifyMode(ch.radioId, ch.convKey, NotifyMode.muted, muteFor: d == Duration.zero ? null : d);
-    if (mounted) setState(() {});
-  }
-
   static const _retentionChoices = <int?>[null, 365, 90, 30, 7];
   static String _retentionLabel(int? days) => switch (days) {
         null || <= 0 => 'Forever',
@@ -472,7 +455,6 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                           ),
                         ),
                       ),
-                      InsetRow(key: const Key('mute-for'), title: 'Mute for a while', onTap: () => _muteFor(ch)),
                       AppSwitchTile(
                         switchKey: const Key('pin-switch'),
                         symbol: AppSymbols.pin,

@@ -1,20 +1,21 @@
-// The redesigned Chat tab (WP2): shell, Chats list, Network shell.
+// The Chats tab (messaging plan r2, 4.1; MeshCore One's conversation list): ONE list of people, channels and rooms, the
+// filter, the compose menu (New Chat / New Channel), the MeshCore One row, swipes, the long-press menu, search, states,
+// layouts; and Contacts > Nodes.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/chat_wiring.dart';
 import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/chat/radio_bridge.dart' show InboundDirectText;
 import 'package:meshsonar/ui/app.dart' show AppScope;
 import 'package:meshsonar/ui/chat/chat_tab_provider.dart';
 import 'package:meshsonar/ui/chat/chats_list_view.dart' show ChatsSkeleton;
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart';
 import 'package:meshsonar/ui/design/app_widgets.dart' show MemoryTipStore, appTipStore;
-import 'package:meshsonar/ui/design/tokens.dart' show AppColors;
 import 'package:meshsonar/ui/shell/chat_tab.dart';
 import 'package:meshsonar/ui/shell/chat_tab_host.dart';
-import 'package:meshsonar/ui/shell/shell_controller.dart' show AppTab, ShellController, ShellScope;
 import 'package:meshsonar/ui/theme.dart';
 
 import '../fakes.dart' show Harness;
@@ -66,116 +67,128 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  /// Ohio (channel, incoming), Bob (DM, own last message), Alice (DM, pinned, unread).
+  /// Ohio (channel, incoming, unread), Bob (DM, own last message).
   Future<void> seed() async {
     final ch = await kit.channel(1, 'Ohio', kind: ChannelKind.hashtag);
     kit.bob();
     kit.clockMs += 1000;
     kit.incoming(ch, 'Dave', 'net starts at 8');
     kit.clockMs += 1000;
-    kit.service.send(radioId: radioA, convKey: ConvKey.dm(bobKey), text: 'on my way');
+    final m = kit.service.send(radioId: radioA, convKey: ConvKey.dm(bobKey), text: 'on my way');
+    // Delivered, so no spinner keeps the frame busy (pumpAndSettle).
+    kit.store.messages.update(m.id, state: MessageState.acked);
+    kit.store.outbox.remove(m.id);
   }
 
   group('shell', () {
-    testWidgets('Chats is the default segment, the title, ✎ and the segments are there; one tap opens a conversation', (tester) async {
+    testWidgets('one list: people and channels together, newest first; no segments, no Mark all read, no tips, no banner', (tester) async {
       await seed();
       await pumpTab(tester);
-      expect(find.byKey(const Key('chat-segments')), findsOneWidget);
-      expect(find.text('Chats'), findsWidgets);
-      expect(find.byKey(const Key('chat-new')), findsOneWidget);
-      final sz = tester.getSize(find.byKey(const Key('chat-new')));
-      expect(sz.width, greaterThanOrEqualTo(44));
-      expect(sz.height, greaterThanOrEqualTo(44));
-      expect(find.text('Ohio'), findsNothing, reason: 'channels are in the Channels segment (overhaul 12-13)');
+      expect(find.byKey(const Key('chat-segments')), findsNothing);
+      expect(find.byKey(const Key('chat-mark-all-read')), findsNothing);
+      expect(find.byKey(const Key('chat-unread-filter')), findsNothing);
+      expect(find.byKey(const Key('chat-status-banner')), findsNothing, reason: 'MeshCore One: no banner in the list');
+      expect(find.textContaining('Swipe a chat'), findsNothing);
+      expect(find.text('Ohio'), findsOneWidget);
       expect(find.text('Bob'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Bob')).dy, lessThan(tester.getTopLeft(find.text('Ohio')).dy), reason: 'Bob\'s message is newer');
+      expect(find.byKey(const Key('section-pinned')), findsNothing, reason: 'no headers when nothing is pinned');
       await tester.tap(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')));
       await tester.pumpAndSettle();
       expect(find.byType(ConversationScreen), findsOneWidget, reason: 'one tap from the list to the conversation');
     });
 
-    testWidgets('C-V1: the selected segment has the teal selected style in light and dark; the swipe tip has the right words', (tester) async {
+    testWidgets('pinned chats sit under "Pinned", the rest under "Chats"', (tester) async {
       await seed();
-      for (final b in Brightness.values) {
-        await pumpTab(tester, brightness: b);
-        await tester.pump(const Duration(seconds: 1)); // the theme change animates
-        final ctl = tester.widget<CupertinoSlidingSegmentedControl<ChatShellSegment>>(find.byKey(const Key('chat-segments')));
-        final colors = AppColors.of(tester.element(find.byKey(const Key('chat-segments'))));
-        expect(ctl.thumbColor, colors.selected, reason: '$b');
-        expect(ctl.thumbColor, isNot(colors.surfaceHigh));
-        final label = tester.widget<Text>(find.descendant(of: find.byKey(const Key('segment-chats')), matching: find.byType(Text)));
-        expect(label.style?.color, colors.onSelected);
-      }
-      expect(find.text('Swipe a chat to pin, mute or delete, or press and hold it.'), findsOneWidget);
-      expect(find.textContaining('… menu'), findsNothing);
+      kit.service.setPinned(radioA, 'c:1', true);
+      await pumpTab(tester);
+      expect(find.byKey(const Key('section-pinned')), findsOneWidget);
+      expect(find.byKey(const Key('section-chats')), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Ohio')).dy, lessThan(tester.getTopLeft(find.text('Bob')).dy));
     });
 
-    testWidgets('C-U5: "Unread n" beside search only while something is unread; it shows only unread chats', (tester) async {
+    testWidgets('the compose icon (44 pt) has New Chat and New Channel', (tester) async {
       await seed();
       await pumpTab(tester);
-      expect(find.byKey(const Key('chat-unread-filter')), findsOneWidget);
-      expect(find.text('Unread 1'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('chat-unread-filter')));
-      await tester.pump();
+      final sz = tester.getSize(find.byKey(const Key('chat-new')));
+      expect(sz.width, greaterThanOrEqualTo(44));
+      expect(sz.height, greaterThanOrEqualTo(44));
+      await tester.tap(find.byKey(const Key('chat-new')));
+      await tester.pumpAndSettle();
+      expect(find.text('New Chat'), findsOneWidget);
+      expect(find.text('New Channel'), findsOneWidget);
+      await tester.tap(find.text('New Channel'));
+      await tester.pumpAndSettle();
+      for (final k in ['add-create', 'add-paste', 'add-scan', 'add-public', 'add-hashtag']) {
+        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      }
+      expect(find.byKey(const Key('add-meshtrack')), findsNothing, reason: 'MeshTrack is in Tools now');
+      expect(find.byKey(const Key('new-message')), findsNothing);
+      await tester.tap(find.byKey(const Key('new-cancel')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-new')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New Chat'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-to')), findsOneWidget);
+      expect(find.byKey(Key('new-person-${bobKey.substring(0, 12)}')), findsWidgets);
+      expect(find.byKey(const Key('add-hashtag')), findsNothing, reason: 'channels are under New Channel');
+      await tester.tap(find.byKey(Key('new-person-${bobKey.substring(0, 12)}')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConversationScreen), findsOneWidget);
+    });
+
+    testWidgets('the filter: All, Unread, DMs, Channels, Rooms; each empty state has Clear filter', (tester) async {
+      await seed();
+      await pumpTab(tester);
+      Future<void> pick(String label) async {
+        await tester.tap(find.byKey(const Key('chat-filter')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label).last);
+        await tester.pumpAndSettle();
+      }
+
+      await pick('Unread');
       expect(find.text('Ohio'), findsOneWidget);
       expect(find.text('Bob'), findsNothing, reason: 'nothing unread from Bob');
-      await tester.tap(find.byKey(const Key('chat-unread-filter')));
-      await tester.pump();
+      await pick('Direct messages');
       expect(find.text('Bob'), findsOneWidget);
-      kit.service.markAllRead();
-      await tester.pump();
-      expect(find.byKey(const Key('chat-unread-filter')), findsNothing, reason: 'nothing unread: no chip');
+      expect(find.text('Ohio'), findsNothing);
+      await pick('Channels');
+      expect(find.text('Ohio'), findsOneWidget);
+      expect(find.text('Bob'), findsNothing);
+      await pick('Rooms');
+      expect(find.byKey(const Key('chats-empty-rooms')), findsOneWidget);
+      expect(find.text('No rooms'), findsOneWidget);
+      await tester.tap(find.text('Clear filter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ohio'), findsOneWidget);
+      expect(find.text('Bob'), findsOneWidget);
+      kit.service.markRead('c:1');
+      await pick('Unread');
+      expect(find.text('No unread messages'), findsOneWidget);
+      expect(find.text('You\'re all caught up.'), findsOneWidget);
     });
 
-    testWidgets('segments switch, the choice is kept for the session, a cold launch is Chats again', (tester) async {
+    testWidgets('Unread leaves muted chats out', (tester) async {
       await seed();
+      kit.service.setNotifyMode(radioA, 'c:1', NotifyMode.muted);
       await pumpTab(tester);
-      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');
-      expect(find.byKey(const Key('segment-contacts')), findsNothing, reason: 'build 83: people are the Contacts tab');
-      await tester.tap(find.byKey(const Key('segment-channels')));
+      await tester.tap(find.byKey(const Key('chat-filter')));
       await tester.pumpAndSettle();
-      // Channels lists channels only. (The sort control shows from two channels besides Public: build 76.)
-      expect(find.text('Ohio'), findsOneWidget);
-      expect(find.text('Bob'), findsNothing);
-      // Rebuild the tab: the session remembers Channels.
-      await pumpTab(tester);
-      expect(find.text('Ohio'), findsOneWidget);
-      expect(find.text('Bob'), findsNothing);
-      await pumpTab(tester, home: const Scaffold(body: ChatTab(kind: ChatTabKind.contacts)));
-      expect(find.byKey(const Key('segment-contacts')), findsOneWidget);
-      expect(find.text('Bob'), findsOneWidget, reason: 'the Contacts tab opens on People, the real contacts list');
-      RedesignedChatTabState.resetSession();
-      await pumpTab(tester);
-      expect(find.text('Bob'), findsOneWidget, reason: 'a cold launch is Chats again');
+      await tester.tap(find.text('Unread').last);
+      await tester.pumpAndSettle();
       expect(find.text('Ohio'), findsNothing);
     });
 
-    testWidgets('the New button opens the New chat sheet; New message opens Contacts on People', (tester) async {
-      await seed();
-      final shell = ShellController(initial: AppTab.chat);
-      addTearDown(shell.dispose);
-      await pumpTab(tester, home: ShellScope(controller: shell, child: const Scaffold(body: ChatTab())));
-      await tester.tap(find.byKey(const Key('chat-new')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('new-message')), findsOneWidget);
-      expect(find.byKey(const Key('add-hashtag')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('new-message')));
-      await tester.pumpAndSettle();
-      expect(shell.tab, AppTab.contacts);
-      expect(shell.contactsWantNodes, isFalse, reason: 'People, not Nodes');
-    });
-
-    testWidgets('offline: the banner says so, with the one Connect action', (tester) async {
+    testWidgets('the radio button stays in the bar', (tester) async {
       await seed();
       await pumpTab(tester);
-      expect(find.byKey(const Key('chat-status-banner')), findsOneWidget);
-      expect(find.textContaining('Radio not connected'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('chat-status-banner')), matching: find.text('Connect')), findsOneWidget);
-      // Dec 6 2026: the radio button sits in the bar on every tab (compact here: icon only, its words for VoiceOver).
       expect(find.byKey(const Key('radio-bar-button')), findsOneWidget);
     });
   });
 
-  // WP14: every width the app ships on at AX2 (2.0) and AX5 (3.1): no overflow, tap targets (iOS 44, Android 48), labelled targets.
+  // Every width the app ships on at AX2 (2.0) and AX5 (3.1): no overflow, tap targets, labelled targets.
   group('AX2 / AX5 matrix', () {
     for (final (name, size) in [('393', phone), ('375', se), ('744', ipadPortrait), ('1024', ipad)]) {
       for (final scale in [2.0, 3.1]) {
@@ -201,16 +214,13 @@ void main() {
         await pumpTab(tester, size: size, scale: scale);
         final ex = tester.takeException();
         expect(ex, isNull, reason: ex is FlutterError ? ex.diagnostics.map((n) => n.toStringDeep()).join('\n') : '$ex');
-        // The header (title, segments, banner, search, tip) is tall at AX3: scroll to the first row.
         await tester.scrollUntilVisible(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')), 200, scrollable: find.byType(Scrollable).first);
         expect(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')), findsOneWidget);
-        final seg = tester.getSize(find.byKey(const Key('chat-segments')));
-        expect(seg.height, greaterThanOrEqualTo(32));
         expect(tester.getSize(find.byKey(const Key('chat-new'))).height, greaterThanOrEqualTo(44));
+        expect(tester.getSize(find.byKey(const Key('chat-filter'))).height, greaterThanOrEqualTo(44));
         final row = tester.getSize(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')));
-        expect(row.height, greaterThanOrEqualTo(72));
+        expect(row.height, greaterThanOrEqualTo(64));
         expect(row.width, size.width);
-        // Dark too.
         await pumpTab(tester, size: size, scale: scale, brightness: Brightness.dark);
         expect(tester.takeException(), isNull);
       });
@@ -220,7 +230,6 @@ void main() {
       await seed();
       await pumpTab(tester, size: ipad);
       expect(find.byKey(const Key('chat-pane-empty')), findsOneWidget);
-      expect(find.text('Select a conversation'), findsOneWidget);
       final sidebar = tester.getSize(find.byKey(const Key('chat-scroll')));
       expect(sidebar.width, 380);
       await tester.tap(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')));
@@ -232,70 +241,105 @@ void main() {
     });
   });
 
-  group('rows', () {
-    testWidgets('own last message shows its delivery glyph and word to screen readers; unread pill; channel sender prefix', (tester) async {
+  group('rows (MeshCore One ConversationRow)', () {
+    testWidgets('no delivery words or glyphs; the last text, the time, the unread count; no sender prefix', (tester) async {
       await seed();
       kit.clockMs += 1000;
       final ch = kit.store.channels.list(radioA).first;
       kit.incoming(ch, 'Dave', 'second one');
       await pumpTab(tester);
       final handle = tester.ensureSemantics();
-      expect(find.bySemanticsLabel(RegExp(r'^Bob.*Waiting to send.*on my way')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel(RegExp(r'^Ohio, 2 unread.*Dave: second one')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Bob,.*\. on my way$')), findsOneWidget);
+      expect(find.textContaining('Waiting to send'), findsNothing);
+      expect(find.textContaining('Not delivered'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(r'^Ohio, 2 unread.*\. second one$')), findsOneWidget);
+      expect(find.byKey(const Key('preview-c:1')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('preview-c:1'))).data, 'second one');
       expect(find.byKey(const Key('unread-pill')), findsOneWidget);
       handle.dispose();
     });
 
-    testWidgets('a draft shows the Draft: prefix', (tester) async {
+    testWidgets('a failed send not seen yet: the red disc; opening the chat clears it', (tester) async {
+      await seed();
+      final m = kit.service.page(ConvKey.dm(bobKey)).messages.first;
+      kit.store.messages.update(m.id, state: MessageState.failed, failReason: FailReason.noAck);
+      kit.controller.refresh();
+      await pumpTab(tester);
+      final key = ConvKey.dm(bobKey);
+      expect(find.byKey(Key('failed-disc-$key')), findsOneWidget);
+      await tester.tap(find.byKey(Key('conv-$key')));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('failed-disc-$key')), findsNothing);
+    });
+
+    testWidgets('an unread mention: the "@" disc; mentions only: the "@" mark and a grey count', (tester) async {
+      await seed();
+      kit.clockMs += 1000;
+      kit.incoming(kit.store.channels.list(radioA).first, 'Dave', '@[Me] you there?');
+      kit.service.setNotifyMode(radioA, 'c:1', NotifyMode.mentionsOnly);
+      await pumpTab(tester);
+      expect(find.byKey(const Key('mention-disc-c:1')), findsOneWidget);
+      expect(find.byKey(const Key('mentions-only-c:1')), findsOneWidget);
+    });
+
+    testWidgets('a draft does not change the preview (MeshCore One)', (tester) async {
       await seed();
       kit.service.saveDraft(ConvKey.dm(bobKey), 'are you still at the');
       await pumpTab(tester);
-      expect(find.textContaining('Draft: ', findRichText: true), findsOneWidget);
-      expect(find.textContaining('are you still at the', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Draft: ', findRichText: true), findsNothing);
+      expect(tester.widget<Text>(find.byKey(Key('preview-${ConvKey.dm(bobKey)}'))).data, 'on my way');
     });
 
-    testWidgets('pinned and muted rows show their marks', (tester) async {
+    testWidgets('muted rows show the bell-slash; no pin mark on a pinned row', (tester) async {
       await seed();
       kit.service.setPinned(radioA, ConvKey.dm(bobKey), true);
       kit.service.setNotifyMode(radioA, 'c:1', NotifyMode.muted);
       await pumpTab(tester);
+      expect(find.byKey(const Key('muted-c:1')), findsOneWidget);
       final bob = find.byKey(Key('conv-${ConvKey.dm(bobKey)}'));
-      expect(find.descendant(of: bob, matching: find.byIcon(CupertinoIcons.pin_fill)), findsOneWidget);
-      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
-      await tester.pumpAndSettle();
-      final ohio = find.byKey(const Key('conv-c:1'));
-      expect(find.descendant(of: ohio, matching: find.byIcon(CupertinoIcons.bell_slash)), findsOneWidget);
+      expect(find.descendant(of: bob, matching: find.byIcon(CupertinoIcons.pin_fill)), findsNothing);
     });
 
-    testWidgets('System group is last', (tester) async {
+    testWidgets('the wardrive channel is not in Chats', (tester) async {
       await seed();
       await kit.store.channels.save(const Channel(radioId: radioA, slot: 7, name: '#wardriving', kind: ChannelKind.system), secret: null);
       await pumpTab(tester);
-      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
-      await tester.pumpAndSettle();
-      expect(find.text('SYSTEM'), findsOneWidget);
-      final sys = tester.getTopLeft(find.text('#wardriving')).dy;
-      final ohio = tester.getTopLeft(find.text('Ohio')).dy;
-      expect(sys, greaterThan(ohio));
+      expect(find.text('#wardriving'), findsNothing);
+      expect(find.text('SYSTEM'), findsNothing);
+    });
+
+    testWidgets('a room row says its login state on line 2', (tester) async {
+      kit.store.contacts.upsert(const Contact(radioId: radioA, publicKey: 'e0e0000000000000000000000000000000000000000000000000000000000001', type: ContactType.room, name: 'North room'));
+      kit.service.handleInbound(InboundDirectText(
+          radioId: radioA, senderPrefix: 'e0e000000000', timestamp: kit.clockMs ~/ 1000, text: 'welcome', signerPrefix: 'aabbccdd'));
+      kit.controller.rooms.reset();
+      kit.controller.refresh();
+      await pumpTab(tester);
+      expect(find.text('Logged in'), findsOneWidget, reason: 'a post just arrived from it');
+      kit.controller.rooms.loggedOut('e0e0000000000000000000000000000000000000000000000000000000000001');
+      await tester.pump();
+      expect(find.text('Tap to log in'), findsOneWidget);
+      kit.controller.rooms.reset();
     });
   });
 
   group('swipe and menus', () {
-    testWidgets('swiping right reveals Pin and tapping it pins', (tester) async {
+    testWidgets('swiping right reveals the read toggle and Pin; Pin pins', (tester) async {
       await seed();
       await pumpTab(tester);
       final key = ConvKey.dm(bobKey);
       await tester.drag(find.byKey(Key('conv-$key')), const Offset(200, 0));
       await tester.pumpAndSettle();
+      expect(find.byKey(Key('swipe-unread-$key')), findsOneWidget);
       expect(find.byKey(Key('swipe-pin-$key')), findsOneWidget);
       await tester.tap(find.byKey(Key('swipe-pin-$key')));
       await tester.pumpAndSettle();
       expect(kit.service.conversation(key)!.pinned, isTrue);
     });
 
-    testWidgets('swiping left reveals Mute and Delete; Mute asks how long, then mutes', (tester) async {
+    testWidgets('swiping left reveals Delete and Mute; Mute is on or off, no durations', (tester) async {
       await seed();
       await pumpTab(tester);
       final key = ConvKey.dm(bobKey);
@@ -305,12 +349,21 @@ void main() {
       expect(find.byKey(Key('swipe-delete-$key')), findsOneWidget);
       await tester.tap(find.byKey(Key('swipe-mute-$key')));
       await tester.pumpAndSettle();
-      expect(find.text('For 8 hours'), findsOneWidget);
-      await tester.tap(find.text('For 8 hours'));
-      await tester.pumpAndSettle();
+      expect(find.text('For 8 hours'), findsNothing);
       final s = kit.service.conversation(key)!;
       expect(s.isMutedAt(kit.clockMs), isTrue);
-      expect(s.mutedUntilMs, kit.clockMs + const Duration(hours: 8).inMilliseconds);
+      expect(s.mutedUntilMs, isNull);
+    });
+
+    testWidgets('an existing timed mute from an older build counts as muted until it runs out', (tester) async {
+      await seed();
+      kit.service.setNotifyMode(radioA, 'c:1', NotifyMode.muted, muteFor: const Duration(hours: 1));
+      await pumpTab(tester);
+      expect(find.byKey(const Key('muted-c:1')), findsOneWidget);
+      kit.clockMs += const Duration(hours: 2).inMilliseconds;
+      kit.controller.refresh();
+      await tester.pump();
+      expect(find.byKey(const Key('muted-c:1')), findsNothing);
     });
 
     testWidgets('Delete of a DM clears the history with an Undo that puts it back', (tester) async {
@@ -323,18 +376,16 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(kit.service.conversation(key)!.lastTsMs, isNull, reason: 'history cleared');
+      expect(kit.store.contacts.get(radioA, bobKey), isNotNull, reason: 'the contact stays');
       expect(find.text('Undo'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pump();
-      expect(kit.service.conversation(key)!.lastPreview, 'on my way');
       expect(kit.service.page(key).messages.length, 1);
     });
 
     testWidgets('Delete of a channel asks first; Cancel does nothing', (tester) async {
       await seed();
       await pumpTab(tester);
-      await tester.tap(find.byKey(const Key('segment-channels'))); // channels are listed there only (overhaul 12-13)
-      await tester.pumpAndSettle();
       await tester.drag(find.byKey(const Key('conv-c:1')), const Offset(-300, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('swipe-delete-c:1')));
@@ -345,41 +396,65 @@ void main() {
       expect(kit.store.channels.list(radioA).length, 1);
     });
 
-    testWidgets('long-press opens the context menu with the last messages as the preview', (tester) async {
+    testWidgets('long-press (iOS): read toggle, Mentions only (channels), Mute, Pin, Delete', (tester) async {
       await seed();
       await pumpTab(tester);
-      final key = ConvKey.dm(bobKey);
-      final g = await tester.startGesture(tester.getCenter(find.byKey(Key('conv-$key'))));
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('conv-c:1'))));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 500));
       await g.up();
       await tester.pumpAndSettle();
-      expect(find.byKey(Key('menu-pin-$key')), findsOneWidget);
-      expect(find.byKey(Key('menu-delete-$key')), findsOneWidget);
-      expect(find.byKey(Key('menu-open-$key')), findsOneWidget);
+      for (final id in ['markUnread', 'mentionsOnly', 'mute', 'pin', 'delete']) {
+        expect(find.byKey(Key('menu-$id-c:1')), findsOneWidget, reason: id);
+      }
       expect(find.byKey(const Key('chat-preview')), findsWidgets);
-      await tester.tap(find.byKey(Key('menu-pin-$key')));
+      await tester.tap(find.byKey(const Key('menu-mentionsOnly-c:1')));
+      await tester.pumpAndSettle();
+      expect(kit.service.conversation('c:1')!.notifyMode, NotifyMode.mentionsOnly);
+    });
+
+    testWidgets('long-press (Android): the same items in a bottom sheet; a DM has no Mentions only', (tester) async {
+      await seed();
+      tester.view.physicalSize = phone * 3;
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+      await h.state.init();
+      await tester.pumpWidget(AppScope(
+        state: h.state,
+        child: MaterialApp(theme: meshSonarTheme(Brightness.light).copyWith(platform: TargetPlatform.android), home: const Scaffold(body: ChatTab())),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      final key = ConvKey.dm(bobKey);
+      await tester.longPress(find.byKey(Key('conv-$key')));
+      await tester.pumpAndSettle();
+      for (final id in ['markUnread', 'mute', 'pin', 'delete']) {
+        expect(find.byKey(Key('sheet-$id-$key')), findsOneWidget, reason: id);
+      }
+      expect(find.byKey(Key('sheet-mentionsOnly-$key')), findsNothing);
+      await tester.tap(find.byKey(Key('sheet-pin-$key')));
       await tester.pumpAndSettle();
       expect(kit.service.conversation(key)!.pinned, isTrue);
     });
 
-    testWidgets('screen readers get Pin, Mute and Delete as custom actions', (tester) async {
+    testWidgets('screen readers get the read toggle, Pin, Mute and Delete as custom actions', (tester) async {
       await seed();
       await pumpTab(tester);
       final handle = tester.ensureSemantics();
       final node = tester.getSemantics(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')));
       final labels = node.getSemanticsData().customSemanticsActionIds!.map((id) => CustomSemanticsAction.getAction(id)!.label).toSet();
-      expect(labels, containsAll(['Pin', 'Mute', 'Delete']));
+      expect(labels, containsAll(['Mark unread', 'Pin', 'Mute', 'Delete']));
       handle.dispose();
     });
   });
 
   group('search', () {
-    testWidgets('typing filters the conversations and lists matching messages; no match offers message search', (tester) async {
+    testWidgets('typing finds chat names and message text in two groups; no match offers message search', (tester) async {
       await seed();
       await pumpTab(tester);
+      expect(tester.widget<CupertinoSearchTextField>(find.byKey(const Key('chat-search-field'))).placeholder, 'Search conversations');
       await tester.enterText(find.byKey(const Key('chat-search-field')), 'Ohio');
       await tester.pump();
+      expect(find.text('Conversations'), findsOneWidget);
       expect(find.byKey(const Key('conv-c:1')), findsOneWidget);
       expect(find.byKey(Key('conv-${ConvKey.dm(bobKey)}')), findsNothing);
       await tester.enterText(find.byKey(const Key('chat-search-field')), 'zzzqq');
@@ -388,16 +463,19 @@ void main() {
       expect(find.text('Search every message'), findsOneWidget);
     });
 
-    testWidgets('a message result opens its conversation', (tester) async {
+    testWidgets('a message result opens its chat at that message', (tester) async {
       await seed();
       await pumpTab(tester);
       await tester.enterText(find.byKey(const Key('chat-search-field')), 'starts');
       await tester.pump();
       await tester.pumpAndSettle();
+      expect(find.text('Messages'), findsOneWidget);
       expect(find.byKey(const Key('chats-message-hits')), findsOneWidget);
       await tester.tap(find.descendant(of: find.byKey(const Key('chats-message-hits')), matching: find.textContaining('net starts at 8')));
       await tester.pumpAndSettle();
-      expect(find.byType(ConversationScreen), findsOneWidget);
+      final screen = tester.widget<ConversationScreen>(find.byType(ConversationScreen));
+      expect(screen.convKey, 'c:1');
+      expect(screen.anchorMessageId, isNotNull);
     });
   });
 
@@ -405,7 +483,7 @@ void main() {
     testWidgets('no radio ever: the hero with Connect radio', (tester) async {
       kit.dispose();
       kit = ChatKit(knownRadio: false);
-      ChatWiring.controller.value = kit.controller; // never leave the disposed controller published (MeshTrack binds to it)
+      ChatWiring.controller.value = kit.controller;
       provider?.dispose();
       provider = ChatTabProviderImpl(kit.controller);
       ChatTabHost.provider.value = provider;
@@ -415,18 +493,16 @@ void main() {
       expect(find.text('Connect radio'), findsOneWidget);
     });
 
-    testWidgets('radio known, nothing yet, offline: No conversations yet with a way to add a channel', (tester) async {
+    testWidgets('radio known, nothing yet: No conversations', (tester) async {
       await pumpTab(tester);
       expect(find.byKey(const Key('chats-empty')), findsOneWidget);
-      expect(find.text('No conversations yet'), findsOneWidget);
-      expect(find.text('New chat'), findsOneWidget);
+      expect(find.text('No conversations'), findsOneWidget);
     });
 
-    testWidgets('connected, nothing yet: Join Public channel and Announce myself', (tester) async {
+    testWidgets('connected, nothing yet: Join the Public channel', (tester) async {
       await kit.connect();
       await pumpTab(tester);
-      expect(find.text('Join Public channel'), findsOneWidget);
-      expect(find.text('Announce'), findsOneWidget);
+      expect(find.text('Join the Public channel'), findsOneWidget);
     });
 
     testWidgets('syncing placeholder is distinct from empty and reads aloud', (tester) async {

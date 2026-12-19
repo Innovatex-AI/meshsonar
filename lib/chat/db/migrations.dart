@@ -49,7 +49,31 @@ final List<Migration> chatMigrations = [
   Migration(5, 'outbox: send this message by flood (long-press Send)', _v5),
   Migration(6, 'build 77 delivery rebuild: per-try state, message log, confirmed-contact flag, route modes and Probably delivered removed', _v6),
   Migration(7, 'deleted messages: remember what the person deleted so a late copy from the radio does not bring it back', _v7),
+  Migration(8, 'messaging plan r2: failed-send seen flag for the Chats row, saved link previews', _v8),
 ];
+
+/// M8 (1.0.22, messaging plan r2). Idempotent.
+///   * messages.failure_seen: 1 once the person has seen a failed own message (its chat was open). The Chats row shows a
+///     red disc while a chat has a failed message not seen yet (MeshCore One FailedSendIndicator). Failures already stored
+///     count as seen, so an upgrade does not light old rows.
+///   * link_previews: one saved preview per link (title, the downscaled picture), shared by every message with that link.
+void _v8(Database db) {
+  final cols = db.select('PRAGMA table_info(messages)').map((r) => r['name'] as String).toSet();
+  if (!cols.contains('failure_seen')) {
+    db.execute('ALTER TABLE messages ADD COLUMN failure_seen INTEGER NOT NULL DEFAULT 1');
+  }
+  db.execute('''
+CREATE TABLE IF NOT EXISTS link_previews (
+  url TEXT PRIMARY KEY,
+  final_url TEXT NOT NULL,
+  title TEXT NOT NULL,
+  image BLOB,
+  image_w INTEGER,
+  image_h INTEGER,
+  fetched_ms INTEGER NOT NULL
+) WITHOUT ROWID
+''');
+}
 
 /// M7 (1.0.10): `deleted_messages` holds the (radio, dedupe key) of each message the person deleted. A message can reach
 /// the phone more than once: a sender's next try carries the same timestamp and text, the radio's inbox hands a message

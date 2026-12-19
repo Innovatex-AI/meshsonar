@@ -23,4 +23,9 @@ abstract class RepeaterAdminRadio implements ClaimRadio {
   /// Sends `[tag]|[command]` as CLI data and waits for the reply that starts with the same `[tag]|` (a late reply to an
   /// earlier command is skipped). [tag] is two characters. Returns the reply without the tag.
   Future<String> runTaggedCli(String keyHex, String tag, String command, {Duration? timeout});
+
+  /// Room keep-alive, as MeshCore One sends it while a room is on screen: CMD_SEND_BINARY_REQ type 0x02 with the newest post
+  /// time held ([syncSince], unix seconds, little endian; 0 keeps the room's own cursor). The room answers with posts the
+  /// phone has not seen. Returns once the radio has taken it (SENT); throws [ClaimRadioException] when it did not.
+  Future<void> roomKeepAlive(String keyHex, int syncSince);
 }

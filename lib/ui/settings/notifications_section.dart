@@ -88,7 +88,7 @@ AlertsStatus describeAlertsStatus({
 String notifyModeLabel(ConversationSummary c, DateTime now) {
   if (c.isMutedAt(now.millisecondsSinceEpoch)) {
     final until = c.mutedUntilMs;
-    if (until == null) return 'Muted until you turn it back on';
+    if (until == null) return 'Muted';
     final end = DateTime.fromMillisecondsSinceEpoch(until);
     final clock = tf.timeOfDay(end);
     if (tf.sameDay(end, now)) return 'Muted until $clock';
@@ -379,7 +379,9 @@ class ConversationAlertsScreen extends StatefulWidget {
   State<ConversationAlertsScreen> createState() => _ConversationAlertsScreenState();
 }
 
-enum _Choice { all, mentions, mute1h, mute8h, mute24h, muteForever }
+// Mute is on or off, as in MeshCore One (messaging plan r2, Q6): no durations. A timed mute set by an older build still
+// ends when it was set to.
+enum _Choice { all, mentions, mute }
 
 class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
   void _apply(ConversationSummary c, _Choice v) {
@@ -390,13 +392,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
         chat.setNotifyMode(c.radioId, c.key, NotifyMode.all);
       case _Choice.mentions:
         chat.setNotifyMode(c.radioId, c.key, NotifyMode.mentionsOnly);
-      case _Choice.mute1h:
-        chat.setNotifyMode(c.radioId, c.key, NotifyMode.muted, muteFor: const Duration(hours: 1));
-      case _Choice.mute8h:
-        chat.setNotifyMode(c.radioId, c.key, NotifyMode.muted, muteFor: const Duration(hours: 8));
-      case _Choice.mute24h:
-        chat.setNotifyMode(c.radioId, c.key, NotifyMode.muted, muteFor: const Duration(hours: 24));
-      case _Choice.muteForever:
+      case _Choice.mute:
         chat.setNotifyMode(c.radioId, c.key, NotifyMode.muted);
     }
     setState(() {});
@@ -409,10 +405,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
       actions: [
         const AppAction('All messages', _Choice.all),
         if (c.kind == ConvKind.channel) const AppAction('Only when mentioned', _Choice.mentions),
-        const AppAction('Mute for 1 hour', _Choice.mute1h),
-        const AppAction('Mute for 8 hours', _Choice.mute8h),
-        const AppAction('Mute for 24 hours', _Choice.mute24h),
-        const AppAction('Mute until I turn it back on', _Choice.muteForever),
+        const AppAction('Mute', _Choice.mute),
       ],
     );
     if (v != null) _apply(c, v);
