@@ -120,8 +120,10 @@ abstract final class BasemapTuning {
   /// it were dropped and those tiles stayed blank until they were scrolled away and back.
   static int requestsFor(Size size) => ((size.width / 256).ceil() + 3) * ((size.height / 256).ceil() + 3) * 3 * 2;
 
-  /// Requests in flight at once for a [size] screen (one host, HTTP/2).
-  static int requestConcurrencyFor(Size size) => tilesOnScreen(size) <= 20 ? 6 : 10;
+  /// Requests in flight at once for a [size] screen. dart:io speaks HTTP/1.1, one request per connection, and Cloudflare
+  /// answers each in 0.1 to 0.3 s: Dec 19 2026 (slow maps) raised 6 / 10 to 12 / 16, so a screen's street tiles, names and
+  /// imagery are asked for together instead of in waves of six.
+  static int requestConcurrencyFor(Size size) => tilesOnScreen(size) <= 20 ? 12 : 16;
 }
 
 class BasemapLayer extends StatefulWidget {
@@ -326,6 +328,13 @@ class _BasemapLayerState extends State<BasemapLayer> {
       theme: basemapTheme(source, dark: dark, look: widget.look),
       tileProviders: _providersFor(source, widget.tiles ?? BasemapLayer.sharedTiles),
       layerMode: VectorTileLayerMode.raster,
+      // Dec 19 2026 (slow maps): 512-point tiles one zoom level down, as MapLibre and the website draw them, and only the
+      // tiles in view (no ring around the screen, as MapLibre). An iPhone screen is 6 tiles (about 0.5 MB) instead of 35 (the
+      // 15 in view plus flutter_map's ring, about 2 MB, the middle served last). Tiles already drawn stay while in keepBuffer
+      // and in Flutter's image cache, so panning back is instant (docs/MAP_SPEED.md).
+      tileOffset: TileOffset.mapbox,
+      panBuffer: 0,
+      keepBuffer: 3,
       // Not lowered to 17 (Nov 28 2026 map-perf): vector_map_tiles 9.0.0-beta.13 sets BOTH the TileLayer's maxZoom and its
       // maxNativeZoom from this one number (grid_layer.dart), and flutter_map draws nothing past maxZoom, so 17 would blank the
       // base map from zoom 17.5 on every map (they all go to 18). Our tiles end at z14 and are drawn bigger from there; tiles

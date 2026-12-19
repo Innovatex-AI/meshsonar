@@ -1391,10 +1391,9 @@ packages:
   vector_map_tiles:
     dependency: "direct main"
     description:
-      name: vector_map_tiles
-      sha256: "42dce00e0f69352663f4c9c78fe5cc900704f6dd46019640ebda0d84cc14ce68"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/vector_map_tiles"
+      relative: true
+    source: path
     version: "9.0.0-beta.13"
   vector_math:
     dependency: transitive

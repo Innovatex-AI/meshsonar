@@ -173,18 +173,18 @@ void main() {
 
       // Sized for the screen: nothing is dropped.
       final gate = TileFetchGate()..ensureRoom(waiting: BasemapTuning.requestsFor(pad), concurrent: BasemapTuning.requestConcurrencyFor(pad));
-      expect((gate.maxWaiting, gate.maxConcurrent), (336, 10));
+      expect((gate.maxWaiting, gate.maxConcurrent), (336, 16));
       for (var i = 0; i < oneLayer * 3; i++) {
         gate.acquire(never);
       }
       expect(gate.dropped, 0);
-      expect(gate.running, 10);
-      expect(gate.waiting, oneLayer * 3 - 10);
+      expect(gate.running, 16);
+      expect(gate.waiting, oneLayer * 3 - 16);
       // A phone opened afterwards never shrinks it; a phone's own numbers stay the defaults or more.
       gate.ensureRoom(waiting: BasemapTuning.requestsFor(const Size(402, 874)), concurrent: BasemapTuning.requestConcurrencyFor(const Size(402, 874)));
-      expect((gate.maxWaiting, gate.maxConcurrent), (336, 10));
+      expect((gate.maxWaiting, gate.maxConcurrent), (336, 16));
       expect(BasemapTuning.requestsFor(const Size(402, 874)), greaterThanOrEqualTo(48));
-      expect(BasemapTuning.requestConcurrencyFor(const Size(402, 874)), 6);
+      expect(BasemapTuning.requestConcurrencyFor(const Size(402, 874)), 12, reason: 'Dec 19 2026: 6 -> 12 (slow maps)');
     });
   });
 }

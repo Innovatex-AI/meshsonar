@@ -9,8 +9,8 @@
 // Rules here:
 //   1. Cache first. A fresh cached tile is shown with no request. A stale one is shown too when the network is down or the
 //      refresh fails; it is only refreshed when the network is up.
-//   2. Bounded network. At most [TileFetchGate.maxConcurrent] requests at once, newest request first (the tiles on screen now),
-//      each cancelled when its tile leaves the screen, each with a timeout. A failed tile is tried again after 1 s, 3 s and
+//   2. Bounded network. At most [TileFetchGate.maxConcurrent] requests at once, the newest burst first (the screen shown now)
+//      and the middle of the screen first inside it (Dec 19 2026; before, the pan buffer's edge tiles went first), each cancelled when its tile leaves the screen, each with a timeout. A failed tile is tried again after 1 s, 3 s and
 //      10 s ([MeshTileProvider.loadWithRetry]); an empty answer for a failed tile is never kept as the tile (build 72).
 //   3. Circuit breaker, for a network that is really gone. [TileFetchGate.failuresToOpen] failures in a row WITH NO ANSWER
 //      FROM ANY SERVER (a timeout, no route), and no success in the last few seconds, open the gate: tiles are then served
@@ -145,11 +145,17 @@ class TileFetchGate {
   /// Tile requests dropped because the queue was full (health readout, tests).
   int dropped = 0;
 
-  /// Makes room for a screen that needs it; never shrinks. [concurrent] is capped at 12.
+  /// Makes room for a screen that needs it; never shrinks. [concurrent] is capped at [maxConcurrentCap].
   void ensureRoom({required int waiting, int? concurrent}) {
     if (waiting > maxWaiting) maxWaiting = waiting;
-    if (concurrent != null && concurrent.clamp(1, 12) > maxConcurrent) maxConcurrent = concurrent.clamp(1, 12);
+    if (concurrent != null && concurrent.clamp(1, maxConcurrentCap) > maxConcurrent) maxConcurrent = concurrent.clamp(1, maxConcurrentCap);
   }
+
+  /// The most requests a screen may ask to have in flight at once (Dec 19 2026: 12 -> 16, for an iPad on the Drive map).
+  static const int maxConcurrentCap = 16;
+
+  /// Requests asked for within this long of the one before belong to one BURST (one pass of a tile layer over the screen).
+  static const Duration burstGap = Duration(milliseconds: 40);
   DateTime Function() clock;
   TileFetchGate({
     this.maxConcurrent = 6,
@@ -198,7 +204,14 @@ class TileFetchGate {
   }
 
   int _running = 0;
-  final ListQueue<_Waiter> _waiting = ListQueue(); // newest at the end: served first
+  // Oldest at the front. Served: the NEWEST burst first (the screen the person looks at now), and inside a burst in the order
+  // asked (flutter_map asks for the tiles nearest the middle of the screen first). Until Dec 19 2026 the queue was served
+  // strictly newest-first, which inside one burst meant the tiles FARTHEST from the middle (the pan buffer) went out first
+  // and the middle of the screen came last.
+  final ListQueue<_Waiter> _waiting = ListQueue();
+  int _burst = 0;
+  static final Stopwatch _since = Stopwatch()..start();
+  Duration? _lastAsk;
   int _failuresInARow = 0;
   DateTime? _openUntil;
   DateTime? _lastAnswer;
@@ -262,7 +275,11 @@ class TileFetchGate {
       _running++;
       return Future.value(TilePermit._(this, probe: probe));
     }
-    final w = _Waiter();
+    final now = _since.elapsed;
+    final last = _lastAsk;
+    if (last == null || now - last > burstGap) _burst++;
+    _lastAsk = now;
+    final w = _Waiter(_burst);
     _waiting.addLast(w);
     while (_waiting.length > maxWaiting) {
       _waiting.removeFirst().completer.complete(null); // the oldest is off screen by now (the queue holds several screens)
@@ -280,7 +297,7 @@ class TileFetchGate {
     // is the probe. Before build 72 this left the breaker closed to everything until the phone reported a network change.
     if (p.probe && _probing) _probing = false;
     while (_running < maxConcurrent && _waiting.isNotEmpty) {
-      final w = _waiting.removeLast();
+      final w = _next();
       if (w.completer.isCompleted) continue;
       if (!mayRequest) {
         w.completer.complete(null);
@@ -289,6 +306,17 @@ class TileFetchGate {
       _running++;
       w.completer.complete(TilePermit._(this));
     }
+  }
+
+  /// Takes the waiter to serve next: the first one asked in the newest burst still waiting.
+  _Waiter _next() {
+    var newest = -1;
+    for (final w in _waiting) {
+      if (w.burst > newest) newest = w.burst;
+    }
+    final w = _waiting.firstWhere((w) => w.burst == newest);
+    _waiting.remove(w);
+    return w;
   }
 
   /// A server answered with a tile (or "nothing here"): the network works.
@@ -393,7 +421,10 @@ class _SharedLoad {
 }
 
 class _Waiter {
+  /// The burst it was asked in ([TileFetchGate.burstGap]).
+  final int burst;
   final Completer<TilePermit?> completer = Completer<TilePermit?>();
+  _Waiter(this.burst);
 }
 
 class TilePermit {
