@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/theme.dart';
 
 import 'fakes.dart';
 import 'toast_test_kit.dart';
+import '../support/real_io.dart';
 
 final t0 = DateTime.utc(2026, 10, 16, 18);
 const mPerDegLat = 111195.0802;
@@ -50,10 +51,7 @@ Future<void> openReport(WidgetTester tester, Harness h, String id) async {
   openDriveReport(tester.element(find.byType(Scaffold).first), id);
   await tester.pumpAndSettle();
   // The report is built from the store asynchronously: wait for its list.
-  for (var i = 0; i < 100 && find.byKey(const Key('report-list')).evaluate().isEmpty; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-    await tester.pump();
-  }
+  await waitForRealIo(tester, () => find.byKey(const Key('report-list')).evaluate().isNotEmpty);
   await tester.pumpAndSettle();
 }
 
@@ -170,10 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('report-export-text')));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 40 && find.textContaining('Couldn\'t share the report').evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-      await tester.pump();
-    }
+    await waitForRealIo(tester, () => find.textContaining('Couldn\'t share the report').evaluate().isNotEmpty);
     expect(find.textContaining('Couldn\'t share the report'), findsOneWidget);
   });
 
@@ -186,10 +181,7 @@ void main() {
     await tester.tap(find.byKey(const Key('report-export-csv')));
     await tester.pumpAndSettle();
     // The file is written with real IO: let it run outside the fake clock, then let its callbacks land.
-    for (var i = 0; i < 40 && h.shared.isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-      await tester.pump();
-    }
+    await waitForRealIo(tester, () => h.shared.isNotEmpty);
     expect(h.shared, hasLength(1));
     expect(h.shared.single.path, endsWith('.csv'));
     final csv = await tester.runAsync(() => h.shared.single.readAsString());

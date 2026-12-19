@@ -11,6 +11,7 @@ import '../support/tool_definition.dart';
 import 'package:meshsonar/ui/report/drive_report_screen.dart';
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 final t0 = DateTime.utc(2026, 10, 16, 18);
 DrivePing at(String id, int sec, double lat, double lon, [List<Echo> echoes = const []]) =>
@@ -137,10 +138,7 @@ void main() {
     // The sheet closes on frames (pumped here); the file is then written with real IO outside the fake clock.
     await tester.tap(find.byKey(const Key('report-export-text')));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 80 && h.shared.isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-      await tester.pump();
-    }
+    await waitForRealIo(tester, () => h.shared.isNotEmpty);
     expect(h.shared, hasLength(1));
     expect(h.shared.single.path, endsWith('.txt'));
     final text = await tester.runAsync(() => h.shared.single.readAsString());
