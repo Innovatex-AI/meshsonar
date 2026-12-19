@@ -1,5 +1,5 @@
 // Read-only traffic of the wardrive channel: what other drivers' pings put on it. Opened from Tools > Wardrive channel
-// (it left the Chats list in 1.0.21, messaging plan r2 R10).
+// (it left the Chats list in 1.0.22, messaging plan r2 R10).
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';

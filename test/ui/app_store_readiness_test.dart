@@ -186,7 +186,7 @@ void main() {
       for (final k in ['NSBluetoothAlwaysUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSMotionUsageDescription', 'NSCameraUsageDescription']) {
         expect(plist, contains(k));
       }
-      // Chat photos were removed in 1.0.21 (messaging plan r2, R13): no photo library prompts.
+      // Chat photos were removed in 1.0.22 (messaging plan r2, R13): no photo library prompts.
       for (final k in ['NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription', 'NSMicrophoneUsageDescription', 'NSContactsUsageDescription', 'NSUserTrackingUsageDescription']) {
         expect(plist, isNot(contains(k)), reason: k);
       }
@@ -286,7 +286,7 @@ void main() {
 
     test('privacy manifest declares what the app collects: coarse and precise location, all linked, none for tracking; no photos', () {
       final m = File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync();
-      expect(m, isNot(contains('NSPrivacyCollectedDataTypePhotosorVideos')), reason: 'chat photos were removed in 1.0.21');
+      expect(m, isNot(contains('NSPrivacyCollectedDataTypePhotosorVideos')), reason: 'chat photos were removed in 1.0.22');
       for (final type in ['CoarseLocation', 'PreciseLocation', 'UserID', 'OtherUserContent']) {
         final block = RegExp('<string>NSPrivacyCollectedDataType$type</string>(.*?)</dict>', dotAll: true).firstMatch(m);
         expect(block, isNotNull, reason: '$type must be declared');

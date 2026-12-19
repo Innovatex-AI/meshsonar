@@ -52,7 +52,7 @@ final List<Migration> chatMigrations = [
   Migration(8, 'messaging plan r2: failed-send seen flag for the Chats row, saved link previews', _v8),
 ];
 
-/// M8 (1.0.21, messaging plan r2). Idempotent.
+/// M8 (1.0.22, messaging plan r2). Idempotent.
 ///   * messages.failure_seen: 1 once the person has seen a failed own message (its chat was open). The Chats row shows a
 ///     red disc while a chat has a failed message not seen yet (MeshCore One FailedSendIndicator). Failures already stored
 ///     count as seen, so an upgrade does not light old rows.

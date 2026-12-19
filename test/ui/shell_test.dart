@@ -403,7 +403,7 @@ void main() {
       await h.pumpApp(tester);
       expect(find.byKey(const Key('chat-badge')), findsOneWidget);
       await tapShellTab(tester, 'Chat');
-      expect(find.byKey(const Key('chat-segments')), findsNothing, reason: 'one list since 1.0.21 (messaging plan r2)');
+      expect(find.byKey(const Key('chat-segments')), findsNothing, reason: 'one list since 1.0.22 (messaging plan r2)');
       expect(find.text('Fixture: Alex'), findsOneWidget);
       expect(find.text('Fixture: Public'), findsOneWidget);
       expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');

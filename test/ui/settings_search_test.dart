@@ -128,7 +128,7 @@ void main() {
       expect(ids('upload at end of drive'), contains('auto-sync'));
       expect(settingsEntry('sync-during-drive').id, 'auto-sync');
       expect(ids('chat settings'), contains('chat-quick-replies'));
-      // Removed in 1.0.21 (messaging plan r2, Q6): no row, and no search result pretending to be one.
+      // Removed in 1.0.22 (messaging plan r2, Q6): no row, and no search result pretending to be one.
       for (final gone in ['chat-return-sends', 'chat-autofocus', 'chat-photos-autoload']) {
         expect(settingsEntries.where((e) => e.id == gone), isEmpty, reason: gone);
         expect(settingsEntryAliases.containsKey(gone), isFalse, reason: gone);

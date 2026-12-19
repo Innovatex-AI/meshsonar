@@ -28,9 +28,9 @@ void main() {
     await tapShellTab(tester, 'Tools');
     const rows = [
       'tools-my-repeaters', // Your network (build 100)
-      // Coverage (Conditions: build 92; MeshTrack moved here from Chats in 1.0.21, messaging plan r2 R9)
+      // Coverage (Conditions: build 92; MeshTrack moved here from Chats in 1.0.22, messaging plan r2 R9)
       'tools-drives', 'tools-planner', 'tools-network', 'tools-conditions', 'tools-meshtrack',
-      // Radio tools (the wardrive channel's traffic moved here from Chats in 1.0.21, R10)
+      // Radio tools (the wardrive channel's traffic moved here from Chats in 1.0.22, R10)
       'tools-trace', 'tools-discover', 'tools-regions', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', 'tools-wardrive-traffic',
       'tools-leaderboard', 'tools-observerJoin', // Community (Observers only with radio proof)
     ];

@@ -1,4 +1,4 @@
-// Messaging plan r2 (app 1.0.21) on a real simulator, simulated radio, debug only. One SCREEN per item Andy checks:
+// Messaging plan r2 (app 1.0.22) on a real simulator, simulated radio, debug only. One SCREEN per item Andy checks:
 // the one Chats list with Pinned / Chats sections, the filter menu, the compose menu, a channel thread (names above,
 // avatars beside the last bubble, time inside each bubble, repeat count on mine), a direct message that is delivered
 // and one that failed (red bubble with the retry arrow), the long-press sheet, Details, the composer near its limit,

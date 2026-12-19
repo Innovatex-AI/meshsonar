@@ -87,7 +87,7 @@ void main() {
     expect(ShellController.active!.tab, AppTab.contacts);
     expect(find.byKey(const Key('network-subtitle')), findsOneWidget);
     expect(find.byKey(const Key('network-radio-card')), findsOneWidget);
-    // Chats is one list since 1.0.21 (messaging plan r2): no Radio segment, no Channels segment.
+    // Chats is one list since 1.0.22 (messaging plan r2): no Radio segment, no Channels segment.
     await tapShellTab(tester, 'Chats');
     await settleLive(tester);
     expect(find.byKey(const Key('segment-radio')), findsNothing);

@@ -93,7 +93,7 @@ void main() {
     expect(kit.controller.conversationRows().single.mentionUnread, isFalse);
   });
 
-  test('a failed own message lights the red disc until its chat is seen; an older failure from before 1.0.21 does not', () async {
+  test('a failed own message lights the red disc until its chat is seen; an older failure from before 1.0.22 does not', () async {
     kit.bob();
     final ch = await kit.channel(1, 'Ohio');
     final m = kit.service.send(radioId: radioA, convKey: ch.convKey, text: 'hi');

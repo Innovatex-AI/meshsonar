@@ -278,7 +278,7 @@ Files: profile `lib/core/power_profile.dart` (`PowerSettings`, `PowerProfile`, `
 - **Diagnostics > Power counters** (`diagnostics-power-counters`, information row with Refresh): since the app started, GPS minutes by accuracy, screen-on, compass, map frames, radio commands, radio message checks, internet requests and timer wake-ups, each with a per-hour rate (no rate under one minute). Stays on the phone.
 - **Drive report battery line** (`report-battery-line`, under the hero): "Battery: 82% → 61% (−21% in 1 h 40 min, −12.6%/h), mode Balanced" from the Phone battery samples (first to last); no per-hour rate under 10 minutes; hidden with fewer than 2 samples (category off or a very short drive). The mode is the one in force at drive start (Saver while Low Power Mode overrode), recorded locally in `sessions/<id>/power_mode.txt` (never uploaded or exported; drives before build 70 have no mode). The same line is in the text and PDF exports when it has loaded.
 
-## Chat (Chats tab, 1.0.21 messaging plan r2)
+## Chat (Chats tab, 1.0.22 messaging plan r2)
 
 Files: `ui/chat/*`, `ui/shell/chat_tab*.dart`, `app/chat_controller.dart`, `app/chat_wiring.dart`, `app/room_sessions.dart`, `chat/*`,
 `core/link_preview_fetch.dart`. Chat uses the radio and the on-phone database; the only network use is link previews, which are off
