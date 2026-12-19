@@ -19,6 +19,7 @@ import 'package:meshsonar/ui/region/stats_panel.dart' show regionStatsApiFactory
 import 'package:meshsonar/ui/settings/delete_my_data.dart';
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 const _region = RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com');
 const _myKey = 'secretkey-abcdef-1234';
@@ -532,10 +533,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('export-data')), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('export-data')));
-    for (var i = 0; i < 10 && find.byKey(const Key('export-result')).evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
-    }
+    await waitForRealIo(tester, () => find.byKey(const Key('export-result')).evaluate().isNotEmpty);
     expect(tester.widget<Text>(find.byKey(const Key('export-result'))).data, startsWith('Done'));
     expect(h.ac.exports, 1);
     expect(h.shared.single.path, contains('meshsonar-account-export-'));

@@ -14,6 +14,7 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/report/progress_screen.dart';
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 class SummaryClient extends FakeCmatClient {
   SummaryClient(super.baseUrl);
@@ -179,10 +180,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('progress-server-drive-d-here')), matching: find.textContaining('Also on this phone')), findsOneWidget);
     await tester.tap(find.byKey(const Key('progress-server-drive-d-here')));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 100 && find.byKey(const Key('drive-report')).evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-      await tester.pump();
-    }
+    await waitForRealIo(tester, () => find.byKey(const Key('drive-report')).evaluate().isNotEmpty);
     expect(find.byKey(const Key('drive-report')), findsOneWidget);
   });
 

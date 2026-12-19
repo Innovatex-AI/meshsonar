@@ -15,6 +15,7 @@ import 'package:meshsonar/ui/settings/settings_pages.dart';
 import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
 import 'fakes.dart';
+import '../support/real_io.dart';
 
 Finder get settingsList =>
     find.descendant(of: find.byKey(const Key('settings-list')), matching: find.byType(Scrollable)).first;
@@ -154,13 +155,13 @@ Future<void> showSetting(WidgetTester tester, String key, {double step = 200}) a
 /// Lets real file I/O (temp folders) finish, then settles the UI. Each awaited file call needs the real event loop
 /// once and then a pump to deliver its result, so this alternates the two a number of times.
 Future<void> settleIo(WidgetTester tester, {int rounds = 25, bool Function()? until}) async {
-  // With [until], keep going (up to 20x the rounds) until it holds: under a loaded full-suite run file calls are slow.
-  final limit = until == null ? rounds : rounds * 20;
-  for (var i = 0; i < limit; i++) {
+  // Always at least [rounds] slices. With [until], keep going until it holds, up to 30 s of real time
+  // (a fixed 20x the rounds, 5 s, could run out under a loaded full-suite run).
+  for (var i = 0; i < rounds; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump();
-    if (until != null && i >= rounds && until()) break;
   }
+  if (until != null) await waitForRealIo(tester, until, slice: const Duration(milliseconds: 10));
   await tester.pumpAndSettle();
 }
 

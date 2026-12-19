@@ -16,14 +16,10 @@ import 'package:meshsonar/ui/theme.dart';
 
 import 'fakes.dart';
 import 'report_v2_screen_test.dart' show radioDrive, openReport, t0;
+import '../support/real_io.dart';
 
 /// Real IO (font assets, file writes, the PDF itself) runs outside the fake clock; then its callbacks land.
-Future<void> settleIo(WidgetTester tester, bool Function() done) async {
-  for (var i = 0; i < 200 && !done(); i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-    await tester.pump();
-  }
-}
+Future<void> settleIo(WidgetTester tester, bool Function() done) => waitForRealIo(tester, done);
 
 void main() {
   testWidgets('drive report Export > PDF shares one .pdf file', (tester) async {

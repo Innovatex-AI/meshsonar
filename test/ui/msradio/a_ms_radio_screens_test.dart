@@ -26,6 +26,7 @@ import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
 
 import '../fakes.dart' show Harness;
+import '../../support/real_io.dart';
 
 RadioCaps capsFor(String ver) => RadioCaps.fromDeviceInfo(DeviceInfoFrame(firmwareVerCode: 10, firmwareVersion: ver, manufacturer: 'Heltec V4 TFT'));
 final RadioCaps msCaps = capsFor('v1.18.0-ms0.1.0');
@@ -384,11 +385,11 @@ void main() {
         expect(find.byKey(const Key('ms-log-file-old')), findsOneWidget);
         expect(find.byKey(const Key('ms-log-file-current')), findsOneWidget);
         await tester.tap(find.byKey(const Key('ms-log-save')));
-        // the files are written for real: give real time between the pumps
-        for (var i = 0; i < 100 && shared == null; i++) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
-          await tester.pump(const Duration(milliseconds: 50));
-        }
+        // The files are written for real, so wait in real time until the share call comes. A fixed budget
+        // (it was 100 x 10 ms, 1 s) runs out on a loaded machine: the save is still going, its spinner never
+        // stops and pumpAndSettle timed out (or shared was still null). 30 s is a ceiling, not a delay.
+        await waitForRealIo(tester, () => shared != null, pump: const Duration(milliseconds: 50));
+        expect(shared, isNotNull, reason: 'the log files were not shared within 30 s of real time');
         await tester.pumpAndSettle();
         expect(shared, hasLength(2));
         expect(shared!.first.path, endsWith('-old.mslog'));
