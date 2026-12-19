@@ -335,6 +335,10 @@ class _BasemapLayerState extends State<BasemapLayer> {
       tileOffset: TileOffset.mapbox,
       panBuffer: 0,
       keepBuffer: 3,
+      // A drawn 512-point tile is saved on disk (after it shows) so a map opened again after a restart comes back at once
+      // (build 126 redrew it: 80 to 260 ms against 124's 20 to 60 ms). One saved tile is about 0.5 to 1 MB: 200 MB keeps a
+      // couple of hundred of them with the tile data.
+      fileCacheMaximumSizeInBytes: 200 * 1024 * 1024,
       // Not lowered to 17 (Nov 28 2026 map-perf): vector_map_tiles 9.0.0-beta.13 sets BOTH the TileLayer's maxZoom and its
       // maxNativeZoom from this one number (grid_layer.dart), and flutter_map draws nothing past maxZoom, so 17 would blank the
       // base map from zoom 17.5 on every map (they all go to 18). Our tiles end at z14 and are drawn bigger from there; tiles

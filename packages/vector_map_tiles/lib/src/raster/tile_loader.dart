@@ -24,7 +24,6 @@ class TileLoader {
   final Future<Image> Function()? _spriteAtlas;
   final TileProvider _provider;
   final RasterTileProvider _rasterTileProvider;
-  // ignore: unused_field
   final StorageImageCache _imageCache;
   final TileOffset _tileOffset;
   final int _concurrency;
@@ -57,14 +56,19 @@ class TileLoader {
     // tile (z, x, y) covers exactly the 256-point tile (z + offset, x, y), which is the vector tile to load; it is styled at
     // z, the zoom it is SHOWN at, as MapLibre does. (Build 125 loaded tile (z, x, y) itself: the wrong place, blank streets.)
     final (requestedTile, displayZoom) = vectorTileFor(coords, _tileOffset);
-    // MeshSonar: no PNG disk cache in front of or behind the render (it encoded every tile to PNG, ~25 ms and ~230 KB a
-    // tile, and the tile waited for that before it showed). Flutter's ImageCache keeps rendered tiles in memory across
-    // every map; the vector bytes stay on disk.
+    // MeshSonar: a tile drawn before (an earlier visit, an earlier launch) comes back from its saved picture on disk; the
+    // saved picture is keyed on the grid tile and its size, so 256-point renders of older builds are never read as 512s.
+    final gridTile = TileIdentity(displayZoom, coords.x.toInt(), coords.y.toInt());
+    final variant = 't${options.tileDimension}';
+    final cached = await _imageCache.retrieve(gridTile, variant: variant);
+    if (cached != null) {
+      return ImageInfo(image: cached, scale: _scale);
+    }
     final job = _TileJob(requestedTile, displayZoom,
-        options.tileDimension.toDouble(), cancelled);
+        options.tileDimension.toDouble(), cancelled, gridTile, variant);
     return _jobQueue.submit(Job<_TileJob, ImageInfo>(
-        'render $requestedTile', _renderJob, job,
-        deduplicationKey: 'render $requestedTile $themeIdentity'));
+        'render $gridTile $variant', _renderJob, job,
+        deduplicationKey: 'render $gridTile $variant $themeIdentity'));
   }
 
   /// MeshSonar: the vector tile to load for grid [coords], and the zoom to style it at (see [loadTile]).
@@ -78,8 +82,28 @@ class TileLoader {
     );
   }
 
-  Future<ImageInfo> _renderJob(dynamic job) => _renderTile(
-      job.requestedTile, job.displayZoom, job.tileSize, job.cancelled);
+  Future<ImageInfo> _renderJob(dynamic job) async {
+    final info = await _renderTile(
+        job.requestedTile, job.displayZoom, job.tileSize, job.cancelled);
+    _saveLater(job.gridTile, job.variant, info.image);
+    return info;
+  }
+
+  /// MeshSonar: the picture is saved to disk AFTER the tile is shown, one at a time (build 124 and earlier awaited a ~25 ms
+  /// PNG encode per tile before the tile showed).
+  static Future<void> _saves = Future.value();
+  void _saveLater(TileIdentity tile, String variant, Image image) {
+    final copy = image.clone();
+    _saves = _saves.then((_) async {
+      try {
+        await _imageCache.put(tile, copy, variant: variant);
+      } catch (_) {
+        // nothing to do: the tile is drawn again next time
+      } finally {
+        copy.dispose();
+      }
+    });
+  }
 
   Future<ImageInfo> _renderTile(TileIdentity requestedTile, int displayZoom,
       double tileSize, bool Function() cancelled) async {
@@ -156,8 +180,11 @@ class _TileJob {
   final int displayZoom;
   final double tileSize;
   final bool Function() cancelled;
+  final TileIdentity gridTile;
+  final String variant;
 
-  _TileJob(this.requestedTile, this.displayZoom, this.tileSize, this.cancelled);
+  _TileJob(this.requestedTile, this.displayZoom, this.tileSize, this.cancelled,
+      this.gridTile, this.variant);
 }
 
 int _maxOutstandingJobs = 100;
