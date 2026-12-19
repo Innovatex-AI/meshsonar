@@ -1,4 +1,4 @@
-// Wardriving plan v2, Stage 1 on real screens (build 121): Settings > Driving "How automatic pings work", Ping details
+// Wardriving plan v2 on real screens (build 121; build 123 adds the region rules, the Automatic ping caption and How it works): Settings > Driving "How automatic pings work", Ping details
 // "Flood scope", and a drive on the debug Simulator radio with the Drive panel's Floods row and the status line of a flood and
 // of a zero-hop check. Prints `SCREEN <name>` for scripts/verify_sim.sh (HARNESS=1) and `STATUS <message>` for every engine
 // status of the drive, then `VERIFY_DONE`. STEPFAIL lines fail the run.
@@ -13,6 +13,7 @@ import 'package:meshsonar/core/startup_location.dart';
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/radio/crypto.dart' show sha256, toHex;
 import 'package:meshsonar/ui/app.dart' show AppScope;
+import 'package:meshsonar/ui/info/method_screens.dart' show HowItWorksScreen;
 import 'package:meshsonar/ui/settings_screen.dart' show openSettingsTarget;
 
 import 'drive_visual_test.dart' as dv;
@@ -84,13 +85,31 @@ void main() {
       openSettingsTarget(t.state<NavigatorState>(find.byType(Navigator).first), 'ping-rule');
       await pumpFor(t, const Duration(seconds: 2));
       await _scrollTo(t, 'interval');
+      // 1.0.21 (123): checks and floods take turns, one flood a minute at most for each driver.
+      if (find.textContaining('Checks and floods alternate', findRichText: true).evaluate().isEmpty) throw StateError('Automatic ping caption lacks "Checks and floods alternate"');
       await shot(t, 'wd-01-settings-driving');
+      await _scrollTo(t, 'region-rules');
+      final rules = t.widget<Text>(find.byKey(const Key('region-rules-text'))).data ?? '';
+      if (!rules.contains('One flood a minute at most for each driver')) throw StateError('region rules text: $rules');
+      await shot(t, 'wd-01b-region-rules');
       await _scrollTo(t, 'ping-rule');
       final text = t.widget<Text>(find.byKey(const Key('ping-rule-text'))).data ?? '';
-      if (!text.contains('at most once every 3 minutes')) throw StateError('rule text: $text');
+      if (!text.contains('one flood a minute at most')) throw StateError('rule text: $text');
       if (find.byKey(const Key('smart-ping')).evaluate().isNotEmpty) throw StateError('Smart pinging switch still shown');
       if (find.byKey(const Key('ping-notes')).evaluate().isNotEmpty) throw StateError('notes switch still shown');
       await shot(t, 'wd-02-ping-rule');
+      await popToRoots(t);
+    });
+
+    await dv.step('how-it-works', () async {
+      t.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => const HowItWorksScreen()));
+      await pumpFor(t, const Duration(seconds: 2));
+      await shot(t, 'wd-08-how-it-works-drive');
+      final f = find.textContaining('Floods only where they add something', findRichText: true);
+      if (f.evaluate().isEmpty) throw StateError('How it works lacks "Floods only where they add something"');
+      await t.ensureVisible(f.first);
+      await pumpFor(t, const Duration(milliseconds: 600));
+      await shot(t, 'wd-09-how-it-works-floods');
       await popToRoots(t);
     });
 
