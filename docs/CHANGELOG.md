@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A tile shows as soon as it is drawn.** Before, every tile was also saved to disk as a 230 KB PNG (about 25 ms each), and the tile waited for that save. Drawn tiles now stay in memory for every map, and the downloaded tile data stays on disk.
 - **The middle of the screen loads first.** The download queue served the newest request first, and the map asks for the middle first, so the edge of the screen went out first and the middle came last. Now the newest screen goes first, middle first.
 - **More at once:** 12 downloads at a time on a phone (was 6) and 16 on an iPad (was 10). 16 tiles can be in progress at a time (was 8), because a tile holds its place while it downloads.
+- **No error when a tile is cancelled.** A tile that left the screen while its data was still loading raised an uncaught error (CancellationException); it is now dropped quietly.
 - vector_map_tiles 9.0.0-beta.13 is vendored in `packages/vector_map_tiles` (the package is discontinued) with these changes. See docs/MAP_SPEED.md.
 
 ## [1.0.22+124] — 2026-12-18 — Messaging: clearer delivery, one chat list, nothing sent hours later

@@ -83,6 +83,9 @@ class TileLoader {
         cancelled: cancelled);
     final spriteAtlas = await _spriteAtlas?.call();
     final tileResponseFuture = _provider.provide(tileRequest);
+    // MeshSonar: a tile cancelled while the raster tile below loads fails this future before the await below listens;
+    // without this that CancellationException is an uncaught async error. The await below still gets the error.
+    tileResponseFuture.ignore();
     final rasterTile = await _rasterTileProvider
         .retrieve(requestedTile.normalize(), skipMissing: true);
     try {
