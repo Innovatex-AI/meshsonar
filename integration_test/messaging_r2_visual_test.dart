@@ -6,6 +6,7 @@
 //
 //   FLOW_TEST=integration_test/messaging_r2_visual_test.dart scripts/verify_sim.sh <worktree>
 // ignore_for_file: avoid_print
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/radio/simulator.dart';
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/chat/conversation_screen.dart';
 
 import 'chat_harness.dart';
 import 'screens.dart';
@@ -31,6 +33,12 @@ Future<void> hold(WidgetTester t, String name) async {
 Future<void> back(WidgetTester t) async {
   await popToRoots(t);
   await toTab(t, AppTab.chat);
+  await pumpFor(t, const Duration(seconds: 1));
+}
+
+/// Closes the open menu sheet the way a swipe down or the barrier does: pops its route, nothing behind it is tapped.
+Future<void> closeMenu(WidgetTester t) async {
+  await t.binding.handlePopRoute();
   await pumpFor(t, const Duration(seconds: 1));
 }
 
@@ -117,15 +125,15 @@ void main() {
       // Filter menu and compose menu.
       if (await tapFirstOf(t, ['chat-filter'])) {
         await hold(t, 'chats-filter-menu');
-        await t.tapAt(const Offset(4, 400));
-        await pumpFor(t, const Duration(seconds: 1));
+        await closeMenu(t);
       } else {
         note('no chat-filter button');
       }
-      if (await tapFirstOf(t, ['chat-compose-menu', 'chat-new'])) {
+      if (await tapFirstOf(t, ['chat-new'])) {
         await hold(t, 'chats-compose-menu');
-        await t.tapAt(const Offset(4, 400));
-        await pumpFor(t, const Duration(seconds: 1));
+        await closeMenu(t);
+      } else {
+        note('no compose button');
       }
       await popToRoots(t);
       await toTab(t, AppTab.chat);
@@ -140,21 +148,30 @@ void main() {
       await pumpFor(t, const Duration(milliseconds: 600));
       await t.tap(find.byKey(const Key('composer-send')));
       await answerAlertsPrePrompt(t);
-      await pumpFor(t, const Duration(seconds: 6));
       await hideKeyboard(t);
+      final repeats = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('repeats-'));
+      if (!await waitFor(t, repeats, timeout: const Duration(seconds: 12))) note('no repeat chip on my channel message (no simulated repeater heard it)');
       await hold(t, 'channel-thread-mine');
 
       // The composer near its limit: the counter shows.
+      await t.tap(find.byKey(const Key('composer-field')));
+      await pumpFor(t, const Duration(milliseconds: 600));
       await t.enterText(find.byKey(const Key('composer-field')), 'Testing the counter ' * 6);
       await pumpFor(t, const Duration(seconds: 1));
+      final counter = find.byKey(const Key('composer-counter'));
+      note(counter.evaluate().isEmpty ? 'counter NOT shown' : 'counter shows ${(t.widget<Text>(counter)).data}');
       await hold(t, 'composer-counter');
+      await t.enterText(find.byKey(const Key('composer-field')), 'Testing the counter ' * 8);
+      await pumpFor(t, const Duration(seconds: 1));
+      note(counter.evaluate().isEmpty ? 'over: counter NOT shown' : 'over: counter shows ${(t.widget<Text>(counter)).data}');
+      await hold(t, 'composer-over-limit');
       await t.enterText(find.byKey(const Key('composer-field')), '');
       await hideKeyboard(t);
 
       // "+" menu.
       if (await tapFirstOf(t, ['composer-plus'])) {
         await hold(t, 'composer-plus-menu');
-        await t.tapAt(const Offset(4, 200));
+        await t.tapAt(const Offset(4, 200)); // the barrier above the menu; a route pop here would close the thread
         await pumpFor(t, const Duration(seconds: 1));
       }
 
@@ -194,22 +211,37 @@ void main() {
       await hold(t, 'chats-list-failed-mark');
 
       // Room: the row says Tap to log in; the thread's bottom offers Log in.
-      final roomRow = ctl.conversationRows().where((r) => r.title == 'Lounge').firstOrNull;
-      if (roomRow != null) {
-        await openRow(t, roomRow.key);
+      // A room with no messages yet has no Chats row (rows are conversations); open it the way the Contacts tab does.
+      final lounge = ctl.store.contacts.list(rid).where((c) => c.displayName == 'Lounge').firstOrNull;
+      if (lounge != null) {
+        unawaited(ConversationScreen.open(t.element(find.byKey(const Key('chat-new'))),
+            controller: ctl, convKey: ConvKey.room(lounge.prefix), title: lounge.displayName));
+        await pumpFor(t, const Duration(seconds: 2));
+        if (!await waitFor(t, find.byKey(const Key('room-bottom-login')), timeout: const Duration(seconds: 6))) {
+          note('room thread shows no Log in bottom');
+        }
         await hold(t, 'room-thread-login');
         await back(t);
       } else {
-        note('no room row for Lounge (the simulated advert did not make a contact)');
+        note('no Lounge contact (the simulated advert did not make a contact)');
       }
 
       // Settings > Messages > Chat options.
       await toTab(t, AppTab.more);
       await pumpFor(t, const Duration(seconds: 1));
+      // Settings lists its sections; Messages (id notifications) opens a page with Chat options on it.
+      if (!await tapFirstOf(t, ['section-nav-notifications'])) throw StateError('Settings has no Messages section');
+      await pumpFor(t, const Duration(seconds: 1));
+      await hold(t, 'settings-messages');
       final opts = find.byKey(const Key('page-chat-options'));
-      final row = opts.evaluate().isNotEmpty ? opts : find.text('Chat options');
-      await t.scrollUntilVisible(row.first, 300, scrollable: find.byType(Scrollable).first);
-      await t.tap(row.first);
+      for (var i = 0; i < 25 && opts.hitTestable().evaluate().isEmpty; i++) {
+        await t.dragFrom(const Offset(200, 600), const Offset(0, -300));
+        await pumpFor(t, const Duration(milliseconds: 500));
+      }
+      if (opts.evaluate().isEmpty) throw StateError('Settings has no Chat options row');
+      await t.ensureVisible(opts);
+      await pumpFor(t, const Duration(milliseconds: 500));
+      await t.tap(opts);
       await pumpFor(t, const Duration(seconds: 2));
       await hold(t, 'settings-chat-options');
       await popToRoots(t);
