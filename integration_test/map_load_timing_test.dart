@@ -56,11 +56,13 @@ void main() {
   Future<int> drawn(WidgetTester t) async {
     final sw = Stopwatch()..start();
     var quietSince = sw.elapsedMilliseconds;
+    var started = false; // local timing fix: the quiet window starts once the first tile is pending (or after 5 s)
     while (sw.elapsedMilliseconds < 30000) {
       await t.pump(const Duration(milliseconds: 16));
       if (PaintingBinding.instance.imageCache.pendingImageCount > 0) {
+        started = true;
         quietSince = sw.elapsedMilliseconds;
-      } else if (sw.elapsedMilliseconds - quietSince >= 300) {
+      } else if ((started || sw.elapsedMilliseconds >= 5000) && sw.elapsedMilliseconds - quietSince >= 300) {
         return quietSince;
       }
     }

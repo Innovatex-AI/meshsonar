@@ -155,7 +155,10 @@ class _VectorTileCompositeLayerState extends State<VectorTileCompositeLayer>
       return TileLayer(
           key: Key("${theme.id}_v${theme.version}_VectorTileLayer"),
           maxZoom: maxZoom,
-          maxNativeZoom: maxZoom.ceil() + offset,
+          // The grid zoom is the map's rounded zoom; the vector tile is offset zoom levels below it (TileLoader), so the grid
+          // starts at -offset (a tile below zoom 0 does not exist) and goes to the map's maximum zoom.
+          minNativeZoom: -offset,
+          maxNativeZoom: maxZoom.ceil(),
           zoomOffset: offset.toDouble(),
           tileDimension: (256 * pow(2, -offset)).round(),
           panBuffer: options.panBuffer,

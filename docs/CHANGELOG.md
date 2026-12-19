@@ -5,12 +5,16 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-## [1.0.23+125] — 2026-12-19 — Maps load fast
+## [1.0.23+126] — 2026-12-19 — Maps load fast
+
+Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO streets: the 512-point tiles asked for the vector tile at the map's own zoom instead of one below it (flutter_map applies zoomOffset only to URLs), so every tile loaded the wrong place. 126 maps the grid tile to the vector tile that covers it (`TileLoader.vectorTileFor`, tested with Columbus).
+
 
 - **Every street map loads about four times less.** The map now draws 512-point tiles one zoom level down, the way MapLibre and the website do. Only the tiles in view are loaded, as MapLibre does. An iPhone screen at a city zoom is 6 tiles (about 0.5 MB) instead of 35 (about 2 MB: the 15 in view plus a ring around the screen). This covers the Drive map, the small maps, the Planner, reports, contacts, the zones editor and every other app map. CarPlay already uses Apple's map.
-- **A tile shows as soon as it is drawn.** Before, every tile was also saved to disk as a 230 KB PNG (about 25 ms each), and the tile waited for that save. Drawn tiles now stay in memory for every map, and the downloaded tile data stays on disk.
+- **A tile shows as soon as it is drawn.** Before, every tile was saved to disk as a PNG (about 25 ms each) and the tile waited for that save. Now it is saved after it shows, one at a time, so a map opened again after a restart still comes straight back from disk; drawn tiles also stay in memory for every map.
 - **The middle of the screen loads first.** The download queue served the newest request first, and the map asks for the middle first, so the edge of the screen went out first and the middle came last. Now the newest screen goes first, middle first.
 - **More at once:** 12 downloads at a time on a phone (was 6) and 16 on an iPad (was 10). 16 tiles can be in progress at a time (was 8), because a tile holds its place while it downloads.
+- **No error when a tile is cancelled.** A tile that left the screen while its data was still loading raised an uncaught error (CancellationException); it is now dropped quietly.
 - vector_map_tiles 9.0.0-beta.13 is vendored in `packages/vector_map_tiles` (the package is discontinued) with these changes. See docs/MAP_SPEED.md.
 
 ## [1.0.22+124] — 2026-12-18 — Messaging: clearer delivery, one chat list, nothing sent hours later

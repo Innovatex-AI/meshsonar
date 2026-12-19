@@ -29,11 +29,11 @@ phone). Tiles are 40 to 120 KB gzipped at city zooms. Then:
 
 | | before | after |
 |---|---|---|
-| Tile size | 256 pt at the map zoom | 512 pt one zoom down (`TileOffset.mapbox`, honoured in raster mode by the vendored package) |
+| Tile size | 256 pt at the map zoom | 512 pt one zoom down (`TileOffset.mapbox`, honoured in raster mode by the vendored package; grid tile (z,x,y) loads vector tile (z-1,x,y), `TileLoader.vectorTileFor`) |
 | Tiles for an iPhone 17 Pro screen (402 x 874 pt), z13 | 35 (15 in view + the pan ring) | 6 (in view only, as MapLibre; panBuffer 0, keepBuffer 3) |
 | Bytes for that screen (CMH/AUS tiles avg ~60-75 KB) | ~2.1 MB | ~0.45 MB |
 | Draw cost per tile (cloud CPU, road dark) | ~30 ms + 25 ms PNG | ~60 ms, no PNG |
-| PNG disk cache | every tile, awaited | none (Flutter's ImageCache keeps drawn tiles for every map; tile bytes stay on disk) |
+| PNG disk cache | every tile, awaited before it showed | read first; written after the tile shows, one at a time; key carries the tile size; 200 MB |
 | Order | newest request first (edge first) | newest burst first, middle first inside it |
 | Downloads at once | 6 phone / 10 iPad | 12 / 16 |
 | Tiles in progress | 8 | 16 |
