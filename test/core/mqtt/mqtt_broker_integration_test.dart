@@ -222,6 +222,33 @@ void main() {
       return c.connectionStatus?.state == MqttConnectionState.connected ? c : null;
     }
 
+    /// A subscriber on [port], retrying while the broker starts (up to [within]).
+    Future<MqttServerClient> subscriberWithin(
+      int port, {
+      String? user,
+      String? pass,
+      Duration within = const Duration(seconds: 60),
+    }) async {
+      final end = DateTime.now().add(within);
+      while (true) {
+        final c = await subscriber(port, user: user, pass: pass);
+        if (c != null) return c;
+        if (DateTime.now().isAfter(end)) fail('no subscriber login on port $port within $within');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
+
+    /// Subscribes [c] to [topic] and waits for the broker's SUBACK, so nothing published after this is missed (a fixed
+    /// pause was too short on a loaded machine).
+    Future<void> subscribe(MqttServerClient c, String topic) async {
+      var acked = false;
+      c.onSubscribed = (t) {
+        if (t == topic) acked = true;
+      };
+      c.subscribe(topic, MqttQos.atMostOnce);
+      await _until(() => acked, what: 'SUBACK for $topic');
+    }
+
     setUpAll(() async {
       ProcessResult info;
       try {
@@ -239,8 +266,10 @@ void main() {
       container = 'ms-a2-mosquitto-$pid';
       const conf =
           'per_listener_settings true\\n'
-          'listener 9001\\nprotocol websockets\\nallow_anonymous true\\n'
-          'listener 9002\\nprotocol websockets\\nallow_anonymous false\\npassword_file /mosquitto/config/pw\\n';
+          // socket_domain ipv4: the ports are published on 127.0.0.1, and a host without IPv6 (Linux CI) cannot open
+          // the default dual-stack websockets socket ("Unable to start any listening sockets"), which skipped the group.
+          'listener 9001\\nsocket_domain ipv4\\nprotocol websockets\\nallow_anonymous true\\n'
+          'listener 9002\\nsocket_domain ipv4\\nprotocol websockets\\nallow_anonymous false\\npassword_file /mosquitto/config/pw\\n';
       final run = await Process.run('docker', [
         'run', '-d', '--rm', '--name', container!, //
         '-p', '127.0.0.1:$anonPort:9001', '-p', '127.0.0.1:$pwPort:9002',
@@ -276,16 +305,15 @@ void main() {
         print('SKIPPED mosquitto integration: $skip');
         return;
       }
-      final sub = (await subscriber(anonPort))!;
+      final sub = await subscriberWithin(anonPort);
       final got = <String, String>{};
-      sub.subscribe('meshcore/#', MqttQos.atMostOnce);
       sub.updates!.listen((events) {
         for (final ev in events) {
           final m = ev.payload as MqttPublishMessage;
           got['${ev.topic}#${got.length}'] = MqttPublishPayload.bytesToStringAsString(m.payload.message);
         }
       });
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await subscribe(sub, 'meshcore/#');
       final radio = TestRadioSigner();
       final engine = MqttObserverEngine(secrets: InMemorySecretStore(), clock: () => DateTime.now().toUtc());
       addTearDown(engine.dispose);
@@ -306,24 +334,26 @@ void main() {
       expect(pkt['origin_id'], key);
       sub.disconnect();
 
-      // Broker restart: the slot comes back by itself.
+      // Broker restart: the slot comes back by itself. The drop is recorded from the status stream, because on a fast
+      // restart the engine can be connected again before `docker restart` returns (polling the state missed it).
+      var dropSeen = false;
+      final watch = engine.statusChanges.listen((l) {
+        if (l.single.state != ObserverFeedState.connected) dropSeen = true;
+      });
+      addTearDown(watch.cancel);
       final restart = await Process.run('docker', ['restart', '-t', '0', container!]);
       expect(restart.exitCode, 0, reason: '${restart.stderr}');
+      // The broker is back once a client can log in again (a loaded machine can take many seconds). Only then does
+      // the engine's next retry succeed, and retries are at most 30 s apart (backoffDelay), so 45 s from here is enough.
+      final sub2 = await subscriberWithin(anonPort);
+      var after = 0;
+      sub2.updates!.listen((events) => after += events.length);
+      await subscribe(sub2, 'meshcore/+/$key/packets');
       await _until(
-        () => engine.statuses.single.state != ObserverFeedState.connected,
-        within: const Duration(seconds: 10),
-        what: 'drop seen',
-      );
-      await _until(
-        () => engine.statuses.single.state == ObserverFeedState.connected,
+        () => dropSeen && engine.statuses.single.state == ObserverFeedState.connected,
         within: const Duration(seconds: 45),
         what: 'reconnected',
       );
-      final sub2 = (await subscriber(anonPort))!;
-      var after = 0;
-      sub2.subscribe('meshcore/+/$key/packets', MqttQos.atMostOnce);
-      sub2.updates!.listen((events) => after += events.length);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
       _feed(engine, 3);
       await _until(() => after == 1, what: 'packet after restart');
       sub2.disconnect();
@@ -339,11 +369,10 @@ void main() {
       await secrets.write('mqtt.bad', utf8.encode('nope'));
       final engine = MqttObserverEngine(secrets: secrets, clock: () => DateTime.now().toUtc());
       addTearDown(engine.dispose);
-      final sub = (await subscriber(pwPort, user: 'andy', pass: 's3cret'))!;
+      final sub = await subscriberWithin(pwPort, user: 'andy', pass: 's3cret');
       var n = 0;
-      sub.subscribe('meshcore/#', MqttQos.atMostOnce);
       sub.updates!.listen((events) => n += events.where((e) => e.topic.endsWith('/packets')).length);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await subscribe(sub, 'meshcore/#');
       engine.update(
         engineState(
           slots: [
