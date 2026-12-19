@@ -30,7 +30,12 @@ Future<void> hold(WidgetTester t, String name) async {
 
 Future<void> back(WidgetTester t) async {
   await popToRoots(t);
-  await openShellTab(t, 'Chat');
+  await toTab(t, AppTab.chat);
+  await pumpFor(t, const Duration(seconds: 1));
+}
+
+Future<void> toTab(WidgetTester t, AppTab tab) async {
+  ShellController.active!.select(tab);
   await pumpFor(t, const Duration(seconds: 1));
 }
 
@@ -63,7 +68,7 @@ void main() {
       expect(await state.connectSimulator(), isTrue);
       await pumpFor(t, const Duration(seconds: 3));
       await closeAntennaSheet(t);
-      await openShellTab(t, 'Chat');
+      await toTab(t, AppTab.chat);
       await pumpFor(t, const Duration(seconds: 2));
 
       final radio = scanner.lastTransport!;
@@ -178,7 +183,7 @@ void main() {
       }
 
       // Settings > Messages > Chat options.
-      await openShellTab(t, 'Settings');
+      await toTab(t, AppTab.more);
       await pumpFor(t, const Duration(seconds: 1));
       final opts = find.byKey(const Key('page-chat-options'));
       final row = opts.evaluate().isNotEmpty ? opts : find.text('Chat options');
@@ -189,7 +194,7 @@ void main() {
       await popToRoots(t);
 
       // Tools: MeshTrack and the wardrive channel rows.
-      await openShellTab(t, 'Tools');
+      await toTab(t, AppTab.tools);
       await pumpFor(t, const Duration(seconds: 1));
       final wd = find.byKey(const Key('tools-wardrive-traffic'));
       if (await waitFor(t, wd, timeout: const Duration(seconds: 4))) await t.ensureVisible(wd);
