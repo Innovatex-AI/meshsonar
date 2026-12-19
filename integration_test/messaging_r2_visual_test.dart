@@ -36,9 +36,14 @@ Future<void> back(WidgetTester t) async {
   await pumpFor(t, const Duration(seconds: 1));
 }
 
-/// Closes the open menu sheet the way a swipe down or the barrier does: pops its route, nothing behind it is tapped.
-Future<void> closeMenu(WidgetTester t) async {
-  await t.binding.handlePopRoute();
+/// Closes the open menu the way its barrier does: pops the route that holds [inside] (an item of the menu), so nothing
+/// behind it is tapped and the app itself is never sent back (a system back on Android would leave the app).
+Future<void> closeMenu(WidgetTester t, Finder inside) async {
+  if (inside.evaluate().isEmpty) {
+    note('menu to close not found');
+    return;
+  }
+  Navigator.of(t.element(inside.first)).pop();
   await pumpFor(t, const Duration(seconds: 1));
 }
 
@@ -125,13 +130,13 @@ void main() {
       // Filter menu and compose menu.
       if (await tapFirstOf(t, ['chat-filter'])) {
         await hold(t, 'chats-filter-menu');
-        await closeMenu(t);
+        await closeMenu(t, find.text('Unread'));
       } else {
         note('no chat-filter button');
       }
       if (await tapFirstOf(t, ['chat-new'])) {
         await hold(t, 'chats-compose-menu');
-        await closeMenu(t);
+        await closeMenu(t, find.byKey(const Key('compose-new-chat')));
       } else {
         note('no compose button');
       }
@@ -171,8 +176,7 @@ void main() {
       // "+" menu.
       if (await tapFirstOf(t, ['composer-plus'])) {
         await hold(t, 'composer-plus-menu');
-        await t.tapAt(const Offset(4, 200)); // the barrier above the menu; a route pop here would close the thread
-        await pumpFor(t, const Duration(seconds: 1));
+        await closeMenu(t, find.byKey(const Key('composer-quick')));
       }
 
       // Long-press sheet, then Details.
