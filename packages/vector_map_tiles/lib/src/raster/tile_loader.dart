@@ -52,11 +52,11 @@ class TileLoader {
 
   Future<ImageInfo> loadTile(TileCoordinates coords, TileLayer options,
       bool Function() cancelled) async {
-    final requestedTile =
-        TileIdentity(coords.z.toInt(), coords.x.toInt(), coords.y.toInt());
-    // MeshSonar: the TileLayer asks for tiles [_tileOffset] zoom levels below the map's zoom, each drawn
-    // [options.tileDimension] (512) points wide, as MapLibre does: the tile is styled at the zoom it is SHOWN at.
-    final displayZoom = requestedTile.z - _tileOffset.zoomOffset;
+    // MeshSonar: with 512-point tiles the TileLayer hands in coordinates on the 512-point grid at the map's own (rounded)
+    // zoom: flutter_map applies [TileLayer.zoomOffset] only to the zoom in a URL, never to the coordinates. On that grid,
+    // tile (z, x, y) covers exactly the 256-point tile (z + offset, x, y), which is the vector tile to load; it is styled at
+    // z, the zoom it is SHOWN at, as MapLibre does. (Build 125 loaded tile (z, x, y) itself: the wrong place, blank streets.)
+    final (requestedTile, displayZoom) = vectorTileFor(coords, _tileOffset);
     // MeshSonar: no PNG disk cache in front of or behind the render (it encoded every tile to PNG, ~25 ms and ~230 KB a
     // tile, and the tile waited for that before it showed). Flutter's ImageCache keeps rendered tiles in memory across
     // every map; the vector bytes stay on disk.
@@ -65,6 +65,17 @@ class TileLoader {
     return _jobQueue.submit(Job<_TileJob, ImageInfo>(
         'render $requestedTile', _renderJob, job,
         deduplicationKey: 'render $requestedTile $themeIdentity'));
+  }
+
+  /// MeshSonar: the vector tile to load for grid [coords], and the zoom to style it at (see [loadTile]).
+  static (TileIdentity, int) vectorTileFor(
+      TileCoordinates coords, TileOffset offset) {
+    final displayZoom = coords.z.toInt();
+    return (
+      TileIdentity(displayZoom + offset.zoomOffset, coords.x.toInt(),
+          coords.y.toInt()),
+      displayZoom
+    );
   }
 
   Future<ImageInfo> _renderJob(dynamic job) => _renderTile(

@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/map/basemap_layer.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 class _NoTiles extends VectorTileProvider {
+  final List<TileIdentity> asked = [];
   @override
   int get maximumZoom => 14;
   @override
@@ -19,7 +20,10 @@ class _NoTiles extends VectorTileProvider {
   @override
   TileOffset get tileOffset => TileOffset.DEFAULT; // the layer already asks one zoom down; the provider must not shift again
   @override
-  Future<Uint8List> provide(TileIdentity tile) => throw ProviderException(message: 'none', retryable: Retryable.none, statusCode: 404);
+  Future<Uint8List> provide(TileIdentity tile) {
+    asked.add(tile);
+    throw ProviderException(message: 'none', retryable: Retryable.none, statusCode: 404);
+  }
 }
 
 void main() {
@@ -42,9 +46,25 @@ void main() {
     expect(layer.tileDimension, 512);
     expect(layer.zoomOffset, -1);
     expect(layer.maxZoom, 19);
-    expect(layer.maxNativeZoom, 18, reason: 'tile zoom 18 = map zoom 19');
+    expect(layer.maxNativeZoom, 19, reason: 'the grid zoom is the map zoom; the vector tile is one below it');
+    expect(layer.minNativeZoom, 1, reason: 'no vector tile below zoom 0');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 4)); // the package trims its caches 3 s after a layer mounts
+  });
+
+  // Build 125 shipped with blank street maps: flutter_map applies zoomOffset only to URLs, so the coordinates the loader gets
+  // are on the 512-point grid at the MAP zoom, and the loader asked for that tile number at that zoom (the wrong place).
+  test('a 512-point grid tile at map zoom 13 over Columbus loads the z12 vector tile that covers it, styled at 13', () {
+    // flutter_map's own grid maths: the tile under Columbus at zoom 13 on a 512-point grid
+    const camera = (lat: 39.9612, lon: -82.9988, zoom: 13);
+    final crs = const Epsg3857();
+    final p = crs.latLngToOffset(const LatLng(39.9612, -82.9988), camera.zoom.toDouble());
+    final grid = TileCoordinates((p.dx / 512).floor(), (p.dy / 512).floor(), camera.zoom);
+    final (tile, styleZoom) = TileLoader.vectorTileFor(grid, TileOffset.mapbox);
+    expect((tile.z, tile.x, tile.y), (12, 1103, 1551), reason: 'Columbus is in z12 tile 1103/1551');
+    expect(styleZoom, 13);
+    final (same, z) = TileLoader.vectorTileFor(const TileCoordinates(2206, 3102, 13), TileOffset.DEFAULT);
+    expect((same.z, same.x, same.y, z), (13, 2206, 3102, 13), reason: '256-point tiles: unchanged');
   });
 
   test('the app layer asks for 512-point tiles and sizes its downloads for the screen', () {

@@ -10,3 +10,4 @@ export 'src/vector_tile_controller.dart' show VectorTileController;
 export 'src/vector_tile_layer.dart';
 export 'src/vector_tile_layer_mode.dart';
 export 'src/vector_tile_provider.dart';
+export 'src/raster/tile_loader.dart' show TileLoader; // MeshSonar: TileLoader.vectorTileFor (tests)

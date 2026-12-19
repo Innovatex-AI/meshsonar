@@ -5,7 +5,10 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-## [1.0.23+125] — 2026-12-19 — Maps load fast
+## [1.0.23+126] — 2026-12-19 — Maps load fast
+
+Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO streets: the 512-point tiles asked for the vector tile at the map's own zoom instead of one below it (flutter_map applies zoomOffset only to URLs), so every tile loaded the wrong place. 126 maps the grid tile to the vector tile that covers it (`TileLoader.vectorTileFor`, tested with Columbus).
+
 
 - **Every street map loads about four times less.** The map now draws 512-point tiles one zoom level down, the way MapLibre and the website do. Only the tiles in view are loaded, as MapLibre does. An iPhone screen at a city zoom is 6 tiles (about 0.5 MB) instead of 35 (about 2 MB: the 15 in view plus a ring around the screen). This covers the Drive map, the small maps, the Planner, reports, contacts, the zones editor and every other app map. CarPlay already uses Apple's map.
 - **A tile shows as soon as it is drawn.** Before, every tile was also saved to disk as a 230 KB PNG (about 25 ms each), and the tile waited for that save. Drawn tiles now stay in memory for every map, and the downloaded tile data stays on disk.
