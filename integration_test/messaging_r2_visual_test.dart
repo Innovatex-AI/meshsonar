@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:meshsonar/app/chat_wiring.dart';
@@ -36,15 +37,13 @@ Future<void> back(WidgetTester t) async {
   await pumpFor(t, const Duration(seconds: 1));
 }
 
-/// Closes the open menu the way its barrier does: pops the route that holds [inside] (an item of the menu), so nothing
-/// behind it is tapped and the app itself is never sent back (a system back on Android would leave the app).
+/// Closes the open menu with Escape (the dismiss key every popup and menu route honours), so nothing behind it is tapped,
+/// no route but the menu's is popped, and Android's system back never sends the app away. [inside] is an item of the menu;
+/// a note says so when the menu is still up afterwards.
 Future<void> closeMenu(WidgetTester t, Finder inside) async {
-  if (inside.evaluate().isEmpty) {
-    note('menu to close not found');
-    return;
-  }
-  Navigator.of(t.element(inside.first)).pop();
+  await t.sendKeyEvent(LogicalKeyboardKey.escape);
   await pumpFor(t, const Duration(seconds: 1));
+  if (inside.hitTestable().evaluate().isNotEmpty) note('menu still open after Escape');
 }
 
 Future<void> toTab(WidgetTester t, AppTab tab) async {
