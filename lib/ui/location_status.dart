@@ -69,11 +69,32 @@ class PhoneFixNoteChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = state.phoneFixNote;
     if (text == null || state.driving) return const SizedBox.shrink();
-    return Chip(
-      avatar: const Icon(Icons.history, size: 16),
-      // Two lines, never an ellipsis: the chip gets half the map width, too narrow for "Last known location, 2 d ago".
-      label: Text(text, maxLines: 2, softWrap: true),
-      visualDensity: VisualDensity.compact,
+    return PhoneFixNotePill(text: text);
+  }
+}
+
+/// The note itself, drawn like the Drive map's other state pills. It wraps onto as many lines as it needs and is never
+/// clipped or cut with an ellipsis: the pill column gets half the map width (about 120-190 pt on a phone), and a Material
+/// Chip capped at two lines still cut "Last known location, 18 h ago" off at that width (build 128 check).
+class PhoneFixNotePill extends StatelessWidget {
+  final String text;
+  const PhoneFixNotePill({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: t.colorScheme.outlineVariant),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.history, size: 16, color: t.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Flexible(child: Text(text, softWrap: true, style: t.textTheme.labelMedium)),
+      ]),
     );
   }
 }

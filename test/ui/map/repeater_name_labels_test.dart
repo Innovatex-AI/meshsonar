@@ -370,6 +370,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('no label is ever drawn cut off at the map edge while the map pans in small steps (below the re-place threshold)', (tester) async {
+      await pump(tester, state: kDefaultLayerState);
+      final labels = find.byType(RepeaterNameLabels);
+      final c = MapController.maybeOf(tester.element(labels))!;
+      const screen = Rect.fromLTWH(0, 0, 600, 600);
+      var drawnAtAll = 0;
+      // 20 pt steps (the re-place threshold is 24 pt): every label crosses the left edge on the way.
+      for (var i = 1; i <= 40; i++) {
+        final here = c.camera.latLngToScreenOffset(c.camera.center);
+        c.move(c.camera.screenOffsetToLatLng(here + const Offset(20, 0)), c.camera.zoom);
+        await tester.pump(const Duration(milliseconds: 16));
+        final paint = find.byKey(const ValueKey('repeater-name-labels-paint'));
+        if (paint.evaluate().isEmpty) continue;
+        final painter = tester.widget<CustomPaint>(paint).painter! as LabelPainter;
+        for (final l in painter.labels) {
+          drawnAtAll++;
+          expect(rectInside(screen, l.rect), isTrue, reason: 'step $i: "${l.text}" drawn at ${l.rect}, past the edge');
+        }
+      }
+      expect(drawnAtAll, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
+
+    test('label bounds keep 4 pt off every edge and inside the overlays', () {
+      expect(labelBoundsFor(const Size(400, 300), const EdgeInsets.only(left: 10, bottom: 50)), const Rect.fromLTRB(14, 4, 396, 246));
+      expect(rectInside(const Rect.fromLTRB(0, 0, 10, 10), const Rect.fromLTRB(0, 0, 10, 10)), isTrue);
+      expect(rectInside(const Rect.fromLTRB(0, 0, 10, 10), const Rect.fromLTRB(-1, 0, 5, 5)), isFalse);
+    });
+
     testWidgets('a marker is spoken with its name', (tester) async {
       final h = tester.ensureSemantics();
       await pump(tester, state: kDefaultLayerState);

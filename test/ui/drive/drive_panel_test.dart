@@ -150,6 +150,11 @@ void main() {
     final oldPrint = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) => lines.add(m ?? '');
     debugPrintLayouts = true;
+    // A failed expect below must not leave the probe on: it would fail every later test in this file ("a rendering debug variable was changed").
+    addTearDown(() {
+      debugPrintLayouts = false;
+      debugPrint = oldPrint;
+    });
     final ids = <String>{};
     void walk(RenderObject r) {
       ids.add(describeIdentity(r).split('#').last);
@@ -171,7 +176,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       expect(insets.publishCount, before, reason: 'no insets per frame (frame $i)');
     }
-    expect(mapLayouts(), 0, reason: 'the map subtree is not laid out while the panel moves (idle baseline: $idle)');
+    expect(mapLayouts(), 0,
+        reason: 'the map subtree is not laid out while the panel moves (idle baseline: $idle): '
+            '${lines.where((l) => l.startsWith('Laying out') && ids.any((id) => l.contains('#$id'))).take(5).join(' | ')}');
     expect(lines.where((l) => l.startsWith('Laying out')), isNotEmpty, reason: 'the panel itself does lay out (the probe works)');
     expect(CellRasterLayer.totalPaints, paints);
     await g.up();
