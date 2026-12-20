@@ -5,7 +5,13 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+128] — 2026-12-20 — Fixes found in the 127 check
+
 - Region preset notes no longer show a double bracket ("USA/Canada (Recommended))"): repeater admin Settings, Settings > Radio, and first-use setup.
+- **Drive map:** the "Last known location" note under the radio pill wraps onto two lines instead of being cut off ("Last known loca...").
+- **Settings > Driving help:** the automatic ping sentence read "On roads the map shows a 'result for in the region's window" and said floods are "never 15 s apart". It now says "On roads where the map has a result from the region's window" and "at least 30 s apart", which is what the app does.
+- **Repeater names on every app map are never left cut off at the map edge.** After a small pan (under 24 pt) a name could be carried past the edge and stay there until the next big move. Names are now placed again as soon as one leaves the map, and none is drawn across the edge (the website has the same rule).
+- **Map colours offline follow the site:** the map definition and node symbols bundled for first launch without a connection no longer carry the old teal and purple; signal orange on graphite as on the live map.
 
 ## [1.0.24+127] — 2026-12-20 — More wardrive data, your own flood settings, radio battery on the map
 
