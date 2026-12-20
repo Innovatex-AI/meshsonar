@@ -1277,8 +1277,8 @@ const String kBundledMapDefinitionJson = r'''
         {
           "id": "multi",
           "colours": {
-            "light": "#00876A",
-            "dark": "#3DD6A8"
+            "light": "#178A54",
+            "dark": "#2FC27D"
           },
           "label": "Uses a 2- or 3-byte hash: its hops read clearly in paths"
         },
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "acb40f91"
+  "version": "0410802d"
 }
 ''';
