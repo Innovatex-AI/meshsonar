@@ -329,6 +329,9 @@ class _DriverKeySectionState extends State<DriverKeySection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The card is titled the same with or without a key (build 129): "Key for this phone", as Settings search names it.
+          Text('Key for this phone', key: const Key('key-card-title'), style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
           // A Wrap, not a Row: with large text the Refresh button moves under the badge instead of squeezing it.
           Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
             KeyStatusBadge(status: st.keyStatus),
