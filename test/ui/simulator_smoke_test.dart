@@ -8,6 +8,7 @@ import 'package:meshsonar/app/services.dart';
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/radio/companion_link.dart';
+import 'package:meshsonar/radio/radio_api.dart' show EngineState;
 import 'package:meshsonar/radio/simulator.dart';
 import 'package:meshsonar/radio/wardrive_engine.dart';
 
@@ -54,6 +55,11 @@ void main() {
     expect(session.companion.publicKey, state.selfInfo!.publicKey.toLowerCase());
     expect(session.antenna.toJson(), {'type': 'external', 'gain_dbi': 5.8, 'height_m': 1.8});
 
+    // Ping now once the drive is under way: the first automatic check has the simulator's first fix in hand (FakeLocation.current()
+    // answers an October fix, too old to ping from, so a tap in the drive's first instant would honestly say "No GPS fix").
+    for (var i = 0; i < 50 && state.status.state == EngineState.starting; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
     final p = await state.pingNow();
     expect(p, isNotNull, reason: state.pendingNotice);
     await state.stopDrive();

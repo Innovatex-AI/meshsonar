@@ -177,7 +177,7 @@ void main() {
         'server_url': 'https://example.org',
         'driver_key': 'ms_k',
         'key_status': 'approved',
-        'interval_sec': 45,
+        'interval_sec': 60,
         'antenna_profiles': {
           'aa11': {'mount': 'roofMagMount', 'gain_dbi': 5.8, 'height_m': 1.8, 'updated_at': '2026-10-17T12:00:00.000Z'},
           'bb22': {'mount': 'spaceship', 'gain_dbi': 5.8, 'height_m': 1.8, 'updated_at': '2026-10-17T12:00:00.000Z'},
@@ -188,7 +188,7 @@ void main() {
       expect(s.antennaProfiles.keys.toSet(), {'aa11'});
       expect(s.serverUrl, 'https://example.org');
       expect(s.driverKey, 'ms_k');
-      expect(s.intervalSec, 45);
+      expect(s.intervalSec, 60);
       expect(Settings.fromJson({'antenna_profiles': 'nope'}).antennaProfiles, isEmpty);
       expect(const Settings().antennaProfiles, isEmpty);
     });

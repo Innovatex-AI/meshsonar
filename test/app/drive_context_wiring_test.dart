@@ -211,7 +211,8 @@ void main() {
     expect(state.driving, isTrue, reason: state.pendingNotice);
     final sid = state.currentSession!.id;
     List<DriveSample> radio() => store.ctx.samplesBySession[sid]?.where((s) => s.src == SampleSource.radio).toList() ?? [];
-    for (var i = 0; i < 200 && radio().isEmpty; i++) {
+    // The poller never runs inside a ping: when the drive's first check (7 s listen) goes out first, the poll follows it.
+    for (var i = 0; i < 1500 && radio().isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     expect(radio(), isNotEmpty, reason: 'first radio health poll runs at drive start');
