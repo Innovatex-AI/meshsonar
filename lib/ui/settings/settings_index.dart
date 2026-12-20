@@ -76,8 +76,8 @@ class SettingsPageInfo {
 const List<SettingsPageInfo> settingsPages = [
   SettingsPageInfo('profile', 'driver', 'How you appear', Icons.person_outline, 'Callsign, display name, anonymous, leaderboard.',
       available: profileRowsAvailable),
-  SettingsPageInfo('claims', 'driver', 'Claimed radios', Icons.verified_user_outlined, 'The radios you manage, and claiming one.'),
-  SettingsPageInfo('account-advanced', 'driver', 'Server (advanced)', Icons.dns_outlined, 'Server URL and what this server says about your region.'),
+  SettingsPageInfo('claims', 'driver', 'My radios', Icons.verified_user_outlined, 'Your repeaters, observers and companion radios, and claiming one.'),
+  SettingsPageInfo('account-advanced', 'driver', 'Advanced', Icons.tune, 'This phone\'s upload key, the other phones on your account, and the server.'),
   SettingsPageInfo('uploads', 'wardriving', 'Uploads', Icons.cloud_upload_outlined, 'When drives go to the server.'),
   SettingsPageInfo('battery', 'wardriving', 'Advanced battery settings', Icons.tune, 'Every power setting on its own, and what is running now.'),
   SettingsPageInfo('driving-advanced', 'wardriving', 'Ping details', Icons.science_outlined,
@@ -222,10 +222,14 @@ bool _hasSavedReport(AppState s) => s.savedReport != null;
 
 const List<SettingsEntry> settingsEntries = [
   // Account & driver key
-  SettingsEntry('driver-key', 'driver', 'Driver key',
-      'Lets this phone upload drives to the coverage map. Without one, drives stay on this phone.',
+  SettingsEntry('driver-key', 'driver', 'This phone',
+      'Whether this phone uploads its drives, and Link to my account to see them on meshsonar.com.',
       was: 'Account & driver key',
-      keywords: ['key', 'account', 'create', 'paste', 'callsign', 'email', 'remove key', 'login', 'sign in', 'devices', 'devices and keys', 'other phones', 'meshmapper']),
+      keywords: ['account', 'link', 'link to my account', 'email', 'website', 'sign in', 'login', 'devices', 'phone', 'upload']),
+  SettingsEntry('account-key', 'driver', 'Upload key',
+      'This phone\'s key: show or copy it, use a different key (scan the QR from the website), or remove it.',
+      page: 'account-advanced', was: 'Driver key',
+      keywords: ['key', 'driver key', 'create', 'paste', 'scan', 'qr', 'remove key', 'devices and keys', 'other phones', 'meshmapper']),
   SettingsEntry('server-url', 'driver', 'Server URL',
       'Where drives upload. Keys belong to the server that issued them, so moving to another server removes yours.',
       page: 'account-advanced', was: 'Account & driver key', keywords: ['server', 'url', 'address', 'host', 'website']),
@@ -345,7 +349,7 @@ const List<SettingsEntry> settingsEntries = [
       'Pings sent, repeaters that heard them and observers that confirmed them, for the drive in progress.',
       page: 'driving-advanced', was: 'Wardriving', keywords: ['counter', 'observer', 'confirmed', 'heard', 'repeaters', 'hop', 'intake', 'pings sent'], info: true),
   // Claimed radios (server ownership claims; code ids keep the old "my-radios" name)
-  SettingsEntry('my-radios', 'driver', 'Claimed radios',
+  SettingsEntry('my-radios', 'driver', 'My radios',
       'The radios you manage: change a name, hide a position, give one up. Managing never changes whether a radio\'s data counts.',
       page: 'claims', was: 'Claimed radios', keywords: ['claim', 'own', 'owner', 'repeater', 'observer', 'manage', 'radios', 'release', 'position', 'hide']),
   SettingsEntry('claim-my-radio', 'driver', 'Claim my radio',

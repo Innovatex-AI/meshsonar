@@ -40,8 +40,8 @@ String reachBandLabel(ReachBandRow b, Units u) {
 ({String text, bool retry}) reachFailureText(Object error) {
   if (error is CmatException) {
     return switch (error.status) {
-      401 => (text: 'The server doesn\'t recognise your driver key, so the network-wide numbers can\'t load. Check the key in Settings.', retry: true),
-      403 => (text: 'The server hasn\'t accepted your driver key yet, so the network-wide numbers can\'t load.', retry: true),
+      401 => (text: 'The server doesn\'t recognise this phone, so the network-wide numbers can\'t load. Check Settings › Account.', retry: true),
+      403 => (text: 'The server hasn\'t confirmed this phone yet, so the network-wide numbers can\'t load.', retry: true),
       429 => (text: 'The server asked for a pause (too many requests). Try again in a minute.', retry: true),
       404 => (text: 'The server has no reach figures for this repeater.', retry: false),
       null => (text: 'No connection, and nothing is saved for this repeater yet. Retry when you are online.', retry: true),
@@ -97,7 +97,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
     Widget body;
     if (!s.keyApproved) {
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Once your driver key is ready (Settings), you can see where all MeshSonar drivers heard this repeater.',
+        Text('Once this phone is set up (Settings › Account), you can see where all MeshSonar drivers heard this repeater.',
             key: const Key('reach-needs-key'), style: t.textTheme.bodyMedium),
         const SizedBox(height: Gap.s),
         // A real 48 pt button (build 76; it was a text link).
@@ -106,7 +106,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DriverKeyScreen())),
           icon: const Icon(Icons.vpn_key_outlined),
-          label: const Text('Open driver key settings'),
+          label: const Text('Open Account settings'),
         ),
       ]);
     } else {

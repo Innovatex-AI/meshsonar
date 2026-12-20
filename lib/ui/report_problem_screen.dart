@@ -110,7 +110,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     final String? missing = _building || canReview
         ? null
         : !s.canReport
-            ? 'Set up your driver key first (see the top of this page).'
+            ? 'Set up this phone first (see the top of this page).'
             : _category == null
                 ? (length == 0 ? 'Pick a kind and describe the problem to continue.' : 'Pick a kind of problem to continue.')
                 : length == 0
@@ -292,10 +292,10 @@ class _NeedsKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final why = switch (status) {
-      DriverKeyStatus.none => 'Reports are sent with a driver key, and this phone has none yet.',
+      DriverKeyStatus.none => 'Reports are sent from a set-up phone, and this one is still setting up.',
       DriverKeyStatus.rejected || DriverKeyStatus.revoked =>
-        'The server won\'t take reports from your driver key (${keyStatusLabel(status).toLowerCase()}).',
-      _ => 'The server doesn\'t recognise your driver key, so it won\'t take reports from it.',
+        'The server won\'t take reports from this phone (${keyStatusLabel(status).toLowerCase()}).',
+      _ => 'The server doesn\'t recognise this phone, so it won\'t take reports from it.',
     };
     return Padding(
       key: const Key('report-needs-key'),
@@ -311,7 +311,7 @@ class _NeedsKey extends StatelessWidget {
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DriverKeyScreen())),
             icon: const Icon(Icons.vpn_key_outlined),
-            label: Text(status == DriverKeyStatus.none ? 'Set up a driver key' : 'Check the driver key'),
+            label: Text(status == DriverKeyStatus.none ? 'Set up this phone' : 'Open Account settings'),
           ),
         ],
       ),

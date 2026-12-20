@@ -1,9 +1,9 @@
-// Settings > Claimed radios: the radios you manage (name, whether the position is public, giving one up), "Claim my radio"
+// Settings > Account > My radios: the radios you manage (name, whether the position is public, giving one up), "Claim my radio"
 // and "Claim a repeater". A claim only manages a radio; it never decides whether its data is recorded or counted.
 import 'package:flutter/material.dart';
 
 import '../app.dart';
-import 'account_section.dart' show CreateKeyScreen;
+import '../../app/app_state.dart' show AppState;
 import '../claims/claim_radio_screen.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart';
@@ -11,17 +11,17 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String myRadiosHelp = 'Claim a radio to manage its name and whether its position is public.';
+const String myRadiosHelp = 'Your repeaters, observers and companion radios. Claiming one lets you set its name and hide its position; every radio is counted either way.';
 
 /// Said once on the page when the phone has no driver key (build 77, round 5 S8: each of the three rows said it).
-const String claimsNeedKey = 'Claiming and managing radios needs a driver key.';
+const String claimsNeedKey = 'This phone is still setting up. Claiming works once it is ready.';
 
 String? _whyNot(BuildContext context, {bool needsRadio = false}) {
   final s = AppScope.of(context);
-  if (!s.hasKey) return 'Needs a driver key. Add one under Settings > Account.';
+  if (!s.hasKey) return 'This phone is still setting up (Settings › Account).';
   if (s.uploadSiteConfig?.nodeClaims != true) return 'This server does not offer radio claims yet.';
-  if (!s.keyApproved) return 'Needs a driver key the server accepts.';
-  if (needsRadio && !s.connected) return 'Connect your radio first (Settings > Radio).';
+  if (!s.keyApproved) return 'Waiting for the server to confirm this phone (Settings › Account).';
+  if (needsRadio && !s.connected) return 'Connect your radio first (Settings › Radio).';
   return null;
 }
 
@@ -68,9 +68,9 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
                   child: FilledButton.icon(
                     key: const Key('claims-create-key'),
                     style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                    onPressed: s.keyBusy ? null : () => open(const CreateKeyScreen()),
-                    icon: const Icon(Icons.vpn_key),
-                    label: const Text('Create my key'),
+                    onPressed: s.keyBusy ? null : () => s.requestKey(name: AppState.autoKeyName),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Set up this phone now'),
                   ),
                 ),
               ]),
@@ -86,7 +86,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
       child: AppListTile(
         key: const Key('my-radios'),
         leading: const Icon(Icons.verified_user_outlined),
-        title: Text(settingsEntry('my-radios').title),
+        title: const Text('Your radios'),
         subtitle: listWhy != null
             ? SettingsWhyNot(listWhy)
             : Text(s.claims.loadedOnce

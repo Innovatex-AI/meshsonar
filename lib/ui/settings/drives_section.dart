@@ -13,7 +13,7 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String drivesHelp = 'Drives are saved on this phone first. Uploads need a driver key.';
+const String drivesHelp = 'Drives are saved on this phone first, then upload by themselves.';
 
 /// The one Upload choice (build 77, redesign round 5 decision 3). It is kept in the two settings it always was
 /// (Settings.autoSync, Settings.syncDuringDrive), so files from older builds read the same: both on = while driving,

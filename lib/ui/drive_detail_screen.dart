@@ -278,8 +278,8 @@ class _UploadLine extends StatelessWidget {
         if (kind == UploadBadgeKind.phoneOnly)
           Text(
             n > 0
-                ? '$n ping${n == 1 ? '' : 's'} saved on this phone. Uploads start when your driver key is approved.'
-                : 'The new name is saved on this phone. Uploads start when your driver key is approved.',
+                ? '$n ping${n == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.'
+                : 'The new name is saved on this phone. Uploads start once the server confirms this phone.',
             key: const Key('detail-phone-only'),
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
           ),
