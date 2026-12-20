@@ -122,11 +122,12 @@ class _IdleDock extends StatelessWidget {
     // Build 76: the lines are short enough for the 130 pt an iPhone SE leaves them ("Location is off for MeshSonar" and
     // "Set your antenna first (open the panel)" were cut off), and the antenna line opens the antenna sheet itself.
     // Build 77 (round 5 decision 4): the antenna no longer blocks Start, so a radio that was never set up reads "Ready" with
-    // "Antenna not set" under it (a tap opens the sheet); Start records "Don't know".
+    // "Antenna not set" under it (a tap opens the sheet); Start records "Don't know". 128 check: "Antenna not set · tap to set"
+    // was cut off ("tap to...") on an iPhone 18 Pro, so the line is the action itself, "Set your antenna" (fits the SE's 130 pt).
     final String title = !s.connected ? RadioLinkStatus.of(s).statusLabel : (locationOff ? 'Location is off' : 'Ready');
     final String? sub = !s.connected
         ? RadioLinkStatus.detailOf(s)
-        : (locationOff ? 'Allow it to start' : (s.needsAntennaSetup ? 'Antenna not set · tap to set' : s.connectionLabel));
+        : (locationOff ? 'Allow it to start' : (s.needsAntennaSetup ? 'Set your antenna' : s.connectionLabel));
     final antennaTap = s.connected && s.needsAntennaSetup && !locationOff;
     Widget text = _dockText(
       context,

@@ -87,7 +87,7 @@ void main() {
     expect(h.state.needsAntennaSetup, isTrue);
     // Round 5 decision 4: the antenna no longer blocks Start; the Dock still says it is not set and opens the sheet.
     expect(tester.widget<Text>(find.byKey(const Key('status-line'))).data, 'Ready');
-    expect(tester.widget<Text>(find.byKey(const Key('dock-subtitle'))).data, 'Antenna not set · tap to set');
+    expect(tester.widget<Text>(find.byKey(const Key('dock-subtitle'))).data, 'Set your antenna');
     await tester.tap(find.byKey(const Key('dock-antenna-setup')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('antenna-sheet')), findsOneWidget);

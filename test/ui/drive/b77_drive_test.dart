@@ -447,7 +447,7 @@ void main() {
       final h = await _pump(tester, connect: true, antenna: false);
       expect(h.state.needsAntennaSetup, isTrue);
       expect(tester.widget<Text>(find.byKey(const Key('status-line'))).data, 'Ready');
-      expect(tester.widget<Text>(find.byKey(const Key('dock-subtitle'))).data, 'Antenna not set · tap to set');
+      expect(tester.widget<Text>(find.byKey(const Key('dock-subtitle'))).data, 'Set your antenna');
       final start = tester.widget<ButtonStyleButton>(find.byKey(const Key('start-stop')));
       expect(start.onPressed, isNotNull, reason: 'not blocked by the antenna question');
       await tester.tap(find.byKey(const Key('start-stop')));
