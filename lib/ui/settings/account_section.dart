@@ -11,6 +11,8 @@ import '../account/devices_screen.dart';
 import '../../app/app_state.dart';
 import '../../app/messages.dart' show friendlyError;
 import '../../core/api.dart';
+import '../../core/driver_account.dart' show isDriverKeyShape;
+import '../contacts/qr_scan_screen.dart';
 import '../../core/server_url.dart';
 import '../../platform/secure_storage.dart' show secureStoreName;
 import '../app.dart';
@@ -18,6 +20,10 @@ import '../widgets.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
+
+/// Tests put a fake camera here (the real one needs the mobile_scanner plugin).
+@visibleForTesting
+ScannerBuilder? keyScannerForTests;
 
 /// The one line on the no-key card (build 76: it was a line above the card and a second one inside it).
 const String driverKeyLine = 'Lets this phone upload drives. Without one, drives stay on this phone.';
@@ -416,6 +422,19 @@ class _DriverKeySectionState extends State<DriverKeySection> {
     }
   }
 
+  /// Opens the camera for the driver key QR (website: Devices and keys, beside a new key), then uses the key it read.
+  Future<void> _scanKey(BuildContext context, AppState s) async {
+    final code = await QrScanScreen.scan(context,
+        scannerBuilder: keyScannerForTests,
+        accept: (c) => isDriverKeyShape(c.trim()),
+        hint: 'Point the camera at the QR code beside your key on the website',
+        rejectNotice: 'Not a MeshSonar driver key. Scan the code beside the key on the website.',
+        pasteLabel: 'Paste the key instead');
+    if (code == null || !mounted) return;
+    setState(() => _pasted.text = code.trim());
+    await _usePasted(s);
+  }
+
   /// No key yet (build 76): one small card. What the key is for, "Create my key" (opens the form on its own page),
   /// "I already have a key" (the paste field opens here), and a row to Devices and keys.
   Widget _noKey(BuildContext context, AppState s) {
@@ -506,6 +525,15 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                           },
                     icon: const Icon(Icons.key),
                     label: const Text('Use this key'),
+                  ),
+                  // Dec 20 2026 (Discord request): the website shows a QR code beside a new key; scanning it saves typing a
+                  // 46-character key. The scan uses the key at once, like Paste then Use this key.
+                  TextButton.icon(
+                    key: const Key('key-scan'),
+                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    onPressed: s.keyBusy ? null : () => _scanKey(context, s),
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    label: const Text('Scan the QR code from the website'),
                   ),
                 ],
               ],

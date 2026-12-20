@@ -17,11 +17,23 @@ class QrScanScreen extends StatefulWidget {
 
   /// "Paste instead": the screen pops and the caller shows its paste field.
   final VoidCallback? onPaste;
-  const QrScanScreen({super.key, this.onCode, this.scannerBuilder, this.onPaste});
 
-  /// Opens the scanner and returns the `meshcore://` text it read, or null when the person cancelled.
-  static Future<String?> scan(BuildContext context, {ScannerBuilder? scannerBuilder, VoidCallback? onPaste}) =>
-      Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => QrScanScreen(scannerBuilder: scannerBuilder, onPaste: onPaste)));
+  /// Which codes this scan takes (default: `meshcore://` contact and channel codes). Dec 20 2026: Settings > Account also
+  /// scans the driver key QR the website shows next to a new key (Discord request), with its own [hint], [rejectNotice]
+  /// and [pasteLabel].
+  final bool Function(String code)? accept;
+  final String? hint;
+  final String? rejectNotice;
+  final String? pasteLabel;
+  const QrScanScreen({super.key, this.onCode, this.scannerBuilder, this.onPaste, this.accept, this.hint, this.rejectNotice, this.pasteLabel});
+
+  /// Opens the scanner and returns the text it read (a `meshcore://` code unless [accept] says otherwise), or null when
+  /// the person cancelled.
+  static Future<String?> scan(BuildContext context,
+          {ScannerBuilder? scannerBuilder, VoidCallback? onPaste, bool Function(String code)? accept, String? hint, String? rejectNotice, String? pasteLabel}) =>
+      Navigator.of(context).push<String>(MaterialPageRoute(
+          builder: (_) => QrScanScreen(
+              scannerBuilder: scannerBuilder, onPaste: onPaste, accept: accept, hint: hint, rejectNotice: rejectNotice, pasteLabel: pasteLabel)));
 
   @override
   State<QrScanScreen> createState() => _QrScanScreenState();
@@ -38,8 +50,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
     final c = raw.trim();
     if (c == _last) return; // the camera reports the same code many times a second
     _last = c;
-    if (!c.toLowerCase().startsWith('meshcore://')) {
-      setState(() => _notice = 'Not a MeshCore code. Try another one.');
+    final ok = widget.accept?.call(c) ?? c.toLowerCase().startsWith('meshcore://');
+    if (!ok) {
+      setState(() => _notice = widget.rejectNotice ?? 'Not a MeshCore code. Try another one.');
       _noticeTimer?.cancel();
       _noticeTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) {
@@ -106,7 +119,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-                    child: const Text('Point the camera at a MeshCore QR code', style: TextStyle(color: Colors.white, fontSize: 16), textAlign: TextAlign.center),
+                    child: Text(widget.hint ?? 'Point the camera at a MeshCore QR code', style: const TextStyle(color: Colors.white, fontSize: 16), textAlign: TextAlign.center),
                   ),
                 const SizedBox(height: Gap.m),
                 CupertinoButton(
@@ -117,7 +130,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     Navigator.of(context).pop();
                     widget.onPaste?.call();
                   },
-                  child: const Text('Paste a link instead', style: TextStyle(color: Colors.white)),
+                  child: Text(widget.pasteLabel ?? 'Paste a link instead', style: const TextStyle(color: Colors.white)),
                 ),
               ],
             ),
