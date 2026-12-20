@@ -4,6 +4,8 @@
 # service name "meshsonar-upload-key". The password is never written to a file. See docs/DEVELOPMENT.md "Android release".
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The .aab exists only to go to Play: same upload gate as iOS (docs/DEVELOPMENT.md "Upload gate"). Side-load builds use flutter build apk.
+scripts/upload_gate.sh || exit 1
 [ -f android/key.properties ] || { echo "android/key.properties is missing (see docs/DEVELOPMENT.md)"; exit 1; }
 MESHSONAR_UPLOAD_KEY_PASSWORD="$(security find-generic-password -s meshsonar-upload-key -w)" || {
   echo "No Keychain item 'meshsonar-upload-key' (see docs/DEVELOPMENT.md)"; exit 1; }

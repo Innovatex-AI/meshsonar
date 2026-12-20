@@ -224,7 +224,23 @@ Then add a section to [CHANGELOG.md](CHANGELOG.md).
       It authenticates with the App Store Connect API key when `~/.appstoreconnect/meshsonar.env` (`ASC_KEY_ID`, `ASC_ISSUER_ID`)
       and `~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8` exist (Admin key "MeshSonar uploads (Andy Mac)", created
       Nov 8 2026; the .p8 is never committed and can be downloaded only once), so Xcode losing the Apple ID no longer blocks uploads.
+- [ ] Upload gate passed (below): `scripts/upload_gate.sh` prints `UPLOAD GATE PASSED`.
 - [ ] Tag and push (the maintainer commits; agents working on this repo don't run git).
+
+## Upload gate (screenshots before any store upload)
+
+`scripts/release_ios.sh --upload` and `scripts/build_android_release.sh` (the Play `.aab`) run `scripts/upload_gate.sh`
+before they build. Plain `scripts/release_ios.sh` (export, no upload) is not gated. The gate refuses unless:
+
+1. `$SHOTS_DIR` (default `~/MeshSonar/shots/<version>+<build>/`, from `pubspec.yaml`, e.g. `1.0.24+127/`) holds the
+   screenshots of this exact build (`*.png`/`*.jpg`), with at least one map shot (filename contains `map`).
+2. `REVIEWED.txt` in that folder is newer than every shot and has a line `checklist: <path or url>`. The release job
+   writes it only after it has looked at every shot against the ask's checklist.
+3. At least one map shot is not blank: `scripts/check_map_shot.py` crops the middle 60%, scales to 200 px wide and calls
+   a shot BLANK when luminance stddev < 8, distinct colours (32 levels per channel) < 12, or one colour covers > 92%.
+   It cannot tell a blank map hidden behind large cards in the middle of the screen; the review in step 2 must.
+
+There is no bypass variable. Pillow is needed (`python3 -m pip install --user pillow`).
 
 ## Android release (Play upload key)
 
