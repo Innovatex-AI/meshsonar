@@ -17,7 +17,6 @@ import '../../core/api.dart' show DriverKeyStatus;
 import '../../core/driver_account.dart' show DriverDevices;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
-import '../theme.dart' show MeshSonarColors;
 import '../widgets.dart';
 import 'account_section.dart' show KeyStatusBadge;
 
@@ -273,7 +272,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 12),
                       Text('Linked', textAlign: TextAlign.center, style: t.textTheme.headlineSmall),
                       const SizedBox(height: 8),
-                      Text('This phone’s drives now show under My drives on meshsonar.com.', textAlign: TextAlign.center, style: muted),
+                      Text('This phone and its drives now show under My phones on meshsonar.com.', textAlign: TextAlign.center, style: muted),
                       const SizedBox(height: 20),
                       FilledButton(
                         key: const Key('link-done'),

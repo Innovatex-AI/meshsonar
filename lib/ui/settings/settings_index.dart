@@ -34,7 +34,7 @@ String settingsSectionSummary(String id) => switch (id) {
       'wardriving' => 'Pings, uploads, battery',
       'display' => 'Region, map, units, colours',
       'privacy' => 'What you share, privacy zones',
-      'driver' => 'Driver key, profile, claimed radios',
+      'driver' => 'This phone, profile, my radios',
       'storage' => 'Space used, diagnostics',
       _ => 'Help, version, map legend',
     };
@@ -110,12 +110,12 @@ SettingsPageInfo settingsPage(String id) => settingsPages.firstWhere((p) => p.id
 String settingsPageRowAnchor(String pageId) => pageId == 'units' ? 'units-tile' : 'page-$pageId';
 
 /// Sections that existed before build 76 and were merged into another one. A link that still names one (More > Observer,
-/// More > Claimed radios, a test, an old deep link) lands where its rows went: the section, and the page when they are
+/// More > My radios, a test, an old deep link) lands where its rows went: the section, and the page when they are
 /// one level down. (old id) -> (section, page, the old title for search).
 const Map<String, (String, String?, String)> settingsSectionAliases = {
   'region': ('display', null, 'Region'),
   'maps': ('display', null, 'Map'),
-  'my-radios-section': ('driver', 'claims', 'Claimed radios'),
+  'my-radios-section': ('driver', 'claims', 'My radios'),
   'meshtrack': ('privacy', 'meshtrack', 'MeshTrack'),
   'battery': ('wardriving', 'battery', 'Battery'),
   'drives': ('wardriving', 'uploads', 'Drives & uploads'),
@@ -348,16 +348,16 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('wardrive-counters', 'wardriving', 'This drive',
       'Pings sent, repeaters that heard them and observers that confirmed them, for the drive in progress.',
       page: 'driving-advanced', was: 'Wardriving', keywords: ['counter', 'observer', 'confirmed', 'heard', 'repeaters', 'hop', 'intake', 'pings sent'], info: true),
-  // Claimed radios (server ownership claims; code ids keep the old "my-radios" name)
+  // My radios (server ownership claims; the website's name too)
   SettingsEntry('my-radios', 'driver', 'My radios',
       'The radios you manage: change a name, hide a position, give one up. Managing never changes whether a radio\'s data counts.',
-      page: 'claims', was: 'Claimed radios', keywords: ['claim', 'own', 'owner', 'repeater', 'observer', 'manage', 'radios', 'release', 'position', 'hide']),
+      page: 'claims', keywords: ['claimed', 'claim', 'own', 'owner', 'repeater', 'observer', 'manage', 'radios', 'release', 'position', 'hide']),
   SettingsEntry('claim-my-radio', 'driver', 'Claim my radio',
       'Prove the connected radio is yours: it signs a message from the server with its own key. No password, nothing over the air.',
-      page: 'claims', was: 'Claimed radios', keywords: ['claim', 'own', 'verify', 'sign', 'companion', 'prove', 'key']),
+      page: 'claims', keywords: ['claimed', 'claim', 'own', 'verify', 'sign', 'companion', 'prove', 'key']),
   SettingsEntry('claim-repeater', 'driver', 'Claim a repeater',
       'Prove a repeater is yours with its admin password, through your radio. The password never leaves your phone.',
-      page: 'claims', was: 'Claimed radios', keywords: ['claim', 'own', 'repeater', 'admin password', 'login', 'verify', 'observer', 'name', 'code']),
+      page: 'claims', keywords: ['claimed', 'claim', 'own', 'repeater', 'admin password', 'login', 'verify', 'observer', 'name', 'code']),
   // Drives & uploads
   SettingsEntry('auto-sync', 'wardriving', 'Upload',
       'When drives go to the server: while driving, when the drive ends, or only when you tap Upload.',

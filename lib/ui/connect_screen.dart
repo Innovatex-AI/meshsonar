@@ -23,6 +23,7 @@ import 'saved_radios_screen.dart';
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
 import 'chat/network_radio.dart' show AppNetworkRadio;
+import 'claims/claim_radio_screen.dart';
 import 'radio/radio_page.dart';
 
 class ConnectScreen extends StatefulWidget {
@@ -37,6 +38,14 @@ const String connectPairingTip =
     'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.';
 const String connectPairingTipAndroid =
     'Wrong PIN or paired before? Android Settings > Connected devices > the radio > Forget, then try again.';
+
+/// Before the first connect: the PIN the phone will ask for (MeshCore companion firmware: a radio with a screen shows a new
+/// PIN there; one without a screen uses 123456 unless its owner set another).
+const String connectPinTip =
+    'The first time, your phone asks for the radio’s PIN. A radio with a screen shows it there. One without a screen uses 123456, unless you set your own.';
+
+/// Under the connected radio: how to switch.
+const String switchRadioTip = 'To use another radio, tap it under Saved radios or Nearby radios.';
 
 class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserver {
   List<RadioDevice> _found = const [];
@@ -203,7 +212,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
     // A saved radio the scan finds is shown once, in Saved radios ("In range"), not again below.
     final others = _found.where((d) => !savedIds.contains(d.id)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(s.connected ? 'Radio' : 'Connect a radio')),
+      appBar: AppBar(title: Text(s.connected ? 'Radios' : 'Connect a radio')),
       body: SafeArea(
         // Pull down to scan again (build 76), as every iPhone list refreshes.
         child: RefreshIndicator(
@@ -275,6 +284,12 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                       label: Text(_scannedOnce ? 'Scan again' : 'Scan'),
                     ),
             ),
+            if (!s.connected && _scanError == null && s.connectError == null)
+              Padding(
+                key: const Key('connect-pin-tip'),
+                padding: const EdgeInsets.fromLTRB(Gap.xs, 0, Gap.xs, Gap.s),
+                child: Text(connectPinTip, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              ),
             if (_scanError != null) ...[
               ErrorBanner(_scanError!),
               // Build 77 (round 5 R2): "Open Settings" only where the app's own settings page can fix it (a permission, or
@@ -407,6 +422,19 @@ class _ConnectedCardState extends State<_ConnectedCard> {
   void initState() {
     super.initState();
     _readBattery();
+    // Whether this radio is already on the account (the claim button reads it).
+    widget.state.claims.addListener(_claimsChanged);
+    unawaited(widget.state.claims.refresh());
+  }
+
+  void _claimsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.state.claims.removeListener(_claimsChanged);
+    super.dispose();
   }
 
   Future<void> _readBattery() async {
@@ -438,6 +466,14 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
+  /// "Claim this radio" (it then shows on your account and the site), "On your account" once claimed, or nothing where a
+  /// claim can't be made yet (phone still setting up, server without claims, the Simulator).
+  String? _claimLabel(AppState s) {
+    final me = s.selfInfo;
+    if (me == null || s.radioKind == RadioKind.simulator || !s.hasKey || !s.keyApproved || s.uploadSiteConfig?.nodeClaims != true) return null;
+    return s.claims.owns(me.publicKey) ? 'On your account' : 'Claim this radio';
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
@@ -466,7 +502,8 @@ class _ConnectedCardState extends State<_ConnectedCard> {
                       Text('Connected: ${s.connectionLabel}', style: t.textTheme.titleMedium),
                       if (fw != null) Text('Firmware $fw', style: t.textTheme.bodySmall),
                       if (_battery != null) Text(_battery!, key: const Key('connected-battery'), style: t.textTheme.bodySmall),
-                      if (s.driving) Text('Stop the drive to change radios.', style: t.textTheme.bodySmall),
+                      Text(s.driving ? 'Stop the drive to change radios.' : switchRadioTip,
+                          key: const Key('connected-switch-tip'), style: t.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -487,6 +524,14 @@ class _ConnectedCardState extends State<_ConnectedCard> {
                   onPressed: _announcing ? null : _announce,
                   child: Text(_announcing ? 'Announcing…' : 'Announce'),
                 ),
+                if (_claimLabel(s) case final label?)
+                  OutlinedButton(
+                    key: const Key('connected-claim'),
+                    onPressed: s.claims.owns(s.selfInfo!.publicKey)
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaimRadioScreen())),
+                    child: Text(label),
+                  ),
                 TextButton(
                   key: const Key('disconnect'),
                   onPressed: s.driving ? null : () => s.disconnect(),

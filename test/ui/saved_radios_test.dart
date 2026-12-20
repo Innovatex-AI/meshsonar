@@ -279,8 +279,8 @@ void main() {
     expect(find.byKey(const Key('reconnect-strip')), findsNothing);
   });
 
-  group('Claimed radios (renamed from My radios)', () {
-    testWidgets('the Settings section and the screen title say Claimed radios (build 71: the More row moved into Settings)', (tester) async {
+  group('My radios (the website\'s name; was Claimed radios)', () {
+    testWidgets('the Settings section and the screen title say My radios (build 71: the More row moved into Settings)', (tester) async {
       install(tester, SavedRadiosStore());
       final h = Harness();
       useTallScreen(tester);
@@ -299,18 +299,17 @@ void main() {
       expect(find.byKey(const Key('section-my-radios-section')), findsNothing);
       expect(find.text('CLAIMED RADIOS'), findsNothing, reason: 'no section header any more');
       expect(find.descendant(of: find.byKey(const Key('section-driver')), matching: find.byKey(const Key('page-claims'))), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('page-claims')), matching: find.text('Claimed radios')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('page-claims')), matching: find.text('My radios')), findsOneWidget);
       await openSettingsPageRow(tester, 'claims');
       expect(find.byKey(const Key('settings-page-claims')), findsOneWidget);
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Claimed radios')), findsOneWidget, reason: 'page title');
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('My radios')), findsOneWidget, reason: 'page title');
       // No driver key on this phone: build 77 shows one note and one button in place of three rows that each said so.
       expect(find.descendant(of: find.byKey(const Key('settings-page-claims')), matching: find.byKey(const Key('claims-need-key'))), findsOneWidget);
-      expect(find.text('My radios'), findsNothing);
-      expect(find.text('MY RADIOS'), findsNothing);
+      expect(find.text('Claimed radios'), findsNothing);
       final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
       nav.push(MaterialPageRoute<void>(builder: (_) => const MyRadiosScreen()));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(AppBar), matching: find.text('Claimed radios')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.text('My radios')), findsOneWidget);
     });
   });
 }

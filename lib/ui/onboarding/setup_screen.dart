@@ -365,9 +365,9 @@ class _SetupScreenState extends State<SetupScreen> {
     final (String title, String sub) = s.hasKey
         ? ('Ready', 'Your drives upload to the coverage map. No password needed.')
         : s.keyBusy
-            ? ('Setting up…', 'Your account is being made.')
+            ? ('Setting up this phone…', 'Takes a few seconds once the phone is online.')
             : s.settings.autoKey
-                ? ('Made automatically', 'As soon as the phone is online. Drives are kept on the phone until then.')
+                ? ('Sets itself up', 'As soon as the phone is online. Drives are kept on the phone until then.')
                 : ('Off on this phone', 'Turn it on in Settings > Account to upload drives.');
     return InsetGroup(
       groupKey: const Key('setup-account'),
