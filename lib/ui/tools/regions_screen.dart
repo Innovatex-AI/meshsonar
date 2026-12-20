@@ -8,6 +8,7 @@ import '../../radio/tools/discover_regions_tool.dart';
 import '../../radio/tools/radio_tools.dart';
 import '../design/tokens.dart';
 import 'tool_kit.dart';
+import 'tools_host.dart';
 
 class RegionsScreen extends StatefulWidget {
   const RegionsScreen({super.key});
@@ -19,11 +20,15 @@ class _RegionsScreenState extends State<RegionsScreen> {
   RadioTools? _for;
   DiscoverRegionsTool? _tool;
 
-  DiscoverRegionsTool _toolFor(RadioTools t) {
+  ToolsHost? _host;
+
+  DiscoverRegionsTool _toolFor(RadioTools t, ToolsHost host) {
+    _host = host;
     if (!identical(_for, t)) {
       _tool?.dispose();
       _for = t;
-      _tool = DiscoverRegionsTool(t.radio);
+      // Each answer goes to the server in the background (driver key and privacy zones permitting).
+      _tool = DiscoverRegionsTool(t.radio, onAnswer: (a) => _host?.reportRegionAnswer(a.keyHex, a.regions));
     }
     return _tool!;
   }
@@ -41,7 +46,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
       title: 'Discover regions',
       about: 'Discover regions asks the repeaters your radio hears directly which regions they serve.',
       builder: (context, host, tools) {
-        final tool = _toolFor(tools);
+        final tool = _toolFor(tools, host);
         return ToolListener(sources: [tool.changed], builder: (context) => _body(context, tool));
       },
     );

@@ -50,12 +50,37 @@ void main() {
       });
       return SentFrame(flood: false, tag: t, estTimeoutMs: 10);
     };
-    final tool = DiscoverRegionsTool(radio);
+    final told = <RegionAnswer>[];
+    final tool = DiscoverRegionsTool(radio, onAnswer: told.add);
     await tool.run();
+    expect([for (final a in told) (a.keyHex, a.regions?.join(','))], [(k(1), '*,cmh'), (k(2), 'cmh,cmh-north'), (k(3), null)],
+        reason: 'every answer, and the silence after a question that went out, is handed on');
     expect(sent.every((f) => f[0] == Cmd.sendAnonReq), isTrue);
     expect(sent, hasLength(3));
     expect(tool.byRegion, {'cmh': ['Hill', 'Tower'], 'cmh-north': ['Tower']});
     expect(tool.answers.last.regions, isNull, reason: 'Quiet did not answer');
     tool.dispose();
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('a question the radio refused is not handed on as a "no answer"; a failing listener does not stop the tool', () async {
+    final radio = FakeToolsRadio();
+    radio.contactList = [rep(1, 'Hill', heard: 2), rep(2, 'Tower', heard: 1)];
+    var tag = 200;
+    radio.onSend = (f) {
+      if (f[1] == 1) return ErrFrame(1);
+      final t = ++tag;
+      scheduleMicrotask(() => radio.push(answer(t, '*')));
+      return SentFrame(flood: false, tag: t, estTimeoutMs: 10);
+    };
+    final told = <String>[];
+    final tool = DiscoverRegionsTool(radio, onAnswer: (a) {
+      told.add(a.keyHex);
+      throw StateError('upload broke');
+    });
+    await tool.run();
+    expect(told, [k(2)]);
+    expect(tool.answers.first.sent, isFalse);
+    expect(tool.state, RegionsState.done);
+    tool.dispose();
+  });
 }

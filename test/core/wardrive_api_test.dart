@@ -73,6 +73,27 @@ void main() {
     expect(jsonDecode(seen.last.body), {'results': [{'key': 'ab' * 32, 'kind': 'regions', 'ok': true, 'regions': ['*', 'cmh']}], 'lat': 40, 'lon': -83});
   });
 
+  test('repeater-regions: a public GET with the key, parsed; only "*" is no region; a bad answer throws', () async {
+    final seen = <http.Request>[];
+    var body = <String, Object?>{'key': 'ab' * 32, 'name': 'Hill', 'regions': ['*', 'cmh'], 'regionsAt': '2026-12-20T10:00:00Z', 'regionsOk': true, 'noRegion': false};
+    final api = WardriveApi(Uri.parse('https://meshsonar.com/'), client: MockClient((req) async {
+      seen.add(req);
+      return http.Response(jsonEncode(body), 200);
+    }));
+    final r = await api.repeaterRegions('AB' * 32);
+    expect(seen.single.method, 'GET');
+    expect(seen.single.url.toString(), 'https://meshsonar.com/api/cmh/repeater-regions?key=${'ab' * 32}');
+    expect(seen.single.headers.containsKey('x-driver-key'), isFalse);
+    expect([r.name, r.named, r.regionsAt, r.regionsOk, r.noRegion], ['Hill', ['cmh'], DateTime.utc(2026, 12, 20, 10), true, false]);
+    body = {'key': 'ab' * 32, 'regions': ['*'], 'regionsAt': null, 'regionsOk': true, 'noRegion': false};
+    expect((await api.repeaterRegions('ab' * 32)).noRegion, isTrue);
+    body = {'key': 'ab' * 32, 'name': 'Hill', 'regions': null, 'regionsAt': null, 'regionsOk': null, 'noRegion': false};
+    final n = await api.repeaterRegions('ab' * 32);
+    expect([n.regions, n.noRegion], [null, false]);
+    body = {'nope': 1};
+    await expectLater(api.repeaterRegions('ab' * 32), throwsA(isA<WardriveApiException>()));
+  });
+
   test('a "no answer" ping: outcome no_answer on a v1.3 body, its local key never on the wire, never a ping nobody heard', () {
     final p = DrivePing(id: 'a', ts: DateTime.utc(2026, 12, 15), lat: 40, lon: -83, windowMs: 7000, noAnswer: true);
     expect(p.heardNothing, isFalse);
