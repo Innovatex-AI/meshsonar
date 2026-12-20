@@ -54,6 +54,7 @@ void main() {
     expect(ch.hops, 3);
     expect(ch.raw.first, Resp.channelMsgRecvV3);
     expect(ch.receivedAt, DateTime.utc(2026, 11, 1));
+    expect(ch.linkUpAt, DateTime.utc(2026, 11, 1), reason: 'when the link opened: older sender times waited on the radio');
     final dm = got[1];
     expect(dm.kind, InboundKind.contact);
     expect(dm.senderPrefixHex, '010203040506');
@@ -61,6 +62,7 @@ void main() {
     expect(dm.wasDirect, isTrue);
     expect(dm.snrDb, -2.5);
     expect(dm.conversationKey, 'dm:010203040506');
+    expect(dm.linkUpAt, DateTime.utc(2026, 11, 1));
     expect(src.queue, isEmpty);
     expect(src.log.length, 3, reason: 'two messages and the NO_MORE_MESSAGES answer');
   });

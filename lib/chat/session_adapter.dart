@@ -86,7 +86,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     if (m.kind == r.InboundKind.channel) {
       return InboundChannelText(
           radioId: radioId, channelSlot: m.channelIndex ?? 0, timestamp: m.senderTimestamp, text: m.fullText, snr: m.snrDb, pathLen: m.hops, txtType: m.txtType,
-          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs);
+          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs, linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
     }
     return InboundDirectText(
         radioId: radioId,
@@ -100,7 +100,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
         rssi: m.rssiDbm,
         pathHashes: m.pathHashesHex,
         hashSize: m.hashSize,
-        airMs: m.airMs);
+        airMs: m.airMs,
+        linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
   }
 
   /// The radio's contact as chat's [Contact]. The saved route is kept only when the radio has one (0xFF = none).

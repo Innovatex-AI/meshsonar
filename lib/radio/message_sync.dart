@@ -111,8 +111,12 @@ class MessageSync {
   int persistFailures = 0;
   int drains = 0;
 
+  /// When this link was opened (the sync is made with it). See [InboundMessage.linkUpAt].
+  final DateTime linkUpAt;
+
   MessageSync(this.source, {DateTime Function()? clock, this.maxPerDrain = 512, this.pollInterval})
-      : _clock = clock ?? DateTime.now {
+      : _clock = clock ?? DateTime.now,
+        linkUpAt = (clock ?? DateTime.now)() {
     _out
       ..onListen = _maybePoll
       ..onCancel = _maybePoll;
@@ -323,6 +327,7 @@ class MessageSync {
       pathHashesHex: facts?.pathHashes,
       hashSize: facts?.hashSize ?? (f.pathLen == 0xFF ? null : (f.pathLen >> 6) + 1),
       airMs: _air(facts),
+      linkUpAt: linkUpAt,
     );
   }
 
@@ -345,6 +350,7 @@ class MessageSync {
         pathHashesHex: facts?.pathHashes,
         hashSize: facts?.hashSize ?? (f.pathLen == 0xFF ? null : (f.pathLen >> 6) + 1),
         airMs: _air(facts),
+        linkUpAt: linkUpAt,
       );
   }
 

@@ -5,6 +5,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+130] — 2026-12-20 — Messages your radio stored are pulled when it is back
+
+- **Auto-connect no longer gives up.** After a dropped link the app tried for about two minutes and then stopped, so when your radio came back into range later (or was switched back on) nothing reconnected and the messages it stored meanwhile stayed on it until you opened the app. With Auto-connect on Always it now keeps trying once a minute until the radio answers, then pulls everything the radio stored. "Could not reach" still shows after the first two minutes; Disconnect, Auto-connect Off or connecting another radio stop the tries.
+- **Stored messages show at the time they were sent, in order.** A message your radio kept while the phone was away was filed at the moment the app took it off the radio, so an hour of messages landed in one lump at the reconnect time, below what you sent meanwhile, and the Chats list showed the reconnect time. They are now filed at the sender's time (unless the sender's clock is clearly wrong, as before), as the official MeshCore app does.
+
 ## [1.0.24+129] — 2026-12-20 — Account and radio setup made simple
 
 - **Settings › Account opens with one card, "This phone".** The phone sets itself up to upload drives (no key to make, copy or paste), and the card says where it stands in plain words: setting up, ready ("drives upload as KE4BFI"), waiting for the server, or removed.

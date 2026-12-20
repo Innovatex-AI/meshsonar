@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/alerts/alert_prefs.dart';
 import 'package:meshsonar/alerts/ble_lifecycle_log.dart';
@@ -303,6 +304,96 @@ void main() {
     final r = Rig()..results.add(true);
     await r.lr.run();
     expect(r.log.entries.map((e) => e.detail), containsAll(['start (launch) radio="Radio One"', 'try 1', 'connected after 1 try']));
+  });
+
+
+  group('2026-12-20: after the quick tries it keeps trying, so a radio that comes back later is read again', () {
+    test('gave up after two minutes, the radio answers 3 minutes later: connected without the person doing anything', () {
+      fakeAsync((fa) {
+        final r = Rig();
+        r.lr.run();
+        fa.flushMicrotasks();
+        expect(r.lr.state, LaunchReconnectState.gaveUp);
+        expect(r.lr.watching, isTrue);
+        expect(r.tried, hasLength(8));
+        fa.elapse(const Duration(seconds: 60));
+        expect(r.tried, hasLength(9), reason: 'one slow try a minute');
+        fa.elapse(const Duration(seconds: 60));
+        expect(r.tried, hasLength(10));
+        r.results.add(true); // the radio is back in range
+        fa.elapse(const Duration(seconds: 60));
+        expect(r.tried, hasLength(11));
+        expect(r.lr.state, LaunchReconnectState.connected);
+        expect(r.lr.watching, isFalse);
+        expect(r.log.entries.map((e) => e.detail), containsAll(['keeps trying every 60 s', 'connected: the radio is back']));
+        fa.elapse(const Duration(minutes: 5));
+        expect(r.tried, hasLength(11), reason: 'no tries once connected');
+      });
+    });
+
+    test('Dismiss hides the line but the slow tries go on', () {
+      fakeAsync((fa) {
+        final r = Rig();
+        r.lr.run();
+        fa.flushMicrotasks();
+        r.lr.dismiss();
+        expect(r.lr.statusText, isNull);
+        r.results.add(true);
+        fa.elapse(const Duration(seconds: 60));
+        expect(r.lr.state, LaunchReconnectState.connected);
+      });
+    });
+
+    test('stops for: the person disconnecting, auto-connect Off, a radio connected another way; skips while blocked', () {
+      fakeAsync((fa) {
+        final a = Rig();
+        a.lr.run();
+        fa.flushMicrotasks();
+        a.lr.cancel();
+        fa.elapse(const Duration(minutes: 5));
+        expect(a.tried, hasLength(8));
+        expect(a.lr.watching, isFalse);
+
+        final b = Rig();
+        b.lr.run();
+        fa.flushMicrotasks();
+        b.mode = AutoConnectMode.off;
+        b.lr.modeChanged();
+        fa.elapse(const Duration(minutes: 5));
+        expect(b.tried, hasLength(8));
+
+        final c = Rig();
+        c.lr.run();
+        fa.flushMicrotasks();
+        c.connected = true;
+        c.lr.radioConnected();
+        fa.elapse(const Duration(minutes: 5));
+        expect(c.tried, hasLength(8));
+
+        final d = Rig();
+        d.lr.run();
+        fa.flushMicrotasks();
+        d.blocked = true; // a drive's own reconnect is running
+        fa.elapse(const Duration(minutes: 3));
+        expect(d.tried, hasLength(8));
+        d.blocked = false;
+        fa.elapse(const Duration(seconds: 60));
+        expect(d.tried, hasLength(9));
+        d.lr.cancel();
+      });
+    });
+
+    test('auto-connect Off: the Reconnect button gives up after its tries and does not keep trying', () {
+      fakeAsync((fa) {
+        final r = Rig()..mode = AutoConnectMode.off;
+        r.lr.run(reason: 'button');
+        fa.flushMicrotasks();
+        expect(r.lr.state, LaunchReconnectState.gaveUp);
+        expect(r.lr.watching, isFalse);
+        fa.elapse(const Duration(minutes: 5));
+        expect(r.tried, hasLength(8));
+      });
+    });
   });
 
   group('lifecycle log survives a restart', () {
