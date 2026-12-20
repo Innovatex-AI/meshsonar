@@ -18,7 +18,7 @@ import '../../core/driver_settings.dart' show SettingField, callsignProblem, kDi
 import '../../core/setup_guess.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../antenna_sheet.dart';
-import '../settings/account_card.dart' show readAccountLink;
+import '../settings/account_card.dart' show readAccountLink, websiteName;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
@@ -163,7 +163,7 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() => _error = problems.join('\n'));
       return;
     }
-    showAppToast(context, email.isEmpty ? 'You\'re set up.' : 'You\'re set up. Sign in on meshsonar.com with $email to link this phone.');
+    showAppToast(context, email.isEmpty ? 'You\'re set up.' : 'You\'re set up. Sign in on ${websiteName(s)} with $email to link this phone.');
     // Dec 20 2026: with an email, open My phones with this phone's id; signed in with that email, the website links it by itself.
     if (email.isNotEmpty) {
       final id = (await readAccountLink(s))?.driverId;
@@ -372,7 +372,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return InsetGroup(
       groupKey: const Key('setup-account'),
       header: 'Account',
-      footer: 'Email is optional and never shown. Add it to see this phone\'s drives on meshsonar.com: Done opens the website, and '
+      footer: 'Email is optional and never shown. Add it to see this phone\'s drives on ${websiteName(s)}: Done opens the website, and '
           'signing in there with the same email links this phone. You can also do it later in Settings › Account.',
       rows: [
         InsetRow(

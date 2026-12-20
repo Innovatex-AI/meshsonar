@@ -49,7 +49,7 @@ void main() {
       expect(tester.takeException(), isNull);
       final card = find.byType(DriverKeySection);
       expect(card, findsOneWidget);
-      expect(find.descendant(of: card, matching: find.text('Driver key')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('Key for this phone')), findsOneWidget); // build 129: on Account › Advanced
       expect(find.descendant(of: card, matching: find.text('No key')), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('key-line'))).data, 'Lets this phone upload drives. Without one, drives stay on this phone.');
       expect(find.textContaining('Without one, drives stay on this phone'), findsOneWidget, reason: 'said once, not above the card as well');
@@ -64,7 +64,7 @@ void main() {
       }
       // Devices and keys is a normal row with a chevron.
       final row = tester.widget<ListTile>(find.byKey(const Key('key-website')));
-      expect((row.title! as Text).data, 'Devices and keys');
+      expect((row.title! as Text).data, 'Phones on this account');
       expect(row.trailing, isNotNull);
       // The whole card with its row. The test font is about twice as wide as the phone's, so the texts wrap twice as
       // often here: on a phone this is about 290 pt (the form was more than a full screen, 700 pt and up in this font).
@@ -172,14 +172,15 @@ void main() {
 
   testWidgets('search still finds the driver key card and the privacy policy row', (tester) async {
     await open(tester);
-    for (final q in ['driver key', 'create', 'paste', 'callsign']) {
+    // Build 129: the key card is Account › Advanced › Key for this phone (search id account-key).
+    for (final q in ['driver key', 'create', 'paste', 'qr']) {
       await search(tester, q);
-      expect(find.byKey(const Key('search-result-driver-key')), findsOneWidget, reason: q);
+      expect(find.byKey(const Key('search-result-account-key')), findsOneWidget, reason: q);
     }
-    await tester.tap(find.byKey(const Key('search-result-driver-key')));
+    await tester.tap(find.byKey(const Key('search-result-account-key')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('key-create')).hitTestable(), findsOneWidget);
-    expect(tester.widget<SettingsAnchors>(find.byType(SettingsAnchors)).highlighted, 'driver-key');
+    expect(tester.widget<SettingsAnchors>(find.byType(SettingsAnchors)).highlighted, 'account-key');
     await search(tester, 'privacy policy');
     expect(find.byKey(const Key('search-result-privacy-policy')), findsOneWidget);
     expect(find.byKey(const Key('search-result-key-privacy-policy')), findsNothing, reason: 'one privacy policy row, one result');

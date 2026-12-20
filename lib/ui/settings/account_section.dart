@@ -527,7 +527,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                 // A Wrap (build 91): at the largest text the badge goes under the title instead of squeezing it to
                 // "Driv / er / key" on an iPhone SE.
                 Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                  Text('Upload key', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text('Key for this phone', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                   const KeyStatusBadge(status: DriverKeyStatus.none),
                 ]),
                 const SizedBox(height: 6),
@@ -568,7 +568,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
               key: const Key('key-website'),
               leading: const Icon(Icons.devices_outlined),
               title: const Text('Phones on this account'),
-              subtitle: Text('Also on meshsonar.com under My phones.', key: const Key('account-hint')),
+              subtitle: Text('Also on ${websiteName(s)} under My phones.', key: const Key('account-hint')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesScreen())),
             ),

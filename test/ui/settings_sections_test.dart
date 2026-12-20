@@ -19,7 +19,8 @@ void main() {
     // Build 76 (Andy: "simplify the settings and group appropriately"): eight sections; rare rows are on a page of
     // their section (the third value), opened from the row `page-<id>`.
     for (final (section, page, field) in <(String, String?, String)>[
-      ('driver', null, 'key-create'),
+      ('driver', null, 'account-card'), // build 129: one This phone card; the key rows are on Advanced
+      ('driver', 'account-advanced', 'key-create'),
       ('driver', null, 'page-claims'),
       ('driver', null, 'delete-my-data'),
       ('driver', 'account-advanced', 'server-url'),
@@ -134,7 +135,8 @@ void main() {
     await h.pumpApp(tester);
     await openSettingsTab(tester);
     await tester.pumpAndSettle();
-    await scrollSettingsUntil(tester, find.byKey(const Key('key-badge')));
+    // Build 129: the key and its refresh are on Account › Advanced (the This phone card above shows the same badge).
+    await scrollSettingsUntil(tester, find.byKey(const Key('key-refresh')));
     expect(find.byKey(const Key('key-badge')), findsOneWidget);
     final approved = tester.widget<Text>(find.byKey(const Key('key-status'))).style!.color;
     expect(find.text('Ready to upload'), findsOneWidget);

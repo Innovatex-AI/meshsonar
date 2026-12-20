@@ -139,7 +139,7 @@ void main() {
       expect(ids('retries'), containsAll(['delivery-direct', 'delivery-flood']));
       expect(ids('flood fallback').first, 'delivery-fallback', reason: 'the Fall back to flood switch is back (messaging plan r2, slice 3)');
       expect(ids('message log').first, 'message-log');
-      expect(ids('devices and keys'), contains('driver-key'));
+      expect(ids('devices and keys'), contains('account-key')); // build 129: the key rows moved to Account › Advanced
       expect(sectionInfo('notifications').title, 'Messages');
       expect(ids('notifications'), contains('notif-enabled'), reason: 'the old section name');
       // The welcome tour row is gone from Settings; search still finds it, and it says where it is now.

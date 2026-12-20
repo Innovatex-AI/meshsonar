@@ -20,6 +20,14 @@ import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
 import '../widgets.dart';
 import 'account_section.dart' show KeyStatusBadge;
 
+/// The website's name as people know it: "meshsonar.com" for any MeshSonar host (cmh.meshsonar.com, api.meshsonar.com),
+/// else the server's own host (a test or self-hosted server).
+String websiteName(AppState s) {
+  final host = Uri.tryParse(s.webPage('/'))?.host ?? '';
+  if (host.isEmpty) return 'the website';
+  return host == 'meshsonar.com' || host.endsWith('.meshsonar.com') ? 'meshsonar.com' : host;
+}
+
 /// Where this phone stands with its website account. Null = not known yet (no key, offline, older server).
 class AccountLinkState {
   final bool linked;
@@ -154,10 +162,10 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => s.openWebPage('/me/devices'),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('My phones on meshsonar.com'),
+              label: Text('My phones on ${websiteName(s)}'),
             ),
           ] else ...[
-            Text('Optional. Link this phone to see and manage its drives on meshsonar.com.', key: const Key('account-not-linked'), style: muted),
+            Text('Optional. Link this phone to see and manage its drives on ${websiteName(s)}.', key: const Key('account-not-linked'), style: muted),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('account-link'),
@@ -272,7 +280,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const SizedBox(height: 12),
                       Text('Linked', textAlign: TextAlign.center, style: t.textTheme.headlineSmall),
                       const SizedBox(height: 8),
-                      Text('This phone and its drives now show under My phones on meshsonar.com.', textAlign: TextAlign.center, style: muted),
+                      Text('This phone and its drives now show under My phones on ${websiteName(s)}.', textAlign: TextAlign.center, style: muted),
                       const SizedBox(height: 20),
                       FilledButton(
                         key: const Key('link-done'),
@@ -286,8 +294,8 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('Two steps', style: t.textTheme.titleMedium),
                         const SizedBox(height: 8),
-                        _Step(n: 1, text: 'Enter the email you use on meshsonar.com. MeshSonar notes it on this phone so the website can find it.'),
-                        _Step(n: 2, text: 'MeshSonar opens meshsonar.com. Sign in with the same email (no account yet? the sign-in page makes one). The phone links by itself.'),
+                        _Step(n: 1, text: 'Enter the email you use on ${websiteName(s)}. MeshSonar notes it on this phone so the website can find it.'),
+                        _Step(n: 2, text: 'MeshSonar opens ${websiteName(s)}. Sign in with the same email (no account yet? the sign-in page makes one). The phone links by itself.'),
                         const SizedBox(height: 16),
                         TextFormField(
                           key: const Key('link-email'),
@@ -316,7 +324,7 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                           icon: _busy
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.open_in_new),
-                          label: Text(_sent ? 'Open meshsonar.com again' : 'Continue on meshsonar.com'),
+                          label: Text(_sent ? 'Open ${websiteName(s)} again' : 'Continue on ${websiteName(s)}'),
                         ),
                         if (_sent) ...[
                           const SizedBox(height: 12),

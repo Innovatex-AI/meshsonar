@@ -101,7 +101,7 @@ void main() {
     test('the status line says what the observer waits for', () async {
       final h = Harness();
       await h.state.init();
-      expect(observerStatusLine(h.state), contains('driver key'));
+      expect(observerStatusLine(h.state), contains('this phone'));
       h.settings.saved = h.state.settings.copyWith(telemetryEnabled: false);
       await h.state.updateSettings(h.state.settings.copyWith(telemetryEnabled: false));
       expect(observerStatusLine(h.state), startsWith('Off.'));

@@ -494,7 +494,7 @@ void main() {
     expect(find.byKey(const Key('leaderboard-not-listed')), findsOneWidget);
     // Round 5 D-9: a way onto the list, with what it needs and shows.
     expect(find.byKey(const Key('leaderboard-join')), findsOneWidget);
-    expect(find.text('It needs an approved driver key, and it shows your callsign and your distance.'), findsOneWidget);
+    expect(find.text('It needs this phone to be set up, and it shows your callsign and your distance.'), findsOneWidget);
     expect(find.text('30 days'), findsOneWidget);
     fail = true;
     await tester.tap(find.text('All time'));

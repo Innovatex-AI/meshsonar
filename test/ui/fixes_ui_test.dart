@@ -217,10 +217,9 @@ void main() {
       expect(h.settings.saved.serverUrl, 'https://other.example');
       expect(h.settings.saved.driverKey, isNull);
       expect(h.settings.saved.keyStatus, DriverKeyStatus.none);
-      // Back on the first level, Account offers a new key.
+      // Build 129: the key rows live on Account › Advanced with the server, so a new key is offered right there.
       expect(find.byKey(const Key('settings-page-account-advanced')), findsOneWidget);
       await showSetting(tester, 'key-create');
-      expect(find.byKey(const Key('settings-page-account-advanced')), findsNothing);
       expect(find.byKey(const Key('key-create')), findsOneWidget);
     },
   );
@@ -263,10 +262,10 @@ void main() {
           .data!;
       expect(
         hint,
-        'Also on the website at https://mesh.example.org/me if you sign in there.',
+        'Also on mesh.example.org under My phones.',
       );
       await showSetting(tester, 'key-website');
-      expect(find.text('Devices and keys'), findsOneWidget);
+      expect(find.text('Phones on this account'), findsOneWidget);
       await tester.tap(find.byKey(const Key('key-website')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('devices-screen')), findsOneWidget, reason: 'native, not a browser hop');
