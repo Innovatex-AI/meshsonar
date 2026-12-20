@@ -18,6 +18,7 @@ import '../layers/repeater_map_source.dart';
 import '../map_layers.dart' show formatSnrShort;
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
+import '../../repeater_regions_line.dart';
 import '../../design/app_surfaces.dart';
 import '../../design/adaptive_tiles.dart';
 
@@ -172,6 +173,7 @@ class RepeaterSheet extends StatelessWidget {
                     }
                   : null,
             ),
+            if (!p.isRoom && p.key.length == 64) RepeaterRegionsLine(repeaterKey: p.key),
             const SizedBox(height: Gap.s),
             _KeyRow(keyHex: p.key),
             const SizedBox(height: Gap.xs),
