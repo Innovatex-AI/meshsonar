@@ -525,7 +525,7 @@ void main() {
 
     await step('antenna', () async {
       // Build 77 (round 5 decision 4): the Antenna row lives in the Drive panel's Medium list (the Dock says "Antenna not set ·
-      // tap to set" only for a radio never set up; this run seeds a profile, so the row is the way in).
+      // tap to set" (since 129: "Set your antenna") only for a radio never set up; this run seeds a profile, so the row is the way in).
       await openMedium(t);
       try {
         if (await tapIn(t, 'drive-panel-medium', 'antenna-chip', wait: const Duration(seconds: 2))) {

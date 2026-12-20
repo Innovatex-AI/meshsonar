@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **Drive panel:** a radio with no antenna set reads "Set your antenna" (tap it to set it) instead of "Antenna not set · tap to set", which was cut off as "tap to...".
+
 ## [1.0.24+128] — 2026-12-20 — Fixes found in the 127 check
 
 - Region preset notes no longer show a double bracket ("USA/Canada (Recommended))"): repeater admin Settings, Settings > Radio, and first-use setup.
