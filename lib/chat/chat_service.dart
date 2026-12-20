@@ -360,7 +360,7 @@ class ChatService {
       direction: Direction.incoming,
       senderName: name,
       tsSender: e.timestamp,
-      tsLocalMs: receivedAtMs(e.timestamp, now),
+      tsLocalMs: receivedAtMs(e.timestamp, now, linkUpMs: e.linkUpMs),
       text: body,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -408,7 +408,7 @@ class ChatService {
       senderName: author,
       senderPrefix: prefix,
       tsSender: e.timestamp,
-      tsLocalMs: receivedAtMs(e.timestamp, now),
+      tsLocalMs: receivedAtMs(e.timestamp, now, linkUpMs: e.linkUpMs),
       text: raw,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -427,22 +427,20 @@ class ChatService {
     // confirmation means delivered, and one that arrives late still does (Outbox.onAck).
   }
 
-  /// How far behind the phone's clock a sender's time must be before the message counts as one the radio STORED while
-  /// the phone was away (a live message reaches the phone within seconds of being sent, flood hops included).
-  static const int storedGapMs = 60000;
-
   /// The receive time a new incoming message is filed under (ts_local_ms: the thread order, the Chats list stamp, search).
   /// Stock MeshCore keeps messages it received while no app was connected in its offline queue WITHOUT a receive time,
   /// and the app takes them off when it reconnects, maybe hours later. Filing them at the moment they were taken put a
   /// morning's messages in one lump at the reconnect time, below what you sent meanwhile (Andy, 2026-12-20). So a message
-  /// whose sender time is more than [storedGapMs] behind the phone is filed under that sender time, as MeshCore One does
-  /// (SyncCoordinator.correctTimestampIfNeeded), unless the sender's clock is clearly wrong (message_time.dart: more than
-  /// 5 minutes ahead or 6 months behind), when the moment it reached the phone is all there is. A live message keeps the
-  /// phone's time, so the order of a conversation in progress never depends on another radio's clock.
-  static int receivedAtMs(int senderSecs, int nowMs) {
+  /// sent BEFORE the link it came over was opened ([linkUpMs]: it can only have waited on the radio) is filed under its
+  /// sender time, as MeshCore One does (SyncCoordinator.correctTimestampIfNeeded), unless the sender's clock is clearly
+  /// wrong (message_time.dart: more than 5 minutes ahead or 6 months behind), when the moment it reached the phone is all
+  /// there is. A message sent while the link was up (or with no link time: live Rx-log copies) keeps the phone's time, so
+  /// a conversation in progress is never reordered by a radio whose clock is a few minutes slow.
+  static int receivedAtMs(int senderSecs, int nowMs, {int? linkUpMs}) {
+    if (linkUpMs == null) return nowMs;
     final t = correctedSenderTime(senderSecs, nowMs);
-    if (t.adjusted) return nowMs;
-    return nowMs - t.ms > storedGapMs ? t.ms : nowMs;
+    if (t.adjusted || t.ms >= linkUpMs) return nowMs;
+    return t.ms;
   }
 
   bool _shouldNotify(String convKey, ChatMessage m, {required bool blocked}) {

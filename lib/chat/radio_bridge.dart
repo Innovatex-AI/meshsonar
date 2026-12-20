@@ -30,8 +30,11 @@ class InboundChannelText extends InboundEvent {
   final String? pathHashes;
   final int? hashSize;
   final int? airMs;
+
+  /// When the radio link it came over opened (unix ms); null for copies heard live on the Rx log. See ChatService.receivedAtMs.
+  final int? linkUpMs;
   const InboundChannelText(
-      {required String radioId, required this.channelSlot, required this.timestamp, required this.text, this.snr, this.pathLen, this.txtType = 0, this.rssi, this.pathHashes, this.hashSize, this.airMs})
+      {required String radioId, required this.channelSlot, required this.timestamp, required this.text, this.snr, this.pathLen, this.txtType = 0, this.rssi, this.pathHashes, this.hashSize, this.airMs, this.linkUpMs})
       : super(radioId);
 }
 
@@ -53,6 +56,9 @@ class InboundDirectText extends InboundEvent {
   final String? pathHashes;
   final int? hashSize;
   final int? airMs;
+
+  /// When the radio link it came over opened (unix ms). See ChatService.receivedAtMs.
+  final int? linkUpMs;
   const InboundDirectText(
       {required String radioId,
       required this.senderPrefix,
@@ -65,7 +71,8 @@ class InboundDirectText extends InboundEvent {
       this.rssi,
       this.pathHashes,
       this.hashSize,
-      this.airMs})
+      this.airMs,
+      this.linkUpMs})
       : super(radioId);
 }
 

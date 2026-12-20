@@ -63,6 +63,10 @@ class InboundMessage {
   /// not correlated or the radio's parameters are unknown.
   final int? airMs;
 
+  /// When the link this message came over was opened. A message whose sender time is before it was sent while no app
+  /// was connected and waited in the radio's offline queue (ChatService.receivedAtMs). Null = unknown.
+  final DateTime? linkUpAt;
+
   const InboundMessage({
     required this.kind,
     this.channelIndex,
@@ -81,6 +85,7 @@ class InboundMessage {
     this.pathHashesHex,
     this.hashSize,
     this.airMs,
+    this.linkUpAt,
   });
 
   bool get wasDirect => pathLen == 0xFF;
