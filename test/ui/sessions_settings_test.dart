@@ -115,7 +115,7 @@ void main() {
     // Round 5 D-3: no Upload button that could only show a toast.
     expect(find.byKey(const ValueKey('sync-s')), findsNothing);
     expect(find.text('On this phone only'), findsOneWidget);
-    expect(find.text('1 ping saved on this phone. Uploads start when your driver key is approved.'), findsOneWidget);
+    expect(find.text('1 ping saved on this phone. Uploads start once the server confirms this phone.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('check-key')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-section-driver')), findsOneWidget);

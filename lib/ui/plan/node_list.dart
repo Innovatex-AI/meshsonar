@@ -285,7 +285,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               onChanged: n.existingKey != null ? null : (v) => _edit((x) => x.copyWith(mine: v)),
             ),
             if (n.existingKey != null)
-              Text('A repeater on the network is yours when you have claimed it (Settings > Account > Claimed radios).', style: t.textTheme.bodySmall),
+              Text('A repeater on the network is yours when you have claimed it (Settings > Account > My radios).', style: t.textTheme.bodySmall),
             const SizedBox(height: Gap.s),
             Semantics(header: true, child: Text('Mount', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
@@ -383,7 +383,7 @@ class PickableNode {
   const PickableNode({required this.key, required this.name, required this.lat, required this.lon, this.room = false, this.mine = false, this.km});
 }
 
-/// The picker's rows: the person's claimed radios with a known position first, then the region's roster and the network
+/// The picker's rows: the person's own (claimed) radios with a known position first, then the region's roster and the network
 /// list (one row per key), nearest to [near] first. Rows farther than [maxKm] from [near] are left out of the network part.
 List<PickableNode> pickableNodes({
   required Iterable<NetworkRepeater> region,

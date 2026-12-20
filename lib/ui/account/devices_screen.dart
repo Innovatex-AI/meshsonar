@@ -83,7 +83,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     if (s.radioProofCapable) return const PersonDevicesScreen();
     final t = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Devices and keys')),
+      appBar: AppBar(title: const Text('Phones on this account')),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async => _load(),

@@ -346,6 +346,7 @@ void main() {
     expect(find.byKey(const Key('privacy-zones-website')), findsNothing);
     expect(resolveSettingsTarget('privacy-zones-website')?.section, 'privacy');
     expect(settingsEntry('privacy-zones-website').id, 'privacy-zones');
+    await closeSettingsPage(tester); // key-website, last above, sits on Account › Advanced
     await showSetting(tester, 'privacy-zones');
     await tester.tap(find.byKey(const Key('privacy-zones')));
     await tester.pumpAndSettle();

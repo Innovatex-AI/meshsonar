@@ -281,7 +281,7 @@ String observerLine(AppState s) {
     ObserverFeedbackState.live => 'Observers confirmed ${f.confirmedPings} of ${f.answeredPings} uploaded pings.',
     ObserverFeedbackState.waiting => 'Observers: waiting for the first upload (pings upload every few minutes).',
     ObserverFeedbackState.unavailable => 'Observers: this server does not report them.',
-    ObserverFeedbackState.noKey => 'Observers: needs a driver key, because only uploaded pings can be matched.',
+    ObserverFeedbackState.noKey => 'Observers: starts once this phone is set up, because only uploaded pings can be matched.',
   };
 }
 

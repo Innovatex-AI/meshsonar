@@ -69,7 +69,7 @@ String observerStatusLine(AppState s) {
         : 'On: starts when your radio is connected.';
   }
   if (s.connected && s.radioKind == RadioKind.simulator) return 'The simulator is connected: nothing is shared from it.';
-  if (!s.keyApproved) return 'On: starts once this phone\'s driver key is approved.';
+  if (!s.keyApproved) return 'On: starts once the server confirms this phone.';
   return 'On: starts after you have seen what MeshSonar shares (the sheet shown on first launch).';
 }
 

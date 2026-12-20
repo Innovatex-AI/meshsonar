@@ -125,7 +125,7 @@ class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: NoteCard('MeshSonar does not know any of your radios yet. Prove your own radio first: connect it and claim it '
-                  'under Settings > Account > Claimed radios.', key: Key('msb-owner-none')),
+                  'under Settings > Account > My radios.', key: Key('msb-owner-none')),
             ),
           for (final r in radios)
             InsetRow(

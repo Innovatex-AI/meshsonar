@@ -188,7 +188,7 @@ class _JoinLeaderboard extends StatelessWidget {
           label: const Text('Join the leaderboard'),
         ),
         const SizedBox(height: Gap.xs),
-        Text('It needs an approved driver key, and it shows your callsign and your distance.',
+        Text('It needs this phone to be set up, and it shows your callsign and your distance.',
             key: const Key('leaderboard-join-note'), textAlign: TextAlign.center, style: t.textTheme.bodySmall),
       ]),
     );

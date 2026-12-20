@@ -99,7 +99,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
       child: Padding(
         padding: const EdgeInsets.all(Gap.m),
         child: Text(
-          'Claiming several repeaters needs a server that offers it. Claim a repeater from Claimed radios meanwhile.',
+          'Claiming several repeaters needs a server that offers it. Claim a repeater from My radios meanwhile.',
           style: t.textTheme.bodyMedium,
         ),
       ),

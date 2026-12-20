@@ -38,6 +38,7 @@ String? settingsPageOfKey(String key) {
     ('unit-', 'units'),
     ('profile-', 'profile'),
     ('site-', 'account-advanced'),
+    ('key-', 'account-advanced'), // the upload key rows moved under Account › Advanced (build 129)
     ('auto-sync', 'uploads'),
     ('sync-', 'uploads'),
     ('diagnostics-power', 'diagnostics-advanced'),

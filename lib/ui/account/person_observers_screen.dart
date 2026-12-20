@@ -160,7 +160,7 @@ class _PersonObserversScreenState extends State<PersonObserversScreen> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               const Text(
                                 'No observers yet. Connect your radio and this phone shows up here. '
-                                'To add a fixed observer, claim it under Claimed radios.',
+                                'To add a fixed observer, claim it under My radios.',
                                 key: Key('person-observers-empty'),
                               ),
                               TextButton.icon(

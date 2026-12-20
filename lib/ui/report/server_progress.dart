@@ -44,7 +44,7 @@ const serverWeeksCaption =
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return (id: '401', text: 'The server does not recognise this driver key, so it cannot share your history. Check the key in Settings.', retry: false);
+        return (id: '401', text: 'The server does not recognise this phone, so it cannot share your history. Check Settings › Account.', retry: false);
       case 403:
         final why = switch (e.serverStatus) {
           'rejected' => 'This driver key was rejected',
@@ -149,7 +149,7 @@ class _ServerBody extends StatelessWidget {
         key: Key('progress-server-empty'),
         icon: Icons.cloud_queue,
         title: 'No drives uploaded yet',
-        body: 'Drives appear here once they are uploaded to the server with your driver key. Drives on this phone are under "On this phone".',
+        body: 'Drives appear here once they are uploaded from this phone. Drives on this phone are under "On this phone".',
       ));
       return _list(children);
     }
