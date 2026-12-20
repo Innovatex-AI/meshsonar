@@ -190,6 +190,12 @@ class RectGrid {
   }
 }
 
+/// Where labels may sit on a [size] map: inside the overlays' [inset], 4 pt off every edge.
+Rect labelBoundsFor(Size size, EdgeInsets inset) => Rect.fromLTRB(inset.left + 4, inset.top + 4, size.width - inset.right - 4, size.height - inset.bottom - 4);
+
+/// [box] lies wholly inside [bounds] (touching an edge counts as inside).
+bool rectInside(Rect bounds, Rect box) => !(box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom);
+
 /// Greedy collision-avoided placement. [measure] gives a label's size (padding included). [obstacles] are rectangles
 /// no label may touch (cluster bubbles, overlays). Pure: same input, same output.
 List<PlacedLabel> placeRepeaterLabels({
@@ -217,7 +223,7 @@ List<PlacedLabel> placeRepeaterLabels({
     if (c.slots != null) continue; // tags have no badge
     g.add(Rect.fromCircle(center: c.anchor, radius: c.markerRadius), c.id);
   }
-  bool inside(Rect box) => !(box.left < bounds.left || box.right > bounds.right || box.top < bounds.top || box.bottom > bounds.bottom);
+  bool inside(Rect box) => rectInside(bounds, box);
   final placed = <PlacedLabel>[];
   for (final c in order) {
     if (placed.length >= budget) break;
@@ -426,6 +432,8 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
 
   final Map<String, _PlacedGeo> _geo = {};
   Set<String> _visible = const {};
+  /// The labels the last placement put on the map (the rest of [_geo] are fading out).
+  Set<String> _placedIds = const {};
   Object? _version;
   double _zoom = -1;
   Offset _refScreen = Offset.zero;
@@ -481,11 +489,19 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       fontSize,
     );
     final moved = _refCenter == null ? double.infinity : (camera.latLngToScreenOffset(_refCenter!) - _refScreen).distance;
+    // Between placements the labels follow the map, so a small pan (under the move threshold) can carry one past the edge or under an
+    // overlay: place again at once, so no label is left cut off.
+    final keepIn = labelBoundsFor(size, widget.inset).inflate(0.5); // half a point of slack for projection rounding
+    bool escaped() => _placedIds.any((id) {
+          final g = _geo[id];
+          return g != null && !rectInside(keepIn, (camera.latLngToScreenOffset(g.geo) + g.rel) & g.placed.rect.size);
+        });
     final need = _version != version ||
         (zoom - _zoom).abs() > kLabelZoomThreshold ||
         moved > kLabelMoveThreshold ||
         size != _size ||
-        (camera.rotation - _rotation).abs() > 1;
+        (camera.rotation - _rotation).abs() > 1 ||
+        escaped();
     final now = SchedulerBinding.instance.currentFrameTimeStamp;
     List<PlacedLabel>? fresh;
     if (need) {
@@ -506,13 +522,16 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     if (_fader.animating) _again();
 
     final draw = <DrawnLabel>[];
+    final screen = Offset.zero & size;
     for (final s in shown) {
       final g = _geo[s.label.candidate.id];
       if (g == null) continue;
       final anchor = camera.latLngToScreenOffset(g.geo);
       final rel = g.rel;
+      final rect = (anchor + rel) & s.label.rect.size;
+      if (!rectInside(screen, rect)) continue; // a label fading out as the map moves is never drawn across the edge
       draw.add(DrawnLabel(
-        rect: (anchor + rel) & s.label.rect.size,
+        rect: rect,
         text: s.label.candidate.text,
         alpha: s.alpha,
         stale: s.label.candidate.stale,
@@ -657,12 +676,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       ));
     }
     _visible = {for (final c in cands) c.id};
-    final bounds = Rect.fromLTRB(
-      widget.inset.left + 4,
-      widget.inset.top + 4,
-      size.width - widget.inset.right - 4,
-      size.height - widget.inset.bottom - 4,
-    );
+    final bounds = labelBoundsFor(size, widget.inset);
     LabelPainter.applyLook(lookSpec, look, brightness == Brightness.dark);
     final style = LabelPainter.styleFor(fontSize);
     final pad = _pill ? const Size(12, 4) : const Size(6, 2);
@@ -692,6 +706,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
       _geo[g.placed.candidate.id] = g;
     }
     _geo.removeWhere((k, _) => !_visible.contains(k));
+    _placedIds = {for (final p in placed) p.candidate.id};
     return placed;
   }
 }
