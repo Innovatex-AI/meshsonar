@@ -5,8 +5,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-- **Drive panel:** a radio with no antenna set reads "Set your antenna" (tap it to set it) instead of "Antenna not set · tap to set", which was cut off as "tap to...".
-
 ## [1.0.24+129] — 2026-12-20 — Account and radio setup made simple
 
 - **Settings › Account opens with one card, "This phone".** The phone sets itself up to upload drives (no key to make, copy or paste), and the card says where it stands in plain words: setting up, ready ("drives upload as KE4BFI"), waiting for the server, or removed.
@@ -16,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Switching and claiming from the radio card:** the connected radio card says how to switch to another radio and has **Claim this radio** (or "On your account" once claimed). The page is titled Radios while connected.
 - **One name for your claimed radios: My radios**, as on meshsonar.com/me/radios (it was "Claimed radios" in the app).
 - The website is named by the server you use (meshsonar.com, or a test server's own address), not a fixed name.
+- **Drive panel:** a radio with no antenna set reads "Set your antenna" (tap it to set it) instead of "Antenna not set · tap to set", which was cut off as "tap to...".
 
 ## [1.0.24+128] — 2026-12-20 — Fixes found in the 127 check
 
