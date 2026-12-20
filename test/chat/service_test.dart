@@ -8,8 +8,8 @@ import 'support.dart';
 
 InboundChannelText chText(int slot, int ts, String text, {double? snr}) =>
     InboundChannelText(radioId: radioA, channelSlot: slot, timestamp: ts, text: text, snr: snr, pathLen: 2);
-InboundDirectText dm(int ts, String text, {int txtType = 0}) =>
-    InboundDirectText(radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: ts, text: text, txtType: txtType);
+InboundDirectText dm(int ts, String text, {int txtType = 0, int? linkUpMs}) =>
+    InboundDirectText(radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: ts, text: text, txtType: txtType, linkUpMs: linkUpMs);
 
 void main() {
   group('inbound', () {
@@ -245,4 +245,42 @@ void main() {
       expect(await h.service.importLink(radioA, 'garbage'), isA<LinkRejected>());
     });
   });
+
+  group('2026-12-20: messages the radio stored while the phone was away are filed at their own time', () {
+    test('taken off the radio an hour late: thread order and Chats stamp use the sender time, not the moment of the pull', () {
+      final h = Harness();
+      h.bob();
+      final now = h.clock.ms;
+      final nowS = now ~/ 1000;
+      final linkUp = now - 5000; // the link came back 5 s ago
+      h.service.handleInbound(dm(nowS - 3600, 'sent an hour ago', linkUpMs: linkUp));
+      h.service.handleInbound(dm(nowS - 1800, 'sent half an hour ago', linkUpMs: linkUp));
+      final dmKey = ConvKey.dm(bobKey.substring(0, 12));
+      final msgs = h.service.page(dmKey).messages;
+      final byText = {for (final m in msgs) m.text: m};
+      expect(byText['sent an hour ago']!.tsLocalMs, now - 3600 * 1000);
+      expect(byText['sent half an hour ago']!.tsLocalMs, now - 1800 * 1000);
+      expect(h.store.messages.conversation(dmKey)!.lastTsMs, now - 1800 * 1000);
+    });
+
+    test('a live message keeps the phone time, even from a radio whose clock is minutes slow; a clearly wrong clock too', () {
+      const now = 1760000000000;
+      const up = now - 3600 * 1000; // link up for an hour
+      expect(ChatService.receivedAtMs(1760000000 - 240, now, linkUpMs: up), now, reason: 'sent while connected, sender clock 4 min slow');
+      expect(ChatService.receivedAtMs(1760000000 - 600, now, linkUpMs: now - 2000), now - 600000, reason: 'sent 10 min before the link came back: stored');
+      expect(ChatService.receivedAtMs(1760000000 + 3600, now, linkUpMs: now - 2000), now, reason: 'sender clock an hour ahead');
+      expect(ChatService.receivedAtMs(100, now, linkUpMs: now - 2000), now, reason: 'sender clock never set');
+      expect(ChatService.receivedAtMs(1760000000 - 600, now), now, reason: 'no link time (a live Rx-log copy)');
+    });
+
+    test('channel messages too', () async {
+      final h = Harness();
+      final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+      final nowS = h.clock.ms ~/ 1000;
+      h.service.handleInbound(InboundChannelText(
+          radioId: radioA, channelSlot: 1, timestamp: nowS - 900, text: 'Alice: earlier', pathLen: 2, linkUpMs: h.clock.ms - 1000));
+      expect(h.service.page(ch.convKey).messages.single.tsLocalMs, (nowS - 900) * 1000);
+    });
+  });
+
 }

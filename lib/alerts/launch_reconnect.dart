@@ -7,7 +7,11 @@
 //  * Build 77 (round 5 R1): a radio connected any other way (by hand, from the connect screen) ends the "Could not reach"
 //    state at once ([radioConnected]), and the person can [dismiss] it.
 //  * Starts within about a second of launch; tries with growing waits (1, 3, 6, 10, 15, 20, 30, 30 s: about two minutes)
-//    then stops and says so. The person can always press Reconnect.
+//    then says so ("Could not reach"). It does NOT stop there (Andy, 2026-12-20: the radio keeps storing messages while the
+//    phone is away, and the app must pull them when the radio is back): while auto-connect is On it keeps trying once every
+//    [watchEvery] (60 s) until the radio answers, the person disconnects or picks another radio, or switches auto-connect
+//    Off. Before this a radio that came back after two minutes was never re-read until the app was opened again. The
+//    person can always press Reconnect.
 //  * Does nothing when no radio is saved, when the person disconnected or handed the radio over on purpose (the store holds
 //    auto-connect until the next connect), when a radio is already connected, or when [blocked] says so.
 //  * [state] and [statusText] are what the Chat tab shows: "Reconnecting to <radio>…".
@@ -51,7 +55,16 @@ class LaunchReconnect extends ChangeNotifier {
     this.delay = defaultDelay,
     Future<void> Function(Duration d)? wait,
     this.maxAttempts = 8,
+    this.watchEvery = const Duration(seconds: 60),
   }) : wait = wait ?? ((d) => Future<void>.delayed(d));
+
+  /// After the quick tries gave up: one more try this often while auto-connect is On ([_watchTick]).
+  final Duration watchEvery;
+  Timer? _watch;
+  bool _watchBusy = false;
+
+  /// True while the slow "keep trying" loop runs after the quick tries gave up.
+  bool get watching => _watch != null;
 
   static bool _never() => false;
   static AutoConnectMode _always() => AutoConnectMode.always;
@@ -148,19 +161,67 @@ class LaunchReconnect extends ChangeNotifier {
     }
     _set(LaunchReconnectState.gaveUp);
     log?.add('reconnect', 'gave up after $_attempt tries');
+    _startWatch();
+  }
+
+  void _startWatch() {
+    if (!mode().onForeground || _released) return;
+    _watch?.cancel();
+    _watch = Timer.periodic(watchEvery, (_) => unawaited(_watchTick()));
+    log?.add('reconnect', 'keeps trying every ${watchEvery.inSeconds} s');
+  }
+
+  void _stopWatch() {
+    _watch?.cancel();
+    _watch = null;
+  }
+
+  /// One slow try. Skipped while a quick loop or a manual connect runs, or the drive's own reconnect ([blocked]).
+  Future<void> _watchTick() async {
+    if (_watchBusy || _running != null) return;
+    if (_cancel || _released || !mode().onForeground) {
+      _stopWatch();
+      return;
+    }
+    if (isConnected()) {
+      _stopWatch();
+      return;
+    }
+    if (blocked()) return;
+    final radio = store.autoConnectTarget;
+    if (radio == null) {
+      _stopWatch();
+      return;
+    }
+    _watchBusy = true;
+    bool ok;
+    try {
+      ok = await connect(radio.device);
+    } catch (_) {
+      ok = false;
+    } finally {
+      _watchBusy = false;
+    }
+    if (!ok) return;
+    _stopWatch();
+    _radio = radio;
+    _set(LaunchReconnectState.connected);
+    log?.add('reconnect', 'connected: the radio is back');
   }
 
   /// A radio is connected (by this loop, by hand, by the drive's own reconnect): nothing is left to say. A "Could not
   /// reach" line goes at once; a loop still waiting ends at its next check.
   void radioConnected() {
     _released = false;
+    _stopWatch();
     if (_state == LaunchReconnectState.gaveUp) {
       log?.add('reconnect', 'cleared: a radio is connected');
       _set(LaunchReconnectState.idle);
     }
   }
 
-  /// The person closed the "Could not reach" line. Reconnect stays one tap away on the Drive tab and in More > Radio.
+  /// The person closed the "Could not reach" line (the slow tries go on: the line only goes away). Reconnect stays one tap
+  /// away on the Drive tab and in More > Radio.
   void dismiss() {
     if (_state != LaunchReconnectState.gaveUp) return;
     log?.add('reconnect', 'dismissed');
@@ -171,6 +232,7 @@ class LaunchReconnect extends ChangeNotifier {
   void cancel() {
     _cancel = true;
     _released = true;
+    _stopWatch();
     _set(LaunchReconnectState.idle); // the Dock's Cancel must show at once, not after the current wait ends
   }
 
@@ -179,6 +241,7 @@ class LaunchReconnect extends ChangeNotifier {
   void modeChanged() {
     if (mode() != AutoConnectMode.off) return;
     _cancel = true;
+    _stopWatch();
     if (!active) _set(LaunchReconnectState.idle);
   }
 
@@ -190,6 +253,7 @@ class LaunchReconnect extends ChangeNotifier {
     if (_released || !mode().onForeground) return;
     if (_running != null || isConnected()) return;
     if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
+    _stopWatch(); // a fresh quick loop; it starts the slow one again if it gives up
     await run(reason: 'dropped');
   }
 
@@ -198,6 +262,13 @@ class LaunchReconnect extends ChangeNotifier {
     if (!mode().onForeground) return;
     if (_running != null || isConnected()) return;
     if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
+    _stopWatch();
     await run(reason: 'foreground');
+  }
+
+  @override
+  void dispose() {
+    _stopWatch();
+    super.dispose();
   }
 }
