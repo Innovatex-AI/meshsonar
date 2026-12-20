@@ -563,6 +563,9 @@ void main() {
       lr.addListener(() => texts.add(lr.statusText));
       await lr.run();
       expect(texts.first, 'Reconnecting to Radio One…');
+      expect(lr.watching, isTrue, reason: 'after the quick tries it keeps trying once a minute');
+      lr.cancel(); // the person disconnects: the slow tries stop (and no timer outlives the test)
+      expect(lr.watching, isFalse);
     });
   });
 
