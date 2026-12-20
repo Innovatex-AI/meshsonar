@@ -120,7 +120,9 @@ build_drive_harness() {
   HARNESS_APP="$SRC/build/ios/iphonesimulator/Runner.app"
   if [ "${NO_BUILD:-0}" = 1 ] && [ -d "$HARNESS_APP" ]; then echo "-- harness build skipped (NO_BUILD=1)"; return 0; fi
   echo "-- harness build (debug, simulator, target $FLOW_TEST)"
-  flutter build ios --simulator --debug --no-pub ${UDID:+-d "$UDID"} --target "$FLOW_TEST" 2>&1 | tail -3 | tee "$OUT/harness-build.log"
+  # The build runs before the device loop sets UDID: with macOS and Chrome also listed, flutter refuses to build without -d.
+  local BUILD_UDID="${UDID:-$(pick_udid "${DEVICES%%|*}" || true)}"
+  flutter build ios --simulator --debug --no-pub ${BUILD_UDID:+-d "$BUILD_UDID"} --target "$FLOW_TEST" 2>&1 | tail -3 | tee "$OUT/harness-build.log"
   [ -d "$HARNESS_APP" ] || { echo "!! harness build produced no Runner.app"; exit 2; }
 }
 
