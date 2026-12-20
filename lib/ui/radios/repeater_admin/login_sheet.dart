@@ -428,12 +428,12 @@ class _LoginSheetState extends State<LoginSheet> {
         if (m.routeLine != null && m.resetRoute != null)
           AppSwitchTile(
             switchKey: const Key('login-flood'),
-            title: 'Flood instead',
+            title: 'Flood instead', // copy-ok: repeater admin route choice, as in the official MeshCore app
             value: m.route == LoginRoute.search,
             onChanged: m.phase == LoginPhase.waiting ? null : (v) => m.setRoute(v ? LoginRoute.search : LoginRoute.saved),
           ),
         Text(
-          flood ? 'The login floods the mesh: slower and more airtime. Your radio learns a route if it works.' : 'Sent straight along the saved route. Quickest, least airtime.',
+          flood ? 'The login floods the mesh: slower and more airtime. Your radio learns a route if it works.' : 'Sent straight along the saved route. Quickest, least airtime.', // copy-ok: repeater admin route choice, as in the official MeshCore app
           key: const Key('login-route-help'),
           style: t.textTheme.bodySmall?.copyWith(color: c.textMuted),
         ),
@@ -474,7 +474,7 @@ class _LoginSheetState extends State<LoginSheet> {
                     m.setRoute(LoginRoute.search);
                     _go();
                   },
-                  child: const Text('Try with flood'),
+                  child: const Text('Try with flood'), // copy-ok: repeater admin route choice, as in the official MeshCore app
                 ),
               CupertinoButton(key: const Key('login-retry'), minimumSize: const Size(Hit.min, Hit.min), onPressed: () => _go(), child: const Text('Try again')),
             ]),

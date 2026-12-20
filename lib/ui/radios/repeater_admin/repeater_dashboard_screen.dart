@@ -185,7 +185,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
 
   String _subtitle() => [
         c.caps.isAdmin ? 'Admin' : 'Guest',
-        _route ?? 'No route (floods)',
+        _route ?? 'No route (floods)', // copy-ok: repeater admin route choice, as in the official MeshCore app
         if (c.snapshot?.identity.firmware case final fw?) fw.startsWith('v') ? fw : 'v$fw',
       ].join(' · ');
 
@@ -232,8 +232,8 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                     groupKey: const Key('group-route'),
                     header: 'Route',
                     footer: _route == null
-                        ? 'Your radio has no saved route to it, so each request floods. Your radio learns a route from the first answer.'
-                        : 'Your radio sends straight along this route. Reset it if the repeater stops answering; the next request floods and a new route is learned.',
+                        ? 'Your radio has no saved route to it, so each request floods. Your radio learns a route from the first answer.' // copy-ok: repeater admin route choice, as in the official MeshCore app
+                        : 'Your radio sends straight along this route. Reset it if the repeater stops answering; the next request floods and a new route is learned.', // copy-ok: repeater admin route choice, as in the official MeshCore app
                     rows: [
                       GroupRow(rowKey: const Key('route-row'), valueKey: const Key('v-route'), title: 'Saved route', value: _route ?? 'None'),
                       if (_route != null && widget.resetRoute != null) GroupRow(rowKey: const Key('route-reset'), title: 'Reset route', action: true, onTap: _confirmResetRoute),
@@ -416,13 +416,13 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     final go = await showAppActionSheet<bool>(
       context,
       title: 'Reset the route?',
-      message: 'Your radio forgets its saved route to $_name. The next request floods the mesh (more airtime) and your radio learns a new route from the answer.',
+      message: 'Your radio forgets its saved route to $_name. The next request floods the mesh (more airtime) and your radio learns a new route from the answer.', // copy-ok: repeater admin route choice, as in the official MeshCore app
       actions: const [AppAction('Reset route', true, isDefault: true, key: Key('route-reset-confirm'))],
     );
     if (go != true || !mounted) return;
     try {
       await _resetRoute();
-      if (mounted) showAppToast(context, 'Route reset. The next request floods.', kind: AppToastKind.success);
+      if (mounted) showAppToast(context, 'Route reset. The next request floods.', kind: AppToastKind.success); // copy-ok: repeater admin route choice, as in the official MeshCore app
     } catch (_) {
       if (mounted) showAppToast(context, 'Your radio did not reset the route. Try again.', kind: AppToastKind.error);
     }
