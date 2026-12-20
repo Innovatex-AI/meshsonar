@@ -1,6 +1,7 @@
 // What the Tools screens need from the rest of the app, behind one small interface. In the app it is backed by AppState
 // ([AppStateToolsHost]); widget tests put a fake in a [ToolsHostScope] so a screen is tested with a real RadioTools over the
 // simulated radio and none of the app's network, storage or drive machinery.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -53,6 +54,10 @@ abstract class ToolsHost implements Listenable {
 
   /// Opens the screen that connects a radio.
   void openConnect(BuildContext context);
+
+  /// Discover regions got [regions] (null = no answer) from the repeater [keyHex]: send it to the server in the background,
+  /// when this phone has a driver key and no privacy zone holds it back. Returns at once; failures are ignored.
+  void reportRegionAnswer(String keyHex, List<String>? regions);
 }
 
 class ToolsHostScope extends InheritedWidget {
@@ -182,4 +187,7 @@ class AppStateToolsHost implements ToolsHost {
   @override
   void openConnect(BuildContext context) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
+
+  @override
+  void reportRegionAnswer(String keyHex, List<String>? regions) => unawaited(s.regionAnswers.report(keyHex, regions));
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
+import 'package:meshsonar/ui/settings/account_section.dart' show keyScannerForTests;
 
 import 'fakes.dart';
 
@@ -53,6 +54,34 @@ void main() {
     expect(find.text('Driver key: ••••9876'), findsOneWidget);
     expect(find.textContaining('websiteKey'), findsNothing, reason: 'the full key is never shown');
     expect(h.client.requestCalls, 0);
+  });
+
+  testWidgets('scanning the website QR code uses the key; a code that is not a key is refused (Discord, Dec 2026)', (tester) async {
+    void Function(String)? camera;
+    keyScannerForTests = (context, onCode) {
+      camera = onCode;
+      return const ColoredBox(color: Colors.black, key: Key('fake-camera'));
+    };
+    addTearDown(() => keyScannerForTests = null);
+    final h = await openSettings(tester);
+    h.client.statusResult = (status: DriverKeyStatus.approved, display: 'KE4BFI');
+    await tester.ensureVisible(find.byKey(const Key('key-scan')));
+    await tester.tap(find.byKey(const Key('key-scan')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fake-camera')), findsOneWidget);
+    expect(find.text('Point the camera at the QR code beside your key on the website'), findsOneWidget);
+
+    camera!('meshcore://contact/add?name=x');
+    await tester.pump();
+    expect(find.text('Not a MeshSonar driver key. Scan the code beside the key on the website.'), findsOneWidget);
+    expect(h.client.statusCalls, 0);
+
+    camera!('ms_scannedKey0123456789abcdefghijklmnopqrs9876');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fake-camera')), findsNothing, reason: 'the scanner closes on a key');
+    expect(h.client.lastStatusKey, 'ms_scannedKey0123456789abcdefghijklmnopqrs9876');
+    expect(h.settings.saved.driverKey, 'ms_scannedKey0123456789abcdefghijklmnopqrs9876');
+    expect(find.textContaining('scannedKey'), findsNothing, reason: 'the full key is never shown');
   });
 
   testWidgets('a pending website key is saved and shows pending', (tester) async {

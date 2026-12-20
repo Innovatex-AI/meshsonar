@@ -3,6 +3,7 @@
 //   POST /api/cmh/wardrive-checkin       x-driver-key: {lat, lon, mode, sending} -> region, rules, activeDrivers, floodIntervalSec
 //   POST /api/cmh/repeater-checks-due    x-driver-key: {keys} -> {regions: [keys], basic: [keys]} this phone should ask now
 //   POST /api/cmh/repeater-checks        x-driver-key: {results, lat, lon} -> {stored}
+//   GET  /api/cmh/repeater-regions?key=  public: the regions a repeater last told a driver it serves (RepeaterRegions)
 // Capabilities `wardriveRules` and `repeaterChecks`. Pure Dart + http.
 import 'dart:async';
 import 'dart:convert';
@@ -125,6 +126,38 @@ class RepeaterCheckResult {
       };
 }
 
+/// `GET /api/cmh/repeater-regions?key=` (public): the last answer a repeater gave a driver's app to MeshCore's anonymous
+/// "regions" request. [regions] is null when no app asked it yet; a list of only "*" (the wildcard) means it carries no
+/// region scope ([noRegion]).
+class RepeaterRegions {
+  final String key;
+  final String? name;
+  final List<String>? regions;
+  final DateTime? regionsAt;
+  final bool? regionsOk;
+  final bool noRegion;
+  const RepeaterRegions({required this.key, this.name, this.regions, this.regionsAt, this.regionsOk, this.noRegion = false});
+
+  static RepeaterRegions? tryParse(Object? o) {
+    if (o is! Map || o['key'] is! String) return null;
+    final r = o['regions'];
+    final at = o['regionsAt'];
+    final ok = o['regionsOk'];
+    final regions = r is List ? [for (final x in r) if (x is String && x.trim().isNotEmpty) x.trim()] : null;
+    return RepeaterRegions(
+      key: o['key'] as String,
+      name: o['name'] is String ? o['name'] as String : null,
+      regions: regions,
+      regionsAt: at is String ? DateTime.tryParse(at) : null,
+      regionsOk: ok is bool ? ok : null,
+      noRegion: o['noRegion'] == true || (regions != null && regions.isNotEmpty && regions.every((x) => x == '*')),
+    );
+  }
+
+  /// The region names it serves, without the wildcard "*".
+  List<String> get named => [for (final r in regions ?? const <String>[]) if (r != '*') r];
+}
+
 class WardriveApiException implements Exception {
   final String message;
   final int? status;
@@ -139,16 +172,17 @@ class WardriveApi {
   final Duration timeout;
   WardriveApi(this.baseUrl, {http.Client? client, this.timeout = const Duration(seconds: 15)}) : _http = client ?? http.Client();
 
-  Uri _url(String fn) {
+  Uri _url(String fn, [Map<String, String>? query]) {
     var path = baseUrl.path;
     while (path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
     }
-    return baseUrl.replace(path: '$path/api/cmh/$fn', query: null, fragment: null);
+    final u = baseUrl.replace(path: '$path/api/cmh/$fn', query: null, fragment: null);
+    return query == null || query.isEmpty ? u : u.replace(queryParameters: query);
   }
 
-  Future<Object?> _call(String method, String fn, {String? driverKey, Object? body}) async {
-    final req = http.Request(method, _url(fn))..headers['accept'] = 'application/json';
+  Future<Object?> _call(String method, String fn, {String? driverKey, Object? body, Map<String, String>? query}) async {
+    final req = http.Request(method, _url(fn, query))..headers['accept'] = 'application/json';
     if (driverKey != null) req.headers['x-driver-key'] = driverKey;
     if (body != null) {
       req.headers['content-type'] = 'application/json';
@@ -203,5 +237,13 @@ class WardriveApi {
   Future<void> reportChecks(String driverKey, List<RepeaterCheckResult> results, {double? lat, double? lon}) async {
     if (results.isEmpty) return;
     await _call('POST', 'repeater-checks', driverKey: driverKey, body: {'results': [for (final r in results) r.toJson()], 'lat': ?lat, 'lon': ?lon});
+  }
+
+  /// What [repeaterKey] (64 hex) last answered a driver's app about its regions. Public: no driver key is sent.
+  Future<RepeaterRegions> repeaterRegions(String repeaterKey) async {
+    final j = await _call('GET', 'repeater-regions', query: {'key': repeaterKey.trim().toLowerCase()});
+    final r = RepeaterRegions.tryParse(j);
+    if (r == null) throw const WardriveApiException('unreadable answer');
+    return r;
   }
 }

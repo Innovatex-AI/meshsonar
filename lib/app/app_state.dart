@@ -96,6 +96,7 @@ import 'repeater_batch.dart';
 import 'radio_proof.dart';
 import 'driver_settings_controller.dart';
 import 'privacy_zones_controller.dart';
+import 'region_answer_uploader.dart';
 import 'context_upload_hook.dart';
 import 'drive_context_hook.dart';
 import 'messages.dart';
@@ -542,6 +543,26 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         clock: services.clock,
         purgeSupported: () => uploadSiteConfig?.zonePurge == true,
       );
+
+  RegionAnswerUploader? _regionAnswers;
+
+  /// Tools > Discover regions answers, sent to the server's repeater checks in the background (lib/app/region_answer_uploader.dart):
+  /// only with a driver key, a server that has `repeaterChecks` (or has not said), and never from inside a privacy zone.
+  RegionAnswerUploader get regionAnswers => _regionAnswers ??= RegionAnswerUploader(
+        driverKey: () => _settings.driverKey,
+        api: _wardriveApi,
+        position: () {
+          final f = _phoneFix?.fix;
+          if (f == null || services.clock().toUtc().difference(f.at.toUtc()).abs() > const Duration(minutes: 10)) return null;
+          return (lat: f.lat, lon: f.lon);
+        },
+        zones: () => privacyZones.gate,
+        enabled: () => (uploadSiteConfig ?? _siteConfig)?.repeaterChecks != false,
+        log: (l) => debugPrint(l),
+      );
+
+  /// `GET /api/cmh/repeater-regions?key=` (public): the regions [repeaterKey] last told a driver's app it serves.
+  Future<RepeaterRegions> repeaterRegions(String repeaterKey) => _wardriveApi().repeaterRegions(repeaterKey);
 
   DriverSettingsController? _driverSettings;
 
@@ -2873,6 +2894,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         if (e.hops == 1 && RegExp(r'^[0-9a-f]{64}$').hasMatch(e.repeater) && !_probedThisDrive.contains(e.repeater)) e.repeater,
     ];
     if (keys.isEmpty) return;
+    // Dec 20 2026: a check carries the ping's position, so a ping inside a privacy zone (or before the zones are read) asks and sends
+    // nothing, like every other upload (sync_service fails closed the same way).
+    if (privacyZones.gate.hides(ping.lat, ping.lon)) return;
     _probeAt = now;
     _probedThisDrive.addAll(keys);
     final api = _wardriveApi();

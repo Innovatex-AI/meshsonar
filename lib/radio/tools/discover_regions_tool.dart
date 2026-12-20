@@ -17,7 +17,11 @@ class RegionAnswer {
 
   /// Null = the repeater did not answer.
   final List<String>? regions;
-  const RegionAnswer(this.keyHex, this.name, this.regions);
+
+  /// The question went out on air (false: the radio refused it or dropped the link, so a null [regions] says nothing
+  /// about the repeater).
+  final bool sent;
+  const RegionAnswer(this.keyHex, this.name, this.regions, {this.sent = true});
 }
 
 enum RegionsState { idle, asking, done }
@@ -27,7 +31,11 @@ class DiscoverRegionsTool {
   static const Duration minWait = Duration(seconds: 6);
 
   final ToolsRadio radio;
-  DiscoverRegionsTool(this.radio);
+
+  /// Called with each answer as it comes (also a clear "no answer"), e.g. to send it to the server. It must not block:
+  /// the tool does not wait for it, and an error in it is ignored.
+  final void Function(RegionAnswer answer)? onAnswer;
+  DiscoverRegionsTool(this.radio, {this.onAnswer});
 
   final _changed = StreamController<void>.broadcast();
   Stream<void> get changed => _changed.stream;
@@ -73,16 +81,23 @@ class DiscoverRegionsTool {
       asking = i + 1;
       _changed.add(null);
       final c = list[i];
-      final regions = await _ask(c.publicKeyHex);
-      answers.add(RegionAnswer(c.publicKeyHex, c.name.isEmpty ? c.publicKeyHex.substring(0, 8) : c.name, regions));
+      final (:sent, :regions) = await _ask(c.publicKeyHex);
+      final answer = RegionAnswer(c.publicKeyHex, c.name.isEmpty ? c.publicKeyHex.substring(0, 8) : c.name, regions, sent: sent);
+      answers.add(answer);
       _changed.add(null);
+      // Only an answer, or silence after the question really went out (and the radio stayed connected), says anything.
+      if (sent && (regions != null || radio.isConnected)) {
+        try {
+          onAnswer?.call(answer);
+        } catch (_) {}
+      }
       if (!radio.isConnected) break;
     }
     state = RegionsState.done;
     _changed.add(null);
   }
 
-  Future<List<String>?> _ask(String keyHex) async {
+  Future<({bool sent, List<String>? regions})> _ask(String keyHex) async {
     final early = <BinaryResponsePush>[];
     int? tag;
     final done = Completer<Uint8List?>();
@@ -103,18 +118,18 @@ class DiscoverRegionsTool {
     try {
       final key = Uint8List.fromList([for (var i = 0; i < 64; i += 2) int.parse(keyHex.substring(i, i + 2), radix: 16)]);
       final sent = await radio.send(encodeSendAnonReq(key, anonRegionsRequest), priority: CommandPriority.user);
-      if (sent is! SentFrame) return null;
+      if (sent is! SentFrame) return (sent: false, regions: null);
       tag = sent.tag;
       for (final a in early) {
         if (a.tag == tag && !done.isCompleted) done.complete(a.data);
       }
       final wait = Duration(milliseconds: sent.estTimeoutMs) * 1.5;
       final data = await done.future.timeout(wait < minWait ? minWait : wait, onTimeout: () => null);
-      return data == null ? null : parseAnonRegions(data);
+      return (sent: true, regions: data == null ? null : parseAnonRegions(data));
     } on TimeoutException {
-      return null;
+      return (sent: tag != null, regions: null);
     } on StateError {
-      return null;
+      return (sent: false, regions: null);
     } finally {
       await sub.cancel();
     }
