@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- Region preset notes no longer show a double bracket ("USA/Canada (Recommended))"): repeater admin Settings, Settings > Radio, and first-use setup.
+
 ## [1.0.24+127] — 2026-12-20 — More wardrive data, your own flood settings, radio battery on the map
 
 - **Two floods a minute** (was one). Where the map has no result from the last 14 days, every automatic ping is a #wardriving flood, at most two a minute and never closer than about 30 s. On mapped roads the automatic ping stays a zero-hop check. Regions default to 120 floods an hour per driver; a region's admins can set fewer.

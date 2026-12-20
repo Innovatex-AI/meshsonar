@@ -726,7 +726,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           subtitle: cmp == null
               ? 'No preset on file for $region.'
               : cmp.allMatch
-                  ? 'Matches the $region preset (${preset!.name}).'
+                  ? 'Matches the $region preset: ${preset!.name}.'
                   : cmp.anyDiffers
                       ? 'Differs from the $region preset in: ${cmp.differing.join(', ')}.'
                       : 'Not enough reported to compare with the $region preset.',

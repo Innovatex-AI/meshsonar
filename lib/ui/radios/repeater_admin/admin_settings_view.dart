@@ -137,8 +137,8 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     if (params != null && preset != null) {
       final matches = (params.freqMhz - preset.freqMhz).abs() <= 0.0011 && (params.bwKhz - preset.bwKhz).abs() <= 0.051 && params.sf == preset.sf && params.cr == preset.cr;
       parts.add(matches
-          ? 'Matches the region preset (${preset.name}).'
-          : 'Differs from the region preset (${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}).');
+          ? 'Matches the region preset: ${preset.name}.'
+          : 'Differs from the region preset ${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}.');
     }
     parts.add('Radio changes need a typed confirmation and take effect after a reboot. A wrong value takes the repeater off the air.');
     return parts.join(' ');
