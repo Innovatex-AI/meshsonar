@@ -71,7 +71,8 @@ class PhoneFixNoteChip extends StatelessWidget {
     if (text == null || state.driving) return const SizedBox.shrink();
     return Chip(
       avatar: const Icon(Icons.history, size: 16),
-      label: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // Two lines, never an ellipsis: the chip gets half the map width, too narrow for "Last known location, 2 d ago".
+      label: Text(text, maxLines: 2, softWrap: true),
       visualDensity: VisualDensity.compact,
     );
   }
