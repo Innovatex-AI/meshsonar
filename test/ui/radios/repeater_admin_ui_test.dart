@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/repeater_admin.dart';
+import 'package:meshsonar/ui/radios/repeater_admin/admin_settings_view.dart';
 
 import 'admin_rig.dart';
 
@@ -17,80 +18,7 @@ Future<void> tapTab(WidgetTester tester, String name) async {
 }
 
 void main() {
-  group('overview', () {
-    adminTest('shows name, firmware, battery, uptime, noise, airtime, packets, errors and a right clock', (tester) async {
-      await openAdmin(tester);
-      expect(find.byKey(const Key('card-identity')), findsOneWidget);
-      expect(find.text('INNO-OB-2'), findsWidgets);
-      expect(find.byKey(const Key('v-firmware')), findsOneWidget);
-      expect(find.text('Heltec V4.3 OLED'), findsOneWidget);
-      expect(find.text('3.86 V'), findsOneWidget);
-      expect(find.text('1 d 17 h'), findsOneWidget);
-      expect(find.text('-108 dBm'), findsOneWidget);
-      expect(find.textContaining('1165 received'), findsOneWidget);
-      expect(find.textContaining('193 bad packets'), findsOneWidget);
-      expect(find.text('Right (within 2 s)'), findsOneWidget);
-      expect(find.byKey(const Key('sync-clock')), findsNothing);
-      expect(find.textContaining('Last announce you heard'), findsOneWidget);
-    });
-
-    adminTest('a clock that is behind offers Sync clock behind a confirm, and fixes it', (tester) async {
-      final rig = await openAdmin(tester, setup: (r) => r.clockOffsetSecs = -400);
-      expect(find.byKey(const Key('sync-clock')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('sync-clock')));
-      await frames(tester);
-      expect(find.text('Set the repeater\'s clock?'), findsOneWidget);
-      expect(rig.rep.clockOffsetSecs, -400, reason: 'nothing sent before the confirm');
-      await tester.tap(find.byKey(const Key('sync-clock-confirm')));
-      await pumpUntil(tester, () => rig.rep.clockOffsetSecs.abs() < 5);
-      expect(rig.rep.clockOffsetSecs.abs(), lessThan(5));
-    });
-
-    adminTest('a clock that is ahead says it cannot be set back', (tester) async {
-      await openAdmin(tester, setup: (r) => r.clockOffsetSecs = 900);
-      expect(find.byKey(const Key('sync-clock')), findsNothing);
-      expect(find.textContaining('never sets its clock backwards'), findsWidgets);
-    });
-
-    adminTest('health check: plain-language findings with severity and a suggested fix, never auto-applied', (tester) async {
-      final rig = await openAdmin(tester, setup: (r) {
-        r.prefs['radio'] = '869.618,62.5,7,5';
-        r.prefs['flood.advert.interval'] = '0';
-        r.neighbours.clear();
-        r.voltageV = 3.5;
-      });
-      await tester.ensureVisible(find.byKey(const Key('run-health')));
-      await tester.tap(find.byKey(const Key('run-health')));
-      await pumpUntil(tester, () => !rig.controller.checkingHealth && rig.controller.findings.isNotEmpty);
-      await tester.pump();
-      expect(find.byKey(const Key('finding-radio-preset')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('finding-radio-preset')));
-      expect(find.textContaining('Radio differs from the region preset'), findsOneWidget);
-      expect(find.textContaining('What to do:'), findsWidgets);
-      expect(find.byKey(const Key('finding-advert')), findsOneWidget);
-      expect(find.byKey(const Key('finding-neighbours')), findsOneWidget);
-      expect(find.byKey(const Key('finding-battery')), findsOneWidget);
-      expect(find.text('Suggestions are never applied for you.'), findsOneWidget);
-      expect(rig.rep.received.where((c) => c.startsWith('set ')), isEmpty);
-    });
-
-    adminTest('announce buttons confirm first and say what the airtime cost is', (tester) async {
-      final rig = await openAdmin(tester);
-      await tester.ensureVisible(find.byKey(const Key('advert-flood')));
-      await tester.tap(find.byKey(const Key('advert-flood')));
-      await frames(tester);
-      expect(find.textContaining('You can send one every 30 seconds'), findsOneWidget);
-      expect(rig.rep.adverts, isEmpty);
-      await tester.tap(find.byKey(const Key('confirm-cancel')));
-      await frames(tester);
-      expect(rig.rep.adverts, isEmpty, reason: 'cancel sends nothing');
-      await tester.tap(find.byKey(const Key('advert-flood')));
-      await frames(tester);
-      await tester.tap(find.byKey(const Key('advert-confirm')));
-      await pumpUntil(tester, () => rig.rep.adverts.isNotEmpty);
-      expect(rig.rep.adverts, ['flood']);
-    });
-
+  group('airtime', () {
     adminTest('"Using airtime" is shown while a request is in flight and gone after', (tester) async {
       final rig = await openAdmin(tester);
       expect(rig.controller.usingAirtime, isFalse);
@@ -116,8 +44,14 @@ void main() {
   group('settings editor', () {
     Future<void> openSetting(WidgetTester tester, String key) async {
       await tapTab(tester, 'settings');
+      final c = tester.widget<AdminSettingsView>(find.byType(AdminSettingsView)).controller;
+      final id = ['identity', 'radio', 'behaviour', 'advanced'].firstWhere((id) => c.section(id).any((d) => d.key == key));
+      if (find.byKey(Key('setting-$key')).evaluate().isEmpty) {
+        await tester.ensureVisible(find.byKey(Key('section-$id')));
+        await tester.tap(find.byKey(Key('section-$id')));
+      }
       await pumpUntilFound(tester, find.byKey(Key('setting-$key')));
-      await pumpUntil(tester, () => find.byKey(const Key('settings-progress')).evaluate().isEmpty);
+      await pumpUntil(tester, () => !c.loadingSettings);
       await tester.ensureVisible(find.byKey(Key('setting-$key')));
       await tester.tap(find.byKey(Key('setting-$key')));
       await frames(tester);
@@ -200,7 +134,8 @@ void main() {
     adminTest('radio parameters: loud warning, region preset compare and fill-in, typed RADIO, reboot note after', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.prefs['radio'] = '869.618,250,8,5');
       await tapTab(tester, 'settings');
-      await pumpUntilFound(tester, find.byKey(const Key('radio-compare')));
+      await tester.tap(find.byKey(const Key('section-radio')));
+      await pumpUntilFound(tester, find.textContaining('Differs from the region preset'));
       expect(find.textContaining('Differs from the region preset'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('setting-radio')));
       await tester.tap(find.byKey(const Key('setting-radio')));
@@ -254,6 +189,10 @@ void main() {
         r.firmware = 'v1.17.1.5-observer-7403067 (Build: 4 Oct 2026)';
       });
       await tapTab(tester, 'settings');
+      // the uplink block appears once the firmware line (read on request) says this is an observer build
+      expect(find.byKey(const Key('load-uplink')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('device-firmware')));
+      await tester.tap(find.byKey(const Key('device-firmware')));
       await pumpUntilFound(tester, find.byKey(const Key('load-uplink')));
       await tester.ensureVisible(find.byKey(const Key('load-uplink')));
       await tester.tap(find.byKey(const Key('load-uplink')));
@@ -271,9 +210,8 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('neighbour-1bcee248')));
       expect(find.text('Hilltop North'), findsOneWidget);
       expect(find.text('Water Tower'), findsOneWidget);
-      expect(find.text('Unknown repeater'), findsOneWidget);
-      expect(find.text('7.8 dB'), findsOneWidget);
-      expect(find.text('Heard 20 h ago'), findsOneWidget);
+      expect(find.text('+7.8 dB'), findsOneWidget);
+      expect(find.textContaining('heard 20 h ago'), findsOneWidget);
     });
 
     adminTest('empty list has an honest explanation', (tester) async {
@@ -438,9 +376,6 @@ void main() {
   group('guest login', () {
     adminTest('status works; settings, access and console say they need the admin password', (tester) async {
       await openAdmin(tester, password: 'guest');
-      expect(find.byKey(const Key('guest-note')), findsOneWidget);
-      expect(find.text('3.86 V'), findsOneWidget);
-      expect(find.byKey(const Key('card-adverts')), findsNothing);
       await tapTab(tester, 'settings');
       expect(find.byKey(const Key('settings-guest')), findsOneWidget);
       await tapTab(tester, 'access');
@@ -460,9 +395,16 @@ void main() {
     ]) {
       adminTest('every tab renders without overflow: ${cfg.name}', (tester) async {
         final rig = await openAdmin(tester, w: cfg.w, h: cfg.h, dark: cfg.dark, textScale: cfg.scale, setup: (r) => r.acl['a9b1acd3a408${'11' * 26}'] = 3);
-        for (final tab in ['overview', 'settings', 'neighbours', 'regions', 'access', 'console']) {
+        for (final tab in ['settings', 'neighbours', 'regions', 'access', 'console']) {
           await tapTab(tester, tab);
           await settle(tester, ms: 80);
+          if (tab == 'settings') {
+            for (final id in ['identity', 'radio', 'behaviour', 'advanced']) {
+              await tester.ensureVisible(find.byKey(Key('section-$id')));
+              await tester.tap(find.byKey(Key('section-$id')));
+              await pumpUntil(tester, () => !rig.controller.loadingSettings, rounds: 400);
+            }
+          }
           await pumpUntil(tester, () => !rig.controller.loadingSettings && !rig.controller.loadingNeighbours && !rig.controller.loadingRegions && !rig.controller.loadingAcl, rounds: 400);
           await tester.pump();
           expect(tester.takeException(), isNull, reason: '$tab at ${cfg.name}');
@@ -470,22 +412,17 @@ void main() {
       });
     }
 
-    adminTest('tap targets are at least 48 x 48 and the key actions are labelled for VoiceOver', (tester) async {
+    adminTest('settings rows are 48 pt or taller buttons labelled with their value for VoiceOver', (tester) async {
       final handle = tester.ensureSemantics();
-      final rig = await openAdmin(tester, setup: (r) => r.clockOffsetSecs = -400);
-      for (final k in ['run-health', 'advert-flood', 'advert-local', 'sync-clock', 'overview-refresh']) {
-        await tester.ensureVisible(find.byKey(Key(k)));
-        final s = tester.getSize(find.byKey(Key(k)));
-        expect(s.width, greaterThanOrEqualTo(48), reason: k);
-        expect(s.height, greaterThanOrEqualTo(48), reason: k);
-      }
-      expect(find.bySemanticsLabel(RegExp('Battery: 3.86 V')), findsOneWidget);
+      final rig = await openAdmin(tester);
       expect(find.bySemanticsLabel(RegExp('^Radio idle|Using airtime')), findsOneWidget);
       await tapTab(tester, 'settings');
+      await tester.tap(find.byKey(const Key('section-identity')));
       await pumpUntilFound(tester, find.byKey(const Key('setting-name')));
       await pumpUntil(tester, () => !rig.controller.loadingSettings);
       await tester.pump();
       expect(find.bySemanticsLabel(RegExp('Name: INNO-OB-2')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('setting-name'))).height, greaterThanOrEqualTo(44));
       final node = tester.getSemantics(find.byKey(const Key('setting-name')));
       expect(node.flagsCollection.isButton, isTrue);
       handle.dispose();

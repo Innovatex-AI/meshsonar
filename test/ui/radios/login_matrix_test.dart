@@ -85,7 +85,7 @@ void main() {
     expect(o.kind, LoginKind.noReply);
     expect(o.kind, isNot(LoginKind.wrongPassword));
     expect(o.waitedSecs, isNotNull);
-    expect(LoginCopy.noReply(24), allOf(contains('No reply after 24 s'), contains('Wrong password'), contains('stale')));
+    expect(LoginCopy.noReply(24), allOf(contains('No reply after 24 s'), contains('Wrong password'), contains('no longer works')));
     expect(LoginCopy.noReply(24), isNot(contains('not accepted')));
     expect(r.model.routeStale, isTrue);
     await r.link.close();

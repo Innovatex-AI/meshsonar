@@ -105,10 +105,42 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     gateByFirmware: true,
   );
   final key = keyHex.toLowerCase();
-  final len = contact?.outPathLen;
-  final hops = len == null || len < 0 || len == 0xFF ? null : len & 63;
-  final route = hops == null ? null : (hops == 0 ? 'Direct' : 'Via $hops');
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RepeaterDashboardScreen(controller: controller, keyHex: key, routeLine: route)));
+  // The route is read from the radio's own contact (a local read over the link, no airtime), on open and after a login or reset.
+  Future<String?> readRoute() async {
+    final l = await _contacts(session);
+    final c = [for (final c in l.contacts) if (c.publicKeyHex == key) c].firstOrNull;
+    return c == null ? null : routeLineOf(c.outPathLen, c.outPath);
+  }
+
+  await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RepeaterDashboardScreen(
+            controller: controller,
+            keyHex: key,
+            routeLine: contact == null ? null : routeLineOf(contact.outPathLen, contact.outPath),
+            readRoute: readRoute,
+            // CMD_RESET_PATH: the next request floods and the radio learns a new route from the answer (official app "Reset path").
+            resetRoute: () async {
+              await session.resetContactPath(key);
+            },
+          )));
+}
+
+/// The radio's saved route as MeshCore apps show it: "Direct", or the hop hashes in hex ("2 hops · 5a › c3"; 2- and 3-byte hashes
+/// show 4 or 6 hex digits). Null when the radio has no route (requests flood). [outPathLen] packs the hop count in its low 6 bits and
+/// the hash size minus one in the top 2 (MeshCore 1.14+); 0xFF or negative = no route.
+String? routeLineOf(int? outPathLen, List<int>? outPath) {
+  final len = outPathLen;
+  if (len == null || len < 0 || len == 0xFF) return null;
+  final hops = len & 63;
+  if (hops == 0) return 'Direct';
+  final size = ((len >> 6) & 3) + 1;
+  final bytes = outPath ?? const <int>[];
+  final names = <String>[
+    for (var i = 0; i < hops && (i + 1) * size <= bytes.length; i++)
+      [for (var j = 0; j < size; j++) bytes[i * size + j].toRadixString(16).padLeft(2, '0')].join(),
+  ];
+  final word = '$hops ${hops == 1 ? 'hop' : 'hops'}';
+  return names.length == hops ? '$word · ${names.join(' › ')}' : word;
 }
 
 /// A room is a conversation: its thread carries the login bar (messaging plan r2, 4.7). The old stand-alone room screen is gone.

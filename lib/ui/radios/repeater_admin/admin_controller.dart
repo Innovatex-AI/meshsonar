@@ -1,5 +1,5 @@
 // The state behind the repeater admin screens. One controller per repeater screen: it owns the [RepeaterAdminSession], the
-// last thing read for each tab, the health findings, and the changes made in this visit. Screens read it and call it; they
+// last thing read for each section, and the changes made in this visit. Screens read it and call it; they
 // never talk to the radio. Passwords arrive here as the person types them, go to the session's login and (only when the
 // person chose "Remember passwords on this phone") the vault - nowhere else.
 import 'dart:async';
@@ -14,7 +14,7 @@ import '../../../radio/has_connection.dart';
 import '../../../radio/default_passwords.dart';
 import '../../../radio/login_outcome.dart';
 import '../../../radio/repeater_admin.dart';
-import '../../../radio/repeater_health.dart';
+import '../../../radio/repeater_health.dart' show ObserverStatus;
 import '../../../radio/repeater_settings.dart';
 import '../../../radio/repeater_wire.dart';
 
@@ -57,11 +57,6 @@ class RepeaterAdminController extends ChangeNotifier {
   /// The new dashboard hides settings the repeater's firmware does not have (it reads its version once admin).
   final bool gateByFirmware;
 
-  /// Auto refresh interval (never below two minutes in the app; tests shorten it).
-  final Duration autoRefreshEvery;
-
-  /// Uptime seen at the previous health check in this app run (to spot a restart in between).
-  static final Map<String, int> _lastUptime = {};
 
   RepeaterAdminController({
     required this.session,
@@ -76,7 +71,6 @@ class RepeaterAdminController extends ChangeNotifier {
     DateTime Function()? clock,
     this.historyRepo,
     this.gateByFirmware = false,
-    this.autoRefreshEvery = const Duration(minutes: 2),
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
       _airtime = v;
@@ -101,11 +95,7 @@ class RepeaterAdminController extends ChangeNotifier {
 
   // ---- data
   RepeaterSnapshot? snapshot;
-  bool loadingOverview = false;
-  String? overviewStep;
   Map<String, SettingValue> settings = {};
-  bool loadingSettings = false;
-  ({int done, int total})? settingsProgress;
   List<RepeaterNeighbour>? neighbours;
   bool loadingNeighbours = false;
   bool neighboursByStrength = false;
@@ -115,11 +105,8 @@ class RepeaterAdminController extends ChangeNotifier {
   bool loadingRegions = false;
   ObserverStatus? observer;
   bool loadingObserver = false;
-  List<HealthFinding> findings = const [];
-  bool checkingHealth = false;
-  String? healthStep;
 
-  /// Messages per tab ('overview', 'settings', 'neighbours', 'regions', 'access').
+  /// Messages per section ('status', 'telemetry', 'settings', 'neighbours', 'regions', 'access').
   final Map<String, AdminNotice> notices = {};
 
   /// The last change made to each setting key in this visit (for "current -> new", undo and re-check).
@@ -140,7 +127,6 @@ class RepeaterAdminController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _auto?.cancel();
     unawaited(_act?.cancel());
     session.dispose();
     super.dispose();
@@ -204,10 +190,12 @@ class RepeaterAdminController extends ChangeNotifier {
       return false;
     }
     session.adoptLogin(known);
+    final ck = session.loginClock;
+    if (ck != null && snapshot?.clock == null) _setSnapshot(clock: ck);
     _resumed = true;
     stage = AdminStage.ready;
     _changed();
-    unawaited(refreshOverview());
+    // Nothing is asked of the repeater on resume (official MeshCore app since v1.20, MeshCore One): the person taps Request status.
     return true;
   }
 
@@ -230,9 +218,12 @@ class RepeaterAdminController extends ChangeNotifier {
       factoryPasswordInUse = detectFactoryPassword(password);
       AdminSessions.set(session.keyHex, r);
       loginOutcome = LoginOutcome(r.isAdmin ? LoginKind.admin : LoginKind.guest);
+      // The clock comes free with the login reply; nothing else is asked until the person taps something (official app v1.20:
+      // "status no longer fetched automatically after login, to save airtime"; MeshCore One does the same).
+      final ck = session.loginClock;
+      if (ck != null) snapshot = RepeaterSnapshot(stats: null, telemetry: null, identity: const RepeaterIdentity(), clock: ck, problems: const []);
       stage = AdminStage.ready;
       _changed();
-      unawaited(refreshOverview());
       return true;
     } on AdminException catch (e) {
       if (seq != _loginSeq) return false;
@@ -261,7 +252,6 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    setAutoRefresh(false);
     statusAt = null;
     AdminSessions.drop(session.keyHex);
     await session.logout();
@@ -272,12 +262,15 @@ class RepeaterAdminController extends ChangeNotifier {
     acl = null;
     regions = null;
     observer = null;
-    findings = const [];
     lastApplied.clear();
     _changed();
   }
 
   // ------------------------------------------------------------------ reads
+  //
+  // Every read below runs only because the person tapped something: Request status, a section they opened, a group they
+  // expanded, a refresh button. Nothing is asked of the repeater on login, on a timer or in the background. That is how the
+  // official MeshCore app (since v1.20) and MeshCore One behave, and it keeps the mesh's shared airtime for traffic.
 
   String _msg(Object e) => e is AdminException ? e.message : 'Something went wrong. Try again.';
 
@@ -291,51 +284,25 @@ class RepeaterAdminController extends ChangeNotifier {
     return false;
   }
 
-  /// Reads the status (and the firmware version once). [full] also reads telemetry, the clock and the identity (health check).
-  Future<void> refreshOverview({bool full = false}) async {
-    if (loadingOverview) return;
-    loadingOverview = true;
-    loadHistory();
-    _notice('overview', null);
-    _changed();
-    try {
-      final before = snapshot;
-      final got = await session.readSnapshot(full: full, onStep: (s) {
-        overviewStep = s;
-        _changed();
-      });
-      // A light read (status only) keeps what earlier reads found: telemetry, the clock, name and board.
-      final bi = before?.identity, gi = got.identity;
-      snapshot = RepeaterSnapshot(
-        stats: got.stats ?? before?.stats,
-        telemetry: got.telemetry ?? before?.telemetry,
-        identity: RepeaterIdentity(name: gi.name ?? bi?.name, role: gi.role ?? bi?.role, firmware: gi.firmware ?? bi?.firmware, board: gi.board ?? bi?.board),
-        clock: got.clock ?? before?.clock,
-        problems: got.problems,
-      );
-      final st = snapshot?.stats;
-      if (st != null) _stamp(st);
-      if (snapshot!.problems.isNotEmpty) _notice('overview', snapshot!.problems.join('\n'));
-      _recomputeFindings();
-    } catch (e) {
-      if (!_lostLink(e)) _notice('overview', _msg(e));
-    } finally {
-      loadingOverview = false;
-      overviewStep = null;
-      _changed();
-    }
+  void _setSnapshot({RepeaterStats? stats, RepeaterTelemetry? telemetry, RepeaterIdentity? identity, ClockCheck? clock}) {
+    final s = snapshot;
+    snapshot = RepeaterSnapshot(
+      stats: stats ?? s?.stats,
+      telemetry: telemetry ?? s?.telemetry,
+      identity: identity ?? s?.identity ?? const RepeaterIdentity(),
+      clock: clock ?? s?.clock,
+      problems: s?.problems ?? const [],
+    );
   }
-
-  // ------------------------------------------------------------------ dashboard: status, history, auto refresh
 
   /// When the last status read succeeded (null before the first).
   DateTime? statusAt;
   bool loadingStatus = false;
 
-  /// The stored readings of the last 7 days (oldest first), for the sparklines.
+  /// The stored readings of the last 7 days (oldest first). Kept on the phone only; no screen reads it any more.
   List<StatsPoint> history = const [];
 
-  /// False while the app is in the background: auto refresh waits.
+  /// False while the app is in the background.
   bool foreground = true;
 
   void _stamp(RepeaterStats st) {
@@ -360,7 +327,7 @@ class RepeaterAdminController extends ChangeNotifier {
               queue: st.txQueueLen));
       loadHistory();
     } catch (_) {
-      // history is a nicety; a database problem never breaks the dashboard
+      // history is a nicety; a database problem never breaks the page
     }
   }
 
@@ -372,29 +339,26 @@ class RepeaterAdminController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Reads the status only (pull to refresh, the menu's Refresh, auto refresh). [background] marks auto refresh: when the radio is
-  /// busy with anything else it is dropped at once, never queued.
-  Future<void> refreshStatus({bool background = false}) async {
-    if (loadingStatus || loadingOverview) return;
+  /// "Request status": one GET_STATUS request (guests may ask too).
+  Future<void> refreshStatus() async {
+    if (loadingStatus) return;
     loadingStatus = true;
-    if (!background) _notice('overview', null);
+    _notice('status', null);
     _changed();
     try {
-      final st = await session.readStatus(background: background);
-      final s = snapshot;
-      snapshot = RepeaterSnapshot(stats: st, telemetry: s?.telemetry, identity: s?.identity ?? const RepeaterIdentity(), clock: s?.clock, problems: s?.problems ?? const []);
+      final st = await session.readStatus();
+      _setSnapshot(stats: st);
       _stamp(st);
-      _recomputeFindings();
     } catch (e) {
-      final quiet = e is AdminException && (e.kind == AdminErrorKind.busy || e.kind == AdminErrorKind.cancelled);
-      if (!quiet && !_lostLink(e) && !background) _notice('overview', _msg(e));
+      final quiet = e is AdminException && e.kind == AdminErrorKind.cancelled;
+      if (!quiet && !_lostLink(e)) _notice('status', _msg(e));
     } finally {
       loadingStatus = false;
       _changed();
     }
   }
 
-  /// Reads the telemetry block again (the Telemetry page).
+  /// Reads the telemetry block (the Telemetry page, on open and on refresh).
   Future<void> refreshTelemetry() async {
     if (loadingTelemetry) return;
     loadingTelemetry = true;
@@ -402,8 +366,7 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
     try {
       final t = await session.readTelemetry();
-      final s = snapshot;
-      snapshot = RepeaterSnapshot(stats: s?.stats, telemetry: t, identity: s?.identity ?? const RepeaterIdentity(), clock: s?.clock, problems: s?.problems ?? const []);
+      _setSnapshot(telemetry: t);
     } catch (e) {
       if (!_lostLink(e)) _notice('telemetry', _msg(e));
     } finally {
@@ -414,58 +377,100 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool loadingTelemetry = false;
 
-  /// Auto refresh is OFF by default (airtime is shared). On, it asks every [autoRefreshEvery] (two minutes in the app), only while
-  /// the app is in the foreground and the radio's request queue is idle.
-  bool get autoRefresh => _auto != null;
-  Timer? _auto;
-
-  void setAutoRefresh(bool on) {
-    _auto?.cancel();
-    _auto = null;
-    if (on) _auto = Timer.periodic(autoRefreshEvery, (_) => unawaited(autoTick()));
-    _changed();
-  }
-
-  /// One auto refresh tick (public so tests can drive it without waiting).
-  Future<void> autoTick() async {
-    if (_disposed || stage != AdminStage.ready || !foreground || session.queueBusy || !session.queue.autoRefreshEnabled) return;
-    await refreshStatus(background: true);
-  }
-
-  /// "Stay logged in": the login is kept when the dashboard closes (resumed within 10 minutes). Off by default.
+  /// "Stay logged in": the login is kept when the page closes (resumed within 10 minutes). Off by default.
   bool stayLoggedIn = false;
 
-  Future<void> loadSettings({bool force = false}) async {
-    if (loadingSettings || !session.isAdmin) return;
-    // Skip only when every setting on the screen was read already (the health check reads a few, and that used to stop the
-    // Settings page from ever reading the rest).
-    if (!force && visibleSettings.every((d) => d.secret || d.getCommand == null || settings[d.key] != null)) return;
-    loadingSettings = true;
+  // ---- settings, one group at a time (MeshCore One reads a section's values when it is opened, the official app per item)
+
+  /// Settings sections being read now, by id ('identity', 'radio', 'behaviour', 'advanced').
+  final Set<String> loadingSections = {};
+
+  /// Sections read at least once in this visit.
+  final Set<String> readSections = {};
+
+  bool get loadingSettings => loadingSections.isNotEmpty || loadingKeys.isNotEmpty;
+
+  /// The settings of one section of the Settings page, in screen order. Secrets are never read; the radio line and the
+  /// read-only switch are shown elsewhere.
+  List<SettingDef> section(String id) => [
+        for (final d in visibleSettings)
+          if (!d.secret && d.getCommand != null && d.key != 'allow.read.only' && _inSection(d, id)) d,
+      ];
+
+  static bool _needsRead(SettingValue? v) => v == null || v.state == ReadState.silent || v.state == ReadState.error;
+
+  static bool _inSection(SettingDef d, String id) => switch (id) {
+        'identity' => !d.expert && d.group == SettingGroup.identity,
+        'radio' => !d.expert && d.group == SettingGroup.radio,
+        'behaviour' => !d.expert && d.group == SettingGroup.routing,
+        'advanced' => d.expert,
+        _ => false,
+      };
+
+  /// Reads one section's values (one `get` per setting in it), when the person opens it. [force] reads again what is on screen.
+  Future<void> loadSection(String id, {bool force = false}) async {
+    if (loadingSections.contains(id) || !session.isAdmin) return;
+    final only = [for (final d in section(id)) if (force || _needsRead(settings[d.key])) d];
+    if (only.isEmpty) {
+      readSections.add(id);
+      _changed();
+      return;
+    }
+    loadingSections.add(id);
     _notice('settings', null);
     _changed();
     try {
-      // Only the settings this repeater's screen shows, in screen order, each shown the moment it is read.
-      final only = [for (final d in visibleSettings) if (force || settings[d.key] == null) d];
       final got = await session.readSettings(
         only: only,
-        onProgress: (d, t) {
-          settingsProgress = (done: d, total: t);
-          _changed();
-        },
         onValue: (v) {
           settings = {...settings, v.def.key: v};
           _changed();
         },
-        // three silent reads in a row: the repeater is gone for now; stop instead of waiting out every remaining setting
+        // three silent reads in a row: the repeater is gone for now; stop instead of waiting out the rest
         giveUpAfterSilent: 3,
       );
       settings = {...settings, ...got};
-      _recomputeFindings();
+      readSections.add(id);
     } catch (e) {
       if (!_lostLink(e)) _notice('settings', _msg(e));
     } finally {
-      loadingSettings = false;
-      settingsProgress = null;
+      loadingSections.remove(id);
+      _changed();
+    }
+  }
+
+  /// Reads one setting (the refresh arrow on a single row).
+  Future<void> loadSetting(SettingDef d) async {
+    if (!session.isAdmin || d.secret || d.getCommand == null) return;
+    loadingKeys.add(d.key);
+    _changed();
+    try {
+      final v = await session.readSetting(d);
+      settings = {...settings, d.key: v};
+    } catch (e) {
+      if (!_lostLink(e)) _notice('settings', _msg(e));
+    } finally {
+      loadingKeys.remove(d.key);
+      _changed();
+    }
+  }
+
+  final Set<String> loadingKeys = {};
+
+  /// The repeater's firmware version line (`ver`), read on request from the Device group.
+  bool loadingFirmware = false;
+  Future<void> loadFirmware() async {
+    if (loadingFirmware || !session.isAdmin) return;
+    loadingFirmware = true;
+    _changed();
+    try {
+      final fw = await session.readFirmware();
+      final i = snapshot?.identity;
+      _setSnapshot(identity: RepeaterIdentity(name: i?.name, role: i?.role, firmware: fw ?? i?.firmware, board: i?.board));
+    } catch (e) {
+      if (!_lostLink(e)) _notice('settings', _msg(e));
+    } finally {
+      loadingFirmware = false;
       _changed();
     }
   }
@@ -476,7 +481,7 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Settings a screen shows for this node.
   List<SettingDef> get visibleSettings => [for (final d in repeaterSettings) if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key)) d];
 
-  /// The first firmware version (major, minor) that has each setting (plan 5.3). Unknown keys exist everywhere.
+  /// The first firmware version (major, minor) that has each setting. Unknown keys exist everywhere.
   static const Map<String, (int, int)> settingMinFirmware = {
     'path.hash.mode': (1, 14),
     'loop.detect': (1, 14),
@@ -484,7 +489,7 @@ class RepeaterAdminController extends ChangeNotifier {
     'owner.info': (1, 12),
   };
 
-  /// The repeater's firmware (major, minor), or null while it is not known (only an admin reads it).
+  /// The repeater's firmware (major, minor), or null while it is not known (read only when the person asks).
   (int, int)? get firmware => parseFirmwareVersion(snapshot?.identity.firmware);
 
   bool _hasFirmwareFor(String key) {
@@ -500,20 +505,20 @@ class RepeaterAdminController extends ChangeNotifier {
     return !isRoom && (!gateByFirmware || have == null || have.$1 > 1 || have.$2 >= 10);
   }
 
-  /// What this login lets the dashboard show.
+  /// What this login lets the page show.
   RemoteCaps get caps => RemoteCaps(isAdmin: session.isAdmin, fwLevel: session.firmwareLevel);
 
   /// Neighbours exist on repeaters (not rooms) whose protocol level is 2 or more; an unknown level shows them.
   bool get hasNeighbours => !isRoom && (session.firmwareLevel == null || session.firmwareLevel! >= 2);
 
+  /// Read once per open or refresh, newest first; "Strongest" only sorts what is already on the phone (no second read).
   Future<void> loadNeighbours() async {
     if (loadingNeighbours) return;
     loadingNeighbours = true;
     _notice('neighbours', null);
     _changed();
     try {
-      neighbours = await session.readNeighbours(order: neighboursByStrength ? 2 : 0);
-      _recomputeFindings();
+      neighbours = await session.readNeighbours(order: 0);
     } catch (e) {
       if (!_lostLink(e)) _notice('neighbours', _msg(e));
     } finally {
@@ -522,9 +527,22 @@ class RepeaterAdminController extends ChangeNotifier {
     }
   }
 
-  Future<void> setNeighbourOrder({required bool byStrength}) async {
+  /// The neighbour list in the chosen order.
+  List<RepeaterNeighbour>? get sortedNeighbours {
+    final l = neighbours;
+    if (l == null) return null;
+    final out = [...l];
+    if (neighboursByStrength) {
+      out.sort((a, b) => b.snrDb.compareTo(a.snrDb));
+    } else {
+      out.sort((a, b) => a.secondsAgo.compareTo(b.secondsAgo));
+    }
+    return out;
+  }
+
+  void setNeighbourOrder({required bool byStrength}) {
     neighboursByStrength = byStrength;
-    await loadNeighbours();
+    _changed();
   }
 
   Future<void> loadAcl() async {
@@ -568,7 +586,6 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
     try {
       observer = ObserverStatus.parse(await session.readObserverRaw());
-      _recomputeFindings();
     } catch (e) {
       if (!_lostLink(e)) _notice('settings', _msg(e));
     } finally {
@@ -579,75 +596,13 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool get isObserverBuild => snapshot?.identity.isObserverBuild ?? false;
 
-  // ------------------------------------------------------------------ health
-
-  /// The values the check reads from the settings.
-  static const List<String> _healthKeys = ['radio', 'tx', 'flood.advert.interval', 'advert.interval', 'repeat', 'flood.max'];
-
-  void _recomputeFindings() {
-    final s = snapshot;
-    final values = <String, String>{
-      for (final e in settings.entries)
-        if (e.value.ok && e.value.value != null) e.key: e.value.value!,
-    };
-    findings = evaluateHealth(HealthInput(
-      stats: s?.stats,
-      telemetry: s?.telemetry,
-      clockSkewSecs: s?.clock?.skewSecs,
-      settings: values,
-      regionPreset: regionPreset,
-      neighbourCount: neighbours?.length,
-      observer: observer,
-      isObserverBuild: isObserverBuild,
-      boardLimits: session.boardLimits,
-      previousUptimeSecs: _lastUptime[session.keyHex],
-    ));
-  }
-
-  /// Reads whatever the check still needs (the few settings it looks at, the neighbour list, the observer uplink), then
-  /// evaluates. Sends only reads.
-  Future<void> runHealthCheck() async {
-    if (checkingHealth) return;
-    checkingHealth = true;
-    _notice('overview', null);
-    _changed();
-    try {
-      healthStep = 'Status';
-      _changed();
-      await refreshOverview(full: true);
-      if (session.isAdmin) {
-        healthStep = 'Settings';
-        _changed();
-        final missing = [for (final k in _healthKeys) if (settings[k] == null) settingFor(k)!];
-        if (missing.isNotEmpty) {
-          final got = await session.readSettings(only: missing);
-          settings = {...settings, ...got};
-        }
-        healthStep = 'Neighbours';
-        _changed();
-        neighbours = await session.readNeighbours();
-        if (isObserverBuild) {
-          healthStep = 'Uplink';
-          _changed();
-          observer = ObserverStatus.parse(await session.readObserverRaw());
-        }
-      }
-      _recomputeFindings();
-      final up = snapshot?.stats?.upTimeSecs;
-      if (up != null) _lastUptime[session.keyHex] = up;
-    } catch (e) {
-      if (!_lostLink(e)) _notice('overview', _msg(e));
-    } finally {
-      checkingHealth = false;
-      healthStep = null;
-      _changed();
-    }
-  }
-
   // ------------------------------------------------------------------ changes
 
   /// Checks a typed value and says what applying would do.
-  Future<ChangePlan> plan(SettingDef def, String raw) => session.plan(def, raw);
+  Future<ChangePlan> plan(SettingDef def, String raw) {
+    final v = settings[def.key];
+    return session.plan(def, raw, known: v != null && v.ok ? v.value : null);
+  }
 
   Future<AppliedChange> apply(ChangePlan plan, Confirmation c) async {
     final r = await session.apply(plan, c);
@@ -678,7 +633,6 @@ class RepeaterAdminController extends ChangeNotifier {
             problems: s.problems);
       }
     }
-    _recomputeFindings();
     _changed();
   }
 
@@ -689,7 +643,6 @@ class RepeaterAdminController extends ChangeNotifier {
       final e = now().toUtc().millisecondsSinceEpoch ~/ 1000;
       final s = snapshot;
       snapshot = RepeaterSnapshot(stats: s?.stats, telemetry: s?.telemetry, identity: s?.identity ?? const RepeaterIdentity(), clock: ClockCheck(e, e), problems: s?.problems ?? const []);
-      _recomputeFindings();
       _changed();
     }
     return r;

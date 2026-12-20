@@ -14,7 +14,6 @@ import 'package:meshsonar/ui/radios/repeater_admin/admin_access_view.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show AirtimeChip;
 import 'package:meshsonar/ui/radios/repeater_admin/admin_console_view.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_neighbours_view.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_overview_view.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_regions_view.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_settings_view.dart';
 import 'package:meshsonar/ui/theme.dart';
@@ -106,7 +105,7 @@ void adminTest(String description, Future<void> Function(WidgetTester tester) bo
     await body(tester);
     final rig = _lastRig;
     if (rig != null) {
-      await pumpUntil(tester, () => !rig.controller.usingAirtime && !rig.controller.loadingOverview && !rig.controller.loadingSettings && !rig.controller.loadingNeighbours && !rig.controller.loadingAcl && !rig.controller.loadingRegions, rounds: 400);
+      await pumpUntil(tester, () => !rig.controller.usingAirtime && !rig.controller.loadingStatus && !rig.controller.loadingSettings && !rig.controller.loadingNeighbours && !rig.controller.loadingAcl && !rig.controller.loadingRegions, rounds: 400);
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
@@ -134,16 +133,13 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     // The login itself is the login sheet's (login_sheet tests); here the controller signs in and the tabs open.
     unawaited(rig.controller.login(password));
     await pumpUntil(tester, () => rig.controller.stage == AdminStage.ready);
-    await pumpUntil(tester, () => !rig.controller.loadingOverview);
-    // the Health check page then reads the rest (telemetry, clock, identity) once
     await frames(tester);
-    await pumpUntil(tester, () => !rig.controller.loadingOverview);
     await tester.pump();
   }
   return rig;
 }
 
-/// Test-only tabbed host for the admin views (Overview / Settings / Neighbours / Regions / Access / Console). The shipped
+/// Test-only tabbed host for the admin views (Settings / Neighbours / Regions / Access / Console). The shipped
 /// screen is the single scrolling RepeaterDashboardScreen; this keeps the per-view behaviour tests (measured against the fake
 /// repeater) running one view at a time.
 class AdminTabsHarness extends StatelessWidget {
@@ -158,7 +154,6 @@ class AdminTabsHarness extends StatelessWidget {
       listenable: c,
       builder: (context, _) {
         final tabs = <(String, Widget)>[
-          ('Overview', AdminOverviewView(controller: c, keyHex: keyHex)),
           ('Settings', AdminSettingsView(controller: c)),
           if (!c.isRoom) ('Neighbours', AdminNeighboursView(controller: c)),
           if (!c.isRoom) ('Regions', AdminRegionsView(controller: c)),

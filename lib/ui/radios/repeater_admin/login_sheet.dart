@@ -22,7 +22,8 @@ import '../../design/tokens.dart';
 import '../../widgets.dart' show deviceWordOf;
 import 'admin_controller.dart';
 
-/// Whether a login goes along the saved route or searches for the node first (a flood login).
+/// Whether a login goes along the radio's saved route, or floods (the saved route is reset first, as the official app's long-press
+/// "Log In • Flood" and MeshCore One's Flood Routing switch do).
 enum LoginRoute { saved, search }
 
 enum LoginPhase { idle, waiting, failed, done }
@@ -202,7 +203,7 @@ class LoginSheetModel extends ChangeNotifier {
 abstract final class LoginCopy {
   static const String wrongPassword = 'That password was not accepted.';
   static String noReply(int? secs) =>
-      'No reply${secs == null ? '' : ' after $secs s'}. Wrong password, out of range, or the saved route is stale.';
+      'No reply${secs == null ? '' : ' after $secs s'}. Wrong password, out of range, or the saved route no longer works.';
   static String busy(int ahead) => 'The radio is busy with another request${ahead > 0 ? ' (waiting 1 of ${ahead + 1})' : ''}.';
   static const String notConnected = 'Your radio is not connected. Connect it, then try again.';
   static const String waiting = 'Can take up to 30 s.';
@@ -238,7 +239,6 @@ class LoginSheet extends StatefulWidget {
 class _LoginSheetState extends State<LoginSheet> {
   final _pw = TextEditingController();
   bool _show = false;
-  bool _more = false;
   int _lastAnnounced = -1;
 
   LoginSheetModel get m => widget.model;
@@ -316,7 +316,6 @@ class _LoginSheetState extends State<LoginSheet> {
               padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
               children: [
                 Text(m.title, key: const Key('login-title'), style: t.textTheme.titleLarge),
-                if (m.routeLine != null) Text(m.routeLine!, style: t.textTheme.bodyMedium?.copyWith(color: c.textMuted)),
                 const SizedBox(height: Gap.m),
                 CupertinoTextField(
                   key: const Key('login-password'),
@@ -380,18 +379,7 @@ class _LoginSheetState extends State<LoginSheet> {
                       onChanged: waiting ? null : m.setFaceId,
                     ),
                 ],
-                CupertinoButton(
-                  key: const Key('login-more'),
-                  minimumSize: const Size(Hit.min, Hit.min),
-                  padding: EdgeInsets.zero,
-                  alignment: Alignment.centerLeft,
-                  onPressed: () => setState(() => _more = !_more),
-                  child: Row(children: [
-                    Expanded(child: Text('Trouble connecting?', style: t.textTheme.bodyLarge)),
-                    AppSymbolIcon(_more ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 16),
-                  ]),
-                ),
-                if (_more) _routeChoice(context),
+                _routeChoice(context),
                 const SizedBox(height: Gap.l),
               ],
             ),
@@ -420,24 +408,35 @@ class _LoginSheetState extends State<LoginSheet> {
     );
   }
 
+  /// The route, as MeshCore One's sign-in sheet shows it: the radio's saved route (or none), and a Flood switch. Flood resets the
+  /// saved route first, so the radio floods the login and learns a new route from the answer.
   Widget _routeChoice(BuildContext context) {
     final t = Theme.of(context);
+    final c = AppColors.of(context);
+    final flood = m.route == LoginRoute.search || m.routeLine == null;
     return Padding(
       key: const Key('login-route'),
-      padding: const EdgeInsets.only(bottom: Gap.s),
+      padding: const EdgeInsets.only(top: Gap.s, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('How to reach it', style: t.textTheme.labelLarge),
-        const SizedBox(height: Gap.xs),
-        CupertinoSlidingSegmentedControl<LoginRoute>(
-          groupValue: m.route,
-          children: const {LoginRoute.saved: Text('Saved route'), LoginRoute.search: Text('Search for it')},
-          onValueChanged: (v) {
-            if (v != null && m.phase != LoginPhase.waiting) m.setRoute(v);
-          },
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Route', style: t.textTheme.bodyLarge),
+          const SizedBox(width: Gap.m),
+          Expanded(
+              child: Text(m.routeLine ?? 'None saved',
+                  key: const Key('login-route-line'), textAlign: TextAlign.end, style: t.textTheme.bodyLarge?.copyWith(color: c.textMuted))),
+        ]),
+        if (m.routeLine != null && m.resetRoute != null)
+          AppSwitchTile(
+            switchKey: const Key('login-flood'),
+            title: 'Flood instead',
+            value: m.route == LoginRoute.search,
+            onChanged: m.phase == LoginPhase.waiting ? null : (v) => m.setRoute(v ? LoginRoute.search : LoginRoute.saved),
+          ),
+        Text(
+          flood ? 'The login floods the mesh: slower and more airtime. Your radio learns a route if it works.' : 'Sent straight along the saved route. Quickest, least airtime.',
+          key: const Key('login-route-help'),
+          style: t.textTheme.bodySmall?.copyWith(color: c.textMuted),
         ),
-        const SizedBox(height: Gap.xs),
-        Text(m.route == LoginRoute.saved ? 'Uses the route your radio already knows. Quickest.' : 'Forgets the saved route and searches the whole mesh. Uses more airtime.',
-            style: t.textTheme.bodySmall),
       ]),
     );
   }
@@ -467,15 +466,16 @@ class _LoginSheetState extends State<LoginSheet> {
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _Notice(key: const Key('login-noreply'), symbol: AppSymbols.antenna, text: LoginCopy.noReply(o.waitedSecs), color: c.warning),
             Wrap(children: [
-              CupertinoButton(
-                key: const Key('login-search'),
-                minimumSize: const Size(Hit.min, Hit.min),
-                onPressed: () {
-                  m.setRoute(LoginRoute.search);
-                  _go();
-                },
-                child: const Text('Search for it'),
-              ),
+              if (m.routeLine != null && m.resetRoute != null && m.route != LoginRoute.search)
+                CupertinoButton(
+                  key: const Key('login-search'),
+                  minimumSize: const Size(Hit.min, Hit.min),
+                  onPressed: () {
+                    m.setRoute(LoginRoute.search);
+                    _go();
+                  },
+                  child: const Text('Try with flood'),
+                ),
               CupertinoButton(key: const Key('login-retry'), minimumSize: const Size(Hit.min, Hit.min), onPressed: () => _go(), child: const Text('Try again')),
             ]),
           ]);

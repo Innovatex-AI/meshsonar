@@ -1,5 +1,5 @@
-// The repeater dashboard (chat plan 4.10, WP10): role matrix, firmware gating, glance grid + history, pull to refresh through the
-// queue, auto refresh off by default, drop-when-busy, the request strip, session end, AX layouts. Runs against the fake repeater.
+// The repeater admin page: nothing is asked of the repeater after a login (official MeshCore app v1.20, MeshCore One), Request
+// status asks once, role matrix, firmware gating, route row and Reset route, session end, AX layouts. Runs against the fake repeater.
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -37,6 +37,9 @@ Future<Dash> openDash(WidgetTester tester,
     int? level,
     bool gate = true,
     bool owns = false,
+    String? route = 'Via 3',
+    Future<void> Function()? resetRoute,
+    bool status = true,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
   final store = ChatStore.inMemory();
@@ -45,48 +48,63 @@ Future<Dash> openDash(WidgetTester tester,
   addTearDown(() async => tester.runAsync(() => rig.link.close()));
   await tester.runAsync(() async {
     await rig.controller.login(password);
-    while (rig.controller.loadingOverview) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
   });
   if (level != null) rig.controller.session.adoptLogin(RemoteLogin(isAdmin: rig.controller.session.isAdmin, firmwareLevel: level));
-  await tester.pumpWidget(app(RepeaterDashboardScreen(controller: rig.controller, keyHex: rig.rep.keyHex, ownsController: owns, routeLine: 'Via 3'), dark: dark, textScale: textScale));
+  await tester.pumpWidget(app(RepeaterDashboardScreen(controller: rig.controller, keyHex: rig.rep.keyHex, ownsController: owns, routeLine: route, resetRoute: resetRoute), dark: dark, textScale: textScale));
   await settle(tester);
   await tester.pump(const Duration(milliseconds: 100));
+  if (status) {
+    await tester.runAsync(() => rig.controller.refreshStatus());
+    await tester.pump();
+  }
   return Dash(rig, store.statsHistory);
 }
 
 void main() {
   group('role matrix', () {
-    adminTest('admin sees the glance grid, status rows and every drill-in row', (tester) async {
+    adminTest('after a login nothing is asked of the repeater until Request status is tapped', (tester) async {
+      final d = await openDash(tester, status: false);
+      final sent = d.rig.radio.sentFrames.length;
+      final cli = d.rig.rep.received.length;
+      await settle(tester, ms: 300);
+      await tester.pump(const Duration(seconds: 5));
+      expect(d.rig.radio.sentFrames.length, sent, reason: 'no frame to the radio after the login');
+      expect(d.rig.rep.received.length, cli, reason: 'no command line read after the login');
+      expect(find.text('Nothing asked yet'), findsOneWidget);
+      expect(find.text('Request status'), findsOneWidget);
+      expect(find.byKey(const Key('status-packets')), findsNothing);
+      expect(find.byKey(const Key('v-clock')), findsOneWidget, reason: 'the clock comes free with the login answer');
+      await tester.tap(find.byKey(const Key('dash-request-status')));
+      await pumpUntilFound(tester, find.byKey(const Key('status-packets')));
+      expect(_plain(tester, 'hero-battery'), '3.86 V');
+      expect(_plain(tester, 'hero-noise'), '-108 dBm');
+      expect(find.text('Refresh'), findsOneWidget);
+      expect(d.rig.rep.received.length, cli, reason: 'status is one binary request, no command line');
+    });
+
+    adminTest('admin sees the figures, status rows, route and every section row', (tester) async {
       final d = await openDash(tester);
-      expect(find.byKey(const Key('glance-battery')), findsOneWidget);
-      expect(find.byKey(const Key('glance-uptime')), findsOneWidget);
-      expect(find.byKey(const Key('glance-noise')), findsOneWidget);
-      expect(find.byKey(const Key('glance-airtime')), findsOneWidget);
-      expect(find.text('3.86'), findsOneWidget);
-      expect(find.text('1'), findsWidgets); // uptime 1 d
-      expect(find.text('-108'), findsOneWidget);
-      expect(find.text('Signed in as Admin · Via 3 · fw 1.17.1.5 (Build: 4 Oct 2026)'), findsOneWidget);
-      for (final k in ['neighbours', 'telemetry', 'settings', 'access', 'console', 'regions', 'health']) {
+      expect(_plain(tester, 'hero-battery'), '3.86 V');
+      expect(_plain(tester, 'hero-noise'), '-108 dBm');
+      expect(find.text('Admin · Via 3'), findsOneWidget);
+      for (final k in ['neighbours', 'telemetry', 'settings', 'access', 'console', 'regions']) {
         expect(find.byKey(Key('row-$k')), findsOneWidget, reason: k);
       }
-      expect(find.textContaining('Admin features need'), findsNothing);
-      expect(find.byKey(const Key('airtime-chip')), findsNothing, reason: 'jargon removed from the primary UI');
-      expect(find.textContaining('slot'), findsNothing);
+      expect(find.byKey(const Key('row-health')), findsNothing, reason: 'no invented health check in admin');
+      expect(find.byKey(const Key('dash-auto')), findsNothing);
+      expect(find.text('Via 3'), findsOneWidget);
       expect(d.c.isAdmin, isTrue);
     });
 
     adminTest('a guest has no admin rows and gets the footer sentence', (tester) async {
       await openDash(tester, password: 'guest');
-      expect(find.byKey(const Key('glance-battery')), findsOneWidget);
+      expect(find.byKey(const Key('hero-battery')), findsOneWidget);
       expect(find.byKey(const Key('row-neighbours')), findsOneWidget);
       expect(find.byKey(const Key('row-telemetry')), findsOneWidget);
       for (final k in ['settings', 'access', 'console']) {
         expect(find.byKey(Key('row-$k')), findsNothing, reason: k);
       }
-      expect(find.text('Signed in as Guest. Admin features need the admin password.'), findsOneWidget);
-      expect(find.textContaining('Signed in as Guest'), findsWidgets);
+      expect(find.text('Signed in as Guest. Settings and the command line need the admin password.'), findsOneWidget);
       expect(find.byKey(const Key('factory-nag')), findsNothing);
     });
   });
@@ -104,6 +122,7 @@ void main() {
 
     adminTest('settings rows newer than the repeater firmware are hidden', (tester) async {
       final d = await openDash(tester, setup: (r) => r.firmware = 'v1.11.0 (Build: 1 Jan 2026)');
+      await tester.runAsync(() => d.c.loadFirmware());
       final keys = d.c.visibleSettings.map((s) => s.key).toSet();
       expect(keys, isNot(contains('dutycycle')));
       expect(keys, isNot(contains('path.hash.mode')));
@@ -117,46 +136,9 @@ void main() {
       final d = await openDash(tester);
       expect(d.c.visibleSettings.map((s) => s.key), containsAll(['dutycycle', 'path.hash.mode', 'loop.detect', 'owner.info']));
       final old = await openDash(tester, setup: (r) => r.firmware = 'v1.9.0');
+      expect(old.c.hasRegions, isTrue, reason: 'unknown until the firmware line is read');
+      await tester.runAsync(() => old.c.loadFirmware());
       expect(old.c.hasRegions, isFalse);
-    });
-  });
-
-  group('history and sparklines', () {
-    adminTest('each successful status read writes a remote_stats_history row and the cards read them back', (tester) async {
-      final d = await openDash(tester);
-      expect(d.history.count(d.c.session.keyHex), 1, reason: 'the login read');
-      expect(d.c.statusAt, isNotNull);
-      await tester.runAsync(() => d.c.refreshStatus());
-      await tester.pump();
-      expect(d.history.count(d.c.session.keyHex), 2);
-      final p = d.history.recent(d.c.session.keyHex, nowMs: DateTime.now().millisecondsSinceEpoch).last;
-      expect(p.batteryMv, 3860);
-      expect(p.noiseFloor, -108);
-      expect(p.uptimeS, 149365);
-      expect(p.txAirS, 173);
-      expect(d.c.history.length, 2);
-    });
-
-    adminTest('tapping a glance card opens the full chart page with lowest / highest', (tester) async {
-      final d = await openDash(tester);
-      await tester.runAsync(() => d.c.refreshStatus());
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('glance-battery')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('chart-battery')), findsOneWidget);
-      expect(find.byKey(const Key('chart-latest')), findsOneWidget);
-      expect(find.text('3.86 V'), findsWidgets);
-      expect(find.byKey(const Key('chart-empty')), findsNothing);
-    });
-
-    adminTest('with a single reading the chart page says a line needs one more', (tester) async {
-      final d = await openDash(tester);
-      await tester.tap(find.byKey(const Key('glance-noise')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('chart-empty')), findsOneWidget);
-      expect(d.c.history.length, 1);
     });
   });
 
@@ -198,82 +180,26 @@ void main() {
     });
   });
 
-  group('refresh', () {
-    adminTest('Updated N s ago and pull to refresh really asks again', (tester) async {
-      final d = await openDash(tester);
-      expect(find.textContaining('Updated just now'), findsOneWidget);
-      expect(find.textContaining('pull to refresh'), findsOneWidget);
-      final before = d.history.count(d.c.session.keyHex);
-      await tester.drag(find.byKey(const Key('dashboard-scroll')), const Offset(0, 300));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      await pumpUntil(tester, () => d.history.count(d.c.session.keyHex) > before, rounds: 200);
-      await tester.pump(const Duration(seconds: 1));
-      expect(d.history.count(d.c.session.keyHex), greaterThan(before), reason: 'a new status request went through the queue');
-    });
-
-    adminTest('a refresh while the radio is busy waits its turn (user taps are queued)', (tester) async {
-      final d = await openDash(tester);
-      final before = d.history.count(d.c.session.keyHex);
-      await tester.runAsync(() async {
-        final gate = Completer<void>();
-        final job = d.c.session.queue.enqueue<void>(kind: RemoteKind.neighbours, target: d.c.session.keyHex, run: (_) => gate.future);
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        final pending = d.c.refreshStatus();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        expect(d.history.count(d.c.session.keyHex), before, reason: 'queued behind the running request');
-        gate.complete();
-        await job.result;
-        await pending;
-      });
-      expect(d.history.count(d.c.session.keyHex), before + 1);
-    });
-
-    adminTest('auto refresh is off by default and a tick does nothing while the queue is busy', (tester) async {
-      final d = await openDash(tester);
-      expect(d.c.autoRefresh, isFalse);
-      final before = d.history.count(d.c.session.keyHex);
-      await tester.runAsync(() async {
-        final gate = Completer<void>();
-        final job = d.c.session.queue.enqueue<void>(kind: RemoteKind.neighbours, target: d.c.session.keyHex, run: (_) => gate.future);
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        await d.c.autoTick();
-        expect(d.history.count(d.c.session.keyHex), before, reason: 'dropped, not queued');
-        expect(d.c.session.queue.waiting, 0, reason: 'nothing queued behind the running request');
-        expect(d.c.notices['overview'], isNull, reason: 'a dropped auto refresh is silent');
-        gate.complete();
-        await job.result;
-        await d.c.autoTick();
-      });
-      expect(d.history.count(d.c.session.keyHex), before + 1, reason: 'idle queue: the tick reads');
-    });
-
-    adminTest('the background read is dropped by the queue itself when it is busy', (tester) async {
-      final d = await openDash(tester);
-      await tester.runAsync(() async {
-        final gate = Completer<void>();
-        final job = d.c.session.queue.enqueue<void>(kind: RemoteKind.cli, target: d.c.session.keyHex, run: (_) => gate.future);
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        await expectLater(d.c.session.readStatus(background: true), throwsA(isA<AdminException>().having((e) => e.kind, 'kind', AdminErrorKind.busy)));
-        gate.complete();
-        await job.result;
-      });
-      expect(CommandPriority.background, isNot(CommandPriority.admin));
-    });
-
-    adminTest('the menu switches auto refresh on (and a foreground gate stops ticks)', (tester) async {
-      final d = await openDash(tester);
-      await tester.tap(find.byKey(const Key('admin-menu')));
+  group('route', () {
+    adminTest('Reset route asks first, then forgets the saved route; the route row then says None', (tester) async {
+      var resets = 0;
+      await openDash(tester, resetRoute: () async => resets++);
+      await tester.ensureVisible(find.byKey(const Key('route-reset')));
+      await tester.tap(find.byKey(const Key('route-reset')));
       await frames(tester);
-      await tester.tap(find.byKey(const Key('dash-auto')));
+      expect(resets, 0, reason: 'nothing before the confirm');
+      await tester.tap(find.byKey(const Key('route-reset-confirm')));
       await frames(tester);
-      expect(d.c.autoRefresh, isTrue);
-      d.c.foreground = false;
-      final before = d.history.count(d.c.session.keyHex);
-      await tester.runAsync(() => d.c.autoTick());
-      expect(d.history.count(d.c.session.keyHex), before, reason: 'not while the app is in the background');
-      d.c.setAutoRefresh(false);
-      expect(d.c.autoRefresh, isFalse);
+      expect(resets, 1);
+      expect(tester.widget<Text>(find.byKey(const Key('v-route'))).data, 'None');
+      expect(find.byKey(const Key('route-reset')), findsNothing);
+    });
+
+    adminTest('with no saved route the page says requests flood and offers no reset', (tester) async {
+      await openDash(tester, route: null, resetRoute: () async {});
+      expect(tester.widget<Text>(find.byKey(const Key('v-route'))).data, 'None');
+      expect(find.byKey(const Key('route-reset')), findsNothing);
+      expect(find.textContaining('each request floods'), findsOneWidget);
     });
   });
 
@@ -333,41 +259,14 @@ void main() {
       expect(AdminSessions.of(key), isNull, reason: 'after the stay time it is dropped');
     });
 
-    adminTest('the default password card appears for an admin on the factory password and jumps to Settings', (tester) async {
+    adminTest('the default password card appears for an admin on the factory password and jumps to Passwords and access', (tester) async {
       await openDash(tester, password: 'password', setup: (r) => r.adminPassword = 'password');
       expect(find.byKey(const Key('factory-nag')), findsOneWidget);
       expect(find.text('Change now'), findsOneWidget);
       await tester.tap(find.byKey(const Key('factory-nag-change')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('subpage-settings')), findsOneWidget);
-    });
-  });
-
-  group('request queue strip and sheet', () {
-    adminTest('a waiting request shows the strip; the sheet lists it and can cancel it', (tester) async {
-      final d = await openDash(tester);
-      expect(find.byKey(const Key('queue-strip')), findsNothing);
-      final gate = Completer<void>();
-      final run = d.c.session.queue.enqueue<void>(kind: RemoteKind.neighbours, target: d.c.session.keyHex, run: (_) => gate.future);
-      final waiting = d.c.session.queue.enqueue<void>(kind: RemoteKind.telemetry, target: d.c.session.keyHex, run: (_) async {});
-      await tester.pump();
-      await tester.pump();
-      expect(find.byKey(const Key('queue-strip')), findsOneWidget);
-      expect(find.text('Asking INNO-OB-2 for neighbours… (1 waiting)'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('queue-strip')));
-      await frames(tester);
-      expect(find.text('What the radio is doing'), findsOneWidget);
-      expect(find.byKey(Key('activity-${run.id}')), findsOneWidget);
-      expect(find.byKey(Key('activity-${waiting.id}')), findsOneWidget);
-      await tester.tap(find.byKey(Key('activity-cancel-${waiting.id}')));
-      await frames(tester);
-      expect(waiting.state, RemoteState.cancelled);
-      expect(find.textContaining('Cancelled'), findsWidgets, reason: 'finished requests stay listed');
-      gate.complete();
-      await tester.pump();
-      await tester.pump();
-      expect(run.state, RemoteState.done);
+      expect(find.byKey(const Key('subpage-passwords-and-access')), findsOneWidget);
     });
   });
 
@@ -387,32 +286,6 @@ void main() {
       }
     }
 
-    adminTest('at 2x text the glance grid is one column', (tester) async {
-      await openDash(tester, textScale: 2.0, h: 6000);
-      expect(find.byKey(const Key('glance-one-column')), findsOneWidget);
-      expect(find.byKey(const Key('glance-two-by-two')), findsNothing);
-      final a = tester.getTopLeft(find.byKey(const Key('glance-battery'))), b = tester.getTopLeft(find.byKey(const Key('glance-uptime')));
-      expect(b.dx, a.dx);
-      expect(b.dy, greaterThan(a.dy));
-      expect(tester.takeException(), isNull);
-    });
-
-    adminTest('at normal text on a phone it is 2 x 2', (tester) async {
-      await openDash(tester);
-      expect(find.byKey(const Key('glance-two-by-two')), findsOneWidget);
-      final a = tester.getTopLeft(find.byKey(const Key('glance-battery'))), b = tester.getTopLeft(find.byKey(const Key('glance-uptime'))), c = tester.getTopLeft(find.byKey(const Key('glance-noise')));
-      expect(b.dy, a.dy);
-      expect(b.dx, greaterThan(a.dx));
-      expect(c.dy, greaterThan(a.dy));
-    });
-
-    adminTest('on an iPad the four cards sit in one row', (tester) async {
-      await openDash(tester, w: 1024, h: 1200);
-      expect(find.byKey(const Key('glance-four-up')), findsOneWidget);
-      final ys = [for (final m in ['battery', 'uptime', 'noise', 'airtime']) tester.getTopLeft(find.byKey(Key('glance-$m'))).dy];
-      expect(ys.toSet().length, 1);
-    });
-
     adminTest('1.5x text in dark mode lays out without overflow', (tester) async {
       await openDash(tester, textScale: 1.5, dark: true, h: 4000);
       expect(tester.takeException(), isNull);
@@ -422,7 +295,7 @@ void main() {
   group('existing views are reachable', () {
     adminTest('Settings, Access list and Console open the existing views', (tester) async {
       await openDash(tester);
-      for (final (row, page) in [('settings', 'subpage-settings'), ('access', 'subpage-access-list'), ('console', 'subpage-command-line')]) {
+      for (final (row, page) in [('settings', 'subpage-settings'), ('access', 'subpage-passwords-and-access'), ('console', 'subpage-command-line')]) {
         await tester.ensureVisible(find.byKey(Key('row-$row')));
         await tester.tap(find.byKey(Key('row-$row')));
         await tester.pump();
@@ -443,10 +316,12 @@ void main() {
       // read when the page opens (the dashboard reads only the status after a login, like the official app)
       await pumpUntil(tester, () => find.byKey(const Key('tele-battery')).evaluate().isNotEmpty);
       expect(find.byKey(const Key('tele-battery')), findsOneWidget);
-      expect(find.text('3.86 V'), findsOneWidget);
+      expect(find.text('3.86 V'), findsWidgets);
       expect(find.byKey(const Key('tele-temp')), findsOneWidget);
     });
   });
 }
 
 bool _loading(WidgetTester t) => false;
+
+String _plain(WidgetTester t, String key) => t.widget<Text>(find.byKey(Key(key))).textSpan!.toPlainText();
