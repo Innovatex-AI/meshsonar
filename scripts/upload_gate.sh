@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Upload gate: refuses any App Store / TestFlight / Play upload unless the screenshots for THIS build exist, were reviewed,
+# and include a map shot that is not blank. Called by scripts/release_ios.sh --upload and scripts/build_android_release.sh
+# before the build starts. There is no bypass. See docs/DEVELOPMENT.md "Upload gate".
+#   scripts/upload_gate.sh                       (version+build from pubspec.yaml)
+#   SHOTS_DIR=/path/to/shots scripts/upload_gate.sh
+set -uo pipefail
+cd "$(dirname "$0")/.."
+VER=$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | tr -d '[:space:]')
+DIR="${SHOTS_DIR:-$HOME/MeshSonar/shots/$VER}"
+DIR="${DIR%/}"
+
+refuse() {
+  echo "UPLOAD REFUSED: $1"
+  echo "What the release job must do (do it yourself; do not ask Andy):"
+  echo "  1. Install build $VER on the simulator/device and take the screenshots the ask's checklist lists, including at least"
+  echo "     one map screen with tiles loaded; name map shots *map*.png|jpg. Save them in $DIR/"
+  echo "  2. Look at EVERY shot yourself against the ask's checklist; fix and re-shoot anything wrong."
+  echo "  3. Only then write $DIR/REVIEWED.txt (after the last shot) with a line 'checklist: <path or url of the checklist>'"
+  echo "     and one line per shot saying what you checked."
+  echo "  4. Re-run the upload. This gate has no bypass."
+  exit 1
+}
+
+echo "== upload gate for $VER: $DIR"
+[ -n "$VER" ] || refuse "no version: line in pubspec.yaml"
+[ -d "$DIR" ] || refuse "no screenshot folder for build $VER ($DIR does not exist)"
+SHOTS=(); MAPS=()
+while IFS= read -r -d '' f; do
+  SHOTS+=("$f")
+  case "$(basename "$f" | tr '[:upper:]' '[:lower:]')" in *map*) MAPS+=("$f");; esac
+done < <(find "$DIR" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | sort -z)
+[ ${#SHOTS[@]} -gt 0 ] || refuse "no screenshots (*.png|*.jpg) in $DIR"
+echo "   ${#SHOTS[@]} shot(s), ${#MAPS[@]} map shot(s)"
+[ ${#MAPS[@]} -gt 0 ] || refuse "no map shot (no filename containing 'map') in $DIR"
+R="$DIR/REVIEWED.txt"
+[ -f "$R" ] || refuse "screenshots not reviewed: $R is missing"
+grep -Eq '^checklist:[[:space:]]*[^[:space:]]+' "$R" || refuse "$R has no 'checklist: <path or url>' line"
+for f in "${SHOTS[@]}"; do
+  [ "$R" -nt "$f" ] || refuse "$(basename "$f") is newer than REVIEWED.txt: it was never reviewed"
+done
+OUT=$(python3 scripts/check_map_shot.py "${MAPS[@]}" 2>&1); RC=$?
+echo "$OUT" | sed 's/^/   /'
+[ $RC -ne 2 ] || refuse "blank-map check could not run (Pillow missing: python3 -m pip install --user pillow)"
+GOOD=$(echo "$OUT" | grep -c '^OK ' || true)
+[ "$GOOD" -gt 0 ] || refuse "every map shot is BLANK (no tiles rendered); fix the map, re-shoot and re-review"
+echo "UPLOAD GATE PASSED ($VER: ${#SHOTS[@]} shots reviewed, $GOOD non-blank map shot(s))"
