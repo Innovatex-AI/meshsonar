@@ -18,6 +18,7 @@ import '../../core/driver_settings.dart' show SettingField, callsignProblem, kDi
 import '../../core/setup_guess.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../antenna_sheet.dart';
+import '../settings/account_card.dart' show readAccountLink, websiteName;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
@@ -162,7 +163,13 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() => _error = problems.join('\n'));
       return;
     }
-    showAppToast(context, email.isEmpty ? 'You\'re set up.' : 'You\'re set up. Sign in on the website with $email and tap Link this phone.');
+    showAppToast(context, email.isEmpty ? 'You\'re set up.' : 'You\'re set up. Sign in on ${websiteName(s)} with $email to link this phone.');
+    // Dec 20 2026: with an email, open My phones with this phone's id; signed in with that email, the website links it by itself.
+    if (email.isNotEmpty) {
+      final id = (await readAccountLink(s))?.driverId;
+      unawaited(s.openWebPage(id == null ? '/me/devices' : '/me/devices?link=${Uri.encodeQueryComponent(id)}'));
+    }
+    if (!mounted) return;
     Navigator.of(context).maybePop();
   }
 
@@ -358,15 +365,15 @@ class _SetupScreenState extends State<SetupScreen> {
     final (String title, String sub) = s.hasKey
         ? ('Ready', 'Your drives upload to the coverage map. No password needed.')
         : s.keyBusy
-            ? ('Setting up…', 'Your account is being made.')
+            ? ('Setting up this phone…', 'Takes a few seconds once the phone is online.')
             : s.settings.autoKey
-                ? ('Made automatically', 'As soon as the phone is online. Drives are kept on the phone until then.')
+                ? ('Sets itself up', 'As soon as the phone is online. Drives are kept on the phone until then.')
                 : ('Off on this phone', 'Turn it on in Settings > Account to upload drives.');
     return InsetGroup(
       groupKey: const Key('setup-account'),
       header: 'Account',
-      footer: 'Email is optional and never shown. Add it to see this phone\'s drives on the website: sign in there with the same email '
-          'and tap Link this phone under Devices.',
+      footer: 'Email is optional and never shown. Add it to see this phone\'s drives on ${websiteName(s)}: Done opens the website, and '
+          'signing in there with the same email links this phone. You can also do it later in Settings › Account.',
       rows: [
         InsetRow(
           key: const Key('setup-account-row'),

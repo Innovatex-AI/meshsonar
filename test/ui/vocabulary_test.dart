@@ -2,7 +2,8 @@
 // phone sharing public packets), Share with MeshSonar (the master switch), MQTT feed (an outside site you feed), Plan (a
 // saved set of nodes), Node (any repeater, room or planned site), Link (a pair), Estimate (every modelled number), Measured
 // (from drives and observers). The retired terms (Home observer, Become an observer, Drive observer) never come back, and
-// the list of radios you claimed is "Claimed radios" everywhere ("My radios" was the old name).
+// the list of radios you claimed is "My radios" everywhere, as on the website's /me/radios (Dec 20 2026 account rebuild;
+// "Claimed radios" was the app's name from build 71 to 128, and the website never used it).
 //
 // Two checks: the source of the surfaces the table covers (the Plan tab, Settings > Observer, the privacy section, the
 // disclosure sheet, More, the observer guide, Delete my data, the node actions) holds no retired term at all, comments
@@ -20,7 +21,7 @@ import 'package:meshsonar/ui/settings/privacy_section.dart' show privacySettings
 import 'package:meshsonar/ui/settings/settings_index.dart';
 
 /// The retired terms, as they were written (any case).
-final RegExp retired = RegExp(r'home observer|become an observer|drive observer|\bmy radios\b', caseSensitive: false);
+final RegExp retired = RegExp(r'home observer|become an observer|drive observer|\bclaimed radios\b', caseSensitive: false);
 
 /// Files of the surfaces the vocabulary table covers.
 List<File> surfaceFiles() => [
@@ -188,7 +189,7 @@ void main() {
     expect(retired.hasMatch(copy), isFalse, reason: retired.firstMatch(copy)?.group(0));
   });
 
-  test('the observer guide, More and Settings use one name each: Set up a repeater observer, Observer, Claimed radios', () {
+  test('the observer guide, More and Settings use one name each: Set up a repeater observer, Observer, My radios', () {
     expect(observerJoinTitle, 'Set up a repeater observer');
     expect(observerJoinIntro, contains('Settings > '));
     // Build 71: More keeps the guide's row (titled by observerJoinTitle itself); the Observer and Claimed radios rows moved
@@ -198,21 +199,21 @@ void main() {
     expect(more, contains('item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle'), reason: 'the Tools row uses the one title');
     expect(RegExp(r"(?:row|item)\(MoreItem\.[A-Za-z]+, [A-Za-z_.]+, '(Observer|Claimed radios|My radios|Home observer)'").hasMatch(more), isFalse,
         reason: 'More has no Observer or Claimed radios row under any name (they are Settings sections)');
-    expect(settingsEntry('my-radios').title, 'Claimed radios');
+    expect(settingsEntry('my-radios').title, 'My radios');
     // Build 76: the two sections became pages one level down (Account > Claimed radios, Sharing & privacy > Observer and
     // MQTT feeds); the old section ids still resolve to them, under the old names for search.
-    expect(settingsPage('claims').title, 'Claimed radios');
+    expect(settingsPage('claims').title, 'My radios');
     expect(settingsPage('observer').title, 'Sharing status and other sites'); // build 77 (round 5 S9)
     expect(settingsPage('observer').was, 'Observer and MQTT feeds');
-    expect(settingsSectionAliases['my-radios-section'], ('driver', 'claims', 'Claimed radios'));
+    expect(settingsSectionAliases['my-radios-section'], ('driver', 'claims', 'My radios'));
     expect(settingsSectionAliases['observer'], ('privacy', 'observer', 'Observer'));
     expect(resolveSettingsTarget('my-radios-section')?.page, 'claims');
     expect(resolveSettingsTarget('observer')?.page, 'observer');
     // One name each, everywhere: no section or page under an older name.
     final titles = [for (final s in settingsSections) s.title, for (final p in settingsPages) p.title];
     expect(titles.where((t) => t.startsWith('Observer')).length, 0, reason: 'build 77: the page is "Sharing status and other sites"');
-    expect(titles.where((t) => t == 'Claimed radios').length, 1);
-    for (final old in ['My radios', 'My radios and claims', 'Home observer']) {
+    expect(titles.where((t) => t == 'My radios').length, 1);
+    for (final old in ['Claimed radios', 'My radios and claims', 'Home observer']) {
       expect(titles, isNot(contains(old)), reason: old);
     }
   });

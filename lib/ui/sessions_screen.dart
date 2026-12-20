@@ -316,8 +316,8 @@ class _Overview extends StatelessWidget {
       line = 'Everything is uploaded.';
     } else if (!keyApproved) {
       line = unsynced > 0
-          ? '$unsynced ping${unsynced == 1 ? '' : 's'} saved on this phone. Uploads start when your driver key is approved.'
-          : '$namesPending drive name${namesPending == 1 ? '' : 's'} saved on this phone. Uploads start when your driver key is approved.';
+          ? '$unsynced ping${unsynced == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.'
+          : '$namesPending drive name${namesPending == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.';
     } else {
       line = unsynced > 0
           ? '$unsynced ping${unsynced == 1 ? '' : 's'} waiting to upload'

@@ -17,6 +17,7 @@ import '../../core/server_url.dart';
 import '../../platform/secure_storage.dart' show secureStoreName;
 import '../app.dart';
 import '../widgets.dart';
+import 'account_card.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -30,7 +31,7 @@ const String driverKeyLine = 'Lets this phone upload drives. Without one, drives
 
 /// The section's rows, for the Settings shell.
 List<Widget> accountSectionRows(BuildContext context) => const [
-      SettingsAnchor(id: 'driver-key', child: DriverKeySection()),
+      SettingsAnchor(id: 'driver-key', child: AccountCard()),
       SettingsAnchor(id: 'server-url', child: ServerUrlTile()),
     ];
 
@@ -84,16 +85,16 @@ class DriverKeyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Driver key')),
+      appBar: AppBar(title: const Text('Account')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
           children: const [
             SettingsSection(
               id: 'driver',
-              title: 'Driver key',
+              title: 'Account',
               icon: Icons.badge_outlined,
-              children: [DriverKeySection()],
+              children: [AccountCard()],
             ),
           ],
         ),
@@ -210,14 +211,14 @@ class AccountLinks extends StatelessWidget {
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 0)),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesScreen())),
             icon: const Icon(Icons.devices_outlined, size: 18),
-            label: const Text('Devices'),
+            label: const Text('Phones on this account'),
           ),
         ),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Text(
-        'Your keys, drives and reports are all in the app. The same pages are on the website at ${s.webPage('/me')} if you sign in there.',
+        'The other phones on your account, and forwarding from MeshMapper.',
         key: const Key('account-hint'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
@@ -228,7 +229,7 @@ class AccountLinks extends StatelessWidget {
           style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 0)),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesScreen())),
           icon: const Icon(Icons.devices_outlined, size: 18),
-          label: const Text('Devices and keys'),
+          label: const Text('Phones on this account'),
         ),
       ),
     ]);
@@ -381,7 +382,21 @@ class _DriverKeySectionState extends State<DriverKeySection> {
               key: const Key('key-info'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 6),
           Text(keyStatusHelp(st.keyStatus), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          if (s.keyError != null) ...[const SizedBox(height: 8), ErrorBanner(s.keyError!)],
+          if (s.keyError != null && !_showPaste) ...[const SizedBox(height: 8), ErrorBanner(s.keyError!)],
+          // Dec 20 2026: moving this phone to another key (the QR on meshsonar.com > My phones) no longer needs Remove first.
+          if (!_showPaste)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('key-use-different'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: EdgeInsets.zero),
+                onPressed: () => setState(() => _showPaste = true),
+                icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                label: const Text('Use a different key'),
+              ),
+            )
+          else
+            ..._pasteBlock(context, s),
           const SizedBox(height: 8),
           const AccountLinks(),
           Align(
@@ -435,59 +450,16 @@ class _DriverKeySectionState extends State<DriverKeySection> {
     await _usePasted(s);
   }
 
-  /// No key yet (build 76): one small card. What the key is for, "Create my key" (opens the form on its own page),
-  /// "I already have a key" (the paste field opens here), and a row to Devices and keys.
-  Widget _noKey(BuildContext context, AppState s) {
-    final t = Theme.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // A Wrap (build 91): at the largest text the badge goes under the title instead of squeezing it to
-                // "Driv / er / key" on an iPhone SE.
-                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                  Text('Driver key', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const KeyStatusBadge(status: DriverKeyStatus.none),
-                ]),
-                const SizedBox(height: 6),
-                Text(s.keyBusy ? 'Setting up your driver key…' : driverKeyLine,
-                    key: const Key('key-line'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 12),
-                if (s.keyError != null && !_showPaste) ErrorBanner(s.keyError!),
-                FilledButton.icon(
-                  key: const Key('key-create'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                  onPressed: s.keyBusy
-                      ? null
-                      : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateKeyScreen())),
-                  icon: s.keyBusy
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.vpn_key),
-                  label: const Text('Create my key'),
-                ),
-                const SizedBox(height: 4),
-                if (!_showPaste)
-                  TextButton(
-                    key: const Key('key-have'),
-                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                    onPressed: () => setState(() => _showPaste = true),
-                    child: const Text('I already have a key'),
-                  )
-                else ...[
+
+  /// The paste field, Use this key and the QR scan: shared by the no-key card and "Use a different key".
+  List<Widget> _pasteBlock(BuildContext context, AppState s) => [
                   const SizedBox(height: 8),
                   TextField(
                     key: const Key('key-paste'),
                     controller: _pasted,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: 'Paste your driver key',
+                      labelText: 'Paste the key',
                       // One tap fills the field from the clipboard: no long-press Paste menu on a small field.
                       suffixIcon: IconButton(
                         key: const Key('key-paste-clipboard'),
@@ -533,9 +505,56 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                     style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                     onPressed: s.keyBusy ? null : () => _scanKey(context, s),
                     icon: const Icon(Icons.qr_code_scanner_rounded),
-                    label: const Text('Scan the QR code from the website'),
+                    label: const Text('Scan QR code'),
                   ),
-                ],
+      ];
+
+  /// No key yet (build 76): one small card. What the key is for, "Create my key" (opens the form on its own page),
+  /// "I already have a key" (the paste field opens here), and a row to Devices and keys.
+  Widget _noKey(BuildContext context, AppState s) {
+    final t = Theme.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // A Wrap (build 91): at the largest text the badge goes under the title instead of squeezing it to
+                // "Driv / er / key" on an iPhone SE.
+                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
+                  Text('Key for this phone', style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const KeyStatusBadge(status: DriverKeyStatus.none),
+                ]),
+                const SizedBox(height: 6),
+                Text(s.keyBusy ? 'Setting up this phone…' : driverKeyLine,
+                    key: const Key('key-line'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                if (s.keyError != null && !_showPaste) ErrorBanner(s.keyError!),
+                FilledButton.icon(
+                  key: const Key('key-create'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: s.keyBusy
+                      ? null
+                      : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CreateKeyScreen())),
+                  icon: s.keyBusy
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.vpn_key),
+                  label: const Text('Create my key'),
+                ),
+                const SizedBox(height: 4),
+                if (!_showPaste)
+                  TextButton(
+                    key: const Key('key-have'),
+                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                    onPressed: () => setState(() => _showPaste = true),
+                    child: const Text('I already have a key'),
+                  )
+                else ..._pasteBlock(context, s),
               ],
             ),
           ),
@@ -548,8 +567,8 @@ class _DriverKeySectionState extends State<DriverKeySection> {
             AppListTile(
               key: const Key('key-website'),
               leading: const Icon(Icons.devices_outlined),
-              title: const Text('Devices and keys'),
-              subtitle: Text('Also on the website at ${s.webPage('/me')} if you sign in there.', key: const Key('account-hint')),
+              title: const Text('Phones on this account'),
+              subtitle: Text('Also on ${websiteName(s)} under My phones.', key: const Key('account-hint')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DevicesScreen())),
             ),
@@ -612,7 +631,7 @@ class _CreateKeyScreenState extends State<CreateKeyScreen> {
                   children: [
                     Text(
                       s.keyBusy
-                          ? 'Setting up your driver key…'
+                          ? 'Setting up this phone…'
                           : 'Tap Create my key to upload your drives. All three fields are optional; only the callsign is public.',
                       style: t.textTheme.bodyMedium,
                     ),

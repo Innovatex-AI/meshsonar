@@ -85,7 +85,7 @@ void main() {
     testWidgets('Devices is the old driver-key page and Account still has the key row; no add-to-account button', (tester) async {
       final h = await open(tester, caps: _off, connect: false);
       await openScreen(tester, const DevicesScreen());
-      expect(find.text('Devices and keys'), findsOneWidget);
+      expect(find.text('Phones on this account'), findsOneWidget);
       expect(find.byKey(const Key('devices-screen')), findsOneWidget);
       expect(find.byKey(const Key('person-devices-screen')), findsNothing);
       expect(h.proof.wire.where((w) => w.startsWith('person')), isEmpty);

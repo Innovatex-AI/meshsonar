@@ -150,7 +150,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
     final enabled = s.nodeClaimsEnabled;
     final v6 = s.radioProofCapable; // ID step 6; off = this screen is exactly build 74
     return Scaffold(
-      appBar: AppBar(title: const Text('Claimed radios')),
+      appBar: AppBar(title: const Text('My radios')),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: c.refresh,
@@ -215,7 +215,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                     child: Text(c.error!, key: const Key('my-radios-error'), style: TextStyle(color: t.colorScheme.error)),
                   ),
                 if (c.loadedOnce && c.active.isEmpty && c.past.isEmpty && c.error == null)
-                  Text('No claimed radios yet.', key: const Key('my-radios-empty'), style: t.textTheme.bodyMedium),
+                  Text('No radios yet.', key: const Key('my-radios-empty'), style: t.textTheme.bodyMedium),
                 for (final claim in c.active)
                   Card(
                     key: ValueKey('radio-${claim.pubkey}'),

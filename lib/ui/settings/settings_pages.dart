@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 
 import '../app.dart';
 import 'about_section.dart';
+import 'account_card.dart';
 import 'account_section.dart';
 import 'battery_section.dart';
 import 'diagnostics_section.dart';
@@ -34,11 +35,12 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
   final s = AppScope.of(context);
   return switch (sectionInfo(id).id) {
     'driver' => [
-        const SettingsAnchor(id: 'driver-key', child: DriverKeySection()),
+        // Dec 20 2026 rebuild: one card (this phone, ready or not, linked or not, Link to my account); the key is on Advanced.
+        const SettingsAnchor(id: 'driver-key', child: AccountCard()),
         if (settingsPage('profile').isAvailable(s)) const SettingsPageRow('profile'),
         const SettingsPageRow('claims'),
-        deleteMyDataRow(context),
         const SettingsPageRow('account-advanced'),
+        deleteMyDataRow(context),
       ],
     'radio' => radioSectionRows(context),
     'wardriving' => [
@@ -92,6 +94,7 @@ List<Widget> settingsPageRows(BuildContext context, String id) {
     'profile' => const [PrivacyProfileRows()],
     'claims' => myRadiosSectionRows(context),
     'account-advanced' => [
+        const SettingsAnchor(id: 'account-key', child: DriverKeySection()),
         const SettingsAnchor(id: 'server-url', child: ServerUrlTile()),
         ...serverRegionRows(context),
       ],

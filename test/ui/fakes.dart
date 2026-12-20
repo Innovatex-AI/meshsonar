@@ -30,7 +30,7 @@ import 'package:meshsonar/core/repeater_sync.dart';
 import 'package:meshsonar/core/startup_location.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
-import 'package:meshsonar/ui/settings/settings_index.dart' show settingsSections;
+import 'package:meshsonar/ui/settings/settings_index.dart' show settingsSections, settingsPages;
 import 'package:meshsonar/ui/settings/settings_pages.dart' show SettingsPageScreen;
 import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
@@ -1278,6 +1278,22 @@ Future<void> scrollSettingsUntil(WidgetTester tester, Finder target, {double ste
     await tester.tap(row);
     await tester.pumpAndSettle();
     if (await here()) return;
+    // A row one level down (build 129: the upload key rows live on Account › Advanced): open each page of this section.
+    for (final pg in settingsPages.where((p) => p.section == s.id)) {
+      final pageRow = find.byKey(Key('page-${pg.id}'));
+      if (pageRow.evaluate().isEmpty) continue;
+      try {
+        await tester.scrollUntilVisible(pageRow, 300, scrollable: list(), maxScrolls: 40);
+      } on StateError {
+        continue;
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(pageRow);
+      await tester.pumpAndSettle();
+      if (await here()) return;
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
     if (!wide) {
       await tester.pageBack();
       await tester.pumpAndSettle();
