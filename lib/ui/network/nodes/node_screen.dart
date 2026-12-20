@@ -31,6 +31,7 @@ import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../app.dart' show AppScope;
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
 import '../../region/snr_trend_card.dart';
+import '../../repeater_regions_line.dart';
 import '../../repeater_reach_section.dart';
 import '../../tools/contact_ref.dart';
 import '../../tools/telemetry_screen.dart';
@@ -187,6 +188,8 @@ class NodePageBody extends StatelessWidget {
         // App 1.0: the owner's block (alert for this one, manage over the radio) on a repeater they claimed or starred.
         MyRepeaterOwnerCard(nodeKey: d.key, name: d.label, role: d.role),
         NodeKeyRow(d.key),
+        // The region scopes it carries, from the anonymous regions request drivers' apps send (server answer, no airtime here).
+        if (d.role == 'repeater' && d.key.length == 64) RepeaterRegionsLine(repeaterKey: d.key),
         if (d.health != null) _health(context, d),
         // Then the rest, one closed row each (a tap opens it): the page is a few screens, not twenty.
         if (page.activity != null) ..._activity(context, page.activity!),
@@ -415,10 +418,9 @@ class NodePageBody extends StatelessWidget {
   Widget _paths(BuildContext context, NodePage p) {
     final t = Theme.of(context);
     String hop(PacketHop h) => switch (h.confidence) {
+          // A name only when the hash matches exactly one node; every other hop is its hash, as MeshCore apps show paths.
           HopConfidence.unique => h.node?.label ?? h.prefix,
-          HopConfidence.likely => '${h.node?.label ?? h.prefix} (likely)',
-          HopConfidence.ambiguous => '${h.prefix}?',
-          _ => '${h.prefix} (unknown)',
+          _ => '${h.prefix}?',
         };
     return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Routes packets took through this node · tap one for a sample packet', children: [
       NodeMoreList(id: 'paths', children: [
@@ -433,7 +435,7 @@ class NodePageBody extends StatelessWidget {
               : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: baseUrl, regionSlug: regionSlug, hash: r.sampleHash!))),
         ),
       ]),
-      Text('A name with "(likely)" is a best guess; "?" and "(unknown)" hops could not be named.', style: t.textTheme.bodySmall),
+      Text('A hop is named only when its hash matches one node for sure; "?" marks a hash more than one node could own.', style: t.textTheme.bodySmall),
     ]);
   }
 

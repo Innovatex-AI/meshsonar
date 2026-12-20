@@ -1,12 +1,17 @@
-// Neighbours: the repeaters this one hears directly, with SNR, how long ago, and a name when the phone's radio knows that
-// key. Read from the binary neighbour list (no CLI text, no 160-character cap).
+// Neighbours: the repeaters this one hears directly, with SNR, how long ago, and a name when the phone's radio knows that key.
+// Read once from the binary neighbour list when the page opens (GET_NEIGHBOURS) and again only on a refresh; Newest / Strongest
+// only re-sorts what is already on the phone. "Look for neighbours" (admin) asks the repeater to send its own zero-hop discover,
+// as the official MeshCore app's Discover button does; it is never sent by itself.
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoSlidingSegmentedControl, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 
 import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_wire.dart';
-import '../../theme.dart';
+import '../../design/app_type.dart';
+import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
+import 'dashboard_widgets.dart';
 
 class AdminNeighboursView extends StatefulWidget {
   final RepeaterAdminController controller;
@@ -26,69 +31,63 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
     });
   }
 
-  Color _snrColor(BuildContext context, double snr) {
-    final t = Theme.of(context).colorScheme;
-    if (snr >= 5) return t.primary;
-    if (snr >= -5) return t.onSurface;
-    return t.error;
-  }
-
-  String _snrWord(double snr) => snr >= 5 ? 'strong' : (snr >= 0 ? 'good' : (snr >= -5 ? 'fair' : 'weak'));
+  static String _snrWord(double snr) => snr >= 5 ? 'strong' : (snr >= 0 ? 'good' : (snr >= -5 ? 'fair' : 'weak'));
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final list = c.neighbours;
+        final colors = AppColors.of(context);
+        final list = c.sortedNeighbours;
         return Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: RefreshIndicator(
-              onRefresh: c.loadNeighbours,
-              child: ListView(
-                key: const Key('admin-neighbours'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
-                children: [
-                  if (c.notices['neighbours'] != null) NoticeBanner(c.notices['neighbours']!, bannerKey: const Key('neighbours-notice')),
-                  Wrap(spacing: Gap.s, runSpacing: Gap.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    SegmentedButton<bool>(
-                      key: const Key('neighbour-order'),
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('Newest'), icon: Icon(Icons.schedule)),
-                        ButtonSegment(value: true, label: Text('Strongest'), icon: Icon(Icons.signal_cellular_alt)),
-                      ],
-                      selected: {c.neighboursByStrength},
-                      onSelectionChanged: (s) => c.setNeighbourOrder(byStrength: s.first),
-                      style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(kTarget)),
-                    ),
-                    if (c.isAdmin)
-                      OutlinedButton.icon(
-                        key: const Key('discover-neighbours'),
-                        style: OutlinedButton.styleFrom(minimumSize: kTarget),
-                        icon: const Icon(Icons.radar),
-                        label: const Text('Look for neighbours'),
-                        onPressed: () => _discover(context),
+            child: CustomScrollView(
+              key: const Key('admin-neighbours'),
+              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              slivers: [
+                CupertinoSliverRefreshControl(onRefresh: c.loadNeighbours),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.xl),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      if (c.notices['neighbours'] != null) NoticeBanner(c.notices['neighbours']!, bannerKey: const Key('neighbours-notice')),
+                      SizedBox(
+                        width: double.infinity,
+                        child: CupertinoSlidingSegmentedControl<bool>(
+                          key: const Key('neighbour-order'),
+                          groupValue: c.neighboursByStrength,
+                          children: const {false: Text('Newest'), true: Text('Strongest')},
+                          onValueChanged: (v) {
+                            if (v != null) c.setNeighbourOrder(byStrength: v);
+                          },
+                        ),
                       ),
-                  ]),
-                  const SizedBox(height: Gap.s),
-                  if (c.loadingNeighbours && list == null)
-                    const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CircularProgressIndicator(key: Key('neighbours-loading'))))
-                  else if (list != null && list.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(Gap.l),
-                      child: Text('No neighbours. This repeater does not hear any other repeater right now. Tap Look for neighbours, wait a minute, then pull down.',
-                          key: const Key('neighbours-empty'), style: t.textTheme.bodyLarge?.copyWith(height: 1.35)),
-                    )
-                  else if (list != null) ...[
-                    Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: Text('${list.length} neighbour${list.length == 1 ? '' : 's'}', style: t.textTheme.titleSmall)),
-                    for (final n in list) _row(context, n),
-                  ],
-                ],
-              ),
+                      if (c.loadingNeighbours && list == null)
+                        const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CupertinoActivityIndicator(key: Key('neighbours-loading'))))
+                      else if (list != null && list.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(Gap.l),
+                          child: Text('No neighbours. This repeater does not hear any other repeater right now.',
+                              key: const Key('neighbours-empty'), style: AppType.body.copyWith(color: colors.textMuted)),
+                        )
+                      else if (list != null)
+                        InsetGroup(
+                          header: '${list.length} neighbour${list.length == 1 ? '' : 's'}',
+                          footer: 'Repeaters it hears directly. Pull down to read the list again.',
+                          rows: [for (final n in list) _row(context, n)],
+                        ),
+                      if (c.isAdmin)
+                        InsetGroup(
+                          footer: 'Asks the repeater to send one zero-hop discover. It fills its list for about a minute; then pull down.',
+                          rows: [GroupRow(rowKey: const Key('discover-neighbours'), title: 'Look for neighbours', action: true, onTap: () => _discover(context))],
+                        ),
+                    ]),
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -97,35 +96,28 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
   }
 
   Widget _row(BuildContext context, RepeaterNeighbour n) {
-    final t = Theme.of(context);
+    final colors = AppColors.of(context);
     final name = c.nameFor(n.prefixHex);
-    final color = _snrColor(context, n.snrDb);
     final word = _snrWord(n.snrDb);
+    final snrColor = n.snrDb >= 5 ? colors.accent : (n.snrDb >= -5 ? colors.textPrimary : colors.danger);
     return Semantics(
+      key: Key('neighbour-${n.prefixHex}'),
       container: true,
       label: '${name ?? 'Unknown repeater ${n.prefixHex}'}, signal ${n.snrDb.toStringAsFixed(1)} decibels, $word, heard ${agoText(n.secondsAgo)}',
       excludeSemantics: true,
-      child: Card(
-        key: Key('neighbour-${n.prefixHex}'),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        child: Padding(
-          padding: const EdgeInsets.all(Gap.m),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name ?? 'Unknown repeater', style: t.textTheme.titleSmall),
-                // When it was heard first (build 76); the key prefix is the small print.
-                Text('Heard ${agoText(n.secondsAgo)}', style: t.textTheme.bodyMedium),
-                Text('Key starts ${n.prefixHex}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              ]),
-            ),
-            const SizedBox(width: Gap.s),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('${n.snrDb.toStringAsFixed(1)} dB', style: t.textTheme.titleMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
-              Text(word, style: t.textTheme.bodySmall?.copyWith(color: color)),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Hit.min),
+        padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name ?? n.prefixHex, style: AppType.body.copyWith(color: colors.textPrimary, fontFamily: name == null ? AppType.mono.fontFamily : null)),
+              Text('${name == null ? '' : '${n.prefixHex} · '}heard ${agoText(n.secondsAgo)}', style: AppType.footnote.copyWith(color: colors.textMuted)),
             ]),
-          ]),
-        ),
+          ),
+          const SizedBox(width: Gap.s),
+          Text('${n.snrDb >= 0 ? '+' : ''}${n.snrDb.toStringAsFixed(1)} dB', style: AppType.num(17).copyWith(color: snrColor)),
+        ]),
       ),
     );
   }
@@ -133,7 +125,7 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
   Future<void> _discover(BuildContext context) async {
     final ok = await confirmAction(context,
         title: 'Look for neighbours?',
-        body: 'The repeater asks who is nearby and listens for about a minute. It uses a little airtime. Then pull down to read the list.',
+        body: 'The repeater sends one zero-hop discover and listens for about a minute. Then pull down to read the list.',
         confirmLabel: 'Look',
         confirmKey: const Key('discover-confirm'));
     if (!ok || !context.mounted) return;

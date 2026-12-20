@@ -139,13 +139,28 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// unmapped: the automatic ping may flood, at most once per [floodMinGap]. Manual pings always flood.
   bool Function(double lat, double lon)? mappedHere;
 
-  /// The most one driver floods automatically: one a minute (Andy 2026-12-18, replacing the 3-minute cap of 1.0.19: coverage
-  /// first, but never a flood every 15 s). With the 30 s cadence automatic pings alternate: a zero-hop check, then a flood, then a
-  /// check. On mapped roads the automatic ping is a zero-hop check only (radios that cannot discover stay quiet and listen).
-  /// Manual pings count against it: an automatic flood waits [floodMinGap] after any flood.
-  /// Null = floods off: the region forces zero-hop checks only, or its budget is 0 (meshcore-insights wardrive-checkin). The app
-  /// sets it from the region's per-driver budget during a drive.
-  Duration? floodMinGap = const Duration(minutes: 1);
+  /// The shortest gap between one driver's automatic floods: 30 s, two a minute (Andy 2026-12-20: err on the side of more data;
+  /// was one a minute since 12-18, and every 3 minutes in 1.0.19). Never a flood every 15 s, never two back to back. With the 30 s
+  /// cadence every automatic ping on unmapped ground is a flood; a driver who allows one a minute gets flood, check, flood. On
+  /// mapped roads the automatic ping is a zero-hop check (radios that cannot discover stay quiet and listen), except right after a
+  /// check nobody answered (see [_floodAfterMiss]). Manual pings count against it: an automatic flood waits [floodMinGap] after any
+  /// flood. Null = floods off: the driver turned them off, the region forces zero-hop checks only, or its budget is 0
+  /// (meshcore-insights wardrive-checkin); [floodsOffWhy] says which. The app sets it from the region's per-driver budget and the
+  /// driver's own limit during a drive.
+  Duration? floodMinGap = const Duration(seconds: 30);
+
+  /// Why floods are off when [floodMinGap] is null, in words for the status line.
+  String floodsOffWhy = 'This region has floods off';
+
+  /// A flood due this close to its earliest time goes now: the 30 s cadence and the 30 s flood gap meet at the same moment, and a
+  /// few hundred milliseconds of GPS or radio delay must not turn every other flood into a check.
+  static const Duration floodSlack = Duration(seconds: 2);
+
+  /// The last zero-hop check got no answer: the next automatic ping floods when the flood gap allows, on mapped roads too. A
+  /// repeater answers 4 checks per 2 minutes for every sender together (simple_repeater discover_limiter(4, 120)), so with
+  /// several drivers or other apps nearby a miss is often the limiter, not a dead spot. A flood is not rate limited by the
+  /// repeater: it tells the two apart, and either way the map gets a result for the spot.
+  bool _floodAfterMiss = false;
 
   /// Survey mode (plan v2 section 4): floods also on mapped roads, still never closer than [floodMinGap].
   bool survey = false;
@@ -203,8 +218,9 @@ class DefaultWardriveEngine implements WardriveEngine {
   /// floods never go out back to back.
   bool _lastAutoFlood = false;
 
-  /// Check, flood, check on unmapped roads (on by default). Off only in replays that measure the cadence with a flood every ping.
-  bool alternateChecks = true;
+  /// Force check, flood, check on unmapped roads whatever the flood gap. Off by default since 1.0.24: the flood gap alone decides
+  /// (two a minute = every ping floods; one a minute = flood, check, flood).
+  bool alternateChecks = false;
 
   /// Floods this drive sent (automatic and manual).
   int floodPings = 0;
@@ -866,7 +882,8 @@ class DefaultWardriveEngine implements WardriveEngine {
       final mapped = !survey && (mappedHere?.call(pick.fix.lat, pick.fix.lon) ?? false);
       final lastFlood = _lastFloodMono;
       final gap = floodMinGap;
-      final floodWait = gap == null ? null : (lastFlood == null ? Duration.zero : lastFlood + gap - _mono());
+      var floodWait = gap == null ? null : (lastFlood == null ? Duration.zero : lastFlood + gap - _mono());
+      if (floodWait != null && floodWait <= floodSlack) floodWait = Duration.zero;
       // What would hold a zero-hop check back now (null = a check may go out).
       ({String hold, PingWait wait, String message, Duration retry})? checkHeld;
       if (_canDiscover) {
@@ -884,7 +901,7 @@ class DefaultWardriveEngine implements WardriveEngine {
       }
       // Check, flood, check: after an automatic flood the next ping is a check when one may go out now.
       final alternate = alternateChecks && _lastAutoFlood && _canDiscover && checkHeld == null;
-      final flood = !mapped && !alternate && floodWait != null && floodWait <= Duration.zero;
+      final flood = (!mapped || _floodAfterMiss) && !alternate && floodWait != null && floodWait <= Duration.zero;
       if (!flood) {
         if (_canDiscover) {
           final h = checkHeld;
@@ -900,7 +917,7 @@ class DefaultWardriveEngine implements WardriveEngine {
               message: mapped
                   ? 'Mapped here: listening, no flood needed'
                   : floodWait == null
-                      ? 'Listening. This region has floods off'
+                      ? 'Listening. $floodsOffWhy'
                       : 'Listening. Next flood allowed in ${_secs(floodWait)} (one every ${_secs(gap!)} at most)');
           _retryMono = _mono() + (mapped || floodWait == null ? const Duration(seconds: 5) : floodWait);
           return;
@@ -928,7 +945,10 @@ class DefaultWardriveEngine implements WardriveEngine {
           return r.ping;
         }
         final p = await _ping(pick, due: dueNow);
-        if (p != null) _lastAutoFlood = true;
+        if (p != null) {
+          _lastAutoFlood = true;
+          _floodAfterMiss = false;
+        }
         return p;
       });
     } catch (_) {
@@ -947,7 +967,22 @@ class DefaultWardriveEngine implements WardriveEngine {
     if (_config.listenOnly) throw StateError('Listen-only: this drive transmits nothing, including manual pings');
     final held = transmitHold?.call();
     if (held != null) throw StateError(held);
-    if (floodMinGap == null) throw StateError('This region has floods off: zero-hop checks only');
+    if (floodMinGap == null) {
+      // Floods off (the driver's setting or the region's rules): Ping now is a zero-hop check where the radio can send one.
+      if (!_canDiscover) throw StateError('$floodsOffWhy: nothing to send');
+      return _serial(() async {
+        if (!_running || _stopping) throw StateError('Not driving');
+        final pick = await _selectFix(first: false);
+        if (pick == null) {
+          _note('No GPS fix: can\'t ping');
+          throw StateError('No GPS fix');
+        }
+        final r = await _discoverPing(pick);
+        final p = r.ping;
+        if (p != null) return p;
+        throw StateError(r.sent ? 'No answer from nearby repeaters' : 'Check did not complete');
+      });
+    }
     return _serial(() async {
       if (!_running || _stopping) throw StateError('Not driving');
       final pick = await _selectFix(first: false);
@@ -1246,6 +1281,7 @@ class DefaultWardriveEngine implements WardriveEngine {
         // "No answer" (plan v2 V6): the repeaters' shared limiter may be spent, or none is in range. Not a gap, no flood.
         discoveryMisses++;
         _missRun++;
+        _floodAfterMiss = true;
         noAnswerSpots.add((lat: fix.lat, lon: fix.lon, at: sentAt.toUtc()));
         if (emitNoAnswer && !_pings.isClosed) {
           _pings.add(DrivePing(
@@ -1288,6 +1324,7 @@ class DefaultWardriveEngine implements WardriveEngine {
         windowMs: w.inMilliseconds,
       );
       _missRun = 0;
+      _floodAfterMiss = false;
       _lastAnsweredAt = (lat: fix.lat, lon: fix.lon);
       _emitTrace({'v': 1, 'discover': id, 'answered': true, 'rep': neighbor.repeater, 'n': answers.length, 'at': sentAt.toUtc().toIso8601String()});
       if (!_pings.isClosed) _pings.add(ping);

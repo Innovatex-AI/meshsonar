@@ -816,6 +816,14 @@ class Settings {
   /// Standard. Ignored while [discoveryMode] (Listen only) is on.
   final bool survey;
 
+  /// Automatic #wardriving floods (Andy 2026-12-20: a driver who does not want to flood can turn it off). Off = zero-hop checks
+  /// and listening only; Ping now then sends a check too. The region's rules can still forbid floods when this is on.
+  final bool floodsOn;
+
+  /// The most automatic floods a minute this driver allows: 1 or 2 (default 2, Andy 2026-12-20). The region's budget can be lower.
+  final int floodsPerMinute;
+  static const int maxFloodsPerMinute = 2;
+
   /// Discovery / listen-only mode: the next drive transmits nothing at all (not even the `MS:<tag>` ping) and only
   /// records what it overhears. Locked while a drive is active (the UI disables the switch rather than silently
   /// ignoring a mid-drive change) — see [WardriveConfig.listenOnly].
@@ -935,6 +943,8 @@ class Settings {
     this.heardHoldPings = 3,
     this.discoveryMode = false,
     this.survey = false,
+    this.floodsOn = true,
+    this.floodsPerMinute = maxFloodsPerMinute,
     this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
@@ -979,6 +989,8 @@ class Settings {
     int? heardHoldPings,
     bool? discoveryMode,
     bool? survey,
+    bool? floodsOn,
+    int? floodsPerMinute,
     bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
@@ -1023,6 +1035,8 @@ class Settings {
         heardHoldPings: heardHoldPings ?? this.heardHoldPings,
         discoveryMode: discoveryMode ?? this.discoveryMode,
         survey: survey ?? this.survey,
+        floodsOn: floodsOn ?? this.floodsOn,
+        floodsPerMinute: (floodsPerMinute ?? this.floodsPerMinute).clamp(1, maxFloodsPerMinute),
         lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
@@ -1067,6 +1081,8 @@ class Settings {
         'heard_hold_pings': heardHoldPings,
         'discovery_mode': discoveryMode,
         if (survey) 'survey_mode': true,
+        if (!floodsOn) 'wardrive_floods': false,
+        if (floodsPerMinute != maxFloodsPerMinute) 'floods_per_minute': floodsPerMinute,
         if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
@@ -1112,6 +1128,8 @@ class Settings {
         heardHoldPings: (_int(j['heard_hold_pings']) ?? 3).clamp(1, 20),
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
         survey: j['survey_mode'] == true,
+        floodsOn: j['wardrive_floods'] != false,
+        floodsPerMinute: (_int(j['floods_per_minute']) ?? maxFloodsPerMinute).clamp(1, maxFloodsPerMinute),
         lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),

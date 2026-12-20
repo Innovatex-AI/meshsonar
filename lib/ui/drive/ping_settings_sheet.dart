@@ -49,12 +49,15 @@ class FloodScopeRow extends StatelessWidget {
     final region = s.wardriveRulesHere;
     final scope = region.floodScope ?? s.driveFloodScope;
     final c = s.wardriveCheckin;
-    final where = region.forcedMode != null || region.floodBudgetPerHour == 0
+    final where = !s.settings.floodsOn
+        ? 'Off (your setting)'
+        : region.forcedMode != null || region.floodBudgetPerHour == 0
         ? 'Off here'
         : scope == null
             ? 'Radio default scope'
             : (scope.isEmpty ? 'Unscoped' : '#$scope');
-    final every = c?.floodInterval == null ? '' : ' · ${c!.floodInterval!.inMinutes} min';
+    final gap = c?.floodInterval;
+    final every = gap == null || !s.settings.floodsOn ? '' : ' · every ${gap.inSeconds % 60 == 0 ? '${gap.inMinutes} min' : '${gap.inSeconds} s'}';
     return DrivePanelRow(
       key: const Key('flood-scope-row'),
       icon: Icons.travel_explore,

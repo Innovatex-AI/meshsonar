@@ -96,6 +96,7 @@ import 'repeater_batch.dart';
 import 'radio_proof.dart';
 import 'driver_settings_controller.dart';
 import 'privacy_zones_controller.dart';
+import 'region_answer_uploader.dart';
 import 'context_upload_hook.dart';
 import 'drive_context_hook.dart';
 import 'messages.dart';
@@ -542,6 +543,26 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         clock: services.clock,
         purgeSupported: () => uploadSiteConfig?.zonePurge == true,
       );
+
+  RegionAnswerUploader? _regionAnswers;
+
+  /// Tools > Discover regions answers, sent to the server's repeater checks in the background (lib/app/region_answer_uploader.dart):
+  /// only with a driver key, a server that has `repeaterChecks` (or has not said), and never from inside a privacy zone.
+  RegionAnswerUploader get regionAnswers => _regionAnswers ??= RegionAnswerUploader(
+        driverKey: () => _settings.driverKey,
+        api: _wardriveApi,
+        position: () {
+          final f = _phoneFix?.fix;
+          if (f == null || services.clock().toUtc().difference(f.at.toUtc()).abs() > const Duration(minutes: 10)) return null;
+          return (lat: f.lat, lon: f.lon);
+        },
+        zones: () => privacyZones.gate,
+        enabled: () => (uploadSiteConfig ?? _siteConfig)?.repeaterChecks != false,
+        log: (l) => debugPrint(l),
+      );
+
+  /// `GET /api/cmh/repeater-regions?key=` (public): the regions [repeaterKey] last told a driver's app it serves.
+  Future<RepeaterRegions> repeaterRegions(String repeaterKey) => _wardriveApi().repeaterRegions(repeaterKey);
 
   DriverSettingsController? _driverSettings;
 
@@ -2479,6 +2500,44 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   int _connectGen = 0;
 
+  /// The companion radio's battery in millivolts, for the map's radio pill (Andy 2026-12-20). Null = not known yet, no radio, or
+  /// a board without battery sensing (it reports 0). Read on connect, then every [radioBatteryEvery] while something shows it (the
+  /// map's radio pill listens); skipped while a ping is in flight so it never delays one.
+  late final RadioBatteryNotifier radioBatteryMv = RadioBatteryNotifier(onWatched: _radioBatteryWatched);
+  Duration radioBatteryEvery = const Duration(minutes: 2);
+  Timer? _radioBatteryTimer;
+  bool _readingBattery = false;
+
+  void _radioBatteryWatched(bool watched) {
+    _radioBatteryTimer?.cancel();
+    _radioBatteryTimer = null;
+    if (!watched) return;
+    if (connected) unawaited(readRadioBattery());
+    _radioBatteryTimer = Timer.periodic(radioBatteryEvery, (_) => unawaited(readRadioBattery()));
+  }
+
+  void _startRadioBattery() => unawaited(readRadioBattery());
+
+  void _stopRadioBattery() => radioBatteryMv.value = null;
+
+  /// Reads the radio's battery now (also on a pull from the connection sheet). Keeps the last value when a read fails.
+  Future<void> readRadioBattery() async {
+    final session = radioSessions.session;
+    if (_readingBattery || session == null || !connected) return;
+    final e = _engine;
+    if (_pinging || (driving && e != null && e.current.state == EngineState.pinging)) return;
+    _readingBattery = true;
+    try {
+      final b = await session.batteryAndStorage().timeout(const Duration(seconds: 5));
+      final mv = b?.batteryMv;
+      if (connected) radioBatteryMv.value = mv == null || mv <= 0 ? null : mv;
+    } catch (_) {
+      // No answer this time: the pill keeps the last reading.
+    } finally {
+      _readingBattery = false;
+    }
+  }
+
   /// Cancel a connect in progress (the Drive dock's Cancel): nothing was recorded, so it goes back to idle at once with no
   /// error. A late answer from the radio is dropped.
   void cancelConnect() {
@@ -2529,6 +2588,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       notifyListeners();
       onRadioConnected?.call(device, kind, info);
       _observerOnConnected();
+      _startRadioBattery();
       return true;
     } catch (e) {
       if (gen != _connectGen) return false; // cancelled: no error to show
@@ -2602,6 +2662,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         onConnected: (session) async {
           final link = session.link;
           _selfInfo = session.selfInfo;
+          _startRadioBattery();
           _claims?.radioChanged();
           if (radioProofEnabled) radioProof.radioChanged();
           unawaited(_telemetrySub?.cancel());
@@ -2686,6 +2747,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final hadRadio = radioSessions.session != null;
     unawaited(_telemetrySub?.cancel());
     _telemetrySub = null;
+    _stopRadioBattery();
     _selfInfo = null;
     _device = null;
     _radioKind = RadioKind.none;
@@ -2704,6 +2766,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   // ---------- drive ----------
   WardriveEngine? _engine;
+
+  /// The drive's engine (tests).
+  @visibleForTesting
+  WardriveEngine? get debugEngine => _engine;
 
   /// This drive's well-covered cells (smart pinging, Settings > Drive).
   final SmartPingCells _smartCells = SmartPingCells();
@@ -2762,14 +2828,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (scope != null) engine.floodScopeLabel = floodScopeWords(scope);
     final c = _checkin;
     final fresh = c != null && _checkinAt != null && services.clock().difference(_checkinAt!) <= c.validFor + const Duration(seconds: 60);
-    if (r.floodsOff) {
-      engine.floodMinGap = null;
-    } else if (fresh && !_checkinFailed) {
-      engine.floodMinGap = c.floodInterval ?? r.floodInterval();
-    } else {
-      // No answer from the server: the region's own per-driver budget (one a minute unless its admins set fewer).
-      engine.floodMinGap = r.floodInterval();
-    }
+    // The driver's switch, the region's rules, and the slower of the region's per-driver budget (the server's answer when fresh)
+    // and the driver's own limit of 1 or 2 a minute.
+    final g = driverFloodGap(
+      floodsOn: _settings.floodsOn,
+      perMinute: _settings.floodsPerMinute,
+      rules: r,
+      checkin: fresh && !_checkinFailed ? c.floodInterval : null,
+    );
+    engine.floodMinGap = g.gap;
+    if (g.gap == null) engine.floodsOffWhy = g.why;
     engine.nearbyDrivers = fresh && !_checkinFailed ? c.activeDrivers : 1;
   }
 
@@ -2826,6 +2894,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         if (e.hops == 1 && RegExp(r'^[0-9a-f]{64}$').hasMatch(e.repeater) && !_probedThisDrive.contains(e.repeater)) e.repeater,
     ];
     if (keys.isEmpty) return;
+    // Dec 20 2026: a check carries the ping's position, so a ping inside a privacy zone (or before the zones are read) asks and sends
+    // nothing, like every other upload (sync_service fails closed the same way).
+    if (privacyZones.gate.hides(ping.lat, ping.lon)) return;
     _probeAt = now;
     _probedThisDrive.addAll(keys);
     final api = _wardriveApi();
@@ -4164,7 +4235,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // The Keychain copy of a key the person removed goes with it (only while radio proof is on: otherwise the Keychain is untouched).
     final vaultStore = services.secretStore;
     final dropVaultHost = keyBefore != null && s.driverKey == null && radioProofCapable && vaultStore != null ? Uri.tryParse(_settings.serverUrl)?.host : null;
+    final floodsChanged = s.floodsOn != _settings.floodsOn || s.floodsPerMinute != _settings.floodsPerMinute;
     _settings = s;
+    // The driver's flood switch and limit apply at once, mid-drive too.
+    final eng = _engine;
+    if (floodsChanged && driving && eng is DefaultWardriveEngine) _applyWardriveRules(eng);
     activeTimeZone = s.timeZone;
     activeBatteryChemistry = s.lifepo4 ? BatteryChemistry.lifepo4 : BatteryChemistry.liIon;
     if (dropVaultHost != null && dropVaultHost.isNotEmpty) unawaited(DriverKeyVault(vaultStore!).delete(dropVaultHost));
@@ -4772,6 +4847,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   @override
   void dispose() {
+    _radioBatteryTimer?.cancel();
     _radioProof?.dismiss(); // an unanswered "Is that you?" stops waiting
     removeListener(_meshTrackSync);
     ChatWiring.controller.removeListener(_meshTrackChat);
@@ -4798,5 +4874,25 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _disposeObserver();
     unawaited(_incomingLinkSub?.cancel());
     super.dispose();
+  }
+}
+
+/// The radio battery reading, which tells AppState when the first listener arrives and the last one leaves, so the radio is
+/// asked again only while something on screen shows it.
+class RadioBatteryNotifier extends ValueNotifier<int?> {
+  final void Function(bool watched) onWatched;
+  int _listeners = 0;
+  RadioBatteryNotifier({required this.onWatched}) : super(null);
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_listeners++ == 0) onWatched(true);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (_listeners > 0 && --_listeners == 0) onWatched(false);
   }
 }

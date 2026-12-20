@@ -762,7 +762,7 @@ class RepeaterAdminSession {
       onValue?.call(v);
       silentRun = v.state == ReadState.silent ? silentRun + 1 : 0;
       if (giveUpAfterSilent > 0 && silentRun >= giveUpAfterSilent) {
-        throw const AdminException(AdminErrorKind.silent, 'The repeater stopped answering. Pull down to read the settings again.');
+        throw const AdminException(AdminErrorKind.silent, 'The repeater stopped answering. Tap the refresh arrow to read again.');
       }
     }
     onProgress?.call(defs.length, defs.length);
@@ -799,7 +799,8 @@ class RepeaterAdminSession {
 
   /// Checks [rawValue] against the setting's rules, reads the current value, and says what applying would do. Sends nothing
   /// that changes anything.
-  Future<ChangePlan> plan(SettingDef def, String rawValue) async {
+  /// [known] is the value already read in this visit: it is used instead of asking the repeater again.
+  Future<ChangePlan> plan(SettingDef def, String rawValue, {String? known}) async {
     _requireAdmin();
     if (_boardName == null && def.key == 'tx') {
       try {
@@ -810,7 +811,9 @@ class RepeaterAdminSession {
     if (bad != null) throw AdminException(AdminErrorKind.refused, bad);
     final next = def.normalize(rawValue);
     String? current;
-    if (!def.secret && def.getCommand != null) {
+    if (known != null) {
+      current = known;
+    } else if (!def.secret && def.getCommand != null) {
       final v = await readSetting(def);
       current = v.value;
     }

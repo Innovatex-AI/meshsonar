@@ -13,7 +13,7 @@ import 'package:meshsonar/ui/theme.dart';
 
 LoginSheetModel model(Future<LoginOutcome> Function(String, {required bool guest, required LoginRoute route}) attempt,
         {int Function()? ahead, AdminPasswordVault? vault, VoidCallback? onCancel}) =>
-    LoginSheetModel(title: 'INNO-OB-2', keyHex: 'ab' * 32, routeLine: 'Via 3 repeaters · Strong', attempt: attempt, queueAhead: ahead ?? () => 0, vault: vault, onCancel: onCancel);
+    LoginSheetModel(title: 'INNO-OB-2', keyHex: 'ab' * 32, routeLine: '2 hops · 5a › c3', attempt: attempt, queueAhead: ahead ?? () => 0, vault: vault, onCancel: onCancel, resetRoute: () async {});
 
 Widget host(LoginSheetModel m, {bool dark = false, double scale = 1.0}) => MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -46,18 +46,17 @@ void main() {
     expect(find.byType(CupertinoTextField), findsOneWidget);
     expect(find.byKey(const Key('login-guest')), findsOneWidget);
     expect(find.text('Log in as guest'), findsOneWidget);
-    expect(find.byType(CupertinoSlidingSegmentedControl<LoginRoute>), findsNothing, reason: 'route choice is hidden under More options');
     expect(find.textContaining('Admin'), findsNothing);
     expect(find.byKey(const Key('login-defaults')), findsOneWidget);
     expect(find.textContaining('"password" for admin and "hello" for guests'), findsOneWidget);
     expect(t.widget<CupertinoButton>(find.byKey(const Key('login-go'))).onPressed, isNull, reason: 'nothing typed yet');
     expect(find.text('Cancel'), findsOneWidget);
     expect(t.getTopLeft(find.text('Cancel')).dx, lessThan(t.getTopLeft(find.text('Log in').first).dx), reason: 'Cancel is leading');
-    await t.tap(find.byKey(const Key('login-more')));
-    await t.pump();
+    // the route shows as MeshCore One shows it, with a Flood switch (official app: long-press "Log In • Flood")
     expect(find.byKey(const Key('login-route')), findsOneWidget);
-    expect(find.text('Saved route'), findsOneWidget);
-    expect(find.text('Search for it'), findsOneWidget);
+    expect(find.text('2 hops · 5a › c3'), findsOneWidget);
+    expect(find.byKey(const Key('login-flood')), findsOneWidget);
+    expect(find.textContaining('Sent straight along the saved route'), findsOneWidget);
   });
 
   testWidgets('factory password warning appears for "password" and "hello" only', (t) async {

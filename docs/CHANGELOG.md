@@ -5,6 +5,20 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+127] — 2026-12-20 — More wardrive data, your own flood settings, radio battery on the map
+
+- **Two floods a minute** (was one). Where the map has no result from the last 14 days, every automatic ping is a #wardriving flood, at most two a minute and never closer than about 30 s. On mapped roads the automatic ping stays a zero-hop check. Regions default to 120 floods an hour per driver; a region's admins can set fewer.
+- **A check nobody answered is followed by a flood.** A repeater answers only 4 zero-hop checks every 2 minutes for everyone nearby (MeshCore simple_repeater discover_limiter), so with several drivers or other apps around, a miss is often the limiter, not a dead spot. The flood is not rate limited: it shows which, and the map gets a result either way.
+- **Settings > Driving: Floods to #wardriving** on or off (off = zero-hop checks only; Ping now then sends a check), and **Floods a minute, at most**: 1 or 2 (default 2; one gives check, flood, check). Both apply at once, also during a drive. The Floods row on the Drive panel says when your setting turned them off.
+- **The radio pill at the top of the map shows the companion's battery** (estimated percent from its voltage, with the cell type set under Radio; amber at 20% and below). Read when the radio connects and every 2 minutes while the map shows it, never during a ping.
+- **Scan your driver key from the website.** Settings > Account > I already have a key now has "Scan the QR code from the website": point the camera at the QR beside your key on meshsonar.com (Devices and keys) and the key is checked and saved, no typing. Only a MeshSonar driver key is taken; anything else says so. (Discord request.)
+- **A repeater's regions.** The Discover regions tool sends each answer to the server (only with a driver key, never from inside a privacy zone), so the repeater page, its check-up and the website's Repeater regions list show which MeshCore region scopes a repeater carries, and flag "No region set" when it answers with only the wildcard. (Discord request.)
+- **Repeater admin works like the official MeshCore app and MeshCore One.** Nothing is asked of the repeater after you log in: the login answer already carries its clock, and Status, Telemetry, Neighbours and each Settings section are asked for only when you tap Request status or open that section (one `get` per setting in the section you open, not all 25 at once). Newest / Strongest only re-sorts the neighbour list on the phone. Editing a setting no longer reads it again first when its value is already on screen.
+- **Route, as MeshCore apps show it:** the login sheet and the admin page show the radio's saved route ("Direct" or the hop hashes, "2 hops · 5a › c3"); a Flood switch at login and a Reset route row send the next request by flood and let the radio learn a new route. Reset route did nothing before (it was never connected to the radio).
+- **Removed from repeater admin:** the made-up Health check, auto refresh, the sparkline cards and chart pages, and the request queue strip. The admin page is Status, the repeater's sections, Route and Actions, in signal orange on graphite.
+- **Repeater page:** a path hop is named only when its hash matches one node for sure; other hops show their hash with "?" (no more "(likely)" guesses). The region scopes line shows on the repeater page and the map's repeater sheet.
+- **Privacy fix:** the drive's automatic repeater checks (regions and clock) no longer ask or send anything from a ping inside a privacy zone, like every other upload.
+
 ## [1.0.23+126] — 2026-12-19 — Maps load fast
 
 Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO streets: the 512-point tiles asked for the vector tile at the map's own zoom instead of one below it (flutter_map applies zoomOffset only to URLs), so every tile loaded the wrong place. 126 maps the grid tile to the vector tile that covers it (`TileLoader.vectorTileFor`, tested with Columbus).

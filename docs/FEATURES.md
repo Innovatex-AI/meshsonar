@@ -469,7 +469,8 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   "Simple basemap while driving" knob of builds 70 to 75 is gone). Tests: `test/ui/drive/battery_ui_test.dart`,
   `test/ui/drive/drive_keeps_basemap_test.dart`.
 - **Live coverage map** (see [Map](#coverage-map)) with the region chip and up to two state chips top left, the status capsule
-  top right and the Layers button (`drive-map-layers`).
+  top right (radio, the companion's battery as an estimated percent since build 127 (`capsule-battery`, `AppState.radioBatteryMv`,
+  read on connect and every 2 minutes while shown, never during a ping), GPS) and the Layers button (`drive-map-layers`).
 - **Unsaved banner** while pings are waiting to be written to the device.
 - **Antenna chip** (`antenna-chip`): the connected radio's antenna, e.g. "Roof mag-mount · 5.8 dBi · 1.8 m". Tap it
   to change it before a drive. While driving it's **locked** and shows what the drive records ("External · 5.8 dBi ·
@@ -504,22 +505,27 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
      shorter than one listen window (4–20 s, default 10, setting *Listen window*; extended while repeats still arrive, see PROTOCOL 5.4).
   2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 15) from where the last
      ping was sent (haversine, R = 6,371 km).
-- **What a due ping sends** (build 123, Andy 2026-12-18; `DefaultWardriveEngine.mappedHere`, `floodMinGap`, `alternateChecks`):
-  - **Flood** (`MS:` + 10 random characters on the wardrive channel, nothing else) only where neither the network map nor this
-    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), dead spots included, and at most **once a
-    minute**. There the automatic pings **alternate**: a check, then a flood, then a check, so two automatic floods never go out
-    back to back (a check that is held back, e.g. waiting for new ground, does not block the flood). Ping now counts against the minute.
+- **What a due ping sends** (build 127, Andy 2026-12-20; `DefaultWardriveEngine.mappedHere`, `floodMinGap`, `floodSlack`, `_floodAfterMiss`):
+  - **Flood** (`MS:` + 10 random characters on the wardrive channel, nothing else) where neither the network map nor this
+    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), dead spots included, and right after a check
+    nobody answered (also on mapped roads: repeaters answer 4 checks per 2 minutes for everyone, so a miss is often the limiter;
+    the flood is not limited and tells the two apart). At most **two a minute** (`floodMinGap` 30 s, a flood within 2 s of its
+    earliest time goes). With the 30 s cadence every automatic ping on unmapped ground floods; a driver who allows one a minute
+    gets check, flood, check. Ping now counts against the gap.
+  - **Driver settings** (Settings > Driving, `Settings.floodsOn`, `floodsPerMinute`): floods off = zero-hop checks only and Ping
+    now sends a check (`floodsOffWhy` names the setting); 1 or 2 floods a minute. `driverFloodGap` (core/wardrive_api.dart)
+    combines them with the region: own switch, region rules, then the slower of the region gap and the driver's own.
   - Otherwise a **zero-hop discovery request** (firmware ver code 8+): only repeaters in direct range answer, nothing is
     repeated, at most one every 30 s (repeaters answer 4 per 2 minutes, shared by everyone). An answer is a heard ping with
     a one-hop echo per answering repeater. **No answer** is uploaded as outcome "no_answer" (server capability `noAnswer`);
     the map paints it as a gap only after misses on two drives with nothing heard there.
   - A flood nobody repeats is a ping nobody heard (outcome `no_reply`): a gap on the map, as in 1.0.18.
-  - A radio that cannot discover floods once a minute on unmapped roads and listens on mapped ones ("Mapped here: listening, no flood needed").
+  - A radio that cannot discover floods at the flood gap on unmapped roads and listens on mapped ones ("Mapped here: listening, no flood needed").
   - No notes, no end-of-drive ping: the 1.0.x ping notes and their scheduler are gone.
 - **Modes and region rules** (build 122, `core/wardrive_api.dart`, Settings > Driving): Listen only / Standard / Survey; the rules of
-  the region the phone is in (GET wardrive-rules): flood budget per hour for each driver (default 60, at most 60; build 123), scope, freshness (default 14 days,
+  the region the phone is in (GET wardrive-rules): flood budget per hour for each driver (default 120, at most 120; build 127), scope, freshness (default 14 days,
   `RecentCoverage.build(maxAge:)`), forced quiet mode, path hash size. POST wardrive-checkin every 2 minutes sets the engine's
-  `floodMinGap` (the per-driver budget, never under a minute, the same without an answer; null = floods off) and
+  `floodMinGap` (the per-driver budget, never under 30 s, the same without an answer; null = floods off) and
   `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
 - **Level 0 listening** (build 122): every drive records repeaters heard repeating any flood traffic (rx pings) and other drivers' discovery
   answers (full key); an overheard answer holds our own check for 30 s. Checks wait for 250 m of new ground after an answer; a miss

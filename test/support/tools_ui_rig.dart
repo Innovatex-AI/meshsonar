@@ -51,6 +51,9 @@ class FakeToolsHost extends ChangeNotifier implements ToolsHost {
   Future<void> openUrl(Uri url) async => openedUrls.add(url);
   @override
   void openConnect(BuildContext context) => connectOpened++;
+  final regionAnswers = <({String key, List<String>? regions})>[];
+  @override
+  void reportRegionAnswer(String keyHex, List<String>? regions) => regionAnswers.add((key: keyHex, regions: regions));
 
   void setTools(RadioTools? t, {LinkState? state}) {
     toolsValue = t;
