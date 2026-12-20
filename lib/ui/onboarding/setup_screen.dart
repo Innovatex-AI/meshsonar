@@ -289,7 +289,7 @@ class _SetupScreenState extends State<SetupScreen> {
         footer: want == null
             ? 'Frequency: ${cfg.params.label}.'
             : matches
-                ? 'Frequency matches the $region preset (${preset!.name}).'
+                ? 'Frequency matches the $region preset: ${preset!.name}.'
                 : _usePreset
                     ? 'Your radio will move from ${cfg.params.label} to ${want.label}. Radios on other settings will no longer hear it.'
                     : 'Your radio is on ${cfg.params.label}. Most radios in $region use ${want.label}.',
