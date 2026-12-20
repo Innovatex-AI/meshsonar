@@ -2894,6 +2894,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         if (e.hops == 1 && RegExp(r'^[0-9a-f]{64}$').hasMatch(e.repeater) && !_probedThisDrive.contains(e.repeater)) e.repeater,
     ];
     if (keys.isEmpty) return;
+    // Dec 20 2026: a check carries the ping's position, so a ping inside a privacy zone (or before the zones are read) asks and sends
+    // nothing, like every other upload (sync_service fails closed the same way).
+    if (privacyZones.gate.hides(ping.lat, ping.lon)) return;
     _probeAt = now;
     _probedThisDrive.addAll(keys);
     final api = _wardriveApi();
