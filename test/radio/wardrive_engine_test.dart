@@ -32,7 +32,8 @@ class Rig {
     final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2));
     var n = 0;
     // The engine shares the GPS's clock when a test steps its own world: a fix stamped in that world is not a "cached" one.
-    final engine = DefaultWardriveEngine(link: link, location: gps, newId: () => 'id-${n++}', clock: worldClock);
+    // Cadence and flood machinery: every due ping floods here; the check/flood turns are tested in wardrive_flood_policy_test.dart.
+    final engine = DefaultWardriveEngine(link: link, location: gps, newId: () => 'id-${n++}', clock: worldClock)..turns = false;
     return Rig._(gps, radio, link, engine);
   }
 

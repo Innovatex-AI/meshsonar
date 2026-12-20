@@ -19,12 +19,12 @@ enum DriveMode { listen, standard, survey }
 
 /// One driver's automatic flood gap during a drive, or null when floods are off: the driver's own switch, then the region's rules
 /// (budget 0 or a forced quiet mode), then the slower of the region's per-driver interval ([checkin], the server's answer when
-/// fresh, else [rules]) and the driver's own limit of 1 or 2 a minute (Andy 2026-12-20).
-({Duration? gap, String why}) driverFloodGap({required bool floodsOn, required int perMinute, required WardriveRules rules, Duration? checkin}) {
+/// fresh, else [rules]) and the driver's own "Flood every", 30 s to 2 min (Andy 2026-12-20).
+({Duration? gap, String why}) driverFloodGap({required bool floodsOn, required int floodEverySec, required WardriveRules rules, Duration? checkin}) {
   if (!floodsOn) return (gap: null, why: 'Floods are off in Settings > Driving');
   if (rules.floodsOff) return (gap: null, why: 'This region has floods off');
   final region = checkin ?? rules.floodInterval()!;
-  final own = Duration(seconds: 60 ~/ perMinute.clamp(1, 2));
+  final own = Duration(seconds: floodEverySec < WardriveRules.minFloodInterval.inSeconds ? WardriveRules.minFloodInterval.inSeconds : floodEverySec);
   return (gap: region > own ? region : own, why: '');
 }
 
@@ -34,10 +34,13 @@ class WardriveRules {
   final int freshnessDays;
   final ForcedMode? forcedMode;
   final int? pathHashBytes;
-  const WardriveRules({this.floodBudgetPerHour = maxBudgetPerHour, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
+  const WardriveRules({this.floodBudgetPerHour = maxBudgetPerHour, this.floodScope, this.freshnessDays = defaultFreshnessDays, this.forcedMode, this.pathHashBytes});
 
   /// Two floods a minute for each driver at most (Andy 2026-12-20, was one a minute since 12-18). Also the default.
   static const int maxBudgetPerHour = 120;
+
+  /// No automatic flood where the map has a result from the last 3 days (Andy 2026-12-20: "repeaters and coverage change"; was 14).
+  static const int defaultFreshnessDays = 3;
 
   /// The shortest gap between one driver's automatic floods: 30 s (two a minute).
   static const Duration minFloodInterval = Duration(seconds: 30);
@@ -55,7 +58,7 @@ class WardriveRules {
     return WardriveRules(
       floodBudgetPerHour: b != null && b >= 0 ? (b > maxBudgetPerHour ? maxBudgetPerHour : b) : maxBudgetPerHour,
       floodScope: s is String && RegExp(r'^[a-z0-9][a-z0-9-]{0,29}$').hasMatch(s) ? s : null,
-      freshnessDays: f != null && f >= 1 && f <= 60 ? f : 14,
+      freshnessDays: f != null && f >= 1 && f <= 60 ? f : defaultFreshnessDays,
       forcedMode: switch (o['forcedMode']) { 'listen' => ForcedMode.listen, 'discovery' => ForcedMode.discovery, _ => null },
       pathHashBytes: h == 1 || h == 2 || h == 3 ? h : null,
     );

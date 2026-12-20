@@ -780,7 +780,8 @@ class Settings {
   final String? display;
   final String channel;
 
-  /// Auto-ping every N seconds while driving (10–120; Ping now works any time).
+  /// "Check every" (Settings > Driving): the shortest gap between two automatic zero-hop checks, one of [turnStops] (30 s to
+  /// 2 min). Automatic pings take turns every [pingStepSec]: check, flood, check (Andy 2026-12-20). Ping now works any time.
   final int intervalSec;
 
   /// Skip an auto-ping if we haven't moved this far since the last one.
@@ -820,9 +821,18 @@ class Settings {
   /// and listening only; Ping now then sends a check too. The region's rules can still forbid floods when this is on.
   final bool floodsOn;
 
-  /// The most automatic floods a minute this driver allows: 1 or 2 (default 2, Andy 2026-12-20). The region's budget can be lower.
-  final int floodsPerMinute;
-  static const int maxFloodsPerMinute = 2;
+  /// "Flood every" (Settings > Driving): the shortest gap between this driver's automatic floods, one of [turnStops] (default
+  /// 30 s = two a minute, the most the server allows: 120 an hour). The region's budget can be slower.
+  final int floodEverySec;
+
+  /// The steps "Check every" and "Flood every" offer. Multiples of 30 s so checks and floods keep to their own 15 s turns.
+  static const List<int> turnStops = [30, 60, 90, 120];
+
+  /// Automatic pings take turns this far apart: check, 15 s, flood, 15 s, check (Andy 2026-12-20 17:49 UTC).
+  static const int pingStepSec = 15;
+
+  /// The nearest of [turnStops] at or above [v] (a saved 45 becomes 60).
+  static int snapTurn(int v) => turnStops.firstWhere((t) => t >= v, orElse: () => turnStops.last);
 
   /// Discovery / listen-only mode: the next drive transmits nothing at all (not even the `MS:<tag>` ping) and only
   /// records what it overhears. Locked while a drive is active (the UI disables the switch rather than silently
@@ -912,7 +922,7 @@ class Settings {
 
   /// Allowed ranges (UI sliders and clamping).
   /// The automatic ping is at least 30 s apart: repeaters answer 4 discovery requests per 2 minutes, shared by everyone
-  /// (wardriving plan v2, Level 1 floor). Floods are capped separately at one per 3 minutes (wardrive_engine.dart).
+  /// (wardriving plan v2, Level 1 floor). Floods have their own gap, [floodEverySec] (wardrive_engine.dart floodMinGap).
   static const int minIntervalSec = 30, maxIntervalSec = 120;
   static const int minDistance = 15, maxDistance = 500;
   /// Default minimum distance between pings (0.26.1: 100 m held pings back at stops and in slow traffic).
@@ -944,7 +954,7 @@ class Settings {
     this.discoveryMode = false,
     this.survey = false,
     this.floodsOn = true,
-    this.floodsPerMinute = maxFloodsPerMinute,
+    this.floodEverySec = 30,
     this.lifepo4 = false,
     this.regionManual,
     this.regionLast,
@@ -990,7 +1000,7 @@ class Settings {
     bool? discoveryMode,
     bool? survey,
     bool? floodsOn,
-    int? floodsPerMinute,
+    int? floodEverySec,
     bool? lifepo4,
     String? regionManual,
     bool clearRegionManual = false,
@@ -1023,7 +1033,7 @@ class Settings {
         keyStatus: clearKey ? DriverKeyStatus.none : (keyStatus ?? this.keyStatus),
         display: clearKey ? null : (display ?? this.display),
         channel: channel ?? this.channel,
-        intervalSec: intervalSec ?? this.intervalSec,
+        intervalSec: snapTurn(intervalSec ?? this.intervalSec),
         minDistanceM: minDistanceM ?? this.minDistanceM,
         listenWindowSec: listenWindowSec ?? this.listenWindowSec,
         antenna: antenna, // the 0.3.x setting is read-only: always kept as loaded
@@ -1036,7 +1046,7 @@ class Settings {
         discoveryMode: discoveryMode ?? this.discoveryMode,
         survey: survey ?? this.survey,
         floodsOn: floodsOn ?? this.floodsOn,
-        floodsPerMinute: (floodsPerMinute ?? this.floodsPerMinute).clamp(1, maxFloodsPerMinute),
+        floodEverySec: snapTurn(floodEverySec ?? this.floodEverySec),
         lifepo4: lifepo4 ?? this.lifepo4,
         regionManual: clearRegionManual ? null : (regionManual ?? this.regionManual),
         regionLast: regionLast ?? this.regionLast,
@@ -1082,7 +1092,7 @@ class Settings {
         'discovery_mode': discoveryMode,
         if (survey) 'survey_mode': true,
         if (!floodsOn) 'wardrive_floods': false,
-        if (floodsPerMinute != maxFloodsPerMinute) 'floods_per_minute': floodsPerMinute,
+        if (floodEverySec != 30) 'flood_every_sec': floodEverySec,
         if (lifepo4) 'battery_lifepo4': true,
         if (regionManual != null) 'region_manual': regionManual,
         if (regionLast != null) 'region_last': regionLast,
@@ -1114,7 +1124,7 @@ class Settings {
         display: _str(j['display']),
         channel: _str(j['channel']) ?? '#wardriving',
         // 0 used to mean "manual only"; auto-ping is now always 10–120 s (Ping now still works any time)
-        intervalSec: (_int(j['interval_sec']) ?? 30).clamp(minIntervalSec, maxIntervalSec),
+        intervalSec: snapTurn((_int(j['interval_sec']) ?? 30).clamp(minIntervalSec, maxIntervalSec)),
         // Files from before 0.26.1 hold the old 100 m default as an explicit value: move it to the new default once.
         minDistanceM: (j['min_distance_default'] == null && _int(j['min_distance_m']) == 100 ? defaultMinDistance : (_int(j['min_distance_m']) ?? defaultMinDistance))
             .clamp(minDistance, maxDistance),
@@ -1129,7 +1139,8 @@ class Settings {
         discoveryMode: j['discovery_mode'] is bool ? j['discovery_mode'] as bool : false,
         survey: j['survey_mode'] == true,
         floodsOn: j['wardrive_floods'] != false,
-        floodsPerMinute: (_int(j['floods_per_minute']) ?? maxFloodsPerMinute).clamp(1, maxFloodsPerMinute),
+        // 1.0.24 saved "Floods a minute" (1 or 2): one a minute is a flood every 60 s.
+        floodEverySec: snapTurn(_int(j['flood_every_sec']) ?? (_int(j['floods_per_minute']) == 1 ? 60 : 30)),
         lifepo4: j['battery_lifepo4'] == true,
         regionManual: _str(j['region_manual']),
         regionLast: _str(j['region_last']),

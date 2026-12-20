@@ -24,31 +24,35 @@ void main() {
     expect(const WardriveRules(floodBudgetPerHour: 0).floodsOff, isTrue);
   });
 
-  test('the driver\'s flood gap: own switch first, then the region, then the slower of the region budget and 1 or 2 a minute', () {
+  test('the driver\'s flood gap: own switch first, then the region, then the slower of the region budget and Flood every', () {
     const d = WardriveRules.defaults;
-    expect(driverFloodGap(floodsOn: true, perMinute: 2, rules: d).gap, const Duration(seconds: 30));
-    expect(driverFloodGap(floodsOn: true, perMinute: 1, rules: d).gap, const Duration(minutes: 1));
-    final off = driverFloodGap(floodsOn: false, perMinute: 2, rules: d);
+    expect(driverFloodGap(floodsOn: true, floodEverySec: 30, rules: d).gap, const Duration(seconds: 30));
+    expect(driverFloodGap(floodsOn: true, floodEverySec: 60, rules: d).gap, const Duration(minutes: 1));
+    final off = driverFloodGap(floodsOn: false, floodEverySec: 30, rules: d);
     expect([off.gap, off.why], [null, 'Floods are off in Settings > Driving']);
-    final region = driverFloodGap(floodsOn: true, perMinute: 2, rules: const WardriveRules(forcedMode: ForcedMode.discovery));
+    final region = driverFloodGap(floodsOn: true, floodEverySec: 30, rules: const WardriveRules(forcedMode: ForcedMode.discovery));
     expect([region.gap, region.why], [null, 'This region has floods off']);
-    expect(driverFloodGap(floodsOn: true, perMinute: 2, rules: const WardriveRules(floodBudgetPerHour: 10)).gap, const Duration(minutes: 6),
+    expect(driverFloodGap(floodsOn: true, floodEverySec: 30, rules: const WardriveRules(floodBudgetPerHour: 10)).gap, const Duration(minutes: 6),
         reason: 'a region admin\'s lower budget wins');
-    expect(driverFloodGap(floodsOn: true, perMinute: 2, rules: d, checkin: const Duration(minutes: 2)).gap, const Duration(minutes: 2));
-    expect(driverFloodGap(floodsOn: true, perMinute: 1, rules: d, checkin: const Duration(seconds: 30)).gap, const Duration(minutes: 1),
+    expect(driverFloodGap(floodsOn: true, floodEverySec: 30, rules: d, checkin: const Duration(minutes: 2)).gap, const Duration(minutes: 2));
+    expect(driverFloodGap(floodsOn: true, floodEverySec: 60, rules: d, checkin: const Duration(seconds: 30)).gap, const Duration(minutes: 1),
         reason: 'the driver\'s own limit wins when it is slower');
   });
 
-  test('settings: floods on and two a minute by default, saved only when changed, bad values clamped', () {
+  test('settings: floods on, check and flood every 30 s by default, saved only when changed, values snap to 30 s steps', () {
     const s = Settings();
-    expect([s.floodsOn, s.floodsPerMinute], [true, 2]);
+    expect([s.floodsOn, s.floodEverySec, s.intervalSec], [true, 30, 30]);
     expect(s.toJson().containsKey('wardrive_floods'), isFalse);
-    expect(s.toJson().containsKey('floods_per_minute'), isFalse);
-    final c = s.copyWith(floodsOn: false, floodsPerMinute: 1);
+    expect(s.toJson().containsKey('flood_every_sec'), isFalse);
+    final c = s.copyWith(floodsOn: false, floodEverySec: 90, intervalSec: 60);
     final back = Settings.fromJson(c.toJson());
-    expect([back.floodsOn, back.floodsPerMinute], [false, 1]);
-    expect(Settings.fromJson({...s.toJson(), 'floods_per_minute': 9}).floodsPerMinute, 2);
-    expect(s.copyWith(floodsPerMinute: 0).floodsPerMinute, 1);
+    expect([back.floodsOn, back.floodEverySec, back.intervalSec], [false, 90, 60]);
+    expect(Settings.fromJson({...s.toJson(), 'flood_every_sec': 999}).floodEverySec, 120);
+    expect(s.copyWith(floodEverySec: 0).floodEverySec, 30);
+    expect(s.copyWith(intervalSec: 45).intervalSec, 60, reason: 'a saved 45 s check gap becomes 60 s');
+    // 1.0.24 files: "Floods a minute" 1 = a flood every 60 s, 2 = every 30 s.
+    expect(Settings.fromJson({...s.toJson(), 'floods_per_minute': 1}).floodEverySec, 60);
+    expect(Settings.fromJson({...s.toJson(), 'floods_per_minute': 2}).floodEverySec, 30);
   });
 
   test('client: rules by slug, check-in with the driver key, checks due and reported', () async {
@@ -56,7 +60,7 @@ void main() {
     final c = MockClient((req) async {
       seen.add(req);
       return switch (req.url.path) {
-        '/api/cmh/wardrive-rules' => http.Response(jsonEncode({'regions': [{'slug': 'cmh', 'rules': {'floodBudgetPerHour': 120, 'freshnessDays': 14}}]}), 200),
+        '/api/cmh/wardrive-rules' => http.Response(jsonEncode({'regions': [{'slug': 'cmh', 'rules': {'floodBudgetPerHour': 120, 'freshnessDays': 3}}]}), 200),
         '/api/cmh/wardrive-checkin' => http.Response(jsonEncode({'region': 'cmh', 'rules': {}, 'activeDrivers': 2, 'floodIntervalSec': 360, 'validForSec': 120}), 200),
         '/api/cmh/repeater-checks-due' => http.Response(jsonEncode({'regions': ['ab' * 32], 'basic': []}), 200),
         _ => http.Response(jsonEncode({'stored': 1}), 200),

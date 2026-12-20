@@ -1,6 +1,6 @@
 // Where an automatic flood is not needed (wardriving plan v2, Stage 1). Pure Dart.
 //
-// A flood goes out only where there is no good result from the last 14 days: neither on the network map
+// A flood goes out only where there is no good result from the last 3 days (the region's window): neither on the network map
 // ([RecentCoverage]) nor from this drive ([SmartPingCells]). Everywhere else the automatic ping is zero-hop discovery.
 import 'dart:math' as math;
 
@@ -35,7 +35,7 @@ class SmartPingCells {
 /// 170 m across) so a fix matches the cell it is in; on the square grid by the grid's own squares.
 class RecentCoverage {
   /// The default freshness window; a region can set its own (wardrive rules `freshnessDays`).
-  static const Duration maxAge = Duration(days: 14);
+  static const Duration maxAge = Duration(days: 3);
   static const int hexRes = 9;
 
   final Set<Object> _cells;

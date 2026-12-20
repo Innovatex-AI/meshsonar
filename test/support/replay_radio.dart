@@ -463,7 +463,7 @@ ReplayResult runReplay({
       // These replays measure the cadence grid and detection, so every due ping is a flood here. The flood policy itself
       // (checks and floods alternate, one flood a minute, none on mapped roads) is tested in wardrive_flood_policy_test.dart.
       engine.floodMinGap = Duration.zero;
-      engine.alternateChecks = false;
+      engine.turns = false;
       engine.pings.listen(pings.add);
       var cfg = WardriveConfig(intervalSec: intervalSec, minDistanceM: 15, listenWindow: listenWindow);
       if (tweak != null) cfg = tweak(cfg);

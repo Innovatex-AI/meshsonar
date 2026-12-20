@@ -44,7 +44,7 @@ void main() {
     expect(intervalStops.first, Settings.minIntervalSec);
     expect(intervalStops.last, Settings.maxIntervalSec);
     for (var i = 1; i < intervalStops.length; i++) {
-      expect(intervalStops[i] - intervalStops[i - 1], 5);
+      expect(intervalStops[i] - intervalStops[i - 1], 30, reason: 'checks and floods keep their own 15 s turns');
     }
     expect(distanceStops.first, Settings.minDistance);
     expect(distanceStops.last, Settings.maxDistance);
@@ -70,8 +70,8 @@ void main() {
     expect(valueText(tester, 'interval'), 'Every 30 s');
     await show(tester, 'min-distance');
     expect(valueText(tester, 'min-distance'), '15 m');
-    // The section's paragraph says an automatic ping needs both conditions, and that mapped roads get zero-hop checks only.
-    expect(find.textContaining('An automatic ping goes out when the time has passed and you have moved the distance.'), findsOneWidget);
+    // The section's paragraph says checks and floods take 15 s turns once the car has moved.
+    expect(find.textContaining('a zero-hop check of nearby repeaters and a #wardriving flood take turns 15 s apart'), findsOneWidget);
     expect(find.textContaining('manual'), findsNothing);
     expect(find.textContaining('0 = '), findsNothing);
   });
@@ -82,7 +82,7 @@ void main() {
     expect(h.settings.saved.intervalSec, 30);
     await slideTo(tester, 'interval-slider', intervalStops.length - 1);
     expect(h.settings.saved.intervalSec, 120);
-    expect(valueText(tester, 'interval'), 'Every 120 s');
+    expect(valueText(tester, 'interval'), 'Every 2 min');
     await slideTo(tester, 'min-distance-slider', 0);
     expect(h.settings.saved.minDistanceM, 15);
     await slideTo(tester, 'min-distance-slider', distanceStops.length - 1);

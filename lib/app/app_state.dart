@@ -2832,13 +2832,14 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // and the driver's own limit of 1 or 2 a minute.
     final g = driverFloodGap(
       floodsOn: _settings.floodsOn,
-      perMinute: _settings.floodsPerMinute,
+      floodEverySec: _settings.floodEverySec,
       rules: r,
       checkin: fresh && !_checkinFailed ? c.floodInterval : null,
     );
     engine.floodMinGap = g.gap;
     if (g.gap == null) engine.floodsOffWhy = g.why;
     engine.nearbyDrivers = fresh && !_checkinFailed ? c.activeDrivers : 1;
+    engine.checkEvery = Duration(seconds: _settings.intervalSec);
   }
 
   Future<void> _startWardriveRules(DefaultWardriveEngine engine) async {
@@ -3425,7 +3426,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _driveFloodScope = null;
       if (engine is DefaultWardriveEngine) {
         // Wardriving plan v2 (Andy 2026-12-15): where this drive or the network map has a good result from the region's freshness
-        // window (default 14 days), the automatic ping is zero-hop discovery only; elsewhere it may flood, at most as often as the
+        // window (default 3 days), the automatic ping is zero-hop discovery only; elsewhere it may flood, at most as often as the
         // region's shared budget allows (wardrive-checkin), never more than once every 3 minutes.
         engine.mappedHere = (lat, lon) => _smartCells.covered(lat, lon) || (_recentCoverage()?.covered(lat, lon) ?? false);
         engine.survey = s.survey && !s.discoveryMode;
@@ -3439,7 +3440,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final txW = info?.radio.txDbm == null ? null : _dbmToWatts(info!.radio.txDbm!);
       await engine.start(WardriveConfig(
         channel: s.channel,
-        intervalSec: s.intervalSec,
+        // Automatic pings take 15 s turns (check, flood, check); "Check every" and "Flood every" space each kind (engine.checkEvery,
+        // engine.floodMinGap).
+        intervalSec: Settings.pingStepSec,
         minDistanceM: s.minDistanceM,
         listenWindow: Duration(seconds: s.listenWindowSec),
         txPowerW: txW,
@@ -3466,7 +3469,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _mt?.driveStarted();
       diagnostics.add(s.discoveryMode
           ? 'Drive started on ${s.channel}, listen-only (nothing transmitted)'
-          : 'Drive started on ${s.channel}, auto-ping every ${s.intervalSec} s');
+          : 'Drive started on ${s.channel}, check every ${s.intervalSec} s, flood every ${s.floodEverySec} s');
       unawaited(refreshSessions());
     } catch (e) {
       // The session folder may exist. With no pings it's just an empty drive, so remove it; otherwise close it so it
@@ -4235,7 +4238,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // The Keychain copy of a key the person removed goes with it (only while radio proof is on: otherwise the Keychain is untouched).
     final vaultStore = services.secretStore;
     final dropVaultHost = keyBefore != null && s.driverKey == null && radioProofCapable && vaultStore != null ? Uri.tryParse(_settings.serverUrl)?.host : null;
-    final floodsChanged = s.floodsOn != _settings.floodsOn || s.floodsPerMinute != _settings.floodsPerMinute;
+    final floodsChanged = s.floodsOn != _settings.floodsOn || s.floodEverySec != _settings.floodEverySec || s.intervalSec != _settings.intervalSec;
     _settings = s;
     // The driver's flood switch and limit apply at once, mid-drive too.
     final eng = _engine;
@@ -4331,7 +4334,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final txDbm = _selfInfo?.radio.txDbm;
     engine.updateConfig(WardriveConfig(
       channel: s.channel,
-      intervalSec: _pingsPaused ? 0 : s.intervalSec,
+      intervalSec: _pingsPaused ? 0 : Settings.pingStepSec,
       minDistanceM: s.minDistanceM,
       listenWindow: Duration(seconds: s.listenWindowSec),
       txPowerW: txDbm == null ? null : _dbmToWatts(txDbm),

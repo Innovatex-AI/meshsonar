@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../../../alerts/alerts_runtime.dart';
 import '../../../app/app_state.dart';
 import '../../../core/dead_area.dart' show silentPingStreak;
+import '../../../core/api.dart' show Settings;
 import '../../../core/model.dart';
 import '../../../core/startup_location.dart' show LocationAccess;
 import '../../../radio/radio_api.dart';
@@ -579,7 +580,7 @@ class _PingCircleState extends State<PingCircle> with DriveClock {
     final t = Theme.of(context);
     final c = AppColors.fromTheme(t);
     final st = s.status;
-    final interval = s.settings.intervalSec;
+    final interval = Settings.pingStepSec; // automatic pings take 15 s turns
     final now = s.services.clock();
     int? secs;
     var distanceWait = false;
