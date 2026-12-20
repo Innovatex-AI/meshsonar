@@ -245,4 +245,37 @@ void main() {
       expect(await h.service.importLink(radioA, 'garbage'), isA<LinkRejected>());
     });
   });
+
+  group('2026-12-20: messages the radio stored while the phone was away are filed at their own time', () {
+    test('taken off the radio an hour late: thread order and Chats stamp use the sender time, not the moment of the pull', () {
+      final h = Harness();
+      h.bob();
+      final now = h.clock.ms;
+      final nowS = now ~/ 1000;
+      h.service.handleInbound(dm(nowS - 3600, 'sent an hour ago'));
+      h.service.handleInbound(dm(nowS - 1800, 'sent half an hour ago'));
+      final dmKey = ConvKey.dm(bobKey.substring(0, 12));
+      final msgs = h.service.page(dmKey).messages;
+      final byText = {for (final m in msgs) m.text: m};
+      expect(byText['sent an hour ago']!.tsLocalMs, now - 3600 * 1000);
+      expect(byText['sent half an hour ago']!.tsLocalMs, now - 1800 * 1000);
+      expect(h.store.messages.conversation(dmKey)!.lastTsMs, now - 1800 * 1000);
+    });
+
+    test('a live message keeps the phone time; a clock far ahead or 6+ months behind keeps the phone time too', () {
+      expect(ChatService.receivedAtMs(1760000000 - 20, 1760000000000), 1760000000000, reason: '20 s of flood delay: live');
+      expect(ChatService.receivedAtMs(1760000000 - 600, 1760000000000), 1760000000000 - 600000, reason: 'stored 10 min');
+      expect(ChatService.receivedAtMs(1760000000 + 3600, 1760000000000), 1760000000000, reason: 'sender clock an hour ahead');
+      expect(ChatService.receivedAtMs(100, 1760000000000), 1760000000000, reason: 'sender clock never set');
+    });
+
+    test('channel messages too', () async {
+      final h = Harness();
+      final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+      final nowS = h.clock.ms ~/ 1000;
+      h.service.handleInbound(chText(1, nowS - 900, 'Alice: earlier'));
+      expect(h.service.page(ch.convKey).messages.single.tsLocalMs, (nowS - 900) * 1000);
+    });
+  });
+
 }

@@ -23,6 +23,7 @@ import 'delivery_settings.dart';
 import 'message_log.dart';
 import 'events.dart';
 import 'mesh_links.dart';
+import 'message_time.dart';
 import 'models.dart';
 import 'outbox.dart';
 import 'radio_bridge.dart';
@@ -359,7 +360,7 @@ class ChatService {
       direction: Direction.incoming,
       senderName: name,
       tsSender: e.timestamp,
-      tsLocalMs: now,
+      tsLocalMs: receivedAtMs(e.timestamp, now),
       text: body,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -407,7 +408,7 @@ class ChatService {
       senderName: author,
       senderPrefix: prefix,
       tsSender: e.timestamp,
-      tsLocalMs: now,
+      tsLocalMs: receivedAtMs(e.timestamp, now),
       text: raw,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -424,6 +425,24 @@ class ChatService {
     _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: blocked)));
     // Build 77 (decision D2): a reply from them no longer marks our unconfirmed messages "Probably delivered". Only a
     // confirmation means delivered, and one that arrives late still does (Outbox.onAck).
+  }
+
+  /// How far behind the phone's clock a sender's time must be before the message counts as one the radio STORED while
+  /// the phone was away (a live message reaches the phone within seconds of being sent, flood hops included).
+  static const int storedGapMs = 60000;
+
+  /// The receive time a new incoming message is filed under (ts_local_ms: the thread order, the Chats list stamp, search).
+  /// Stock MeshCore keeps messages it received while no app was connected in its offline queue WITHOUT a receive time,
+  /// and the app takes them off when it reconnects, maybe hours later. Filing them at the moment they were taken put a
+  /// morning's messages in one lump at the reconnect time, below what you sent meanwhile (Andy, 2026-12-20). So a message
+  /// whose sender time is more than [storedGapMs] behind the phone is filed under that sender time, as MeshCore One does
+  /// (SyncCoordinator.correctTimestampIfNeeded), unless the sender's clock is clearly wrong (message_time.dart: more than
+  /// 5 minutes ahead or 6 months behind), when the moment it reached the phone is all there is. A live message keeps the
+  /// phone's time, so the order of a conversation in progress never depends on another radio's clock.
+  static int receivedAtMs(int senderSecs, int nowMs) {
+    final t = correctedSenderTime(senderSecs, nowMs);
+    if (t.adjusted) return nowMs;
+    return nowMs - t.ms > storedGapMs ? t.ms : nowMs;
   }
 
   bool _shouldNotify(String convKey, ChatMessage m, {required bool blocked}) {
