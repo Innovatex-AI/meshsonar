@@ -21,9 +21,9 @@ class _Section {
 List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Drive.',
-    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least ${u.distance(15)}, '
-        'it checks which repeaters are in direct range with a zero-hop request. Where the map has no result from the last 14 days each '
-        'ping is a short ping on #wardriving, two a minute at most, and it listens for 10 seconds.',
+    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Once you have moved at least ${u.distance(15)}, it takes '
+        'turns 15 seconds apart: a zero-hop check of the repeaters in direct range, then, where the map has no result from the last 3 days, '
+        'a short flood on #wardriving that listens for 10 seconds.',
   ),
   (
     'Repeaters answer.',
@@ -32,8 +32,8 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   ),
   (
     'Floods only where they add something.',
-    'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 14 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving turns floods off or to one a minute.',
+    'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only sends zero-hop '
+        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving sets Check every and Flood every, or turns floods off.',
   ),
   (
     'The region\'s map fills in.',
@@ -85,8 +85,8 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
         'is kept: it is how a dead zone shows. A zero-hop check nobody answered is uploaded as "no answer" and shows as a dead zone only once misses come '
         'from two drives with nothing heard there.',
     <String>[
-      'Automatic ping 30 s (30 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
-      'Floods: only where the map has no result from the last 14 days or after a check nobody answered, at most two a minute (you can set one, or off). Zero-hop checks: at most one every 30 s.',
+      'A check and a flood take turns 15 s apart; Check every and Flood every 30 s (30 s to 2 min), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
+      'Floods: only where the map has no result from the last 3 days or after a check nobody answered, at most one every 30 s (you can set less, or off). Zero-hop checks: at most one every 30 s.',
       'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
     ],
   ], fold: true, open: true),

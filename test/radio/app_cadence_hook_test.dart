@@ -14,16 +14,16 @@ void main() {
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
     await h.state.startDrive();
     final engine = h.engines.single;
-    expect(engine.config!.intervalSec, 60);
+    expect(engine.config!.intervalSec, 15, reason: 'checks and floods take 15 s turns; Check every spaces the checks');
 
-    await h.state.updateSettings(h.state.settings.copyWith(intervalSec: 20, minDistanceM: 250));
+    await h.state.updateSettings(h.state.settings.copyWith(intervalSec: 90, minDistanceM: 250));
     expect(engine.updates, hasLength(1));
-    expect(engine.updates.single.intervalSec, 20);
+    expect(engine.updates.single.intervalSec, 15);
     expect(engine.updates.single.minDistanceM, 250);
     expect(engine.updates.single.txPowerW, closeTo(0.158, 0.001), reason: '22 dBm');
 
     await h.state.stopDrive();
-    await h.state.updateSettings(h.state.settings.copyWith(intervalSec: 90));
+    await h.state.updateSettings(h.state.settings.copyWith(intervalSec: 120));
     expect(engine.updates, hasLength(1));
   });
 }

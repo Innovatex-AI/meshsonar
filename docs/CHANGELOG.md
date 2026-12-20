@@ -5,6 +5,12 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+131] — 2026-12-20 — Checks and floods take turns every 15 seconds
+
+- **Checks and floods take turns.** Once you have moved the minimum distance, the app sends a zero-hop check, waits 15 s, sends a #wardriving flood, waits 15 s, and checks again. On unmapped roads that is twice the points of 1.0.24+127 for about the same flood airtime (floods are still one every 30 s at most, the server's limit). On roads already mapped the flood turn stays quiet unless the check just before it got no answer.
+- **Settings › Driving: Check every and Flood every** (30 s, 1, 1.5 or 2 min; both 30 s by default) replace "Automatic ping" and "Floods a minute". The Floods switch still turns floods off. A saved "one flood a minute" becomes Flood every 1 min.
+- **Mapped means the last 3 days** (was 14): repeaters and coverage change. The region's admins can still set their own window.
+
 ## [1.0.24+130] — 2026-12-20 — Messages your radio stored are pulled when it is back
 
 - **Auto-connect no longer gives up.** After a dropped link the app tried for about two minutes and then stopped, so when your radio came back into range later (or was switched back on) nothing reconnected and the messages it stored meanwhile stayed on it until you opened the app. With Auto-connect on Always it now keeps trying once a minute until the radio answers, then pulls everything the radio stored. "Could not reach" still shows after the first two minutes; Disconnect, Auto-connect Off or connecting another radio stop the tries.

@@ -64,7 +64,7 @@ class Cad {
     );
     // The cadence grid is tested with every due ping a flood; the flood policy is in wardrive_flood_policy_test.dart.
     engine.floodMinGap = Duration.zero;
-    engine.alternateChecks = false;
+    engine.turns = false;
     engine.pings.listen(pings.add);
     engine.status.listen(statuses.add);
   }

@@ -19,7 +19,7 @@ void main() {
       build: (link, gps, clock) async {
         final session = LinkRadioSession(link, info: link.selfInfo, clock: clock, arbiter: TxArbiter(clock: clock));
         engine = DefaultWardriveEngine(link: link, location: gps, clock: clock, monotonic: ReplayClocks.mono)..floodMinGap = Duration.zero
-          ..alternateChecks = false;
+          ..turns = false;
         engine.pingGate = session.pingGate;
         return engine;
       },

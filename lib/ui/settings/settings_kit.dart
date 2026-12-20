@@ -238,7 +238,11 @@ void runWithUndo(
 // ---------- sliders ----------
 
 /// Slider stops (values outside these, e.g. from an older settings file, snap to the nearest stop).
-const List<int> intervalStops = [30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120];
+/// "Check every" and "Flood every": multiples of 30 s so checks and floods keep their own 15 s turns (Settings.turnStops).
+const List<int> intervalStops = Settings.turnStops;
+
+/// "30 s", "1 min", "1.5 min", "2 min".
+String turnLabel(int secs) => secs < 60 ? '$secs s' : (secs % 60 == 0 ? '${secs ~/ 60} min' : '${(secs / 60).toStringAsFixed(1)} min');
 const List<int> distanceStops = [15, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500];
 /// Listen window seconds (Settings.minListenSec..maxListenSec).
 const List<int> listenStops = [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20];

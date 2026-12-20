@@ -221,8 +221,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await slide('interval-slider', 3); // 30, 35, … → 45
-    expect(h.settings.saved.intervalSec, 45);
+    await slide('interval-slider', 1); // 30, 60, 90, 120 → 60
+    expect(h.settings.saved.intervalSec, 60);
     await slide('min-distance-slider', 8); // … 200, 250
     expect(h.settings.saved.minDistanceM, 250);
     // The antenna is set per radio and follows it (app overhaul): edited from the radio's saved-radio actions.

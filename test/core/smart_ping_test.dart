@@ -24,12 +24,12 @@ void main() {
   group('RecentCoverage (no flood on mapped roads)', () {
     final now = DateTime.utc(2026, 12, 10, 3);
     String ago(int days) => now.subtract(Duration(days: days)).toIso8601String();
-    test('square grid: a cell a repeater heard in the last 14 days counts; silent or old cells do not', () {
+    test('square grid: a cell a repeater heard in the last 3 days counts; silent or old cells do not', () {
       final r = RecentCoverage.build(
         cells: [
           (lat: 39.9615, lon: -83.0005, heard: 3, lastAt: ago(2), h3: null),
           (lat: 39.9715, lon: -83.0005, heard: 0, lastAt: ago(1), h3: null),
-          (lat: 39.9815, lon: -83.0005, heard: 2, lastAt: ago(30), h3: null),
+          (lat: 39.9815, lon: -83.0005, heard: 2, lastAt: ago(4), h3: null),
         ],
         now: now,
         cellDeg: 0.005,
@@ -37,7 +37,7 @@ void main() {
       expect(r.length, 1);
       expect(r.covered(39.9611, -83.0009), isTrue, reason: 'same square');
       expect(r.covered(39.9711, -83.0009), isFalse, reason: 'pinged, nobody heard it: a gap');
-      expect(r.covered(39.9811, -83.0009), isFalse, reason: 'older than 14 days');
+      expect(r.covered(39.9811, -83.0009), isFalse, reason: 'older than 3 days');
       expect(r.covered(40.5, -82.0), isFalse);
     });
     test('hexagon grid: cells group at res 9 through the injected H3 functions', () {

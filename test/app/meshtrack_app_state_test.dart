@@ -99,9 +99,9 @@ void main() {
     await h.state.init();
     final before = h.state.settings;
     await h.state.meshTrackGroups!.setRate(MtRate.lowTraffic);
-    await h.state.updateSettings(before.copyWith(intervalSec: 45));
+    await h.state.updateSettings(before.copyWith(intervalSec: 60));
     expect(h.state.settings.meshtrack.lowTraffic, isTrue);
-    expect(h.state.settings.intervalSec, 45);
+    expect(h.state.settings.intervalSec, 60);
     h.state.dispose();
   });
 }

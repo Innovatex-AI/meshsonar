@@ -35,7 +35,7 @@ void main() {
       keyStatus: DriverKeyStatus.approved,
       display: 'KE4BFI',
       channel: '#test',
-      intervalSec: 45,
+      intervalSec: 60,
       minDistanceM: 50,
       antenna: Antenna(type: 'external', gainDbi: 3, heightM: 1.5),
       autoSync: false,
@@ -85,13 +85,13 @@ void main() {
   test('numbers written as 30.0 load (num-tolerant), and one odd field never resets the rest', () async {
     final f = File(p.join(tmp.path, 'settings.json'))
       ..writeAsStringSync('{"server_url": "https://example.org", "driver_key": "ms_k", "key_status": "approved", '
-          '"interval_sec": 45.0, "min_distance_m": 150.0, "sync_every_min": 7.0, "heard_hold_pings": 4.0, '
+          '"interval_sec": 60.0, "min_distance_m": 150.0, "sync_every_min": 7.0, "heard_hold_pings": 4.0, '
           '"antenna": {"type": "external", "gain_dbi": 3, "height_m": 2}, "auto_sync": false}');
     final s = await FileSettingsStore(f).load();
     expect(s.serverUrl, 'https://example.org');
     expect(s.driverKey, 'ms_k');
     expect(s.keyStatus, DriverKeyStatus.approved);
-    expect(s.intervalSec, 45);
+    expect(s.intervalSec, 60);
     expect(s.minDistanceM, 150);
     expect(s.syncEveryMin, 7);
     expect(s.heardHoldPings, 4);
@@ -124,14 +124,14 @@ void main() {
   test('AC-13: unknown also_send_meshmapper key loads normally and is dropped on the next save', () async {
     final f = File(p.join(tmp.path, 'settings.json'))
       ..writeAsStringSync('{"server_url": "https://example.org", "driver_key": "ms_k", "key_status": "approved", '
-          '"channel": "#wardriving", "interval_sec": 45, "also_send_meshmapper": true, '
+          '"channel": "#wardriving", "interval_sec": 60, "also_send_meshmapper": true, '
           '"meshmapper_url": "https://meshmapper.example/api"}');
     final store = FileSettingsStore(f);
     final s = await store.load();
     expect(s.serverUrl, 'https://example.org');
     expect(s.driverKey, 'ms_k');
     expect(s.keyStatus, DriverKeyStatus.approved);
-    expect(s.intervalSec, 45);
+    expect(s.intervalSec, 60);
     expect(s.toJson().keys, isNot(contains('also_send_meshmapper')));
     await store.save(s);
     final raw = f.readAsStringSync();

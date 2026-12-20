@@ -2,6 +2,7 @@
 // semantics, the Chat seam and the Plan links.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/api.dart' show Settings;
 import 'package:meshsonar/ui/map/legend_sheet.dart' show MapLegendSheet;
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/platform/accessibility_channel.dart';
@@ -520,7 +521,7 @@ void main() {
       expect(find.byIcon(Icons.pause_circle_outline_rounded), findsOneWidget);
       h.state.setPingsPaused(false);
       await tester.pump(const Duration(milliseconds: 100));
-      expect(e.updates.last.intervalSec, h.state.settings.intervalSec);
+      expect(e.updates.last.intervalSec, Settings.pingStepSec, reason: 'back to the 15 s check/flood turns');
       await h.state.stopDrive();
       await drain(tester);
     });

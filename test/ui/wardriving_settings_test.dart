@@ -86,12 +86,12 @@ void main() {
     await h.state.startDrive();
     await settle(tester);
     final e = h.engines.single;
-    expect(e.config!.intervalSec, 30);
+    expect(e.config!.intervalSec, Settings.pingStepSec, reason: 'checks and floods take 15 s turns');
     expect(e.config!.listenWindow, const Duration(seconds: 10));
 
     await openDrivePanel(tester); // the chip is in the Medium panel
     expect(find.byKey(const Key('ping-settings-chip')), findsOneWidget);
-    expect(find.text('Every 30 s / 15 m'), findsOneWidget);
+    expect(find.text('Check 30 s · flood 30 s / 15 m'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('ping-settings-chip')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('ping-settings-chip')));
@@ -104,8 +104,8 @@ void main() {
     expect(h.settings.saved.intervalSec, 60);
     expect(h.settings.saved.minDistanceM, 250);
     expect(h.settings.saved.listenWindowSec, 10);
-    // Consumed by the running engine, not dead UI.
-    expect(e.config!.intervalSec, 60);
+    // Consumed by the running engine, not dead UI (Check every reaches DefaultWardriveEngine.checkEvery; the step stays 15 s).
+    expect(e.config!.intervalSec, Settings.pingStepSec);
     expect(e.config!.minDistanceM, 250);
     expect(e.config!.listenWindow, const Duration(seconds: 10));
 
@@ -113,7 +113,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Map')));
     await tester.pumpAndSettle();
     await openDrivePanel(tester);
-    expect(find.text('Every 60 s / 250 m'), findsOneWidget);
+    expect(find.text('Check 1 min · flood 30 s / 250 m'), findsOneWidget);
     await h.state.stopDrive();
     await drain(tester);
   });
@@ -121,13 +121,14 @@ void main() {
   testWidgets('a new drive starts with the saved listen window and cadence', (tester) async {
     useTallScreen(tester);
     final h = Harness();
-    h.settings.saved = const Settings(intervalSec: 45, minDistanceM: 75, listenWindowSec: 9);
+    h.settings.saved = const Settings(intervalSec: 60, minDistanceM: 75, listenWindowSec: 9);
     await h.pumpApp(tester);
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
     await h.state.startDrive();
     await settle(tester);
     final c = h.engines.single.config!;
-    expect(c.intervalSec, 45);
+    expect(c.intervalSec, Settings.pingStepSec);
+    expect(h.state.settings.intervalSec, 60);
     expect(c.minDistanceM, 75);
     expect(c.listenWindow, const Duration(seconds: 9));
     await h.state.stopDrive();

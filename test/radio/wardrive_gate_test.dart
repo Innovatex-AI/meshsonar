@@ -58,6 +58,7 @@ void main() {
     gate = ScriptedGate();
     engine = DefaultWardriveEngine(link: link, location: Gps(), clock: () => now, newId: () => 'p${pings.length}', tick: const Duration(milliseconds: 5))
       ..pingGate = gate
+      ..turns = false
       ..pingSkipRetry = const Duration(milliseconds: 20);
     engine.pings.listen(pings.add);
     engine.status.listen((s) => msgs.add(s.message));

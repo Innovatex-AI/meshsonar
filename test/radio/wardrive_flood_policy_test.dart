@@ -1,8 +1,9 @@
-// Automatic pings (1.0.24, Andy 2026-12-20: "it should be 2 per min ... error on the side of getting more data"): every 30 s once
-// moved. Where the map has no good result from the last 14 days each automatic ping is a #wardriving flood, two a minute at most
-// (never 15 s apart); a driver who allows one a minute gets flood, check, flood. On mapped roads zero-hop checks, except that a
-// check nobody answered is followed by a flood (repeaters answer 4 checks per 2 minutes for everyone, so a miss is often the
-// limiter). A radio that cannot discover floods on unmapped roads and listens on mapped ones. A miss does not slow checks down.
+// Automatic pings (Andy 2026-12-20 17:49 UTC: "it does a discovery, waits 15s, does a flood, waits 15s, does a discovery"): steps
+// 15 s apart once moved, taking turns: a zero-hop check turn, then a flood turn. "Check every" (default 30 s) and "Flood every"
+// (default 30 s = two a minute, the server's maximum) space each kind. Where the map has no good result from the last 14 days the
+// flood turn floods; on mapped roads it stays quiet unless the check just before it got no answer (repeaters answer 4 checks per
+// 2 minutes for everyone, so a miss is often the limiter). A radio that cannot discover floods on unmapped roads at the flood gap
+// and listens on mapped ones. A miss does not slow checks down.
 // Fake clock, hand-driven GPS, the simulator's real frames.
 import 'dart:async';
 import 'dart:math' as math;
@@ -69,7 +70,7 @@ class Drive {
   /// The automatic pings in order: 'F' flood, 'C' zero-hop check.
   String get sequence => radio.sentFrames.where((f) => f[0] == 3 || f[0] == 55).map((f) => f[0] == 3 ? 'F' : 'C').join();
 
-  Future<void> start({int intervalSec = 30}) async {
+  Future<void> start({int intervalSec = 15}) async {
     await link.start();
     await engine.start(WardriveConfig(intervalSec: intervalSec, minDistanceM: 15, listenWindow: const Duration(milliseconds: 40)));
     await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -102,12 +103,16 @@ class Drive {
 }
 
 void main() {
-  test('unmapped roads, 10 minutes at a 30 s cadence: every automatic ping floods, two a minute, never closer than 28 s', () async {
+  test('unmapped roads, 10 minutes: check, 15 s, flood, 15 s, check; two floods and two checks a minute, floods never closer than 28 s', () async {
     final d = Drive();
     d.engine.mappedHere = (lat, lon) => false;
     await d.start();
     await d.drive(600);
-    expect(d.floods, inInclusiveRange(19, 21), reason: 'two a minute, the first at the start');
+    expect(d.sequence, startsWith('CFCFCF'), reason: 'a drive starts with a check, then they take turns');
+    expect(d.sequence, isNot(contains('FF')));
+    expect(d.sequence, isNot(contains('CC')));
+    expect(d.floods, inInclusiveRange(19, 21), reason: 'two a minute, the first 15 s in');
+    expect(d.discovers, inInclusiveRange(20, 21), reason: 'two a minute, the first at the start');
     for (var i = 1; i < d.floodTimes.length; i++) {
       expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 28)), reason: 'never every 15 s');
     }
@@ -115,7 +120,7 @@ void main() {
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('a driver who allows one flood a minute: check and flood take turns, never two floods in a row', () async {
+  test('Flood every 1 min: check, flood, check, quiet, check, flood; never two floods in a row', () async {
     final d = Drive();
     d.engine.mappedHere = (lat, lon) => false;
     d.engine.floodMinGap = const Duration(minutes: 1);
@@ -126,7 +131,23 @@ void main() {
       expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 58)));
     }
     expect(d.sequence, isNot(contains('FF')), reason: 'a check between every two automatic floods');
-    expect(d.discovers, greaterThanOrEqualTo(9));
+    expect(d.sequence, startsWith('CFCCF'), reason: 'every other flood turn stays quiet');
+    expect(d.discovers, inInclusiveRange(19, 21), reason: 'checks still every 30 s');
+    await d.engine.stop();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('Check every 1 min, Flood every 30 s: check, flood, quiet, flood, check', () async {
+    final d = Drive();
+    d.engine.mappedHere = (lat, lon) => false;
+    d.engine.checkEvery = const Duration(minutes: 1);
+    await d.start();
+    await d.drive(600);
+    expect(d.sequence, startsWith('CFFCFF'));
+    expect(d.discovers, inInclusiveRange(10, 11));
+    expect(d.floods, inInclusiveRange(19, 21));
+    for (var i = 1; i < d.floodTimes.length; i++) {
+      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 28)));
+    }
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -146,10 +167,10 @@ void main() {
     d.engine.mappedHere = (lat, lon) => true;
     await d.start();
     await d.drive(200);
-    expect(d.sequence, startsWith('CFCF'), reason: 'check (missed), flood, check, flood');
+    expect(d.sequence, startsWith('CFCF'), reason: 'check (missed), 15 s, flood, 15 s, check, flood');
     expect(d.sequence, isNot(contains('CC')));
-    expect(d.engine.discoveryMisses, inInclusiveRange(3, 4), reason: 't = 0, 60, 120, 180 s');
-    expect(d.floods, inInclusiveRange(3, 4));
+    expect(d.engine.discoveryMisses, inInclusiveRange(6, 7), reason: 't = 0, 30, ... 180 s');
+    expect(d.floods, inInclusiveRange(6, 7));
     expect(d.engine.noAnswerSpots, hasLength(d.engine.discoveryMisses));
     expect(d.pings.where((p) => p.noAnswer).every((p) => !p.heardNothing), isTrue, reason: 'a check miss is "no answer", never a ping nobody heard');
     await d.engine.stop();
@@ -208,8 +229,10 @@ void main() {
 
   test('the scope shown with a flood', () async {
     final d = Drive();
+    d.engine.mappedHere = (lat, lon) => false;
     d.engine.floodScopeLabel = floodScopeWords('');
-    await d.start();
+    await d.start(); // check first, the flood 15 s on
+    await d.drive(20);
     expect(d.statuses.any((s) => s.message == 'Pinging #wardriving, unscoped'), isTrue);
     expect(floodScopeWords('cmh'), 'scope #cmh');
     await d.engine.stop();
@@ -277,17 +300,17 @@ void main() {
       await d.start();
       await d.drive(600);
       expect(d.floods, 1, reason: 'only the first; the next is due at 12 min');
-      expect(d.discovers, inInclusiveRange(3, 5), reason: 'one check per 2 minutes instead of one per 30 s');
+      expect(d.discovers, inInclusiveRange(5, 6), reason: 'one check per 2 minutes instead of one per 30 s: t = 0, 120, ... 600');
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('no back-off: nobody answers on a mapped road, checks keep going every minute with a flood between; each miss is "no answer"', () async {
+    test('no back-off: nobody answers on a mapped road, checks keep going every 30 s with a flood 15 s after each; each miss is "no answer"', () async {
       final d = Drive(answers: false);
       d.engine.mappedHere = (lat, lon) => true;
       await d.start();
       await d.drive(600);
-      expect(d.discovers, inInclusiveRange(10, 11), reason: 't = 0, 60, ... 600');
-      expect(d.floods, inInclusiveRange(10, 11), reason: 'a flood after each miss');
+      expect(d.discovers, inInclusiveRange(20, 21), reason: 't = 0, 30, ... 600');
+      expect(d.floods, inInclusiveRange(20, 21), reason: 'a flood after each miss');
       final na = d.pings.where((p) => p.noAnswer).toList();
       expect(na.length, d.engine.discoveryMisses);
       expect(na.every((p) => p.kind == PingKind.tx && p.echoes.isEmpty && p.neighbor == null && p.wireTag == null), isTrue);
@@ -305,7 +328,7 @@ void main() {
       final gaps = d.pings.where((p) => p.heardNothing).toList();
       expect(gaps.length, d.floods, reason: 'every flood with no repeat is a ping nobody heard: red on the map, as in 1.0.18');
       expect(gaps.every((p) => p.wireTag != null), isTrue);
-      // 2 automatic pings a minute at 15 m/s (900 m a minute): 3.6 a mile, all floods.
+      // 2 floods a minute at 15 m/s (900 m a minute): 3.6 a mile, with a check between each two.
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 

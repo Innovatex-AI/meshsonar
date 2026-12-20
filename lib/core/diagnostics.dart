@@ -33,7 +33,7 @@ List<String> settingsSnapshot(Settings s, {AntennaProfile? antenna}) {
   return [
     'Settings: server ${Uri.tryParse(s.serverUrl)?.host ?? 'not a valid address'}',
     'Settings: driver key ${(s.driverKey ?? '').isEmpty ? 'none' : s.keyStatus.name}',
-    'Settings: channel ${s.channel}, auto-ping every ${s.intervalSec} s, minimum distance ${s.minDistanceM} m',
+    'Settings: channel ${s.channel}, check every ${s.intervalSec} s, flood every ${s.floodEverySec} s${s.floodsOn ? '' : ' (floods off)'}, minimum distance ${s.minDistanceM} m',
     'Settings: upload at end of drive ${onOff(s.autoSync)}, during drive ${onOff(s.syncDuringDrive)}, '
         'every ${s.syncEveryMin} min',
     'Settings: antenna ${antenna?.summary ?? 'not set'}',

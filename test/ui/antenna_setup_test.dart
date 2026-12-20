@@ -214,7 +214,7 @@ void main() {
         keyStatus: DriverKeyStatus.approved,
         display: 'KD8XYZ',
         antenna: Antenna(type: old, gainDbi: 5.8, heightM: 1.8),
-        intervalSec: 45,
+        intervalSec: 60,
       );
       h.settings.saved = before;
       await h.pumpApp(tester);
