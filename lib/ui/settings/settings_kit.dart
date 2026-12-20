@@ -167,10 +167,13 @@ Widget segmentLabel(String text, {Key? key}) =>
 class SettingsWhyNot extends StatelessWidget {
   final String text;
   final TextStyle? style;
-  const SettingsWhyNot(this.text, {super.key, this.style});
+
+  /// Key for the inner Text, so tests can read the reason with the usual Text finders.
+  final Key? textKey;
+  const SettingsWhyNot(this.text, {super.key, this.style, this.textKey});
 
   @override
-  Widget build(BuildContext context) => Text(text, style: style);
+  Widget build(BuildContext context) => Text(text, key: textKey, style: style);
 }
 
 // ---------- confirmation ----------

@@ -3,9 +3,9 @@
 // current drive (heard by repeaters on the phone, confirmed by observers on the server).
 //
 // Honest by construction: MeshSonar transmits two things while wardriving. A zero-hop discovery request (only repeaters in
-// direct range answer; nothing is repeated), and, where the map has no result from the last 14 days and at most once a
-// minute (checks and floods alternate), the flood ping "MS:" + 10 random characters on the wardrive channel. That flood is what the network's observers
-// hear and report. "Send pings to the mesh" off = listen-only: nothing is transmitted and no observer can confirm anything.
+// direct range answer; nothing is repeated), and, where the map has no result from the last 14 days (or right after a check
+// nobody answered) and at most twice a minute, the flood ping "MS:" + 10 random characters on the wardrive channel. That flood is
+// what the network's observers hear and report. The driver can turn floods off or allow one a minute (1.0.24). "Send pings to the mesh" off = listen-only: nothing is transmitted and no observer can confirm anything.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,19 +21,24 @@ import 'ping_feedback_rows.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
+import '../design/app_symbols.dart';
+import '../design/app_widgets.dart' show AppSwitchTile;
 
 const String wardrivingHelp = 'An automatic ping goes out when the time has passed and you have moved the distance. Where the map '
-    'already has a result from the last 14 days it is a zero-hop check of nearby repeaters, never a flood.';
+    'already has a result from the last 14 days it is a zero-hop check of nearby repeaters; elsewhere it is a #wardriving flood, '
+    'two a minute at most.';
 
 /// The rule, in words, for Settings and the help pages (wardriving plan v2, Stage 1).
 const String automaticPingRule = 'The radio listens all the time and notes every repeater it hears. On roads the map shows a '
     'result for in the region\'s window (14 days unless the region sets another), each automatic ping is a zero-hop check: '
     'only repeaters in direct range answer and nothing travels across the mesh. Checks wait for new ground after an answer '
-    'and give way when another driver just checked here. Where there is no recent result, including dead spots, automatic '
-    'pings alternate: a zero-hop check, then a #wardriving flood, so one flood a minute at most and never two in a row. A '
-    'flood no repeater repeats marks the spot as a gap on the map. A check nobody answers is "no answer"; it becomes a gap '
-    'once misses come from two drives with nothing heard there. A region\'s admins can allow fewer floods. Radios too old '
-    'for zero-hop checks flood once a minute on unmapped roads and listen on mapped ones. Ping now sends one flood.';
+    'and give way when another driver just checked here. Where there is no recent result, including dead spots, each '
+    'automatic ping is a #wardriving flood, two a minute at most and never 15 s apart (one a minute if you choose: then a '
+    'check goes between floods). A repeater answers only 4 checks every 2 minutes for everyone nearby, so a check nobody '
+    'answers is followed by a flood, which shows whether the spot is really dead. A flood no repeater repeats marks the spot '
+    'as a gap on the map; a check nobody answers becomes a gap only once misses come from two drives with nothing heard '
+    'there. A region\'s admins can allow fewer floods. With floods off you send zero-hop checks only, and Ping now sends a '
+    'check. Radios too old for zero-hop checks flood on unmapped roads and listen on mapped ones.';
 
 const String _notSendingReason = 'Off while pings are not sent: nothing is transmitted. Turn on "Send pings to the mesh" to '
     'use it.';
@@ -54,7 +59,7 @@ List<Widget> pingCadenceTiles(BuildContext context, {String prefix = ''}) {
       stops: intervalStops,
       value: st.intervalSec,
       label: (v) => 'Every $v s',
-      caption: 'How often an automatic ping may go out. Checks and floods alternate: a flood at most once a minute.',
+      caption: 'How often an automatic ping may go out. Floods go only where the map has no recent result, two a minute at most.',
       disabledReason: _notSendingReason,
       minLabel: '${Settings.minIntervalSec} s',
       maxLabel: '2 min',
@@ -109,6 +114,8 @@ List<Widget> wardrivingSectionRows(BuildContext context) {
   final tiles = pingCadenceTiles(context);
   return [
     const SettingsAnchor(id: 'send-pings', child: WardriveModePicker()),
+    const SettingsAnchor(id: 'floods-on', child: FloodSwitchTile()),
+    const SettingsAnchor(id: 'floods-per-minute', child: FloodRateTile()),
     SettingsAnchor(id: 'interval', child: tiles[0]),
     SettingsAnchor(id: 'min-distance', child: tiles[1]),
     SettingsAnchor(
@@ -137,8 +144,9 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
   final airMs = info == null
       ? null
       : wardrivePingAirtimeMs(radioName: info.name, sf: info.radio.sf, bwKhz: info.radio.bwKhz, cr: info.radio.cr);
-  // Floods: at most one a minute (wardrive_engine.dart floodMinGap).
-  final shareOfTime = airMs == null || st.intervalSec <= 0 ? null : 100 * airMs / (60 * 1000);
+  // Floods: at most the driver's own limit, 1 or 2 a minute (wardrive_engine.dart floodMinGap).
+  final perMin = st.floodsPerMinute;
+  final shareOfTime = airMs == null || st.intervalSec <= 0 || !st.floodsOn ? null : 100 * airMs * perMin / (60 * 1000);
   final shown = info?.name.isNotEmpty == true ? info!.name : 'Your radio';
   return [
     SettingsAnchor(
@@ -211,7 +219,7 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
               ? 'Connect a radio to see how long one flood is on the air.'
               : 'About ${airtimeLabel(airMs)} on air at SF${info!.radio.sf} / ${info.radio.bwKhz!.toStringAsFixed(1)} kHz for this radio, '
                   'and again for every repeater that repeats it'
-                  '${shareOfTime == null || !sending ? '' : '. At most ${shareOfTime.toStringAsFixed(2)}% of the time at one flood a minute'}.',
+                  '${shareOfTime == null || !sending ? '' : '. At most ${shareOfTime.toStringAsFixed(2)}% of the time at ${perMin == 1 ? 'one flood' : 'two floods'} a minute'}.',
         ),
       ),
     ),
@@ -332,7 +340,7 @@ class WardriveModePicker extends StatelessWidget {
 
   static const hints = {
     DriveMode.listen: 'Nothing is transmitted. Repeaters heard repeating any traffic are recorded. For regions that ask for passive mapping.',
-    DriveMode.standard: 'Zero-hop checks, and a flood a minute at most where the map has no recent result, dead spots included. The default.',
+    DriveMode.standard: 'Zero-hop checks where the map is fresh; floods (two a minute at most) where it has no recent result, dead spots included. The default.',
     DriveMode.survey: 'For mapping a new area or one repeater on purpose: floods also on mapped roads, still within the region\'s budget and scope.',
   };
 
@@ -368,6 +376,85 @@ class WardriveModePicker extends StatelessWidget {
   }
 }
 
+/// Floods to #wardriving on or off (Andy 2026-12-20): off = zero-hop checks and listening only. Applies at once, mid-drive too.
+class FloodSwitchTile extends StatelessWidget {
+  const FloodSwitchTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final st = s.settings;
+    final sending = !st.discoveryMode;
+    final tile = AppSwitchTile(
+      key: const Key('floods-on'),
+      switchKey: const Key('floods-on-switch'),
+      symbol: AppSymbols.antenna,
+      title: 'Floods to #${st.channel.replaceFirst('#', '')}',
+      subtitle: !sending
+          ? null
+          : st.floodsOn
+              ? 'On: floods where the map has no recent result, so observers across the mesh can confirm you.'
+              : 'Off: zero-hop checks only. Repeaters in direct range answer; nothing travels across the mesh.',
+      value: st.floodsOn && sending,
+      onChanged: sending ? (v) => s.updateSettings(s.settings.copyWith(floodsOn: v)) : null,
+    );
+    if (sending) return tile;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      tile,
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: SettingsWhyNot('Listen only sends nothing. Pick Standard or Survey to send floods.'),
+      ),
+    ]);
+  }
+}
+
+/// The most automatic floods a minute this driver allows: 1 or 2 (default 2). The region's limit can be lower.
+class FloodRateTile extends StatelessWidget {
+  const FloodRateTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final st = s.settings;
+    final on = !st.discoveryMode && st.floodsOn;
+    return AppListTile(
+      key: const Key('floods-per-minute'),
+      leading: const Icon(Icons.speed),
+      title: const Text('Floods a minute, at most'),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 6),
+          child: SegmentedButton<int>(
+            key: const Key('floods-per-minute-selector'),
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 1, label: segmentLabel('1', key: const Key('floods-per-minute-1'))),
+              ButtonSegment(value: 2, label: segmentLabel('2', key: const Key('floods-per-minute-2'))),
+            ],
+            selected: {st.floodsPerMinute},
+            onSelectionChanged: on ? (v) => s.updateSettings(s.settings.copyWith(floodsPerMinute: v.first)) : null,
+          ),
+        ),
+        if (!on)
+          SettingsWhyNot(
+            st.discoveryMode
+                ? 'Listen only sends nothing. Pick Standard or Survey to send floods.'
+                : 'Floods are off. Turn on Floods above to pick one or two.',
+            textKey: const Key('floods-per-minute-now'),
+          )
+        else
+          Text(
+            st.floodsPerMinute >= 2
+                ? 'Two: every automatic ping on unmapped ground is a flood (the default, the most data).'
+                : 'One: a zero-hop check goes between floods (less airtime).',
+            key: const Key('floods-per-minute-now'),
+          ),
+      ]),
+    );
+  }
+}
+
 /// The rules of the region the phone is in (set by its admins on the website), and this driver's flood limit right now.
 class RegionRulesTile extends StatelessWidget {
   final AppState state;
@@ -386,9 +473,11 @@ class RegionRulesTile extends StatelessWidget {
               ? 'Zero-hop checks only here: no floods.'
               : r.floodBudgetPerHour == 0
                   ? 'Floods are off here.'
-                  : r.floodBudgetPerHour >= 60
-                      ? 'One flood a minute at most for each driver.'
-                      : '${r.floodBudgetPerHour} floods an hour at most for each driver (set by the region\'s admins).',
+                  : r.floodBudgetPerHour >= 120
+                      ? 'Two floods a minute at most for each driver.'
+                      : r.floodBudgetPerHour == 60
+                          ? 'One flood a minute at most for each driver (set by the region\'s admins).'
+                          : '${r.floodBudgetPerHour} floods an hour at most for each driver (set by the region\'s admins).',
       'No flood where the map has a result from the last ${r.freshnessDays} days.',
       r.floodScope == null ? 'No scope named: floods carry your radio\'s own.' : 'Floods carry the region scope #${r.floodScope}.',
       if (r.pathHashBytes != null) 'The region uses ${r.pathHashBytes}-byte path hashes.',

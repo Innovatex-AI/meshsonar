@@ -2,11 +2,13 @@
 // the AppBar's ConnectionChip. Tap = the connection sheet (same destination as before). Colour is never the only signal: each dot
 // has a word. At text scale >= 2.0 it collapses to a 44 pt dot button with a word-bearing VoiceOver label while the dock line
 // carries the words. The simulator radio shows a quiet outlined "SIM" tag here and a green dot like any
-// working radio (build 76: the amber dot and amber tag read as a fault).
+// working radio (build 76: the amber dot and amber tag read as a fault). Since 1.0.24 the radio half also shows the companion's
+// battery (Andy 2026-12-20), estimated from its voltage with the cell type set under Radio; amber at 20% and below.
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../core/gps_health.dart';
+import '../../radio/tools/device_settings.dart' show estimateBatteryPercent;
 import '../design/tokens.dart';
 import 'radio_link_status.dart';
 
@@ -24,7 +26,7 @@ class StatusCapsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([state.gpsHealth, RadioLinkStatus.listenable(state)]),
+      listenable: Listenable.merge([state.gpsHealth, RadioLinkStatus.listenable(state), state.radioBatteryMv]),
       builder: (context, _) => _build(context, state.gpsHealth.value),
     );
   }
@@ -43,6 +45,11 @@ class StatusCapsule extends StatelessWidget {
       RadioLink.connecting || RadioLink.reconnecting => _Level.warn,
       RadioLink.connected || RadioLink.simulator => _Level.ok,
     };
+
+    // The companion's battery, estimated from its voltage; only for a connected real radio that reports one.
+    final mv = s.radioBatteryMv.value;
+    final int? battPct = link.connected && !sim && mv != null ? estimateBatteryPercent(mv) : null;
+    final bool battLow = battPct != null && battPct <= 20;
 
     // GPS: only has a health value while a drive runs; idle it follows the location permission.
     final String? gpsWord;
@@ -83,7 +90,8 @@ class StatusCapsule extends StatelessWidget {
           _Level.bad => c.danger,
           _Level.idle => c.textMuted,
         };
-    final label = '${sim ? 'Simulated radio. ' : ''}$radioWord${gpsWord == null ? '' : ', $gpsWord'}. Tap for connection settings';
+    final label = '${sim ? 'Simulated radio. ' : ''}$radioWord${battPct == null ? '' : ', battery about $battPct percent'}'
+        '${gpsWord == null ? '' : ', $gpsWord'}. Tap for connection settings';
     final scale = MediaQuery.textScalerOf(context);
 
     if (collapsed) {
@@ -140,6 +148,15 @@ class StatusCapsule extends StatelessWidget {
                       _Dot(col(radio)),
                     const SizedBox(width: 6),
                     Text(radioWord, key: const Key('capsule-radio'), maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                    if (battPct != null) ...[
+                      const SizedBox(width: 6),
+                      Icon(_batteryIcon(battPct), size: 15, color: battLow ? c.warning : c.textMuted),
+                      const SizedBox(width: 2),
+                      Text('$battPct%',
+                          key: const Key('capsule-battery'),
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: battLow ? c.warning : c.textPrimary)),
+                    ],
                     if (gpsWord != null) ...[
                       const SizedBox(width: 10),
                       _Dot(col(gps)),
@@ -165,6 +182,16 @@ class StatusCapsule extends StatelessWidget {
     );
   }
 }
+
+IconData _batteryIcon(int pct) => pct <= 10
+    ? Icons.battery_alert
+    : pct <= 30
+        ? Icons.battery_2_bar
+        : pct <= 60
+            ? Icons.battery_4_bar
+            : pct <= 90
+                ? Icons.battery_6_bar
+                : Icons.battery_full;
 
 class _Dot extends StatelessWidget {
   final Color color;

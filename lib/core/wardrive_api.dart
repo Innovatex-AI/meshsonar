@@ -16,13 +16,30 @@ enum ForcedMode { listen, discovery }
 /// The driver's mode (plan v2 section 4): Listen only, Standard (default), Survey (floods also on mapped roads, still capped).
 enum DriveMode { listen, standard, survey }
 
+/// One driver's automatic flood gap during a drive, or null when floods are off: the driver's own switch, then the region's rules
+/// (budget 0 or a forced quiet mode), then the slower of the region's per-driver interval ([checkin], the server's answer when
+/// fresh, else [rules]) and the driver's own limit of 1 or 2 a minute (Andy 2026-12-20).
+({Duration? gap, String why}) driverFloodGap({required bool floodsOn, required int perMinute, required WardriveRules rules, Duration? checkin}) {
+  if (!floodsOn) return (gap: null, why: 'Floods are off in Settings > Driving');
+  if (rules.floodsOff) return (gap: null, why: 'This region has floods off');
+  final region = checkin ?? rules.floodInterval()!;
+  final own = Duration(seconds: 60 ~/ perMinute.clamp(1, 2));
+  return (gap: region > own ? region : own, why: '');
+}
+
 class WardriveRules {
   final int floodBudgetPerHour;
   final String? floodScope;
   final int freshnessDays;
   final ForcedMode? forcedMode;
   final int? pathHashBytes;
-  const WardriveRules({this.floodBudgetPerHour = 60, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
+  const WardriveRules({this.floodBudgetPerHour = maxBudgetPerHour, this.floodScope, this.freshnessDays = 14, this.forcedMode, this.pathHashBytes});
+
+  /// Two floods a minute for each driver at most (Andy 2026-12-20, was one a minute since 12-18). Also the default.
+  static const int maxBudgetPerHour = 120;
+
+  /// The shortest gap between one driver's automatic floods: 30 s (two a minute).
+  static const Duration minFloodInterval = Duration(seconds: 30);
 
   /// What applies where a region set nothing (and before the server answered).
   static const defaults = WardriveRules();
@@ -35,7 +52,7 @@ class WardriveRules {
     final s = o['floodScope'];
     final h = i(o['pathHashBytes']);
     return WardriveRules(
-      floodBudgetPerHour: b != null && b >= 0 ? (b > 60 ? 60 : b) : 60,
+      floodBudgetPerHour: b != null && b >= 0 ? (b > maxBudgetPerHour ? maxBudgetPerHour : b) : maxBudgetPerHour,
       floodScope: s is String && RegExp(r'^[a-z0-9][a-z0-9-]{0,29}$').hasMatch(s) ? s : null,
       freshnessDays: f != null && f >= 1 && f <= 60 ? f : 14,
       forcedMode: switch (o['forcedMode']) { 'listen' => ForcedMode.listen, 'discovery' => ForcedMode.discovery, _ => null },
@@ -47,11 +64,11 @@ class WardriveRules {
   bool get floodsOff => floodBudgetPerHour == 0 || forcedMode != null;
 
   /// One driver's automatic flood interval: the region's budget is per driver (Andy 2026-12-18), so other drivers nearby do not
-  /// stretch it; never under one a minute. Null = no floods here. [drivers] is kept for older callers and ignored.
+  /// stretch it; never under 30 s (two a minute). Null = no floods here. [drivers] is kept for older callers and ignored.
   Duration? floodInterval([int drivers = 1]) {
     if (floodsOff) return null;
     final s = (3600 / floodBudgetPerHour).ceil();
-    return Duration(seconds: s < 60 ? 60 : s);
+    return Duration(seconds: s < minFloodInterval.inSeconds ? minFloodInterval.inSeconds : s);
   }
 
   @override
@@ -82,7 +99,7 @@ class CheckinAnswer {
       region: o['region'] is String ? o['region'] as String : null,
       rules: WardriveRules.fromJson(o['rules']),
       activeDrivers: a.toInt(),
-      floodInterval: f is num && f >= 60 ? Duration(seconds: f.toInt()) : null,
+      floodInterval: f is num && f >= WardriveRules.minFloodInterval.inSeconds ? Duration(seconds: f.toInt()) : null,
       validFor: Duration(seconds: v is num && v > 0 ? v.toInt() : 120),
     );
   }

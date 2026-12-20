@@ -22,18 +22,18 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Drive.',
     'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Every 30 seconds, once you have moved at least ${u.distance(15)}, '
-        'it checks which repeaters are in direct range with a zero-hop request. Where the map has no result from the last 14 days every other '
-        'ping is a short ping on #wardriving, one a minute at most, and it listens for 10 seconds.',
+        'it checks which repeaters are in direct range with a zero-hop request. Where the map has no result from the last 14 days each '
+        'ping is a short ping on #wardriving, two a minute at most, and it listens for 10 seconds.',
   ),
   (
     'Repeaters answer.',
     'Each repeater that answers or repeats is written down with how strongly it was heard (SNR). A flood nobody repeated is kept too: that is how a dead spot shows. '
-        'A zero-hop check nobody answered is "no answer" until misses from two drives agree: repeaters answer only 4 checks every 2 minutes.',
+        'A check nobody answered is followed by a flood: repeaters answer only 4 checks every 2 minutes, so a miss is not yet a dead spot.',
   ),
   (
     'Floods only where they add something.',
     'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 14 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Elsewhere checks and floods take turns.',
+        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving turns floods off or to one a minute.',
   ),
   (
     'The region\'s map fills in.',
@@ -86,7 +86,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
         'from two drives with nothing heard there.',
     <String>[
       'Automatic ping 30 s (30 to 120), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
-      'Floods: only where the map has no result from the last 14 days, taking turns with checks, at most one a minute. Zero-hop checks: at most one every 30 s.',
+      'Floods: only where the map has no result from the last 14 days or after a check nobody answered, at most two a minute (you can set one, or off). Zero-hop checks: at most one every 30 s.',
       'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
     ],
   ], fold: true, open: true),

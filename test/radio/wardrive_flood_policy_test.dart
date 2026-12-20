@@ -1,7 +1,8 @@
-// Automatic pings (1.0.21, Andy 2026-12-18: coverage first, "not every 15 s", the way MeshMapper's Hybrid mode works): every 30 s
-// once moved, alternating a zero-hop check and a #wardriving flood, so at most one flood a minute and never two in a row. Floods
-// only where the map has no good result from the last 14 days; on mapped roads zero-hop checks only; a radio that cannot discover
-// floods once a minute on unmapped roads and listens on mapped ones. A miss does not slow the checks down.
+// Automatic pings (1.0.24, Andy 2026-12-20: "it should be 2 per min ... error on the side of getting more data"): every 30 s once
+// moved. Where the map has no good result from the last 14 days each automatic ping is a #wardriving flood, two a minute at most
+// (never 15 s apart); a driver who allows one a minute gets flood, check, flood. On mapped roads zero-hop checks, except that a
+// check nobody answered is followed by a flood (repeaters answer 4 checks per 2 minutes for everyone, so a miss is often the
+// limiter). A radio that cannot discover floods on unmapped roads and listens on mapped ones. A miss does not slow checks down.
 // Fake clock, hand-driven GPS, the simulator's real frames.
 import 'dart:async';
 import 'dart:math' as math;
@@ -101,18 +102,31 @@ class Drive {
 }
 
 void main() {
-  test('unmapped roads, 10 minutes at a 30 s cadence: check and flood alternate, one flood a minute, never two in a row', () async {
+  test('unmapped roads, 10 minutes at a 30 s cadence: every automatic ping floods, two a minute, never closer than 28 s', () async {
     final d = Drive();
     d.engine.mappedHere = (lat, lon) => false;
     await d.start();
     await d.drive(600);
-    expect(d.floods, inInclusiveRange(9, 11), reason: 'one a minute, the first at the start');
+    expect(d.floods, inInclusiveRange(19, 21), reason: 'two a minute, the first at the start');
     for (var i = 1; i < d.floodTimes.length; i++) {
-      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(minutes: 1)));
+      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 28)), reason: 'never every 15 s');
+    }
+    expect(d.engine.floodPings, d.floods);
+    await d.engine.stop();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a driver who allows one flood a minute: check and flood take turns, never two floods in a row', () async {
+    final d = Drive();
+    d.engine.mappedHere = (lat, lon) => false;
+    d.engine.floodMinGap = const Duration(minutes: 1);
+    await d.start();
+    await d.drive(600);
+    expect(d.floods, inInclusiveRange(9, 11));
+    for (var i = 1; i < d.floodTimes.length; i++) {
+      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 58)));
     }
     expect(d.sequence, isNot(contains('FF')), reason: 'a check between every two automatic floods');
-    expect(d.discovers, greaterThanOrEqualTo(9), reason: 'the other automatic pings are zero-hop checks');
-    expect(d.engine.floodPings, d.floods);
+    expect(d.discovers, greaterThanOrEqualTo(9));
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -127,27 +141,39 @@ void main() {
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('nobody answers on a mapped road: "no answer" each time, never a flood, nothing recorded as a gap', () async {
+  test('nobody answers on a mapped road: each "no answer" check is followed by a flood that tells a dead spot from the limiter', () async {
     final d = Drive(answers: false);
     d.engine.mappedHere = (lat, lon) => true;
     await d.start();
     await d.drive(200);
-    expect(d.floods, 0);
-    expect(d.engine.discoveryMisses, inInclusiveRange(6, 7), reason: 'no back-off: a check every 30 s, t = 0 .. 180 s');
+    expect(d.sequence, startsWith('CFCF'), reason: 'check (missed), flood, check, flood');
+    expect(d.sequence, isNot(contains('CC')));
+    expect(d.engine.discoveryMisses, inInclusiveRange(3, 4), reason: 't = 0, 60, 120, 180 s');
+    expect(d.floods, inInclusiveRange(3, 4));
     expect(d.engine.noAnswerSpots, hasLength(d.engine.discoveryMisses));
-    expect(d.pings.every((p) => p.noAnswer && !p.heardNothing), isTrue, reason: '"no answer", never a ping nobody heard');
+    expect(d.pings.where((p) => p.noAnswer).every((p) => !p.heardNothing), isTrue, reason: 'a check miss is "no answer", never a ping nobody heard');
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('a radio too old for zero-hop discovery: one flood a minute on unmapped roads, listening in between', () async {
+  test('an answered check on a mapped road clears the follow-up flood', () async {
+    final d = Drive();
+    d.engine.mappedHere = (lat, lon) => true;
+    await d.start();
+    await d.drive(200);
+    expect(d.floods, 0, reason: 'every check was answered');
+    await d.engine.stop();
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a radio too old for zero-hop discovery: floods on unmapped roads, at the flood gap, listening in between', () async {
     final d = Drive(firmware: 7);
     d.engine.mappedHere = (lat, lon) => false;
+    d.engine.floodMinGap = const Duration(minutes: 1);
     await d.start();
     await d.drive(420);
     expect(d.discovers, 0);
     expect(d.floods, inInclusiveRange(7, 8), reason: 't = 0, 60, ... 420 s');
     for (var i = 1; i < d.floodTimes.length; i++) {
-      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(minutes: 1)));
+      expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 58)));
     }
     expect(d.statuses.any((s) => (s.message ?? '').contains('Next flood allowed in')), isTrue);
     await d.engine.stop();
@@ -164,21 +190,19 @@ void main() {
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('Ping now is one flood and counts against the cap: the next automatic flood waits a minute', () async {
+  test('Ping now is one flood and counts against the cap: the next automatic flood waits the flood gap', () async {
     final d = Drive();
     d.engine.mappedHere = (lat, lon) => false;
+    d.engine.floodMinGap = const Duration(minutes: 1);
     await d.start(); // automatic flood at t = 0
     await d.drive(100);
     final before = d.floods;
     await d.engine.pingNow();
-    d.floodTimes.add(d.now);
     expect(d.floods, before + 1);
-    final manualAt = d.now;
     await d.drive(55);
     expect(d.floods, before + 1, reason: 'no automatic flood within a minute of the manual one');
     await d.drive(40);
     expect(d.floods, before + 2);
-    expect(d.floodTimes.last.difference(manualAt), greaterThanOrEqualTo(const Duration(minutes: 1)));
     await d.engine.stop();
   }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -192,14 +216,31 @@ void main() {
   });
 
   group('Stage 4: region rules, modes, back-off, new ground, Level 0', () {
-    test('region floods off (forced zero-hop or budget 0): no automatic flood, and Ping now is refused', () async {
-      final d = Drive();
-      d.engine.mappedHere = (lat, lon) => false;
+    test('floods off (the driver\'s switch, a forced zero-hop region or budget 0): no flood at all, Ping now is a zero-hop check', () async {
+      final d = Drive(answers: false);
+      d.engine.mappedHere = (lat, lon) => true;
       d.engine.floodMinGap = null;
+      d.engine.floodsOffWhy = 'Floods are off in Settings > Driving';
       await d.start();
       await d.drive(240);
-      expect(d.floods, 0);
+      expect(d.floods, 0, reason: 'not even after a missed check');
       expect(d.discovers, greaterThanOrEqualTo(3));
+      final checksBefore = d.discovers;
+      await expectLater(d.engine.pingNow(), throwsA(isA<StateError>().having((e) => e.message, 'message', contains('No answer'))));
+      expect(d.discovers, checksBefore + 1, reason: 'Ping now sent a check, not a flood');
+      expect(d.floods, 0);
+      await d.engine.stop();
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('floods off on a radio too old for checks: Ping now says why, the status names the setting', () async {
+      final d = Drive(firmware: 7);
+      d.engine.mappedHere = (lat, lon) => false;
+      d.engine.floodMinGap = null;
+      d.engine.floodsOffWhy = 'Floods are off in Settings > Driving';
+      await d.start();
+      await d.drive(60);
+      expect(d.floods + d.discovers, 0);
+      expect(d.engine.current.message, contains('Floods are off in Settings > Driving'));
       await expectLater(d.engine.pingNow(), throwsA(isA<StateError>()));
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
@@ -221,11 +262,10 @@ void main() {
       d.engine.survey = true;
       await d.start();
       await d.drive(400);
-      expect(d.floods, inInclusiveRange(6, 7), reason: 't = 0, 60, ... 360');
+      expect(d.floods, inInclusiveRange(13, 14), reason: 't = 0, 30, ... 390');
       for (var i = 1; i < d.floodTimes.length; i++) {
-        expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(minutes: 1)));
+        expect(d.floodTimes[i].difference(d.floodTimes[i - 1]), greaterThanOrEqualTo(const Duration(seconds: 28)));
       }
-      expect(d.sequence, isNot(contains('FF')));
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -241,13 +281,13 @@ void main() {
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('no back-off: nobody answers, checks keep going every 30 s; each miss is a "no answer" ping, never a flood', () async {
+    test('no back-off: nobody answers on a mapped road, checks keep going every minute with a flood between; each miss is "no answer"', () async {
       final d = Drive(answers: false);
       d.engine.mappedHere = (lat, lon) => true;
       await d.start();
       await d.drive(600);
-      expect(d.floods, 0);
-      expect(d.discovers, inInclusiveRange(19, 21), reason: 't = 0, 30, ... 600');
+      expect(d.discovers, inInclusiveRange(10, 11), reason: 't = 0, 60, ... 600');
+      expect(d.floods, inInclusiveRange(10, 11), reason: 'a flood after each miss');
       final na = d.pings.where((p) => p.noAnswer).toList();
       expect(na.length, d.engine.discoveryMisses);
       expect(na.every((p) => p.kind == PingKind.tx && p.echoes.isEmpty && p.neighbor == null && p.wireTag == null), isTrue);
@@ -256,19 +296,16 @@ void main() {
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 
-    test('a dead spot on an unmapped road: a flood nobody repeats every minute (a gap on the map), a "no answer" check between', () async {
+    test('a dead spot on an unmapped road: a flood nobody repeats every 30 s, each a gap on the map', () async {
       final d = Drive(answers: false);
       d.engine.mappedHere = (lat, lon) => false;
       await d.start();
       await d.drive(600);
-      expect(d.floods, inInclusiveRange(9, 11));
-      expect(d.discovers, inInclusiveRange(9, 11));
-      expect(d.sequence, isNot(contains('FF')));
+      expect(d.floods, inInclusiveRange(19, 21));
       final gaps = d.pings.where((p) => p.heardNothing).toList();
       expect(gaps.length, d.floods, reason: 'every flood with no repeat is a ping nobody heard: red on the map, as in 1.0.18');
       expect(gaps.every((p) => p.wireTag != null), isTrue);
-      expect(d.pings.where((p) => p.noAnswer).length, d.engine.discoveryMisses);
-      // About 2 automatic pings a minute at 15 m/s (900 m a minute): 3.6 a mile, half of them floods.
+      // 2 automatic pings a minute at 15 m/s (900 m a minute): 3.6 a mile, all floods.
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));
 

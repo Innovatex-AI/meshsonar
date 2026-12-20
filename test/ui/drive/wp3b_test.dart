@@ -83,6 +83,24 @@ void main() {
     await end(tester, h);
   });
 
+  testWidgets('the radio pill shows the companion battery (Andy 2026-12-20): percent from the voltage, nothing when unknown', (tester) async {
+    final h = await pump(tester, connect: true);
+    h.state.radioBatteryMv.value = 3900;
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<Text>(find.byKey(const Key('capsule-battery'))).data, '70%');
+    expect(find.bySemanticsLabel(RegExp('battery about 70 percent')), findsOneWidget);
+    h.state.radioBatteryMv.value = 3500;
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<Text>(find.byKey(const Key('capsule-battery'))).data, '5%');
+    h.state.radioBatteryMv.value = null;
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('capsule-battery')), findsNothing);
+    await h.state.disconnect();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('capsule-battery')), findsNothing, reason: 'no radio, no battery');
+    await end(tester, h);
+  });
+
   testWidgets('Connecting dock: spinner text and Cancel returns to idle with no confirmation', (tester) async {
     final h = Harness();
     h.bt.connectGate = Completer<void>();
