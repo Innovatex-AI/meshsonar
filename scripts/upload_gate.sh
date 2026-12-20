@@ -43,5 +43,7 @@ OUT=$(python3 scripts/check_map_shot.py "${MAPS[@]}" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/   /'
 [ $RC -ne 2 ] || refuse "blank-map check could not run (Pillow missing: python3 -m pip install --user pillow)"
 GOOD=$(echo "$OUT" | grep -c '^OK ' || true)
-[ "$GOOD" -gt 0 ] || refuse "every map shot is BLANK (no tiles rendered); fix the map, re-shoot and re-review"
+BAD=$(echo "$OUT" | grep '^BLANK ' | sed -E 's#^BLANK +([^:]*):.*#\1#' | xargs -n1 basename 2>/dev/null | tr '\n' ' ')
+[ -z "$BAD" ] || refuse "map shot(s) BLANK (no tiles rendered): $BAD- fix the map, re-shoot and re-review"
+[ "$GOOD" -gt 0 ] || refuse "no map shot passed the blank-map check; fix the map, re-shoot and re-review"
 echo "UPLOAD GATE PASSED ($VER: ${#SHOTS[@]} shots reviewed, $GOOD non-blank map shot(s))"
