@@ -29,11 +29,11 @@ const String wardrivingHelp = 'An automatic ping goes out when the time has pass
     'two a minute at most.';
 
 /// The rule, in words, for Settings and the help pages (wardriving plan v2, Stage 1).
-const String automaticPingRule = 'The radio listens all the time and notes every repeater it hears. On roads the map shows a '
-    'result for in the region\'s window (14 days unless the region sets another), each automatic ping is a zero-hop check: '
+const String automaticPingRule = 'The radio listens all the time and notes every repeater it hears. On roads where the map '
+    'has a result from the region\'s window (14 days unless the region sets another), each automatic ping is a zero-hop check: '
     'only repeaters in direct range answer and nothing travels across the mesh. Checks wait for new ground after an answer '
     'and give way when another driver just checked here. Where there is no recent result, including dead spots, each '
-    'automatic ping is a #wardriving flood, two a minute at most and never 15 s apart (one a minute if you choose: then a '
+    'automatic ping is a #wardriving flood, two a minute at most and at least 30 s apart (one a minute if you choose: then a '
     'check goes between floods). A repeater answers only 4 checks every 2 minutes for everyone nearby, so a check nobody '
     'answers is followed by a flood, which shows whether the spot is really dead. A flood no repeater repeats marks the spot '
     'as a gap on the map; a check nobody answers becomes a gap only once misses come from two drives with nothing heard '
