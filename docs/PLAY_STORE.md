@@ -130,12 +130,27 @@ Play asks for each foreground service type with a description and a short video 
 2. Andy installs from the internal test link and checks his radio (rule D2: Andy tests on his own hardware).
 3. Production: same AAB promoted, countries **United States and Canada** (rule D6), then "Send for review". Andy taps the final send.
 
-## 9. Pre-submission checks
+## 9. Pre-submission checks (done 2026-12-20 on MeshSonar-1.0.24-127.aab)
 
-- Merged manifest of the AAB (`bundletool dump manifest`): permissions are only those in `android/app/src/main/AndroidManifest.xml` plus CAMERA (QR scan, mobile_scanner); no AD_ID, no ACCESS_BACKGROUND_LOCATION, no READ_MEDIA_* or storage permissions beyond what file_picker needs at runtime (system picker).
-- The AAB is signed with the upload key, not the debug key (the build script refuses a debug-signed bundle).
-- `targetSdkVersion` 36 in the merged manifest.
+Bundle: built from rel127 @3982a358 (same source as the shipped 127 APK and IPA), sha256 b65f22ab...46a8. Checked with `bundletool dump manifest`:
+
+- versionCode 127, versionName 1.0.24, minSdk 24, targetSdk 36 (meets the Play target rule for new apps).
+- Permissions: ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, ACCESS_NETWORK_STATE, BLUETOOTH and BLUETOOTH_ADMIN (maxSdk 30), BLUETOOTH_CONNECT, BLUETOOTH_SCAN, CAMERA (QR key scan), CHANGE_WIFI_MULTICAST_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE, FOREGROUND_SERVICE_LOCATION, INTERNET, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, WAKE_LOCK, plus the app-private DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
+- Not present: AD_ID, ACCESS_BACKGROUND_LOCATION, storage or READ_MEDIA_* permissions. So no advertising ID declaration and no background location declaration.
+- Foreground service types: connectedDevice and location (section 7 declarations needed).
+- Signed with the upload key (certificate SHA-256 starts 5B:D9:08:47:79:BE:6B:03), not the debug key.
 
 ## 10. Screenshots
 
-Capture on the MS-Pixel9 AVD (1080 x 2424 crops to 9:16 at 1080 x 1920) with a debug build that uses live region data, dark theme: Drive map mid-drive, a repeater sheet, a drive report, the region map, a chat, My repeaters, Plan, Settings > Sharing & privacy. No device frames, no captions that claim more than the app does.
+Phone screenshots are in `store/play/screens/` (1080x2160 PNG, 9:16 within Play's 2:1 limit, status bar cropped, graphite side padding). Taken 2026-12-20 on the Pixel 9 emulator from the 127 source, dark theme, Columbus, no radio connected (no simulator tags shown). Upload order:
+
+1. 01-drive-map: drive map with coverage and repeaters
+2. 02-map-layers: map styles and coverage layers
+3. 03-map-guide: what the colours mean
+4. 04-network-explorer: live packets and observers
+5. 05-planner: will two radios hear each other
+6. 06-propagation-lab: range outlook
+7. 07-contacts-map: contacts on the map
+8. 08-trace-path: trace a route hop by hop
+
+Icon `store/play/icon-512.png`, feature graphic `store/play/feature-graphic.png`.
