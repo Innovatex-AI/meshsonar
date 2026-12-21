@@ -216,6 +216,16 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   }
 
   @override
+  Future<PhoneLinkStart> driverLinkStart(String driverKey) async {
+    final j = await _send('POST', 'driver-link-start', driverKey: driverKey, ok: const {201}, body: const <String, Object?>{});
+    try {
+      return PhoneLinkStart.parse(j);
+    } on FormatException {
+      _unreadable(201);
+    }
+  }
+
+  @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async {
     final j = await _send('GET', 'driver-status', driverKey: driverKey);
     return (status: parseDriverKeyStatus(j['status']), display: j['display'] as String? ?? '');

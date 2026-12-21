@@ -252,6 +252,17 @@ class FakeCmatClient implements CmatClient {
     linkedEmails.add(email);
   }
 
+  /// driver-link-start calls (the key each was made with); [linkStartError] makes the call throw.
+  final List<String> linkStarts = [];
+  Object? linkStartError;
+  @override
+  Future<PhoneLinkStart> driverLinkStart(String driverKey) async {
+    if (linkStartError != null) throw linkStartError!;
+    linkStarts.add(driverKey);
+    final code = 'bbbbbbbb-1111-4111-8111-00000000000${linkStarts.length}.1900000000.sig';
+    return PhoneLinkStart(code: code, path: '/me/devices?code=${Uri.encodeQueryComponent(code)}');
+  }
+
   @override
   Future<({DriverKeyStatus status, String display})> status(String driverKey) async {
     statusCalls++;

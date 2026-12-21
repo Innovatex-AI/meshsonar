@@ -111,24 +111,24 @@ void main() {
     expect(h.state.driverSettings.callsign, 'KE4BFI');
   });
 
-  testWidgets('an email links the phone for the website: driver-email with this key; a bad one is refused', (tester) async {
+  testWidgets('Link to my account (Dec 21 2026): off by default; on, Done opens the website with a code from this phone\'s key', (tester) async {
     final (h, _, _) = await open(tester);
-    await tester.enterText(find.byKey(const Key('setup-email')), 'nope');
-    await tester.tap(find.byKey(const Key('setup-done')));
-    await wait(tester);
-    expect(find.text('That email doesn\'t look right.'), findsOneWidget);
-    expect(h.client.linkedEmails, isEmpty);
-    await tester.enterText(find.byKey(const Key('setup-email')), 'pat@example.com');
+    expect(find.byKey(const Key('setup-email')), findsNothing, reason: 'no email to type any more');
+    await tester.tap(find.byKey(const Key('setup-link-switch')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('setup-done')));
     await wait(tester);
     await tester.pump(const Duration(seconds: 7));
-    expect(h.client.linkedEmails, ['pat@example.com']);
+    expect(h.client.linkStarts, hasLength(1));
+    expect(h.client.linkedEmails, isEmpty);
+    expect(h.openedUrls.last.path, '/me/devices');
+    expect(h.openedUrls.last.queryParameters['code'], isNotEmpty);
   });
 
-  testWidgets('the text fields start where the row titles start (Radio name, Callsign, Name on the map, Email vs Antenna)', (tester) async {
+  testWidgets('the text fields start where the row titles start (Radio name, Callsign, Name on the map vs Antenna)', (tester) async {
     await open(tester);
     final rowLeft = tester.getTopLeft(find.descendant(of: find.byKey(const Key('setup-antenna')), matching: find.text('Antenna'))).dx;
-    for (final k in ['setup-radio-name', 'setup-callsign', 'setup-display', 'setup-email']) {
+    for (final k in ['setup-radio-name', 'setup-callsign', 'setup-display']) {
       final textLeft = tester.getTopLeft(find.descendant(of: find.byKey(Key(k)), matching: find.byType(EditableText))).dx;
       expect(textLeft, moreOrLessEquals(rowLeft, epsilon: 0.5), reason: k);
     }

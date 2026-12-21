@@ -1,5 +1,5 @@
 // Account rebuild (Dec 20 2026): the Account card says where this phone stands and links it to a website account in one
-// step (email on the phone, then meshsonar.com/me/devices?link=<id> links it once signed in). The connect screen tells a
+// step (Dec 21 2026: a code from the phone's key opens meshsonar.com/me/devices?code=…; any sign-in there links it). The connect screen tells a
 // new user the PIN before the phone asks, and says how to switch radios.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,23 +62,19 @@ void main() {
     expect(h.openedUrls.last.path, '/me/devices');
   });
 
-  testWidgets('Link to my account: email on the phone, the website opens with this phone, then Linked', (tester) async {
+  testWidgets('Link to my account (Dec 21 2026): one tap, a code from this phone\'s key opens the website, then Linked', (tester) async {
     final h = await open(tester);
     await tester.tap(find.byKey(const Key('account-link')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-account-page')), findsOneWidget);
-    // A bad email is caught before anything is sent.
-    await tester.enterText(find.byKey(const Key('link-email')), 'not-an-email');
+    expect(find.byType(TextFormField), findsNothing, reason: 'no email to type: any sign-in on the website links the phone');
+    expect(find.textContaining('Apple, Google, Discord or GitHub'), findsOneWidget);
     await tester.tap(find.byKey(const Key('link-go')));
     await tester.pumpAndSettle();
+    expect(h.lc.linkStarts, hasLength(1));
     expect(h.lc.linkedEmails, isEmpty);
-    expect(h.openedUrls, isEmpty);
-    await tester.enterText(find.byKey(const Key('link-email')), 'driver@example.com');
-    await tester.tap(find.byKey(const Key('link-go')));
-    await tester.pumpAndSettle();
-    expect(h.lc.linkedEmails, ['driver@example.com']);
     expect(h.openedUrls.last.path, '/me/devices');
-    expect(h.openedUrls.last.queryParameters['link'], 'd1', reason: 'the website links this phone by itself');
+    expect(h.openedUrls.last.queryParameters['code'], startsWith('bbbbbbbb-1111-4111-8111-000000000001.'));
     expect(find.byKey(const Key('link-waiting')), findsOneWidget);
     // Signed in on the website: Check now says Linked.
     h.lc.linked = true;
@@ -86,6 +82,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('link-done')), findsOneWidget);
     expect(find.text('This phone and its drives now show under My phones on meshsonar.com.'), findsOneWidget);
+  });
+
+  testWidgets('Link to my account on a server without phone codes: says so, opens nothing', (tester) async {
+    final h = await open(tester);
+    h.lc.linkStartError = const CmatException('not found', status: 404);
+    await tester.tap(find.byKey(const Key('account-link')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('link-go')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('link-error')), findsOneWidget);
+    expect(find.textContaining('can\'t link phones from the app yet'), findsOneWidget);
+    expect(h.openedUrls, isEmpty);
   });
 
   testWidgets('connect screen: a new user is told the PIN before the phone asks', (tester) async {

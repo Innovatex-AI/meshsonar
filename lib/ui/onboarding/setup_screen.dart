@@ -18,7 +18,7 @@ import '../../core/driver_settings.dart' show SettingField, callsignProblem, kDi
 import '../../core/setup_guess.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../antenna_sheet.dart';
-import '../settings/account_card.dart' show readAccountLink, websiteName;
+import '../settings/account_card.dart' show websiteName;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
@@ -63,7 +63,8 @@ class _SetupScreenState extends State<SetupScreen> {
   final _radioName = TextEditingController();
   final _callsign = TextEditingController();
   final _display = TextEditingController();
-  final _email = TextEditingController();
+  /// Dec 21 2026: Done opens the website to link this phone (any sign-in method), instead of typing an email here.
+  bool _linkAfter = false;
   final _form = GlobalKey<FormState>();
   bool _usePreset = false;
   bool _saving = false;
@@ -115,7 +116,6 @@ class _SetupScreenState extends State<SetupScreen> {
     _radioName.dispose();
     _callsign.dispose();
     _display.dispose();
-    _email.dispose();
     super.dispose();
   }
 
@@ -150,12 +150,8 @@ class _SetupScreenState extends State<SetupScreen> {
     if (cs != (ds.callsign ?? '')) await ds.set(SettingField.callsign, cs.isEmpty ? null : cs);
     final dn = _display.text.trim();
     if (dn.isNotEmpty && dn != (ds.display ?? '')) await ds.set(SettingField.display, dn);
-    final email = _email.text.trim();
-    if (email.isNotEmpty) {
-      if (!s.hasKey) await s.ensureKey();
-      final why = await s.linkEmail(email);
-      if (why != null) problems.add('Website: $why');
-    }
+    final link = _linkAfter;
+    if (link && !s.hasKey) await s.ensureKey();
     await uiPrefsFor(s).markSetupSeen();
     if (!mounted) return;
     setState(() => _saving = false);
@@ -163,12 +159,17 @@ class _SetupScreenState extends State<SetupScreen> {
       setState(() => _error = problems.join('\n'));
       return;
     }
-    showAppToast(context, email.isEmpty ? 'You\'re set up.' : 'You\'re set up. Sign in on ${websiteName(s)} with $email to link this phone.');
-    // Dec 20 2026: with an email, open My phones with this phone's id; signed in with that email, the website links it by itself.
-    if (email.isNotEmpty) {
-      final id = (await readAccountLink(s))?.driverId;
-      unawaited(s.openWebPage(id == null ? '/me/devices' : '/me/devices?link=${Uri.encodeQueryComponent(id)}'));
+    // Dec 21 2026: Link to my account opens the website with a code from this phone's key; any sign-in there links it.
+    if (link) {
+      final why = await s.openPhoneLink();
+      if (!mounted) return;
+      if (why != null) {
+        setState(() => _error = 'Website: $why');
+        return;
+      }
     }
+    if (!mounted) return;
+    showAppToast(context, link ? 'You\'re set up. Sign in on ${websiteName(s)} to link this phone.' : 'You\'re set up.');
     if (!mounted) return;
     Navigator.of(context).maybePop();
   }
@@ -372,8 +373,8 @@ class _SetupScreenState extends State<SetupScreen> {
     return InsetGroup(
       groupKey: const Key('setup-account'),
       header: 'Account',
-      footer: 'Email is optional and never shown. Add it to see this phone\'s drives on ${websiteName(s)}: Done opens the website, and '
-          'signing in there with the same email links this phone. You can also do it later in Settings › Account.',
+      footer: 'Optional. Link this phone to see its drives on ${websiteName(s)}: Done opens the website, and signing in there with your '
+          'email, Apple, Google, Discord or GitHub links it. You can also do it later in Settings › Account.',
       rows: [
         InsetRow(
           key: const Key('setup-account-row'),
@@ -386,18 +387,16 @@ class _SetupScreenState extends State<SetupScreen> {
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : null,
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.s),
-          child: TextFormField(
-            key: const Key('setup-email'),
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: _rowField(context, 'Email for the website (optional)'),
-            validator: (v) {
-              final t = (v ?? '').trim();
-              return t.isEmpty || RegExp(r'^[^\s@]{1,64}@[^\s@]{1,120}\.[^\s@]{2,}$').hasMatch(t) ? null : 'That email doesn\'t look right.';
-            },
+        InsetRow(
+          key: const Key('setup-link'),
+          title: 'Link to my account',
+          subtitle: 'Opens ${websiteName(s)} when you tap Done',
+          chevron: false,
+          onTap: () => setState(() => _linkAfter = !_linkAfter),
+          trailing: Switch.adaptive(
+            key: const Key('setup-link-switch'),
+            value: _linkAfter,
+            onChanged: (v) => setState(() => _linkAfter = v),
           ),
         ),
       ],

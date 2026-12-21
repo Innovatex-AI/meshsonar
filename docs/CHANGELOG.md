@@ -5,6 +5,12 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+132] — 2026-12-21 — Link to your account with any sign-in
+
+- **Link to my account is one tap.** The app opens My phones on meshsonar.com with a one-time code from this phone. Sign in there any way you like: email and password, an emailed link, or **Apple, Google, Discord or GitHub** (new on the website). New here? Signing in makes your account. The phone links by itself, whatever email your Apple, Google, Discord or GitHub account uses; back in the app the card says Linked. No email to type in the app any more.
+- **First-use setup:** "Email for the website" is now a **Link to my account** switch; with it on, Done opens the website the same way.
+- On meshsonar.com, **Account › Sign-in methods** shows which sign-ins open your account and lets you connect or disconnect Apple, Google, Discord and GitHub.
+
 ## [1.0.24+131] — 2026-12-20 — Checks and floods take turns every 15 seconds
 
 - **Checks and floods take turns.** Once you have moved the minimum distance, the app sends a zero-hop check, waits 15 s, sends a #wardriving flood, waits 15 s, and checks again. On unmapped roads that is twice the points of 1.0.24+127 for about the same flood airtime (floods are still one every 30 s at most, the server's limit). On roads already mapped the flood turn stays quiet unless the check just before it got no answer.

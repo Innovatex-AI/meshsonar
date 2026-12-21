@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meshsonar/core/wardrive_api.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/app/services.dart';
 import 'package:meshsonar/core/antenna_profile.dart';
@@ -113,6 +114,8 @@ void main() {
         store: store,
         settingsStore: settingsStore,
         cmatClientFactory: (u) => HttpCmatClient(u, client: recorder),
+        // Wardrive rules, check-ins and repeater probes (build 131) go to the server through the same recorder.
+        wardriveApiFactory: (u) => WardriveApi(u, client: recorder),
         syncServiceFactory: (c) => DefaultSyncService(store: store, client: c, settings: settingsStore, app: app),
         bluetoothScanner: SimulatedRadioScanner(location: simLoc, seed: 3, timeScale: 20),
         // A real-looking radio: a '-sim' firmware drive is never uploaded, and this test audits the upload's hosts.
