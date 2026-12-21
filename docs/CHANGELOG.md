@@ -9,6 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **Link to my account is one tap.** The app opens My phones on meshsonar.com with a one-time code from this phone. Sign in there any way you like: email and password, an emailed link, or **Apple, Google, Discord or GitHub** (new on the website). New here? Signing in makes your account. The phone links by itself, whatever email your Apple, Google, Discord or GitHub account uses; back in the app the card says Linked. No email to type in the app any more.
 - **First-use setup:** "Email for the website" is now a **Link to my account** switch; with it on, Done opens the website the same way.
+- Before a brand-new phone has set itself up, the Link screen says so instead of showing a grey button with no reason.
 - On meshsonar.com, **Account › Sign-in methods** shows which sign-ins open your account and lets you connect or disconnect Apple, Google, Discord and GitHub.
 
 ## [1.0.24+131] — 2026-12-20 — Checks and floods take turns every 15 seconds

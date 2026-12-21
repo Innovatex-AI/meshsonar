@@ -279,6 +279,11 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                       const _Step(n: 3, text: 'This phone links by itself. Come back here and it says Linked.'),
                       const SizedBox(height: 16),
                       if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
+                      if (!s.hasKey) ...[
+                        Text('This phone sets itself up as soon as it is online. Then you can link it here.',
+                            key: const Key('link-no-key'), style: muted),
+                        const SizedBox(height: 12),
+                      ],
                       FilledButton.icon(
                         key: const Key('link-go'),
                         style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),

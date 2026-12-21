@@ -96,6 +96,18 @@ void main() {
     expect(h.openedUrls, isEmpty);
   });
 
+  testWidgets('Link to my account before the phone has its key: the button waits and says why', (tester) async {
+    useTallScreen(tester);
+    final h = LinkHarness();
+    await h.state.init();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => const LinkAccountScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const Key('link-go'))).onPressed, isNull);
+    expect(find.byKey(const Key('link-no-key')), findsOneWidget);
+  });
+
   testWidgets('connect screen: a new user is told the PIN before the phone asks', (tester) async {
     useTallScreen(tester);
     final h = Harness();
