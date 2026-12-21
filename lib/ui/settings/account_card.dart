@@ -4,9 +4,9 @@
 // One card says where this phone stands, in words a driver uses, and offers the one thing to do next:
 //   * Setting up: the app makes this phone's upload key by itself (ensureKey). Nothing to type or copy.
 //   * Ready: "Drives upload as KE4BFI" and whether the phone is linked to a website account.
-//   * Not linked: "Link to my account" asks for an email, puts it on this phone (driver-email), then opens
-//     meshsonar.com/me/devices?link=<this phone's id>. Signed in there with the same email, the website links the phone by
-//     itself. Back in the app the card checks again and says "Linked".
+//   * Not linked: "Link to my account" is one tap (Dec 21 2026): the server makes a 10-minute code from this phone's key
+//     (driver-link-start) and the app opens meshsonar.com/me/devices?code=…. Whichever account signs in there (email, Apple,
+//     Google, Discord or GitHub) takes the phone, whatever its email. Back in the app the card checks again and says "Linked".
 // The key itself (show, copy, use a different one, remove) and the server are on Settings > Account > Advanced.
 import 'dart:async';
 
@@ -196,25 +196,20 @@ class LinkAccountScreen extends StatefulWidget {
 }
 
 class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindingObserver {
-  final _email = TextEditingController();
-  final _form = GlobalKey<FormState>();
   bool _busy = false;
   bool _sent = false;
   bool _linked = false;
   String? _error;
-  String? _driverId;
 
   @override
   void initState() {
     super.initState();
-    _driverId = widget.driverId;
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _email.dispose();
     super.dispose();
   }
 
@@ -230,33 +225,21 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
     if (r.linked) showAppToast(context, 'Linked to your account', kind: AppToastKind.success);
   }
 
+  /// Dec 21 2026: one tap. The server makes a code from this phone's key and the website links the phone to whichever account
+  /// signs in there (email, Apple, Google, Discord or GitHub), so no email is typed here.
   Future<void> _go() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
-    FocusScope.of(context).unfocus();
     final s = AppScope.read(context);
     setState(() {
       _busy = true;
       _error = null;
     });
-    final problem = await s.linkEmail(_email.text);
+    final problem = await s.openPhoneLink();
     if (!mounted) return;
-    if (problem != null) {
-      setState(() {
-        _busy = false;
-        _error = problem;
-      });
-      return;
-    }
-    _driverId ??= (await readAccountLink(s))?.driverId;
-    if (!mounted) return;
-    final id = _driverId;
-    await s.openWebPage(id == null ? '/me/devices' : '/me/devices?link=${Uri.encodeQueryComponent(id)}');
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _sent = true;
-      });
-    }
+    setState(() {
+      _busy = false;
+      _error = problem;
+      if (problem == null) _sent = true;
+    });
   }
 
   @override
@@ -269,7 +252,6 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
       body: SafeArea(
         child: SingleChildScrollView(
           key: const Key('link-account-page'),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Center(
             child: ConstrainedBox(
@@ -289,55 +271,34 @@ class _LinkAccountScreenState extends State<LinkAccountScreen> with WidgetsBindi
                         child: const Text('Done'),
                       ),
                     ])
-                  : Form(
-                      key: _form,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Two steps', style: t.textTheme.titleMedium),
-                        const SizedBox(height: 8),
-                        _Step(n: 1, text: 'Enter the email you use on ${websiteName(s)}. MeshSonar notes it on this phone so the website can find it.'),
-                        _Step(n: 2, text: 'MeshSonar opens ${websiteName(s)}. Sign in with the same email (no account yet? the sign-in page makes one). The phone links by itself.'),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          key: const Key('link-email'),
-                          controller: _email,
-                          enabled: !_busy,
-                          decoration: const InputDecoration(labelText: 'Email'),
-                          keyboardType: TextInputType.emailAddress,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          autofillHints: const [AutofillHints.email],
-                          textInputAction: TextInputAction.go,
-                          onFieldSubmitted: (_) => _busy ? null : _go(),
-                          validator: (v) {
-                            final e = (v ?? '').trim();
-                            if (e.isEmpty) return 'Enter the email you sign in with';
-                            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) return 'That doesn\'t look like an email';
-                            return null;
-                          },
-                        ),
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('How it works', style: t.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      _Step(n: 1, text: 'MeshSonar opens ${websiteName(s)}.'),
+                      const _Step(n: 2, text: 'Sign in with your email, Apple, Google, Discord or GitHub. New here? Signing in makes your account.'),
+                      const _Step(n: 3, text: 'This phone links by itself. Come back here and it says Linked.'),
+                      const SizedBox(height: 16),
+                      if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
+                      FilledButton.icon(
+                        key: const Key('link-go'),
+                        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                        onPressed: _busy || !s.hasKey ? null : _go,
+                        icon: _busy
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.open_in_new),
+                        label: Text(_sent ? 'Open ${websiteName(s)} again' : 'Continue on ${websiteName(s)}'),
+                      ),
+                      if (_sent) ...[
                         const SizedBox(height: 12),
-                        if (_error != null) ErrorBanner(_error!, key: const Key('link-error')),
-                        FilledButton.icon(
-                          key: const Key('link-go'),
-                          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                          onPressed: _busy || !s.hasKey ? null : _go,
-                          icon: _busy
-                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.open_in_new),
-                          label: Text(_sent ? 'Open ${websiteName(s)} again' : 'Continue on ${websiteName(s)}'),
+                        Text('Signed in on the website? Come back here and it says Linked.', key: const Key('link-waiting'), style: muted),
+                        TextButton(
+                          key: const Key('link-check'),
+                          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                          onPressed: _recheck,
+                          child: const Text('Check now'),
                         ),
-                        if (_sent) ...[
-                          const SizedBox(height: 12),
-                          Text('Signed in on the website? Come back here and it says Linked.', key: const Key('link-waiting'), style: muted),
-                          TextButton(
-                            key: const Key('link-check'),
-                            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                            onPressed: _recheck,
-                            child: const Text('Check now'),
-                          ),
-                        ],
-                      ]),
-                    ),
+                      ],
+                    ]),
             ),
           ),
         ),

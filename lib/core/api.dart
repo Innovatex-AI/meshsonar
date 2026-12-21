@@ -481,6 +481,11 @@ abstract class CmatClient {
   /// `POST driver-email`: puts [email] on this phone's key so the website offers "Link this phone" when that email signs in.
   Future<void> setDriverEmail(String driverKey, String email) => throw const CmatException('not supported by this client');
 
+  /// `POST driver-link-start` (Dec 21 2026): a 10-minute code made from this phone's key. The app opens [PhoneLinkStart.path] on
+  /// the website; whichever account signs in there (email, Apple, Google, Discord or GitHub) takes this phone. 404 = an older
+  /// server without it.
+  Future<PhoneLinkStart> driverLinkStart(String driverKey) => throw const CmatException('not supported by this client', status: 404);
+
   Future<DriverSettings> driverSettings(String driverKey) => throw const CmatException('not supported by this client');
 
   /// `POST /api/cmh/driver-settings`: sends only the fields in [fields] (keys: callsign, display, anonymous,
@@ -1318,4 +1323,24 @@ abstract class SettingsStore {
   /// Throws [SettingsUnreadable] when the file is there but cannot be read; a missing file is plain defaults.
   Future<Settings> load();
   Future<void> save(Settings settings);
+}
+
+/// The answer of `driver-link-start`: open [path] on the website to link this phone to whichever account signs in there.
+class PhoneLinkStart {
+  final String code;
+  final String path;
+  final DateTime? expiresAt;
+  const PhoneLinkStart({required this.code, required this.path, this.expiresAt});
+
+  /// Throws [FormatException] unless the path is a page on the same site (starts with one "/").
+  factory PhoneLinkStart.parse(Object? j) {
+    if (j is! Map) throw const FormatException('not an object');
+    final code = j['code'];
+    final path = j['path'];
+    if (code is! String || code.isEmpty || path is! String || !path.startsWith('/') || path.startsWith('//')) {
+      throw const FormatException('no code or path');
+    }
+    final exp = j['expiresAt'];
+    return PhoneLinkStart(code: code, path: path, expiresAt: exp is String ? DateTime.tryParse(exp) : null);
+  }
 }

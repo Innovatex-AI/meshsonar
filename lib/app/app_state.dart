@@ -4469,6 +4469,22 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     }
   }
 
+  /// One-tap "Link to my account" (Dec 21 2026): asks the server for a code made from this phone's key and opens the website's
+  /// page for it. Null when the page opened; otherwise a sentence for the screen. Any sign-in on the website takes the phone.
+  Future<String?> openPhoneLink() async {
+    final key = _settings.driverKey;
+    if (key == null || key.isEmpty) return 'This phone is still being set up. Try again in a moment.';
+    try {
+      final start = await client.driverLinkStart(key);
+      await openWebPage(start.path);
+      return null;
+    } on CmatException catch (e) {
+      if (e.status == 404) return 'This server can\'t link phones from the app yet.';
+      if (e.status == 401) return 'This phone\'s key isn\'t working any more. Check Settings › Account.';
+      return friendlyError(e, action: 'Linking');
+    }
+  }
+
   static String _signupRef(String host) => 'driver-signup.${host.toLowerCase()}';
   String get _serverHost => Uri.tryParse(_settings.serverUrl)?.host ?? '';
   Future<String?>? _signupKeyRun;
