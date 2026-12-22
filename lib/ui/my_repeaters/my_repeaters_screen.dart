@@ -328,6 +328,7 @@ class MyRepeaterTile extends StatelessWidget {
       if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'station' : 'stations'}',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
+      if (checkup?.batteryText != null) 'battery ${checkup!.batteryText}',
     ]);
     final alertLine = !alertsOn
         ? null
@@ -453,7 +454,8 @@ class AlertsCard extends StatelessWidget {
         Text(
           on
               ? 'MeshSonar watches them from every listening station, day and night, and tells you when one has been silent for '
-                  '${quietWords(a.quietMin)}, and again when it is back. A repeater that is usually heard less often gets a longer wait.'
+                  '${quietWords(a.quietMin)}, and again when it is back. A repeater that is usually heard less often gets a longer wait. '
+                  'If an observer reads its battery, you also hear when it drops under 3.5 V.'
               : 'MeshSonar watches them from every listening station, day and night, even with the app closed.',
           style: muted,
         ),
