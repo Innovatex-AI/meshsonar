@@ -30,7 +30,9 @@ Future<void> until(bool Function() test, {int ms = 4000, String? why}) async {
 }
 
 // The simulator estimates 1200 ms (direct) and 2500 ms (flood); x 0.08 keeps the waits near 100-200 ms.
-const fast = RetryPolicy(ackWaitFactor: 0.08, jitterMs: 0, minGapMs: 0, busyBaseMs: 30, notConnectedRecheckMs: 50);
+// ackWaitFactor 0.3 (was 0.08, a 72 ms wait): under the full suite on the Mac mini the simulated ack came later than 72 ms and the
+// "flood chosen" DM gave up after 2 tries (build 133 run, Dec 23 2026). 0.3 keeps the file fast and the give-up test inside 12 s.
+const fast = RetryPolicy(ackWaitFactor: 0.3, jitterMs: 0, minGapMs: 0, busyBaseMs: 30, notConnectedRecheckMs: 50);
 
 class Rig {
   final SimulatedRadioScanner scanner;
