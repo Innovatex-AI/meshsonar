@@ -130,11 +130,11 @@ Play asks for each foreground service type with a description and a short video 
 2. Andy installs from the internal test link and checks his radio (rule D2: Andy tests on his own hardware).
 3. Production: same AAB promoted, countries **United States and Canada** (rule D6), then "Send for review". Andy taps the final send.
 
-## 9. Pre-submission checks (done 2026-12-20 on MeshSonar-1.0.24-127.aab)
+## 9. Pre-submission checks (done 2026-12-23 on MeshSonar-1.0.25-133.aab)
 
-Bundle: built from rel127 @3982a358 (same source as the shipped 127 APK and IPA), sha256 b65f22ab...46a8. Checked with `bundletool dump manifest`:
+Upload this bundle: mini `~/MeshSonar/dist-133/MeshSonar-1.0.25-133.aab` (copy with the listing files in `~/INX-Work/play-upload/`), sha256 846147cb...d6f9, the same build as the android-1.0.25-133 APKs. The earlier 127 bundle is out of date. Checked with `bundletool dump manifest`:
 
-- versionCode 127, versionName 1.0.24, minSdk 24, targetSdk 36 (meets the Play target rule for new apps).
+- versionCode 133, versionName 1.0.25, minSdk 24, targetSdk 36 (meets the Play target rule for new apps).
 - Permissions: ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, ACCESS_NETWORK_STATE, BLUETOOTH and BLUETOOTH_ADMIN (maxSdk 30), BLUETOOTH_CONNECT, BLUETOOTH_SCAN, CAMERA (QR key scan), CHANGE_WIFI_MULTICAST_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE, FOREGROUND_SERVICE_LOCATION, INTERNET, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, WAKE_LOCK, plus the app-private DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
 - Not present: AD_ID, ACCESS_BACKGROUND_LOCATION, storage or READ_MEDIA_* permissions. So no advertising ID declaration and no background location declaration.
 - Foreground service types: connectedDevice and location (section 7 declarations needed).
