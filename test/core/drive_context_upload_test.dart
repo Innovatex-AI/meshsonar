@@ -110,7 +110,10 @@ void main() {
     }
   }
 
-  String plainBytes(DriveSession s, List<DrivePing> pings) => jsonEncode(DriveBatch(app: _app, session: s, pings: pings).toJson());
+  // The plain v1 / v1.1 drive, plus the drive's recorded / held counts every sync upload carries (session.recorded_pings /
+  // held_pings, Dec 23 2026; servers that do not know them ignore them). The Export file stays without them.
+  String plainBytes(DriveSession s, List<DrivePing> pings) =>
+      jsonEncode(DriveBatch(app: _app, session: s, pings: pings, tally: DriveTally(recorded: pings.length, held: 0)).toJson());
 
   group('capability gating and the byte-identical baseline', () {
     test('a server that does not list v1.2: the body is exactly the plain drive, context stays on the phone', () async {
