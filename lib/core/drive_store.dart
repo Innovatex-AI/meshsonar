@@ -56,6 +56,11 @@ abstract class SyncLedger {
 
 /// Pings kept on the phone because they are inside a privacy zone (`zone_held.txt`): never uploaded, never retried, shown as
 /// "kept on this phone (privacy zone)". [DriveStore.unsyncedPings] excludes them, so they never count as waiting.
+/// Every ping a drive recorded, "no answer" pings included (DriveStore.pings leaves those out): the count the upload reports.
+abstract class RecordedPingCount {
+  Future<int> recordedPings(String sessionId);
+}
+
 abstract class ZoneHeldLedger {
   Future<void> markZoneHeld(String sessionId, Iterable<String> pingIds);
   Future<Set<String>> zoneHeldIds(String sessionId);
@@ -114,7 +119,7 @@ Future<List<String>> closeOrphanedSessions(DriveStore store, {Set<String> except
   return closed;
 }
 
-class JsonlDriveStore implements DriveStore, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
+class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapHealthStore, SyncLedger, ZoneHeldLedger, StorageSized, DriveContextLedger, ContextSyncLedger, ChunkedExport {
   final Directory root;
   final Directory _sessionsDir;
   final Map<String, Future<void>> _locks = {};
@@ -607,6 +612,9 @@ class JsonlDriveStore implements DriveStore, TraceStore, MapHealthStore, SyncLed
   @override
   Future<List<DrivePing>> pings(String sessionId) =>
       _locked(sessionId, () async => (await _readPings(sessionId)).where((p) => !p.noAnswer).toList()); // "no answer" is upload-only
+
+  @override
+  Future<int> recordedPings(String sessionId) => _locked(sessionId, () async => (await _readPings(sessionId)).length);
 
   @override
   Future<List<DrivePing>> unsyncedPings(String sessionId) => _locked(sessionId, () async {

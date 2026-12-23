@@ -70,6 +70,8 @@ class DefaultSyncService implements SyncService {
 
   /// Used when [store] doesn't implement [SyncLedger] (e.g. a fake store in tests); lasts for this object's lifetime.
   final _MemoryLedger _memLedger = _MemoryLedger();
+  /// Per drive, this run: pings recorded and pings kept on the phone by design (DriveBatch.tally).
+  final Map<String, DriveTally> _tally = {};
   ZoneHeldLedger get _held => store is ZoneHeldLedger ? store as ZoneHeldLedger : _memLedger;
   Future<void> _last = Future<void>.value();
 
@@ -111,19 +113,24 @@ class DefaultSyncService implements SyncService {
     final st = store;
     final ctx = st is DriveContextLedger ? st as DriveContextLedger : null;
     final sent = st is ContextSyncLedger ? st as ContextSyncLedger : null;
-    var accepts = false, accepts13 = false, noAnswer = false;
+    var accepts = false, accepts13 = false, noAnswer = false, noAnswerRefused = false;
     if (capabilities != null) {
       try {
         final caps = await capabilities!();
         accepts = ctx != null && sent != null && caps?.acceptsDriveV12 == true;
         accepts13 = caps?.acceptsDriveV13 == true;
         noAnswer = caps?.noAnswer == true;
+        // Only a server that answered its capabilities without "no answer" has no place for those pings. Capabilities not
+        // known (no signal, a slow or failed request) keeps them queued for the next sync (Dec 23 2026: they used to be
+        // marked done and dropped, which can lose a drive's last pings).
+        noAnswerRefused = caps != null && !noAnswer;
       } catch (_) {}
     }
     return _Run(
       v12: accepts,
       v13: accepts13,
       noAnswer: noAnswer,
+      noAnswerRefused: noAnswerRefused,
       ctx: ctx,
       sent: sent,
       off: {for (final c in dataCategories) if (c.id != CategoryId.packetHeaders && !on(c.id)) c.id},
@@ -226,9 +233,22 @@ class DefaultSyncService implements SyncService {
     if (!run.noAnswer) {
       final done = [for (final p in pending) if (p.noAnswer) p.id];
       if (done.isNotEmpty) {
-        await store.markSynced(sessionId, done); // finished: this server has no place for them
+        // finished only when the server said it has no place for them; otherwise they wait, unsent, for the next sync
+        if (run.noAnswerRefused) await store.markSynced(sessionId, done);
         pending = [for (final p in pending) if (!p.noAnswer) p];
       }
+    }
+    // What this drive recorded and what stays on the phone by design, sent with every upload so the server can flag a gap.
+    {
+      final st = store;
+      final shown = (await st.pings(sessionId)).length; // DriveStore.pings leaves "no answer" out
+      final recorded = st is RecordedPingCount
+          ? await (st as RecordedPingCount).recordedPings(sessionId)
+          : shown + [for (final p in await st.unsyncedPings(sessionId)) if (p.noAnswer) p].length;
+      final zoneHeld = await _held.zoneHeldIds(sessionId);
+      // "no answer" pings a server refused are marked done above and never sent: kept on the phone by design
+      final refused = run.noAnswerRefused ? recorded - shown : 0;
+      _tally[sessionId] = DriveTally(recorded: recorded, held: zoneHeld.length + refused);
     }
     final gate = zones;
     if (gate != null) {
@@ -287,7 +307,7 @@ class DefaultSyncService implements SyncService {
       final sessionUploads = await _uploadSessionOnly(key, session, run, sc, r, force: forced);
       if (forced && !sessionUploads) {
         // Nothing else to carry the session: one upload with no pings tells the server the end time / new details.
-        await client.upload(key, DriveBatch(app: app, session: session, pings: const []));
+        await client.upload(key, DriveBatch(app: app, session: session, pings: const [], tally: _tally[session.id]));
         r.uploaded = true;
       }
       // Every upload above carried this session as read, including its ended_at.
@@ -391,13 +411,13 @@ class DefaultSyncService implements SyncService {
       // Drive Format v1.3 (per-ping window_ms / outcome): the body is v1.3 whenever the server lists it, with an
       // enrich-only context when there is nothing else to say, so the weather opt-out stays explicit.
       final send = run.v13 ? (cu ?? ContextUpload(weather: run.weatherOn)) : cu;
-      return (await client.upload(key, DriveBatch(app: app, session: session, pings: pings, context: send, v13: run.v13)), cu != null);
+      return (await client.upload(key, DriveBatch(app: app, session: session, pings: pings, context: send, v13: run.v13, tally: _tally[session.id])), cu != null);
     } on CmatException catch (e) {
       if (cu == null || e.status != 400) rethrow;
       _plainOnly.add(session.id);
       sc?.disabled = true;
       r.fellBack = true;
-      return (await client.upload(key, DriveBatch(app: app, session: session, pings: pings)), false);
+      return (await client.upload(key, DriveBatch(app: app, session: session, pings: pings, tally: _tally[session.id])), false);
     }
   }
 
@@ -565,13 +585,15 @@ class _Run {
   final bool v12;
   final bool v13;
   final bool noAnswer;
+  /// The server answered its capabilities without "no answer": those pings have no place there.
+  final bool noAnswerRefused;
   final DriveContextLedger? ctx;
   final ContextSyncLedger? sent;
   final Set<String> off;
   final bool weatherOn;
   final DateTime Function() now;
   const _Run(
-      {required this.v12, this.v13 = false, this.noAnswer = false, required this.ctx, required this.sent, required this.off, required this.weatherOn, required this.now});
+      {required this.v12, this.v13 = false, this.noAnswer = false, this.noAnswerRefused = false, required this.ctx, required this.sent, required this.off, required this.weatherOn, required this.now});
 }
 
 /// One session's context that the server does not have yet.
