@@ -5,6 +5,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.24+133] — 2026-12-22 — Repeater battery on My repeaters
+
+- **My repeaters shows each repeater's battery** ("battery 3.91 V") when an observer reads it over the radio and sends it to MeshSonar. The reading comes from the repeater's check-up; repeaters nobody reads show no battery, as before. Setting it up: meshsonar.com/observers/setup, "Show your repeater's battery".
+- **Repeater alerts include a low battery.** With alerts on, you also hear when a watched repeater's battery drops under 3.5 V (once, until it is back above 3.6 V). The alerts card says so.
+
 ## [1.0.24+132] — 2026-12-21 — Link to your account with any sign-in
 
 - **Link to my account is one tap.** The app opens My phones on meshsonar.com with a one-time code from this phone. Sign in there any way you like: email and password, an emailed link, or **Apple, Google, Discord or GitHub** (new on the website). New here? Signing in makes your account. The phone links by itself, whatever email your Apple, Google, Discord or GitHub account uses; back in the app the card says Linked. No email to type in the app any more.
