@@ -104,7 +104,7 @@ void main() {
       final b = h.fake.uploads.single;
       expect(b.context, isNull);
       expect(jsonEncode(b.toJson()),
-          jsonEncode(DriveBatch(app: b.app, session: b.session, pings: b.pings).toJson()));
+          jsonEncode(DriveBatch(app: b.app, session: b.session, pings: b.pings, tally: b.tally).toJson()));
       expect(b.toJson()['format'], driveFormat);
       expect(h.state.serverAcceptsDriveContext, isFalse);
     }
