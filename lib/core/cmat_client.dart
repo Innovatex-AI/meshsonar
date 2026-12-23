@@ -1,5 +1,5 @@
 // HTTP client for the MeshSonar endpoints of CMAT (or any server implementing MeshSonar Drive Format v1):
-//   <base>/api/cmh/driver-request   POST {name, callsign?, email?}      -> 201 {driverId, key, status, display}
+//   <base>/api/cmh/driver-request   POST {name, callsign?, email?, key?, test?} -> 201 {driverId, key, status, display}
 //   <base>/api/cmh/driver-status    GET  x-driver-key                   -> {status, display}
 //   <base>/api/cmh/drive-upload     POST x-driver-key, upload body      -> {sessionId, stored, duplicate, rejected, rejections[]}
 //   <base>/api/cmh/drive-context    POST x-driver-key, late context     -> {session, pingsUpdated, rejected, rejections[],
@@ -195,9 +195,9 @@ class HttpCmatClient implements CmatClient, TelemetryTransport, ObserverStatusTr
   }
 
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) async {
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key, String? test}) async {
     final j = await _send('POST', 'driver-request',
-        body: {'name': name, 'callsign': ?callsign, 'email': ?email, 'key': ?key}, ok: const {200, 201});
+        body: {'name': name, 'callsign': ?callsign, 'email': ?email, 'key': ?key, 'test': ?test}, ok: const {200, 201});
     // A server that knew the phone's own key may leave it out of the answer: the phone already has it.
     final got = j['key'] is String && (j['key'] as String).isNotEmpty ? j['key'] as String : key;
     if (got == null || got.isEmpty) throw const CmatException('server did not return a driver key');

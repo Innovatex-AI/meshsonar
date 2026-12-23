@@ -435,7 +435,8 @@ abstract class CmatClient {
   /// `POST driver-request`. [key] is a key this phone made and saved BEFORE the call ([newDriverKey]): a server that knows it
   /// answers with the same driver (a retry, a race or a reinstall never makes a second one); an older server ignores it and
   /// returns a key of its own, which is the one to keep.
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key});
+  /// [test]: why this phone is a test device (lib/platform/test_device.dart), or null for a real phone.
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key, String? test});
   Future<({DriverKeyStatus status, String display})> status(String driverKey);
   Future<UploadResult> upload(String driverKey, DriveBatch batch);
   Future<List<RepeaterRef>> repeaters(String driverKey);
