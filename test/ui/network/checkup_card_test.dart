@@ -33,6 +33,14 @@ void main() {
     expect(NodeCheckup.fromJson(null).isEmpty, isTrue);
   });
 
+  test('battery an observer read over the radio (site 0223): "3.42 V" from facts, null when none', () {
+    final c = NodeCheckup.fromJson({'verdict': 'attention', 'headline': 'Battery low (3.42 V)', 'findings': [], 'facts': {'batteryMv': 3420, 'batteryAt': '2026-12-22T17:00:00Z'}});
+    expect(c.batteryMv, 3420);
+    expect(c.batteryText, '3.42 V');
+    expect(c.batteryAt, DateTime.utc(2026, 12, 22, 17));
+    expect(NodeCheckup.fromJson(_body).batteryText, isNull);
+  });
+
   testWidgets('card: verdict, headline, the fix, and working things folded', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.dark), home: Scaffold(body: SingleChildScrollView(child: CheckupCard(NodeCheckup.fromJson(_body))))));
     expect(find.text('NEEDS A LOOK'), findsOneWidget);

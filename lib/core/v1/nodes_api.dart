@@ -663,18 +663,27 @@ class NodeCheckup {
   final String headline;
   final List<CheckupFinding> findings;
   final String? regionName;
-  const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName});
+  /// The newest battery reading (mV) an observer took from this repeater over the radio, and when (site 0223, Dec 22 2026); null when no
+  /// observer reads it.
+  final int? batteryMv;
+  final DateTime? batteryAt;
+  const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName, this.batteryMv, this.batteryAt});
+  /// "3.91 V", or null.
+  String? get batteryText => batteryMv == null ? null : '${(batteryMv! / 1000).toStringAsFixed(2)} V';
   static const verdictWord = {'healthy': 'Healthy', 'attention': 'Needs a look', 'down': 'Down', 'unknown': 'Not heard yet'};
   String get word => verdictWord[verdict] ?? verdict;
   bool get isEmpty => headline.isEmpty && findings.isEmpty;
   factory NodeCheckup.fromJson(Object? d) {
     final m = _m(d);
     final region = m['region'];
+    final facts = _m(m['facts']);
     return NodeCheckup(
       verdict: _s(m['verdict']) ?? 'unknown',
       headline: _s(m['headline']) ?? '',
       findings: [for (final f in _l(m['findings'])) ?CheckupFinding.tryParse(f)],
       regionName: region is Map ? _s(region['name']) : null,
+      batteryMv: _i(facts['batteryMv']),
+      batteryAt: DateTime.tryParse(_s(facts['batteryAt']) ?? ''),
     );
   }
 }
