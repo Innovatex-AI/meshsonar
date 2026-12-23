@@ -301,16 +301,29 @@ class DrivePing {
 /// `ctx`, `samples`); the sync service sets it only for a server that advertises `meshsonar.drive.v1.2` and only when
 /// there is something to say. Without it the bytes are exactly the v1 / v1.1 body (golden:
 /// test/core/antenna_profile_test.dart), which is also what the driver's Export file uses.
+/// What the phone holds for one drive: every ping it recorded, and how many of those stay on the phone by design (inside a
+/// privacy zone, or "no answer" pings a server has no place for). Sent as `session.recorded_pings` / `session.held_pings`
+/// with every upload, so the server can flag a drive whose stored pings fall short (Dec 23 2026). Servers that do not know
+/// the keys ignore them.
+class DriveTally {
+  final int recorded;
+  final int held;
+  const DriveTally({required this.recorded, required this.held});
+}
+
 class DriveBatch {
   final AppInfo app;
   final DriveSession session;
   final List<DrivePing> pings;
   final ContextUpload? context;
 
+  /// Upload only (the Export file never carries it): adds `recorded_pings` / `held_pings` to the session object.
+  final DriveTally? tally;
+
   /// Drive Format v1.3 body: needs [context] (its `enrich` flag keeps the weather opt-out explicit, the v1.3 default is on);
   /// each tx ping then carries `window_ms` (when 1000..60000) and `outcome`. Without it no ping carries either key.
   final bool v13;
-  const DriveBatch({required this.app, required this.session, required this.pings, this.context, this.v13 = false});
+  const DriveBatch({required this.app, required this.session, required this.pings, this.context, this.v13 = false, this.tally});
 
   /// `outcome` is derived from the echo list the same way the server checks it: `echo` iff at least one echo.
   static String outcomeOf(DrivePing p) => p.noAnswer ? 'no_answer' : (p.echoes.isEmpty ? 'no_reply' : 'echo');
@@ -329,10 +342,20 @@ class DriveBatch {
 
   Map<String, dynamic> toJson() {
     final c = context;
+    final t = tally;
     if (c == null) {
-      return {'format': driveFormat, 'app': app.toJson(), 'session': session.toJson(), 'pings': pings.map(_pingJson).toList()};
+      final s = session.toJson();
+      if (t != null) {
+        s['recorded_pings'] = t.recorded;
+        s['held_pings'] = t.held;
+      }
+      return {'format': driveFormat, 'app': app.toJson(), 'session': s, 'pings': pings.map(_pingJson).toList()};
     }
     final s = session.toJson();
+    if (t != null) {
+      s['recorded_pings'] = t.recorded;
+      s['held_pings'] = t.held;
+    }
     final ext = c.companionJson;
     // The v1 companion keys stay, the extras are merged into the same object.
     if (ext != null) s['companion'] = {...(s['companion'] as Map<String, dynamic>), ...ext};

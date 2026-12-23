@@ -147,7 +147,15 @@ void main() {
     final r = await sync.syncSession(s.id);
     expect(r.error, isNull);
     expect(server.uploads.expand((u) => (u['pings'] as List).cast<Map>()).map((p) => p['id']), isNot(contains('na-1')));
-    expect(await store.unsyncedPings(s.id), isEmpty, reason: 'done: this server has no place for it, so nothing stays pending');
+    expect((await store.unsyncedPings(s.id)).map((p) => p.id), ['na-1'],
+        reason: 'capabilities not known (no signal, a failed request): the ping waits for the next sync, never dropped');
+    final plain = DefaultSyncService(
+      store: store, client: HttpCmatClient(Uri.parse('https://cmat.test'), client: server.client), settings: settings,
+      capabilities: () async => const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), driveFormats: ['meshsonar.drive.v1']),
+    );
+    expect((await plain.syncSession(s.id)).error, isNull);
+    expect(server.uploads.expand((u) => (u['pings'] as List).cast<Map>()).map((p) => p['id']), isNot(contains('na-1')));
+    expect(await store.unsyncedPings(s.id), isEmpty, reason: 'done: this server said it has no place for it, so nothing stays pending');
 
     final s2 = await drive(1);
     await store.appendPing(s2.id, DrivePing(id: 'na-2', ts: DateTime.now().toUtc().subtract(const Duration(hours: 4)), lat: 40.1, lon: -82.9, windowMs: 7000, noAnswer: true));
@@ -166,6 +174,14 @@ void main() {
     expect(bodies.last['format'], 'meshsonar.drive.v1.3');
     final p = (bodies.last['pings'] as List).cast<Map>().firstWhere((x) => x['id'] == 'na-2');
     expect([p['kind'], p['outcome'], p['echoes'], p.containsKey('no_answer')], ['tx', 'no_answer', [], false]);
+  });
+
+  test('every upload tells the server how many pings the drive recorded and how many stay on the phone', () async {
+    final s = await drive(4);
+    await store.appendPing(s.id, DrivePing(id: 'na-3', ts: DateTime.now().toUtc().subtract(const Duration(hours: 4)), lat: 40.1, lon: -82.9, windowMs: 7000, noAnswer: true));
+    expect((await sync.syncSession(s.id)).error, isNull);
+    final session = server.uploads.last['session'] as Map;
+    expect([session['recorded_pings'], session['held_pings']], [5, 0], reason: '"no answer" counts as recorded; it waits, it is not held');
   });
 
   test('12,001 pings → 3 requests of ≤5,000, all marked synced', () async {
