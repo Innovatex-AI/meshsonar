@@ -233,7 +233,7 @@ class FakeCmatClient implements CmatClient {
   Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key, String? test}) async {
     requestCalls++;
     requestKeys.add(key);
-    lastRequest = {'name': name, 'callsign': callsign, 'email': email, if (test != null) 'test': test};
+    lastRequest = {'name': name, 'callsign': callsign, 'email': email, 'test': ?test};
     if (requestError != null) throw requestError!;
     if (honourSignupKey && key != null) {
       final first = requestKeys.where((k) => k == key).length == 1;
