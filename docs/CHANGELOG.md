@@ -5,6 +5,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
+
+- **A drive's "no answer" pings always reach the server.** When the app could not read the server's settings (no signal, a slow answer), it used to mark them done without sending them, so a drive could lose its last pings. They now wait on the phone and go with the next upload.
+- **Every upload says how many pings the drive recorded** (and how many your privacy zones keep on the phone), so meshsonar.com can spot a drive that is missing pings and the app can send them again.
+
 ## [1.0.25+133] — 2026-12-22 — Repeater battery on My repeaters
 
 - **My repeaters shows each repeater's battery** ("battery 3.91 V") when an observer reads it over the radio and sends it to MeshSonar. The reading comes from the repeater's check-up; repeaters nobody reads show no battery, as before. Setting it up: meshsonar.com/observers/setup, "Show your repeater's battery".
