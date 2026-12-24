@@ -266,7 +266,8 @@ before they build. Plain `scripts/release_ios.sh` (export, no upload) is not gat
    a shot BLANK when luminance stddev < 8, distinct colours (32 levels per channel) < 12, or one colour covers > 92%.
    It cannot tell a blank map hidden behind large cards in the middle of the screen; the review in step 2 must.
 
-4. **The core flows passed on both phones for exactly this code** (below).
+4. **The core flows passed for exactly this code** (below): on the iPhone simulator for an iPhone upload, on the Android
+   emulator for an Android one, on both when the gate is run without a platform.
 
 There is no bypass variable. Pillow is needed (`python3 -m pip install --user pillow`).
 

@@ -2,7 +2,7 @@
 # The core flows, run on the app itself before every upload: the map loads, the location question comes and works, a radio connects,
 # messages go both ways, and a drive starts, runs and stops. Once as a new install and once as an update from the version people have.
 # On the iPhone also with the location answer dropped by the phone (what broke 138). scripts/upload_gate.sh refuses an upload
-# without a pass of both phones for exactly this code.
+# without a pass for exactly this code.
 #
 #   scripts/core_flows.sh ios     NEW.app OLD.app      (simulator builds of this code and of the last shipped version)
 #   scripts/core_flows.sh android NEW.apk OLD.apk
