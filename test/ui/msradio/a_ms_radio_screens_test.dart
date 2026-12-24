@@ -293,6 +293,7 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('ms-pair-end-title'))).data, 'This is not the radio you are connected to');
       expect(rig.radio.lastFinishText, isNull);
       expect(rig.radio.issuedTokens, isEmpty);
+      expect(find.byKey(const Key('ms-forget')), findsNothing, reason: 'nothing left to forget');
       expect(find.byKey(const Key('ms-pairing-retry')), findsNothing);
     });
 

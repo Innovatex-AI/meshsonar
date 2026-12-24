@@ -646,7 +646,8 @@ class _Crawler {
           said.addAll(_words().take(12));
           final typed = find.byType(EditableText).hitTestable();
           if (typed.evaluate().isNotEmpty) {
-            final word = RegExp(r'Type (\w+) to confirm').firstMatch(_words().join('\n'))?.group(1);
+            // Every text, not _words(): a field's label takes no taps.
+            final word = RegExp(r'Type (\w+) to confirm').firstMatch([for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''].join('\n'))?.group(1);
             if (word != null) {
               await t.enterText(typed.first, word);
               FocusManager.instance.primaryFocus?.unfocus();

@@ -128,7 +128,7 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
               MsButton('Enter address', key: const Key('ms-enter-address'), icon: Icons.edit_outlined, busy: _busy, onPressed: _enterAddress),
               const MsNote('If the phone cannot find the radio.'),
             ],
-            if (st.paired || st.step == MsLinkStep.notPaired)
+            if (st.paired)
               MsButton('Forget this radio',
                   key: const Key('ms-forget'), icon: Icons.link_off_rounded, destructive: true, busy: _busy, onPressed: _forget),
           ]);
