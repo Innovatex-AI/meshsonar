@@ -88,7 +88,7 @@ void main() {
     await scrollTo(tester, find.byKey(Key('adverts-row-$hill')));
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.text('Region #cmh')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$plain')), matching: find.textContaining('Region')), findsNothing, reason: 'said in the details');
-    expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('via aa > bb')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('via Unknown repeater › Unknown repeater')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$plain')), matching: find.textContaining('· Direct')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('from you')), findsOneWidget);
     // Build 76: a row is three short lines; the coordinates are in the details sheet (checked below).
@@ -121,7 +121,7 @@ void main() {
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     await inject(tester, () => rig.radio.injectAdvertHeard('Hill Top', lat: 40.13, lon: -82.93, pathHashes: [0xaa], snrDb: 2));
     await scrollTo(tester, find.byKey(Key('adverts-row-${shortKeyOf('Hill Top')}')));
-    expect(find.bySemanticsLabel(RegExp(r'^Hill Top\. Repeater.*via aa.*Opens details\.$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Hill Top\. Repeater.*via Unknown repeater.*Opens details\.$')), findsOneWidget);
     sem.dispose();
     await end(tester);
   });

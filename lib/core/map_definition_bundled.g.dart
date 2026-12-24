@@ -1531,7 +1531,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#178A54",
             "dark": "#2FC27D"
           },
-          "label": "Uses a 2- or 3-byte hash: its hops read clearly in paths"
+          "label": "Uses a 2- or 3-byte Short ID: its hops read clearly in paths"
         },
         {
           "id": "one",
@@ -1539,7 +1539,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#C42B33",
             "dark": "#F2545B"
           },
-          "label": "Uses a 1-byte hash: its hops can be confused with others"
+          "label": "Uses a 1-byte Short ID: its hops can be confused with others"
         },
         {
           "id": "mixed",
@@ -1547,7 +1547,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A67A00",
             "dark": "#E8B10C"
           },
-          "label": "Seen with more than one hash size"
+          "label": "Seen with more than one Short ID size"
         },
         {
           "id": "unknown",
@@ -1555,7 +1555,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A3ACB8",
             "dark": "#5C6673"
           },
-          "label": "Hash size not seen yet"
+          "label": "Short ID size not seen yet"
         }
       ],
       "prefixMinZoom": 12,
@@ -1956,7 +1956,7 @@ const String kBundledMapDefinitionJson = r'''
           },
           {
             "id": "unknown",
-            "label": "Hash size not seen yet",
+            "label": "Short ID size not seen yet",
             "fill": {
               "light": "#A3ACB8",
               "dark": "#5C6673"
@@ -2433,7 +2433,7 @@ const String kBundledMapDefinitionJson = r'''
           },
           {
             "id": "grey",
-            "name": "Grey",
+            "name": "Gray",
             "light": "#4B5563",
             "dark": "#C3CCD6"
           },
@@ -2458,7 +2458,7 @@ const String kBundledMapDefinitionJson = r'''
         "show": [
           {
             "id": "both",
-            "name": "Name + hash"
+            "name": "Name and ID"
           },
           {
             "id": "name",
@@ -2466,7 +2466,7 @@ const String kBundledMapDefinitionJson = r'''
           },
           {
             "id": "hash",
-            "name": "Hash"
+            "name": "Short ID"
           }
         ],
         "sizes": [
@@ -2508,7 +2508,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         {
           "id": "hash",
-          "name": "Hash prefix",
+          "name": "Short ID",
           "defaultOn": false,
           "urlKey": "hl",
           "note": "on by default on the Network Map page"
@@ -2987,7 +2987,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         {
           "id": "hash",
-          "label": "Hash size"
+          "label": "Short ID size"
         },
         {
           "id": "role",
@@ -3032,7 +3032,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         {
           "id": "hash",
-          "name": "Hash prefix",
+          "name": "Short ID",
           "urlKey": "hl"
         },
         {
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "93b960cc"
+  "version": "843e61e8"
 }
 ''';

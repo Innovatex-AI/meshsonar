@@ -83,7 +83,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
     final r = _report;
     return ToolFrame(
       frameKey: const Key('tool-prefix'),
-      title: 'Prefix tool',
+      title: 'Find a free ID',
       onClose: widget.onClose,
       body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           ToolInputRow(

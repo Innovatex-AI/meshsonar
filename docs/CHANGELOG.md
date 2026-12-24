@@ -5,6 +5,14 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **One name for each thing, the same as on the website:** packet types (Group text, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
+- **One signal scale everywhere:** Edge, Weak, Fair, Good, Excellent, the same bands as the coverage map for your region's spreading factor. Drives, messages, packets, neighbors and traces used to have cut-offs of their own.
+- **The map starts with today's colors and names**, also with no internet. Place names are readable over satellite pictures.
+- **Announces and Trace name the repeaters on a path.** They showed short IDs.
+- **Android's Back button closes the legend, the layers or a tapped repeater** before it leaves the map.
+- Telemetry: a long contact list folds to the one you picked, so the Ask button is on screen. Trace says when your contacts were read again.
+- While you place a privacy zone, the map key no longer covers the circle.
+
 - **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.
 - **Android: MeshSonar links open the app**: a shared plan, a repeater, a packet, and the other pages the app has a screen for. On iPhone, links to Live, Pulse, Analytics, Tools, Regions, Status and the repeater list now open the app too.
 - **Android:** the fingerprint or face lock on saved repeater passwords works. Find sites looks up an address or postal code. Notifications show MeshSonar's own icon instead of a white square.

@@ -70,10 +70,10 @@ void main() {
       Echo(repeater: 'ff09', snrDb: -3.0, hops: 1),
     ]));
     await settle(tester);
-    // The Medium panel lists who heard the last ping: the cached name, or the hex id when unknown.
+    // The Medium panel lists who heard the last ping: the cached name, or "Unknown repeater".
     await openDrivePanel(tester);
     expect(find.descendant(of: find.byKey(const Key('drive-panel-medium')), matching: find.text('Westerville Water Tower')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('drive-panel-medium')), matching: find.textContaining(RegExp('ff09', caseSensitive: false))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('drive-panel-medium')), matching: find.text('Unknown repeater')), findsOneWidget);
     e.emit(silentPing('p2'));
     await settle(tester);
 

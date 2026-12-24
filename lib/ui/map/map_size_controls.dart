@@ -178,7 +178,7 @@ class MapLookControls extends StatelessWidget {
                 child: Text(current.hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               ),
             MapSizeControls(prefs: p),
-            chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name + hash'), LookOption('name', 'Name'), LookOption('hash', 'Hash')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
+            chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name and ID'), LookOption('name', 'Name'), LookOption('hash', 'Short ID')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
             chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
             chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
             chips('ink', 'Name color', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
