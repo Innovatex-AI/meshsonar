@@ -257,7 +257,7 @@ def stop_button():
 
 def start_drive():
     tab("Map")
-    tap("Start drive", 25)
+    tap("New drive" if seen("New drive", 2) else "Start drive", 25)  # after a drive the button says New drive
     if seen("Your first drive", 3):
         tap("Start drive")
     for _ in range(4):
@@ -362,6 +362,14 @@ def take_location_back():
         adb("shell", "pm", "revoke", APP, f"android.permission.{perm}")
     start()
 
+
+if os.environ.get("ONLY") == "screen-off":  # again on the app that a full run left installed
+    fresh_radio()
+    adb("emu", "geo", "fix", "-83.0007", "39.9612")
+    start()
+    flow("new", "screen-off", screen_off)
+    adb("shell", "am", "force-stop", APP)
+    sys.exit()
 
 for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     if kind != "update":
