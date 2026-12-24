@@ -401,7 +401,7 @@ const String kBundledMapDefinitionJson = r'''
       "style": "coverage-predicted",
       "tap": "cell",
       "hidesWithTime": true,
-      "hint": "A best guess for places nobody has driven, within 1 km of a measurement.",
+      "hint": "A best guess for places nobody has driven, close to a measurement.",
       "legend": [
         {
           "kind": "hatch",
@@ -564,7 +564,7 @@ const String kBundledMapDefinitionJson = r'''
     },
     {
       "id": "snrlinks",
-      "name": "Link quality",
+      "name": "Who hears whom",
       "group": "network",
       "defaultOn": false,
       "minZoom": 0,
@@ -1361,9 +1361,9 @@ const String kBundledMapDefinitionJson = r'''
         "low": 0.4
       },
       "confidence": {
-        "high": "3 or more located neighbours, all within 15 km of each other",
-        "medium": "2 or more located neighbours within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
-        "low": "1 located neighbour, or neighbours more than 40 km apart"
+        "high": "3 or more located neighbors, all within 15 km of each other",
+        "medium": "2 or more located neighbors within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
+        "low": "1 located neighbor, or neighbors more than 40 km apart"
       }
     },
     "redundancy": {
@@ -1598,7 +1598,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         "widthPx": 2.2,
         "fadeOthers": 0.18,
-        "label": "Direct neighbour of the selected node (line from it)"
+        "label": "Direct neighbor of the selected node (line from it)"
       },
       "selected": {
         "colours": {
@@ -1733,7 +1733,7 @@ const String kBundledMapDefinitionJson = r'''
         {
           "id": "phone",
           "name": "Moving phone",
-          "label": "Moving MeshSonar phone (approximate, ~5 km; fades 10 min after last heard)",
+          "label": "Moving MeshSonar phone (approximate; fades 10 min after last heard)",
           "badge": "M8.2 3.5h7.6A1.7 1.7 0 0 1 17.5 5.2v13.6a1.7 1.7 0 0 1-1.7 1.7H8.2a1.7 1.7 0 0 1-1.7-1.7V5.2A1.7 1.7 0 0 1 8.2 3.5Z",
           "glyph": [
             {
@@ -2493,7 +2493,7 @@ const String kBundledMapDefinitionJson = r'''
         ],
         "defaults": {
           "set": "beacon",
-          "show": "both",
+          "show": "name",
           "ink": "white",
           "icon": "normal",
           "label": "normal"
@@ -2630,7 +2630,7 @@ const String kBundledMapDefinitionJson = r'''
       },
       {
         "id": "neighbours",
-        "name": "Neighbours of the selected node",
+        "name": "Neighbors of the selected node",
         "urlKey": "nb",
         "values": [
           "on"
@@ -3381,7 +3381,7 @@ const String kBundledMapDefinitionJson = r'''
       {
         "type": 5,
         "id": "grp-txt",
-        "name": "Group text",
+        "name": "Channel message",
         "light": "#2F8A4A",
         "dark": "#5FC07A"
       },
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "843e61e8"
+  "version": "269979e8"
 }
 ''';

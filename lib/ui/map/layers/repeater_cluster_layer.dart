@@ -9,7 +9,7 @@ import 'map_layer.dart';
 import 'repeater_map_source.dart';
 import 'repeater_sprites.dart';
 
-/// Colours for the global layer's age bands 0..3 (24 h = Fresh, 7 d = Recent, 30 d and older merge into Stale).
+/// Colours for the global layer's age bands 0..3 (48 h = Fresh, 14 d = Recent, 30 d and older merge into Stale).
 List<Color> networkBandColors(BuildContext context) {
   final b = Theme.of(context).brightness;
   return [for (var band = 0; band < 4; band++) freshnessColor(freshnessOfAdvertBand(band), b)];

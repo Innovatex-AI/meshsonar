@@ -70,7 +70,7 @@ class FilterChipsRow extends StatelessWidget {
       const SizedBox(height: Gap.xs),
       Wrap(spacing: Gap.s, children: [
         for (final (id, label) in options)
-          ChoiceChip(key: Key('$keyPrefix-$id'), label: Text(label), selected: id == selected, onSelected: (_) => onPick(id)),
+          ChoiceChip(key: Key('$keyPrefix-$id'), showCheckmark: false, label: Text(label), selected: id == selected, onSelected: (_) => onPick(id)),
       ]),
     ]),
   );

@@ -124,7 +124,7 @@ void main() {
       expect(a.summary, 'Public: Ann: hello mesh');
       expect(b.knownChannel, isNull);
       expect(b.channelText, isNull);
-      expect(b.summary, 'Group text on another channel');
+      expect(b.summary, 'Channel message on another channel');
       final dump = '${log.exportCsv()} ${b.summary}';
       expect(dump.contains('hello mesh'), isFalse);
       expect(dump.contains('secret club talk'), isFalse);

@@ -110,7 +110,7 @@ class RxLogEntry {
   /// The channel hash byte of a group packet (hex), for "some other channel" rows.
   String? get channelHashHex => isGroup && packet!.payload.isNotEmpty ? packet!.payload[0].toRadixString(16).padLeft(2, '0') : null;
 
-  /// One plain line: "Announce from INNO-OB-2 (repeater)", "Group text on Public", "Ack".
+  /// One plain line: "Announce from INNO-OB-2 (repeater)", "Channel message on Public", "Ack".
   String get summary {
     final p = packet;
     if (p == null) return 'Not a valid packet ($length bytes)';

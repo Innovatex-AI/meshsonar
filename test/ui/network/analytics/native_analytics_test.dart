@@ -139,7 +139,7 @@ void main() {
       expect(find.byKey(const Key('overview-hops-0')), findsOneWidget);
       expect(find.text('Heard direct'), findsOneWidget);
       expect(find.text('Announce'), findsOneWidget, reason: 'plain names, not ADVERT');
-      expect(find.text('Group text'), findsOneWidget);
+      expect(find.text('Channel message'), findsOneWidget);
       expect(find.textContaining('GRP_TXT'), findsNothing);
       // The amber "132 Repeaters known" is neutral now (W1-A: amber only for warnings).
       final rep = t.widget<Text>(find.byKey(const Key('stat-repeaters')));

@@ -252,7 +252,7 @@ class ConditionsApi {
 const int extraRangeCap = 150;
 
 /// "3% further" / "3% shorter" / "more than 150% further": the site's horizonWords (conditions-page.tsx).
-String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% further' : v >= 0 ? '$v% further' : '${-v}% shorter';
+String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% further' : v == 0 ? 'the same as' : v > 0 ? '$v% further' : '${-v}% shorter';
 
 /// The hour in one or two sentences, word for word the site's nowSentence (meshsonar.com/propagation, PR 549). Extra range
 /// is the average bend of the lowest 300 m; "duct possible" is the sharpest single layer below 1 km, so an hour can read

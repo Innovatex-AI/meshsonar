@@ -177,11 +177,11 @@ void main() {
       expect(MapSizeChoice.parse(null), MapSizeChoice.normal);
     });
 
-    test('Map look: Beacon, name + hash, pill, Plex Sans, white by default; saved with the website\'s keys; a set brings its name style', () async {
+    test('Map look: Beacon, the name alone, pill, Plex Sans, white by default; saved with the website\'s keys; a set brings its name style', () async {
       String? saved;
       final p = MapPrefs(read: () async => saved, write: (j) async => saved = j);
       expect(p.look, MapLookChoice.standard);
-      expect((p.look.iconSet, p.look.labelShow, p.look.labelStyle, p.look.labelFont, p.look.labelInk), ('beacon', 'both', 'pill', 'plex-sans', 'white'));
+      expect((p.look.iconSet, p.look.labelShow, p.look.labelStyle, p.look.labelFont, p.look.labelInk), ('beacon', 'name', 'pill', 'plex-sans', 'white'));
       final chart = fallbackMapLook.set('chart');
       p.pickIconSet(chart.id, labelStyle: chart.labelStyle, labelFont: chart.labelFont);
       expect((p.look.iconSet, p.look.labelStyle, p.look.labelFont), ('chart', 'caps', 'plex-mono'));

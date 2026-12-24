@@ -236,7 +236,7 @@ void main() {
       expect(t.widget<CupertinoSlidingSegmentedControl<bool>>(find.byKey(const Key('layers-repeater-scope'))).groupValue, isTrue, reason: 'Everywhere');
       expect(statusText(t, 'network'), '3 repeaters in and around Columbus, US · 4 hidden by their owners · Data: MeshCore Map (map.meshcore.io)');
       expect(find.byKey(const Key('layer-network-key')), findsOneWidget);
-      for (final l in ['heard in 24 h (solid ring)', 'heard in 7 d (dashed ring)', 'older (faded)']) {
+      for (final l in ['active, 48 h (solid ring)', 'quiet, 14 d (dashed ring)', 'not heard lately (faded)']) {
         expect(find.descendant(of: find.byKey(const Key('layer-network-key')), matching: find.text(l)), findsOneWidget);
       }
       await closeSheet(t);

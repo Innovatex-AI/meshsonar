@@ -61,7 +61,7 @@ import '../../map/layers/repeater_map_source.dart'
 import '../../map/legend_card.dart' show LegendCard, MapLegendPage, toggleMapLegendPanel;
 import '../../map/legend_sheet.dart' show showMapLegend;
 import '../../map/main_map_focus.dart';
-import '../../map/region_center.dart' show continentalCenter;
+import '../../map/region_center.dart' show continentalCenter, idleMapPosition;
 import '../../map/map_layers.dart' show PingColorMode;
 import '../network_context.dart';
 import '../packets/packet_detail_screen.dart';
@@ -176,6 +176,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   /// True while the map's transient panel (Layers, Legend, a tapped map item) is open: the Live panel is hidden then, so
   /// two sheets never sit on top of each other on a phone (build 76). Closing that panel brings the Live header back.
   bool _hostOpen = false;
+
+  /// The location button was tapped: from then on the map shows where the phone is. Live opens on the region, never on the phone.
+  bool _showMe = false;
 
   /// What the one Layers panel reads and writes on this map (remembered under page `live`).
   PageLayersModel? _layers;
@@ -658,7 +661,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   @override
   Widget build(BuildContext context) {
     final model = _layers!;
-    final st = _state!;
+    final st = _showMe ? AppScope.of(context) : _state!;
     final layers = model.layerState;
     final base = model.baseStyle;
     final brightness = Theme.of(context).brightness;
@@ -679,6 +682,12 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
               viewController: _view,
               pings: const [],
               follow: false,
+              position: _showMe ? idleMapPosition(st) : null,
+              onLocate: () {
+                setState(() => _showMe = true);
+                unawaited(st.locateNow());
+              },
+              locating: _showMe && st.locating,
               fallbackCenter: _centre,
               fallbackBounds: _bounds,
               showTiles: widget.showBasemap ? null : false,
@@ -1520,9 +1529,9 @@ class _FilterSheet extends StatelessWidget {
               TextButton(
                 key: const Key('live-filter-clear'),
                 onPressed: () => live.setFilter(LiveFilter.none),
-                child: const Text('Show all'),
+                child: const Text('Clear filters'),
               ),
-            FilledButton(
+            TextButton(
               key: const Key('live-filter-done'),
               onPressed: () => Navigator.of(context).maybePop(),
               child: const Text('Done'),

@@ -29,7 +29,7 @@ List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required S
       ),
       AnalyticsNativeRow(
         slug: 'rf-health',
-        label: 'Noise and airtime',
+        label: 'RF health',
         about: 'How busy and how noisy it is at each observer',
         builder: (_) => RfHealthPanel(baseUrl: baseUrl),
       ),

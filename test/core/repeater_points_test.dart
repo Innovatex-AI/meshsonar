@@ -9,12 +9,12 @@ MapRepeaterRow row(String key, {double lat = 40, double lon = -83, String? name,
     MapRepeaterRow(key: key, lat: lat, lon: lon, name: name, isRoom: room, lastSeen: seen, band: band);
 
 void main() {
-  test('age bands match the website edges (24 h / 7 d / 30 d, inclusive), null = older', () {
+  test('age bands match the website edges (48 h / 14 d / 30 d, inclusive), null = older', () {
     expect(advertAgeBand(now, now), 0);
-    expect(advertAgeBand(now.subtract(const Duration(hours: 24)), now), 0);
-    expect(advertAgeBand(now.subtract(const Duration(hours: 24, seconds: 1)), now), 1);
-    expect(advertAgeBand(now.subtract(const Duration(days: 7)), now), 1);
-    expect(advertAgeBand(now.subtract(const Duration(days: 7, seconds: 1)), now), 2);
+    expect(advertAgeBand(now.subtract(const Duration(hours: 48)), now), 0);
+    expect(advertAgeBand(now.subtract(const Duration(hours: 48, seconds: 1)), now), 1);
+    expect(advertAgeBand(now.subtract(const Duration(days: 14)), now), 1);
+    expect(advertAgeBand(now.subtract(const Duration(days: 14, seconds: 1)), now), 2);
     expect(advertAgeBand(now.subtract(const Duration(days: 30)), now), 2);
     expect(advertAgeBand(now.subtract(const Duration(days: 30, seconds: 1)), now), 3);
     expect(advertAgeBand(null, now), 3);

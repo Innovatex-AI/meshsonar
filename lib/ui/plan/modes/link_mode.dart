@@ -135,7 +135,7 @@ class LinkMode extends PlanMode {
   @override
   PlanModeId get id => PlanModeId.link;
   @override
-  String get label => 'Link';
+  String get label => 'Line of sight';
   @override
   AppSymbol get symbol => AppSymbols.route;
   @override

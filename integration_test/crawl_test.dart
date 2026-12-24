@@ -172,6 +172,9 @@ String? _kindOf(Widget w) {
   if (w is Checkbox && w.onChanged != null) return 'checkbox';
   if (w is InkResponse && (w.onTap != null)) return 'tap';
   if (w is GestureDetector && w.onTap != null) return 'tap';
+  // The iPhone style buttons and their segments: they listen by themselves, with no GestureDetector or InkWell inside.
+  if (w is CupertinoButton && w.onPressed != null) return 'tap';
+  if (w is StatefulWidget && w.runtimeType.toString().startsWith('_Segment<')) return 'tap';
   return null;
 }
 

@@ -5,7 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-- **One name for each thing, the same as on the website:** packet types (Group text, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
+- **One name for each thing, the same as on the website:** packet types (Channel message, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
 - **One signal scale everywhere:** Edge, Weak, Fair, Good, Excellent, the same bands as the coverage map for your region's spreading factor. Drives, messages, packets, neighbors and traces used to have cut-offs of their own.
 - **The map starts with today's colors and names**, also with no internet. Place names are readable over satellite pictures.
 - **Announces and Trace name the repeaters on a path.** They showed short IDs.
@@ -15,6 +15,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Connecting a radio for the first time: the antenna question stays up while the connect page closes, and is asked once.
 - Small maps inside a page no longer stop the page from scrolling, and the trace map names its repeaters.
 - While you place a privacy zone, the map key no longer covers the circle.
+- **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.
+- **Layers stay usable:** Backup coverage, Who hears whom and Estimated positions can be turned on at any time, and a layer that is off no longer says it is loading.
+- **Live and Plan maps** have a button that shows where you are. The Contacts map shows names.
 
 ## [1.0.26+136] — 2026-12-24 — Channels load over Wi-Fi, and your repeaters by name
 

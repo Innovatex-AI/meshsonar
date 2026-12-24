@@ -6,9 +6,9 @@
 //
 // The symbol is the Map Definition's (`symbols.repeater`, the website draws the same, plan §2.4): a neutral tower on a disc,
 // and the state is the RING, never a colour, so colour-blind and greyscale users tell the states apart (asserted by tests):
-//   Fresh  (advert <= 24 h)  solid ring
-//   Recent (<= 7 d)          dashed ring
-//   Stale  (> 7 d or never)  no ring, the whole symbol faded (definition opacity, 0.45)
+//   Fresh  (heard <= 48 h)   solid ring
+//   Recent (<= 14 d)         dashed ring
+//   Stale  (> 14 d or never) no ring, the whole symbol faded (definition opacity, 0.45)
 // Icon, disc and ring colours per theme come from the definition. Rooms are rounded squares (radius 30%), repeaters circles.
 // Pings are plain dots and never use the tower.
 import 'dart:math' as math;
@@ -28,7 +28,7 @@ import '../node_symbol.dart' show kMarkerSpriteScale;
 /// Three-state freshness of a repeater (plan 6.3, D10).
 enum RepeaterFreshness { fresh, recent, stale }
 
-/// Website parity: the global list's age bands 0..3 (24 h / 7 d / 30 d / older). 30 d and older merge into Stale.
+/// Website parity: the global list's age bands 0..3 (48 h / 14 d / 30 d / older). 30 d and older merge into Stale.
 RepeaterFreshness freshnessOfAdvertBand(int band) => band <= 0
     ? RepeaterFreshness.fresh
     : (band == 1 ? RepeaterFreshness.recent : RepeaterFreshness.stale);
@@ -44,20 +44,20 @@ RepeaterFreshness freshnessOfActivity(RepeaterActivity a) => switch (a) {
 RepeaterFreshness freshnessOfRosterBand(int band) =>
     freshnessOfActivity(band >= 0 && band < RepeaterActivity.values.length ? RepeaterActivity.values[band] : RepeaterActivity.stale);
 
-/// From a last advert: <= 24 h Fresh, <= 7 d Recent, older or never Stale.
+/// From a last advert, by the one status rule of the site and the app: Active 48 h, Quiet to 14 days, then Not heard lately.
 RepeaterFreshness freshnessOfAge(DateTime? lastSeen, DateTime now) {
   if (lastSeen == null) return RepeaterFreshness.stale;
   final s = now.difference(lastSeen).inSeconds;
-  if (s <= 86400) return RepeaterFreshness.fresh;
-  if (s <= 7 * 86400) return RepeaterFreshness.recent;
+  if (s <= 48 * 3600) return RepeaterFreshness.fresh;
+  if (s <= 14 * 86400) return RepeaterFreshness.recent;
   return RepeaterFreshness.stale;
 }
 
 /// Screen reader word for a state.
 String freshnessWord(RepeaterFreshness f) => switch (f) {
-  RepeaterFreshness.fresh => 'announced in the last 24 hours',
-  RepeaterFreshness.recent => 'announced in the last 7 days',
-  RepeaterFreshness.stale => 'not announced for over 7 days',
+  RepeaterFreshness.fresh => 'active, heard in the last 48 hours',
+  RepeaterFreshness.recent => 'quiet, last heard within 14 days',
+  RepeaterFreshness.stale => 'not heard for over 14 days',
 };
 
 /// Fill colour of a state in [b] (the tokens of plan 6.3).

@@ -130,28 +130,28 @@ void main() {
       t,
     ) async {
       var now = t0;
-      final rows = [MapRepeaterRow(key: 'a' * 64, lat: 40, lon: -83, lastSeen: t0.subtract(const Duration(hours: 20)))];
+      final rows = [MapRepeaterRow(key: 'a' * 64, lat: 40, lon: -83, lastSeen: t0.subtract(const Duration(hours: 44)))];
       final feed = StaticRepeaterMapFeed(
         global: MapRepeaterSet(rows: rows, state: MapFeedState.ready, fetchedAt: t0),
       );
       final src = RepeaterMapSource(feed, clock: () => now);
       await t.pump();
       await src.settled;
-      expect(src.globalPoints.band.single, 0, reason: '20 h: the 24 h band');
+      expect(src.globalPoints.band.single, 0, reason: '44 h: the 48 h band');
 
       // Five hours later the server confirms the same list (304): same rows identity, newer fetchedAt.
       now = t0.add(const Duration(hours: 5));
       feed.global = MapRepeaterSet(rows: rows, state: MapFeedState.ready, fetchedAt: now);
       await t.pump();
       await src.settled;
-      expect(src.globalPoints.band.single, 1, reason: '25 h: the 7 d band');
+      expect(src.globalPoints.band.single, 1, reason: '49 h: the 14 d band');
 
-      // Nobody refreshes for 7 more days; switching the layer on asks for fresh bands.
-      now = now.add(const Duration(days: 7));
+      // Nobody refreshes for 14 more days; switching the layer on asks for fresh bands.
+      now = now.add(const Duration(days: 14));
       src.refreshAges(maxAge: const Duration(minutes: 10));
       await t.pump();
       await src.settled;
-      expect(src.globalPoints.band.single, 2, reason: '8 days: the 30 d band');
+      expect(src.globalPoints.band.single, 2, reason: '16 days: the 30 d band');
       // Recent bands are not rebuilt again.
       final idx = src.globalIndex;
       src.refreshAges(maxAge: const Duration(minutes: 10));

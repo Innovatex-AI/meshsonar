@@ -208,10 +208,10 @@ class PacketListRow {
   String get title {
     final t = packetTypeLabel(typeName);
     // A private channel has one name whatever the server's line says (an older server sends "(channel 96, no key)").
-    if (channel != null && channel!.isPrivate && t.startsWith('Group ')) return '$t on a private channel';
+    if (channel != null && channel!.isPrivate && t.startsWith('Channel ')) return '$t on a private channel';
     // The server's line may start with an older word for the type.
     if (summary != null) {
-      for (final (was, now) in const [('Advert', 'Announce'), ('Channel message', 'Group text'), ('Channel data', 'Group data')]) {
+      for (final (was, now) in const [('Advert', 'Announce'), ('Group text', 'Channel message'), ('Group data', 'Channel data')]) {
         if (summary!.startsWith(was)) return '$now${summary!.substring(was.length)}';
       }
       return summary!;

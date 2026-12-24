@@ -183,7 +183,7 @@ void main() {
       expect(find.byKey(const Key('insights-signal-snr-histogram')), findsOneWidget);
       expect(find.byKey(const Key('insights-signal-rssi-histogram')), findsOneWidget);
       expect(find.text('Announce'), findsOneWidget);
-      expect(find.text('Group text'), findsOneWidget);
+      expect(find.text('Channel message'), findsOneWidget);
       expect(find.text('Brook Echo'), findsOneWidget);
       expect(seen.last.queryParameters['window'], '24h');
       await t.tap(find.text('7 days'));
