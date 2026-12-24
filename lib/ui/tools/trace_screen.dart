@@ -74,6 +74,12 @@ class _TraceBodyState extends State<_TraceBody> {
     _loadContacts();
   }
 
+  /// The button and the pull: says when the list is read, since a list with no changes looks the same.
+  Future<void> _refreshContacts() async {
+    await _loadContacts();
+    if (mounted && _loadError == null) showAppToast(context, 'Contacts are up to date.');
+  }
+
   Future<void> _loadContacts() async {
     setState(() {
       _loading = true;
@@ -174,7 +180,7 @@ class _TraceBodyState extends State<_TraceBody> {
         final result = _viewed ?? _trace.last;
         final amb = findAmbiguousHops(_hops, _hashSize, _contacts);
         return RefreshIndicator(
-          onRefresh: _loadContacts,
+          onRefresh: _refreshContacts,
           child: SingleChildScrollView(
             key: const Key('trace-list'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -252,7 +258,7 @@ class _TraceBodyState extends State<_TraceBody> {
                 TextButton.icon(
                   key: const Key('trace-refresh'),
                   style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
-                  onPressed: _loading ? null : _loadContacts,
+                  onPressed: _loading ? null : _refreshContacts,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Refresh contacts'),
                 ),

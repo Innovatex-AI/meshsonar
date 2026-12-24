@@ -17,6 +17,7 @@ import 'package:meshsonar/ui/tools/trace_screen.dart';
 
 import '../../support/tools_rig.dart';
 import '../../support/tools_ui_rig.dart';
+import '../../support/definition_v1.dart';
 
 RadioContact contact(String key, String name, {int type = AdvType.repeater, double? lat, double? lon}) =>
     RadioContact(publicKeyHex: key, type: type, outPath: Uint8List(0), name: name, lat: lat, lon: lon);
@@ -324,6 +325,8 @@ void main() {
     });
 
     testWidgets('MAP slice 5: with symbols.path the result map is the numbered, named path with its key; without it, build 73', (tester) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       final (tools, _) = fakeTools(store: [saved('02', 'Hill', k, 2.0, 1.0, lat: 40.13, lon: -82.97), saved('01', 'Hill', k, 4.0, 3.0)]);
       final host = FakeToolsHost()..toolsValue = tools;
       await pumpTool(tester, const TraceScreen(), host);

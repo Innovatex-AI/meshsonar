@@ -39,18 +39,18 @@ class AnalyticsTab {
 /// Not here: the site's Prefix Tool (the app's own tool) and My Repeaters (native, [analyticsMyRepeatersSlug]). The
 /// site's Overview is listed on "All regions" only ([analyticsHubOverview]).
 const List<AnalyticsTab> analyticsTabs = [
-  AnalyticsTab('rf-signal', 'Signal strength', 'How strong packets arrive, and the background noise'),
-  AnalyticsTab('topology', 'Links between repeaters', 'Which repeaters carry the traffic and how they link'),
-  AnalyticsTab('channels', 'Channel activity', 'Messages and senders per channel'),
+  AnalyticsTab('rf-signal', 'Signal', 'How strong packets arrive, and the background noise'),
+  AnalyticsTab('channels', 'Channels', 'Messages and senders per channel'),
+  AnalyticsTab('topology', 'Key repeaters', 'Which repeaters carry the traffic, and which ones the mesh depends on'),
+  AnalyticsTab('neighbor-graph', 'Who hears whom', 'Repeaters that hear each other, as a drawing'),
+  AnalyticsTab('route-patterns', 'Common routes', 'The routes packets take most, hop by hop'),
+  AnalyticsTab('distance', 'Distance', 'How far links reach, and the longest ones'),
+  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then every repeater side by side'),
+  AnalyticsTab('rf-health', 'Noise and airtime', 'Background noise, battery and airtime at each observer'),
+  AnalyticsTab('clock-health', 'Clocks', 'Nodes with the wrong time set, and by how much'),
   AnalyticsTab('hash-stats', 'Short IDs in use', 'How long they are and how often they repeat'),
   AnalyticsTab('hash-issues', 'Short ID clashes', 'Repeaters that share a short ID'),
-  AnalyticsTab('route-patterns', 'Common routes', 'The paths packets take most, and how many hops'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
-  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then each repeater: traffic, relays, signal'),
-  AnalyticsTab('distance', 'Distance', 'How far links and hops reach, and the longest'),
-  AnalyticsTab('neighbor-graph', 'Who hears whom', 'Neighbors as a drawing'),
-  AnalyticsTab('rf-health', 'Noise and airtime', 'How busy and how noisy it is at each observer'),
-  AnalyticsTab('clock-health', 'Clocks', 'Nodes whose clocks are wrong, and by how much'),
   AnalyticsTab('roles', 'Roles', 'Repeaters, rooms, sensors and companions over time'),
   AnalyticsTab('scopes', 'Regions on packets', 'Which regions packets name and who passes them on'),
 ];
@@ -67,16 +67,18 @@ const String analyticsMyMessagesSlug = 'my-messages';
 /// The native rows that go under "Start here", in this order; any other native row sits in its group below.
 const List<String> analyticsStartSlugs = ['findings', 'region-overview'];
 
-/// How the list is shown on the phone (build 76): the pages under four plain headings instead of one long run, so a
+/// How the list is shown on the phone (build 76): the pages under plain headings instead of one long run, so a
 /// person can find "signal" or "repeaters" without reading every row. Each site page appears exactly once (test:
 /// analytics groups cover every tab); a native slug in a group shows only when its native row is given.
 const List<(String header, List<String> slugs)> analyticsGroups = [
   // Dec 12 2026: the person's own things first, as on the website ("Yours": My Repeaters, My Messages).
   ('Yours', [analyticsMyRepeatersSlug, analyticsMyMessagesSlug]),
-  ('Signal and traffic', ['rf-signal', 'rf-health', 'channels', 'distance']),
-  ('Repeaters and nodes', ['nodes', 'repeater-metrics', 'roles', 'clock-health']),
-  ('Routes and links', ['topology', 'route-patterns', 'neighbor-graph', 'scopes']),
+  // The website's tabs and their order (src/components/analyzer/analytics/tabs.ts); the names are the same on both.
+  ('Signal and channels', ['rf-signal', 'channels']),
+  ('Links', ['topology', 'neighbor-graph', 'route-patterns', 'distance']),
+  ('Repeaters', ['repeater-metrics', 'rf-health', 'clock-health']),
   ('Short IDs', ['hash-stats', 'hash-issues']),
+  ('Nodes', ['nodes', 'roles', 'scopes']),
 ];
 
 /// Old links that name a native page by another slug: the site's `/analytics/overview` is the native Overview.
