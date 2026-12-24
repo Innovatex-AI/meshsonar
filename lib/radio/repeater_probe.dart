@@ -3,8 +3,9 @@
 //   "basic":   its clock, and whether repeat is off (features bit 0x80).
 // Only to a repeater that just answered a zero-hop discovery (it is in direct range), only when the server says nobody asked
 // it in the last 3 days (lib/core/wardrive_api.dart checksDue), and always zero hop: a repeater the radio already knows with a
-// multi-hop or unknown route is skipped (an unknown route would make the radio flood the request). A contact added just for the
-// request is removed again, so the driver's contact list is left as it was. Repeaters answer 4 of these per 3 minutes to
+// multi-hop or unknown route is skipped (an unknown route would make the radio flood the request). Firmware ver 13 and up asks a
+// node that is not a contact by itself, zero hop, so nothing is added. Older firmware needs a contact, which is removed again;
+// when that radio drops its oldest contact to make room, nothing is asked: the driver's contact list is left as it was. Repeaters answer 4 of these per 3 minutes to
 // everybody together; the server's 3-day claim keeps MeshSonar far below that.
 import 'dart:typed_data';
 
@@ -32,9 +33,13 @@ class RepeaterProbe {
     final key = fromHex(keyHex);
     final have = await link.sendToolCommand(encodeGetContactByKey(key));
     var added = false;
-    if (have is ContactFrame) {
+    if (have is ContactFrame && have.type != 0) {
       if (have.outPathLen != 0) return null; // a multi-hop or unknown route: not zero hop
+    } else if (have is ContactFrame || (have is ErrFrame && have.code == ErrCode.notFound && (link.firmwareVerCode ?? 0) >= 13)) {
+      // Not a saved contact (type 0 is the radio's own temporary entry from an earlier request): ask it directly.
     } else if (have is ErrFrame && have.code == ErrCode.notFound) {
+      final cfg = await link.sendToolCommand(encodeGetAutoAddConfig());
+      if (cfg is AutoAddConfigFrame && cfg.config & 1 != 0) return null;
       final add = await link.sendToolCommand(encodeAddUpdateContact(key, type: 2 /* repeater */, name: '', outPathLen: 0));
       if (add is! OkFrame) return null;
       added = true;
