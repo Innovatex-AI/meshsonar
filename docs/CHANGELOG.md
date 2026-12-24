@@ -26,6 +26,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Settings and setup are shorter.** A removed or unknown phone has one button to set it up again; your drives stay on the phone. Help has a "What's wrong?" page.
 - **Links from other apps** (contacts, channels, announces) ask before they do anything.
 - Screens hold together at the largest text sizes, and the wording is plain American English throughout.
+- **Propagation Lab** shows the next 12 hours first, with a button for the rest. Big numbers have commas on every page, and Contacts says how many of your contacts are on the radio.
 - Removed: 13 source files no screen used, among them the old region Analysis and Reports pages.
 - **Routes show repeater names, not IDs.** Messages, packets, pings, traces, drives and the path tools all name each repeater on the way. When two could fit you see both ("Scooter or Ridge"). The short ID stays only where nobody knows the name, in the ID tools, and in Copy route.
 - **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.
