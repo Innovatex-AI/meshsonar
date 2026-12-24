@@ -189,6 +189,18 @@ void main() {
     expect(r.asked.where((a) => a.startsWith('get')), ['get 1', 'get 2']);
   });
 
+  test('all chats erased on the phone: they stay away, also when the radio starts a new history', () async {
+    final r = radioWith();
+    r.dm(bob, 'erased', at: nowSecs() - 900);
+    await p.sync(r);
+    await p.service.wipeAll();
+    await p.disconnect(r);
+    r.storeId++;
+    r.dm(bob, 'after', at: nowSecs() + 1, taken: true);
+    await p.sync(r);
+    expect(p.texts(bobConv), ['after']);
+  });
+
   group('the phone has messages the radio does not', () {
     const fw = 'v1.19.0-ms2.4.3';
 

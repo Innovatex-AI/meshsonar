@@ -57,6 +57,9 @@ class ChatHistoryBook implements RadioHistoryBook {
   static const String settingPrefix = 'radio_history:';
   static const int _day = 86400000;
 
+  /// When all chats were erased on this phone, unix ms: older messages of a radio are not added.
+  static const String wipedSetting = 'history_wiped_ms';
+
   /// A message that reached the phone this much later than the radio had it moves to the radio's time.
   static const int _lateMs = 60000;
 
@@ -92,6 +95,7 @@ class ChatHistoryBook implements RadioHistoryBook {
   /// Read marks already sent on this link, so one the radio does not take is not sent for ever.
   final Map<String, int> _sentNow = {};
   final Map<String, String> _tagOf = {};
+  late final int _wipedMs = int.tryParse(store.db.setting(wipedSetting) ?? '') ?? 0;
 
   int _lastSec = 0, _lastMs = 0, _lastId = 0;
   int? _lastFiled;
@@ -104,11 +108,13 @@ class ChatHistoryBook implements RadioHistoryBook {
       _offered.addAll((j['offered'] as Map? ?? const {}).cast<String, int>());
       _ownStore = j['own'] as int?;
       // A place saved by an app before 1.0.26 (138) has no fingerprint, and may have passed records over: read all again.
+      // Unless there is not one message here: then the person erased them, and they stay away.
       _mark = j['mark'] as String? ?? '';
+      if (_mark.isEmpty && _msgs.newestOf(radioId, 1).isEmpty) _mark = _noMark;
       if (_mark.isEmpty) return;
       _store = j['store'] as int?;
       _high = j['high'] as int;
-      _missed.addAll((j['missed'] as Map).cast<String, int>());
+      _missed.addAll((j['missed'] as Map? ?? const {}).cast<String, int>());
       _first = j['first'] as bool;
       _pending.addAll((j['pending'] as List).cast<int>());
       _readSent.addAll((j['read'] as Map).cast<String, int>());
@@ -267,7 +273,7 @@ class ChatHistoryBook implements RadioHistoryBook {
   }
 
   /// Not read before, or passed over then for want of its channel.
-  bool _new(HistRecord r) => r.id > _high || (r.kind.channel && _again.contains(r.channelTag));
+  bool _new(HistRecord r) => r.ts * 1000 >= _wipedMs && (r.id > _high || (r.kind.channel && _again.contains(r.channelTag)));
 
   /// The radio's time for [r] in unix ms on the phone's clock; null when it cannot be trusted. Records of the same second
   /// stay in the radio's order.

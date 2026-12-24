@@ -129,7 +129,7 @@ void main() {
     h.store.db.putSetting('${ChatHistoryBook.settingPrefix}$radioA', '{"store":5,"high":9,"first":false,"pending":[],"read":{}}');
     await h.service.wipeAll();
     final b = h.service.historyBook(radioA);
-    expect((b.storeId, b.nextId), (5, 10));
+    expect((b.storeId, await b.place()), (5, 10));
   });
 
   testWidgets('an open chat shows a waiting message where its time puts it', (tester) async {

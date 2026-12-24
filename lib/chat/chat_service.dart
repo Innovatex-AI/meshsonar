@@ -996,7 +996,8 @@ class ChatService {
   /// Wipes everything chat holds on the phone: messages, contacts, channels and their secrets, drafts, settings.
   Future<void> wipeAll() async {
     final secretRefs = store.db.raw.select('SELECT secret_ref FROM channels WHERE secret_ref IS NOT NULL').map((r) => r['secret_ref'] as String).toList();
-    // The place in each radio's history stays (record numbers only), so the wiped messages do not come back from the radio.
+    // The place in each radio's history stays (record numbers only) and so does the time of the wipe, so the wiped messages
+    // do not come back from the radio, also when its whole history is read again.
     final places = store.db.raw.select('SELECT key, value FROM settings WHERE key LIKE ?', ['${ChatHistoryBook.settingPrefix}%']);
     store.db.transaction(() {
       for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'deleted_messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'channels', 'settings']) {
@@ -1005,6 +1006,7 @@ class ChatService {
       for (final p in places) {
         store.db.putSetting(p['key'] as String, p['value'] as String);
       }
+      store.db.putSetting(ChatHistoryBook.wipedSetting, '${nowMs()}');
     });
     for (final r in secretRefs) {
       await store.secrets.delete(r);

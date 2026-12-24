@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+138] — 2026-12-24 — Your phone and your radio have the same messages
+
+- **Messages only your phone has are copied to the radio** when you connect (MeshSonar Firmware 2.4.3 or newer): in their place in the chat, with their time, and read if you read them. The radio keeps the newest 300.
+- **Messages stored on the radio always reach your phone.** The app asked only for messages after the last one it had seen, and never checked that the radio still counted the same way. After a radio update or a restored radio it could ask for messages that do not exist yet, and got nothing. It now checks first, and reads everything again when the two do not fit. After this update it does that once.
+- A channel list that could not be read on connect no longer stops the sync. Direct messages arrive at once, channel messages as soon as the list is read.
+- Messages of a channel your phone did not know yet arrive once it does.
+
 ## [1.0.26+137] — 2026-12-24 — The same words, colors and maps as the website
 
 - **One name for each thing, the same as on the website:** packet types (Channel message, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
