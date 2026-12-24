@@ -1,4 +1,4 @@
-// The real app against a real radio over Wi-Fi: connects, waits until the waiting messages and the radio's own history are
+// The real app against a real radio, over Wi-Fi or over Bluetooth through tools/ble_bridge.py of the computer: connects, waits until the waiting messages and the radio's own history are
 // read, prints every chat in the order the app shows it, and holds the newest chat on screen. Development only: it prints
 // message text to the test log of the computer that runs it.
 //
@@ -7,6 +7,8 @@
 // Optional: --dart-define=RADIO_PORT=5000, --dart-define=CHAT=<part of the chat's title> to show that chat instead of the
 // newest one, --dart-define=RECONNECT_AFTER=60 to disconnect for that many seconds (send messages meanwhile) and
 // connect again. Screenshots on each "SCREEN <name>" line, as in messaging_round_visual_test.dart.
+// --dart-define=GIVE=true (with RECONNECT_AFTER, radio firmware 2.4.3+): while disconnected, puts messages the radio does not
+// have into a private channel of this test, and checks after the reconnect that the radio has them, once and at their times.
 // ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:io';
@@ -31,6 +33,7 @@ const _host = String.fromEnvironment('RADIO_HOST');
 const _port = int.fromEnvironment('RADIO_PORT', defaultValue: 5000);
 const _chat = String.fromEnvironment('CHAT');
 const _reconnectAfter = int.fromEnvironment('RECONNECT_AFTER');
+const _give = bool.fromEnvironment('GIVE');
 final _hold = Duration(seconds: int.tryParse(Platform.environment['HOLD_SECONDS'] ?? '') ?? 25);
 
 Future<void> _screen(WidgetTester t, String name) async {
@@ -92,6 +95,71 @@ void _printChats(ChatController ctl, String when) {
   }
 }
 
+const _givenTexts = ['only on the phone 1', 'my answer from the phone', 'only on the phone 2'];
+
+/// Three messages of the last hour that the radio never saw.
+void _onlyHere(ChatController ctl, Channel ch) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  for (var i = 0; i < 3; i++) {
+    final at = now - (60 - i * 10) * 60000;
+    ctl.store.messages.insert(ChatMessage(
+      id: ctl.service.newId(),
+      radioId: ctl.radioId!,
+      convKind: ConvKind.channel,
+      convKey: ch.convKey,
+      direction: i == 1 ? Direction.outgoing : Direction.incoming,
+      senderName: i == 1 ? null : 'Test phone',
+      tsSender: at ~/ 1000,
+      tsLocalMs: at,
+      text: _givenTexts[i],
+      state: i == 1 ? MessageState.heard : MessageState.received,
+      dedupeKey: 'live-test-$at',
+      read: true,
+    ));
+  }
+}
+
+Future<void> _checkGiven(WidgetTester t, ChatController ctl, Channel ch) async {
+  final end = DateTime.now().add(const Duration(minutes: 1));
+  while (DateTime.now().isBefore(end) && (ctl.history!.running || ctl.history!.given == 0)) {
+    await pumpFor(t, const Duration(milliseconds: 250));
+  }
+  final rows = ctl.store.messages.page(ch.convKey).messages.reversed.toList();
+  final onRadio = rows.where((m) => m.historyId != null).length;
+  final ok = ctl.history!.given == 3 && onRadio == 3 && rows.length == 3 && [for (final m in rows) m.text].join('|') == _givenTexts.join('|');
+  print('${ok ? 'NOTE' : 'STEPFAIL'} phone to radio: the radio took ${ctl.history!.given} of 3, read back from the radio $onRadio, shown here ${rows.length}');
+}
+
+/// The whole run against the radio, in a started app.
+Future<void> liveRadio(WidgetTester t) async {
+  final state = AppScope.of(t.element(find.byType(Scaffold).first));
+  var ctl = await _connect(t, state);
+  _printChats(ctl, 'after connecting');
+  Channel? giveChannel;
+  if (_give) giveChannel = await ctl.admin.createPrivate(ctl.radioId!, 'ms-test').then((j) => j.channel);
+  if (_reconnectAfter > 0) {
+    await state.disconnect();
+    print('NOTE disconnected for $_reconnectAfter s');
+    if (_give) _onlyHere(ctl, giveChannel!);
+    await pumpFor(t, const Duration(seconds: _reconnectAfter));
+    ctl = await _connect(t, state);
+    if (_give) await _checkGiven(t, ctl, giveChannel!);
+    _printChats(ctl, 'after reconnecting');
+    if (_give) await ctl.admin.delete(ctl.store.channels.getById(giveChannel!.id!)!);
+  }
+  Navigator.of(t.element(find.byType(Scaffold).first)).popUntil((r) => r.isFirst); // the setup page of a first connect
+  ShellController.active!.select(AppTab.chat);
+  await _screen(t, 'chats');
+  final all = ctl.service.conversations(radioId: ctl.radioId);
+  final ConversationSummary? c = _chat.isEmpty ? all.firstOrNull : all.where((c) => c.title.toLowerCase().contains(_chat.toLowerCase())).firstOrNull;
+  if (c == null) {
+    note('no chat to show');
+    return;
+  }
+  unawaited(ConversationScreen.open(t.element(find.byType(Scaffold).first), controller: ctl, convKey: c.key));
+  await _screen(t, 'chat');
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -104,27 +172,7 @@ void main() {
     await runHarness('radio history', () async {
       await app.main();
       await _skipIntro(t);
-      final state = AppScope.of(t.element(find.byType(Scaffold).first));
-      var ctl = await _connect(t, state);
-      _printChats(ctl, 'after connecting');
-      if (_reconnectAfter > 0) {
-        await state.disconnect();
-        print('NOTE disconnected for $_reconnectAfter s');
-        await pumpFor(t, const Duration(seconds: _reconnectAfter));
-        ctl = await _connect(t, state);
-        _printChats(ctl, 'after reconnecting');
-      }
-      Navigator.of(t.element(find.byType(Scaffold).first)).popUntil((r) => r.isFirst); // the setup page of a first connect
-      ShellController.active!.select(AppTab.chat);
-      await _screen(t, 'chats');
-      final all = ctl.service.conversations(radioId: ctl.radioId);
-      final ConversationSummary? c = _chat.isEmpty ? all.firstOrNull : all.where((c) => c.title.toLowerCase().contains(_chat.toLowerCase())).firstOrNull;
-      if (c == null) {
-        note('no chat to show');
-        return;
-      }
-      unawaited(ConversationScreen.open(t.element(find.byType(Scaffold).first), controller: ctl, convKey: c.key));
-      await _screen(t, 'chat');
+      await liveRadio(t);
     }, limit: const Duration(minutes: 20));
   }, timeout: const Timeout(Duration(minutes: 25)));
 }
