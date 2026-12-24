@@ -26,7 +26,10 @@ class _AdminAccessViewState extends State<AdminAccessView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && c.acl == null) c.loadAcl();
+      if (!mounted) return;
+      if (c.acl == null) c.loadAcl();
+      // A room's "read without a password" row shows its current value.
+      if (c.isRoom && c.settings['allow.read.only'] == null) c.loadSetting(settingFor('allow.read.only')!);
     });
   }
 
@@ -234,7 +237,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
     );
     if (pw == null || pw.isEmpty || !context.mounted) return;
     final ok = await c.testPassword(pw);
-    if (context.mounted) showSnack(context, ok ? 'That password works as admin.' : 'No admin login with that password (or no answer). Try again.');
+    if (context.mounted) showSnack(context, ok ? 'That password works.' : c.isAdmin ? 'No answer. That password is wrong, or the repeater did not hear you.' : 'That is the guest password. You are now signed in as Guest.');
   }
 }
 

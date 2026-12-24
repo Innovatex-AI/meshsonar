@@ -585,7 +585,7 @@ class RadioParams {
 
   String get text => '${_fmt(freqMhz)},${_fmt(bwKhz)},$sf,$cr';
   @override
-  String toString() => '${_fmt(freqMhz)} MHz, ${_fmt(bwKhz)} kHz, SF$sf, CR$cr';
+  String toString() => '${_fmt(num.parse(freqMhz.toStringAsFixed(3)))} MHz, ${_fmt(bwKhz)} kHz, SF$sf, CR$cr';
 }
 
 /// `910.525,62.5,7,5` (also with spaces) -> params; null if it is not four numbers.

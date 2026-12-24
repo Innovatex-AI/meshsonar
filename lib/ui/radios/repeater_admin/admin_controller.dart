@@ -606,6 +606,11 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<AppliedChange> apply(ChangePlan plan, Confirmation c) async {
     final r = await session.apply(plan, c);
+    if (plan.def.key == 'password' && r.outcome == ApplyOutcome.verified) {
+      // The next login must use the new password, not the one just replaced.
+      await vault?.keep(session.keyHex, plan.next);
+      factoryPasswordInUse = detectFactoryPassword(plan.next);
+    }
     _record(r);
     return r;
   }
@@ -674,8 +679,15 @@ class RepeaterAdminController extends ChangeNotifier {
 
   /// Proves a password by logging in again with it (a non-blank login proves the password). On success it replaces the saved one.
   Future<bool> testPassword(String password) async {
+    final before = AdminSessions.of(session.keyHex);
     final ok = await session.testPassword(password);
-    if (ok) await vault?.keep(session.keyHex, password);
+    if (ok) {
+      await vault?.keep(session.keyHex, password);
+      factoryPasswordInUse = detectFactoryPassword(password);
+    } else if (!session.loggedIn && before != null) {
+      // A repeater ignores a wrong password and keeps the login it already has, so the page stays usable.
+      session.adoptLogin(before);
+    }
     _changed();
     return ok;
   }

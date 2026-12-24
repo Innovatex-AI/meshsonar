@@ -69,10 +69,28 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     WidgetsBinding.instance.addObserver(this);
     RepeaterDashboardScreen._stayTimers.remove(widget.keyHex)?.cancel();
     c.checkVault();
+    _wasReady = c.stage == AdminStage.ready;
+    c.addListener(_onController);
     WidgetsBinding.instance.addPostFrameCallback((_) => _openLogin(auto: true));
     // Only redraws "Updated 2 min ago"; sends nothing.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && c.statusAt != null) setState(() {});
+    });
+  }
+
+  bool _wasReady = false;
+
+  /// The radio dropped or the login ended while a page of this repeater was open: come back here, where the reason and the
+  /// Log in button are, instead of leaving the person on a page that can no longer do anything.
+  void _onController() {
+    final ready = c.stage == AdminStage.ready;
+    final lost = _wasReady && !ready;
+    _wasReady = ready;
+    if (!lost) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || c.stage == AdminStage.ready) return;
+      final here = ModalRoute.of(context);
+      if (here != null && here.isActive && !here.isCurrent) Navigator.of(context).popUntil((r) => r == here);
     });
   }
 
@@ -115,6 +133,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
+    c.removeListener(_onController);
     if (widget.ownsController) {
       final session = c.session;
       if (session.loggedIn) {
@@ -485,21 +504,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     }
   }
 
-  Future<void> _reboot() async {
-    final go = await showAppActionSheet<bool>(
-      context,
-      title: 'Reboot $_name?',
-      message: 'It stops repeating for a few seconds, then comes back. Nothing is erased.',
-      actions: const [AppAction('Reboot repeater', true, destructive: true, key: Key('dash-reboot-confirm'))],
-    );
-    if (go != true || !mounted) return;
-    try {
-      final r = await c.reboot('REBOOT');
-      if (mounted) showAppToast(context, r.message);
-    } on AdminException catch (e) {
-      if (mounted) showAppToast(context, e.message, kind: AppToastKind.error);
-    }
-  }
+  Future<void> _reboot() => confirmAndReboot(context, c);
 }
 
 /// "Waiting for (name) to answer" while a request of this page is on the air.

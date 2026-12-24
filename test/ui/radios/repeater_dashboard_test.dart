@@ -6,7 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/db/stats_history_repository.dart';
 import 'package:meshsonar/chat/store.dart';
+import 'package:meshsonar/radio/admin_password_vault.dart';
 import 'package:meshsonar/radio/has_connection.dart';
+import 'package:meshsonar/radio/repeater_admin.dart';
+import 'package:meshsonar/radio/repeater_settings.dart';
+import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show shownValue;
 import 'package:meshsonar/radio/claim_radio.dart' show RemoteLogin;
 import 'package:meshsonar/radio/repeater_wire.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_controller.dart';
@@ -315,6 +319,72 @@ void main() {
       expect(find.text('3.86 V'), findsWidgets);
       expect(find.byKey(const Key('tele-temp')), findsOneWidget);
     });
+  });
+
+  group('a login that ends or changes while a page is open', () {
+    adminTest('the radio drops on the Settings page: back to the repeater page with the reason and Log in', (tester) async {
+      final d = await openDash(tester);
+      await tester.ensureVisible(find.byKey(const Key('row-settings')));
+      await tester.tap(find.byKey(const Key('row-settings')));
+      await frames(tester);
+      expect(find.byKey(const Key('subpage-settings')), findsOneWidget);
+      await tester.runAsync(() => d.rig.link.close());
+      await tester.tap(find.byKey(const Key('section-identity')));
+      await pumpUntil(tester, () => d.c.stage == AdminStage.login);
+      await frames(tester);
+      await frames(tester);
+      expect(find.byKey(const Key('subpage-settings')), findsNothing);
+      expect(find.byKey(const Key('admin-open-login')), findsOneWidget);
+      expect(find.textContaining('Your radio disconnected'), findsOneWidget);
+    });
+
+    adminTest('testing a wrong password keeps the admin login', (tester) async {
+      final d = await openDash(tester);
+      final ok = await tester.runAsync(() => d.c.testPassword('not-it'));
+      expect(ok, isFalse);
+      expect(d.c.session.loggedIn, isTrue);
+      expect(d.c.isAdmin, isTrue);
+    });
+
+    adminTest('testing the guest password says so: the repeater now treats this phone as a guest', (tester) async {
+      final d = await openDash(tester);
+      expect(await tester.runAsync(() => d.c.testPassword('guest')), isFalse);
+      expect(d.c.signedInAsGuest, isTrue);
+    });
+
+    adminTest('the Settings page reboots with the same one question as the repeater page', (tester) async {
+      final d = await openDash(tester);
+      await tester.ensureVisible(find.byKey(const Key('row-settings')));
+      await tester.tap(find.byKey(const Key('row-settings')));
+      await frames(tester);
+      await tester.ensureVisible(find.byKey(const Key('reboot-tile')));
+      await tester.tap(find.byKey(const Key('reboot-tile')));
+      await frames(tester);
+      expect(find.byKey(const Key('typed-confirm')), findsNothing);
+      await tester.tap(find.byKey(const Key('dash-reboot-confirm')));
+      await pumpUntil(tester, () => d.rig.rep.rebootCount > 0);
+      expect(d.rig.rep.rebootCount, 1);
+    });
+
+    adminTest('a frequency the firmware reports as 910.5250244 reads 910.525 MHz', (tester) async {
+      final d = await openDash(tester);
+      expect(shownValue(settingFor('radio')!, '910.5250244,62.5,7,5'), '910.525 MHz, 62.5 kHz, SF7, CR5');
+      expect(d.c.isAdmin, isTrue);
+    });
+  });
+
+  test('a new admin password replaces the saved one and ends the factory password warning', () async {
+    final vault = AdminPasswordVault();
+    final rig = await makeRig(setup: (r) => r.adminPassword = 'password');
+    final c = RepeaterAdminController(session: rig.controller.session, title: 'x', vault: vault);
+    await c.login('password');
+    expect(c.factoryPasswordInUse, isNotNull);
+    final plan = await c.plan(settingFor('password')!, 'newpass99');
+    final r = await c.apply(plan, Confirmation(acknowledged: true, typed: plan.typedPhrase ?? ''));
+    expect(r.outcome, ApplyOutcome.verified);
+    expect(await c.savedPassword(), 'newpass99');
+    expect(c.factoryPasswordInUse, isNull);
+    await rig.link.close();
   });
 }
 
