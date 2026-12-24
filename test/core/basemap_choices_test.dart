@@ -74,7 +74,7 @@ void main() {
   });
 
   group('thumbnails', () {
-    test('each choice has a real picture of its own: 360 x 168 PNG, not a flat colour', () {
+    test('each choice has a real picture of its own: 238 x 176 PNG, not a flat colour', () {
       final seen = <String>{};
       for (final s in BaseMapStyle.values) {
         for (final appDark in [false, true]) {
@@ -86,7 +86,7 @@ void main() {
           final b = f.readAsBytesSync();
           expect(b.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], reason: '$path is a PNG');
           final d = ByteData.sublistView(b);
-          expect((d.getUint32(16), d.getUint32(20)), (360, 168), reason: path);
+          expect((d.getUint32(16), d.getUint32(20)), (238, 176), reason: path);
           expect(b.length, greaterThan(4000), reason: '$path: a flat colour block would be a few hundred bytes');
           expect(b.length, lessThan(60000), reason: '$path: keep the app small');
         }

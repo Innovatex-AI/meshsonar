@@ -156,7 +156,8 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     final notHere = <String>[for (final r in rows) if (cannotDraw(r.id) && r.parent == null) r.id];
     List<Widget> rowsOf(List<String> order, {Set<String> sub = const {}}) => [
       for (final id in order)
-        if (ids.contains(id) && !notHere.contains(id)) ..._layer(context, layerSpec(id)!, st, sub: sub.contains(id)),
+        // A sub-row this map cannot draw is left out: its parent's line under "Not on this map" says why.
+        if (ids.contains(id) && !notHere.contains(id) && !(sub.contains(id) && cannotDraw(id))) ..._layer(context, layerSpec(id)!, st, sub: sub.contains(id)),
     ];
     Widget section(String id, String fallback) => _SectionLabel(sec[id] ?? fallback, key: Key('layers-group-$id'));
 
