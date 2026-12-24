@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""The core flows on an Android emulator, from the outside: the installed app is read with uiautomator and tapped with adb.
+Run by scripts/core_flows.sh. Prints "FLOW <kind> <name> PASS" or "... FAIL <why>" and keeps the same lines in result.txt."""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", os.environ["SERIAL"]]
+OUT, APP = os.environ["OUT"], "com.meshsonar.app"
+RADIO = f"{os.environ['RADIO_HOST']}:{os.environ['PORT']}"
+_, _, NEW, OLD = sys.argv
+
+
+class Miss(Exception):
+    pass
+
+
+def adb(*a, raw=False):
+    r = subprocess.run(ADB + list(a), capture_output=True, timeout=300)
+    return r.stdout if raw else r.stdout.decode(errors="replace")
+
+
+def nodes():
+    for _ in range(4):
+        adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
+        x = adb("exec-out", "cat", "/sdcard/u.xml")
+        try:
+            out = []
+            for n in ET.fromstring(x[x.index("<"):]).iter("node"):
+                words = " ".join(filter(None, (n.get("text"), n.get("content-desc"), n.get("hint"))))
+                b = [int(v) for v in re.findall(r"-?\d+", n.get("bounds"))]
+                out.append((words, b, n.get("class"), n.get("resource-id")))
+            return out
+        except (ValueError, ET.ParseError):
+            time.sleep(1)
+    return []
+
+
+def find(words, start=False):
+    w = words.lower()
+    return [n for n in nodes() if (n[0].lower().startswith(w) if start else w in n[0].lower())]
+
+
+def seen(words, seconds=0):
+    end = time.time() + seconds
+    while True:
+        if find(words):
+            return True
+        if time.time() > end:
+            return False
+        time.sleep(0.5)
+
+
+def gone(words, seconds):
+    end = time.time() + seconds
+    while find(words):
+        if time.time() > end:
+            return False
+        time.sleep(0.5)
+    return True
+
+
+def press(b, wait=1.0):
+    adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+    time.sleep(wait)
+
+
+def tap(words, seconds=15):
+    if not seen(words, seconds):
+        raise Miss(f'"{words}" is not on the screen')
+    small = [n for n in find(words) if n[1][3] - n[1][1] < 700]
+    if not small:
+        raise Miss(f'"{words}" cannot be tapped')
+    press(small[-1][1])
+
+
+def tab(name):
+    h = max(n[1][3] for n in nodes())
+    for n in reversed(find(name, start=True)):
+        if n[1][1] > h * 0.85:
+            return press(n[1], 2)
+    raise Miss(f"no {name} tab")
+
+
+def shot(name):
+    open(f"{OUT}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", raw=True))
+
+
+def location_question(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        for n in nodes():
+            if n[3] and n[3].endswith("permission_allow_foreground_only_button"):
+                return n[1]
+        time.sleep(0.5)
+    return None
+
+
+def answer_others():
+    for _ in range(6):
+        b = [n for n in nodes() if n[3] and n[3].endswith("permission_allow_button")]
+        if not b:
+            return
+        press(b[0][1])
+
+
+def text(words):
+    adb("shell", "input", "text", words.replace(" ", "%s"))
+    time.sleep(1)
+
+
+def field():
+    f = [n for n in nodes() if n[2] == "android.widget.EditText"]
+    if not f:
+        raise Miss("no text field")
+    press(f[-1][1])
+
+
+def past_intro():
+    answer_others()
+    if seen("Skip", 40):
+        tap("Skip")
+    answer_others()
+    for c in ("Keep sharing", "Got it", "Not now"):
+        if seen(c, 2):
+            tap(c)
+    answer_others()
+
+
+def the_map():
+    tab("Map")
+    if not seen("OpenStreetMap", 40):
+        raise Miss("no map")
+    time.sleep(12)
+
+
+def location_works():
+    if not gone("Location is off", 20):
+        raise Miss("still says Location is off after it was allowed")
+    if not gone("GPS off", 5):
+        raise Miss("still says GPS off")
+
+
+def location():
+    tab("Map")
+    tap("Allow location")
+    b = location_question(12)
+    if not b:
+        raise Miss("the phone did not ask")
+    shot("location-question")
+    press(b)
+    location_works()
+
+
+def kept():
+    if location_question(2):
+        raise Miss("asked again although it was allowed")
+    location_works()
+
+
+def connect():
+    tab("Map")
+    if not (seen("Not connected") or seen("Connect radio") or seen("No radio")):
+        return
+    tap("Connect radio")
+    answer_others()
+    b = location_question(1)
+    if b:
+        press(b)
+    if not seen("Connect over Wi-Fi", 3):
+        adb("shell", "input", "swipe", "500", "1600", "500", "500", "300")
+    tap("Connect over Wi-Fi")
+    field()
+    text(RADIO)
+    adb("shell", "input", "keyevent", "66")
+    if not (gone("Connect over Wi-Fi", 40) or seen("Disconnect", 5)):
+        raise Miss("did not connect")
+    for c in ("Not now", "Skip", "Later", "Close"):
+        if seen(c, 1):
+            tap(c)
+
+
+def open_chat(name):
+    tab("Chats")
+    tap(name, 20)
+    time.sleep(2)
+
+
+def back():
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
+
+
+def messages(kind, live):
+    open_chat("Core Friend")
+    if not seen("Waiting direct message", 20):
+        raise Miss("the radio's waiting direct message is not in the chat")
+    if live and not seen("Live direct message", 40):
+        raise Miss("a direct message that arrived while connected is not in the chat")
+    shot(f"{kind}-messages-direct")
+    back()
+    open_chat("Public")
+    if not seen("Waiting on the channel", 20):
+        raise Miss("the radio's waiting channel message is not in the chat")
+    field()
+    text(f"From the phone {kind}")
+    tap("Send")
+    adb("shell", "input", "keyevent", "111")
+    if not seen(f"From the phone {kind}", 10):
+        raise Miss("the sent message is not in the chat")
+    shot(f"{kind}-messages-channel")
+    back()
+
+
+def drive(kind):
+    tab("Map")
+    for _ in range(3):
+        if seen("Stop", 3):
+            break
+        tap("Start drive", 25)
+        answer_others()
+    if not seen("Stop", 20):
+        raise Miss("the drive did not start")
+    time.sleep(20)
+    for bad in ("GPS off", "GPS lost", "Location is off"):
+        if seen(bad):
+            raise Miss(f"driving with {bad}")
+    shot(f"{kind}-driving")
+    tap("Stop")
+    if seen("Stop drive", 5):
+        tap("Stop drive")
+    if not gone("Stop drive", 20):
+        raise Miss("the drive did not stop")
+
+
+def flow(kind, name, body):
+    try:
+        body()
+        line = f"FLOW {kind} {name} PASS"
+        shot(f"{kind}-{name}")
+    except Miss as e:
+        line = f"FLOW {kind} {name} FAIL {e}\nONSCREEN " + " | ".join(n[0].replace("\n", " / ") for n in nodes() if n[0])[:1500]
+        shot(f"{kind}-{name}-failed")
+    print(line, flush=True)
+    open(f"{OUT}/result.txt", "a").write(line + "\n")
+
+
+def start():
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "am", "start", "-n", f"{APP}/.MainActivity")
+    time.sleep(6)
+
+
+def install(apk):
+    r = adb("install", "-r", "-d", apk)
+    if "Success" not in r:
+        sys.exit(f"install failed: {r}")
+
+
+for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
+    if kind != "update":
+        adb("uninstall", APP)
+    install(apk)
+    adb("emu", "geo", "fix", "-83.0007", "39.9612")
+    start()
+    if kind != "update":
+        past_intro()
+    if kind != "old":
+        flow(kind, "map", the_map)
+    flow(kind, "location-kept" if kind == "update" else "location", kept if kind == "update" else location)
+    flow(kind, "connect", connect)
+    flow(kind, "messages", lambda: messages(kind, kind == "new"))
+    if kind != "old":
+        flow(kind, "drive", lambda: drive(kind))
+adb("shell", "am", "force-stop", APP)
