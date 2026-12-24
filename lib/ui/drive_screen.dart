@@ -32,6 +32,7 @@ import 'location_status.dart';
 import 'map/region_center.dart';
 import 'drive/drive_clock.dart';
 import 'drive/drive_controls.dart';
+import 'drive/drive_counts.dart';
 import 'drive/drive_live_stats.dart';
 import 'drive/drive_map_model.dart';
 import 'map/coverage_map.dart';
@@ -247,8 +248,8 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
     if (s == null) return;
 
     // Feedback on a newly finished ping (not for pings already there when the screen opened).
-    final recent = s.recentPings;
-    final newest = recent.isEmpty ? null : recent.first;
+    // Overheard packets are recorded too; they are not a finished ping, so they give no tap or sound.
+    final newest = newestDrivePing(s);
     if (newest != null && newest.id != _lastPingId) {
       if ((_lastPingId != null || s.driving) && s.driving) {
         unawaited(PingCue.ping(s.settings, _feedback, heard: !newest.heardNothing));

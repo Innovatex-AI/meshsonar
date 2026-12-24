@@ -114,7 +114,7 @@ class ImmersivePill extends StatelessWidget {
     } else if (state.locationNote != null && state.locationAccess != LocationAccess.approximate) {
       controller.settleTo(PanelDetent.dock);
     } else {
-      startDriveNow(state);
+      startDriveNow(context, state);
     }
   }
 }

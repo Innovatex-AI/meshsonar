@@ -132,7 +132,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   shell?.select(AppTab.drive);
                 },
                 icon: const Icon(Icons.directions_car_rounded),
-                label: const Text('Go to Drive'),
+                label: const Text('Open the map'),
               ),
             );
           }

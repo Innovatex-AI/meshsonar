@@ -17,6 +17,7 @@ import '../ping_log_screen.dart' show openPingLog;
 import '../region/region_switch_sheet.dart' show showNearestRegionsSheet;
 import '../report/drive_report_screen.dart';
 import '../theme.dart';
+import 'first_drive_guide.dart';
 
 void openConnect(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
@@ -28,8 +29,9 @@ Future<void> openFinishedDriveReport(BuildContext context, String sessionId) => 
 /// Start drive (round 5 decision 4: two fewer taps to a first drive). Start no longer waits for the antenna question: a radio
 /// whose antenna was never set up records "Don't know" ([AntennaProfile.unknown]) and the drive starts; the Antenna row in
 /// the Drive panel stays, so it can be answered later. The Dock, the finished Dock's New drive and the collapsed pill all
-/// start a drive through here.
-Future<void> startDriveNow(AppState s) async {
+/// start a drive through here. The very first press on a phone shows the three-line guide first (first_drive_guide.dart).
+Future<void> startDriveNow(BuildContext context, AppState s) async {
+  if (needsFirstDriveGuide(s) && !await showFirstDriveGuide(context, s, offerStart: true)) return;
   if (s.needsAntennaSetup) await s.saveAntennaProfile(AntennaProfile.unknown(updatedAt: s.services.clock().toUtc()));
   await s.startDrive();
 }

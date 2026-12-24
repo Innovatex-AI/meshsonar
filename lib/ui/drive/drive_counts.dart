@@ -1,0 +1,29 @@
+// The drive's counts in words. A drive also records packets it only overheard (PingKind.rx, every drive listens all the time);
+// those are not pings this phone sent, so "N of M pings heard" counts sent pings on both sides. Counting them made the line
+// disagree with its own percentage ("26 of 40 pings heard (74%)").
+import '../../app/app_state.dart';
+import '../../core/model.dart';
+
+/// The newest ping this phone sent; on a listen-only drive the newest packet heard. [AppState.recentPings] is newest first.
+DrivePing? newestDrivePing(AppState s) {
+  for (final p in s.recentPings) {
+    if (s.settings.discoveryMode || p.kind == PingKind.tx) return p;
+  }
+  return null;
+}
+
+/// "26 of 35 pings heard (74%)"; "12 packets heard" when nothing was sent; "No pings yet".
+String driveRatioLine(AppState s) {
+  final sent = s.txPingCount;
+  if (sent > 0) return '${s.heardCount} of $sent pings heard (${s.heardPercent}%)';
+  return s.pingCount == 0 ? 'No pings yet' : packetsHeard(s.pingCount);
+}
+
+/// "35 pings, 26 heard" for a finished drive.
+String driveCountsLine(AppState s) {
+  final sent = s.txPingCount;
+  if (sent > 0) return '$sent ${sent == 1 ? 'ping' : 'pings'}, ${s.heardCount} heard';
+  return s.pingCount == 0 ? 'No pings this drive' : packetsHeard(s.pingCount);
+}
+
+String packetsHeard(int n) => '$n ${n == 1 ? 'packet' : 'packets'} heard';

@@ -222,6 +222,10 @@ class _PingLogScreenState extends State<PingLogScreen> {
         );
       }
     }
+    // At large text the counts and filters would fill a small phone and leave no list: there they scroll away with it.
+    if (MediaQuery.textScalerOf(context).scale(16) > 16 * 1.6) {
+      return NestedScrollView(headerSliverBuilder: (_, _) => [SliverToBoxAdapter(child: header)], body: list);
+    }
     return Column(children: [header, Expanded(child: list)]);
   }
 }

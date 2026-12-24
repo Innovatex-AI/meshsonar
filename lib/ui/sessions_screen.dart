@@ -15,6 +15,7 @@ import 'design/app_symbols.dart';
 import 'map/share_map_health.dart';
 import 'charts/heard_strip.dart';
 import 'drive_detail_screen.dart';
+import 'drive/first_drive_guide.dart';
 import 'drive_stats.dart';
 import 'onboarding/ui_prefs.dart';
 import 'report/drive_report_screen.dart';
@@ -224,19 +225,28 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     child: EmptyState(
                       icon: Icons.directions_car,
                       title: 'No drives yet',
-                      body: 'Your drives are saved on this phone and listed here.',
+                      body: 'Press Start drive on the map. Each drive is saved here.',
                       // The next step is a button (build 76; it was the sentence "Start a drive on the Drive tab").
-                      action: FilledButton.icon(
-                        key: const Key('drives-empty-start'),
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                        onPressed: () {
-                          final shell = ShellScope.maybeRead(context);
-                          Navigator.of(context).popUntil((r) => r.isFirst);
-                          shell?.select(AppTab.drive);
-                        },
-                        icon: const Icon(Icons.directions_car_rounded),
-                        label: const Text('Go to Drive'),
-                      ),
+                      action: Column(mainAxisSize: MainAxisSize.min, children: [
+                        FilledButton.icon(
+                          key: const Key('drives-empty-start'),
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: () {
+                            final shell = ShellScope.maybeRead(context);
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                            shell?.select(AppTab.drive);
+                          },
+                          icon: const Icon(Icons.map_outlined),
+                          label: const Text('Open the map'),
+                        ),
+                        const SizedBox(height: Gap.s),
+                        TextButton(
+                          key: const Key('drives-empty-guide'),
+                          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: () => showFirstDriveGuide(context, s),
+                          child: const Text('How a drive works'),
+                        ),
+                      ]),
                     ),
                   ),
                 for (final x in list)

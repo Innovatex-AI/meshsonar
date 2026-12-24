@@ -22,6 +22,7 @@ import '../../antenna_sheet.dart' show showAntennaSheet;
 import '../../settings/drives_section.dart' show uploadSetupNote;
 import '../../design/tokens.dart';
 import '../drive_controls.dart' show confirmAndStopDrive, openConnect, openFinishedDriveReport, startDriveNow;
+import '../drive_counts.dart';
 import '../radio_link_status.dart';
 import '../drive_clock.dart';
 import 'panel_meshtrack.dart';
@@ -213,7 +214,7 @@ class _StartStopButton extends StatelessWidget {
                 } else if (!s.connected) {
                   openConnect(context);
                 } else {
-                  await startDriveNow(s);
+                  await startDriveNow(context, s);
                 }
               },
         child: FittedBox(
@@ -325,13 +326,12 @@ class _FinishedDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final c = AppColors.fromTheme(Theme.of(context));
-    final heard = s.heardCount, total = s.pingCount;
-    final counts = total == 0 ? 'No pings this drive' : '$total ${total == 1 ? 'ping' : 'pings'}, $heard heard';
+    final counts = driveCountsLine(s);
     // Round 5 O5: drives wait on a phone that has no driver key yet; the row says so instead of the counts.
     final note = uploadSetupNote(s);
     final sub = note ?? counts;
     void report() => openFinishedDriveReport(context, sessionId);
-    final VoidCallback? next = s.busy ? null : () => s.connected ? startDriveNow(s) : openConnect(context);
+    final VoidCallback? next = s.busy ? null : () => s.connected ? startDriveNow(context, s) : openConnect(context);
     final nextLabel = s.connected ? 'New drive' : 'Connect radio';
     if (ax) {
       final text = _dockText(
@@ -516,7 +516,7 @@ class _DockHeroState extends State<DockHero> with DriveClock {
       data: MediaQuery.of(context).copyWith(textScaler: scale),
       child: Semantics(
         label: none ? 'No repeater heard the last ping, $ago ago' : '$n ${n == 1 ? 'repeater' : 'repeaters'} heard the last ping, $ago ago',
-        value: s.heardPercent == null ? null : '${s.heardCount} of ${s.pingCount} pings heard',
+        value: s.heardPercent == null ? null : '${s.heardCount} of ${s.txPingCount} pings heard',
         excludeSemantics: true,
         // The bigger figures scale down as one block on a narrow or large-text Dock, never overflow.
         child: FittedBox(
