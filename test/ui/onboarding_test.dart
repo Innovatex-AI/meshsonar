@@ -20,25 +20,16 @@ void main() {
     expect(find.byKey(const Key('onboarding')), findsOneWidget);
     expect(find.text('Your mesh, in one app'), findsOneWidget);
 
-    // Build 76: the radio page is second, so Connect is one tap from the first page.
+    expect(find.textContaining('Settings > Sharing & privacy'), findsOneWidget, reason: 'on the page everybody sees, however they leave');
+    expect(find.byKey(const Key('onboarding-next')), findsOneWidget);
+
+    // The radio page is second and last, so Connect is one tap from the first page.
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
     expect(find.text('Connect your radio'), findsOneWidget);
     expect(find.byKey(const Key('onboarding-connect')), findsOneWidget);
-    // Build 77 (round 5 O4): "Next", not "Later" (it means the next page; Skip is there to leave).
-    expect(find.text('Later'), findsNothing);
-    expect(find.descendant(of: find.byKey(const Key('onboarding-next')), matching: find.text('Next')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-    expect(find.text('Find your way around'), findsOneWidget);
-    for (final tab in ['Chats', 'Contacts', 'Map', 'Tools', 'Settings']) {
-      expect(find.text(tab), findsWidgets);
-    }
-    expect(find.text('Coverage, and recording a drive'), findsOneWidget, reason: 'one line per tab');
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-    expect(find.text('Nothing to sign up for'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('onboarding-next')));
+    expect(find.byKey(const Key('onboarding-next')), findsNothing, reason: 'the page has its own buttons');
+    await tester.tap(find.byKey(const Key('onboarding-skip')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('onboarding')), findsNothing);
     expect(prefs.onboardingSeen, isTrue);
@@ -58,13 +49,11 @@ void main() {
     final h = Harness();
     attachUiPrefs(h.state, UiPrefs());
     await h.pumpApp(tester);
-    for (var i = 0; i < 3; i++) {
-      expect(tester.takeException(), isNull, reason: 'page ${i + 1}');
-      await tester.tap(find.byKey(const Key('onboarding-next')));
-      await tester.pumpAndSettle();
-    }
-    expect(tester.takeException(), isNull);
-    expect(find.text('Get started'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'page 1');
+    await tester.tap(find.byKey(const Key('onboarding-next')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'page 2');
+    expect(tester.getRect(find.byKey(const Key('onboarding-connect'))).bottom, lessThanOrEqualTo(667));
   });
 
   for (final scale in [2.0, 3.1]) {
@@ -77,7 +66,7 @@ void main() {
       final h = Harness();
       attachUiPrefs(h.state, UiPrefs());
       await h.pumpApp(tester);
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 1; i++) {
         final ex = tester.takeException();
         expect(ex, isNull, reason: 'page ${i + 1}: ${ex is FlutterError ? ex.diagnostics.first : ex}');
         final next = find.byKey(const Key('onboarding-next'));
@@ -124,24 +113,6 @@ void main() {
       return (h, prefs);
     }
 
-    testWidgets('build 83: "Nothing to sign up for" is the last page; no privacy page or sheet; the old flag is marked', (tester) async {
-      final (_, prefs) = await firstRun(tester);
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('onboarding-next')));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('Nothing to sign up for'), findsOneWidget);
-      expect(find.textContaining('Settings > Sharing & privacy'), findsOneWidget, reason: 'one line says where to turn sharing off');
-      expect(find.descendant(of: find.byKey(const Key('onboarding-next')), matching: find.text('Get started')), findsOneWidget,
-          reason: 'the last page');
-      await tester.tap(find.byKey(const Key('onboarding-next')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('onboarding')), findsNothing);
-      expect(find.byKey(const Key('onboarding-page-collects')), findsNothing);
-      expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
-      expect(prefs.onboardingSeen && prefs.telemetryDisclosed, isTrue);
-    });
-
     testWidgets('Skip leaves at once', (tester) async {
       final (_, prefs) = await firstRun(tester);
       await tester.tap(find.byKey(const Key('onboarding-skip')));
@@ -149,6 +120,7 @@ void main() {
       expect(find.byKey(const Key('onboarding')), findsNothing);
       expect(prefs.onboardingSeen, isTrue);
       expect(prefs.telemetryDisclosed, isTrue);
+      expect(find.byKey(const Key('telemetry-sheet')), findsNothing);
     });
 
     testWidgets('Connect radio: the Connect screen alone; a connect opens setup over Chats', (tester) async {
