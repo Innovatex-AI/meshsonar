@@ -201,6 +201,15 @@ final class CoreFlows: XCTestCase {
   }
 
   func drive() throws {
+    try startDrive()
+    sleep(25)
+    guard driving() else { throw Miss(why: "the drive ended by itself") }
+    for bad in ["GPS off", "GPS lost", "Location is off"] where seen(bad) { throw Miss(why: "driving with \(bad)") }
+    shot("driving-\(env["KIND"] ?? "")")
+    try stopDrive()
+  }
+
+  func startDrive() throws {
     try tab("Map")
     try tap("Start drive", 25)
     if locationQuestion(2) { allowLocation() }
@@ -210,10 +219,9 @@ final class CoreFlows: XCTestCase {
     let end = Date().addingTimeInterval(20)
     while !driving() && Date() < end { usleep(400_000) }
     guard driving() else { throw Miss(why: "the drive did not start") }
-    sleep(25)
-    guard driving() else { throw Miss(why: "the drive ended by itself") }
-    for bad in ["GPS off", "GPS lost", "Location is off"] where seen(bad) { throw Miss(why: "driving with \(bad)") }
-    shot("driving-\(env["KIND"] ?? "")")
+  }
+
+  func stopDrive() throws {
     app.buttons.matching(NSPredicate(format: "label == %@", "Stop")).firstMatch.tap()
     guard seen("Stop this drive?", 8) else { throw Miss(why: "Stop does not ask") }
     try tap("Stop drive")
@@ -237,6 +245,27 @@ final class CoreFlows: XCTestCase {
     flow("connect") { try connect() }
     flow("messages") { try messages(live: true) }
     flow("drive") { try drive() }
+  }
+
+  /// A drive with the app out of sight and location on "While Using": the car stands for more than three minutes, then drives on.
+  /// core_flows.sh moves the car and reads from the radio and the drive's own record whether checks still went out.
+  func testScreenOff() {
+    app.launch()
+    answerOthers()
+    flow("screen-off-start") {
+      try connect()
+      try startDrive()
+      sleep(10)
+    }
+    FileManager.default.createFile(atPath: "\(env["SHOTS"] ?? "/tmp")/screen-off.start", contents: nil)
+    XCUIDevice.shared.press(.home)
+    sleep(300)
+    app.activate()
+    sleep(3)
+    flow("screen-off-stop") {
+      guard driving() else { throw Miss(why: "the drive ended by itself") }
+      try stopDrive()
+    }
   }
 
   /// The version people have now, before the update: used a little, so there is something to keep.

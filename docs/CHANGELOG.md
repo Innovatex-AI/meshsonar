@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+140] — 2026-12-24 — Drives keep recording with the screen off
+
+- **A drive keeps recording with the screen off after the car stood still.** After three minutes parked the app changed how it asks the phone for its position. With location on "While Using" and the screen off the phone refused that, and the drive recorded nothing more until the app was opened. Location now stays on for the whole drive, on iPhone and Android.
+- **A MeshSonar radio keeps sharing what it hears during a drive with the phone locked** or another app open. The app used to stop until you opened it again; the radio kept the packets until then. In Saver they still wait for the end of the drive.
+
 ## [1.0.26+139] — 2026-12-24 — Location can be allowed again
 
 - **iPhone: the app asks for location again when the phone has dropped its answer.** An iPhone can forget that you allowed location. The app then said "Location is off" and opened Settings, where there is no Location switch, and Start drive stayed gray. It now asks again when you open it.
