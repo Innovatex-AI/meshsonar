@@ -7,8 +7,8 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 ## 1. Account and release path (checked in Play Console 2026-12-20)
 
 - Developer account: **Organization**, "Innovatex IT" (Innovatex IT Solutions LLC), account id 6350958282834213357, Trader.
-- Open before an app can be created: **Verify your identity** (organization registration document, uploaded by the account
-  owner) and then **Verify your phone numbers**. "Create app" stays disabled until both are approved.
+- Identity and phone numbers verified, app created 2026-12-23 (app id 4972444473666673031). First production release 1.0.25 (134)
+  sent for review the same day for the United States and Canada. The state of each later build is in Play Console.
 - Organization accounts do **not** need the 12-testers-for-14-days closed test
   (https://support.google.com/googleplay/android-developer/answer/14151465): that rule is for personal accounts made after
   2023-11-13. Path: internal testing (Andy) -> production review.
@@ -32,7 +32,7 @@ listing (`docs/APP_STORE.md` section 2): when one changes, change the other in t
 
 - **App name (30):** MeshSonar
 - **Short description (80):** See which MeshCore repeaters hear you, chat over the mesh, plan new sites. (74)
-- **Full description (4000):** the App Store description (`/mnt/project-files/store-listing/ios-description.txt`, App Store Connect) word for word, minus its ON THE ROAD section (CarPlay, Apple Watch and Siri are iPhone-only). 1784 characters:
+- **Full description (4000):** the App Store description (`/mnt/project-files/store-listing/ios-description.txt`, App Store Connect) word for word, minus its ON THE ROAD section (CarPlay and Siri are iPhone-only). 1784 characters:
 
   MeshSonar shows where the MeshCore mesh can hear you, and it is a full companion app for your radio.
 
@@ -122,17 +122,16 @@ Play asks for each foreground service type with a description and a short video 
 
 - **connectedDevice** (`FOREGROUND_SERVICE_CONNECTED_DEVICE`, `lib/platform/background_link_service.dart`): keeps the Bluetooth link to the user's MeshCore radio alive while the app is in the background, so a drive keeps recording and incoming mesh messages arrive. Shows an ongoing "Connected to <radio>" notification. Starts when the user connects a radio; stops when they disconnect. Use case: "Connected device: Bluetooth".
 - **location** (`FOREGROUND_SERVICE_LOCATION`, geolocator's service, `lib/platform/geolocator_location.dart`): places each ping of a drive the user started while the screen is off or navigation is in front. Starts with Start drive, stops with Stop drive; a notification shows while it runs. Use case: "Navigation / user-initiated location sharing" for a drive the user started.
-- Video (both, one recording is fine): open the app, connect the radio (notification appears), Start drive, lock the phone and show pings still being recorded, unlock, Stop drive (notification goes away). Record on Andy's phone with his radio.
+- Video: recorded on the emulator with a simulated radio, linked in both declarations in Play Console.
 
 ## 8. Release
 
-1. Internal testing track: tester list "Andy" (Andy's Google account). Upload the AAB, release name `1.0.24 (127)`, notes from CHANGELOG.
-2. Andy installs from the internal test link and checks his radio (rule D2: Andy tests on his own hardware).
-3. Production: same AAB promoted, countries **United States and Canada** (rule D6), then "Send for review". Andy taps the final send.
+1. Build: `scripts/build_android_release.sh`, then upload the AAB to the production track. Release name `<version> (<build>)`, notes from CHANGELOG.
+2. Countries: United States and Canada. Managed publishing is off: a release goes live when Google approves it.
 
-## 9. Pre-submission checks (done 2026-12-23 on MeshSonar-1.0.25-133.aab)
+## 9. What to check in each bundle (last written down for 1.0.25-133)
 
-Upload this bundle: mini `~/MeshSonar/dist-133/MeshSonar-1.0.25-133.aab` (copy with the listing files in `~/INX-Work/play-upload/`), sha256 846147cb...d6f9, the same build as the android-1.0.25-133 APKs. The earlier 127 bundle is out of date. Checked with `bundletool dump manifest`:
+Checked with `bundletool dump manifest`:
 
 - versionCode 133, versionName 1.0.25, minSdk 24, targetSdk 36 (meets the Play target rule for new apps).
 - Permissions: ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION, ACCESS_NETWORK_STATE, BLUETOOTH and BLUETOOTH_ADMIN (maxSdk 30), BLUETOOTH_CONNECT, BLUETOOTH_SCAN, CAMERA (QR key scan), CHANGE_WIFI_MULTICAST_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE, FOREGROUND_SERVICE_LOCATION, INTERNET, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, WAKE_LOCK, plus the app-private DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION.
