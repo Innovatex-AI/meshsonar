@@ -8,7 +8,8 @@
 #   scripts/core_flows.sh android NEW.apk OLD.apk
 #
 # Env: UDID (default: the first iPhone of the simulator list), SERIAL (default emulator-5554), OUT (default ~/MeshSonar/core-flows/<version>).
-# ONLY=update runs just the update from the last version again after a failed iPhone run of the same code and the same app.
+# ONLY=update runs just the update from the last version again after a failed iPhone run of the same code and the same app;
+# ONLY=screen-off runs just the drive with the app out of sight, on the app that run left installed.
 # The radio is tool/standin_radio.dart on this computer: nothing goes on the air. Use a simulator or emulator only, never a phone.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +20,8 @@ code() { for p in lib ios android assets pubspec.lock; do echo "$p $(git rev-par
 ONLY="${ONLY:-}"
 if [ -n "$ONLY" ]; then # the kinds that passed stay, but only for the same code and the same app
   [ "$PLATFORM" = ios ] && [ -f "$OUT/code.txt" ] && [ "$(code)" = "$(cat "$OUT/code.txt")" ] || { echo "ONLY=$ONLY needs an earlier iPhone run of this same code and app"; exit 2; }
-  grep -vE "^(FLOW|NOTE) (old|update) " "$OUT/result.txt" > "$OUT/result.keep"; mv "$OUT/result.keep" "$OUT/result.txt"
+  case "$ONLY" in update) AGAIN="old|update";; screen-off) AGAIN="new screen-off[a-z-]*";; *) echo "ONLY=update or ONLY=screen-off"; exit 2;; esac
+  grep -vE "^(FLOW|NOTE) ($AGAIN) " "$OUT/result.txt" > "$OUT/result.keep"; mv "$OUT/result.keep" "$OUT/result.txt"
 else
   [ -d "$OUT" ] && mv "$OUT" "$OUT.$(date +%s)"
   mkdir -p "$OUT"; code > "$OUT/code.txt"
@@ -51,9 +53,11 @@ if [ "$PLATFORM" = ios ]; then
   sent() { grep -cE '^(COMMAND|SENT channel MS:)' "$OUT/radio.txt"; }
   screen_off() { # the car stands for 200 s with the app out of sight, then drives: checks have to go on
     mv "$OUT/screen-off.start" "$OUT/screen-off.before" 2>/dev/null
+    xcrun simctl location "$UDID" start --speed=3 39.9512,-83.0007 40.0612,-83.0007 # a parked simulator sends no position at all, a phone does
     run testScreenOff new & local t=$!
     until [ -f "$OUT/screen-off.start" ] || ! kill -0 $t 2>/dev/null; do sleep 1; done
-    sleep 200; xcrun simctl location "$UDID" start --speed=20 39.9612,-83.0007 40.0612,-83.0007
+    xcrun simctl location "$UDID" set 39.9612,-83.0007
+    sleep 210; xcrun simctl location "$UDID" start --speed=20 39.9612,-83.0007 40.0612,-83.0007
     sleep 20; local a; a=$(sent); sleep 50; local b; b=$(sent)
     wait $t; xcrun simctl location "$UDID" clear
     local trace; trace=$(ls -t "$(xcrun simctl get_app_container "$UDID" $ID data)/Library/Application Support/meshsonar/sessions/"*/trace.jsonl | head -1)
@@ -63,7 +67,8 @@ if [ "$PLATFORM" = ios ]; then
     else echo "FLOW new screen-off FAIL nothing was sent any more after the car stood for three minutes"; fi | tee -a "$OUT/result.txt"
   }
   [ -z "$ONLY" ] && { radio; fresh "$NEW"; run testNewInstall new; screen_off; }
-  radio; fresh "$OLD"; run testBeforeUpdate old; update; run testUpdated update
+  [ "$ONLY" = screen-off ] && { radio; screen_off; }
+  [ "$ONLY" != screen-off ] && { radio; fresh "$OLD"; run testBeforeUpdate old; update; run testUpdated update; }
   [ -z "$ONLY" ] && { xcrun simctl privacy "$UDID" reset location $ID; run testUpdatedAnswerDropped dropped; }
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
   WANT="new:map new:location new:connect new:messages new:drive new:screen-off update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
