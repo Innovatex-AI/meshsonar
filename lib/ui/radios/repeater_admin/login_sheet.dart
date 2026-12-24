@@ -81,6 +81,7 @@ class LoginSheetModel extends ChangeNotifier {
   String? prefill;
   Timer? _tick;
   DateTime? _started;
+  int _seq = 0;
   bool _disposed = false;
 
   /// "Resumed session" is shown for a login the radio already held.
@@ -122,6 +123,7 @@ class LoginSheetModel extends ChangeNotifier {
   /// The password field's text decides nothing about the role; [guest] only chooses which saved/default password is tried.
   Future<LoginOutcome> submit(String password, {bool guest = false}) async {
     if (phase == LoginPhase.waiting) return outcome ?? const LoginOutcome(LoginKind.other);
+    final seq = ++_seq;
     phase = LoginPhase.waiting;
     outcome = null;
     elapsed = 0;
@@ -146,9 +148,9 @@ class LoginSheetModel extends ChangeNotifier {
     } catch (e) {
       o = classifyLoginError(e);
     }
+    // Cancelled meanwhile, and perhaps a new login already started: this answer is not the one on the screen.
+    if (_disposed || seq != _seq || phase != LoginPhase.waiting) return o.ok ? const LoginOutcome(LoginKind.cancelled) : o;
     _tick?.cancel();
-    if (_disposed) return o;
-    if (phase != LoginPhase.waiting) return o; // cancelled meanwhile
     final secs = _clock().difference(_started!).inSeconds;
     if (o.kind == LoginKind.noReply && o.waitedSecs == null) o = LoginOutcome(o.kind, o.message, secs);
     outcome = o;
