@@ -13,14 +13,14 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String drivesHelp = 'Drives are saved on this phone first, then upload by themselves.';
+const String drivesHelp = 'Drives are always saved on this phone first.';
 
 /// The one Upload choice (build 77, redesign round 5 decision 3). It is kept in the two settings it always was
 /// (Settings.autoSync, Settings.syncDuringDrive), so files from older builds read the same: both on = while driving,
 /// only autoSync = when the drive ends, autoSync off = only when you tap Upload.
 enum UploadWhen {
-  whileDriving('While driving', 'Sends new pings while you drive, and the rest when you press Stop.'),
-  atEnd('When the drive ends', 'Sends the drive when you press Stop.'),
+  whileDriving('While driving', 'New pings go up as you drive, the rest when you stop.'),
+  atEnd('When the drive ends', 'The drive goes up when you stop.'),
   manual('Only when I tap Upload', 'Upload each drive yourself from Drives.');
 
   final String label;
@@ -87,6 +87,8 @@ List<Widget> drivesSectionRows(BuildContext context) {
                   key: const Key('upload-when'),
                   showSelectedIcon: false,
                   direction: Axis.vertical,
+                  // The default pill shape cut the first and last choice's words off at the rounded ends.
+                  style: SegmentedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.small))),
                   segments: [
                     for (final w in UploadWhen.values)
                       ButtonSegment(
@@ -101,7 +103,7 @@ List<Widget> drivesSectionRows(BuildContext context) {
               Text(when.summary, key: const Key('upload-when-summary')),
               if (held) ...[
                 const SizedBox(height: 4),
-                const SettingsWhyNot('Your battery mode holds uploads until the drive ends.', key: Key('sync-during-drive-battery')),
+                const SettingsWhyNot('Your battery mode waits until the drive ends.', key: Key('sync-during-drive-battery')),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
@@ -163,7 +165,7 @@ class LastUpload extends StatelessWidget {
             s.keyApproved
                 ? 'No uploads yet.'
                 : (uploadSetupNote(s) == null
-                      ? 'No uploads yet. Uploads start once your key is ready.'
+                      ? 'No uploads yet. They start once this phone is set up.'
                       : 'No uploads yet. ${uploadSetupNote(s)}'),
           );
     return Padding(

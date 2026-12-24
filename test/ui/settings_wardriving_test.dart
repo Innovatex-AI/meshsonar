@@ -40,15 +40,15 @@ void main() {
   testWidgets('Wardriving mode: Standard by default; Listen only sends nothing; Survey is saved; each says what it does', (tester) async {
     final h = await openSettings(tester);
     await show(tester, 'send-pings');
-    expect(textOf(tester, 'drive-mode-now'), startsWith('A check and a flood take turns 15 s apart; floods only where the map has no result from the last 3 days'));
+    expect(textOf(tester, 'drive-mode-now'), 'Pings nearby repeaters, and floods where the map has no recent result.');
     await tester.tap(find.byKey(const Key('drive-mode-listen')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.discoveryMode, isTrue);
-    expect(textOf(tester, 'drive-mode-now'), startsWith('Nothing is transmitted.'));
+    expect(textOf(tester, 'drive-mode-now'), startsWith('Sends nothing.'));
     await tester.tap(find.byKey(const Key('drive-mode-survey')));
     await tester.pumpAndSettle();
     expect([h.settings.saved.discoveryMode, h.settings.saved.survey], [false, true]);
-    expect(textOf(tester, 'drive-mode-now'), contains('floods also on mapped roads'));
+    expect(textOf(tester, 'drive-mode-now'), contains('floods roads that are already mapped'));
     await tester.tap(find.byKey(const Key('drive-mode-standard')));
     await tester.pumpAndSettle();
     expect([h.settings.saved.discoveryMode, h.settings.saved.survey], [false, false]);
@@ -58,9 +58,9 @@ void main() {
     await openSettings(tester);
     await show(tester, 'region-rules');
     final t = textOf(tester, 'region-rules-text');
-    expect(t, contains('One flood every 30 s at most for each driver.'));
+    expect(t, contains('At most one flood every 30 s per driver.'));
     expect(t, contains('last 3 days'));
-    expect(t, contains("No scope named: floods carry your radio's own."));
+    expect(t, isNot(contains('scope')), reason: 'a region without a scope has nothing to say about it');
   });
 
   testWidgets('with a radio connected the airtime row quotes the radio\'s SF and bandwidth', (tester) async {
@@ -76,20 +76,20 @@ void main() {
     final h = await openSettings(tester);
     await show(tester, 'floods-on');
     expect(h.settings.saved.floodsOn, isTrue);
-    expect(find.textContaining('On: floods where the map has no recent result'), findsOneWidget);
+    expect(find.text('Repeaters pass these on across the mesh.'), findsOneWidget);
     await show(tester, 'floods-per-minute');
-    expect(textOf(tester, 'floods-per-minute-now'), startsWith('Every 30 s: one flood between every two checks'));
+    expect(textOf(tester, 'floods-per-minute-now'), 'The default. Maps the most.');
     await tester.tap(find.byKey(const Key('flood-every-60')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.floodEverySec, 60);
-    expect(textOf(tester, 'floods-per-minute-now'), startsWith('At most one flood every 1 min'));
+    expect(textOf(tester, 'floods-per-minute-now'), 'Uses less airtime, maps less.');
     await show(tester, 'floods-on');
     await tester.tap(find.byKey(const Key('floods-on-switch')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.floodsOn, isFalse);
-    expect(find.textContaining('Off: zero-hop checks only'), findsOneWidget);
+    expect(find.text('Off: only repeaters in direct range are asked.'), findsOneWidget);
     await show(tester, 'floods-per-minute');
-    expect(textOf(tester, 'floods-per-minute-now'), 'Floods are off. Turn on Floods above to pick how often.');
+    expect(textOf(tester, 'floods-per-minute-now'), 'Floods are off. Turn them on in Settings > Driving.');
   });
 
   testWidgets('This drive: counts pings sent and repeater hearings, and says where the observer numbers stand', (tester) async {

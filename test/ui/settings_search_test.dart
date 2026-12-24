@@ -117,7 +117,7 @@ void main() {
       expect(settingsEntry('heard-hold').page, 'driving-advanced');
       expect(settingsEntry('channel').page, 'driving-advanced');
       expect(ids('advanced'), containsAll(['listen-window', 'map-health-overlay']), reason: 'the pages were both "Advanced"');
-      expect(settingsPage('driving-advanced').title, 'Ping details');
+      expect(settingsPage('driving-advanced').title, 'Advanced ping settings');
       expect(settingsPage('diagnostics-advanced').title, 'Tester tools');
       expect(ids('observer and mqtt feeds'), contains('observer-status'));
       expect(ids('show message text'), contains('notif-previews'));
@@ -194,15 +194,15 @@ void main() {
       (tester) async {
     useTallScreen(tester);
     await openSettings(tester);
-    await search(tester, 'minimum distance');
+    await search(tester, 'wardriving mode');
     expect(find.byKey(const Key('settings-search-results')), findsOneWidget);
     expect(find.byKey(const Key('section-nav-driver')), findsNothing, reason: 'the sections are replaced by the results');
-    await tester.tap(find.byKey(const Key('search-result-min-distance')));
+    await tester.tap(find.byKey(const Key('search-result-send-pings')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-search-results')), findsNothing);
     expect(find.byKey(const Key('settings-section-wardriving')), findsOneWidget);
-    expect(find.byKey(const Key('min-distance')).hitTestable(), findsOneWidget, reason: 'scrolled into view');
-    expect(anchors(tester).highlighted, 'min-distance');
+    expect(find.byKey(const Key('send-pings')).hitTestable(), findsOneWidget, reason: 'scrolled into view');
+    expect(anchors(tester).highlighted, 'send-pings');
     expect(tester.widget<TextField>(find.byKey(const Key('settings-search'), skipOffstage: false)).controller!.text, isEmpty);
   });
 
@@ -325,12 +325,12 @@ void main() {
     expect(find.byKey(const Key('telemetry-toggle')).hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('section-toggle-privacy')), findsNothing, reason: 'nothing to fold in the detail pane');
 
-    await tester.enterText(find.byKey(const Key('settings-search')), 'minimum distance');
+    await tester.enterText(find.byKey(const Key('settings-search')), 'wardriving mode');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('search-result-min-distance')));
+    await tester.tap(find.byKey(const Key('search-result-send-pings')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('section-wardriving')), findsOneWidget);
-    expect(find.byKey(const Key('min-distance')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('send-pings')).hitTestable(), findsOneWidget);
     expect(tester.widget<ListTile>(find.byKey(const Key('section-nav-wardriving'))).selected, isTrue);
   });
 }

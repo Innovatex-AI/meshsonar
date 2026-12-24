@@ -249,8 +249,10 @@ class _Heading extends StatelessWidget {
       child: Row(children: [
         Icon(icon, size: 18, color: t.colorScheme.primary),
         const SizedBox(width: 8),
-        Text(text.toUpperCase(),
-            style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+        Flexible(
+          child: Text(text.toUpperCase(),
+              style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+        ),
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Text(trailing!, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant)),
@@ -315,39 +317,35 @@ class _Hero extends StatelessWidget {
         const SizedBox(height: 4),
         Text(sub, style: t.textTheme.bodySmall?.copyWith(color: c.onPrimaryContainer.withValues(alpha: 0.8))),
         const SizedBox(height: 14),
-        // Distance joins the stat row.
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: _HeroStat(valueKey: const Key('report-distance'), value: AppScope.unitsOf(context).distance(r.distanceM), label: 'driven'),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _HeroStat(
-              valueKey: const Key('report-grids'),
-              value: '${r.gridsMapped}',
-              label: 'cells mapped',
-              badge: r.newGrids > 0 ? '+${r.newGrids} new' : null,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _HeroStat(
-              valueKey: const Key('report-heard'),
-              value: r.heardPercent == null ? '—' : '${r.heardPercent}%',
-              label: 'pings heard',
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _HeroStat(
-              valueKey: const Key('report-repeaters'),
-              value: '${r.repeaters.length}',
-              label: 'repeaters',
-              badge: r.newRepeaters.isNotEmpty ? '+${r.newRepeaters.length} new' : null,
-              repeater: true,
-            ),
-          ),
-        ]),
+        // Four across; two by two when the text is larger, so no label is cut off.
+        LayoutBuilder(builder: (context, box) {
+          final cols = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.15 ? 2 : 4;
+          final w = (box.maxWidth - (cols - 1) * 8) / cols;
+          return Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final stat in [
+              _HeroStat(valueKey: const Key('report-distance'), value: AppScope.unitsOf(context).distance(r.distanceM), label: 'driven'),
+              _HeroStat(
+                valueKey: const Key('report-grids'),
+                value: '${r.gridsMapped}',
+                label: 'cells mapped',
+                badge: r.newGrids > 0 ? '+${r.newGrids} new' : null,
+              ),
+              _HeroStat(
+                valueKey: const Key('report-heard'),
+                value: r.heardPercent == null ? '—' : '${r.heardPercent}%',
+                label: 'pings heard',
+              ),
+              _HeroStat(
+                valueKey: const Key('report-repeaters'),
+                value: '${r.repeaters.length}',
+                label: 'repeaters',
+                badge: r.newRepeaters.isNotEmpty ? '+${r.newRepeaters.length} new' : null,
+                repeater: true,
+              ),
+            ])
+              SizedBox(width: w, child: stat),
+          ]);
+        }),
       ]),
     );
   }
@@ -570,7 +568,7 @@ class _CellMap extends StatelessWidget {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   CoverageBandSwatch(band: b, colors: bands, size: 12),
                   const SizedBox(width: 3),
-                  Text(def.bandLabels[b] ?? '$b', style: t.textTheme.labelSmall),
+                  Flexible(child: Text(def.bandLabels[b] ?? '$b', style: t.textTheme.labelSmall)),
                 ]),
             ]),
           ),

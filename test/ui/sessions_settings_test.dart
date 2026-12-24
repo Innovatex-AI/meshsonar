@@ -102,7 +102,7 @@ void main() {
     await openDrivesTab(tester);
     await tester.pumpAndSettle();
     await tapDelete(tester, 's');
-    expect(find.textContaining('2 of 2 pings have NOT been uploaded'), findsOneWidget);
+    expect(find.textContaining('2 of 2 pings are not uploaded yet'), findsOneWidget);
   });
 
   testWidgets('without a key: the drive is on this phone only and Check key opens the driver key setting', (tester) async {
@@ -244,7 +244,7 @@ void main() {
     expect(antenna.heightM, 1.6);
 
     await showSetting(tester, 'auto-sync'); // Driving > Uploads
-    await tester.tap(find.byKey(const Key('auto-sync')));
+    await tester.tap(find.byKey(const Key('upload-when-manual')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.autoSync, isFalse);
 

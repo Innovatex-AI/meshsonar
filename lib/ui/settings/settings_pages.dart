@@ -47,13 +47,13 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
         ...wardrivingSectionRows(context),
         const SettingsPageRow('uploads'),
         const SettingsAnchor(id: 'battery-mode', child: BatteryModePicker()),
-        const SettingsPageRow('battery'),
         const SettingsPageRow('driving-advanced'),
+        const SettingsPageRow('battery'),
       ],
     'display' => [
         const SettingsAnchor(id: 'region-pick', child: RegionPickTile()),
         ...mapsSectionRows(context),
-        // Build 77: "Keep repeaters lit" (was Heard list hold) is on Driving > Ping details; display_section.dart still
+        // Build 77: "Keep repeaters lit" (was Heard list hold) is on Driving > Advanced ping settings; display_section.dart still
         // builds it (lead to delete it there), so it is left out here.
         for (final w in displaySectionRows(context))
           if (!(w is SettingsAnchor && w.id == 'heard-hold'))
@@ -82,7 +82,6 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
 
 /// One short line under a section's title; null for a section that needs none.
 String? settingsSectionHelp(String id) => switch (sectionInfo(id).id) {
-      'wardriving' => wardrivingHelp,
       'privacy' => privacyHelp,
       _ => null,
     };

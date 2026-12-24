@@ -65,9 +65,8 @@ class AlwaysLocationScreen extends StatelessWidget {
       key: const Key('always-location-screen'),
       appBar: AppBar(title: const Text('Location while driving')),
       body: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12), children: [
+        child: LayoutBuilder(builder: (context, box) {
+          final points = <Widget>[
               Text(
                 explainOnly ? 'How MeshSonar uses your location' : 'Keep recording when the screen is off',
                 key: const Key('always-location-title'),
@@ -75,10 +74,10 @@ class AlwaysLocationScreen extends StatelessWidget {
               ),
               const SizedBox(height: Gap.s),
               for (final (i, p) in locationPoints.indexed) point(i, _pointIcons[i % _pointIcons.length], p.head, p.body),
-            ]),
-          ),
-          // The buttons stay at the bottom of the screen, under the thumb, instead of at the end of the scrolling text.
-          Padding(
+          ];
+          // The buttons stay at the bottom of the screen, under the thumb, instead of at the end of the scrolling text; at large
+          // text they would leave no room to read, so there they follow the text.
+          final buttons = Padding(
             padding: const EdgeInsets.fromLTRB(20, Gap.s, 20, Gap.m),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (explainOnly) ...[
@@ -122,8 +121,21 @@ class AlwaysLocationScreen extends StatelessWidget {
                 ),
               ],
             ]),
-          ),
-        ]),
+          );
+          if (MediaQuery.textScalerOf(context).scale(16) > 16 * 2) {
+            return ListView(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: points),
+              ),
+              buttons,
+            ]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12), children: points)),
+            buttons,
+          ]);
+        }),
       ),
     );
   }

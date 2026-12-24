@@ -65,7 +65,6 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
       if (e.session.id == widget.sessionId) x = e;
     }
     _ensureLoaded(s, x);
-    final t = Theme.of(context);
 
     if (x == null) {
       return Scaffold(
@@ -87,12 +86,6 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
             // The name, or the short date: said once (the header below carries the verdict, not the name again).
             title: Text(label ?? tf.shortDateTime(ses.startedAt), key: const Key('detail-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
             actions: [
-              TextButton.icon(
-                key: const Key('detail-report'),
-                onPressed: summary.pingCount == 0 ? null : () => openDriveReport(context, ses.id),
-                icon: const Icon(Icons.insights),
-                label: const Text('Report'),
-              ),
               IconButton(
                 key: const Key('detail-more'),
                 tooltip: 'More',
@@ -118,6 +111,18 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
               final st = DriveStats.of(ses, pings);
               final newestFirst = pings.reversed.toList();
               final shown = newestFirst.take(pingsShown).toList();
+              // Nothing to map, chart or upload: say that once instead of a screen of zeros.
+              if (pings.isEmpty) {
+                return ListView(key: const Key('detail-empty'), padding: const EdgeInsets.fromLTRB(16, 48, 16, 24), children: [
+                  EmptyState(
+                    icon: Icons.podcasts,
+                    title: 'No pings recorded',
+                    body: active
+                        ? 'Pings show here once you are moving.'
+                        : 'This drive ran ${formatDuration(st.duration)} without a ping.',
+                  ),
+                ]);
+              }
               void openRepeater(String id) => showRepeaterDetail(context, id: id, lookup: s.lookup, pings: pings);
               return SafeArea(
                 top: false,
@@ -131,12 +136,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                           borderRadius: BorderRadius.circular(Corners.card),
                           child: SizedBox(
                             height: 300,
-                            child: pings.isEmpty
-                                ? ColoredBox(
-                                    color: t.colorScheme.surfaceContainerHighest,
-                                    child: const EmptyState(icon: Icons.map_outlined, title: 'No pings to map'),
-                                  )
-                                : DriveDetailMap(key: const Key('detail-map'), pings: pings),
+                            child: DriveDetailMap(key: const Key('detail-map'), pings: pings),
                           ),
                         ),
                       ),
@@ -150,10 +150,6 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(
                       child: _SectionTitle('Pings', trailing: '${pings.length}'),
                     ),
-                    if (pings.isEmpty)
-                      const SliverToBoxAdapter(
-                        child: Padding(padding: EdgeInsets.all(16), child: Text('No pings were recorded on this drive.')),
-                      ),
                     SliverList.builder(
                       itemCount: shown.length,
                       itemBuilder: (context, i) => _PingRow(
@@ -171,23 +167,6 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                             onPressed: () => openPingLog(context, sessionId: ses.id),
                             icon: const Icon(Icons.list_alt),
                             label: Text('All ${pings.length} ping${pings.length == 1 ? '' : 's'}'),
-                          ),
-                        ),
-                      ),
-                    if (summary.pingCount > 0)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
-                          child: Card(
-                            margin: EdgeInsets.zero,
-                            child: AppListTile(
-                              key: const Key('detail-report-row'),
-                              leading: const Icon(Icons.insights),
-                              title: const Text('Signal, charts and new cells'),
-                              subtitle: const Text('The drive report'),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () => openDriveReport(context, ses.id),
-                            ),
                           ),
                         ),
                       ),
@@ -295,14 +274,36 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: OutlinedButton.icon(
-        // One Share sheet (Round 5 D-6): Report (PDF), Summary (text), Spreadsheet (CSV), Drive file (for re-upload).
-        key: const Key('detail-export'),
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 16)),
-        onPressed: () => showDriveShareSheet(context, summary.session.id),
-        icon: const Icon(Icons.ios_share),
-        label: const Text('Share'),
-      ),
+      child: LayoutBuilder(builder: (context, box) {
+        // Side by side; one under the other at large text.
+        final stacked = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.6;
+        final w = stacked ? box.maxWidth : (box.maxWidth - 8) / 2;
+        const min = Size(0, 48);
+        const style = TextStyle(fontSize: 16);
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          SizedBox(
+            width: w,
+            child: FilledButton.icon(
+              key: const Key('detail-report'),
+              style: FilledButton.styleFrom(minimumSize: min, textStyle: style),
+              onPressed: () => openDriveReport(context, summary.session.id),
+              icon: const Icon(Icons.insights),
+              label: const Text('Report'),
+            ),
+          ),
+          SizedBox(
+            width: w,
+            child: OutlinedButton.icon(
+              // One Share sheet (Round 5 D-6): Report (PDF), Summary (text), Spreadsheet (CSV), Drive file (for re-upload).
+              key: const Key('detail-export'),
+              style: OutlinedButton.styleFrom(minimumSize: min, textStyle: style),
+              onPressed: () => showDriveShareSheet(context, summary.session.id),
+              icon: const Icon(Icons.ios_share),
+              label: const Text('Share'),
+            ),
+          ),
+        ]);
+      }),
     );
   }
 }

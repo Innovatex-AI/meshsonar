@@ -136,54 +136,31 @@ class UploadBadge extends StatelessWidget {
       UploadBadgeKind.phoneOnly => (Icons.smartphone, c.onSurfaceVariant),
     };
     const style = TextStyle(fontWeight: FontWeight.w600, fontSize: 14);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 18, color: color),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(uploadBadgeText(kind, summary),
-            key: ValueKey('unsynced-${summary.session.id}'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: color)),
-      ),
-      if (held > 0 && kind != UploadBadgeKind.empty) ...[
-        const SizedBox(width: 4),
+    return Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
         Flexible(
-          child: Tooltip(
-            message: 'These pings are inside one of your privacy zones. They are in your own drive log and stats on this '
-                'phone, and are never uploaded.',
-            child: Text('· $held kept on this phone (privacy zone)',
-                key: ValueKey('zone-held-${summary.session.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style.copyWith(color: c.outline)),
-          ),
+          child: Text(uploadBadgeText(kind, summary),
+              key: ValueKey('unsynced-${summary.session.id}'), style: style.copyWith(color: color)),
         ),
-      ],
-      if (rejected > 0 && kind != UploadBadgeKind.empty) ...[
-        const SizedBox(width: 4),
-        Flexible(
-          child: Tooltip(
-            message: 'The server refused these pings (for example, bad GPS). They stay on this phone and in exports '
-                'but are not sent again.',
-            child: Text('· $rejected rejected',
-                key: ValueKey('rejected-${summary.session.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style.copyWith(color: c.error)),
-          ),
+      ]),
+      if (held > 0 && kind != UploadBadgeKind.empty)
+        Tooltip(
+          triggerMode: TooltipTriggerMode.tap,
+          message: 'Inside one of your privacy zones. Kept on this phone, never uploaded.',
+          child: Text('· $held kept on this phone (privacy zone)',
+              key: ValueKey('zone-held-${summary.session.id}'), style: style.copyWith(color: c.outline)),
         ),
-      ],
-      if (kind == UploadBadgeKind.failed) ...[
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text('· Upload failed',
-              key: ValueKey('sync-failed-${summary.session.id}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style.copyWith(color: color)),
+      if (rejected > 0 && kind != UploadBadgeKind.empty)
+        Tooltip(
+          triggerMode: TooltipTriggerMode.tap,
+          message: 'The server refused these pings, for example for a bad GPS fix. They stay on this phone and are not sent again.',
+          child: Text('· $rejected rejected',
+              key: ValueKey('rejected-${summary.session.id}'), style: style.copyWith(color: c.error)),
         ),
-      ],
+      if (kind == UploadBadgeKind.failed)
+        Text('· Upload failed', key: ValueKey('sync-failed-${summary.session.id}'), style: style.copyWith(color: color)),
     ]);
   }
 }
@@ -311,6 +288,7 @@ class _Overview extends StatelessWidget {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final waiting = unsynced > 0 || namesPending > 0;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
     final String line;
     if (!waiting) {
       line = 'Everything is uploaded.';
@@ -348,10 +326,16 @@ class _Overview extends StatelessWidget {
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$drives drive${drives == 1 ? '' : 's'} · $pings pings',
+        // Large text: the button goes under the words instead of squeezing them to one letter a line.
+        child: Flex(
+            direction: large ? Axis.vertical : Axis.horizontal,
+            mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
+            crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+          Flexible(
+            fit: large ? FlexFit.loose : FlexFit.tight,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$drives drive${drives == 1 ? '' : 's'} · $pings ping${pings == 1 ? '' : 's'}',
                   style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: c.onPrimaryContainer)),
               const SizedBox(height: 2),
               Text(line,
@@ -359,7 +343,7 @@ class _Overview extends StatelessWidget {
                   style: t.textTheme.bodyMedium?.copyWith(color: c.onPrimaryContainer.withValues(alpha: 0.8))),
             ]),
           ),
-          if (button != null) ...[const SizedBox(width: 8), button],
+          if (button != null) ...[const SizedBox(width: 8, height: 8), button],
         ]),
       ),
     );
@@ -442,11 +426,11 @@ class _SessionCard extends StatelessWidget {
                 Wrap(spacing: 18, runSpacing: 6, children: [
                   _Fact(Icons.timer_outlined, formatDuration(st?.duration), key: ValueKey('duration-$id')),
                   _Fact(Icons.route, st == null ? '—' : s.units.distance(st.distanceM), key: ValueKey('distance-$id')),
-                  _Fact(Icons.podcasts, '${summary.pingCount} pings'),
-                  _Fact(Icons.cell_tower, pct == null ? 'Heard —' : 'Heard $pct%', strong: true),
+                  if (summary.pingCount > 0) _Fact(Icons.podcasts, '${summary.pingCount} ping${summary.pingCount == 1 ? '' : 's'}'),
+                  if (summary.pingCount > 0) _Fact(Icons.cell_tower, pct == null ? 'Heard —' : 'Heard $pct%', strong: true),
                 ]),
-                const SizedBox(height: 10),
-                Padding(
+                if (summary.pingCount > 0) const SizedBox(height: 10),
+                if (summary.pingCount > 0) Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: HeardStrip(
                     key: ValueKey('strip-$id'),
@@ -456,8 +440,12 @@ class _SessionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(child: Align(alignment: Alignment.centerLeft, child: UploadBadge(summary: summary))),
+                // The upload state and the buttons share a line when they fit; the state is never cut off.
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  UploadBadge(summary: summary),
+                  Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   if (syncing)
                     const Padding(
                       padding: EdgeInsets.all(12),
@@ -482,7 +470,9 @@ class _SessionCard extends StatelessWidget {
                       icon: const Icon(Icons.insights, size: 20),
                       label: const Text('Report'),
                     ),
-                ]),
+                  ]),
+                  ]),
+                ),
               ]);
             },
           ),
@@ -630,9 +620,8 @@ Future<bool> confirmDeleteDrive(BuildContext context, SessionSummary x) async {
     context,
     title: 'Delete this drive?',
     message: unsynced > 0
-        ? '$unsynced of ${x.pingCount} pings have NOT been uploaded and will be lost. '
-            'Share or upload them first if you want to keep them.'
-        : 'This removes the drive from this phone. Pings already uploaded stay on the server.',
+        ? '$unsynced of ${x.pingCount} pings are not uploaded yet and will be lost.'
+        : x.pingCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
     confirmLabel: 'Delete',
     destructive: true,
     confirmKey: const Key('confirm-delete'),
@@ -673,7 +662,7 @@ class _RenameSheetState extends State<_RenameSheet> {
             onSubmitted: (v) => Navigator.pop(context, v),
           ),
           const SizedBox(height: 8),
-          Text('Saved with the drive and sent to the server on the next upload. Leave empty to use the date.',
+          Text('Leave empty to use the date.',
               style: Theme.of(context).textTheme.bodySmall),
         ],
       );

@@ -77,7 +77,7 @@ class _DriveContextSectionState extends State<DriveContextSection> {
       builder: (context, snap) {
         Widget body;
         if (snap.hasError) {
-          body = Text('Couldn\'t read the phone and radio context of this drive.',
+          body = Text('Couldn\'t read the phone and radio readings of this drive.',
               key: const Key('report-context-error'), style: t.textTheme.bodyMedium);
         } else if (snap.connectionState != ConnectionState.done) {
           body = const Padding(
@@ -89,9 +89,8 @@ class _DriveContextSectionState extends State<DriveContextSection> {
               if (c.id != CategoryId.packetHeaders && c.id != CategoryId.weather && !app.collectionOn(c.id)) c.title,
           ];
           body = Text(
-              'No phone or radio context was recorded with this drive. It is recorded during a drive while its '
-              'categories are on in Settings > Sharing & privacy > What is shared.'
-              '${off.isEmpty ? '' : ' Off right now: ${off.join(', ')}.'}',
+              'No phone or radio readings on this drive.'
+              '${off.isEmpty ? '' : ' Off in Settings > Sharing & privacy > What is shared: ${off.join(', ')}.'}',
               key: const Key('report-context-none'),
               style: t.textTheme.bodyMedium);
         } else {
@@ -103,9 +102,11 @@ class _DriveContextSectionState extends State<DriveContextSection> {
             child: Row(children: [
               Icon(Icons.sensors, size: 18, color: t.colorScheme.primary),
               const SizedBox(width: 8),
-              Text('PHONE AND RADIO CONTEXT',
-                  style: t.textTheme.labelLarge
-                      ?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+              Flexible(
+                child: Text('PHONE AND RADIO',
+                    style: t.textTheme.labelLarge
+                        ?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+              ),
             ]),
           ),
           Container(
