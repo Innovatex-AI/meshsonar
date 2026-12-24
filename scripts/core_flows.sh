@@ -54,8 +54,7 @@ if [ "$PLATFORM" = ios ]; then
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
   WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
 else
-  RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD" & A=$!
-  radio; wait $A
+  RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD"
   WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive"
 fi
 BAD=
