@@ -733,7 +733,7 @@ void main() {
         if (f.evaluate().isNotEmpty) await t.tap(f.first);
         await pumpFor(t, const Duration(milliseconds: 300));
       }
-      if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.ensureKey();
+      if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.requestKey(name: 'Test driver'); // a removed key never comes back by itself
       if (!state.connected) {
         await state.connectSimulator(meshSonar: meshSonar);
         await pumpFor(t, const Duration(seconds: 3));
