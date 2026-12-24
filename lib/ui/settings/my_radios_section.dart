@@ -90,7 +90,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
         subtitle: listWhy != null
             ? SettingsWhyNot(listWhy)
             : Text(s.claims.loadedOnce
-                ? (n == 0 ? 'None yet.' : '$n ${n == 1 ? 'radio' : 'radios'}. Rename, hide a position, give one up.')
+                ? (n == 0 ? 'None yet' : '$n ${n == 1 ? 'radio' : 'radios'}')
                 : 'Rename, hide a position, give one up.'),
         trailing: listWhy == null ? const Icon(Icons.chevron_right) : null,
         onTap: listWhy == null ? () => open(const MyRadiosScreen()) : null,

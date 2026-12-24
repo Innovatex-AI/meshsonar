@@ -59,24 +59,34 @@ Future<void> setRadioOnMap(BuildContext context, AppState s, NodeClaim c, bool o
   }
 }
 
-/// The map line on a radio card: why it is off the maps (if it is) and the one button that applies.
-class RadioMapRow extends StatelessWidget {
+/// Why a radio is off the maps: the line on its card.
+class _OffMapLine extends StatelessWidget {
   final NodeClaim claim;
-  final AppState state;
-  const RadioMapRow({super.key, required this.claim, required this.state});
+  final OffMap off;
+  const _OffMapLine({required this.claim, required this.off});
   @override
   Widget build(BuildContext context) {
-    final c = claim, off = c.offMap, t = Theme.of(context);
+    final t = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.xs),
+      child: Text(
+        '$offMapTitle. ${offMapReason(off)}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
+        key: ValueKey('off-map-${claim.pubkey}'),
+        style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// The one map button that applies to a radio, on its Manage sheet.
+class RadioMapButton extends StatelessWidget {
+  final NodeClaim claim;
+  final AppState state;
+  const RadioMapButton({super.key, required this.claim, required this.state});
+  @override
+  Widget build(BuildContext context) {
+    final c = claim, off = c.offMap;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (off != null)
-        Padding(
-          padding: const EdgeInsets.only(top: Gap.xs),
-          child: Text(
-            '$offMapTitle. ${offMapReason(off)}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
-            key: ValueKey('off-map-${c.pubkey}'),
-            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w600),
-          ),
-        ),
       if (c.onMap == true)
         TextButton.icon(
           key: ValueKey('remove-from-maps-${c.pubkey}'),
@@ -132,8 +142,6 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
         ClaimNodeType.unknown => 'Radio',
       };
 
-  Future<void> _release(AppState s, NodeClaim c) => releaseRadioClaim(context, s, c);
-
   Future<void> _edit(AppState s, NodeClaim c) async {
     await showAppSheet<void>(
       context,
@@ -184,10 +192,11 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                       key: const Key('my-radios-claim-several'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
                       icon: const Icon(Icons.playlist_add_check),
-                      label: const Text('Claim several repeaters'),
+                      label: const Text('Claim repeaters'),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaimRepeatersScreen())),
                     ),
-                  OutlinedButton.icon(
+                  // Where the server takes several, that page claims one as well.
+                  if (!s.repeaterBatchEnabled) OutlinedButton.icon(
                     key: const Key('my-radios-claim-repeater'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
                     icon: const Icon(Icons.cell_tower),
@@ -206,8 +215,6 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                 const SizedBox(height: Gap.l),
                 if (v6) ...[for (final n in _movedNotices(s)) _MovedCard(notice: n), if (s.personObservers.offers.isNotEmpty) _OfferedCard(count: s.personObservers.offers.length)],
                 for (final p in c.pending) _PendingRestoreCard(pending: p),
-                Text('Your radios', style: t.textTheme.titleMedium),
-                const SizedBox(height: Gap.s),
                 if (c.loading && !c.loadedOnce) const Center(child: Padding(padding: EdgeInsets.all(Gap.l), child: CircularProgressIndicator())),
                 if (c.error != null)
                   Padding(
@@ -242,31 +249,19 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                         ]),
                         if (v6) ...[
                           const SizedBox(height: Gap.xs),
-                          KeyedSubtree(key: ValueKey('proof-${claim.pubkey}'), child: ClaimProofLabel(claim.method)),
+                          ClaimProofLabel(claim.method, style: ClaimProofStyle.chipOnly),
                         ],
-                        const SizedBox(height: Gap.xs),
-                        Text(claim.pubkey.substring(0, 16), style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                        if (claim.verifiedAt != null) Text('Claimed ${tf.dateOnly(claim.verifiedAt)}', style: t.textTheme.bodySmall),
                         if (claim.notes != null) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(claim.notes!, style: t.textTheme.bodySmall)),
-                        if (claim.onMap != null && claim.nodeType != ClaimNodeType.companion) RadioMapRow(claim: claim, state: s),
+                        if (claim.onMap != null && claim.nodeType != ClaimNodeType.companion && claim.offMap != null) _OffMapLine(claim: claim, off: claim.offMap!),
                         const SizedBox(height: Gap.xs),
-                        // Build 76: Edit on the left, Give up on the far right, so the two are never side by side.
-                        Wrap(alignment: WrapAlignment.spaceBetween, children: [
-                          TextButton.icon(
-                            key: ValueKey('edit-${claim.pubkey}'),
-                            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                            icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Edit'),
-                            onPressed: () => _edit(s, claim),
-                          ),
-                          TextButton.icon(
-                            key: ValueKey('release-${claim.pubkey}'),
-                            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.colorScheme.error),
-                            icon: const Icon(Icons.link_off),
-                            label: const Text('Give up'),
-                            onPressed: () => _release(s, claim),
-                          ),
-                        ]),
+                        // One button a card: the name, position, notes, maps and Give up are on its sheet.
+                        TextButton.icon(
+                          key: ValueKey('edit-${claim.pubkey}'),
+                          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Manage'),
+                          onPressed: () => _edit(s, claim),
+                        ),
                       ]),
                     ),
                   ),
@@ -293,8 +288,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                   key: const Key('my-radios-website'),
                   minVerticalPadding: Gap.s,
                   leading: const Icon(Icons.open_in_new),
-                  title: const Text('View your radios on the website'),
-                  subtitle: const Text('Opens in your browser'),
+                  title: const Text('Open on the website'),
                   onTap: () => s.openWebPage('/me/radios'),
                 ),
               ],
@@ -451,7 +445,8 @@ class _PendingRestoreCard extends StatelessWidget {
   }
 }
 
-/// Edit the owner's name for a radio, whether its position is public, and notes. Sends only what changed.
+/// Everything to do with one radio of yours: its name, whether its position is public, notes (Save sends only what
+/// changed), then on or off the maps, its key and proof, and giving it up.
 class EditRadioSheet extends StatefulWidget {
   final NodeClaim claim;
   final AppState state;
@@ -503,6 +498,32 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     }
   }
 
+  Future<void> _giveUp() async {
+    await releaseRadioClaim(context, widget.state, widget.claim);
+    if (mounted && widget.state.claims.claimFor(widget.claim.pubkey) == null) Navigator.of(context).pop();
+  }
+
+  /// What acts at once, under Save and apart from it.
+  Widget _more(BuildContext context) {
+    final t = Theme.of(context);
+    final c = widget.state.claims.claimFor(widget.claim.pubkey) ?? widget.claim;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (widget.state.radioProofCapable) KeyedSubtree(key: ValueKey('proof-${c.pubkey}'), child: ClaimProofLabel(c.method)),
+      const SizedBox(height: Gap.xs),
+      Text(c.pubkey.substring(0, 16), style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+      if (c.verifiedAt != null) Text('Claimed ${tf.dateOnly(c.verifiedAt)}', style: t.textTheme.bodySmall),
+      const SizedBox(height: Gap.xs),
+      if (c.onMap != null && c.nodeType != ClaimNodeType.companion) RadioMapButton(claim: c, state: widget.state),
+      TextButton.icon(
+        key: ValueKey('release-${c.pubkey}'),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.colorScheme.error),
+        icon: const Icon(Icons.link_off),
+        label: const Text('Give up'),
+        onPressed: _giveUp,
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -515,13 +536,13 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Edit ${widget.claim.label}', style: t.textTheme.titleLarge),
+            Text(widget.claim.label, style: t.textTheme.titleLarge),
             const SizedBox(height: Gap.m),
             TextField(
               key: const Key('edit-radio-name'),
               controller: _name,
               maxLength: 60,
-              decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Your name for this radio. Empty uses the name it announces.'),
+              decoration: const InputDecoration(labelText: 'Name to show', helperText: 'Empty uses the name it announces.'),
             ),
             const SizedBox(height: Gap.s),
             Text('Position on the public map', style: t.textTheme.labelLarge),
@@ -552,6 +573,8 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Saving…' : 'Save'),
             ),
+            const SizedBox(height: Gap.m),
+            ListenableBuilder(listenable: widget.state.claims, builder: (context, _) => _more(context)),
           ],
         ),
       ),

@@ -3,7 +3,7 @@
 // [MsRadioEntryRow] is on More > Radio for a MeshSonar radio only (a stock MeshCore radio gets nothing: no row, no
 // controller, no request to any local address). Its chip may run one quiet connect() when More > Radio opens.
 // [MsRadioPage]: header (radio name, MeshSonar version, chip), then the sections in MsSection order. A section whose screen
-// is not built (msSectionScreen returns null) has no row. Before pairing every section but Pairing says "Pair first"; when
+// is not built (msSectionScreen returns null) has no row. Before pairing only Pairing opens; when
 // the radio cannot be reached the page says "Not on Wi-Fi" with Retry.
 import 'dart:async';
 
@@ -35,16 +35,14 @@ String msSectionTitle(MsSection s) => switch (s) {
       MsSection.pairedApps => 'Paired apps',
     };
 
-String _sectionSubtitle(MsSection s) => switch (s) {
-      MsSection.pairing => 'Use the radio\'s settings below over Wi-Fi',
-      MsSection.overview => 'Battery, clock, Wi-Fi, versions',
-      MsSection.sharing => 'What the radio logs, and what it sends to MeshSonar',
-      MsSection.log => 'What the radio heard, and what is still to send',
+/// A line only where the title alone does not say what is inside.
+String? _sectionSubtitle(MsSection s) => switch (s) {
+      MsSection.overview => 'Battery, clock, Wi-Fi',
+      MsSection.sharing => 'What the radio logs and sends',
       MsSection.mapPack => 'Offline map on the radio',
-      MsSection.firmware => 'Updates over Wi-Fi',
-      MsSection.screenSounds => 'Name, brightness, sounds, lock',
-      MsSection.owner => 'Link the radio to your MeshSonar account',
-      MsSection.pairedApps => 'See and remove paired apps',
+      MsSection.screenSounds => 'Brightness, alerts, quiet hours, PIN',
+      MsSection.owner => 'Your MeshSonar account',
+      _ => null,
     };
 
 IconData _sectionIcon(MsSection s) => switch (s) {
@@ -140,6 +138,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
           // Owner link only when the server offers radio proof (capabilities.radioProof; brief C.9).
           final ownerOffered = msBOwnerAvailable(context);
           for (final s in MsSection.values) {
+            if (s == MsSection.pairedApps) continue; // a row on Pairing
             if (s == MsSection.owner && !ownerOffered) continue;
             final screen = msSectionScreen(s, c);
             if (screen == null) continue;
@@ -148,7 +147,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
               key: Key('ms-section-${s.name}'),
               icon: _sectionIcon(s),
               title: msSectionTitle(s),
-              subtitle: enabled ? _sectionSubtitle(s) : 'Pair first',
+              subtitle: enabled ? _sectionSubtitle(s) : null,
               onTap: enabled ? () => msOpen(context, screen) : null,
             ));
           }
@@ -170,7 +169,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
             ),
             ?_handoffTile(context, c),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio || st.step == MsLinkStep.finding) MsNotReady(c),
-            InsetGroup(rows: rows),
+            InsetGroup(footer: st.paired ? null : 'Pair first to open the rest.', rows: rows),
           ]);
         },
       ),
@@ -279,9 +278,10 @@ class _MsHandoffTileState extends State<MsHandoffTile> {
 
 class _SectionRow extends StatelessWidget {
   final IconData icon;
-  final String title, subtitle;
+  final String title;
+  final String? subtitle;
   final VoidCallback? onTap;
-  const _SectionRow({super.key, required this.icon, required this.title, required this.subtitle, this.onTap});
+  const _SectionRow({super.key, required this.icon, required this.title, this.subtitle, this.onTap});
 
   @override
   Widget build(BuildContext context) => AppListTile(
@@ -289,7 +289,7 @@ class _SectionRow extends StatelessWidget {
         enabled: onTap != null,
         leading: Icon(icon),
         title: Text(title),
-        subtitle: Text(subtitle),
+        subtitle: subtitle == null ? null : Text(subtitle!),
         trailing: onTap == null ? null : const Icon(Icons.chevron_right),
         onTap: onTap,
       );

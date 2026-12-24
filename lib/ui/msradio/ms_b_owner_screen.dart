@@ -170,7 +170,7 @@ class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
         ]),
         MsBBlock(
           child: Text(
-            'Link this radio to one of your own radios. MeshSonar then offers to add it as your observer, under Tools › My observers. Nothing changes until you accept.',
+            'MeshSonar then offers to add it as your observer, under Tools › My observers. Nothing changes until you accept.',
             key: const Key('msb-owner-explain'),
             style: t.textTheme.bodyMedium,
           ),
