@@ -288,7 +288,7 @@ String clockSeverityLabel(String s) => switch (s) {
       'warning' => 'A little off',
       'ok' => 'Right',
       'no_clock' => 'No clock seen',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 class InsightsPagesApi {

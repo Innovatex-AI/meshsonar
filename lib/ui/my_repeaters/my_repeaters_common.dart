@@ -38,7 +38,7 @@ String ownerStatusWord(OwnerStatus s) => switch (s) {
       OwnerStatus.ok => 'Active',
       OwnerStatus.weak => 'Quiet',
       OwnerStatus.quiet => 'Not heard lately',
-      OwnerStatus.unknown => 'No data',
+      OwnerStatus.unknown => 'Not known yet',
     };
 
 /// What each word means, for the pill's long-press and screen readers.

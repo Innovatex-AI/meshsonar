@@ -32,9 +32,9 @@ String observerStatusLabel(String s, {String? label}) =>
     label ??
     switch (s) {
       'online' => 'Online',
-      'stale' => 'Stale',
+      'stale' => 'Quiet',
       'offline' => 'Offline',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 String observerKindLabel(String k) => switch (k) {

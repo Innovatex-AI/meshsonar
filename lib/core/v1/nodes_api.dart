@@ -72,7 +72,7 @@ String nodeStatusLabel(String s, {String? label}) =>
       'active' => 'Active',
       'degraded' => 'Quiet',
       'silent' => 'Not heard lately',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 /// The directory filters (contract 8.3 `GET /v1/nodes`).
