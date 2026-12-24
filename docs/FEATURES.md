@@ -67,6 +67,10 @@ builds an alert from a message its radio handed over; no server, no remote push,
   test with a log that survives the app being closed.
 * **Android:** foreground service of type connectedDevice with a quiet "Connected to <radio>" notification while a radio is connected; it says so
   when the radio drops, and ends with the app. Each sound and vibrate combination has its own notification channel.
+  During a drive the location service's own notification shows the drive's numbers ("9 of 12 pings heard · 3 repeaters · 3.2 mi",
+  `NotificationDriveActivity`); it is only updated while the service shows it, so nothing stays behind. Long-pressing the app icon offers
+  Start drive and Chats (`res/xml/shortcuts.xml`, the same `meshsonar://` links as the iPhone widget). Message notifications always use
+  Android's conversation style, with "New message" as the text when message text is hidden, because Android Auto reads out only those.
 
 ## App shell: five tabs
 
@@ -264,7 +268,7 @@ Files: profile `lib/core/power_profile.dart` (`PowerSettings`, `PowerProfile`, `
 - **Where.** Settings > Battery, after MeshTrack (search: battery, power, screen on, GPS, compass, low power, ...). One app-wide profile saved in `power_profile.json`; every change saves at once.
 - **What's running now** (`battery-running`, top row) opens a live list in plain words, rebuilt on every profile or app change: Drive (Running / Not running, "uploads at the end" when Drive data upload is off), GPS (precision and the parked pause while driving, else "Idle: no drive running"), Screen kept on, Compass, Map drawing (frames per second cap), Radio checks (app open / locked rates, "Off: no radio connected"), Observer uploads (locked interval and the queue), MQTT feeds (n open: connected or connecting), MeshTrack sharing (group names, only in builds with MeshTrack). The header says the mode in force and when Low Power Mode is overriding. A line with a setting opens that setting's choices.
 - **Battery mode** (`battery-mode`): Max data / **Balanced** (default) / Saver, as radio rows. Picking one sets every knob to its preset. Changing any knob shows **Custom** ("You changed a setting below. Pick a mode above to set them all again."). The "Now: ..." line names the current mode.
-- **Follow Low Power Mode** (`battery-low-power`, default on; iPhone and iPad only: Android has no Low Power Mode to follow, so the row and its search entry are not shown there). While Low Power Mode is on and this is on, the components obey Saver and the mode row says "iPhone Low Power Mode is on, so MeshSonar is using Saver for now." This switch does not make the mode Custom.
+- **Follow the phone's low power mode** (`battery-low-power`, default on): Low Power Mode on iPhone and iPad, Battery Saver on Android (`PowerSaveChannel.kt`). While it is on and this is on, the components obey Saver and the mode row says "iPhone Low Power Mode is on, so MeshSonar is using Saver for now." This switch does not make the mode Custom.
 - **Knobs** (each row shows its value; tap opens a sheet of choices; a change makes the mode Custom):
 
 | Knob | Key | Max data | Balanced | Saver | Choices |

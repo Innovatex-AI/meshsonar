@@ -176,7 +176,7 @@ void main() {
     await h.state.stopDrive();
     await settle(tester);
     expect(h.store.pingsBySession.values.single.length, 1);
-    expect(h.state.lastSyncMessage, contains('hasn\'t accepted'));
+    expect(h.state.lastSyncMessage, contains('hasn\'t confirmed this phone'));
     await drain(tester);
   });
 

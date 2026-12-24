@@ -413,9 +413,9 @@ void main() {
       final res = await t.restoreBackup(data);
       final writes = r.sent.map((s) => s.frame).where((f) => f[0] == Cmd.setChannel).toList();
       expect(writes.map((f) => f[1]), [2]);
-      expect(res.report.channels, 1);
+      expect(res.report.channels, 2, reason: 'one written, one already there');
       expect(res.report.channelsFull, 1);
-      expect(res.result.message, contains('1 channels did not fit'));
+      expect(res.result.message, contains('1 channel did not fit'));
     });
 
     test('restore writes channels and contacts; no identity change without the flag', () async {
@@ -426,7 +426,6 @@ void main() {
       await t.read();
       final file = (await t.exportBackup('correct horse battery')).file!;
       final data = await t.openBackup(file, 'correct horse battery');
-      r.channelList = [RadioChannel(0, '', Uint8List(16)), RadioChannel(1, '', Uint8List(16))];
       final res = await t.restoreBackup(data);
       expect(res.report.channels, 1);
       expect(res.report.contacts, 1);
