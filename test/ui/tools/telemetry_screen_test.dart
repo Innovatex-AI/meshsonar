@@ -15,8 +15,10 @@ import '../../support/tools_ui_rig.dart';
 Future<void> leave(WidgetTester tester) async => tester.pumpWidget(const SizedBox());
 
 /// Real radio work and fake-clock widget work take turns: pump, let real time pass, pump again.
-Future<void> alternate(WidgetTester tester, {int rounds = 10}) async {
-  for (var i = 0; i < rounds; i++) {
+/// [until]: goes on until it is there (a busy machine needs more rounds), 100 rounds at most.
+Future<void> alternate(WidgetTester tester, {int rounds = 10, Finder? until}) async {
+  for (var i = 0; i < (until == null ? rounds : 100); i++) {
+    if (until != null && until.evaluate().isNotEmpty) break;
     await tester.pump(const Duration(milliseconds: 50));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
   }
@@ -151,12 +153,12 @@ void main() {
     final before = await tester.runAsync(() => rig.tools.radio.contacts());
     final ref = ContactRef(keyHex: 'd4' * 32, name: 'OH.FRA.KnollsRepeater', type: AdvType.repeater, lat: 40.035, lon: -83.036);
     await pumpTool(tester, TelemetryScreen(contact: ref), host);
-    await alternate(tester, rounds: 4);
+    await alternate(tester, until: find.textContaining('is not a contact on your radio yet'));
     expect(find.textContaining('No contact matches'), findsNothing);
     expect(find.textContaining('OH.FRA.KnollsRepeater is not a contact on your radio yet'), findsOneWidget);
     expect(find.byKey(const Key('telemetry-ask')), findsNothing, reason: 'nothing to ask until it is added');
     await tester.tap(find.byKey(const Key('telemetry-add-contact')));
-    await alternate(tester, rounds: 6);
+    await alternate(tester, until: find.text('Ask OH.FRA.KnollsRepeater'));
     expect(find.text('Ask OH.FRA.KnollsRepeater'), findsOneWidget);
     final after = await tester.runAsync(() => rig.tools.radio.contacts());
     expect(after!.length, before!.length + 1);
