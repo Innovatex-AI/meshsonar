@@ -663,8 +663,7 @@ class NodeCheckup {
   final String headline;
   final List<CheckupFinding> findings;
   final String? regionName;
-  /// The newest battery reading (mV) an observer took from this repeater over the radio, and when (site 0223, Dec 22 2026); null when no
-  /// observer reads it.
+  /// The newest battery reading (mV) taken over the radio, and when (site 0223, 0238); null when nobody read it.
   final int? batteryMv;
   final DateTime? batteryAt;
   const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName, this.batteryMv, this.batteryAt});
@@ -752,7 +751,11 @@ class NodeBattery {
   final int lowBelowMv, criticalBelowMv;
   final List<(DateTime, int)> series;
   final String? source;
-  const NodeBattery({this.latestMv, this.latestAt, this.status = 'unknown', this.lowBelowMv = 3300, this.criticalBelowMv = 3000, this.series = const [], this.source});
+
+  /// Repeaters: the newest temperature the repeater answered.
+  final double? latestTempC;
+  final DateTime? latestTempAt;
+  const NodeBattery({this.latestTempC, this.latestTempAt, this.latestMv, this.latestAt, this.status = 'unknown', this.lowBelowMv = 3300, this.criticalBelowMv = 3000, this.series = const [], this.source});
   bool get isEmpty => latestMv == null && series.isEmpty;
   factory NodeBattery.fromJson(Object? d) {
     final m = _m(d);
@@ -768,6 +771,8 @@ class NodeBattery {
           if (r is List && r.length >= 2 && v1Time(r[0]) != null && r[1] is num) (v1Time(r[0])!, (r[1] as num).toInt())
       ],
       source: _s(m['source']),
+      latestTempC: _d(m['latestTempC']),
+      latestTempAt: v1Time(m['latestTempAt']),
     );
   }
 }

@@ -474,21 +474,24 @@ class NodePageBody extends StatelessWidget {
     final mv = b?.latestMv ?? d.batteryMv;
     final status = b?.status ?? d.batteryStatus ?? 'unknown';
     final pal = chartPalette(context);
-    // One reading per UTC day from the server.
-    String day(DateTime t) => utcDayLabel(t, label: false);
+    // A repeater's readings carry their own time; an observer's are one per UTC day.
+    final read = b?.source == 'telemetry';
+    String day(DateTime t) => read ? relativeTime(t) : utcDayLabel(t, label: false);
     final word = switch (status) { 'ok' => 'OK', 'low' => 'Low', 'critical' => 'Critical', _ => 'Unknown' };
     return NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: mv == null ? word : '${voltsText(mv)} · $word', children: [
       if (mv != null) KvRow('Battery', '${voltsText(mv)} · $word', valueKey: const Key('node-battery')),
+      if (b?.latestTempC != null) KvRow('Temperature', AppScope.unitsOf(context).temperature(b!.latestTempC!), valueKey: const Key('node-temperature')),
+      if (b?.latestAt != null || b?.latestTempAt != null) KvRow('Read', relativeTime(b!.latestAt ?? b.latestTempAt), valueKey: const Key('node-battery-read')),
       if (b != null && b.series.length > 1)
         ChartFrame(
           id: 'node-battery',
           title: 'Battery voltage',
           summary: 'From ${voltsText(b.series.first.$2)} to ${voltsText(b.series.last.$2)}.',
-          table: ChartTable(head: const ['Day (UTC)', 'Voltage'], rows: [for (final s in b.series.reversed) [day(s.$1), voltsText(s.$2)]]),
+          table: ChartTable(head: [read ? 'Read' : 'Day (UTC)', 'Voltage'], rows: [for (final s in b.series.reversed) [day(s.$1), voltsText(s.$2)]]),
           chart: TimeLineChart(
             series: [ChartSeries(name: 'Battery', points: [for (final s in b.series) (s.$1, s.$2 / 1000)], color: pal[0])],
             yLabel: 'V',
-            xFormat: day,
+            xFormat: (t) => utcDayLabel(t, label: false),
             refLine: b.lowBelowMv / 1000,
             refLabel: 'low',
           ),

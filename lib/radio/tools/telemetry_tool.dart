@@ -153,6 +153,9 @@ class TelemetryTool with ToolChanges {
   /// Battery and sensor answers kept across restarts (Tools > Telemetry history). Set by the app before the first request;
   /// memory only by default.
   TelemetryHistory saved = TelemetryHistory();
+
+  /// A repeater or room answered (never a person): its key, the time, volts and temperature.
+  void Function(String keyHex, DateTime at, double? volts, double? tempC)? onRepeater;
   DateTime? _lastAt;
   bool _busy = false;
 
@@ -307,6 +310,7 @@ class TelemetryTool with ToolChanges {
       final t = TelemetryPush.tryParse(f)!;
       final r = _fromLpp(who, c.publicKeyHex, false, _clock(), t.lpp);
       _remember(c.publicKeyHex, r);
+      if (r.ok && (c.type == AdvType.repeater || c.type == AdvType.room)) onRepeater?.call(c.publicKeyHex, r.at, r.battery?.value, r.temperature?.value);
       return r;
     } finally {
       waiter.cancel();

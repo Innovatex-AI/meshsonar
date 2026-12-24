@@ -626,4 +626,12 @@ void main() {
       expect(find.byKey(const Key('observer-map')), findsNothing);
     });
   });
+
+  test('a repeater battery carries its own reading time, temperature and limits', () {
+    final b = NodeBattery.fromJson({
+      'latestMv': 3310, 'latestAt': '2026-12-24T10:41:07Z', 'status': 'ok', 'thresholds': {'lowBelowMv': 3100, 'criticalBelowMv': 3000},
+      'series': [], 'source': 'telemetry', 'latestTempC': 21.5, 'latestTempAt': '2026-12-24T10:41:07Z',
+    });
+    expect((b.latestTempC, b.latestTempAt, b.lowBelowMv), (21.5, DateTime.utc(2026, 12, 24, 10, 41, 7), 3100));
+  });
 }

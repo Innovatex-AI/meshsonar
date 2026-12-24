@@ -98,6 +98,7 @@ import 'radio_proof.dart';
 import 'driver_settings_controller.dart';
 import 'privacy_zones_controller.dart';
 import 'region_answer_uploader.dart';
+import 'repeater_readings.dart';
 import 'context_upload_hook.dart';
 import 'drive_context_hook.dart';
 import 'messages.dart';
@@ -632,6 +633,19 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         enabled: () => (uploadSiteConfig ?? _siteConfig)?.repeaterChecks != false,
         log: (l) => debugPrint(l),
       );
+
+  /// Repeater batteries the person reads, shown on the repeater's MeshSonar page (lib/app/repeater_readings.dart).
+  late final RepeaterReadings repeaterReadings = () {
+    final dir = services.uiPrefsFile?.parent;
+    return RepeaterReadings(
+      driverKey: () => _settings.driverKey,
+      api: _wardriveApi,
+      sharing: () => _radioKind != RadioKind.simulator && _settings.telemetryEnabled && _telemetryDisclosed(), // the Simulator's batteries are made up
+      supported: () => (uploadSiteConfig ?? _siteConfig)?.repeaterReadings ?? false,
+      clock: services.clock,
+      file: dir == null ? null : File('${dir.path}${Platform.pathSeparator}repeater_readings.json'),
+    );
+  }();
 
   /// `GET /api/cmh/repeater-regions?key=` (public): the regions [repeaterKey] last told a driver's app it serves.
   Future<RepeaterRegions> repeaterRegions(String repeaterKey) => _wardriveApi().repeaterRegions(repeaterKey);
@@ -1695,6 +1709,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void debugOnBackground() => _onForeground(false);
 
   void _onForeground(bool fg) {
+    if (fg) unawaited(repeaterReadings.flush());
     AppForeground.set(fg); // the radio layer's safety poll and other pure-Dart cadences follow it (battery plan A7)
     _mt?.setForeground(fg);
     _telemetry?.foreground = fg; // 5 s batches in front, 60 s or 50 packets behind (contract section 6)
@@ -1932,6 +1947,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<int> clearMeshTrackLocal() async {
     radioSession?.tools?.forgetPositions();
     await telemetryHistory.clearAll();
+    repeaterReadings.discard();
     return await _mt?.clearLocal() ?? 0;
   }
 
@@ -4315,7 +4331,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _siteConfigMeta = null;
       _tracker.reset();
     }
-    if (_settings.telemetryEnabled && !s.telemetryEnabled) _telemetry?.discard(); // the opt-out takes effect at once
+    if (_settings.telemetryEnabled && !s.telemetryEnabled) {
+      _telemetry?.discard(); // the opt-out takes effect at once
+      repeaterReadings.discard();
+    }
     final prevWeather = _settings.collectionOn(CategoryId.weather);
     final switchedOff = [
       for (final c in dataCategories)

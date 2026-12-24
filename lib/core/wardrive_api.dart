@@ -109,6 +109,24 @@ class CheckinAnswer {
   }
 }
 
+/// One battery / temperature answer of a repeater (`capabilities.repeaterReadings`, site 0238). [battery] = "liion" | "lifepo4" once its owner picked one.
+class RepeaterReading {
+  final String key;
+  final DateTime at;
+  final int? batteryMv;
+  final double? tempC;
+  final String? battery;
+  const RepeaterReading(this.key, this.at, {this.batteryMv, this.tempC, this.battery});
+  Map<String, Object?> toJson() => {'key': key, 'at': at.toUtc().toIso8601String(), 'batteryMv': ?batteryMv, 'tempC': ?tempC, 'battery': ?battery};
+  static RepeaterReading? tryParse(Object? o) {
+    if (o is! Map) return null;
+    final at = DateTime.tryParse('${o['at']}'), mv = o['batteryMv'], t = o['tempC'];
+    if (o['key'] is! String || at == null) return null;
+    return RepeaterReading(o['key'] as String, at.toUtc(),
+        batteryMv: mv is int ? mv : null, tempC: t is num ? t.toDouble() : null, battery: o['battery'] is String ? o['battery'] as String : null);
+  }
+}
+
 /// One answer of a repeater to MeshCore's anonymous "regions" or "basic" request.
 class RepeaterCheckResult {
   final String key;
@@ -241,6 +259,10 @@ class WardriveApi {
     if (results.isEmpty) return;
     await _call('POST', 'repeater-checks', driverKey: driverKey, body: {'results': [for (final r in results) r.toJson()], 'lat': ?lat, 'lon': ?lon});
   }
+
+  /// Repeater batteries and temperatures the person read over the radio (lib/app/repeater_readings.dart).
+  Future<void> reportReadings(String driverKey, List<RepeaterReading> readings) =>
+      _call('POST', 'repeater-readings', driverKey: driverKey, body: {'readings': [for (final r in readings) r.toJson()]});
 
   /// What [repeaterKey] (64 hex) last answered a driver's app about its regions. Public: no driver key is sent.
   Future<RepeaterRegions> repeaterRegions(String repeaterKey) async {
