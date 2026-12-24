@@ -6,6 +6,8 @@ import '../core/api.dart';
 
 String friendlyError(Object e, {String action = 'That'}) {
   if (e is CmatException) {
+    // The phone's own check, before anything is sent.
+    if (e.message == 'no driver key') return 'This phone is not set up yet. Set it up in Settings › Account.';
     switch (e.status) {
       case 401:
         return 'The server doesn\'t know this phone. Set it up again in Settings › Account.';

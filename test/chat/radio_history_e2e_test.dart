@@ -1,5 +1,6 @@
 // End to end: messages while the phone is disconnected, then the phone connects. The real link, message sync, history sync,
 // chat controller, chat service and sqlite run against a simulated radio (test/support/history_radio.dart).
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +11,7 @@ import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/secret_store.dart';
 import 'package:meshsonar/chat/store.dart';
 import 'package:meshsonar/radio/companion_link.dart';
-
+import 'package:meshsonar/radio/radio_backlog.dart' show encodeBkInfo;
 import 'package:meshsonar/radio/radio_history.dart';
 import 'package:meshsonar/radio/radio_session_impl.dart';
 
@@ -35,10 +36,11 @@ class Phone {
     });
   }
 
-  Future<void> connect(HistoryRadio r) async {
+  Future<void> connect(HistoryRadio r, {bool handoff = false}) async {
     final link = MeshCoreCompanionLink(r.connect(), timeout: const Duration(milliseconds: 500), messagePollInterval: const Duration(hours: 1), holdMessagesUntilSaved: true);
     await link.start();
     session = LinkRadioSession(link);
+    if (handoff) unawaited(link.sendNoReply(encodeBkInfo())); // as the hand-off does right after connecting
     await ctl.onSession(session);
   }
 
@@ -109,6 +111,32 @@ void main() {
     expect(p.msg(ch, 'my channel message').isOutgoing, isTrue);
     expect(p.added.where((e) => e.notify), hasLength(6), reason: 'one alert per received message, none for own ones');
     expect(p.store.messages.conversation(bobConv)!.lastTsMs! ~/ 1000, t + 240);
+  });
+
+  test('over Wi-Fi the radio refuses the hand-off command: the channels and their history still arrive', () async {
+    final r = radioWith();
+    r.channel(1, 'Ann', 'while away', at: nowSecs() - 100, taken: true);
+    await p.connect(r, handoff: true);
+    await p.caughtUp(r);
+    expect(p.texts(p.channelConv(r, 1)), ['while away']);
+  });
+
+  test('a failed channel read is tried again before the history is read', () async {
+    final r = radioWith()..failChannelReads = 2;
+    r.channel(1, 'Ann', 'while away', at: nowSecs() - 100, taken: true);
+    await p.sync(r);
+    expect(p.texts(p.channelConv(r, 1)), ['while away']);
+  });
+
+  test('channels that cannot be read: the history waits on the radio until a refresh reads them', () async {
+    final r = radioWith()..failChannelReads = 3;
+    r.channel(1, 'Ann', 'while away', at: nowSecs() - 100, taken: true);
+    await p.connect(r);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(r.asked.where((a) => a.startsWith('get')), isEmpty);
+    await p.ctl.refreshFromRadio();
+    await p.caughtUp(r);
+    expect(p.texts(p.channelConv(r, 1)), ['while away']);
   });
 
   test('a reconnect with nothing new adds nothing and reads from the saved place', () async {

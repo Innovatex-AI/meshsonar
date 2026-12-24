@@ -356,15 +356,16 @@ class ChannelAdmin {
 
   /// Brings the phone's channel rows in line with the radio's slots (run on every connect). The radio wins for what is on
   /// air: a slot another app rewrote becomes a new row and the old row keeps its history but loses the slot. Channels set
-  /// up in another app appear here. The wardrive channel becomes the System channel.
-  Future<void> syncFromRadio(String radioId) async {
+  /// up in another app appear here. The wardrive channel becomes the System channel. False: the radio's channels could not
+  /// be read, nothing was changed.
+  Future<bool> syncFromRadio(String radioId) async {
     final r = radio();
-    if (r == null) return;
+    if (r == null) return false;
     final List<RadioSlot> slots;
     try {
       slots = await r.slots();
     } catch (_) {
-      return; // best effort: the lists still show what the phone knows
+      return false; // best effort: the lists still show what the phone knows
     }
     final wardrive = wardriveChannelName().trim().toLowerCase();
     final wardriveSecret = wardrive.startsWith('#') ? hashtagSecret16(wardrive) : null;
@@ -409,6 +410,7 @@ class ChannelAdmin {
       }
     }
     if (changed) onChanged();
+    return true;
   }
 
   /// The wardrive channel was just added to [slot] for a drive: the phone's row knows it before the first message comes.

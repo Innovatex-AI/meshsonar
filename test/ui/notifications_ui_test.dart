@@ -12,6 +12,7 @@ import 'package:meshsonar/alerts/ble_lifecycle_log.dart';
 import 'package:meshsonar/alerts/saved_radios_store.dart';
 import 'package:meshsonar/alerts/launch_reconnect.dart';
 import 'package:meshsonar/alerts/radio_queue_watch.dart';
+import 'package:meshsonar/chat/chat_service.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/platform/local_notifications.dart';
@@ -308,6 +309,7 @@ void main() {
       final s = await install(tester);
       final h = chat.Harness();
       final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+      h.store.db.putSetting(ChatService.lastRadioSetting, chat.radioA);
       s.coordinator.attachChat(h.service);
       await tester.pumpWidget(MaterialApp(home: ConversationAlertsScreen(s.runtime)));
       expect(find.text('Ohio'), findsOneWidget);

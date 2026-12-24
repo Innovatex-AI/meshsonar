@@ -21,7 +21,7 @@ import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/radio_api.dart';
-import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/app.dart' show AppScope, AppTab, ShellController;
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 
 import 'chat_harness.dart';
@@ -114,7 +114,8 @@ void main() {
         ctl = await _connect(t, state);
         _printChats(ctl, 'after reconnecting');
       }
-      await openShellTab(t, 'Chats');
+      Navigator.of(t.element(find.byType(Scaffold).first)).popUntil((r) => r.isFirst); // the setup page of a first connect
+      ShellController.active!.select(AppTab.chat);
       await _screen(t, 'chats');
       final all = ctl.service.conversations(radioId: ctl.radioId);
       final ConversationSummary? c = _chat.isEmpty ? all.firstOrNull : all.where((c) => c.title.toLowerCase().contains(_chat.toLowerCase())).firstOrNull;

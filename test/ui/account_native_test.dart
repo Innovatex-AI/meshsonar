@@ -439,6 +439,19 @@ void main() {
     expect(h.ac.calls.where((c) => c == 'reports').length, 3);
   });
 
+  testWidgets('my reports: a phone that is not set up says so (it was a blank page)', (tester) async {
+    final h = AcctHarness();
+    await h.state.init();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    await h.state.updateSettings(h.state.settings.copyWith(driverKey: ''));
+    push(tester, const ReportsHistoryScreen());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('reports-error')), findsOneWidget);
+    expect(find.textContaining('not set up'), findsWidgets);
+  });
+
   testWidgets('my reports: 375 pt wide at 2x text lays out with no overflow', (tester) async {
     final h = await open(tester);
     usePhoneLargeText(tester);

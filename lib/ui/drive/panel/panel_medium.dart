@@ -10,11 +10,13 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
 import '../../../core/heard.dart' show haversineM;
+import '../../../core/hop_words.dart' show unknownHop;
 import '../../../core/model.dart';
 import '../../../core/region_repeaters_api.dart' show RegionRepeater;
 import '../../../radio/radio_api.dart' show GeoFix;
 import '../../design/tokens.dart';
 import '../../drive_stats.dart' show formatDuration;
+import '../../repeater_widgets.dart' show RepeaterIdChip;
 import '../../theme.dart';
 import '../../widgets.dart';
 import '../drive_controls.dart';
@@ -104,10 +106,13 @@ class MediumContent {
       for (final e in ech) {
         if (!seen.add(e.repeater)) continue;
         if (heardRows.length == 2) break;
+        final name = (nameOf ?? s.repeaterLabel)(e.repeater);
         heardRows.add(SizedBox(
           height: 44,
           child: Row(children: [
-            Expanded(child: Text((nameOf ?? s.repeaterLabel)(e.repeater), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+            Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+            // Nobody knows the name: the id tells two of them apart.
+            if (name == unknownHop) Padding(padding: const EdgeInsets.only(right: 8), child: RepeaterIdChip(e.repeater)),
             Text(e.snrDb == null ? '' : '${e.snrDb! > 0 ? '+' : ''}${e.snrDb!.toStringAsFixed(1)} dB', style: numberStyle(context, size: 14, weight: FontWeight.w500)),
           ]),
         ));

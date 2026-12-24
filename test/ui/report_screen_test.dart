@@ -63,11 +63,10 @@ void main() {
     expect(squares, hasLength(3), reason: 'the three cells are still squares');
   });
 
-  testWidgets('report map: without tool style (the bundled definition) no zone and no key, as in build 73', (tester) async {
+  testWidgets('report map: the bundled definition draws the zone and its key too (first start with no internet)', (tester) async {
     await openReport(tester, def: MapDefinition.bundled, zones: const [PrivacyZone(lat: 40.1031, lon: -82.9301, radiusM: 200)]);
-    expect(dashedPolygons(tester), isEmpty);
-    expect(find.byKey(const Key('drive-key')), findsNothing);
-    expect(find.byType(CircleLayer), findsNothing);
+    expect(dashedPolygons(tester), isNotEmpty);
+    expect(find.byKey(const Key('drive-key')), findsOneWidget);
   });
 
   testWidgets('report opens from drive detail and shows hero numbers, new grids and repeaters', (tester) async {
