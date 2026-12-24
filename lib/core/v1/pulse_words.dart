@@ -17,7 +17,7 @@ import 'network_api.dart' show PulseEvent;
       return (
         title: e.title,
         detail: 'Last heard ${timeOrShortDateTime(last, now: now)}.'
-            '${hours == null ? '' : ' It was heard in $hours of the 168 hours before.'} Others nearby are still heard.',
+            '${hours == null ? '' : ' It was heard in $hours of the 168 hours before.'} Other nodes in the region are still heard.',
       );
     case 'traffic_spike' || 'traffic_drop':
       if (hour == null || seen == null || usual == null || usual <= 0) break;
@@ -35,7 +35,7 @@ import 'network_api.dart' show PulseEvent;
       return (
         title: e.title,
         detail: 'In the hour from ${timeOrShortDateTime(hour, now: now)} it heard ${_group(seen)} ${seen == 1 ? 'packet' : 'packets'}. '
-            'Usual: ${_group(usual)}. Check its antenna, power and connection.',
+            'Usual: ${_group(usual)}. The rest of the region was normal, so check its antenna, power and connection.',
       );
   }
   return (title: e.title, detail: e.detail);

@@ -16,7 +16,7 @@ void main() {
             {'lastHeardAt': '2026-12-22T20:51:32.000Z', 'heardHours7d': 150}),
         now: now);
     expect(w.title, 'Hilltop went quiet');
-    expect(w.detail, 'Last heard ${at(DateTime.utc(2026, 12, 22, 20, 51, 32))}. It was heard in 150 of the 168 hours before. Others nearby are still heard.');
+    expect(w.detail, 'Last heard ${at(DateTime.utc(2026, 12, 22, 20, 51, 32))}. It was heard in 150 of the 168 hours before. Other nodes in the region are still heard.');
   });
 
   test('traffic up and down', () {
@@ -32,7 +32,7 @@ void main() {
 
   test('an observer that hears little', () {
     final w = pulseWords(ev('observer_deaf', 'An observer hears 1% of its usual traffic', 'x', {'hour': '2026-12-23T16:00:00.000Z', 'expected': 221, 'observed': 1}), now: now);
-    expect(w.detail, contains('it heard 1 packet. Usual: 221. Check its antenna, power and connection.'));
+    expect(w.detail, contains('it heard 1 packet. Usual: 221. The rest of the region was normal, so check its antenna, power and connection.'));
   });
 
   test('without its numbers, or a kind not known here, the server\'s words stay', () {
