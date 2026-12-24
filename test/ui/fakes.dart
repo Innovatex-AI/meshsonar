@@ -488,6 +488,9 @@ class FakeSyncService implements SyncService {
   final List<String> syncedSessions = [];
   int syncAllCalls = 0;
 
+  /// When set, an upload of one drive hangs on it (a phone with no signal).
+  Future<void>? hold;
+
   /// Set to make the next syncs fail like a network error (pings must stay).
   String? failWith;
   Object? throwError;
@@ -498,6 +501,7 @@ class FakeSyncService implements SyncService {
   @override
   Future<SyncReport> syncSession(String sessionId) async {
     syncedSessions.add(sessionId);
+    if (hold != null) await hold;
     if (throwError != null) throw throwError!;
     if (failWith != null) return SyncReport(sessions: 1, error: failWith, retryAfterSec: failRetryAfterSec);
     final un = await store.unsyncedPings(sessionId);

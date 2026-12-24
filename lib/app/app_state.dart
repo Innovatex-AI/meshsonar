@@ -1634,6 +1634,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     unawaited(refreshLocationAccess());
     unawaited(ensureKey());
     unawaited(syncPrivacyZonesIfPending());
+    if (_unsaved.isNotEmpty) unawaited(retryUnsaved());
     unawaited(_retryPendingUploads());
     unawaited(syncRepeaterLists(SyncTrigger.resume));
     unawaited(_refreshRegionIndexIfDue());
@@ -3191,7 +3192,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   final Set<String> _seenPingIds = {};
-  final List<DrivePing> _unsaved = [];
+  // With the drive each belongs to: a later drive must never receive them.
+  final List<(String, DrivePing)> _unsaved = [];
   int get unsavedCount => _unsaved.length;
   Future<void> _writeChain = Future.value();
   StreamSubscription<DrivePing>? _pingSub;
@@ -3499,7 +3501,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _session = null;
       _mt?.driveStopped();
       _logError('Starting the drive failed', e);
-      _say('Couldn\'t start the drive. ${friendlyError(e, action: 'Starting')}');
+      _say(friendlyError(e, action: 'Starting the drive'));
     } finally {
       _busy = false;
       notifyListeners();
@@ -3558,36 +3560,39 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void _enqueueWrite(String sessionId, DrivePing ping) {
     _writeChain = _writeChain.then((_) async {
       // Retry anything that failed earlier first, in order.
-      final pending = [..._unsaved, ping];
-      _unsaved.clear();
-      for (var i = 0; i < pending.length; i++) {
-        try {
-          await services.store.appendPing(sessionId, pending[i]);
-          if (_session?.id == sessionId) unawaited(_ctx?.onPingSaved(pending[i])); // context only after the ping is saved
-        } catch (e) {
-          _unsaved.addAll(pending.sublist(i));
-          _say('Couldn\'t save a ping to this device; will retry. ${friendlyError(e, action: 'Saving')}');
-          return;
-        }
-      }
+      final again = _unsaved.isNotEmpty;
+      _unsaved.add((sessionId, ping));
+      final e = await _writeUnsaved();
+      if (e != null && !again) _say(friendlyError(e, action: 'Saving a ping')); // once; the Map's strip counts what waits
     });
   }
 
-  Future<void> _flushWrites() async {
-    await _writeChain;
-    final sid = _session?.id;
-    if (_unsaved.isNotEmpty && sid != null) {
-      final pending = List.of(_unsaved);
-      _unsaved.clear();
-      for (var i = 0; i < pending.length; i++) {
-        try {
-          await services.store.appendPing(sid, pending[i]);
-        } catch (e) {
-          _unsaved.addAll(pending.sublist(i));
-          break;
-        }
+  /// Writes the pings that wait, oldest first, each to its own drive. Returns the error when the phone still refuses.
+  Future<Object?> _writeUnsaved() async {
+    while (_unsaved.isNotEmpty) {
+      final (id, ping) = _unsaved.first;
+      try {
+        await services.store.appendPing(id, ping);
+      } catch (e) {
+        return e;
       }
+      _unsaved.remove((id, ping)); // not removeAt(0): the drive may have been deleted meanwhile
+      if (_session?.id == id) unawaited(_ctx?.onPingSaved(ping)); // context only after the ping is saved
     }
+    return null;
+  }
+
+  /// Tries again to write the pings the phone refused (storage full); each goes to the drive it belongs to.
+  Future<void> retryUnsaved() async {
+    await _flushWrites();
+    await refreshSessions();
+  }
+
+  Future<void> _flushWrites() async {
+    final had = _unsaved.isNotEmpty;
+    _writeChain = _writeChain.then((_) => _writeUnsaved()).then((_) {});
+    await _writeChain;
+    if (had) notifyListeners();
   }
 
   Future<DrivePing?> pingNow() async {
@@ -3678,7 +3683,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         _say(friendlyError(e, action: 'Closing the drive'));
       }
       if (_unsaved.isNotEmpty) {
-        _say('${_unsaved.length} ping(s) couldn\'t be saved to this device. Export the drive before closing the app.');
+        _say('${_unsaved.length} ping${_unsaved.length == 1 ? '' : 's'} not saved yet. Check your phone\'s free storage and keep the app open.');
       }
       _lastSession = session.copyWith(endedAt: services.clock().toUtc());
       _lastFinishedSessionId = session.id;
@@ -3970,7 +3975,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final parts = <String>['Uploaded ${r.stored} new ping${r.stored == 1 ? '' : 's'}'];
     if (r.duplicate > 0) parts.add('${r.duplicate} already on the server');
     if (r.rejected > 0) parts.add('${r.rejected} rejected');
-    parts.addAll(contextReportParts(r));
+    parts.addAll(contextRefusedParts(r));
     _lastSyncMessage = '${parts.join(', ')}.';
     if (quietIfNothing && r.stored == 0 && r.duplicate == 0 && r.rejected == 0 && !r.hasContextActivity) {
       _say('Drive saved. Nothing new to upload.');
@@ -4071,6 +4076,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     } catch (_) {}
     try {
       await services.store.deleteSession(sessionId);
+      _unsaved.removeWhere((x) => x.$1 == sessionId);
       if (_lastFinishedSessionId == sessionId) _lastFinishedSessionId = null;
       if (_lastSession?.id == sessionId) {
         _lastSession = null;

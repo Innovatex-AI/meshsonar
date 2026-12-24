@@ -17,6 +17,7 @@ import '../ping_log_screen.dart' show openPingLog;
 import '../region/region_switch_sheet.dart' show showNearestRegionsSheet;
 import '../report/drive_report_screen.dart';
 import '../theme.dart';
+import 'drive_counts.dart';
 import 'first_drive_guide.dart';
 
 void openConnect(BuildContext context) {
@@ -42,7 +43,7 @@ Future<bool> confirmAndStopDrive(BuildContext context, AppState s) async {
   final v = await showAppActionSheet<String>(
     context,
     title: 'Stop this drive?',
-    message: _stopMessage(s.pingCount),
+    message: _stopMessage(s.txPingCount, packets: s.pingCount - s.txPingCount),
     actions: [
       const AppAction<String>('Stop drive', 'stop', destructive: true, key: Key('stop-drive-confirm')),
       if (s.pingCount > 0) const AppAction<String>('Stop and view report', 'report', destructive: true, key: Key('stop-drive-report')),
@@ -56,16 +57,31 @@ Future<bool> confirmAndStopDrive(BuildContext context, AppState s) async {
     unawaited(s.stopDrive());
     return true;
   }
-  await s.stopDrive();
-  final id = s.lastFinishedSessionId;
-  if (id != null && context.mounted) unawaited(openFinishedDriveReport(context, id));
+  // stopDrive also waits for the upload (up to minutes with no signal). The report only needs the saved drive, so it opens
+  // as soon as that is closed on the phone.
+  final id = s.currentSession?.id;
+  final saved = Completer<void>();
+  void check() {
+    if (!s.driving && !s.busy && !saved.isCompleted) saved.complete();
+  }
+
+  s.addListener(check);
+  unawaited(s.stopDrive().whenComplete(() {
+    if (!saved.isCompleted) saved.complete();
+  }));
+  await saved.future;
+  s.removeListener(check);
+  if (id != null && !s.driving && context.mounted) unawaited(openFinishedDriveReport(context, id));
   return true;
 }
 
-String _stopMessage(int? pings) => pings == null
-    ? 'It is saved on this phone.'
-    // A drive stopped before its first ping is empty: say so before the tap, not after.
-    : (pings == 0 ? 'No ping has been sent yet, so this drive will be empty.' : '$pings ${pings == 1 ? 'ping' : 'pings'} so far. The drive is saved on this phone.');
+String _stopMessage(int? pings, {int packets = 0}) {
+  if (pings == null) return 'It is saved on this phone.';
+  if (pings > 0) return '$pings ${pings == 1 ? 'ping' : 'pings'} so far. The drive is saved on this phone.';
+  if (packets > 0) return '${packetsHeard(packets)} so far. The drive is saved on this phone.';
+  // A drive stopped before its first ping is empty: say so before the tap, not after.
+  return 'No ping has been sent yet, so this drive will be empty.';
+}
 
 /// "Stop this drive?" so a bump in the car can't end a drive. An iOS action sheet: the red Stop drive row, then a
 /// separate Keep driving (cancel). Returns true to stop; dismissing the sheet keeps driving.

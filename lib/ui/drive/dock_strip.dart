@@ -35,19 +35,19 @@ StripInfo? stripFor(AppState s, GpsHealth h) {
   VoidCallback? gpsAction() => h.action == GpsHealthAction.none ? null : () => unawaited(s.openGpsSettings(h.action));
   if (s.driving) {
     if (h.kind == GpsHealthKind.noFix) {
-      return StripInfo(StripKind.gpsLost, 'GPS lost - pings paused', actionLabel: h.action == GpsHealthAction.none ? null : 'Open Settings', action: gpsAction(), severe: true);
+      return StripInfo(StripKind.gpsLost, 'GPS lost, pings paused', actionLabel: h.action == GpsHealthAction.none ? null : 'Open Settings', action: gpsAction(), severe: true);
     }
-    if (s.reconnecting) return const StripInfo(StripKind.radioLost, 'Radio lost - reconnecting', severe: true);
+    if (s.reconnecting) return const StripInfo(StripKind.radioLost, 'Radio lost, reconnecting', severe: true);
     if (h.kind == GpsHealthKind.approximate) {
       return StripInfo(StripKind.preciseOff, 'Precise Location is off', actionLabel: 'Open Settings', action: gpsAction(), severe: true);
     }
     if (h.kind == GpsHealthKind.noPermission) {
       return StripInfo(StripKind.permission, 'Location is off', actionLabel: 'Open Settings', action: gpsAction(), severe: true);
     }
-    if (s.unsavedCount > 0) return StripInfo(StripKind.unsynced, '${s.unsavedCount} ping${s.unsavedCount == 1 ? '' : 's'} not yet saved to this phone - retrying');
+    if (s.unsavedCount > 0) return StripInfo(StripKind.unsynced, '${s.unsavedCount} ping${s.unsavedCount == 1 ? '' : 's'} not saved yet, trying again');
     if (h.kind == GpsHealthKind.weak) {
       final acc = h.accuracyM;
-      return StripInfo(StripKind.gpsWeak, acc == null ? 'GPS signal weak' : 'GPS signal weak (+/-${s.units.shortLength(acc)})',
+      return StripInfo(StripKind.gpsWeak, acc == null ? 'GPS signal weak' : 'GPS signal weak (±${s.units.shortLength(acc)})',
           actionLabel: h.action == GpsHealthAction.none ? null : 'Open Settings', action: gpsAction());
     }
     // GpsHealthKind.waiting is not trouble yet: the capsule says "GPS..." and the strip stays hidden (the panel does not jump at every start).
@@ -65,7 +65,11 @@ StripInfo? stripFor(AppState s, GpsHealth h) {
   }
   // Idle: pings a write could not save yet (the Medium banner that said it a second time is gone, Round 1 F6). Same order
   // as while driving: after the location messages.
-  if (s.unsavedCount > 0) return StripInfo(StripKind.unsynced, '${s.unsavedCount} ping${s.unsavedCount == 1 ? '' : 's'} not yet saved to this phone - retrying');
+  // Nothing writes while idle, so the strip carries the retry.
+  if (s.unsavedCount > 0) {
+    return StripInfo(StripKind.unsynced, '${s.unsavedCount} ping${s.unsavedCount == 1 ? '' : 's'} not saved yet',
+        actionLabel: 'Try again', action: () => unawaited(s.retryUnsaved()));
+  }
   return null;
 }
 

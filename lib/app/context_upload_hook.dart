@@ -75,6 +75,15 @@ List<String> contextReportParts(SyncReport r) {
   ];
 }
 
+/// For the upload message people read: only what the server refused, in plain words. The counts of what went up are in the log.
+List<String> contextRefusedParts(SyncReport r) {
+  final n = r.samplesRejected + r.contextRejected;
+  return [
+    if (n > 0) '$n extra ${n == 1 ? 'reading' : 'readings'} refused by the server',
+    if (r.contextFallbacks > 0) 'the drive\'s extra readings were refused and are tried again next time',
+  ];
+}
+
 /// Said plainly wherever an erase is not possible; it claims nothing beyond that.
 const String serverCannotEraseText = 'This server cannot erase drive context from the app. What it already holds stays '
     'there until its operator removes it.';
