@@ -315,7 +315,7 @@ void main() {
       'message-log',
       'report-problem',
       'about',
-      'terms-of-service-link',
+      'help',
       'key-website',
     ]) {
       // A row on a page (unit-distance, privacy-what-shared) is reached through its page; showSetting opens it.
@@ -340,7 +340,7 @@ void main() {
       }
       expect(list.hitTestable(), findsOneWidget, reason: 'came back from $key');
     }
-    expect(h.openedUrls.map((u) => u.path), containsAll(['/privacy', '/terms']));
+    expect(h.openedUrls.map((u) => u.path), containsAll(['/privacy']));
     // Build 76: "Manage privacy zones on the website" is no longer a Settings row; the link is on the Privacy zones
     // screen (zones-website), and the old id still resolves to the Privacy zones row.
     expect(find.byKey(const Key('privacy-zones-website')), findsNothing);

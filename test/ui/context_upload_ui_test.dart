@@ -115,7 +115,7 @@ void main() {
     testWidgetsT('weather is live only when the server looks it up and accepts v1.2', (tester) async {
       await open(tester, caps: _v12);
       await showSetting(tester, 'collect-weather-toggle');
-      expect(inTile('collect-weather-toggle', 'On: this server looks up weather near your uploaded drives'), findsOneWidget);
+      expect(inTile('collect-weather-toggle', 'Data: Open-Meteo.com, CC BY 4.0.'), findsOneWidget);
       expect(inTile('collect-weather-toggle', 'Not available yet'), findsNothing);
     });
 

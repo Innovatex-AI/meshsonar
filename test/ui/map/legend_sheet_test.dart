@@ -291,17 +291,24 @@ void main() {
       expect(find.text('Strong: +5 dB or better'), findsOneWidget);
     });
 
-    testWidgets('from Settings > About > Map legend', (tester) async {
+    testWidgets('from Help > Map legend', (tester) async {
       useHugeScreen(tester);
       final h = Harness();
       await h.pumpApp(tester);
       await openSettingsTab(tester);
       await tester.pumpAndSettle();
-      await scrollSettingsUntil(tester, find.byKey(const Key('map-legend')), step: 200);
-      await tester.ensureVisible(find.byKey(const Key('map-legend')));
+      await tester.enterText(find.byKey(const Key('settings-search')), 'map legend');
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byKey(const Key('map-legend'))).height, greaterThanOrEqualTo(48));
-      await tester.tap(find.byKey(const Key('map-legend')));
+      await tester.tap(find.byKey(const Key('search-result-map-legend')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('legend-sheet')), findsOneWidget, reason: 'a search opens the legend itself');
+      Navigator.of(tester.element(find.byKey(const Key('legend-sheet')))).pop();
+      await tester.pumpAndSettle();
+      await scrollSettingsUntil(tester, find.byKey(const Key('help')), step: 200);
+      await tester.tap(find.byKey(const Key('help')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('more-legend'))).height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('more-legend')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('legend-sheet')), findsOneWidget);
     });

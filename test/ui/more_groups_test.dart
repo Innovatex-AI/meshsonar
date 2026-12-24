@@ -20,7 +20,7 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('build 83: Tools is four groups (Your network: build 100) in a fixed order; Help sits under Settings > About', (tester) async {
+  testWidgets('build 83: Tools is four groups (Your network: build 100) in a fixed order; Help sits under Settings > Help & about', (tester) async {
     tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -57,7 +57,7 @@ void main() {
     await scrollSettingsUntil(tester, find.byKey(const Key('help')));
     await tester.tap(find.byKey(const Key('help')));
     await tester.pumpAndSettle();
-    for (final k in ['more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-discord', 'more-privacy-policy', 'more-terms']) {
+    for (final k in ['more-whats-wrong', 'more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-discord', 'more-privacy-policy', 'more-terms']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: '$k is under Help');
     }
     // One name per thing (round 5 S7): the legend is "Map legend" here as in Settings.

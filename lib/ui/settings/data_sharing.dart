@@ -307,19 +307,17 @@ DataCategory _driveCategory(
 }
 
 String? _barometerStatus(AppState s) => switch (s.barometerStatus) {
-      SensorStatus.unsupported => 'This phone or app build has no barometer support, so nothing is read.',
+      SensorStatus.unsupported => 'This phone has no barometer support, so nothing is read.',
       SensorStatus.unavailable =>
-        'The phone gave no barometer readings on the last drive: it has no barometer, or (on iPhone) Motion & Fitness '
-            'access is off for MeshSonar in the phone\'s Settings.',
+        'No readings on the last drive. The phone has no barometer, or on iPhone Motion & Fitness access is off for '
+            'MeshSonar.',
       SensorStatus.notStarted => 'Read during your next drive. An iPhone asks for Motion & Fitness access the first time.',
       SensorStatus.reading => 'Reading the barometer during this drive.',
     };
 
 String? _weatherStatus(AppState s) => weatherLive(s)
-    ? 'On: this server looks up weather near your uploaded drives (about ${s.units.distance(5000)}). '
-        'Data: Open-Meteo.com, CC BY 4.0.'
-    : 'Not available yet on this server: it does not look up weather for drives, so nothing is collected or sent. '
-        'Your choice is kept for when it does.';
+    ? 'On, to about ${s.units.distance(5000)}. Data: Open-Meteo.com, CC BY 4.0.'
+    : 'Not available yet on this server: it does not look up weather for drives.';
 
 /// The stream-7 drive-context categories, in disclosure order (lib/core/data_categories.dart).
 final List<DataCategory> driveContextCategories = [

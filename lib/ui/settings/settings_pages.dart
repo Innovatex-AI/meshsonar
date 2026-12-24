@@ -120,7 +120,7 @@ String? settingsPageHelp(String id) => switch (id) {
       'uploads' => drivesHelp,
       'battery' => batteryHelp,
       'observer' => observerHelp,
-      'sharing' => 'Each kind of drive data is saved with your drive. Off stops it at once.',
+      'sharing' => 'Recorded with each drive.',
       'delivery' => deliveryHelp,
       'meshtrack' => meshTrackHelp,
       'storage-items' => storageHelp,
@@ -210,7 +210,7 @@ class _SettingsPageScreenState extends State<SettingsPageScreen> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final p = settingsPage(widget.pageId);
-    // What is shared: where the data goes is said once at the top, not under every switch (build 77, round 5 S8).
+    // Drive data: where the data goes is said once at the top, not under every switch (build 77, round 5 S8).
     final help = p.id == 'sharing' ? '${settingsPageHelp(p.id)} ${contextDestinationLine(AppScope.of(context))}' : settingsPageHelp(p.id);
     final rows = settingsPageRows(context, p.id);
     return Scaffold(
