@@ -999,6 +999,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// answers.
   PublicCoverage? get networkCoverage => _networkCoverage;
 
+  /// No coverage, and an answer still on its way is ignored. The hub answers with Columbus when no region is named, and the map
+  /// would open there: with [noRegionYet] nothing is drawn.
+  void _dropCoverage() {
+    _coverageSeq++;
+    _networkCoverage = null;
+    _coverageMeta = null;
+    _coverageLoading = _coverageFailed = false;
+  }
+
   /// Fetches [networkCoverage] once. A failure never clears cells already on screen — stale coverage is still
   /// useful for "where hasn't this been driven", so it's kept rather than blanked on a network hiccup; failures
   /// are logged quietly, same as [refreshSiteConfig]. Called unawaited at startup and again whenever the server
@@ -1008,6 +1017,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (query != null) _coverageQuery = query;
     final q = _coverageQuery;
     final seq = ++_coverageSeq;
+    if (noRegionYet) {
+      final had = _networkCoverage != null || _coverageLoading;
+      _dropCoverage();
+      if (had) notifyListeners();
+      return;
+    }
     // The meta carries the data version the tiles are keyed by: re-read it with every coverage refresh so new drives show.
     if (coverageV2) unawaited(refreshCoverageMeta());
     _coverageLoading = true;
@@ -1133,6 +1148,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     }
   }
 
+  /// On the MeshSonar hub, which has many regions, with none known: never located and none picked.
+  bool get noRegionYet => regionIndex.length > 1 && viewingRegion == null && isSameServer(_settings.serverUrl, defaultServerUrl);
+
   /// True when [siteConfig] belongs to the viewed region. On the MeshSonar hub it is fetched per region, so for a moment
   /// after a switch it is still the previous region's: nothing about a preset may be shown from it then.
   bool get siteConfigIsForViewing {
@@ -1203,6 +1221,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   String? _viewCode;
   void _syncViewing() {
     final v = viewingRegion;
+    // The first launch asks before the region list is here.
+    if (v == null && (_networkCoverage != null || _coverageLoading) && noRegionYet) _dropCoverage();
     if (v?.code == _viewCode) return;
     _viewCode = v?.code;
     _refreshSyncedNames();

@@ -12,7 +12,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **"Start drive" from Siri or the widget works when the app was closed.** It waits up to a minute for your radio.
 - iPhone widget, Lock Screen drive and launch screens are orange on graphite, like the rest of the app.
 - **Trace and Ping work for repeaters behind other repeaters.** Discover regions follows MeshCore's rules and says why a repeater did not answer.
-- **The app no longer assumes you are in Columbus.** Pick a region, or let GPS find it.
+- **The app no longer assumes you are in Columbus.** Pick a region, or let GPS find it. Until then the map shows no coverage instead of Columbus'.
 - **Map filters filter the coverage too** and a chip on the map clears them. Coverage growth shows how the map filled in.
 - **Your radio stays as you left it:** ending a drive takes its region off the radio, a repeater check leaves your contacts alone, and a change on the Radio page never undoes what another app set.
 - **Connecting a radio** says why it failed, and a tap on a radio beats auto-connect. New alert when your radio's battery is low.
@@ -32,6 +32,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.
 - **Find route** for a repeater: the app looks for repeaters near you and suggests a route by name. With no suggestion it can ask everyone nearby once, and your radio learns the way. If nobody answers, the route you had is put back.
 - **Check your repeaters from one page.** My repeaters has **Check all**: your radio asks each repeater you claimed for its battery and uptime, one at a time, and every row shows the answer and when. **Check once a day** does it for you while the app is open and your radio is connected, using the route your radio has saved, at any distance. It is off until you turn it on, and it never floods. A repeater with no saved route is asked only when you tap.
+- My repeaters says in one line how your repeaters are doing ("2 of 3 repeaters are active"), and no label is cut off.
 - **My repeaters uses the same words as the website:** Active (heard in the last 48 hours), Quiet (2 to 14 days) and Not heard lately. The car's list too.
 - **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors).
 

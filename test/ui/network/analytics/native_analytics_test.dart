@@ -260,7 +260,7 @@ void main() {
       await t.pumpAndSettle();
       expect(seen.where((u) => u.path == '/v1/status'), hasLength(1), reason: 'one call');
       expect(t.widget<Text>(find.byKey(const Key('status-overall'))).data, 'Partly working');
-      expect(find.text('MeshSonar listening stations'), findsOneWidget, reason: 'named by the app on an older server');
+      expect(find.text('MeshSonar observers'), findsOneWidget, reason: 'named by the app on an older server');
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-first_party_mqtt'))).data, contains('1,200 packets in the last hour'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('last hour not counted yet'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('not heard yet'));

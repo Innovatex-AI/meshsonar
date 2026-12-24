@@ -199,14 +199,21 @@ void main() {
 
   test('nothing known (no fix, no region ever viewed): no region is guessed and no preset shown; one region only: that one; no index: the world', () async {
     make();
+    h.client.publicCoverageResult = const PublicCoverage(cells: [], asOf: '2026-09-01T00:00:00Z', grid: CoverageGrid.square(cellDeg: 0.01));
     h.location.currentFix = () => null;
     await h.state.init();
     await launched();
+    expect(h.client.publicCoverageCalls, greaterThan(0), reason: 'asked before the region list was there');
     expect(h.state.regionIndex.length, greaterThan(1));
     expect(h.state.viewingRegion, isNull, reason: 'it used to be Columbus for everyone');
     expect(h.state.siteConfigIsForViewing, isFalse);
     expect(h.state.viewingPreset, isNull, reason: "the hub's own answer names Columbus' preset: nobody else's");
     expect(h.state.settings.regionLast, isNull);
+    expect(h.state.noRegionYet, isTrue);
+    expect(h.state.networkCoverage, isNull, reason: "the hub's coverage is Columbus', and the map would open there");
+    await h.state.refreshNetworkCoverage();
+    expect(h.state.networkCoverage, isNull);
+    expect(h.state.networkCoverageLoading, isFalse);
 
     make(index: const [day]);
     h.location.currentFix = () => null;

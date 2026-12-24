@@ -261,7 +261,7 @@ class StatusReport {
 String statusSourceName(StatusSource s) =>
     s.label ??
     switch (s.pipeline) {
-      'first_party_mqtt' => 'MeshSonar listening stations',
+      'first_party_mqtt' => 'MeshSonar observers',
       'phones' => 'MeshSonar phones',
       'outside_live' => 'Outside feeds',
       _ => 'Another source',

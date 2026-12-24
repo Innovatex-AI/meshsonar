@@ -461,7 +461,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
         id: 'observer-online',
         swatch: ExcludeSemantics(child: NodeSymbol(role: 'observer', size: 22, scaled: false)),
         title: 'Eye on a mast, solid ring: observer online',
-        detail: 'A listening station that shares its position and is reporting now.',
+        detail: 'An observer that shares its position and is reporting now.',
       ),
       LegendRow(
         id: 'observer-offline',

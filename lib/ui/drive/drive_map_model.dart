@@ -417,8 +417,8 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   /// Loads the roster of [slug] at [baseUrl], defaulting to the region the phone is in (else the server's active
   /// region). Failures leave the layer empty (it is a bonus layer, never an error screen).
   Future<void> loadRegionRepeaters({String? baseUrl, String? slug}) async {
-    final region = state.currentRegion;
-    final site = state.siteConfig?.region;
+    final region = state.currentRegion ?? state.viewingRegion;
+    final site = state.noRegionYet ? null : state.siteConfig?.region;
     final url = baseUrl ?? region?.url ?? site?.url;
     final sl = slug ?? region?.slug ?? site?.slug;
     if (url == null || sl == null || _regionRepeatersLoading) return;
@@ -1170,7 +1170,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     getQuery: () => _query,
     setQuery: (q) => coverageQuery = q,
     baseUrl: () => state.viewingRegion?.url ?? state.siteConfig?.region.url ?? state.client.baseUrl.toString(),
-    fetchTimeline: (u) => timelineFetcher(u),
+    fetchTimeline: (u) => state.noRegionYet ? Future.value() : timelineFetcher(u),
     clock: state.services.clock,
     budget: RateBudget(),
   )..addListener(notifyListeners);

@@ -2895,7 +2895,7 @@ class _CoverageMapState extends State<CoverageMap> {
     final h = _heardByKey[r.key];
     final parts = <String>[];
     if (h != null) {
-      parts.add(h.pingsAgo == 0 ? 'Heard now' : (h.live ? 'Heard ${h.pingsAgo} ping${h.pingsAgo == 1 ? '' : 's'} ago' : 'Not heard lately'));
+      parts.add(h.pingsAgo == 0 ? 'Heard now' : (h.live ? 'Heard ${h.pingsAgo} ping${h.pingsAgo == 1 ? '' : 's'} ago' : 'Heard earlier in this drive'));
       if (h.snrDb != null) parts.add('${formatSnrShort(h.snrDb!)} dB');
     }
     if (here != null) parts.add(AppScope.unitsOf(context).distance(approx: true, haversineM(here.latitude, here.longitude, r.lat, r.lon)));
