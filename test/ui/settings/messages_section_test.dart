@@ -188,6 +188,38 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
+    testWidgets('a long log: scrolled down, copied, then cleared under the finger, with no error', (tester) async {
+      final kit = ChatKit();
+      addTearDown(kit.dispose);
+      for (var i = 0; i < 200; i++) {
+        kit.service.log.addChat('line $i', messageId: 'abcdef123456');
+      }
+      final h = Harness();
+      await h.state.init();
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(AppScope(state: h.state, child: host(MessageLogScreen(controller: kit.controller))));
+      await tester.drag(find.byKey(const Key('message-log-lines')), const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('message-log-copy-button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(copied.single, contains('line 199'));
+      // Clear empties the list while it still glides; the copy button goes with it.
+      await tester.tap(find.byKey(const Key('message-log-clear')));
+      await tester.fling(find.byKey(const Key('message-log-lines')), const Offset(0, -600), 3000);
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('message-log-empty')), findsOneWidget);
+      expect(find.byKey(const Key('message-log-copy-button')), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('no chat yet, or nothing logged: says so, nothing to copy', (tester) async {
       final h = Harness();
       await h.state.init();

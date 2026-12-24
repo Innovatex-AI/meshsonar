@@ -1,12 +1,12 @@
 // The sheet a plan node or target opens on a map that has no planner of its own (the Drive map, plan §4.5 J4): what it is,
-// how far, Navigate (Apple Maps directions, as the Where-to-drive card does) and Remove from map (clears the overlay).
+// how far, Navigate (directions in the phone's maps app, as the Where-to-drive card does) and Remove from map (clears the overlay).
 //
 // Keys: 'plan-node-sheet', 'plan-node-sheet-name', 'plan-node-sheet-kind', 'plan-node-sheet-distance',
 // 'plan-node-sheet-navigate', 'plan-node-sheet-remove'.
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/drive_next.dart' show appleMapsDirections;
+import '../../../core/drive_next.dart' show drivingDirections;
 import '../../../core/heard.dart' show haversineM;
 import '../../app.dart' show AppScope;
 import '../../design/app_surfaces.dart';
@@ -81,7 +81,7 @@ class PlanNodeSheet extends StatelessWidget {
                 icon: const AppSymbolIcon(AppSymbols.route, size: 18),
                 label: const Text('Navigate'),
                 onPressed: () async {
-                  final ok = await openUrl!(appleMapsDirections(node.at.latitude, node.at.longitude, label: 'MeshSonar: ${node.name}'));
+                  final ok = await openUrl!(drivingDirections(node.at.latitude, node.at.longitude, label: 'MeshSonar: ${node.name}'));
                   if (!ok && context.mounted) showAppToast(context, 'Could not open Maps.', kind: AppToastKind.error);
                 },
               ),
