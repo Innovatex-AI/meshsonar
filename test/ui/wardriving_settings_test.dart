@@ -64,7 +64,7 @@ void main() {
     for (final k in ['send-pings', 'floods-on', 'ping-feedback', 'battery-mode', 'page-uploads']) {
       expect(find.descendant(of: find.byKey(const Key('section-wardriving')), matching: find.byKey(Key(k))), findsOneWidget, reason: k);
     }
-    expect(find.byKey(const Key('channel')), findsNothing, reason: 'on Driving > Advanced ping settings');
+    expect(find.byKey(const Key('channel')), findsNothing, reason: 'on Driving › Advanced ping settings');
     expect(find.byKey(const Key('listen-window')), findsNothing);
     await showSetting(tester, 'listen-window');
     expect(find.descendant(of: find.byKey(const Key('settings-page-driving-advanced')), matching: find.byKey(const Key('listen-window'))),
@@ -96,7 +96,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('ping-settings-chip')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('ping-settings-sheet')), findsNothing, reason: 'one home: Settings > Driving > Advanced ping settings');
+    expect(find.byKey(const Key('ping-settings-sheet')), findsNothing, reason: 'one home: Settings › Driving › Advanced ping settings');
     expect(find.byKey(const Key('interval-slider')), findsOneWidget);
 
     await slide(tester, 'interval-slider', intervalStops.indexOf(60));

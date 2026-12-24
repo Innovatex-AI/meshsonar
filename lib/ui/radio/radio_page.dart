@@ -730,7 +730,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           key: const Key('row-frequency'),
           title: 'Frequency',
           subtitle: cmp == null
-              ? 'No preset on file for $region.'
+              ? (host.regionPresetUnknown ? 'The $region preset has not loaded yet.' : 'No preset on file for $region.')
               : cmp.allMatch
                   ? 'Matches the $region preset: ${preset!.name}.'
                   : cmp.anyDiffers

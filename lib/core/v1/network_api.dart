@@ -140,6 +140,9 @@ class PulseEvent {
   final DateTime? startedAt, endedAt;
   final List<({String key, String? name, String role})> subjects;
   final Uri? webLink;
+
+  /// The numbers behind [detail] ([pulseWords] says them in plain words).
+  final Map<String, Object?> evidence;
   const PulseEvent({
     required this.id,
     required this.kind,
@@ -151,6 +154,7 @@ class PulseEvent {
     this.endedAt,
     this.subjects = const [],
     this.webLink,
+    this.evidence = const {},
   });
 
   /// Rank for "the most serious first": alert 2, warn 1, everything else 0.
@@ -176,6 +180,7 @@ class PulseEvent {
               (key: n['key'] as String, name: n['name'] is String ? n['name'] as String : null, role: n['role'] is String ? n['role'] as String : 'unknown')
       ],
       webLink: links['web'] is String ? Uri.tryParse(links['web'] as String) : null,
+      evidence: {if (j['evidence'] is Map) for (final x in (j['evidence'] as Map).entries) '${x.key}': x.value},
     );
   }
 }

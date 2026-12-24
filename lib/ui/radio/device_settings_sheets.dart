@@ -19,7 +19,7 @@ import '../design/tokens.dart';
 
 /// Where a paired radio is forgotten on this phone.
 String get _bluetoothSettings =>
-    defaultTargetPlatform == TargetPlatform.android ? 'Android Settings > Connected devices' : 'iOS Settings > Bluetooth';
+    defaultTargetPlatform == TargetPlatform.android ? 'Android Settings › Connected devices' : 'iOS Settings › Bluetooth';
 
 Widget _help(BuildContext context, String text, {Key? key, bool warn = false}) {
   final t = Theme.of(context);
@@ -442,7 +442,15 @@ class _ImportSheetState extends State<_ImportSheet> {
 
   Future<void> _paste() async {
     final s = await widget.pasteText();
-    if (s != null && mounted) setState(() => text.text = s);
+    if (!mounted) return;
+    setState(() {
+      if (s == null || s.trim().isEmpty) {
+        error = 'The clipboard is empty. Copy the backup first.';
+      } else {
+        text.text = s;
+        error = null;
+      }
+    });
   }
 
   Future<void> _open() async {

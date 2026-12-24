@@ -55,7 +55,7 @@ void main() {
       expect(kDefaultLayerState.isOn('redundancy'), isFalse, reason: 'Redundancy is off by default (the definition)');
       expect(kDefaultLayerState.isOn('snrlinks'), isFalse, reason: 'Links by SNR is off by default (the definition)');
       expect(kDefaultLayerState.mode, {'pings': 'snr'}, reason: 'no colour-by mode any more (D9)');
-      expect(layerLabel('network'), 'All MeshCore repeaters');
+      expect(layerLabel('network'), 'Repeaters everywhere');
       expect(kDefaultLayerState.isOn('network'), isFalse);
       expect(layerSpec('nope'), isNull);
       expect(LayerGroup.values.map((g) => g.label), ['Coverage', 'Network', 'Context']);
@@ -63,26 +63,18 @@ void main() {
 
     test('the sheet is the website Layers panel: groups and rows from the definition, top of the map first', () {
       final rows = sheetRows(MapDefinition.bundled);
-      expect([for (final (g, _) in rows) g.name], ['Coverage', 'Network', 'Context']);
-      expect([for (final r in rows[0].$2) r.id], ['hexes', 'pings', 'redundancy', 'measured', 'heardcells', 'predicted'],
-          reason: 'This drive (the panel-only drive layer, the app drive panel) then the website rows');
-      expect([for (final r in rows[1].$2) r.id], ['friends', 'phones', 'observers', 'estimated', 'repeaters', 'labels', 'network', 'links', 'snrlinks'],
+      expect([for (final (g, _) in rows) g.name], ['Coverage', 'Network', 'Activity', 'Mine', 'Context']);
+      final ids = {for (final (g, rs) in rows) g.id: [for (final r in rs) r.id]};
+      expect(ids['coverage'], ['redundancy', 'measured', 'heardcells', 'predicted']);
+      expect(ids['network'], ['friends', 'phones', 'observers', 'estimated', 'repeaters', 'labels', 'network', 'links', 'snrlinks'],
           reason: 'MeshTrack Friends (app-only) first: drawn above the other layers');
-      expect([for (final r in rows[2].$2) r.id], ['borders']);
-      expect([for (final id in ['measured', 'heardcells', 'predicted', 'redundancy', 'snrlinks', 'estimated', 'phones', 'observers', 'repeaters', 'network', 'links', 'borders']) layerLabel(id, MapDefinition.bundled)], [
-        'Measured coverage',
-        'Heard by phones',
-        'Predicted coverage',
-        'Redundancy',
-        'Links by SNR',
-        'Estimated positions',
-        'Moving phones',
-        'Observers',
-        'Repeaters',
-        'All MeshCore repeaters',
-        'Link lines',
-        'Region borders',
-      ]);
+      expect(ids['mine'], ['hexes', 'pings'], reason: 'This drive and its pings');
+      expect(ids['context'], ['borders']);
+      expect({for (final id in ['measured', 'heardcells', 'predicted', 'redundancy', 'snrlinks', 'estimated', 'phones', 'observers', 'repeaters', 'network', 'links', 'borders']) id: layerLabel(id, MapDefinition.bundled)}, {
+        for (final l in MapDefinition.bundled.layerDefs)
+          if (const {'measured', 'heard', 'predicted', 'redundancy', 'snrlinks', 'estimated', 'phones', 'observers', 'repeaters', 'network', 'links', 'borders'}.contains(l.id))
+            (l.id == 'heard' ? 'heardcells' : l.id): l.name,
+      }, reason: 'the website\'s names');
     });
 
     test('the hub definition: no observers, phones, links or network rows', () {

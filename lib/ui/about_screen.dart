@@ -208,7 +208,7 @@ class _VersionTileState extends State<_VersionTile> {
       final on = !s.settings.testerTools;
       await s.updateSettings(s.settings.copyWith(testerTools: on));
       if (mounted) {
-        showAppToast(context, on ? 'Tester tools are on: Settings > Storage & diagnostics > Tester tools.' : 'Tester tools are hidden again.',
+        showAppToast(context, on ? 'Tester tools are on: Settings › Storage & diagnostics › Tester tools.' : 'Tester tools are hidden again.',
             kind: AppToastKind.success);
       }
       return;

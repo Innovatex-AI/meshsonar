@@ -9,6 +9,8 @@ import 'package:meshsonar/core/map_tool_style.dart';
 Map<String, dynamic> _fixture() => jsonDecode(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync()) as Map<String, dynamic>;
 MapDefinition _def(Map<String, dynamic> j) => MapDefinition.parse(jsonEncode(j));
 
+final _v1 = MapDefinition.parse(File('test/fixtures/map_v2/definition-v1.json').readAsStringSync());
+
 void main() {
   test('the live definition: zone, hidden track and handles', () {
     final t = MapToolStyle.of(_def(_fixture()))!;
@@ -31,8 +33,8 @@ void main() {
     expect(t.handle.moveFill.light, 0xFF1F2933);
   });
 
-  test('the bundled definition and the minor 6 answer have no tool style: null', () {
-    expect(MapToolStyle.of(MapDefinition.bundled), isNull);
+  test('a version 1 and the minor 6 answer have no tool style: null', () {
+    expect(MapToolStyle.of(_v1), isNull);
     expect(MapToolStyle.of(_def(jsonDecode(File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync()) as Map<String, dynamic>)), isNull);
   });
 

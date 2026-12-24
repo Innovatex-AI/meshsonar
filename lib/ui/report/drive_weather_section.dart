@@ -131,9 +131,9 @@ class _DriveWeatherSectionState extends State<DriveWeatherSection> {
 String weatherGateText(DriveWeatherGate gate) => switch (gate) {
       DriveWeatherGate.ok => '',
       DriveWeatherGate.switchedOff =>
-        'Weather is off. Turn it on in Settings > Sharing & privacy > What is shared; recent drives get it on the next upload.',
+        'Weather is off. Turn it on in Settings › Sharing & privacy › What is shared; recent drives get it on the next upload.',
       DriveWeatherGate.noApprovedKey =>
-        'Weather is added after a drive uploads, and this phone cannot upload yet. Check Settings > Account.',
+        'Weather is added after a drive uploads, and this phone cannot upload yet. Check Settings › Account.',
       DriveWeatherGate.serverDoesNot =>
         'This server does not add weather to drives.',
     };
@@ -197,7 +197,7 @@ class _Frame extends StatelessWidget {
         retry: true,
       ),
       401 || 403 => (
-        text: 'The server did not accept this phone, so weather can\'t be loaded. Check Settings > Account.',
+        text: 'The server did not accept this phone, so weather can\'t be loaded. Check Settings › Account.',
         retry: true,
       ),
       null => (

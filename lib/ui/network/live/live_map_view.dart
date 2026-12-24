@@ -1009,7 +1009,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
                             showLayers: networkMapLayers,
                           );
                         }
-                        ShellScope.maybeRead(context)?.openDrive();
+                        ShellController.of(context)?.openDrive();
                       },
                     ),
                   ],

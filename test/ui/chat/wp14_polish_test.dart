@@ -126,7 +126,7 @@ void main() {
     });
   });
 
-  group('Settings > Messages chat rows', () {
+  group('Settings › Messages chat rows', () {
     testWidgets('Quick messages shows the count and opens the editor; Return sends and Auto focus are gone (plan r2 R24, R25)', (tester) async {
       setSize(tester);
       await tester.pumpWidget(host(Scaffold(body: ListView(children: [MessagesChatRows(controller: kit.controller)]))));

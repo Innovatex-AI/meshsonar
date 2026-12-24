@@ -1,6 +1,6 @@
 {
-  "v": 1,
-  "schemaMinor": 3,
+  "v": 2,
+  "schemaMinor": 11,
   "capabilities": [
     "basemap.topo",
     "basemap.satellite",
@@ -12,7 +12,24 @@
     "plan.coverage",
     "plan.suggest",
     "plan.share",
-    "layer.nodes"
+    "layer.nodes",
+    "coverage.summary",
+    "labels.spec",
+    "symbols.set",
+    "variables.colourBy",
+    "packetTypes",
+    "pages",
+    "variables.all",
+    "filters.node",
+    "layers.groups5",
+    "layers.sections",
+    "legend.detail",
+    "legend.extras",
+    "legend.live",
+    "colours.noReplyNeutral",
+    "status.words",
+    "symbols.sets",
+    "labels.look"
   ],
   "scope": {
     "kind": "region",
@@ -55,8 +72,7 @@
         "Protomaps",
         "© OpenStreetMap contributors"
       ],
-      "maxZoom": 20,
-      "offline": true
+      "maxZoom": 20
     },
     {
       "id": "relief",
@@ -99,8 +115,7 @@
         "© OpenStreetMap contributors",
         "AWS Terrain Tiles (USGS, SRTM and others)"
       ],
-      "maxZoom": 20,
-      "offline": false
+      "maxZoom": 20
     },
     {
       "id": "plain",
@@ -113,8 +128,7 @@
       "topo": null,
       "satellite": null,
       "attribution": [],
-      "maxZoom": 20,
-      "offline": true
+      "maxZoom": 20
     },
     {
       "id": "topo",
@@ -251,8 +265,7 @@
         "© OpenStreetMap contributors",
         "AWS Terrain Tiles (USGS, SRTM and others)"
       ],
-      "maxZoom": 20,
-      "offline": false
+      "maxZoom": 20
     },
     {
       "id": "satellite",
@@ -315,8 +328,7 @@
         "Protomaps",
         "© OpenStreetMap contributors"
       ],
-      "maxZoom": 20,
-      "offline": false
+      "maxZoom": 20
     }
   ],
   "defaultBasemap": "road",
@@ -330,6 +342,14 @@
       "name": "Network"
     },
     {
+      "id": "activity",
+      "name": "Activity"
+    },
+    {
+      "id": "mine",
+      "name": "Mine"
+    },
+    {
       "id": "context",
       "name": "Context"
     }
@@ -337,7 +357,7 @@
   "layers": [
     {
       "id": "borders",
-      "name": "Region borders",
+      "name": "Region outline",
       "group": "context",
       "defaultOn": true,
       "minZoom": 0,
@@ -352,9 +372,12 @@
         {
           "kind": "symbol",
           "symbol": "border",
-          "label": "Region border"
+          "label": "Region outline",
+          "detail": "The edge of a MeshSonar region."
         }
-      ]
+      ],
+      "hint": "The edge of each region.",
+      "section": "appearance"
     },
     {
       "id": "predicted",
@@ -373,18 +396,20 @@
       "style": "coverage-predicted",
       "tap": "cell",
       "hidesWithTime": true,
-      "hint": "An estimate for undriven cells close to a measurement.",
+      "hint": "A best guess for places nobody has driven, close to a measurement.",
       "legend": [
         {
           "kind": "hatch",
           "band": 4,
-          "label": "Predicted coverage: an estimate from nearby measured cells, fainter further out"
+          "label": "Predicted, not driven",
+          "detail": "Striped cells are an estimate from nearby measured cells. They get fainter further from a measurement."
         }
-      ]
+      ],
+      "section": "coverage"
     },
     {
       "id": "heard",
-      "name": "Heard by phones",
+      "name": "Heard in passing",
       "group": "coverage",
       "defaultOn": true,
       "minZoom": 0,
@@ -399,14 +424,16 @@
       "style": "coverage-heard",
       "tap": "cell",
       "hidesWithTime": true,
-      "hint": "Cells where a MeshSonar phone heard a repeater without pinging.",
+      "hint": "Places where a MeshSonar phone heard a repeater without sending a ping.",
       "legend": [
         {
           "kind": "outline",
           "band": 4,
-          "label": "Heard by phones: a phone heard a repeater here without pinging, in the color of the average SNR it heard (not a measurement)"
+          "label": "Heard in passing",
+          "detail": "A phone heard a repeater here without pinging. The outline is the color of the average signal it heard. It is not a measurement."
         }
-      ]
+      ],
+      "section": "coverage"
     },
     {
       "id": "measured",
@@ -429,27 +456,34 @@
           "kind": "bands",
           "from": 5,
           "to": 1,
-          "note": "SNR, the average of the pings in each cell"
+          "note": "Weak to strong",
+          "label": "Signal strength",
+          "detail": "The average signal of the pings in each cell, from weak to strong."
         },
         {
           "kind": "band",
           "band": 0,
-          "label": "No reply"
+          "label": "No reply",
+          "detail": "A ping was sent here and no repeater answered."
         },
         {
           "kind": "band",
           "band": 6,
-          "label": "Heard, no direct signal"
+          "label": "Heard, no direct signal",
+          "detail": "A ping was answered here, but no signal strength was recorded for it."
         },
         {
           "kind": "faint",
-          "label": "Faint = under 3 pings"
+          "label": "Few pings",
+          "detail": "A faint cell has under 3 pings, so it is less certain."
         }
-      ]
+      ],
+      "hint": "Places someone drove and pinged from.",
+      "section": "coverage"
     },
     {
       "id": "redundancy",
-      "name": "Redundancy",
+      "name": "Backup coverage",
       "group": "coverage",
       "defaultOn": false,
       "minZoom": 0,
@@ -461,34 +495,39 @@
       "style": "redundancy",
       "tap": "none",
       "hidesWithTime": true,
-      "hint": "How many repeaters were measured in each cell; one is a single point of failure.",
+      "hint": "How many repeaters reach each place. One means there is no backup.",
       "legend": [
         {
           "kind": "step",
           "step": 1,
-          "label": "1 repeater: a single point of failure"
+          "label": "1 repeater",
+          "detail": "Only one repeater was measured here: if it goes down, there is no coverage."
         },
         {
           "kind": "step",
           "step": 2,
-          "label": "2 repeaters"
+          "label": "2 repeaters",
+          "detail": "Two repeaters were measured here."
         },
         {
           "kind": "step",
           "step": 3,
-          "label": "3 repeaters"
+          "label": "3 repeaters",
+          "detail": "Three repeaters were measured here."
         },
         {
           "kind": "step",
           "step": 4,
-          "label": "4 or more repeaters"
+          "label": "4 or more",
+          "detail": "Four or more repeaters were measured here."
         }
-      ]
+      ],
+      "section": "coverage"
     },
     {
       "id": "drive",
       "name": "This drive",
-      "group": "coverage",
+      "group": "mine",
       "defaultOn": true,
       "minZoom": 0,
       "maxZoom": 22,
@@ -504,19 +543,23 @@
           "kind": "symbol",
           "symbol": "ping",
           "state": "heard",
-          "label": "Ping a repeater answered (color = its SNR band)"
+          "label": "Ping answered",
+          "detail": "A repeater answered this ping. The color is its signal strength."
         },
         {
           "kind": "symbol",
           "symbol": "ping",
           "state": "none",
-          "label": "Ping nobody answered"
+          "label": "Ping, no reply",
+          "detail": "No repeater answered this ping."
         }
-      ]
+      ],
+      "hint": "Your pings from this drive, in the same cells and colors.",
+      "section": "drive"
     },
     {
       "id": "snrlinks",
-      "name": "Links by SNR",
+      "name": "Who hears whom",
       "group": "network",
       "defaultOn": false,
       "minZoom": 0,
@@ -527,25 +570,29 @@
       },
       "style": "snr-link",
       "tap": "none",
-      "hint": "Repeater-to-repeater links: color is the SNR, width the packets seen.",
+      "hint": "Lines between repeaters that hear each other. Color is the signal, width is how busy the link is.",
       "legend": [
         {
           "kind": "bands",
           "from": 5,
           "to": 1,
-          "note": "Link SNR (reported neighbour tables and measured /neighbors reports)"
+          "note": "Weak to strong",
+          "label": "Link signal",
+          "detail": "The signal strength one repeater reports for another."
         },
         {
           "kind": "symbol",
           "symbol": "snrlink",
           "state": "none",
-          "label": "Seen relaying, no SNR (width = packets)"
+          "label": "Link, no reading",
+          "detail": "The two repeaters pass packets to each other, but neither reported a signal strength. Width is how many packets."
         }
-      ]
+      ],
+      "section": "repeaters"
     },
     {
       "id": "links",
-      "name": "Link lines",
+      "name": "Lines when I tap",
       "group": "network",
       "defaultOn": true,
       "minZoom": 0,
@@ -556,18 +603,20 @@
       },
       "style": "link",
       "tap": "none",
-      "hint": "Tap a repeater or a cell to draw its lines.",
+      "hint": "Tap a repeater or a cell to see what it reaches.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "link",
-          "label": "Link line: from the tapped repeater or cell; the label is the SNR"
+          "label": "Link line",
+          "detail": "From the repeater or cell you tapped to what it reaches. The label is the signal strength."
         }
-      ]
+      ],
+      "section": "repeaters"
     },
     {
       "id": "network",
-      "name": "All MeshCore repeaters",
+      "name": "Repeaters everywhere",
       "group": "network",
       "defaultOn": false,
       "minZoom": 0,
@@ -578,13 +627,14 @@
       },
       "style": "repeater",
       "tap": "repeater",
-      "hint": "Turn on to see every repeater in the country (loads about 4 MB).",
-      "legend": []
+      "hint": "Every repeater in the country, not only this region (loads about 4 MB).",
+      "legend": [],
+      "section": "repeaters"
     },
     {
       "id": "live",
-      "name": "Live",
-      "group": "network",
+      "name": "Live packets",
+      "group": "activity",
       "defaultOn": false,
       "minZoom": 0,
       "maxZoom": 22,
@@ -599,9 +649,12 @@
         {
           "kind": "symbol",
           "symbol": "live",
-          "label": "A packet travelling repeater to repeater"
+          "label": "Packet in flight",
+          "detail": "A packet travelling from repeater to repeater right now."
         }
-      ]
+      ],
+      "hint": "Packets crossing the mesh right now.",
+      "section": "repeaters"
     },
     {
       "id": "repeaters",
@@ -621,19 +674,22 @@
           "kind": "symbol",
           "symbol": "repeater",
           "state": "fresh",
-          "label": "Active: heard in the last 48 hours (solid ring)"
+          "label": "Active",
+          "detail": "Heard in the last 48 hours: a solid ring."
         },
         {
           "kind": "symbol",
           "symbol": "repeater",
           "state": "recent",
-          "label": "Quiet: last heard 48 hours to 14 days ago (dashed ring)"
+          "label": "Quiet",
+          "detail": "Last heard 48 hours to 14 days ago: a dashed ring."
         },
         {
           "kind": "symbol",
           "symbol": "repeater",
           "state": "stale",
-          "label": "Not heard lately: not heard for over 14 days, or never (faded)"
+          "label": "Not heard lately",
+          "detail": "Not heard for over 14 days, or never: faded, no ring."
         }
       ],
       "controls": [
@@ -645,7 +701,8 @@
           "rule": "repeaterNames",
           "hint": "Name beside each repeater, from street zoom (z14); fewer when crowded."
         }
-      ]
+      ],
+      "section": "repeaters"
     },
     {
       "id": "estimated",
@@ -660,21 +717,24 @@
       },
       "style": "repeater-estimated",
       "tap": "repeater",
-      "hint": "Repeaters with no GPS, placed from their located neighbors; paler = less sure.",
+      "hint": "Repeaters that do not share a position, placed from the repeaters they hear. Paler means less sure.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "high",
-          "label": "Estimated position (3 or more neighbors), approximate"
+          "label": "Estimated position",
+          "detail": "This repeater shares no position. It is placed from 3 or more repeaters it hears, so it is approximate."
         },
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "low",
-          "label": "Estimated position, low confidence (fewer or far-apart neighbors)"
+          "label": "Rough estimate",
+          "detail": "Placed from only one or two repeaters, or ones far apart, so it is less sure."
         }
-      ]
+      ],
+      "section": "repeaters"
     },
     {
       "id": "observers",
@@ -694,19 +754,23 @@
           "kind": "symbol",
           "symbol": "observer",
           "state": "online",
-          "label": "Observer, online"
+          "label": "Observer, online",
+          "detail": "An observer that is reporting now."
         },
         {
           "kind": "symbol",
           "symbol": "observer",
           "state": "offline",
-          "label": "Observer, offline"
+          "label": "Observer, offline",
+          "detail": "An observer that has stopped reporting."
         }
-      ]
+      ],
+      "hint": "Radios that listen all day and report what they hear.",
+      "section": "people"
     },
     {
       "id": "phones",
-      "name": "Moving phones",
+      "name": "Phones on the move",
       "group": "network",
       "defaultOn": true,
       "minZoom": 0,
@@ -717,19 +781,21 @@
       },
       "style": "phone",
       "tap": "observer",
-      "hint": "MeshSonar phones listening while they move, at the middle of a wide cell, never their exact spot.",
+      "hint": "MeshSonar phones listening while they travel, shown only to about 5 km.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "phone",
-          "label": "Moving phone (approximate; fades 10 min after last heard)"
+          "label": "Phone on the move",
+          "detail": "A MeshSonar phone listening while it travels. The spot is approximate (about 5 km) and fades 10 minutes after it was last heard."
         }
-      ]
+      ],
+      "section": "people"
     },
     {
       "id": "plan",
       "name": "Plan",
-      "group": "network",
+      "group": "mine",
       "defaultOn": false,
       "minZoom": 0,
       "maxZoom": 22,
@@ -740,37 +806,218 @@
       "style": "plan",
       "tap": "none",
       "panelOnly": true,
-      "hint": "Your planned repeaters and links; a prediction, not a measurement.",
+      "hint": "Your planned repeaters and links. A prediction, not a measurement.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "plan",
-          "label": "Planned repeater (dashed ring: not built yet)"
+          "label": "Planned repeater",
+          "detail": "A repeater in your plan. The dashed ring means it is not built yet."
         },
         {
           "kind": "bands",
           "from": 5,
           "to": 1,
-          "note": "Predicted signal from the planned repeaters"
+          "note": "Weak to strong",
+          "label": "Predicted signal",
+          "detail": "The signal the planned repeaters are predicted to give."
         },
         {
           "kind": "symbol",
           "symbol": "planlink",
           "state": "likely",
-          "label": "Planned link, likely to work (color = verdict; dashed because it is a model)"
+          "label": "Planned link",
+          "detail": "The color says how likely the link is to work. It is dashed because it is a model."
         }
-      ]
+      ],
+      "section": "drive"
+    },
+    {
+      "id": "path",
+      "name": "Route",
+      "group": "activity",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "the page's path: hops in order, each with a number, a name, and whether its position is certain"
+      },
+      "style": "path",
+      "tap": "none",
+      "panelOnly": true,
+      "hint": "The route a page is showing.",
+      "legend": [
+        {
+          "kind": "symbol",
+          "symbol": "pathhop",
+          "label": "Hop, in order",
+          "detail": "Each hop is numbered in the order the packet took: number, then name."
+        },
+        {
+          "kind": "symbol",
+          "symbol": "path",
+          "label": "Known hop",
+          "detail": "A solid line joins two hops whose positions are known for sure."
+        },
+        {
+          "kind": "symbol",
+          "symbol": "pathlikely",
+          "label": "Likely hop",
+          "detail": "A dashed line goes to a hop that is the best match, not proven. Hops with no position are listed, not drawn."
+        }
+      ],
+      "section": "repeaters"
+    },
+    {
+      "id": "pick",
+      "name": "Picked point",
+      "group": "mine",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "the point a tool asks for"
+      },
+      "style": "pick",
+      "tap": "none",
+      "panelOnly": true,
+      "legend": [
+        {
+          "kind": "symbol",
+          "symbol": "pick",
+          "label": "Picked point",
+          "detail": "The point you picked."
+        }
+      ],
+      "section": "drive"
+    },
+    {
+      "id": "footprint",
+      "name": "Predicted footprint",
+      "group": "coverage",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "the painter's predicted footprint from one site (margin over the floor, the five signal bands)"
+      },
+      "style": "footprint",
+      "tap": "none",
+      "panelOnly": true,
+      "hint": "Predicted from one site. A model, not a measurement.",
+      "legend": [
+        {
+          "kind": "bands",
+          "from": 5,
+          "to": 2,
+          "note": "Weak to strong",
+          "label": "Predicted signal",
+          "detail": "Predicted from this site in 5 dB steps above the weakest signal a radio can use. Places below that are not shaded."
+        }
+      ],
+      "section": "coverage"
+    },
+    {
+      "id": "track",
+      "name": "Drive track",
+      "group": "mine",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "a drive's line and ping dots; the part the public does not see is dashed"
+      },
+      "style": "track",
+      "tap": "none",
+      "panelOnly": true,
+      "legend": [
+        {
+          "kind": "symbol",
+          "symbol": "ping",
+          "state": "heard",
+          "label": "Ping answered",
+          "detail": "A repeater answered this ping. The color is its signal strength."
+        },
+        {
+          "kind": "symbol",
+          "symbol": "ping",
+          "state": "none",
+          "label": "Ping, no reply",
+          "detail": "No repeater answered this ping."
+        },
+        {
+          "kind": "symbol",
+          "symbol": "hiddentrack",
+          "label": "Hidden part",
+          "detail": "The part of the drive the public does not see: faded and dashed."
+        }
+      ],
+      "hint": "The line of a drive and its pings.",
+      "section": "drive"
+    },
+    {
+      "id": "zones",
+      "name": "Privacy zones",
+      "group": "mine",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "the account's privacy zones: a dashed circle each, numbered"
+      },
+      "style": "zone",
+      "tap": "none",
+      "panelOnly": true,
+      "legend": [
+        {
+          "kind": "symbol",
+          "symbol": "zone",
+          "label": "Privacy zone",
+          "detail": "Pings inside this circle are never shown to the public."
+        }
+      ],
+      "hint": "Places you chose to keep off the public map.",
+      "section": "drive"
+    },
+    {
+      "id": "candidates",
+      "name": "Boundary candidates",
+      "group": "context",
+      "defaultOn": false,
+      "minZoom": 0,
+      "maxZoom": 22,
+      "source": {
+        "type": "local",
+        "what": "the boundary review's candidate outline and the nodes it gains or loses (admin only)"
+      },
+      "style": "candidate",
+      "tap": "none",
+      "panelOnly": true,
+      "legend": [
+        {
+          "kind": "symbol",
+          "symbol": "candidate",
+          "label": "Candidate boundary",
+          "detail": "A proposed new edge for the region (moderators only)."
+        }
+      ],
+      "section": "appearance"
     }
   ],
   "palettes": [
     {
       "id": "standard",
       "name": "Standard",
-      "blurb": "Red to yellow to green: dark red where nothing answered, green for the strongest signal.",
+      "blurb": "Red to yellow to green for signal strength. Dark slate where nothing answered.",
       "themes": {
         "light": {
           "bands": [
-            "#68050F",
+            "#0E1B2B",
             "#B80321",
             "#D36C1D",
             "#8F6C00",
@@ -778,11 +1025,11 @@
             "#18631D",
             "#707070"
           ],
-          "noReplyOutline": "#68050F",
-          "noReplyPoint": "#68050F",
+          "noReplyOutline": "#0E1B2B",
+          "noReplyPoint": "#0E1B2B",
           "link": {
-            "color": "#FF6D00",
-            "casing": "#14110F",
+            "color": "#FFFFFF",
+            "casing": "#0C1E28",
             "casingOpacity": 0.85,
             "width": 2.6,
             "dash": null
@@ -790,7 +1037,7 @@
         },
         "dark": {
           "bands": [
-            "#A6302F",
+            "#35425D",
             "#F63647",
             "#FB8F41",
             "#FCE738",
@@ -798,11 +1045,11 @@
             "#0AA349",
             "#6E6E6E"
           ],
-          "noReplyOutline": "#A6302F",
-          "noReplyPoint": "#A6302F",
+          "noReplyOutline": "#35425D",
+          "noReplyPoint": "#35425D",
           "link": {
-            "color": "#FF6D00",
-            "casing": "#14110F",
+            "color": "#FFFFFF",
+            "casing": "#081219",
             "casingOpacity": 0.85,
             "width": 2.6,
             "dash": null
@@ -825,11 +1072,11 @@
     {
       "id": "colour_blind",
       "name": "Color-blind safe",
-      "blurb": "Vermillion, orange, yellow, light blue and blue: warm is weak, cool is strong, never red against green. Link lines are dashed.",
+      "blurb": "Orange and yellow for weak, light blue and blue for strong, never red against green. Dark slate where nothing answered. Link lines are dashed.",
       "themes": {
         "light": {
           "bands": [
-            "#EA7267",
+            "#0E1B2B",
             "#592B21",
             "#B63202",
             "#988400",
@@ -837,8 +1084,8 @@
             "#2A3EAD",
             "#A0A0A0"
           ],
-          "noReplyOutline": "#C4161C",
-          "noReplyPoint": "#6A6A6A",
+          "noReplyOutline": "#0E1B2B",
+          "noReplyPoint": "#0E1B2B",
           "link": {
             "color": "#0C1E28",
             "casing": "#FFFFFF",
@@ -852,7 +1099,7 @@
         },
         "dark": {
           "bands": [
-            "#472024",
+            "#35425D",
             "#E14C33",
             "#F4993C",
             "#F7E555",
@@ -860,8 +1107,8 @@
             "#438AF1",
             "#6E6E6E"
           ],
-          "noReplyOutline": "#FF4D4D",
-          "noReplyPoint": "#7A7A7A",
+          "noReplyOutline": "#35425D",
+          "noReplyPoint": "#35425D",
           "link": {
             "color": "#F4F7F9",
             "casing": "#0D1B26",
@@ -1234,7 +1481,8 @@
             "light": "#0B6FB8",
             "dark": "#5AB0EE"
           },
-          "label": "Active: heard in the last 48 hours"
+          "label": "Active: heard in the last 48 hours",
+          "word": "Active"
         },
         {
           "id": "degraded",
@@ -1243,7 +1491,8 @@
             "light": "#A67A00",
             "dark": "#E8B10C"
           },
-          "label": "Quiet: last heard 48 hours to 14 days ago"
+          "label": "Quiet: last heard 48 hours to 14 days ago",
+          "word": "Quiet"
         },
         {
           "id": "silent",
@@ -1252,7 +1501,8 @@
             "light": "#6B7280",
             "dark": "#8B95A3"
           },
-          "label": "Not heard lately: not heard for over 14 days, or never (faded)"
+          "label": "Not heard lately: not heard for over 14 days, or never",
+          "word": "Not heard lately"
         },
         {
           "id": "unknown",
@@ -1261,7 +1511,8 @@
             "light": "#A3ACB8",
             "dark": "#5C6673"
           },
-          "label": "Not known yet: no time on record for when it was last heard"
+          "label": "Not known yet: no time on record for when it was last heard",
+          "word": "Not known yet"
         }
       ],
       "stroke": {
@@ -1351,12 +1602,577 @@
         },
         "label": "Selected node (ring)"
       }
+    },
+    "set": {
+      "v": 2,
+      "sizePx": 24,
+      "viewBox": 24,
+      "neutral": {
+        "light": {
+          "fill": "#FFFFFF",
+          "ink": "#1F2933"
+        },
+        "dark": {
+          "fill": "#12161B",
+          "ink": "#E6EDF3"
+        }
+      },
+      "onTint": {
+        "light": "#FFFFFF",
+        "dark": "#0D1117"
+      },
+      "ring": {
+        "r": 11.1,
+        "widthPx": 1.7,
+        "dash": [
+          3.4,
+          2.6
+        ]
+      },
+      "strokePx": 1.7,
+      "freshness": [
+        {
+          "id": "fresh",
+          "ring": "solid",
+          "opacity": 1,
+          "label": "Active: heard in the last 48 hours"
+        },
+        {
+          "id": "recent",
+          "ring": "dashed",
+          "opacity": 1,
+          "label": "Quiet: last heard 48 hours to 14 days ago"
+        },
+        {
+          "id": "stale",
+          "ring": "none",
+          "opacity": 0.45,
+          "label": "Not heard lately: not heard for over 14 days, or never"
+        }
+      ],
+      "roles": [
+        {
+          "id": "repeater",
+          "name": "Repeater",
+          "label": "Repeater: a tower in a circle",
+          "badge": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z",
+          "glyph": [
+            {
+              "d": "M8.5 17.5 12 9l3.5 8.5M10 14.5h4",
+              "mode": "stroke"
+            },
+            {
+              "d": "M10.5 6.4a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z",
+              "mode": "fill"
+            }
+          ]
+        },
+        {
+          "id": "room",
+          "name": "Room server",
+          "label": "Room server: a rounded square",
+          "badge": "M7 3.5h10A3.5 3.5 0 0 1 20.5 7v10a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 17V7A3.5 3.5 0 0 1 7 3.5Z",
+          "glyph": [
+            {
+              "d": "M8.5 10.5h7M8.5 13.8h4.6",
+              "mode": "stroke"
+            }
+          ]
+        },
+        {
+          "id": "companion",
+          "name": "Companion",
+          "label": "Companion (someone's radio): a small square",
+          "badge": "M7.8 6h8.4A1.8 1.8 0 0 1 18 7.8v8.4a1.8 1.8 0 0 1-1.8 1.8H7.8A1.8 1.8 0 0 1 6 16.2V7.8A1.8 1.8 0 0 1 7.8 6Z",
+          "glyph": []
+        },
+        {
+          "id": "sensor",
+          "name": "Sensor",
+          "label": "Sensor: a small circle with a dot",
+          "badge": "M6 12a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z",
+          "glyph": [
+            {
+              "d": "M10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z",
+              "mode": "fill"
+            }
+          ]
+        },
+        {
+          "id": "unknown",
+          "name": "Role not known",
+          "label": "Role not known yet: a diamond",
+          "badge": "M12 3 21 12 12 21 3 12Z",
+          "glyph": []
+        },
+        {
+          "id": "observer",
+          "name": "Observer",
+          "label": "Observer: an eye on a mast",
+          "badge": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z",
+          "glyph": [
+            {
+              "d": "M6.8 9.6Q12 5 17.2 9.6Q12 14.2 6.8 9.6Z",
+              "mode": "stroke"
+            },
+            {
+              "d": "M10.5 9.6a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z",
+              "mode": "fill"
+            },
+            {
+              "d": "M12 13.4v4.6M9.6 18h4.8",
+              "mode": "stroke"
+            }
+          ]
+        },
+        {
+          "id": "phone",
+          "name": "Moving phone",
+          "label": "Moving MeshSonar phone (approximate; fades 10 min after last heard)",
+          "badge": "M8.2 3.5h7.6A1.7 1.7 0 0 1 17.5 5.2v13.6a1.7 1.7 0 0 1-1.7 1.7H8.2a1.7 1.7 0 0 1-1.7-1.7V5.2A1.7 1.7 0 0 1 8.2 3.5Z",
+          "glyph": [
+            {
+              "d": "M10.4 6.4h3.2",
+              "mode": "stroke"
+            },
+            {
+              "d": "M10.6 17a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z",
+              "mode": "fill"
+            }
+          ]
+        }
+      ],
+      "sets": [
+        {
+          "id": "beacon",
+          "name": "Beacon",
+          "hint": "Map pins. The tip is the exact spot; the outline is the status.",
+          "anchor": "bottom",
+          "w": 35,
+          "h": 46,
+          "headFromTip": 30,
+          "headR": 14.6,
+          "dotR": 8.4,
+          "label": {
+            "style": "pill",
+            "font": "plex-sans"
+          }
+        },
+        {
+          "id": "chart",
+          "name": "Chart",
+          "hint": "Flight-chart symbols. Hexagon repeaters, square observers, quiet dots.",
+          "anchor": "center",
+          "w": 35,
+          "h": 35,
+          "headFromTip": 0,
+          "headR": 13.4,
+          "dotR": 7.4,
+          "label": {
+            "style": "caps",
+            "font": "plex-mono"
+          }
+        },
+        {
+          "id": "pulse",
+          "name": "Pulse",
+          "hint": "Bold discs with a soft glow when heard in the last 48 hours; Color nodes by Status fills them with the status color.",
+          "anchor": "center",
+          "w": 42,
+          "h": 42,
+          "headFromTip": 0,
+          "headR": 13.4,
+          "dotR": 6.6,
+          "label": {
+            "style": "outline",
+            "font": "plex-sans"
+          }
+        }
+      ],
+      "defaultSet": "beacon",
+      "glyphs": {
+        "repeater": [
+          {
+            "d": "M9 19 12 10.6 15 19M10.1 16h3.8",
+            "mode": "stroke"
+          },
+          {
+            "d": "M10.5 8.3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z",
+            "mode": "fill"
+          },
+          {
+            "d": "M9.24 10.61A3.6 3.6 0 0 1 9.24 5.99M14.76 5.99A3.6 3.6 0 0 1 14.76 10.61M6.76 11.97A6.4 6.4 0 0 1 6.76 4.63M17.24 4.63A6.4 6.4 0 0 1 17.24 11.97",
+            "mode": "stroke"
+          }
+        ],
+        "observer": [
+          {
+            "d": "M10.2 16.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z",
+            "mode": "fill"
+          },
+          {
+            "d": "M8.63 13.67A4.4 4.4 0 0 1 15.37 13.67M6.18 11.62A7.6 7.6 0 0 1 17.82 11.62",
+            "mode": "stroke"
+          }
+        ],
+        "room": [
+          {
+            "d": "M7 8.5h10a1 1 0 0 1 1 1v4.5a1 1 0 0 1-1 1h-6l-2.5 2.3V15H7a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z",
+            "mode": "stroke"
+          }
+        ],
+        "companion": [
+          {
+            "d": "M9.4 9.6a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z",
+            "mode": "fill"
+          },
+          {
+            "d": "M7.4 17.4a4.6 3.2 0 0 1 9.2 0Z",
+            "mode": "fill"
+          }
+        ],
+        "sensor": [
+          {
+            "d": "M8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z",
+            "mode": "stroke"
+          },
+          {
+            "d": "M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0Z",
+            "mode": "fill"
+          }
+        ],
+        "unknown": [
+          {
+            "d": "M12 8.6 15.4 12 12 15.4 8.6 12Z",
+            "mode": "stroke"
+          }
+        ],
+        "phone": [
+          {
+            "d": "M9.6 6h4.8a1.1 1.1 0 0 1 1.1 1.1v9.8a1.1 1.1 0 0 1-1.1 1.1H9.6a1.1 1.1 0 0 1-1.1-1.1V7.1A1.1 1.1 0 0 1 9.6 6Z",
+            "mode": "stroke"
+          },
+          {
+            "d": "M11.2 15.4a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0Z",
+            "mode": "fill"
+          }
+        ]
+      },
+      "look": {
+        "accent": {
+          "light": "#C2410C",
+          "dark": "#FF7A00"
+        },
+        "onAccent": {
+          "light": "#FFFFFF",
+          "dark": "#1A0B00"
+        },
+        "paper": {
+          "light": "#FFFFFF",
+          "dark": "#11161D"
+        },
+        "rim": {
+          "light": "#FFFFFF",
+          "dark": "#FFFFFF"
+        },
+        "ink": {
+          "light": "#1F2933",
+          "dark": "#E3E8EE"
+        },
+        "plain": {
+          "light": "#5B636D",
+          "dark": "#AEB8C4"
+        },
+        "shadow": "rgba(0,0,0,0.5)"
+      },
+      "tints": {
+        "status": [
+          {
+            "id": "active",
+            "label": "Active: heard in the last 48 hours",
+            "fill": {
+              "light": "#0B6FB8",
+              "dark": "#5AB0EE"
+            },
+            "word": "Active"
+          },
+          {
+            "id": "degraded",
+            "label": "Quiet: last heard 48 hours to 14 days ago",
+            "fill": {
+              "light": "#A67A00",
+              "dark": "#E8B10C"
+            },
+            "word": "Quiet"
+          },
+          {
+            "id": "silent",
+            "label": "Not heard lately: not heard for over 14 days, or never",
+            "fill": {
+              "light": "#6B7280",
+              "dark": "#8B95A3"
+            },
+            "word": "Not heard lately"
+          },
+          {
+            "id": "unknown",
+            "label": "Not known yet: no time on record for when it was last heard",
+            "fill": {
+              "light": "#A3ACB8",
+              "dark": "#5C6673"
+            },
+            "word": "Not known yet"
+          }
+        ],
+        "hash": [
+          {
+            "id": "multi",
+            "label": "Uses a 2- or 3-byte hash: its hops read clearly in paths",
+            "fill": {
+              "light": "#178A54",
+              "dark": "#2FC27D"
+            }
+          },
+          {
+            "id": "one",
+            "label": "Uses a 1-byte hash: its hops can be confused with others",
+            "fill": {
+              "light": "#C42B33",
+              "dark": "#F2545B"
+            }
+          },
+          {
+            "id": "mixed",
+            "label": "Seen with more than one hash size",
+            "fill": {
+              "light": "#A67A00",
+              "dark": "#E8B10C"
+            }
+          },
+          {
+            "id": "unknown",
+            "label": "Short ID size not seen yet",
+            "fill": {
+              "light": "#A3ACB8",
+              "dark": "#5C6673"
+            }
+          }
+        ],
+        "role": [
+          {
+            "id": "repeater",
+            "label": "Repeater",
+            "fill": {
+              "light": "#2A78D6",
+              "dark": "#6DA7EC"
+            }
+          },
+          {
+            "id": "room",
+            "label": "Room server",
+            "fill": {
+              "light": "#B07D16",
+              "dark": "#E2B04A"
+            }
+          },
+          {
+            "id": "companion",
+            "label": "Companion",
+            "fill": {
+              "light": "#5B636D",
+              "dark": "#C3CCD6"
+            }
+          },
+          {
+            "id": "sensor",
+            "label": "Sensor",
+            "fill": {
+              "light": "#5F7D12",
+              "dark": "#A6D84A"
+            }
+          },
+          {
+            "id": "unknown",
+            "label": "Role not known",
+            "fill": {
+              "light": "#A3ACB8",
+              "dark": "#5C6673"
+            }
+          }
+        ]
+      }
+    },
+    "path": {
+      "v": 1,
+      "certainty": [
+        {
+          "id": "certain",
+          "label": "Certain hop: its position is known",
+          "line": "solid"
+        },
+        {
+          "id": "likely",
+          "label": "Likely hop: the best match, not proven",
+          "line": "dashed"
+        }
+      ],
+      "colours": {
+        "light": {
+          "line": "#C2410C",
+          "disc": "#C2410C",
+          "number": "#FFFFFF",
+          "halo": "#FFFFFF"
+        },
+        "dark": {
+          "line": "#FF7A00",
+          "disc": "#FF7A00",
+          "number": "#0D1117",
+          "halo": "#0D1117"
+        }
+      },
+      "widthPx": 3.5,
+      "dash": [
+        2,
+        2
+      ],
+      "discRadiusPx": 9,
+      "numberPx": 11,
+      "label": "{n} · {name}",
+      "unplacedNote": "Hops with no known position are listed, never drawn, and the line stops there.",
+      "observer": {
+        "label": "Observer that heard it",
+        "symbol": "observer"
+      }
+    },
+    "tools": {
+      "v": 1,
+      "zone": {
+        "label": "Privacy zone",
+        "fill": {
+          "light": "#64748B",
+          "dark": "#94A3B8"
+        },
+        "fillOpacity": {
+          "normal": 0.16,
+          "active": 0.28
+        },
+        "edge": {
+          "light": "#1F2933",
+          "dark": "#E6EDF3"
+        },
+        "edgeWidthPx": {
+          "normal": 1,
+          "active": 2
+        },
+        "dash": [
+          2,
+          2
+        ]
+      },
+      "hiddenTrack": {
+        "label": "Hidden from the public: faded and dashed",
+        "colour": {
+          "light": "#64748B",
+          "dark": "#94A3B8"
+        },
+        "opacity": 0.6,
+        "widthPx": 2,
+        "dash": [
+          1,
+          2
+        ]
+      },
+      "handle": {
+        "fill": {
+          "light": "#FFFFFF",
+          "dark": "#12161B"
+        },
+        "edge": {
+          "light": "#1F2933",
+          "dark": "#E6EDF3"
+        },
+        "moveFill": {
+          "light": "#1F2933",
+          "dark": "#E6EDF3"
+        }
+      },
+      "boundary": {
+        "current": {
+          "label": "Region today",
+          "colour": {
+            "light": "#1F2933",
+            "dark": "#E6EDF3"
+          },
+          "widthPx": 2,
+          "dash": [
+            3,
+            2
+          ]
+        },
+        "candidate": {
+          "label": "Candidate boundary",
+          "colour": {
+            "light": "#C2410C",
+            "dark": "#FDBA74"
+          },
+          "fillOpacity": 0.16,
+          "widthPx": 2.5
+        },
+        "neighbour": {
+          "label": "Neighbouring regions",
+          "colour": {
+            "light": "#64748B",
+            "dark": "#94A3B8"
+          },
+          "fillOpacity": 0.1,
+          "widthPx": 1,
+          "dash": [
+            1,
+            1.5
+          ]
+        },
+        "selected": {
+          "light": "#1F2933",
+          "dark": "#E6EDF3"
+        },
+        "nodes": {
+          "in": {
+            "light": "#1F2933",
+            "dark": "#E6EDF3"
+          },
+          "gain": {
+            "light": "#C2410C",
+            "dark": "#FF7A00"
+          },
+          "lose": {
+            "light": "#2A6B9C",
+            "dark": "#6AAEE0"
+          },
+          "out": {
+            "light": "#64748B",
+            "dark": "#94A3B8"
+          },
+          "ringWidthPx": 1.8
+        }
+      },
+      "pick": {
+        "label": "The point you picked",
+        "fill": {
+          "light": "#C2410C",
+          "dark": "#FF7A00"
+        },
+        "edge": {
+          "light": "#FFFFFF",
+          "dark": "#0D1117"
+        },
+        "radiusPx": 9
+      }
     }
   },
   "labels": {
     "basemapLabelsAboveCoverage": true,
     "repeaterNames": {
-      "minZoom": 14,
+      "minZoom": 9,
       "collision": true,
       "font": [
         "Noto Sans Regular"
@@ -1370,6 +2186,335 @@
         "Noto Sans Medium"
       ],
       "sizePx": 12
+    },
+    "spec": {
+      "v": 2,
+      "font": {
+        "weight": "semibold",
+        "web": {
+          "ours": [
+            "Noto Sans Medium"
+          ],
+          "fallback": [
+            "Noto Sans Bold"
+          ],
+          "italic": [
+            "Noto Sans Italic"
+          ]
+        }
+      },
+      "size": [
+        {
+          "fromZoom": 0,
+          "px": 12
+        },
+        {
+          "fromZoom": 12,
+          "px": 13
+        },
+        {
+          "fromZoom": 14,
+          "px": 14
+        }
+      ],
+      "maxWidthPx": 150,
+      "tones": {
+        "light": {
+          "ink": "#1B1F24",
+          "halo": "#FFFFFF"
+        },
+        "dark": {
+          "ink": "#F4F6F8",
+          "halo": "#0D1117"
+        }
+      },
+      "haloPx": 3,
+      "basemapTone": {
+        "road": "theme",
+        "relief": "theme",
+        "plain": "theme",
+        "topo": "theme",
+        "satellite": "dark"
+      },
+      "staleOpacity": 0.7,
+      "pill": {
+        "on": [
+          "topo",
+          "satellite"
+        ],
+        "radius": 8,
+        "alpha": 0.88,
+        "paddingPx": [
+          3,
+          8
+        ]
+      },
+      "things": [
+        {
+          "id": "selected",
+          "fromZoom": 0,
+          "text": "name"
+        },
+        {
+          "id": "repeater",
+          "fromZoom": 11,
+          "importantFromZoom": 9,
+          "text": "name"
+        },
+        {
+          "id": "room",
+          "fromZoom": 11,
+          "importantFromZoom": 9,
+          "text": "name"
+        },
+        {
+          "id": "heard",
+          "fromZoom": 10,
+          "text": "name and SNR",
+          "note": "a repeater heard right now on a drive"
+        },
+        {
+          "id": "companion",
+          "fromZoom": 13,
+          "text": "name"
+        },
+        {
+          "id": "sensor",
+          "fromZoom": 13,
+          "text": "name"
+        },
+        {
+          "id": "unknown",
+          "fromZoom": 13,
+          "text": "name"
+        },
+        {
+          "id": "observer",
+          "fromZoom": 12,
+          "text": "name"
+        },
+        {
+          "id": "phone",
+          "fromZoom": 12,
+          "text": "name"
+        },
+        {
+          "id": "estimated",
+          "fromZoom": 12,
+          "text": "name",
+          "italic": true,
+          "opacity": 0.7
+        },
+        {
+          "id": "plan",
+          "fromZoom": 9,
+          "text": "plan name"
+        }
+      ],
+      "budget": [
+        {
+          "fromZoom": 9,
+          "max": 12
+        },
+        {
+          "fromZoom": 11,
+          "max": 24
+        },
+        {
+          "fromZoom": 12,
+          "max": 40
+        },
+        {
+          "fromZoom": 13,
+          "max": 56
+        },
+        {
+          "fromZoom": 14,
+          "max": 80
+        }
+      ],
+      "order": [
+        "selected",
+        "in use right now",
+        "heard in the last hour",
+        "fresh advert",
+        "everything else"
+      ],
+      "anchors": [
+        "right",
+        "left",
+        "top",
+        "bottom"
+      ],
+      "collision": {
+        "neverCover": [
+          "other names",
+          "markers",
+          "clusters",
+          "the position arrow",
+          "buttons",
+          "panels"
+        ],
+        "whenNoFit": "leave out, never shrink"
+      },
+      "hold": {
+        "holdMs": 300,
+        "fadeMs": 120
+      },
+      "look": {
+        "styles": [
+          {
+            "id": "pill",
+            "name": "Pill",
+            "hint": "The name on a dark rounded tag"
+          },
+          {
+            "id": "outline",
+            "name": "Outline",
+            "hint": "The name with a dark outline, nothing behind it"
+          },
+          {
+            "id": "caps",
+            "name": "Caps",
+            "hint": "Capitals with an outline, like a flight chart"
+          }
+        ],
+        "fonts": [
+          {
+            "id": "plex-sans",
+            "name": "Plex Sans",
+            "stack": [
+              "IBM Plex Sans SemiBold"
+            ],
+            "css": "IBM Plex Sans",
+            "weight": 600
+          },
+          {
+            "id": "plex-mono",
+            "name": "Plex Mono",
+            "stack": [
+              "IBM Plex Mono Medium"
+            ],
+            "css": "IBM Plex Mono",
+            "weight": 500
+          },
+          {
+            "id": "noto",
+            "name": "Standard",
+            "stack": [
+              "Noto Sans Medium"
+            ],
+            "css": "Noto Sans",
+            "weight": 500
+          }
+        ],
+        "fallbackFont": [
+          "Noto Sans Bold"
+        ],
+        "hashFont": {
+          "ours": [
+            "IBM Plex Mono Medium"
+          ],
+          "fallback": [
+            "Noto Sans Bold"
+          ]
+        },
+        "inks": [
+          {
+            "id": "white",
+            "name": "White",
+            "light": "#1B1F24",
+            "dark": "#F4F6F8"
+          },
+          {
+            "id": "grey",
+            "name": "Gray",
+            "light": "#4B5563",
+            "dark": "#C3CCD6"
+          },
+          {
+            "id": "warm",
+            "name": "Warm",
+            "light": "#7C2D12",
+            "dark": "#FFD9B3"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "light": "#1B1F24",
+            "dark": "#F4F6F8"
+          }
+        ],
+        "hash": {
+          "light": "#C2410C",
+          "dark": "#FF7A00",
+          "scale": 0.9
+        },
+        "show": [
+          {
+            "id": "both",
+            "name": "Name and ID"
+          },
+          {
+            "id": "name",
+            "name": "Name"
+          },
+          {
+            "id": "hash",
+            "name": "Short ID"
+          }
+        ],
+        "sizes": [
+          {
+            "id": "small",
+            "name": "S",
+            "scale": 0.85
+          },
+          {
+            "id": "normal",
+            "name": "M",
+            "scale": 1
+          },
+          {
+            "id": "large",
+            "name": "L",
+            "scale": 1.25
+          },
+          {
+            "id": "xl",
+            "name": "XL",
+            "scale": 1.5
+          }
+        ],
+        "defaults": {
+          "set": "beacon",
+          "show": "name",
+          "ink": "white",
+          "icon": "normal",
+          "label": "normal"
+        }
+      },
+      "switches": [
+        {
+          "id": "names",
+          "name": "Names",
+          "defaultOn": true,
+          "urlKey": "names"
+        },
+        {
+          "id": "hash",
+          "name": "Short ID",
+          "defaultOn": false,
+          "urlKey": "hl",
+          "note": "on by default on the Network Map page"
+        },
+        {
+          "id": "signal",
+          "name": "Signal tags",
+          "defaultOn": true,
+          "urlKey": "tags"
+        }
+      ]
     }
   },
   "filters": {
@@ -1431,14 +2576,87 @@
       "applies": "measured",
       "available": true,
       "note": "Predicted coverage and Heard by phones are all-time and hide while an earlier day is picked."
-    }
+    },
+    "node": [
+      {
+        "id": "type",
+        "name": "Node type",
+        "urlKey": "nt",
+        "values": [
+          "repeater",
+          "room",
+          "companion",
+          "sensor",
+          "unknown"
+        ]
+      },
+      {
+        "id": "status",
+        "name": "Status",
+        "urlKey": "st",
+        "values": [
+          "active",
+          "stale"
+        ]
+      },
+      {
+        "id": "lastHeard",
+        "name": "Last heard",
+        "urlKey": "lh",
+        "values": [
+          "1h",
+          "6h",
+          "24h",
+          "7d",
+          "30d",
+          "any"
+        ],
+        "default": "30d"
+      },
+      {
+        "id": "byteSize",
+        "name": "Byte size",
+        "urlKey": "bs",
+        "values": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "id": "neighbours",
+        "name": "Neighbors of the selected node",
+        "urlKey": "nb",
+        "values": [
+          "on"
+        ]
+      },
+      {
+        "id": "important",
+        "name": "Important links",
+        "urlKey": "il",
+        "values": [
+          "on"
+        ]
+      },
+      {
+        "id": "backbone",
+        "name": "Backbone",
+        "urlKey": "bb",
+        "values": [
+          "on"
+        ]
+      }
+    ]
   },
   "limits": {
     "predictedFromZoom": 8,
     "hexFromZoom": 13,
     "tileMaxZoom": 22,
     "maxZoom": 20,
-    "clusterMaxZoom": 11
+    "clusterMaxZoom": 11,
+    "summaryFromZoom": 5,
+    "summaryToZoom": 12
   },
   "urlKeys": [
     "lat",
@@ -1451,7 +2669,19 @@
     "asof",
     "names",
     "palette",
-    "panel"
+    "panel",
+    "nt",
+    "bs",
+    "cl",
+    "heat",
+    "hl",
+    "mb",
+    "cb",
+    "st",
+    "nb",
+    "il",
+    "bb",
+    "lh"
   ],
   "panels": [
     "layers",
@@ -1662,5 +2892,732 @@
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "284b4c32"
+  "ladder": {
+    "minCellPx": 6,
+    "fromZoom": 5,
+    "toZoom": 12,
+    "hexFromZoom": 13,
+    "steps": [
+      {
+        "z": 12,
+        "res": 10
+      },
+      {
+        "z": 11,
+        "res": 9
+      },
+      {
+        "z": 10,
+        "res": 9
+      },
+      {
+        "z": 9,
+        "res": 8
+      },
+      {
+        "z": 8,
+        "res": 7
+      },
+      {
+        "z": 7,
+        "res": 6
+      },
+      {
+        "z": 6,
+        "res": 6
+      },
+      {
+        "z": 5,
+        "res": 5
+      }
+    ],
+    "strength": {
+      "min": 0.45,
+      "span": 0.55,
+      "of": "f"
+    },
+    "tiles": {
+      "measured": {
+        "url": "/api/coverage/tiles/measured-summary/{z}/{x}/{y}.mvt?preset={preset}&v={version}",
+        "sourceLayer": "measured-summary",
+        "properties": {
+          "band": "0-6",
+          "n": "attempts inside",
+          "f": "share of the cell measured, 0..1",
+          "c": "res-11 cells inside",
+          "h": "H3 id of the summary cell",
+          "r": "its H3 resolution"
+        }
+      },
+      "predicted": {
+        "url": "/api/coverage/tiles/predicted-summary/{z}/{x}/{y}.mvt?preset={preset}&v={version}",
+        "sourceLayer": "predicted-summary",
+        "properties": {
+          "band": "0-5",
+          "o": "mean opacity 0.15-0.6",
+          "f": "share of the cell predicted, 0..1",
+          "c": "res-11 cells inside",
+          "h": "H3 id of the summary cell",
+          "r": "its H3 resolution"
+        }
+      },
+      "extent": 1024
+    },
+    "tapCard": "/api/coverage/summary/{h3}?preset={preset}"
+  },
+  "variables": {
+    "colourBy": {
+      "id": "colourBy",
+      "name": "Color nodes by",
+      "urlKey": "cb",
+      "default": "none",
+      "options": [
+        {
+          "id": "none",
+          "label": "Nothing (neutral)"
+        },
+        {
+          "id": "status",
+          "label": "Status"
+        },
+        {
+          "id": "hash",
+          "label": "Short ID size"
+        },
+        {
+          "id": "role",
+          "label": "Role"
+        },
+        {
+          "id": "scope",
+          "label": "Scope",
+          "available": false,
+          "note": "No scope data from the network yet: this fills in once nodes report their scopes."
+        }
+      ],
+      "pageDefaults": {
+        "map": "status"
+      }
+    },
+    "basemap": {
+      "urlKey": "base",
+      "ids": [
+        "road",
+        "relief",
+        "plain",
+        "topo",
+        "satellite"
+      ],
+      "default": "road"
+    },
+    "palette": {
+      "urlKey": "palette",
+      "ids": [
+        "standard",
+        "colour_blind"
+      ],
+      "default": "standard"
+    },
+    "labels": {
+      "options": [
+        {
+          "id": "names",
+          "name": "Names",
+          "urlKey": "names"
+        },
+        {
+          "id": "hash",
+          "name": "Short ID",
+          "urlKey": "hl"
+        },
+        {
+          "id": "signal",
+          "name": "Signal tags",
+          "urlKey": null
+        }
+      ]
+    },
+    "time": {
+      "urlKey": "t"
+    },
+    "source": {
+      "urlKey": "src"
+    },
+    "pingColour": {
+      "options": [
+        {
+          "id": "snr",
+          "name": "By SNR"
+        },
+        {
+          "id": "heard",
+          "name": "Heard / No reply"
+        }
+      ],
+      "default": "snr",
+      "note": "The Drive map's ping dots; the website has no pings on this map."
+    },
+    "cluster": {
+      "urlKey": "cl",
+      "default": true
+    }
+  },
+  "pages": {
+    "breakpoints": {
+      "tablet": 768,
+      "desktop": 1100
+    },
+    "mapHeights": {
+      "short": 200,
+      "standard": 280,
+      "tall": {
+        "share": 0.5,
+        "minPx": 320,
+        "maxPx": 560
+      }
+    },
+    "aliases": {
+      "nodes": "repeaters",
+      "heardcells": "heard"
+    },
+    "pages": [
+      {
+        "id": "map",
+        "name": "Map",
+        "route": "/map",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [
+          "layers"
+        ],
+        "camera": "fit-scope",
+        "names": true,
+        "colourBy": "status",
+        "layers": [
+          "borders",
+          "measured",
+          "predicted",
+          "heard",
+          "repeaters",
+          "estimated",
+          "observers",
+          "phones",
+          "links"
+        ]
+      },
+      {
+        "id": "live",
+        "name": "Live",
+        "route": "/live",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [
+          "live"
+        ],
+        "camera": "fit-scope",
+        "names": true,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "observers",
+          "phones",
+          "live"
+        ]
+      },
+      {
+        "id": "home",
+        "name": "Home",
+        "route": "/",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "measured",
+          "predicted",
+          "repeaters"
+        ]
+      },
+      {
+        "id": "drives",
+        "name": "Drives",
+        "route": "/drives",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "measured",
+          "predicted",
+          "heard"
+        ]
+      },
+      {
+        "id": "drive-next",
+        "name": "Where to drive next",
+        "route": "/coverage/next",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "measured",
+          "predicted",
+          "repeaters"
+        ]
+      },
+      {
+        "id": "topology",
+        "name": "Topology",
+        "route": "/analytics/topology",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "snrlinks"
+        ]
+      },
+      {
+        "id": "drive-detail",
+        "name": "A drive",
+        "route": "/me/drives/$id",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-drive",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "drive",
+          "track",
+          "zones",
+          "repeaters"
+        ]
+      },
+      {
+        "id": "path",
+        "name": "A path",
+        "route": "/packets/$hash",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-selection",
+        "names": true,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "observers",
+          "path"
+        ]
+      },
+      {
+        "id": "node",
+        "name": "A node",
+        "route": "/nodes/$key",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-selection",
+        "names": true,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "measured",
+          "repeaters",
+          "links"
+        ]
+      },
+      {
+        "id": "observer",
+        "name": "An observer",
+        "route": "/observers/$key",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-selection",
+        "names": true,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "observers",
+          "heard"
+        ]
+      },
+      {
+        "id": "plan-share",
+        "name": "A shared plan",
+        "route": "/share/plan",
+        "mode": "still",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-selection",
+        "names": true,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "measured",
+          "plan"
+        ]
+      },
+      {
+        "id": "pick",
+        "name": "Pick a point",
+        "route": "/tools/prefix",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [],
+        "camera": "url",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "pick"
+        ]
+      },
+      {
+        "id": "painter",
+        "name": "Coverage painter",
+        "route": "/tools/coverage",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [
+          "layers"
+        ],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "measured",
+          "footprint",
+          "pick"
+        ]
+      },
+      {
+        "id": "link",
+        "name": "Link tool",
+        "route": "/tools/link",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-scope",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "repeaters",
+          "pick",
+          "path"
+        ]
+      },
+      {
+        "id": "zones",
+        "name": "Privacy zones",
+        "route": "/me/privacy",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-drive",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "zones",
+          "track"
+        ]
+      },
+      {
+        "id": "boundaries",
+        "name": "Boundary review",
+        "route": "/admin/boundaries",
+        "mode": "full",
+        "basemap": "road",
+        "panels": [],
+        "camera": "fit-selection",
+        "names": false,
+        "colourBy": "none",
+        "layers": [
+          "borders",
+          "candidates",
+          "repeaters"
+        ]
+      }
+    ]
+  },
+  "packetTypes": {
+    "types": [
+      {
+        "type": 4,
+        "id": "advert",
+        "name": "Announce",
+        "light": "#2A78D6",
+        "dark": "#3987E5"
+      },
+      {
+        "type": 5,
+        "id": "grp-txt",
+        "name": "Channel message",
+        "light": "#2F8A4A",
+        "dark": "#5FC07A"
+      },
+      {
+        "type": 2,
+        "id": "txt-msg",
+        "name": "Direct message",
+        "light": "#A67A00",
+        "dark": "#F2C14E"
+      },
+      {
+        "type": 3,
+        "id": "ack",
+        "name": "Ack",
+        "light": "#5A6F85",
+        "dark": "#9FB3C8"
+      },
+      {
+        "type": 1,
+        "id": "response",
+        "name": "Response",
+        "light": "#D9457F",
+        "dark": "#D55181"
+      },
+      {
+        "type": 9,
+        "id": "trace",
+        "name": "Trace",
+        "light": "#2B3A47",
+        "dark": "#E6ECF2"
+      },
+      {
+        "type": 8,
+        "id": "path",
+        "name": "Path",
+        "light": "#C2410C",
+        "dark": "#FF8A1F"
+      },
+      {
+        "type": 0,
+        "id": "req",
+        "name": "Request",
+        "light": "#625348",
+        "dark": "#B9AFA6"
+      }
+    ],
+    "other": {
+      "light": "#6F7780",
+      "dark": "#8A929B"
+    }
+  },
+  "sections": [
+    {
+      "id": "style",
+      "name": "Map style",
+      "kind": "basemap",
+      "hint": "The background map.",
+      "layers": []
+    },
+    {
+      "id": "coverage",
+      "name": "Signal coverage",
+      "kind": "layers",
+      "hint": "Where a radio can reach a repeater.",
+      "layers": [
+        "measured",
+        "predicted",
+        "heard",
+        "redundancy",
+        "footprint"
+      ],
+      "advanced": [
+        "redundancy"
+      ]
+    },
+    {
+      "id": "drive",
+      "name": "My drive",
+      "kind": "layers",
+      "hint": "What you measured yourself.",
+      "layers": [
+        "drive",
+        "track",
+        "zones",
+        "pick",
+        "plan"
+      ]
+    },
+    {
+      "id": "repeaters",
+      "name": "Repeaters",
+      "kind": "layers",
+      "hint": "The radios that pass messages on.",
+      "layers": [
+        "repeaters",
+        "network",
+        "estimated",
+        "links",
+        "snrlinks",
+        "live",
+        "path"
+      ]
+    },
+    {
+      "id": "people",
+      "name": "People and observers",
+      "kind": "layers",
+      "hint": "Observers, phones and your friends.",
+      "layers": [
+        "observers",
+        "phones"
+      ],
+      "clientRows": [
+        "friends"
+      ]
+    },
+    {
+      "id": "appearance",
+      "name": "Appearance",
+      "kind": "appearance",
+      "hint": "Sizes, colors and outlines.",
+      "layers": [
+        "borders",
+        "candidates"
+      ],
+      "collapsed": true
+    },
+    {
+      "id": "filters",
+      "name": "Filters",
+      "kind": "filters",
+      "hint": "Show only part of the data.",
+      "layers": [],
+      "collapsed": true
+    }
+  ],
+  "legend": {
+    "v": 1,
+    "order": [
+      "coverage",
+      "drive",
+      "repeaters",
+      "people",
+      "appearance"
+    ],
+    "ramp": {
+      "label": "Weak to strong",
+      "noReply": "No reply"
+    },
+    "extras": [
+      {
+        "id": "position",
+        "section": "drive",
+        "symbol": "position",
+        "label": "Your position",
+        "detail": "Where your phone is now. The arrow points the way you are heading.",
+        "on": "drive",
+        "client": true
+      },
+      {
+        "id": "heardTick",
+        "section": "drive",
+        "symbol": "heardtick",
+        "label": "Heard this drive",
+        "detail": "A tick on a repeater that answered at least one of your pings on this drive.",
+        "on": "drive",
+        "client": true
+      },
+      {
+        "id": "cluster",
+        "section": "repeaters",
+        "symbol": "cluster",
+        "label": "Several repeaters",
+        "detail": "The number is how many repeaters are close together here. Zoom in to see each one.",
+        "on": "all"
+      },
+      {
+        "id": "selected",
+        "section": "repeaters",
+        "symbol": "selected",
+        "label": "Selected",
+        "detail": "The ring marks the one you tapped.",
+        "on": "all"
+      },
+      {
+        "id": "room",
+        "section": "repeaters",
+        "symbol": "room",
+        "label": "Room server",
+        "detail": "A rounded square is a room server: a radio that keeps a shared message board.",
+        "on": "all"
+      },
+      {
+        "id": "friend",
+        "section": "people",
+        "symbol": "friend",
+        "label": "Friend",
+        "detail": "A friend who shares their position with you in a MeshTrack group.",
+        "on": "drive",
+        "client": true
+      },
+      {
+        "id": "meet",
+        "section": "people",
+        "symbol": "meet",
+        "label": "Meet point",
+        "detail": "The meeting place your MeshTrack group set.",
+        "on": "drive",
+        "client": true
+      }
+    ],
+    "live": {
+      "title": "Live packets",
+      "packetTypes": {
+        "title": "Packet colors",
+        "from": "packetTypes"
+      },
+      "lineStyles": {
+        "title": "Route lines",
+        "styles": [
+          {
+            "id": "known",
+            "line": "solid",
+            "label": "Known hop",
+            "detail": "The repeater that passed the packet on is known for sure."
+          },
+          {
+            "id": "likely",
+            "line": "dashed",
+            "label": "Likely hop",
+            "detail": "The best match for a hop that several repeaters could be."
+          },
+          {
+            "id": "unplaced",
+            "line": "dotted",
+            "label": "Hop nobody can place",
+            "detail": "A hop that matches no repeater with a known position. Drawn faint."
+          }
+        ]
+      }
+    }
+  },
+  "version": "269979e8"
 }

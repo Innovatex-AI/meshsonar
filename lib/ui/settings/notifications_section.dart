@@ -420,6 +420,14 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
   Widget build(BuildContext context) {
     final chat = widget.runtime.coordinator.chat;
     final list = chat == null ? <ConversationSummary>[] : chat.conversations(includeEmpty: true).where((c) => !c.isSystem).toList();
+    // A channel nobody has written in yet is in Chats, so it is here too.
+    final radioId = chat?.listRadioId;
+    if (chat != null && radioId != null) {
+      final have = {for (final c in list) c.key};
+      for (final ch in chat.store.channels.list(radioId)) {
+        if (have.add(ch.convKey)) list.add(ConversationSummary(key: ch.convKey, kind: ConvKind.channel, radioId: radioId, title: ch.name));
+      }
+    }
     final now = widget.clock();
     Widget empty(String text, Key key) => Center(
           child: Padding(
@@ -437,7 +445,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
         child: chat == null
             ? empty('Chat is not set up yet. Connect your radio, then come back.', const Key('notif-no-chat'))
             : list.isEmpty
-                ? empty('No conversations yet. Join a channel or message a contact in Chat.', const Key('notif-no-conversations'))
+                ? empty('No conversations yet. Join a channel or message a contact in Chats.', const Key('notif-no-conversations'))
                 : ListView(
                     padding: const EdgeInsets.only(bottom: Gap.xl),
                     children: [

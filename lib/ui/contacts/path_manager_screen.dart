@@ -173,7 +173,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
             onTap: c.hasPath ? () => _reset(c) : null,
             value: c.hasPath ? null : 'No route saved',
           ),
-        ], footer: 'Your radio learns the route from replies and keeps it up to date, as in the official MeshCore app.'),
+        ], footer: 'Your radio learns the route from replies and keeps it up to date.'),
         ProfileGroup(rows: [
           ProfileRow(
             key: const Key('route-advanced'),
@@ -240,7 +240,7 @@ class RouteAdvancedPage extends StatelessWidget {
                       onTap: route == null
                           ? null
                           : () async {
-                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You > ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' > ')} > '}${c.displayName}'));
+                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You › ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' › ')} › '}${c.displayName}'));
                               AppHaptics.selection();
                               if (context.mounted) showAppToast(context, 'Route copied');
                             },

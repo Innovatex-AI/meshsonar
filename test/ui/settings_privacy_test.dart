@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byKey(const Key('telemetry-toggle')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('telemetry-on-dialog')), findsOneWidget);
-    expect(find.textContaining('Never shared: Direct messages and private channels'), findsOneWidget);
+    expect(find.textContaining('Never shared\n•  Direct messages and private channels'), findsOneWidget);
     await tester.tap(find.byKey(const Key('telemetry-on-dialog-cancel')));
     await tester.pumpAndSettle();
     expect(h.state.settings.telemetryEnabled, isFalse, reason: 'nothing changes without the confirmation');
@@ -222,7 +222,7 @@ void main() {
     final h = await open(tester);
     await showSetting(tester, 'telemetry-erase-now');
     expect(find.descendant(of: find.byKey(const Key('settings-page-observer')), matching: find.byKey(const Key('telemetry-erase-now'))), findsOneWidget,
-        reason: 'build 76: on Sharing & privacy > Observer and MQTT feeds');
+        reason: 'build 76: on Sharing & privacy › Observer and MQTT feeds');
     await tester.tap(find.byKey(const Key('telemetry-erase-now')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('telemetry-erase-now-dialog')), findsOneWidget);
@@ -252,7 +252,7 @@ void main() {
     // Build 76: a summary card first (how many are on, and the way back to the switches).
     final summary = find.byKey(const Key('what-shared-summary'));
     expect(find.descendant(of: summary, matching: find.text('${dataCategories.length - 1} of ${dataCategories.length} on')), findsOneWidget);
-    expect(find.descendant(of: summary, matching: find.textContaining('Settings > $privacySectionTitle')), findsOneWidget);
+    expect(find.descendant(of: summary, matching: find.textContaining('Settings › $privacySectionTitle')), findsOneWidget);
     // Each category: its title as a heading, and the state as an On / Off pill next to it (was "Title: on").
     expect(find.text('Share with MeshSonar: on'), findsNothing);
     for (final c in dataCategories) {

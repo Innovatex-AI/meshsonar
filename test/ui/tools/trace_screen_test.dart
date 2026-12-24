@@ -17,6 +17,7 @@ import 'package:meshsonar/ui/tools/trace_screen.dart';
 
 import '../../support/tools_rig.dart';
 import '../../support/tools_ui_rig.dart';
+import '../../support/definition_v1.dart';
 
 RadioContact contact(String key, String name, {int type = AdvType.repeater, double? lat, double? lon}) =>
     RadioContact(publicKeyHex: key, type: type, outPath: Uint8List(0), name: name, lat: lat, lon: lon);
@@ -146,11 +147,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('trace-map-screen')), findsOneWidget);
     expect(find.byKey(Key('trace-map-pin-${cs[2].publicKeyHex.substring(0, 8)}')), findsNothing, reason: 'no position, not on the map');
+    expect((find.text('Hill').evaluate().length, find.text('Tower').evaluate().length), (1, 1), reason: 'each pin says whose it is');
     await tester.tap(find.byKey(Key('trace-map-pin-${cs[1].publicKeyHex.substring(0, 8)}')));
     await tester.pump();
     await tester.tap(find.byKey(Key('trace-map-pin-${cs[0].publicKeyHex.substring(0, 8)}')));
     await tester.pump();
-    expect(find.text('Tower > Hill'), findsOneWidget);
+    expect(find.text('Tower › Hill'), findsOneWidget);
     await tester.tap(find.byKey(const Key('trace-map-done')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('trace-hop-0')), matching: find.text('Tower')), findsOneWidget);
@@ -203,7 +205,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('1 byte')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsOneWidget);
-    expect(find.textContaining('shares its 1-byte hash with Hill B'), findsOneWidget);
+    expect(find.textContaining('shares its 1-byte short ID with Hill B'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('2 bytes')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsNothing, reason: 'df01 and df02 differ in the second byte');
@@ -324,6 +326,8 @@ void main() {
     });
 
     testWidgets('MAP slice 5: with symbols.path the result map is the numbered, named path with its key; without it, build 73', (tester) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       final (tools, _) = fakeTools(store: [saved('02', 'Hill', k, 2.0, 1.0, lat: 40.13, lon: -82.97), saved('01', 'Hill', k, 4.0, 3.0)]);
       final host = FakeToolsHost()..toolsValue = tools;
       await pumpTool(tester, const TraceScreen(), host);

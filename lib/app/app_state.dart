@@ -23,6 +23,7 @@ import '../core/claim_flow.dart';
 import '../core/cmat_client.dart' show HttpCmatClient;
 import '../core/coverage_query.dart';
 import '../core/coverage_v2.dart';
+import '../core/signal_scale.dart';
 import '../core/diagnostics.dart';
 import '../core/data_categories.dart' show CategoryId, dataCategories;
 import '../core/drive_context.dart' show ContextSyncLedger, stripContextCategories, stripUnsentContextCategories;
@@ -478,12 +479,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return key;
   }
 
-  Future<DriverDevices> loadDriverDevices() => client.driverDevices(_requireKey());
+  Future<DriverDevices> loadDriverDevices() async => client.driverDevices(_requireKey());
 
   /// The key itself from the server's sealed copy (`kind` driver or mm). Not stored anywhere; the caller shows it for 30 s.
-  Future<RevealedKey> revealKeyOnServer(String kind, String id) => client.revealKey(_requireKey(), kind: kind, id: id);
+  Future<RevealedKey> revealKeyOnServer(String kind, String id) async => client.revealKey(_requireKey(), kind: kind, id: id);
 
-  Future<ServerDriveDetail> loadServerDrive(String sessionId) => client.driverDrive(_requireKey(), sessionId);
+  Future<ServerDriveDetail> loadServerDrive(String sessionId) async => client.driverDrive(_requireKey(), sessionId);
 
   Future<void> updateServerDrive(String sessionId, {String? label, bool clearLabel = false, bool? hidden}) async {
     // Hidden: a confirmation still waiting keeps nothing; the server drops the drive's positions by drive_ref (section 8.7).
@@ -498,7 +499,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     await clearDriverSummaryCache();
   }
 
-  Future<List<ReportRow>> loadServerReports() => client.driverReports(_requireKey());
+  Future<List<ReportRow>> loadServerReports() async => client.driverReports(_requireKey());
 
   /// Downloads everything the server holds for this account and opens the share sheet with it. Returns the file.
   Future<File> exportAccountData() async {
@@ -966,6 +967,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (_settings.serverUrl != server) return;
       final was = _coverageMetaV2?.version;
       _coverageMetaV2 = r.value;
+      signalSf = presetSf(r.value.defaultPreset);
       // A server with per-layer `tileVersions` puts the layer's token in every tile key, so a new token already makes that
       // layer's tiles new and the other layers keep theirs. Without them a new global version empties the memory, as before.
       if (was != null && was != r.value.version && r.value.tileVersions.isEmpty) _tileStore?.clear();
@@ -1160,6 +1162,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // The hub's own answer names one region (Columbus): with none viewed it is nobody's preset.
     return v != null && sc.region.slug == v.slug;
   }
+
+  /// The viewed region's preset is not known yet: its site config has not arrived (no signal, or just switched).
+  bool get viewingPresetUnknown => viewingRegion != null && !siteConfigIsForViewing;
 
   /// The viewed region's radio preset, with its provenance from the catalogue; null when none is on file (see
   /// [viewingPresetNone]) or while the site config is not the viewed region's yet. Never another region's, never a default.
@@ -1385,7 +1390,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final differs = radio != null && preset != null && !presetMatchesRadio(preset, radio);
     // No preset on file for the region we entered: say so, never imply the radio is right for it.
     final none = sc != null && preset == null ? ' It has no radio preset on file; check your radio with your local community.' : '';
-    final diff = differs ? ' Its suggested radio preset differs from your radio; compare in Settings > Radio > Region preset.' : '';
+    final diff = differs ? ' Its suggested radio preset differs from your radio; compare in Settings › Radio › Region preset.' : '';
     _say(manual ? 'Entered ${next.name}. Still viewing your chosen region.$none$diff' : 'Entered ${next.name}. Now showing ${next.code}.$none$diff');
     notifyListeners();
   }
@@ -4079,7 +4084,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(ensureKey()); // normally already done at launch; this catches a phone that was offline then
       _say(_settings.autoKey
           ? 'Setting up this phone. Your drives are saved on this phone; tap Upload again in a moment.'
-          : 'This phone is not set up yet. See Settings > Account. Your drives are saved on this phone.');
+          : 'This phone is not set up yet. See Settings › Account. Your drives are saved on this phone.');
       return false;
     }
     if (_settings.keyStatus != DriverKeyStatus.approved) {
@@ -4666,7 +4671,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     } on CmatException catch (e) {
       if (e.status == 404) return 'This server can\'t link phones from the app yet.';
-      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings > Account.';
+      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings › Account.';
       return friendlyError(e, action: 'Linking');
     }
   }
@@ -4853,7 +4858,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!quiet) unawaited(refreshDirectory(force: true)); // a manual refresh also refetches the public node map
     final key = _settings.driverKey;
     if (key == null || key.isEmpty) {
-      if (!quiet) _say('Set up this phone first, in Settings > Account.');
+      if (!quiet) _say('Set up this phone first, in Settings › Account.');
       return;
     }
     try {
@@ -4952,7 +4957,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<ProblemReportOutcome> sendProblemReport(ProblemReport report, {ReportForm? form}) async {
     final key = _settings.driverKey;
     if (!canReport || key == null) {
-      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings > Account.');
+      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings › Account.');
     }
     if (report.tooLarge) return const ProblemReportOutcome(sent: false, message: 'The report is too large.');
     final draft = ProblemReportDraft(report: report, form: form ?? ReportForm.fromBody(report.body));

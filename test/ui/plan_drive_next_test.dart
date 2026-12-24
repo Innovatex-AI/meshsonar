@@ -49,8 +49,8 @@ void main() {
     await tester.tap(find.byKey(const Key('plan-navigate-0')));
     await tester.pump();
     final u = h.openedUrls.last;
-    expect(u.host, 'maps.apple.com');
-    expect(u.queryParameters['daddr'], '40.136000,-82.930000');
+    expect(u.host, 'www.google.com');
+    expect(u.queryParameters['destination'], '40.136000,-82.930000');
     await drain(tester);
   });
 

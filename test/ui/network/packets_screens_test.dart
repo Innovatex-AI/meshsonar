@@ -518,7 +518,7 @@ void main() {
       // row offers "Who passes this on".
       await open(t, s, '1c26c203910896f0');
       final title = t.widget<Text>(find.byKey(const Key('packet-detail-title'))).data!;
-      expect(title, 'Private channel message');
+      expect(title, 'Channel message on a private channel');
       expect(find.byKey(const ValueKey('packet-more-Region tag')), findsOneWidget);
       expect(find.byKey(const ValueKey('packet-more-Channel ID')), findsOneWidget);
       expect(find.byKey(const Key('packet-scope-audit')), findsOneWidget);

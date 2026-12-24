@@ -89,7 +89,7 @@ class DiscoveredNode {
 
   String get displayName => knownName ?? unnamedLabel(keyHex, typeName(nodeType));
 
-  static String typeName(int t) => switch (t) { 1 => 'Chat', 2 => 'Repeater', 3 => 'Room', 4 => 'Sensor', _ => 'Node' };
+  static String typeName(int t) => switch (t) { 1 => 'Companion', 2 => 'Repeater', 3 => 'Room server', 4 => 'Sensor', _ => 'Node' };
 
   DiscoveredNode copyWith({bool? inContacts, String? knownName}) => DiscoveredNode(
       keyHex: keyHex,

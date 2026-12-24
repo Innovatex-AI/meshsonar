@@ -164,6 +164,7 @@ class PlannerScreenState extends State<PlannerScreen> {
     super.didChangeDependencies();
     if (_init) return;
     _init = true;
+    ShellController.of(context)?.closePanel[AppTab.plan] = _host.back;
     _s = AppScope.read(context);
     _saved = SavedPlans(_s.plans, clock: _s.services.clock);
     _modeMemory = PlanModeMemory(_s.planStore);

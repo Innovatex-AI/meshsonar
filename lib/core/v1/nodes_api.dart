@@ -61,7 +61,7 @@ String nodeRoleLabel(String r) => switch (r) {
       'room' => 'Room server',
       'companion' => 'Companion',
       'sensor' => 'Sensor',
-      _ => 'Unknown role',
+      _ => 'Role not known',
     };
 
 /// A node's status in plain words (Round 2 W4): the same words the server sends as `statusLabel` and the website
@@ -72,7 +72,7 @@ String nodeStatusLabel(String s, {String? label}) =>
       'active' => 'Active',
       'degraded' => 'Quiet',
       'silent' => 'Not heard lately',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 /// The directory filters (contract 8.3 `GET /v1/nodes`).

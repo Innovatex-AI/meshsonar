@@ -1,5 +1,5 @@
 // Analytics pages drawn by the app (build 88), in place of the website pages they replace: RF / Signal, Node counts,
-// Roles, RF Health and Clock Health. Phone first: one column, figures that wrap, bars instead of wide charts, no
+// Noise and airtime, and Clocks. Phone first: one column, figures that wrap, bars instead of wide charts, no
 // sideways scrolling. Each page loads when shown and on pull to refresh, never by polling, and says plainly when the
 // server is offline or the region has no such figures yet.
 import 'dart:async';
@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/v1/insights_pages_api.dart';
 import '../../../core/v1/nodes_api.dart' show nodeRoleLabel, nodeStatusLabel;
+import '../../../core/v1/packet_models.dart' show packetTypeLabel;
 import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../design/sparkline.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
@@ -28,8 +29,8 @@ List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required S
       ),
       AnalyticsNativeRow(
         slug: 'rf-health',
-        label: 'RF health',
-        about: 'How busy and how noisy it is at each observer',
+        label: 'Noise and airtime',
+        about: 'Background noise, battery and airtime at each observer',
         builder: (_) => RfHealthPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(
@@ -39,15 +40,9 @@ List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required S
         builder: (_) => NodeCountsPanel(baseUrl: baseUrl, regionSlug: regionSlug),
       ),
       AnalyticsNativeRow(
-        slug: 'roles',
-        label: 'Roles',
-        about: 'Repeaters, rooms, sensors and companions',
-        builder: (_) => RolesPanel(baseUrl: baseUrl),
-      ),
-      AnalyticsNativeRow(
         slug: 'clock-health',
         label: 'Clocks',
-        about: 'Nodes whose clocks are wrong, and by how much',
+        about: 'Nodes with the wrong time set, and by how much',
         builder: (_) => ClockHealthPanel(baseUrl: baseUrl, regionSlug: regionSlug),
       ),
     ];
@@ -70,6 +65,9 @@ class InsightsLoader<T> extends StatefulWidget {
 
   /// Changes when the page wants a fresh load (the Signal window picker).
   final Object? reloadKey;
+
+  /// What to say in place of the server's note on what the figures cover; empty says nothing.
+  final String? covers;
   final List<Widget> header;
   final DateTime Function() clock;
   const InsightsLoader({
@@ -80,6 +78,7 @@ class InsightsLoader<T> extends StatefulWidget {
     required this.load,
     required this.build,
     this.reloadKey,
+    this.covers,
     this.header = const [],
     this.clock = DateTime.now,
   });
@@ -125,7 +124,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       final st = env.meta.status;
       setState(() {
         _data = env.data;
-        _partial = st.state == RegionDataState.partial ? st.reason : null;
+        _partial = st.state == RegionDataState.partial ? (widget.covers ?? st.reason) : null;
         _loadedAt = widget.clock().toUtc();
         _state = _Load.ready;
       });
@@ -170,7 +169,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       case _Load.ready:
         body = [
           UpdatedLine(at: _loadedAt, clock: widget.clock, padding: EdgeInsets.zero),
-          if (_partial != null) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
+          if ((_partial ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
           const SizedBox(height: Gap.m),
           ...widget.build(context, _data as T),
         ];
@@ -442,6 +441,7 @@ class NodeCountsPanel extends StatelessWidget {
   Widget build(BuildContext context) => InsightsLoader<NodeCountInsights>(
         baseUrl: baseUrl,
         id: 'insights-nodes',
+        covers: 'Packets cover 24 hours, signal and observers 7 days.',
         what: 'the node counts',
         load: (api) => api.nodes(),
         build: (context, d) {
@@ -485,41 +485,7 @@ class NodeCountsPanel extends StatelessWidget {
   }
 }
 
-/// Roles: how many of each kind of node, how many were heard in 24 h, and how many have a wrong clock.
-class RolesPanel extends StatelessWidget {
-  final String baseUrl;
-  const RolesPanel({super.key, required this.baseUrl});
-
-  @override
-  Widget build(BuildContext context) => InsightsLoader<RoleInsights>(
-        baseUrl: baseUrl,
-        id: 'insights-roles',
-        what: 'the roles',
-        load: (api) => api.roles(),
-        build: (context, d) {
-          if (d.roles.isEmpty) return [_note(context, 'No nodes known in this region yet.', key: const Key('insights-roles-empty'))];
-          final total = d.total ?? d.roles.fold<int>(0, (a, r) => a + r.nodes);
-          final t = Theme.of(context);
-          return [
-            _figures([InsightFigure(id: 'total', label: 'Nodes', value: groupInt(total))]),
-            for (final r in d.roles) ...[
-              _heading(context, nodeRoleLabel(r.role)),
-              InsightBar(
-                  key: Key('insights-roles-${r.role}'),
-                  label: 'Nodes',
-                  value: '${groupInt(r.nodes)}${total == 0 ? '' : ' (${(r.nodes * 100 / total).round()}%)'}',
-                  fraction: total == 0 ? 0 : r.nodes / total),
-              if (r.active24h != null)
-                InsightBar(label: 'Heard in 24 h', value: groupInt(r.active24h!), fraction: r.nodes == 0 ? 0 : r.active24h! / r.nodes),
-              if (r.clockBad != null && r.clockBad! > 0)
-                InsightBar(label: 'Clock wrong', value: groupInt(r.clockBad!), fraction: r.nodes == 0 ? 0 : r.clockBad! / r.nodes, color: t.colorScheme.error),
-            ],
-          ];
-        },
-      );
-}
-
-/// RF Health: each observer's noise floor now and over 24 h, its airtime and battery, noisiest first.
+/// Noise and airtime: each observer's noise floor now and over 24 h, its airtime and battery, noisiest first.
 class RfHealthPanel extends StatelessWidget {
   final String baseUrl;
   const RfHealthPanel({super.key, required this.baseUrl});
@@ -567,9 +533,12 @@ class RfHealthPanel extends StatelessWidget {
         excludeSemantics: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 3, child: Text(o.observer, style: t.textTheme.titleSmall)),
+            Expanded(child: Text(o.observer, style: t.textTheme.titleSmall)),
             const SizedBox(width: Gap.s),
-            Expanded(flex: 2, child: Text(_dbm(o.nowDbm), textAlign: TextAlign.end, style: numberStyle(context, size: 18, color: color))),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), // large text wraps the number, not the name away
+              child: Text(_dbm(o.nowDbm), textAlign: TextAlign.end, style: numberStyle(context, size: 18, color: color)),
+            ),
           ]),
           if (o.spark.length >= 2) ...[
             const SizedBox(height: Gap.xs),
@@ -596,6 +565,7 @@ class ClockHealthPanel extends StatelessWidget {
   Widget build(BuildContext context) => InsightsLoader<ClockInsights>(
         baseUrl: baseUrl,
         id: 'insights-clocks',
+        covers: '',
         what: 'the clock figures',
         load: (api) => api.clocks(limit: 50),
         build: (context, d) {

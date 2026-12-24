@@ -1,4 +1,4 @@
-// More > Radios and tools > Set up a repeater observer (release 0.38 vocabulary, build plan §4.5 item 6: "Observer" is
+// More > Radios and tools > Run an observer (release 0.38 vocabulary, build plan §4.5 item 6: "Observer" is
 // this phone sharing public packets, set in Settings > Observer; this guide is for a repeater): a step-by-step walk from
 // "I have a radio / a repeater" to a repeater that reports to MeshSonar. It only guides; the proof is the existing login-attested claim (lib/ui/claims). Nothing is sent
 // to the repeater by this screen, there is no approval and it is free: an observer that authenticates and publishes the
@@ -16,15 +16,15 @@ import '../drive/drive_controls.dart' show openConnect;
 import '../shell/plan_tab.dart' show planToolUri;
 
 /// The screen's title (also the More row's label: one wording everywhere).
-const String observerJoinTitle = 'Set up a repeater observer';
+const String observerJoinTitle = 'Run an observer';
 
 /// The intro: the phone is already an observer; this guide is for a repeater.
 const String observerJoinIntro =
     'Your repeater can send what it hears to MeshSonar, free. (Your phone already does this while your radio is '
-    'connected: Settings > Sharing & privacy.)';
+    'connected: Settings › Sharing & privacy.)';
 
 /// The website page with the copy-paste settings for each kind of observer.
-const String observerSetupPath = '/observers/setup';
+const String observerSetupPath = '/observers/join';
 
 /// How far along the wizard is, derived from the app's state; shown as done / next / waiting.
 enum ObserverStepState { done, next, waiting }
@@ -43,11 +43,11 @@ class ObserverJoinProgress {
 
   /// Why claims cannot be used right now (no key, server too old), null when they can.
   static String? claimsBlocker(AppState s) {
-    if (!s.hasKey) return 'Set this phone up first, in Settings > Account.';
+    if (!s.hasKey) return 'Set this phone up first, in Settings › Account.';
     if (s.uploadSiteConfig?.nodeClaims != true || s.uploadSiteConfig?.nodeClaimsLogin != true) {
       return 'This server does not offer claims yet.';
     }
-    if (!s.keyApproved) return 'The server has not confirmed this phone yet. See Settings > Account.';
+    if (!s.keyApproved) return 'The server has not confirmed this phone yet. See Settings › Account.';
     return null;
   }
 
@@ -182,7 +182,7 @@ class ObserverJoinScreen extends StatelessWidget {
                         onPressed: () async {
                           final ok = await s.services.openUrl(planToolUri(base, observerSetupPath));
                           if (!ok && context.mounted) {
-                            showAppToast(context, 'Couldn\'t open the browser. Try again, or visit meshsonar.com/observers/setup.', kind: AppToastKind.error);
+                            showAppToast(context, 'Couldn\'t open the browser. Try again, or visit meshsonar.com/observers/join.', kind: AppToastKind.error);
                           }
                         },
                         child: const Text('Open the setup steps'))),

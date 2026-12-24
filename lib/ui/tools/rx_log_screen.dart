@@ -15,6 +15,7 @@ import '../design/app_symbols.dart';
 import '../design/adaptive_tiles.dart';
 import '../../radio/path_tools.dart' show pathHashSizeLabel;
 import '../chat/hop_names.dart';
+import '../../core/packet_words.dart';
 
 class RxLogScreen extends StatelessWidget {
   const RxLogScreen({super.key});
@@ -165,7 +166,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
           for (final k in typeKeys)
             FilterChip(
               key: Key('rxlog-type-$k'),
-              label: Text('${payloadTypeName(k)} ${counts[k]}'),
+              label: Text('${packetTypeName(k)} ${counts[k]}'),
               selected: _filter.types.contains(k),
               onSelected: (_) => _toggleType(k),
             ),
@@ -252,7 +253,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
                 for (final k in types)
                   FilterChip(
                     key: Key('rxlog-filter-type-$k'),
-                    label: Text(payloadTypeName(k)),
+                    label: Text(packetTypeName(k)),
                     selected: _filter.types.contains(k),
                     onSelected: (on) => apply(_filter.copyWith(types: on ? {..._filter.types, k} : ({..._filter.types}..remove(k)))),
                   ),
@@ -262,7 +263,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
                 for (final r in routes)
                   FilterChip(
                     key: Key('rxlog-filter-route-$r'),
-                    label: Text(routeName(r)),
+                    label: Text(packetRouteName(r)),
                     selected: _filter.routes.contains(r),
                     onSelected: (on) => apply(_filter.copyWith(routes: on ? {..._filter.routes, r} : ({..._filter.routes}..remove(r)))),
                   ),
@@ -359,8 +360,8 @@ class _RxRow extends StatelessWidget {
       FactRows([
         ('Heard at', fmtClock(e.at)),
         if (p != null) ...[
-          ('Route', routeName(p.routeType)),
-          ('Packet type', payloadTypeName(p.payloadType)),
+          ('Route', packetRouteName(p.routeType)),
+          ('Packet type', packetTypeName(p.payloadType)),
           ('Version', '${p.payloadVersion}'),
           if (!e.isTrace) ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
           ('Hops', e.routeWords.split(', ').last),

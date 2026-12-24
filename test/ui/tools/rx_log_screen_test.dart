@@ -61,7 +61,7 @@ void main() {
     });
     expect(find.text('2 heard'), findsOneWidget);
     expect(find.textContaining('Announce from Hill Top (repeater)'), findsOneWidget);
-    expect(find.text('Scoped flood, 2 hops'), findsOneWidget);
+    expect(find.text('Transport flood, 2 hops'), findsOneWidget);
     expect(find.text('Route Unknown repeater › Unknown repeater'), findsOneWidget);
     expect(find.text('Region #cmh'), findsOneWidget);
     expect(find.textContaining('+5.5 dB'), findsOneWidget);

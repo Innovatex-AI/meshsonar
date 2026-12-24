@@ -119,7 +119,7 @@ ReportDoc regionReportPdf(RegionReportExport e, {required Units units}) {
     final loud = known.reduce((a, b) => b.value! > a.value! ? b : a);
     final calm = known.reduce((a, b) => b.value! < a.value! ? b : a);
     blocks.add(PdfBars(
-      title: 'Noise floor by hour of day (mean dBm, UTC)',
+      title: 'Noise floor by hour of day (average dBm, UTC)',
       summary: 'Noisiest ${loud.key.toString().padLeft(2, '0')}:00 UTC at ${_n(loud.value)} dBm; quietest '
           '${calm.key.toString().padLeft(2, '0')}:00 UTC at ${_n(calm.value)} dBm.',
       labels: [for (var h = 0; h < 24; h++) '$h'],
@@ -149,7 +149,7 @@ ReportDoc regionReportPdf(RegionReportExport e, {required Units units}) {
   if (rfObs.isNotEmpty) {
     blocks.add(PdfTable(
       title: 'Noise floor by observer',
-      head: const ['Observer', 'Mean (dBm)', 'Max (dBm)', 'Last reading (UTC)'],
+      head: const ['Observer', 'Average (dBm)', 'Max (dBm)', 'Last reading (UTC)'],
       numeric: const {1, 2},
       rows: [
         for (final x in rfObs)

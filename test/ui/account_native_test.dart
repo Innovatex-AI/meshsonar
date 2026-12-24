@@ -183,7 +183,7 @@ void main() {
     await tester.tap(find.byKey(const Key('reveal-mm-m1')));
     await tester.pumpAndSettle();
     expect(tester.widget<SelectableText>(find.byKey(const Key('reveal-text'))).data, startsWith('meshmapper://custom-api'));
-    expect(find.text('Paste it into MeshMapper > Custom API Endpoint.'), findsOneWidget);
+    expect(find.text('Paste it into MeshMapper › Custom API Endpoint.'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Copy link'), findsOneWidget);
     expect(h.ac.calls, containsAll(['reveal:driver:d2', 'reveal:mm:m1']));
     await tester.pump(keyRevealFor + const Duration(seconds: 1));
@@ -439,6 +439,19 @@ void main() {
     expect(h.ac.calls.where((c) => c == 'reports').length, 3);
   });
 
+  testWidgets('my reports: a phone that is not set up says so (it was a blank page)', (tester) async {
+    final h = AcctHarness();
+    await h.state.init();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    await h.state.updateSettings(h.state.settings.copyWith(driverKey: ''));
+    push(tester, const ReportsHistoryScreen());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('reports-error')), findsOneWidget);
+    expect(find.textContaining('not set up'), findsWidgets);
+  });
+
   testWidgets('my reports: 375 pt wide at 2x text lays out with no overflow', (tester) async {
     final h = await open(tester);
     usePhoneLargeText(tester);
@@ -494,7 +507,7 @@ void main() {
     expect(find.byKey(const Key('leaderboard-not-listed')), findsOneWidget);
     // Round 5 D-9: a way onto the list, with what it needs and shows.
     expect(find.byKey(const Key('leaderboard-join')), findsOneWidget);
-    expect(find.text('It needs this phone to be set up, and it shows your callsign and your distance.'), findsOneWidget);
+    expect(find.text('Set this phone up first. The list shows your callsign and your distance.'), findsOneWidget);
     expect(find.text('30 days'), findsOneWidget);
     fail = true;
     await tester.tap(find.text('All time'));

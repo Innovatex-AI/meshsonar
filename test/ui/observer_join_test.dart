@@ -1,4 +1,4 @@
-// More > Community > Set up a repeater observer: the guide walks the existing claim flow; it adds no new network call.
+// More > Community > Run an observer: the guide walks the existing claim flow; it adds no new network call.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/ui/claims/claim_repeater_screen.dart';

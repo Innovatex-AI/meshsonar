@@ -5,7 +5,7 @@
 //   Coverage:    Drives (history and reports), Planner (the Plan tab), Propagation Lab
 //   Radio tools: Trace path, Discover nearby nodes, Discover regions, Announce, Rx log, Noise floor, Telemetry (the
 //                official MeshCore names; this is the ONE list of them), Wardrive channel
-//   Community:   MeshTrack, Leaderboard, Set up a repeater observer
+//   Community:   MeshTrack, Leaderboard, Run an observer
 //
 // The Planner and the Network explorer are full-screen tabs of their own (AppTab.plan, AppTab.network); while one shows,
 // the bar marks Tools and tapping Tools comes back here. Requests for a Tools item from anywhere go through
@@ -90,7 +90,7 @@ class _ToolsTabState extends State<ToolsTab> {
     final nav = _nav.currentState;
     if (nav == null) return;
     if (!toolsItems.contains(item)) {
-      ShellScope.maybeRead(context)?.openMore(item);
+      ShellController.of(context)?.openMore(item);
       return;
     }
     // The Drives list reads from disk: refresh it whenever it is opened.
@@ -131,7 +131,7 @@ class ToolsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final t = Theme.of(context);
-    final shell = ShellScope.maybeRead(context);
+    final shell = ShellController.of(context);
     Widget header(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
           child: Semantics(header: true, child: Text(text, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),

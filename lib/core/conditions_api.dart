@@ -258,15 +258,15 @@ String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% fur
 /// is the average bend of the lowest 300 m; "duct possible" is the sharpest single layer below 1 km, so an hour can read
 /// "3% shorter" and still have a duct possible: the sentence says why. [far] is [Conditions.ductRuleFar].
 String nowSentence(ConditionsHour h, {double? far}) {
-  final reach = 'radio horizon about ${horizonWords(h.extraRangePct ?? 0)}${(h.extraRangePct ?? 0) == 0 ? '' : ' than'} normal';
+  final pct = h.extraRangePct ?? 0;
+  final reach = pct == 0 ? 'radio horizon about normal' : 'radio horizon about ${horizonWords(pct)} than normal';
   final cap = 'R${reach.substring(1)}';
   if (h.ductOn('915')) return '$cap, with a duct that can trap 915 MHz.';
   if (!h.ductPossible) return '$cap.';
-  final avg = (h.extraRangePct ?? 0) >= 10 ? 'bends signals more than usual ($reach)' : 'bends signals about normally ($reach)';
   final right = far == null ? null : ((1 - far) * 10).round();
-  return 'On average the air near the ground $avg, but one thin layer is bending them sharply enough that a duct may form. '
+  return '${pct >= 10 ? 'More range than usual' : 'About normal range'} on average ($reach), but one thin layer may form a duct. '
       'If it does, repeaters far past the horizon can hear each other.'
-      '${right != null ? ' Weather balloons confirmed about $right in 10 of these calls over the last 30 days; the line is re-tuned daily.' : ' The line is re-tuned every day against weather balloons.'}';
+      '${right != null ? ' Weather balloons confirmed about $right in 10 of these calls over the last 30 days.' : ''}';
 }
 
 /// Radio horizon in metres between antennas [h1M] and [h2M] metres up for effective earth-radius factor [k] (4/3 is

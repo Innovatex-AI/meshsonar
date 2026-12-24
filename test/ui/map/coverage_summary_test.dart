@@ -52,7 +52,7 @@ void main() {
   final colors = CoverageBandColors.of(ColourPalette.standard, Brightness.dark);
 
   group('the ladder in the definition', () {
-    test('the live v=2 body gives the ladder; the bundled (version 1) copy gives none', () {
+    test('the live v=2 body gives the ladder; the bundled copy gives the same', () {
       final l = _v2().coverageLadder!;
       expect(l.fromZoom, 5);
       expect(l.toZoom, 12);
@@ -62,7 +62,7 @@ void main() {
       expect(l.resAt(4), isNull);
       expect(l.resAt(13), isNull);
       expect(l.measuredUrl, contains('measured-summary'));
-      expect(MapDefinition.bundled.coverageLadder, isNull, reason: 'no `ladder`: build 72 drawing');
+      expect(MapDefinition.bundled.coverageLadder?.steps, l.steps, reason: 'the same map with no internet');
     });
 
     test('drawsAt: from zoom 5 up to (not including) the res-11 hexagons; tile zoom stays inside the ladder', () {

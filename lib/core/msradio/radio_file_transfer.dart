@@ -155,7 +155,7 @@ class RadioFileTransfer {
   }
 
   void _checkCancel() {
-    if (_cancelled) throw _Stop(FxResult(false, 'Cancelled.'));
+    if (_cancelled) throw _Stop(FxResult(false, 'Canceled.'));
   }
 
   Never _fail(String why) => throw _Stop(FxResult(false, why));
@@ -196,8 +196,8 @@ class RadioFileTransfer {
       return r;
     } on _Stop catch (s) {
       if (_cancelled) {
-        _emit(FxProgress(FxPhase.cancelled, kind: kind, done: _last.done, total: _last.total, message: 'Cancelled.'));
-        return const FxResult(false, 'Cancelled.');
+        _emit(FxProgress(FxPhase.cancelled, kind: kind, done: _last.done, total: _last.total, message: 'Canceled.'));
+        return const FxResult(false, 'Canceled.');
       }
       try {
         await write(encodeFxAbort());

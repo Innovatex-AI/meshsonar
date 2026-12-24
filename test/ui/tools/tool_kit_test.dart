@@ -11,11 +11,7 @@ import '../../support/tools_ui_rig.dart';
 void main() {
   group('formatters', () {
     test('snr words follow the website levels', () {
-      expect(snrWord(6), 'Strong');
-      expect(snrWord(5), 'Strong');
-      expect(snrWord(0), 'Good');
-      expect(snrWord(-5), 'Fair');
-      expect(snrWord(-5.25), 'Weak');
+      expect([for (final v in [7.5, 7.4, 2.5, 2.4, -2.5, -2.6, -7.5, -7.6]) snrWord(v)], ['Excellent', 'Good', 'Good', 'Fair', 'Fair', 'Weak', 'Weak', 'Edge']);
       expect(snrWord(null), 'Unknown');
       expect(fmtSnr(3.25), '+3.3 dB, good');
       expect(fmtDb(-4.0), '−4.0 dB');

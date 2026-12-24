@@ -7,19 +7,38 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoNavigationBarBackButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:meshsonar/ui/design/map_panel.dart' show MapPanel;
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
 
+// ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'chat_harness.dart' show closeAntennaSheet;
 import 'read_only_http.dart';
 import 'screens.dart';
 
-final String _root = Platform.environment['CRAWL_ROOT'] ?? const String.fromEnvironment('CRAWL_ROOT', defaultValue: 'settings');
+/// The pages to start from, comma separated ("settings:radio,contacts"), or "all" ([_every]): one build then walks the whole app.
+final List<String> _roots = () {
+  final v = Platform.environment['CRAWL_ROOT'] ?? const String.fromEnvironment('CRAWL_ROOT', defaultValue: 'settings');
+  return v == 'all' ? _every : v.split(',');
+}();
+const _every = [
+  'settings:display', 'settings:radio', 'settings:notifications', 'settings:wardriving', 'settings:privacy', 'settings:driver', //
+  'settings:storage', 'settings:about-section', 'settings', 'map', 'map:layers', 'contacts', 'chats', //
+  'tools:planner', 'tools:planner:reach', 'tools:planner:link', 'tools:planner:coverage', 'tools:planner:findSites', 'tools:planner:whereToDrive', //
+  'tools:network:live', //
+  'tools:network:packets', 'tools:network:nodes', 'tools:network:channels', 'tools:network:observers', 'tools:network:analytics', 'tools:network:tools', //
+  'tools:my-repeaters', 'tools:drives', 'tools:trace', 'tools:discover', 'tools:regions', 'tools:adverts', 'tools:rxLog', //
+  'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools',
+];
+String _root = _roots.first;
 final int _minutes = int.tryParse(Platform.environment['CRAWL_MINUTES'] ?? const String.fromEnvironment('CRAWL_MINUTES', defaultValue: '25')) ?? 25;
 
 /// Taps that would end the walk (the radio goes, the data goes, another app opens). They are listed, not tapped.
@@ -30,7 +49,7 @@ final _never = RegExp(
 final _appScreen = RegExp(r'^_?[A-Z]\w*(Screen|Page|Sheet|Dialog|Tab|View|Panel|List|Editor|Form)$');
 
 /// Keys of rows that differ only by which region, person or node they stand for.
-final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver)-');
+final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset)-');
 
 /// Flutter's own widgets with such a name.
 final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet)$');
@@ -59,6 +78,7 @@ String _textsIn(Element root, {int max = 3}) {
   void visit(Element e) {
     if (out.length >= max) return;
     final w = e.widget;
+    if (w is Icon) return; // its glyph is text to Flutter, not a word
     if (w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').trim().isNotEmpty) {
       out.add((w.data ?? w.textSpan!.toPlainText()).trim());
       return;
@@ -73,15 +93,31 @@ String _textsIn(Element root, {int max = 3}) {
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
   final dir = Platform.environment['CRAWL_CLAIMS'];
-  if (dir == null) return true;
+  // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
+  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio') return false;
+  if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
     f.createSync(exclusive: true);
+    f.writeAsStringSync(_root, flush: true);
     return true;
   } catch (_) {
-    return false;
+    return f.existsSync() && f.readAsStringSync() == _root; // this walk's own page, met again after a restart
   }
 }
+
+/// What an earlier run of this walk already worked (CRAWL_RESUME: a file). A walk the graphics driver of a container ends goes on after
+/// the item it died on: "T" is written before a tap, "O" when it goes on into the page that opened (tapped again, to reach
+/// the page), "W" when that page is done.
+final File? _resume = Platform.environment['CRAWL_RESUME'] == null ? null : File(Platform.environment['CRAWL_RESUME']!);
+final Set<String> _before = () {
+  final lines = _resume != null && _resume!.existsSync() ? _resume!.readAsLinesSync() : const <String>[];
+  final opened = {for (final l in lines) if (l.startsWith('O ')) l.substring(2)}..removeAll({for (final l in lines) if (l.startsWith('W ')) l.substring(2)});
+  return {for (final l in lines) if (l.startsWith('T ')) l.substring(2)}..removeAll(opened);
+}();
+void _note(String kind, String key) => _resume?.writeAsStringSync('$kind $key\n', mode: FileMode.append, flush: true);
+
+final Map<String, String> _claimed = {};
 
 String? _tooltipAround(Element e) {
   String? tip;
@@ -148,6 +184,9 @@ String? _kindOf(Widget w) {
   if (w is Checkbox && w.onChanged != null) return 'checkbox';
   if (w is InkResponse && (w.onTap != null)) return 'tap';
   if (w is GestureDetector && w.onTap != null) return 'tap';
+  // The iPhone style buttons and their segments: they listen by themselves, with no GestureDetector or InkWell inside.
+  if (w is CupertinoButton && w.onPressed != null) return 'tap';
+  if (w is StatefulWidget && w.runtimeType.toString().startsWith('_Segment<')) return 'tap';
   return null;
 }
 
@@ -156,6 +195,7 @@ List<_Item> _items(WidgetTester t) {
   final out = <_Item>[];
   final counts = <String, int>{};
   final view = t.view.physicalSize / t.view.devicePixelRatio;
+  final inLayers = _root == 'map:layers' && find.byKey(const Key('layers-done')).hitTestable().evaluate().isNotEmpty;
   for (final e in find.byWidgetPredicate((w) => _kindOf(w) != null).hitTestable().evaluate()) {
     final box = e.renderObject;
     if (box is! RenderBox || !box.hasSize || box.size.isEmpty) continue;
@@ -163,8 +203,14 @@ List<_Item> _items(WidgetTester t) {
     if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
     // Not the shell's own tab bar: every page has it, and it is walked as the roots.
     if (e.findAncestorWidgetOfExactType<NavigationBar>() != null) continue;
+    // The map around the Layers panel is worked by the map's own walk.
+    if (inLayers && e.findAncestorWidgetOfExactType<MapPanel>() == null) continue;
     final same = out.indexWhere((o) => (o.center - c).distance < 6);
     if (same >= 0) continue;
+    if (e.findAncestorWidgetOfExactType<CupertinoNavigationBarBackButton>() != null || e.widget is CupertinoNavigationBarBackButton) continue;
+    // The Network sections are roots of their own (tools:network:packets): the strip that switches them is worked with the first one.
+    if (_root.split(':').length > 2 && !_root.endsWith(':live') && e.findAncestorWidgetOfExactType<AppBar>() != null && find.byType(NetworkSectionStrip).evaluate().isNotEmpty) continue;
+    if (_root.startsWith('tools:planner:') && (_keyAround(e) ?? '').startsWith('planner-mode-')) continue; // each mode is a root of its own
     final tip = _tooltipAround(e);
     final text = _textsIn(e);
     final label = text.isNotEmpty ? text : (tip ?? _rowWords(e));
@@ -257,6 +303,23 @@ class _Todo {
   _Todo(this.item, this.scroll, this.before);
 }
 
+/// Notes the links that would open the phone's browser or mail, so the app under test stays in front.
+class _Links extends UrlLauncherPlatform {
+  final List<String> opened;
+  _Links(this.opened);
+  @override
+  get linkDelegate => null;
+  @override
+  Future<bool> canLaunch(String url) async => true;
+  @override
+  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add('launch $url');
+    return true;
+  }
+}
+
 class _Crawler {
   final WidgetTester t;
   final Future<void> Function() home;
@@ -295,10 +358,10 @@ class _Crawler {
         final was = p.pixels;
         p.jumpTo((was + p.viewportDimension * 0.7).clamp(0, p.maxScrollExtent));
         await pumpFor(t, const Duration(milliseconds: 250));
-        if (!p.hasPixels || (p.pixels - was).abs() < 1) break;
+        if (_list() != p || !p.hasPixels || (p.pixels - was).abs() < 1) break;
         take(p.pixels);
       }
-      if (p.hasPixels) p.jumpTo(0);
+      if (_list() == p && p.hasPixels) p.jumpTo(0);
       await pumpFor(t, const Duration(milliseconds: 200));
     }
     return out;
@@ -308,23 +371,30 @@ class _Crawler {
     _Item? hit() => _items(t).where((i) => i.id == id).firstOrNull;
     var i = hit();
     if (i != null) return i;
-    final p = _list();
+    // The list is asked for again after every wait: a page can drop it meanwhile (a log cleared a moment ago).
+    var p = _list();
     if (p == null || !p.hasPixels) return null;
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
     // The list grew or shrank since: look through all of it.
-    for (var at = 0.0; i == null && p.hasPixels; at += p.viewportDimension * 0.6) {
+    for (var at = 0.0; i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
+      if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
       i = hit();
-      if (at >= p.maxScrollExtent || p.viewportDimension < 1) break;
+      if (at.isInfinite) break;
     }
     return i;
   }
 
-  Future<bool> _step(String id, double scroll) async {
-    final i = await _find(id, scroll);
+  Future<bool> _step(String id, double scroll, {bool wait = false}) async {
+    var i = await _find(id, scroll);
+    // On the way back in a page may still wait for its list.
+    for (var n = 0; wait && i == null && n < 4; n++) {
+      await pumpFor(t, const Duration(milliseconds: 700));
+      i = await _find(id, scroll);
+    }
     if (i == null) return false;
     await t.tapAt(i.center);
     await pumpFor(t, const Duration(milliseconds: 900));
@@ -332,17 +402,19 @@ class _Crawler {
   }
 
   /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
-  Future<_Item?> _undo(List<(String, double)> changers, _Todo x) async {
+  Future<_Item?> _undo(List<(String, double)> changers, _Todo x, List<(String, double)> path) async {
     final screen = _screenName(t);
-    for (var n = 0; n < 2; n++) {
+    // The way back closes the Layers panel itself.
+    for (var n = 0; n < 2 && _root != 'map:layers'; n++) {
       await t.binding.handlePopRoute();
       await pumpFor(t, const Duration(milliseconds: 500));
       if (_screenName(t) != screen) break;
       final i = await _find(x.item.id, x.scroll);
       if (i != null) return i;
     }
-    if (_screenName(t) != screen) return null;
-    for (final (id, at) in changers.take(10)) {
+    // The way back left the page: in again, and through its choices.
+    if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
+    for (final (id, at) in changers.take(16)) {
       if (!await _step(id, at) || _screenName(t) != screen) continue;
       final i = await _find(x.item.id, x.scroll);
       if (i != null) return i;
@@ -364,10 +436,10 @@ class _Crawler {
   Future<bool> _go(List<(String, double)> path) async {
     await popToRoots(t);
     await home();
-    await _closePanels();
+    if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
-      if (!await _step(id, at)) {
+      if (!await _step(id, at, wait: true)) {
         lost = 'no $id on $from';
         return false;
       }
@@ -409,13 +481,15 @@ class _Crawler {
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
         return;
       }
+      final key = '$screen|${x.item.id}';
+      if (_before.contains(key)) return;
       var i = await _find(x.item.id, x.scroll);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
         for (final b in x.before) {
           ok = ok && await _step(b, 0);
         }
-        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x) : null;
+        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x, path) : null;
       }
       if (i == null) {
         _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
@@ -423,8 +497,10 @@ class _Crawler {
       }
       errors.clear();
       outside.clear();
+      final inside = find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty;
       final face = _face(t), px = await _pixels(t), depth0 = _routeDepth(t), name0 = _screenName(t), tab0 = ShellController.active?.tab;
       taps++;
+      _note('T', key);
       await t.tapAt(i.center);
       await pumpFor(t, const Duration(milliseconds: 1100));
       final away = ShellController.active?.tab != tab0;
@@ -447,19 +523,32 @@ class _Crawler {
       _say('ITEM ${jsonEncode({...where, 'result': result, 'detail': err.isNotEmpty ? err.join(' / ') : outside.isNotEmpty ? outside.join(' ') : moved ? '${away ? '${ShellController.active?.tab.name} tab: ' : ''}$name1' : ''})}');
       if (moved) {
         if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
+          _note('O', key);
           await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
+          _note('W', key);
         }
         await _go(path);
         return;
       }
-      if (changed) changers.add((x.item.id, x.scroll));
-      if (x.item.kind == 'switch') {
+      if (changed) {
+        changers.add((x.item.id, x.scroll));
+      } else {
+        // The choice that was already made (the first tab): the way back once another one is picked, so it is tried first.
+        changers.insert(0, (x.item.id, x.scroll));
+      }
+      if (x.item.kind == 'switch' || (changed && x.item.around.startsWith('AppSwitchTile'))) {
         // Off and on again: both ways work, and the page is as it was.
         final again = await _find(x.item.id, x.scroll);
         if (again != null) {
           await t.tapAt(again.center);
           await pumpFor(t, const Duration(milliseconds: 600));
         }
+      }
+      if (changed && !inside && find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty) {
+        // An Analytics or Tools page opened in place: a page of its own, though the route is the same.
+        await pumpFor(t, const Duration(seconds: 3));
+        await shot(t, 'crawl-${_root.replaceAll(':', '-')}-${(++shots).toString().padLeft(3, '0')}');
+        _say('PAGE ${jsonEncode({'root': _root, 'screen': '$screen: ${x.item.label.split(' | ').first}', 'path': trail, 'shot': shots, 'words': _words()})}');
       }
       if (changed && _routeDepth(t) == home0) {
         // A tab or a choice can bring up new rows on the same page.
@@ -484,13 +573,14 @@ class _Crawler {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('crawl $_root', (t) async {
+  testWidgets('crawl ${_roots.join(' ')}', (t) async {
     final refused = <String>[], outside = <String>[], errors = <Object>[];
     HttpOverrides.global = ReadOnlyHttp(refused);
-    for (final c in ['plugins.flutter.io/url_launcher', 'plugins.flutter.io/url_launcher_linux', 'dev.fluttercommunity.plus/share']) {
+    UrlLauncherPlatform.instance = _Links(outside);
+    for (final c in ['dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
-        return true;
+        return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
       });
     }
     await app.main();
@@ -498,7 +588,9 @@ void main() {
     FlutterError.onError = (d) => errors.add(d.exceptionAsString());
     addTearDown(() => FlutterError.onError = prev);
 
-    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 10))) {
+    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before.
+    await waitFor(t, find.byWidgetPredicate((w) => (w is Text && w.data == 'Skip') || w.key == const Key('shell-tabs')), timeout: const Duration(seconds: 150));
+    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 3))) {
       await t.tap(find.text('Skip'));
       await pumpFor(t, const Duration(seconds: 1));
     }
@@ -521,36 +613,86 @@ void main() {
       await closeAntennaSheet(t);
       if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
     }
-    final parts = _root.split(':');
-    final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
-    Future<void> home() async {
-      if (_root == 'setup') return;
-      // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
-      for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
-        await closeAntennaSheet(t, wait: const Duration(seconds: 1));
-        final later = find.text('Not now').hitTestable();
-        if (later.evaluate().isNotEmpty) await t.tap(later.first);
-        await pumpFor(t, const Duration(seconds: 2));
-        if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+    for (final root in _roots) {
+      _root = root;
+      final parts = _root.split(':');
+      final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
+      var started = false;
+      Future<void> home() async {
+        if (_root == 'setup') return;
+        // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
+        for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
+          await closeAntennaSheet(t, wait: const Duration(seconds: 1));
+          final later = find.text('Not now').hitTestable();
+          if (later.evaluate().isNotEmpty) await t.tap(later.first);
+          await pumpFor(t, const Duration(seconds: 2));
+          if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+        }
+        await openShellTab(t, tab);
+        if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
+        if (_root == 'map:layers') {
+          if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
+            // Another panel (a tapped repeater, the legend) may lie over the button.
+            for (var n = 0; n < 3 && find.byTooltip('Close').hitTestable().evaluate().isNotEmpty; n++) {
+              await t.tap(find.byTooltip('Close').hitTestable().first);
+              await pumpFor(t, const Duration(milliseconds: 500));
+            }
+            final open = find.byKey(const Key('drive-map-layers')).hitTestable();
+            if (open.evaluate().isNotEmpty) await t.tap(open);
+          }
+          await pumpFor(t, const Duration(milliseconds: 900));
+        } else if (parts.length > 1) {
+          final list = find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list'));
+          for (var n = 0; n < 3 && list.hitTestable().evaluate().isEmpty; n++) {
+            final back = find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '') == 'Back to Tools').hitTestable();
+            back.evaluate().isEmpty ? await t.binding.handlePopRoute() : await t.tap(back.first);
+            await pumpFor(t, const Duration(milliseconds: 900));
+            await openShellTab(t, tab);
+          }
+          final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
+          await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
+          await t.tap(row);
+          await pumpFor(t, const Duration(milliseconds: 1500));
+          if (parts.length > 2 && parts[1] == 'planner') {
+            final mode = find.byKey(Key('planner-mode-${parts[2]}'));
+            // The modes are out of sight while one of them is open, and that is this one.
+            if (await waitFor(t, mode, timeout: Duration(seconds: started ? 3 : 10))) {
+              await t.ensureVisible(mode);
+              await t.tap(mode);
+              await pumpFor(t, const Duration(milliseconds: 1500));
+            }
+            started = true;
+          } else if (parts.length > 2) {
+            final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
+            // A phone with no position starts on All regions, which has no live map, packets or nodes: pick one.
+            if (!await waitFor(t, strip, timeout: const Duration(seconds: 8))) {
+              ShellController.active!.openNetwork(NetworkRequest.section(NetworkSection.byName(parts[2])!, region: 'cmh'));
+              await waitFor(t, strip);
+            }
+            await t.ensureVisible(strip);
+            await pumpFor(t, const Duration(milliseconds: 300));
+            await t.tap(strip);
+            await pumpFor(t, const Duration(milliseconds: 1500));
+            // A page that opened inside the section (an Analytics page, a channel) stays open: back to the section's list.
+            final header = find.byKey(const Key('in-place-back')).hitTestable();
+            final list = header.evaluate().isNotEmpty ? header : find.byKey(const Key('channel-back')).hitTestable();
+            if (list.evaluate().isNotEmpty) {
+              await t.tap(list.first);
+              await pumpFor(t, const Duration(milliseconds: 800));
+            }
+          }
+        }
       }
-      await openShellTab(t, tab);
-      if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
-      if (parts.length > 1) {
-        final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
-        await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
-        await t.tap(row);
-        await pumpFor(t, const Duration(milliseconds: 1500));
-      }
-    }
 
-    final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
-    try {
-      await home();
-      await c.walk(const [], [_root], 0);
-    } catch (e, st) {
-      _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
+      final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
+      try {
+        await home();
+        await c.walk(const [], [_root], 0);
+      } catch (e, st) {
+        _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
+      }
+      _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     }
-    _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     FlutterError.onError = prev;
-  }, timeout: Timeout(Duration(minutes: _minutes + 10)));
+  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + 10)));
 }

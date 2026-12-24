@@ -23,6 +23,8 @@ class FakeToolsHost extends ChangeNotifier implements ToolsHost {
   @override
   RadioPreset? regionPreset = const RadioPreset(name: 'MeshCore US Recommended', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5);
   @override
+  bool regionPresetUnknown = false;
+  @override
   String? regionName = 'Columbus';
   @override
   List<String> scopeNames = const ['#cmh'];

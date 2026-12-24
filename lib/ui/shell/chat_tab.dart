@@ -189,7 +189,7 @@ class RedesignedChatTabState extends State<RedesignedChatTab> {
         title: s.connected ? 'Chat is getting ready' : 'Connect a radio to start chatting',
         message: s.connected ? 'Your radio is connected. Chats appear here in a moment.' : 'Messages go out over your MeshCore radio.',
         actionLabel: s.connected ? 'Open Map' : 'Connect radio',
-        onAction: s.connected ? () => ShellScope.maybeRead(context)?.select(AppTab.drive) : () => openConnect(context),
+        onAction: s.connected ? () => ShellController.of(context)?.select(AppTab.drive) : () => openConnect(context),
       ),
     );
   }

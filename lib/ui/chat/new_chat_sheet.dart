@@ -183,7 +183,11 @@ class _NewChatBodyState extends State<_NewChatBody> {
   Future<void> _pasteFromClipboard() async {
     final d = await Clipboard.getData(Clipboard.kTextPlain);
     final t = d?.text?.trim();
-    if (t == null || t.isEmpty || !mounted) return;
+    if (!mounted) return;
+    if (t == null || t.isEmpty) {
+      setState(() => _error = 'The clipboard is empty. Copy the link first.');
+      return;
+    }
     setState(() {
       _link.text = t;
       _error = null;
@@ -354,7 +358,7 @@ class _NewChatBodyState extends State<_NewChatBody> {
               backgroundColor: c.surfaceHigh,
               leading: ContactAvatar(p, size: 40),
               title: Text(p.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(p.type == ContactType.room ? 'Room' : 'Person', maxLines: 1),
+              subtitle: Text(p.type == ContactType.room ? 'Room server' : 'Person', maxLines: 1),
               onTap: () => Navigator.pop(context, _OpenPerson(p)),
             ),
         ]),
@@ -390,7 +394,7 @@ class _NewChatBodyState extends State<_NewChatBody> {
             backgroundColor: c.surfaceHigh,
             leading: ContactAvatar(p, size: 40),
             title: Text(p.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(p.type == ContactType.room ? 'Room' : 'Person', maxLines: 1),
+            subtitle: Text(p.type == ContactType.room ? 'Room server' : 'Person', maxLines: 1),
             onTap: () => Navigator.pop(context, _OpenPerson(p)),
           ),
       ]),

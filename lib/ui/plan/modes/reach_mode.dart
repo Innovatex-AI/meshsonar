@@ -42,6 +42,10 @@ import 'height_chart.dart';
 
 /// The antenna heights offered as chips, feet above ground.
 const List<int> reachHeightChipsFt = [5, 15, 25, 35, 60];
+
+/// The same for someone who uses meters: 1.5, 5, 8, 10 and 18 m, kept in feet like every height here.
+const List<int> reachHeightChipsM = [5, 16, 26, 33, 59];
+
 const int reachDefaultFt = 15;
 
 class ReachMode extends PlanMode {
@@ -314,6 +318,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final units = AppScope.unitsOf(context);
+    final chips = units.heightImperial ? reachHeightChipsFt : reachHeightChipsM, nowAt = reachHeightText(units, _heightFt);
     final t = Theme.of(context);
     final at = _place(s);
     final r = _res;
@@ -364,18 +369,18 @@ class ReachModeBodyState extends State<ReachModeBody> {
       Text('Antenna height', style: t.textTheme.titleSmall),
       const SizedBox(height: Gap.xs),
       Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
-        for (final ft in reachHeightChipsFt)
+        for (final ft in chips)
           ChoiceChip(
             key: Key('reach-height-$ft'),
-            label: Text(units.height(feetToMetres(ft))),
-            selected: _heightFt == ft,
+            label: Text(reachHeightText(units, ft)),
+            selected: reachHeightText(units, ft) == nowAt,
             onSelected: (_) => _setHeight(ft),
           ),
       ]),
-      if (!reachHeightChipsFt.contains(_heightFt))
+      if (!chips.any((ft) => reachHeightText(units, ft) == nowAt))
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
-          child: Text('Now at ${units.height(feetToMetres(_heightFt))}.', style: t.textTheme.bodySmall),
+          child: Text('Now at $nowAt.', style: t.textTheme.bodySmall),
         ),
       const SizedBox(height: Gap.s),
       if (_loading && d == null)
@@ -437,7 +442,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
             style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
             onPressed: () => _setHeight(sm.clearAtFt!),
             icon: const AppSymbolIcon(AppSymbols.arrowUpCircleFill, size: 18),
-            label: Text('Try it at ${units.height(feetToMetres(sm.clearAtFt!))}'),
+            label: Text('Try it at ${reachHeightText(units, sm.clearAtFt!)}'),
           ),
         ),
       if (d.pending.isNotEmpty)
@@ -453,7 +458,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       const SizedBox(height: Gap.s),
       ...resultNotes(context, r),
       Text(
-        'An estimate from terrain and MeshSonar drives. Repeaters are assumed to be ${units.height(d.repeaterHeightM ?? feetToMetres(30))} up.',
+        'An estimate from terrain and MeshSonar drives. Repeaters are assumed to be ${reachHeightText(units, d.repeaterHeightM == null ? 30 : metresToFeet(d.repeaterHeightM!).round())} up.',
         key: const Key('reach-foot'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),

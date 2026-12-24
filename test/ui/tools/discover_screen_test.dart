@@ -15,6 +15,7 @@ import 'package:meshsonar/ui/tools/discover_screen.dart';
 
 import '../../support/tools_rig.dart';
 import '../../support/tools_ui_rig.dart';
+import '../../support/definition_v1.dart';
 
 /// The simulated radio runs on real timers, the screen and the tool's listening window on the test clock: let the command
 /// leave on a pump, let real time pass for the radio, then move the test clock past the 15 s listening window.
@@ -110,6 +111,8 @@ void main() {
   });
 
   testWidgets('MAP slice 5: with symbols.path the found nodes are numbered, named discs with the path key (no line); without it, build 73', (tester) async {
+    ActiveMapDefinition.notifier.value = definitionV1;
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const DiscoverScreen(), host);
     await advance(tester, 0.3);
@@ -117,7 +120,7 @@ void main() {
     await advance(tester, 0.5);
     await simScan(tester);
     expect(find.byKey(const Key('tool-map')), findsOneWidget);
-    expect(find.byKey(const Key('path-key')), findsNothing, reason: 'the bundled definition has no symbols.path');
+    expect(find.byKey(const Key('path-key')), findsNothing, reason: 'version 1 has no symbols.path');
     ActiveMapDefinition.notifier.value = MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
     addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
     await tester.pumpWidget(const SizedBox());
@@ -155,7 +158,7 @@ void main() {
     expect(find.text('In your contacts'), findsWidgets);
     // Build 76: each result leads with the verdict in a word, and the limit is explained now that a scan is used.
     expect(find.byKey(const Key('discover-result-0-word')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('discover-result-0-word'))).data, matches(RegExp(r'^(Strong|Good|Fair|Weak) link$')));
+    expect(tester.widget<Text>(find.byKey(const Key('discover-result-0-word'))).data, matches(RegExp(r'^(Excellent|Good|Fair|Weak|Edge) link$')));
     expect(find.byKey(const Key('tool-map')), findsOneWidget);
     expect(find.byKey(const Key('discover-left')), findsNothing, reason: '3 left is plenty');
     final sem = tester.ensureSemantics();

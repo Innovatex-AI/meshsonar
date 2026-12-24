@@ -163,7 +163,7 @@ const DataCategory telemetryCategory = DataCategory(
     'Public packets in full: announces (what repeaters and radios announce about themselves), path and trace packets, and '
         'Public channel and # channel messages, which anyone with a radio can already read. Only after checking the '
         'packet really belongs to Public or a # channel',
-    'Your region code (for example CMH) and, unless you choose "Region only", the ~5 km area (a hexagon about '
+    'Your region code (for example ORD) and, unless you choose "Region only", the ~5 km area (a hexagon about '
         '5 km across) your phone was in. Never your exact position',
     'While a drive is recording: the exact position during a drive (from the drive\'s GPS, the same as its pings), never '
         'inside your privacy zones. The server holds it until the drive ends, then keeps only the part your drive keeps '
@@ -183,7 +183,7 @@ const DataCategory telemetryCategory = DataCategory(
     'Your name, your radio\'s name or public key, and announces your own radio sends',
     'Your exact position outside a drive (only the ~5 km area, or the region)',
     'The contents of your own pings that you keep off the public map (their repeats go as header and signal only)',
-    'Anything to other sites: an MQTT feed gets packets only if you add one yourself in Settings > Sharing & privacy',
+    'Anything to other sites: an MQTT feed gets packets only if you add one yourself in Settings › Sharing & privacy',
   ],
   destination: 'Collected only while your radio is connected and this phone is set up, and sent only to your '
       'server (the Server URL in Settings) once the server has accepted the key: every few seconds while the app is open, '
@@ -208,7 +208,7 @@ const String telemetryLocationRegionLabel = 'Region only';
 const String telemetryLocationApproxHelp =
     'Each packet carries the ~5 km hexagon your phone was in, so the map can tell where it was heard. Never your exact '
     'position.';
-const String telemetryLocationRegionHelp = 'Only your region code (for example CMH) goes with the packets.';
+const String telemetryLocationRegionHelp = 'Only your region code (for example ORD) goes with the packets.';
 
 /// Where every drive-context category's data goes for a server that does not accept it (stream 7 section 4.2/4.4:
 /// local first). [ownDriveDestinationNow] is the live version, for the server the app really uploads to.
@@ -419,11 +419,11 @@ class DataFlow {
 List<DataFlow> get otherDataFlows => [
   DataFlow('Your drives',
       'Each ping\'s time, position, signal and which repeaters heard it, plus the antenna setup. Uploaded only to your '
-          'server, under this phone\'s key, when uploads are on (Settings > Driving > Uploads). Without a key nothing is '
-          'uploaded. A ping inside one of your privacy zones (Settings > Sharing & privacy) is never uploaded: it stays on '
+          'server, under this phone\'s key, when uploads are on (Settings › Driving › Uploads). Without a key nothing is '
+          'uploaded. A ping inside one of your privacy zones (Settings › Sharing & privacy) is never uploaded: it stays on '
           'this phone.'),
   DataFlow('MQTT feeds to other sites',
-      'Only feeds you add yourself in Settings > Sharing & privacy, each off until you turn it on. A feed gets the same public '
+      'Only feeds you add yourself in Settings › Sharing & privacy, each off until you turn it on. A feed gets the same public '
           'packets as Share with MeshSonar (never direct messages or private channels), their signal strength and your '
           'radio\'s public key as the observer id. Never your position or your name. It runs only while the app is '
           'running, your radio is connected and Share with MeshSonar is on. A feed password stays in $secureStoreName.'),
@@ -456,7 +456,7 @@ List<({String head, String body})> get locationPoints => defaultTargetPlatform =
         (
           head: 'You stay in control',
           body: 'The notification stays while a drive uses your location. You can change location access any time in '
-              'Settings > Apps > MeshSonar > Permissions > Location.',
+              'Settings › Apps › MeshSonar › Permissions › Location.',
         ),
       ]
     : _iosLocationPoints;
@@ -480,7 +480,7 @@ const List<({String head, String body})> _iosLocationPoints = [
   (
     head: 'You stay in control',
     body: 'iOS shows a blue bar while MeshSonar uses your location in the background. You can change this any time in '
-        'iOS Settings > MeshSonar > Location.',
+        'iOS Settings › MeshSonar › Location.',
   ),
 ];
 

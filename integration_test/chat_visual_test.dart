@@ -120,9 +120,9 @@ void main() {
       await shot(t, 'channels-segment');
       await openTab(t, 'More');
       if (find.byKey(const Key('more-list')).hitTestable().evaluate().isEmpty) await openTab(t, 'More');
-      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More > Radio row');
+      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More › Radio row');
       await pumpFor(t, const Duration(seconds: 1));
-      expect(await waitFor(t, find.byKey(const Key('more-radio-screen')), timeout: const Duration(seconds: 8)), isTrue, reason: 'More > Radio opened');
+      expect(await waitFor(t, find.byKey(const Key('more-radio-screen')), timeout: const Duration(seconds: 8)), isTrue, reason: 'More › Radio opened');
       await shot(t, 'network');
       await popToRoots(t);
       await openChatSegment(t, 'contacts');

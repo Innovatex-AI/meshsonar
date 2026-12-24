@@ -62,7 +62,7 @@ void main() {
     // MeshCore One's order for a received message: Hops, (Path hash size), (Region), Signal, Sent, Received.
     String row(String k) => tester.widget<Text>(find.byKey(Key('details-$k'))).data!;
     expect(row('Hops'), '2');
-    expect(row('Signal'), 'Strong · SNR 7.5 dB', reason: 'plain word first (D6); the numbers live here');
+    expect(row('Signal'), 'Excellent · SNR 7.5 dB', reason: 'plain word first (D6); the numbers live here');
     expect(find.byKey(const Key('details-Sent')), findsOneWidget);
     expect(find.byKey(const Key('details-Received')), findsOneWidget);
     expect(find.byKey(const Key('details-Original send time')), findsNothing, reason: 'only when the sender clock was corrected');
@@ -78,7 +78,7 @@ void main() {
     rig.store.messages.insert(msg('in2', out: false, state: MessageState.received, snr: -5, pathLen: 0));
     await open(tester, 'in2');
     expect(tester.widget<Text>(find.byKey(const Key('details-Hops'))).data, 'Direct');
-    expect(tester.widget<Text>(find.byKey(const Key('details-Signal'))).data, 'Fair · SNR -5.0 dB');
+    expect(tester.widget<Text>(find.byKey(const Key('details-Signal'))).data, 'Weak · SNR -5.0 dB');
     expect(find.byKey(const Key('details-Path hash size')), findsNothing, reason: 'no hops, no hash');
   });
 
@@ -191,7 +191,7 @@ void main() {
     expect(find.byKey(const Key('details-likely-route')), findsOneWidget);
     await tester.tap(find.byKey(const Key('details-likely-route')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Open Tools > Network explorer > Tools'), findsOneWidget, reason: 'no app shell in this test: it says where to find it');
+    expect(find.textContaining('Open Tools › Network explorer › Tools'), findsOneWidget, reason: 'no app shell in this test: it says where to find it');
   });
 
   tw('other failure reasons use their own sentence', (tester) async {

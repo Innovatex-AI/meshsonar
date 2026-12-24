@@ -39,6 +39,21 @@ the Mac reference pictures do not (the Android SDK's download host is not reacha
   jar from `storage.googleapis.com/download.flutter.io`, and a few stub classes for `R`, `FragmentActivity` and `NotificationCompat`. That finds
   wrong names and types, not manifest or resource errors, so an APK still has to be built on the Mac.
 
+
+### Tapping every item
+
+`integration_test/crawl_test.dart` works the app the way a person would: from each area it taps every row, button, switch, chip and tab,
+follows what opens, and prints one `ITEM {json}` line per tap. It uses the simulated radio, and every request that is not a read is refused.
+
+```
+flutter test -d <simulator or emulator> integration_test/crawl_test.dart --dart-define=CRAWL_ROOT=all --dart-define=CRAWL_MINUTES=8 > walk.txt
+```
+
+- `CRAWL_ROOT` is `all`, or a comma list such as `settings:radio,contacts,tools:network:packets` (the full list is `_every` in the file). `CRAWL_MINUTES` is the most time for one area.
+- `"result":"error"` is a fault. `unreached` means an earlier tap changed the page and the way back was not found. `skipped` would end the walk
+  (disconnect, delete, camera). `CRAWL_DONE` ends each area.
+- `SCREEN <name>` is printed when a page opens, and the test waits so a script can take the picture. Look at the pictures too.
+
 ## 2. Running on an iPhone with a free Apple ID
 
 A free Apple ID ("Personal Team") is enough to run MeshSonar on **your own** devices. Builds signed this way **stop

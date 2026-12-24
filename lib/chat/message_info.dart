@@ -1,13 +1,13 @@
 // What a message can tell about how it travelled: the inline info strip under a tapped bubble, the message details sheet and
 // the DM route subtitle (chat plan 4.2 / 4.4, vocabulary 2.1). Pure Dart.
+import '../core/signal_scale.dart';
 import 'hop_resolver.dart';
 import 'models.dart';
 
-/// "Strong" / "Good" / "Fair" / "Weak" from SNR in dB (ramp from the theme: >= +5, 0..+5, -5..0, < -5).
-String signalWord(double snr) => snr >= 5 ? 'Strong' : (snr >= 0 ? 'Good' : (snr >= -5 ? 'Fair' : 'Weak'));
+export '../core/signal_scale.dart' show signalWord;
 
-/// Filled bars of the 3-bar signal glyph for [snr] (3 strong, 2 good, 1 fair, 0 weak).
-int signalBars(double snr) => snr >= 5 ? 3 : (snr >= 0 ? 2 : (snr >= -5 ? 1 : 0));
+/// Filled bars of the 3-bar signal glyph for [snr] (3 good or excellent, 2 fair, 1 weak, 0 edge).
+int signalBars(double snr) => (signalBand(snr) - 1).clamp(0, 3);
 
 /// "Direct" / "Via N repeaters" / "No route yet" for a direct-message contact (the conversation subtitle).
 String dmRouteText(Contact? c) {

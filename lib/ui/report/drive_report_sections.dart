@@ -187,7 +187,7 @@ class DistanceSection extends StatelessWidget {
     final base = math.min(-20.0, means.isEmpty ? -20.0 : (means.reduce(math.min) / 5).floor() * 5.0 - 5);
     final summary = [
       for (final b in withData)
-        '${distanceBandLabel(b, u)}: mean ${_db(b.meanSnr!)} dB from ${b.n} reading${b.n == 1 ? '' : 's'}.',
+        '${distanceBandLabel(b, u)}: average ${_db(b.meanSnr!)} dB from ${b.n} reading${b.n == 1 ? '' : 's'}.',
     ].join(' ');
     return ChartFrame(
       id: 'distance',

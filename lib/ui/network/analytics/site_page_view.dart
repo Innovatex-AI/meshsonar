@@ -23,7 +23,7 @@ import '../../../core/time_format.dart' show TimeZonePreference, activeTimeZone;
 import '../../../platform/open_url.dart';
 import '../../app.dart' show AppScope;
 import '../../design/state_views.dart';
-import '../../shell/shell_controller.dart' show ShellScope;
+import '../../shell/shell_controller.dart' show ShellController;
 import '../nodes/node_routes.dart';
 import '../packets/packet_detail_screen.dart' show openNetworkPacket;
 import 'in_place_header.dart';
@@ -348,7 +348,7 @@ class _SitePageViewState extends State<SitePageView> {
         openNetworkObserver(context, baseUrl: base, regionSlug: slug, observerId: r.observerId!);
         return true;
       case 'channels':
-        final shell = ShellScope.maybeRead(context);
+        final shell = ShellController.of(context);
         if (shell == null) return false;
         Navigator.of(context).popUntil((route) => route.isFirst);
         shell.openNetwork(NetworkRequest.channel(r.channelId!, region: r.region));

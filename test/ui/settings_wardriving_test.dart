@@ -89,7 +89,7 @@ void main() {
     expect(h.settings.saved.floodsOn, isFalse);
     expect(find.text('Off: only repeaters in direct range are asked.'), findsOneWidget);
     await show(tester, 'floods-per-minute');
-    expect(textOf(tester, 'floods-per-minute-now'), 'Floods are off. Turn them on in Settings > Driving.');
+    expect(textOf(tester, 'floods-per-minute-now'), 'Floods are off. Turn them on in Settings › Driving.');
   });
 
   testWidgets('This drive: counts pings sent and repeater hearings, and says where the observer numbers stand', (tester) async {

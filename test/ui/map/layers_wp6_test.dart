@@ -4,6 +4,7 @@ import 'repeater_probe.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/coverage_query.dart';
 import 'package:meshsonar/core/coverage_timeline.dart';
@@ -261,7 +262,7 @@ void main() {
       for (final id in ['layer-rings', 'layer-neighbours', 'layer-repeaters-scope', 'layers-group-network', 'layers-group-context', 'layers-group-labels']) {
         expect(find.byKey(Key(id), skipOffstage: false), findsNothing, reason: '$id is gone');
       }
-      for (final text in ['Measured coverage', 'This drive', 'Ping dots', 'Moving phones', 'Observers', 'Repeaters', 'Names', 'Link lines', 'Region borders']) {
+      for (final text in ['Measured coverage', 'This drive', 'Ping dots', 'Phones on the move', 'Observers', 'Repeaters', 'Names', 'Lines when I tap', 'Region outline']) {
         expect(find.text(text, skipOffstage: false), findsWidgets, reason: text);
       }
       expect(find.textContaining('Range rings'), findsNothing);
@@ -316,7 +317,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Not available on this server yet', skipOffstage: false), findsAtLeastNWidgets(2), reason: 'the fake server has no coverageV2');
       // A layer's hint stays visible on or off (N1); All MeshCore repeaters is not offered by this fake server, so it is here too.
-      expect(find.textContaining('Turn on to see every repeater in the country', skipOffstage: false), findsOneWidget);
+      expect(find.textContaining(MapDefinition.bundled.layerDef('network')!.hint!, skipOffstage: false), findsOneWidget);
       expect(t.widget<Switch>(find.byKey(const Key('layer-predicted'), skipOffstage: false)).onChanged, isNull);
       expect(t.widget<Switch>(find.byKey(const Key('layer-heardcells'), skipOffstage: false)).onChanged, isNull, reason: 'Heard needs coverageHeard');
     });

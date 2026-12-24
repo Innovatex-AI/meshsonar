@@ -26,12 +26,12 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('mapdef'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('the bundled copy is the M3 fixture (meshcore-insights src/test/contract/map-definition.fixture.json) and parses', () {
-    final web = File('../meshcore-insights/src/test/contract/map-definition.fixture.json');
+  test('the bundled copy is the version 2 fixture, the one the server answers the app with (meshcore-insights src/test/contract/map-definition-v2.fixture.json) and parses', () {
+    final web = File('../meshcore-insights/src/test/contract/map-definition-v2.fixture.json');
     if (web.existsSync()) expect(jsonDecode(bundled), jsonDecode(web.readAsStringSync()), reason: 'copy the website fixture again when the definition changes');
     final d = MapDefinition.parse(bundled);
-    expect(d.v, 1);
-    expect(d.schemaMinor, 3);
+    expect(d.v, requestedMapDefinitionV, reason: 'version 1 has other colors and names: the map changed its look when the server copy came');
+    expect(d.schemaMinor, greaterThanOrEqualTo(11));
     expect(d.layers.map((l) => l['id']), containsAllInOrder(['borders', 'predicted', 'heard', 'measured', 'repeaters']));
     expect(d.palettes.map((p) => p['id']), containsAll(['standard', 'colour_blind']));
     expect((d.coverage['tiles'] as Map)['hexFromZoom'], 13);
@@ -44,7 +44,7 @@ void main() {
 
   test('typed readers: groups, layers in drawing order, palettes, filters, symbols', () {
     final d = MapDefinition.bundled;
-    expect(d.groups.map((g) => g.name), ['Coverage', 'Network', 'Context']);
+    expect(d.groups.map((g) => g.id), ['coverage', 'network', 'activity', 'mine', 'context']);
     expect(d.layerDefs.first.id, 'borders');
     expect(d.layerDef('network')!.defaultOn, isFalse);
     expect(d.layerDef('drive')!.panelOnly, isTrue);
@@ -63,7 +63,6 @@ void main() {
     expect((road['vector'] as Map)['bounds'], OurBasemap.bounds);
     expect((road['vector'] as Map)['maxzoom'], OurBasemap.maxZoom);
     expect((road['attribution'] as List).join(' '), OurBasemap.attribution);
-    expect(road['offline'], isTrue, reason: 'a contract field the website keeps; the app reads past it and does not use it (build 76)');
     expect((road['fallbackStyle'] as Map)['light'], contains('tiles.openfreemap.org'));
   });
 

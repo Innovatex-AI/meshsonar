@@ -15,7 +15,7 @@ const String backgroundLimitTitle = 'Keep your radio connected';
 
 /// What to press on the page the button opens.
 String backgroundLimitText(BackgroundLimitPage? page) => switch (page) {
-      BackgroundLimitPage.list => 'Android may close MeshSonar in the background. Choose All apps > MeshSonar > Don’t optimize.',
+      BackgroundLimitPage.list => 'Android may close MeshSonar in the background. Choose All apps › MeshSonar › Don’t optimize.',
       _ => 'Android may close MeshSonar in the background. Tap Battery, then Unrestricted.',
     };
 
@@ -28,7 +28,7 @@ bool showsBackgroundLimitStrip(AlertsRuntime? rt, AppState? s) =>
 Future<void> openBackgroundLimitSettings(BuildContext context, AlertsRuntime rt) async {
   final ok = await rt.limits.openSettings();
   if (!ok && context.mounted) {
-    showAppToast(context, 'Open Android Settings > Apps > MeshSonar > Battery.', kind: AppToastKind.error);
+    showAppToast(context, 'Open Android Settings › Apps › MeshSonar › Battery.', kind: AppToastKind.error);
   }
 }
 

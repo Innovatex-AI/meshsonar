@@ -78,7 +78,7 @@ String rosterStatusText(RepeaterActivity a) => switch (a) {
   RepeaterActivity.active => 'Active',
   RepeaterActivity.quiet => 'Quiet',
   RepeaterActivity.fresh => 'New',
-  RepeaterActivity.stale => 'Stale',
+  RepeaterActivity.stale => 'Not heard lately',
 };
 
 /// The source line under the figures.

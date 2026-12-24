@@ -5,7 +5,7 @@
 // repeater's pin). "Open the map" opens the main map (the Drive tab) at that spot.
 //
 // Two kinds:
-//   - a preview ([MapPreviewInteraction.none] / [MapPreviewInteraction.pan]): no taps of its own; [openAt] adds the Open button;
+//   - a preview ([MapPreviewInteraction.none] / [MapPreviewInteraction.zoom]): no taps of its own; [openAt] adds the Open button;
 //   - a picker ([MapPreviewInteraction.edit]): the few screens that place something on the map (privacy zones, the home
 //     observer, the Plan tools) keep their own taps, on the same component.
 //
@@ -64,11 +64,8 @@ enum MapPreviewInteraction {
   /// A still picture of the map (lists, cards).
   none,
 
-  /// Pinch and double-tap to zoom, no drag (inside a scrolling page: a drag scrolls the page).
+  /// Inside a scrolling page: one finger scrolls the page, two fingers move and zoom the map, a double tap zooms.
   zoom,
-
-  /// Pinch and drag to look around; no taps.
-  pan,
 
   /// A picker: everything but rotation, and the caller's [MapPreview.onTap].
   edit,
@@ -152,8 +149,7 @@ class MapPreview extends StatelessWidget {
 
   int get _flags => switch (interaction) {
     MapPreviewInteraction.none => InteractiveFlag.none,
-    MapPreviewInteraction.zoom => InteractiveFlag.pinchZoom | InteractiveFlag.doubleTapZoom,
-    MapPreviewInteraction.pan => InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+    MapPreviewInteraction.zoom => InteractiveFlag.pinchZoom | InteractiveFlag.pinchMove | InteractiveFlag.doubleTapZoom,
     MapPreviewInteraction.edit => InteractiveFlag.all & ~InteractiveFlag.rotate,
   };
 
@@ -277,7 +273,7 @@ class MapPreview extends StatelessWidget {
   void _open(BuildContext context) {
     final at = openAt;
     if (at == null) return;
-    final shell = ShellScope.maybeOf(context);
+    final shell = ShellController.of(context);
     final z = openZoom ?? zoom;
     switch (shell?.tab) {
       case AppTab.network:

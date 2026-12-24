@@ -36,6 +36,9 @@ abstract class ToolsHost implements Listenable {
 
   /// The viewed region's suggested radio preset (null when none or not loaded) and the region's name.
   RadioPreset? get regionPreset;
+
+  /// True while the region's preset has not loaded, so a null [regionPreset] does not mean there is none.
+  bool get regionPresetUnknown;
   String? get regionName;
 
   /// Region scope names to test scoped adverts against ("#cmh").
@@ -126,6 +129,8 @@ class AppStateToolsHost implements ToolsHost {
   Future<void> stopDrive() => s.stopDrive();
   @override
   RadioPreset? get regionPreset => s.viewingPreset;
+  @override
+  bool get regionPresetUnknown => s.viewingPresetUnknown;
   @override
   String? get regionName => s.viewingRegion?.name;
   @override

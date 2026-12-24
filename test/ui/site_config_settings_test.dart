@@ -63,7 +63,7 @@ void main() {
     expect(find.byKey(const Key('site-region')), findsOneWidget);
     expect(find.text('cmh.meshsonar.com'), findsOneWidget);
     expect(find.text('Radio preset'), findsNothing, reason: 'no second copy of the comparison on Server (advanced)');
-    expect(find.textContaining('More > Radio setup'), findsNothing, reason: 'that row never existed');
+    expect(find.textContaining('More › Radio setup'), findsNothing, reason: 'that row never existed');
     await openRadioScreen(tester);
     expect(find.text('This region has no suggested preset.'), findsOneWidget);
     expect(find.byKey(const Key('radio-region-compare')), findsNothing);

@@ -243,7 +243,7 @@ void main() {
       final d = Drive(answers: false);
       d.engine.mappedHere = (lat, lon) => true;
       d.engine.floodMinGap = null;
-      d.engine.floodsOffWhy = 'Floods are off in Settings > Driving';
+      d.engine.floodsOffWhy = 'Floods are off in Settings › Driving';
       await d.start();
       await d.drive(240);
       expect(d.floods, 0, reason: 'not even after a missed check');
@@ -259,11 +259,11 @@ void main() {
       final d = Drive(firmware: 7);
       d.engine.mappedHere = (lat, lon) => false;
       d.engine.floodMinGap = null;
-      d.engine.floodsOffWhy = 'Floods are off in Settings > Driving';
+      d.engine.floodsOffWhy = 'Floods are off in Settings › Driving';
       await d.start();
       await d.drive(60);
       expect(d.floods + d.discovers, 0);
-      expect(d.engine.current.message, contains('Floods are off in Settings > Driving'));
+      expect(d.engine.current.message, contains('Floods are off in Settings › Driving'));
       await expectLater(d.engine.pingNow(), throwsA(isA<StateError>()));
       await d.engine.stop();
     }, timeout: const Timeout(Duration(minutes: 3)));

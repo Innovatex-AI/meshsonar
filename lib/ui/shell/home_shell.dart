@@ -76,7 +76,7 @@ class _HomeShellState extends State<HomeShell> {
   late final ShellController _shell;
   AppState? _state;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
-  bool _antennaSheetScheduled = false;
+  bool _antennaSheetScheduled = false, _antennaSheetOpen = false;
   bool _setupScheduled = false;
   bool _restored = false;
   StreamSubscription<PushTap>? _pushTaps;
@@ -578,7 +578,10 @@ class _HomeShellState extends State<HomeShell> {
       _antennaSheetScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _antennaSheetScheduled = false;
-        if (mounted && s.takeAntennaPrompt()) showAntennaSheet(context, userInitiated: false);
+        // A radio that dropped and came back while the question is open does not ask it a second time.
+        if (!mounted || !s.takeAntennaPrompt() || _antennaSheetOpen) return;
+        _antennaSheetOpen = true;
+        unawaited(showAntennaSheet(context, userInitiated: false).whenComplete(() => _antennaSheetOpen = false));
       });
     }
     if (s.pendingNotice == null) return;

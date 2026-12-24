@@ -277,7 +277,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     final String? serverWhyNot = !s.hasKey
         ? 'This phone has no key, so there is nothing of yours on the server to delete.'
         : (caps != null && !caps.driveContextErase)
-        ? '$serverCannotEraseText Observer packets can still be erased with "Erase shared observer packets" in Settings > Sharing & privacy.'
+        ? '$serverCannotEraseText Observer packets can still be erased with "Erase shared observer packets" in Settings › Sharing & privacy.'
         : null;
 
     const spinner = SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
@@ -348,7 +348,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  s.hasKey ? 'Not available yet: the server has not confirmed this phone.' : 'This phone is not set up yet. See Settings > Account.',
+                  s.hasKey ? 'Not available yet: the server has not confirmed this phone.' : 'This phone is not set up yet. See Settings › Account.',
                   key: const Key('export-whynot'),
                 ),
               ),

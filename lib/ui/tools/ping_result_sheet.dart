@@ -20,6 +20,7 @@ import '../design/app_type.dart';
 import '../design/hop_chain.dart';
 import '../design/tokens.dart';
 import '../chat/hop_names.dart';
+import '../../core/signal_scale.dart';
 
 
 /// "1.8 s" / "420 ms".
@@ -303,7 +304,7 @@ class _PingResultBodyState extends State<PingResultBody> {
   }
 
   /// "Strong", "Good", "Fair" or "Weak", by the same levels the coverage map uses.
-  static String _signalWord(double snr) => snr >= 5 ? 'strong' : (snr >= 0 ? 'good' : (snr >= -5 ? 'fair' : 'weak'));
+  static String _signalWord(double snr) => signalWord(snr).toLowerCase();
 
   Widget _btn(String key, String label, VoidCallback onTap, {bool primary = false}) {
     final c = AppColors.of(context);

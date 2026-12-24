@@ -1,7 +1,7 @@
 // MAP slice 5 (app half, build 75): the numbered path map on Network > Tools. The `/v1` answers carry no hop positions (checked
 // against the live API and the site: ToolNode is key, name, role), so a hop is placed from the region's already-loaded repeater
 // list by its node key, and by prefix when the server named no node (one match certain, several likely). A hop with no position
-// keeps its number, is listed under the map and breaks the line. With no `symbols.path` in the definition (MapDefinition.bundled),
+// keeps its number, is listed under the map and breaks the line. With no `symbols.path` in the definition (version 1),
 // or no loaded list, the screens draw what build 74 drew: no map.
 import 'dart:convert';
 import 'dart:io';
@@ -21,6 +21,7 @@ import 'package:meshsonar/ui/network/tools/path_inspector_screen.dart';
 import 'package:meshsonar/ui/network/tools/tool_path_spec.dart';
 import 'package:meshsonar/ui/network/tools/trace_viewer_screen.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../../support/definition_v1.dart';
 
 String fixture(String name) => File('test/fixtures/analyzer/$name.json').readAsStringSync();
 http.Response json(String body) => http.Response(body, 200, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -168,7 +169,7 @@ void main() {
       expect(find.byKey(const Key('path-candidate-1')), findsOneWidget);
       expect(find.byKey(const Key('path-map-1')), findsNothing);
 
-      ActiveMapDefinition.notifier.value = MapDefinition.bundled;
+      ActiveMapDefinition.notifier.value = definitionV1;
       await _pump(tester, PathInspectorScreen(key: const Key('b'), baseUrl: base, regionSlug: 'cmh', initialHops: 'a1 3f', nodes: nodes));
       await tester.pump();
       await tester.pump();
@@ -198,6 +199,8 @@ void main() {
     });
 
     testWidgets('without symbols.path, or without a loaded list, there is no map (build 74)', (tester) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       await _pump(tester, TraceViewerScreen(baseUrl: base, regionSlug: 'cmh', initialHash: traceHash, nodes: nodes));
       await tester.pump();
       await tester.pump();

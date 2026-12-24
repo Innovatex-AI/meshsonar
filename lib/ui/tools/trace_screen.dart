@@ -74,6 +74,12 @@ class _TraceBodyState extends State<_TraceBody> {
     _loadContacts();
   }
 
+  /// The button and the pull: says when the list is read, since a list with no changes looks the same.
+  Future<void> _refreshContacts() async {
+    await _loadContacts();
+    if (mounted && _loadError == null) showAppToast(context, 'Contacts are up to date.');
+  }
+
   Future<void> _loadContacts() async {
     setState(() {
       _loading = true;
@@ -174,7 +180,7 @@ class _TraceBodyState extends State<_TraceBody> {
         final result = _viewed ?? _trace.last;
         final amb = findAmbiguousHops(_hops, _hashSize, _contacts);
         return RefreshIndicator(
-          onRefresh: _loadContacts,
+          onRefresh: _refreshContacts,
           child: SingleChildScrollView(
             key: const Key('trace-list'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -252,7 +258,7 @@ class _TraceBodyState extends State<_TraceBody> {
                 TextButton.icon(
                   key: const Key('trace-refresh'),
                   style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
-                  onPressed: _loading ? null : _loadContacts,
+                  onPressed: _loading ? null : _refreshContacts,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Refresh contacts'),
                 ),
@@ -288,11 +294,11 @@ class _TraceBodyState extends State<_TraceBody> {
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.s),
                   child: NoteCard(
-                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} hash with ${a.otherNames.join(', ')}. '
+                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} short ID with ${a.otherNames.join(', ')}. '
                     '${_hashSize == 1 && _sizeFits(2) ? 'Use 2 bytes to tell them apart.' : 'The answer may come from the other one.'}',
                     key: Key('trace-ambiguous-${a.index}'),
                     kind: NoteKind.info,
-                    title: 'Two repeaters, one hash',
+                    title: 'Two repeaters, one short ID',
                   ),
                 ),
               const SizedBox(height: Gap.l),
@@ -509,8 +515,8 @@ class _PickerSheet extends StatelessWidget {
               key: Key('trace-pick-${c.publicKeyHex.substring(0, 8)}'),
               minVerticalPadding: Gap.s,
               leading: Icon(c.type == AdvType.room ? Icons.forum_outlined : Icons.cell_tower),
-              title: Text(c.name.isEmpty ? unnamedLabel(c.publicKeyHex, c.type == AdvType.room ? 'Room' : 'Repeater') : c.name),
-              subtitle: Text('${c.type == AdvType.room ? 'Room' : 'Repeater'} · ${meshId(c.publicKeyHex)}${c.lat == null ? ' · no position' : ''}'),
+              title: Text(c.name.isEmpty ? unnamedLabel(c.publicKeyHex, c.type == AdvType.room ? 'Room server' : 'Repeater') : c.name),
+              subtitle: Text('${c.type == AdvType.room ? 'Room server' : 'Repeater'} · ${meshId(c.publicKeyHex)}${c.lat == null ? ' · no position' : ''}'),
               onTap: () => Navigator.of(context).pop(c),
             ),
         ],

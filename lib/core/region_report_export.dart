@@ -7,13 +7,9 @@ import 'dart:convert';
 
 import 'region_dataset_fetch.dart';
 import 'report_csv.dart';
+import 'packet_words.dart';
 
-/// MeshCore payload type names (website src/lib/region/packet-types.ts PACKET_TYPE_NAMES).
-const Map<int, String> packetTypeNames = {
-  0: 'Request', 1: 'Response', 2: 'Direct message', 3: 'Ack', 4: 'Advert', 5: 'Group text', 6: 'Group data', //
-  7: 'Anonymous request', 8: 'Path', 9: 'Trace', 10: 'Multipart', 11: 'Control', 15: 'Raw custom',
-};
-String packetTypeName(int t) => packetTypeNames[t] ?? 'Type $t';
+const _exportTypeWords = {4: 'advert', 5: 'group text', 6: 'group data'};
 
 /// A JSON leaf as a CSV cell: strings, numbers and booleans as they are, anything else (null, missing) empty.
 Object? _leaf(Object? v) => v is String || v is num || v is bool ? v : null;
@@ -124,7 +120,8 @@ class RegionReportExport {
       ReportTable(
         id: 'activity',
         label: 'Packets by type per ${jStr(act['bucket']) ?? 'day'}',
-        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${packetTypeName(t).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
+        // The file's column names stay as they were (type_4_advert, type_5_group_text), the same as the website's.
+        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${(_exportTypeWords[int.tryParse('$t')] ?? packetTypeName(t)).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
         rows: [
           for (final r in actRows)
             [_leaf(r['at']), _leaf(r['total']), for (final t in typeIds) _leaf(jMap(r['byType'])['$t']) ?? 0],

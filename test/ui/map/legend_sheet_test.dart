@@ -131,12 +131,13 @@ void main() {
       expect(find.textContaining('room server'), findsOneWidget);
     });
 
-    testWidgets('link lines: orange and solid in the standard palette; the label is the best SNR', (tester) async {
+    testWidgets('link lines: solid white with a dark casing in the standard palette; the label is the best SNR', (tester) async {
       await pumpLegend(tester);
       expect(find.text('Line: who heard what'), findsOneWidget);
       expect(find.textContaining('best SNR on that link'), findsOneWidget);
       final p = tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('legend-link-sample')), matching: find.byType(CustomPaint))).painter! as LinkSamplePainter;
-      expect(p.line, const Color(0xFFFF6D00));
+      expect(p.line, const Color(0xFFFFFFFF));
+      expect(p.casing.computeLuminance(), lessThan(0.1), reason: 'white shows on a light card by its casing');
       expect(p.dashed, isFalse);
     });
 
@@ -291,7 +292,7 @@ void main() {
       expect(find.text('Strong: +5 dB or better'), findsOneWidget);
     });
 
-    testWidgets('from Help > Map legend', (tester) async {
+    testWidgets('from Help › Map legend', (tester) async {
       useHugeScreen(tester);
       final h = Harness();
       await h.pumpApp(tester);

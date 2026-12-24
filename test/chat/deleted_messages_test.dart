@@ -65,7 +65,7 @@ void main() {
     expect(thread(h.bobConv).single.text, 'new');
   });
 
-  test('Select > Delete removes several messages at once and Undo puts all of them back', () async {
+  test('Select › Delete removes several messages at once and Undo puts all of them back', () async {
     final ch = await h.channel(1, 'Ohio', ChannelKind.public);
     for (var i = 0; i < 6; i++) {
       h.clock.advance(1000);

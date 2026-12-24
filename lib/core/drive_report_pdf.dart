@@ -7,8 +7,9 @@
 // noise is high (Round 5 D-14). Pure Dart: no Flutter imports.
 import 'api.dart' show WeatherSnapshot, openMeteoCredit;
 import 'drive_report.dart';
-import 'drive_stats.dart' show signalWord;
+import 'signal_scale.dart';
 import 'drive_weather_export.dart';
+import 'map_definition.dart' show MapDefinition;
 import 'report_pdf.dart';
 import 'rf_thresholds.dart';
 import 'time_format.dart' show utcStamp;
@@ -32,13 +33,7 @@ class DrivePdfColors {
   const DrivePdfColors({required this.signal, required this.neutral, required this.warning});
 
   /// The light theme's standard signal steps, for callers without a theme (tests, the default).
-  static int _signal(double snr) => snr >= 5
-      ? 0xFF1E8E3E
-      : snr >= 0
-          ? 0xFF7CB342
-          : snr >= -5
-              ? 0xFFF9A825
-              : 0xFFD84315;
+  static int _signal(double snr) => MapDefinition.bundled.signal('standard', dark: false).bands[signalBand(snr)];
   static const DrivePdfColors standard = DrivePdfColors(signal: _signal, neutral: 0xFF4A6270, warning: 0xFF8A6500);
 }
 
@@ -146,7 +141,7 @@ ReportDoc driveReportPdf(
     final base = means.reduce((a, b) => a < b ? a : b).floorToDouble() - 5;
     blocks.add(PdfBars(
       title: 'Signal by distance to the repeater (average SNR, dB)',
-      summary: [for (final b in bands) '${distanceBandLabel(b, u)}: mean ${_db(b.meanSnr!)} dB from ${b.n}.'].join(' '),
+      summary: [for (final b in bands) '${distanceBandLabel(b, u)}: average ${_db(b.meanSnr!)} dB from ${b.n}.'].join(' '),
       labels: [for (final b in bands) distanceBandLabel(b, u)],
       values: [for (final b in bands) b.meanSnr],
       base: base < -20 ? base : -20,

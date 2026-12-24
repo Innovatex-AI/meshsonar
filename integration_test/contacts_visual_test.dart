@@ -116,13 +116,13 @@ void main() {
 
       // Build 77: the Contacts list holds people only; the filter chips are gone and repeaters, rooms and sensors are in
       // More > Radio. The repeaters frame is shot there, at the first repeater row.
-      note('contacts-filter-repeaters: no filter chips since the people-only Contacts list; shot is More > Radio at its first node row');
+      note('contacts-filter-repeaters: no filter chips since the people-only Contacts list; shot is More › Radio at its first node row');
       await openTab(t, 'More');
       if (find.byKey(const Key('more-list')).hitTestable().evaluate().isEmpty) await openTab(t, 'More');
-      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More > Radio row');
-      expect(await waitFor(t, find.byKey(const Key('more-radio-list')), timeout: const Duration(seconds: 8)), isTrue, reason: 'More > Radio list');
+      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More › Radio row');
+      expect(await waitFor(t, find.byKey(const Key('more-radio-list')), timeout: const Duration(seconds: 8)), isTrue, reason: 'More › Radio list');
       final netRow = keyPrefix('network-row-');
-      expect(await scrollToFind(t, netRow, find.byKey(const Key('more-radio-list'))), isTrue, reason: 'a repeater row in More > Radio');
+      expect(await scrollToFind(t, netRow, find.byKey(const Key('more-radio-list'))), isTrue, reason: 'a repeater row in More › Radio');
       await shot(t, 'contacts-filter-repeaters');
       await popToRoots(t);
 
@@ -208,11 +208,11 @@ void main() {
       await shot(t, 'back-to-contacts');
 
       // A repeater's details: More > Radio (build 77: repeaters are not in Contacts).
-      note('repeater-detail: opened from More > Radio (no Repeaters filter on Contacts)');
+      note('repeater-detail: opened from More › Radio (no Repeaters filter on Contacts)');
       await openTab(t, 'More');
       if (find.byKey(const Key('more-list')).hitTestable().evaluate().isEmpty) await openTab(t, 'More');
-      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More > Radio row');
-      expect(await scrollToFind(t, netRow, find.byKey(const Key('more-radio-list'))), isTrue, reason: 'a repeater row in More > Radio');
+      expect(await tapFirstOf(t, ['more-radio']), isTrue, reason: 'More › Radio row');
+      expect(await scrollToFind(t, netRow, find.byKey(const Key('more-radio-list'))), isTrue, reason: 'a repeater row in More › Radio');
       await t.tap(netRow.first);
       await pumpFor(t, const Duration(seconds: 2));
       expect(await waitFor(t, profile, timeout: const Duration(seconds: 8)), isTrue, reason: 'the repeater page');

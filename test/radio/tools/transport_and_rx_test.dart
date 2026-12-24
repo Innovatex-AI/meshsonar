@@ -196,7 +196,7 @@ void main() {
       final log = RxLog(clock: () => DateTime.utc(2026, 11, 1, 12))..add(advertScopedFlood, snrDb: -1.5, rssiDbm: -122);
       final csv = log.exportCsv();
       expect(csv.split('\n').first, startsWith('time_utc,route,payload_type'));
-      expect(csv, contains('2026-11-01T12:00:00.000Z,Scoped flood,Announce,2,0,,-1.50,-122,124,,INNO-OB-2,repeater'));
+      expect(csv, contains('2026-11-01T12:00:00.000Z,Transport flood,Announce,2,0,,-1.50,-122,124,,INNO-OB-2,repeater'));
       expect(csv.contains('40.128'), isFalse, reason: 'positions are not exported');
     });
 

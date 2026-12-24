@@ -74,7 +74,7 @@ class _AdminConsoleViewState extends State<AdminConsoleView> {
               _add(e.message, _Kind.refused);
             }
           } else {
-            _add('Cancelled.', _Kind.reply);
+            _add('Canceled.', _Kind.reply);
           }
       }
     } finally {

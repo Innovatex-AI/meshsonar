@@ -12,7 +12,7 @@ import '../fakes.dart';
 
 void main() {
   // App overhaul: Radio settings is in Settings > Radio; every radio tool is a row of the Tools tab.
-  testWidgets('Radio settings opens from Settings > Radio; with no radio it says so and offers to connect', (tester) async {
+  testWidgets('Radio settings opens from Settings › Radio; with no radio it says so and offers to connect', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);

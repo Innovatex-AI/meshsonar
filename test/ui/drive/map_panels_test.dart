@@ -83,7 +83,7 @@ void main() {
     expect(_driveTop(tester), closeTo(_dockTop, 1), reason: 'the Drive panel never moved');
   });
 
-  testWidgets('Layers holds the layers only: no radio settings line (overhaul 12-13; Settings > Radio > Region preset has it)', (tester) async {
+  testWidgets('Layers holds the layers only: no radio settings line (overhaul 12-13; Settings › Radio › Region preset has it)', (tester) async {
     final h = await _pump(tester, setup: (h) {
       h.client.siteConfigResult =
           const SiteConfig(region: RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), radioPreset: RadioPreset(name: 'USA/Canada (Recommended)', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5));

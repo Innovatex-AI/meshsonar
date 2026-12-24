@@ -22,7 +22,7 @@ import '../support/real_io.dart';
 Future<void> settleIo(WidgetTester tester, bool Function() done) => waitForRealIo(tester, done);
 
 void main() {
-  testWidgets('drive report Export > PDF shares one .pdf file', (tester) async {
+  testWidgets('drive report Export › PDF shares one .pdf file', (tester) async {
     final h = radioDrive();
     await openReport(tester, h, 'rf');
     await tester.tap(find.byKey(const Key('report-export')));

@@ -206,7 +206,7 @@ class AdvertTool with ToolChanges {
     if (!radio.isConnected) return const AdvertSendResult(AdvertSendStatus.notConnected, 'No radio is connected.');
     final wait = cooldown(flood: flood);
     if (wait != null) {
-      return AdvertSendResult(AdvertSendStatus.cooldown, 'Wait ${_fmt(wait)} before sending another ${flood ? 'mesh-wide' : 'local'} announce.', wait: wait);
+      return AdvertSendResult(AdvertSendStatus.cooldown, 'Wait ${_fmt(wait)} before sending another announce ${flood ? 'to the mesh' : 'nearby'}.', wait: wait);
     }
     try {
       final f = await radio.send(encodeSendSelfAdvert(flood: flood), priority: CommandPriority.advert);

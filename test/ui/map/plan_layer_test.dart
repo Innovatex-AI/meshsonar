@@ -219,8 +219,8 @@ void main() {
 
       await tester.tap(find.byKey(const Key('plan-node-sheet-navigate')));
       await tester.pump();
-      expect(h.openedUrls.single.host, 'maps.apple.com');
-      expect(h.openedUrls.single.queryParameters['daddr'], '40.000000,-83.000000');
+      expect(h.openedUrls.single.host, 'www.google.com');
+      expect(h.openedUrls.single.queryParameters['destination'], '40.000000,-83.000000');
 
       await tester.tap(find.byKey(const Key('plan-node-sheet-remove')));
       await tester.pumpAndSettle();

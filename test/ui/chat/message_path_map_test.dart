@@ -11,6 +11,7 @@ import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/ui/chat/message_info_card.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/definition_v1.dart';
 
 HopNode _n(String h, String? name, {double? lat, double? lon, List<String> candidates = const []}) =>
     HopNode(hash: h, name: name, source: HopSource.roster, lat: lat, lon: lon, candidates: candidates);
@@ -62,6 +63,8 @@ void main() {
   });
 
   testWidgets('without symbols.path: build 73, one amber line and the repeater symbols, no path key', (t) async {
+    ActiveMapDefinition.notifier.value = definitionV1;
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
     await _open(t, nodes);
     expect(find.byKey(const Key('path-map')), findsOneWidget);
     expect(find.byKey(const Key('path-key')), findsNothing);

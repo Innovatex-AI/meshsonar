@@ -21,7 +21,7 @@ enum DriveMode { listen, standard, survey }
 /// (budget 0 or a forced quiet mode), then the slower of the region's per-driver interval ([checkin], the server's answer when
 /// fresh, else [rules]) and the driver's own "Flood every", 30 s to 2 min (Andy 2026-12-20).
 ({Duration? gap, String why}) driverFloodGap({required bool floodsOn, required int floodEverySec, required WardriveRules rules, Duration? checkin}) {
-  if (!floodsOn) return (gap: null, why: 'Floods are off in Settings > Driving');
+  if (!floodsOn) return (gap: null, why: 'Floods are off in Settings › Driving');
   if (rules.floodsOff) return (gap: null, why: 'This region has floods off');
   final region = checkin ?? rules.floodInterval()!;
   final own = Duration(seconds: floodEverySec < WardriveRules.minFloodInterval.inSeconds ? WardriveRules.minFloodInterval.inSeconds : floodEverySec);

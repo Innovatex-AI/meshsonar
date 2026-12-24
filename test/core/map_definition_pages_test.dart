@@ -1,6 +1,6 @@
 // MAP slices 4 to 6 (app half, build 74): the page presets and variables the app reads from Map Definition `?v=2` at
 // schemaMinor 7 (the live answer of Nov 22 2026, saved in test/fixtures/map_v2/definition-v2-minor7-cmh.json), and that a
-// definition without them (the bundled copy, the minor 6 answer) answers null everywhere.
+// definition without them (a version 1 answer, the minor 6 answer) answers null everywhere.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +9,8 @@ import 'package:meshsonar/core/map_definition_pages.dart';
 
 MapDefinition _minor7() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
 MapDefinition _minor6() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync());
+
+final _v1 = MapDefinition.parse(File('test/fixtures/map_v2/definition-v1.json').readAsStringSync());
 
 void main() {
   test('the live definition presets 16 pages and has no drive or plan page', () {
@@ -54,7 +56,7 @@ void main() {
   });
 
   test('a definition without the blocks answers null or empty everywhere (build 73 behaviour stays)', () {
-    for (final d in [MapDefinition.bundled, _minor6()]) {
+    for (final d in [_v1, _minor6()]) {
       expect(d.hasPages, isFalse);
       expect(d.pageIds, isEmpty);
       expect(d.pagePreset('map'), isNull);
@@ -64,7 +66,7 @@ void main() {
       expect(d.stillMapHeight('short'), isNull);
       expect(d.tallMapHeight, isNull);
     }
-    expect(MapDefinition.bundled.basemapVariableIds, isNull);
-    expect(MapDefinition.bundled.nodeFilters, isEmpty);
+    expect(_v1.basemapVariableIds, isNull);
+    expect(_v1.nodeFilters, isEmpty);
   });
 }

@@ -149,8 +149,8 @@ class PhotoError implements Exception {
   bool get retryable => kind == PhotoErrorKind.network || kind == PhotoErrorKind.stalled || kind == PhotoErrorKind.server || kind == PhotoErrorKind.rateLimited;
 
   String get message => switch (kind) {
-        PhotoErrorKind.noKey => 'This phone is not set up for photos yet. Open Settings > Account.',
-        PhotoErrorKind.notApproved => 'The server does not take photos from this phone. Check Settings > Account.',
+        PhotoErrorKind.noKey => 'This phone is not set up for photos yet. Open Settings › Account.',
+        PhotoErrorKind.notApproved => 'The server does not take photos from this phone. Check Settings › Account.',
         PhotoErrorKind.tooLarge => 'That photo is too large to upload, even after shrinking.',
         PhotoErrorKind.notImage => 'That file is not a photo the server accepts.',
         PhotoErrorKind.rateLimited => 'Photo limit reached. Try again ${waitText(retryAfterS)}.',

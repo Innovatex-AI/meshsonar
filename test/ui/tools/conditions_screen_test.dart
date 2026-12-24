@@ -31,6 +31,7 @@ void main() {
     ConditionsHour h({int? pct, bool possible = false, bool d915 = false}) =>
         ConditionsHour(t: now, forecast: false, outlook: possible ? 6 : 1, extraRangePct: pct, ductPossible: possible, duct: {'915': d915});
     test('plain hours: the horizon only', () {
+      expect(nowSentence(h(pct: 0)), 'Radio horizon about normal.');
       expect(nowSentence(h(pct: 12)), 'Radio horizon about 12% further than normal.');
       expect(nowSentence(h(pct: -3)), 'Radio horizon about 3% shorter than normal.');
       expect(nowSentence(h(pct: 400)), 'Radio horizon about more than 150% further than normal.');
@@ -39,11 +40,10 @@ void main() {
     test('duct possible with a short horizon says why, with the balloon hit rate', () {
       expect(
         nowSentence(h(pct: -3, possible: true), far: 0.62),
-        'On average the air near the ground bends signals about normally (radio horizon about 3% shorter than normal), '
-        'but one thin layer is bending them sharply enough that a duct may form. If it does, repeaters far past the horizon '
-        'can hear each other. Weather balloons confirmed about 4 in 10 of these calls over the last 30 days; the line is re-tuned daily.',
+        'About normal range on average (radio horizon about 3% shorter than normal), but one thin layer may form a duct. '
+        'If it does, repeaters far past the horizon can hear each other. Weather balloons confirmed about 4 in 10 of these calls over the last 30 days.',
       );
-      expect(nowSentence(h(pct: 14, possible: true)), allOf(contains('bends signals more than usual (radio horizon about 14% further'), endsWith('The line is re-tuned every day against weather balloons.')));
+      expect(nowSentence(h(pct: 14, possible: true)), allOf(startsWith('More range than usual on average (radio horizon about 14% further'), endsWith('can hear each other.')));
     });
     test('duct_possible_rule.far is parsed', () {
       final j = jsonDecode(sample()) as Map<String, dynamic>;

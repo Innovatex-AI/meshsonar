@@ -167,7 +167,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                     padding: const EdgeInsets.all(Gap.m),
                     child: Text(s.hasKey
                         ? 'This server does not offer radio claims yet, or has not confirmed this phone.'
-                        : 'Set this phone up first, in Settings > Account.'),
+                        : 'Set this phone up first, in Settings › Account.'),
                   ),
                 ),
               if (enabled) ...[

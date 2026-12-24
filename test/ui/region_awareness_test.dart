@@ -175,7 +175,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(h.state.currentRegion?.code, 'DAY');
     expect(h.state.viewingRegion?.code, 'DAY', reason: 'the view follows GPS; there is no question to answer');
-    expect(find.textContaining('compare in Settings > Radio > Region preset'), findsOneWidget);
+    expect(find.textContaining('compare in Settings › Radio › Region preset'), findsOneWidget);
     await h.state.stopDrive();
     await tester.pump(const Duration(seconds: 20));
     expect(find.byKey(const Key('region-preset-dialog')), findsNothing);

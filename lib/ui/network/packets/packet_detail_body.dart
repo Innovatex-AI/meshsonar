@@ -27,6 +27,7 @@ import 'byte_inspector.dart';
 import 'packet_ui.dart';
 import 'who_heard.dart';
 import '../../../radio/path_tools.dart' show pathHashSizeLabel;
+import '../../chat/hop_names.dart' show hopNamesOf;
 
 export 'who_heard.dart' show packetObserversShown;
 
@@ -344,7 +345,7 @@ class PacketDetailBody extends StatelessWidget {
     final t = packetTypeLabel(d.typeName);
     if (d.origin?.name != null) return '$t: ${d.origin!.name}';
     final group = d.typeName == 'GRP_TXT' || d.typeName == 'GRP_DATA';
-    if (d.channel != null && group && d.channel!.isPrivate) return 'Private channel ${t.substring(8)}';
+    if (d.channel != null && group && d.channel!.isPrivate) return '$t on a private channel';
     if (d.channel != null && group) return '$t on ${d.channel!.label}';
     return t;
   }
@@ -422,7 +423,7 @@ class PacketDetailBody extends StatelessWidget {
           ('Tag', s('tag') ?? '?'),
           ('Auth code', '${f['authCode'] ?? '?'}'),
           ('Trace hash size', f['hashSize'] is int ? pathHashSizeLabel(f['hashSize'] as int) : '?'),
-          ('Targets', [if (f['targets'] is List) ...(f['targets'] as List).map((e) => '$e')].join(' > ')),
+          ('Repeaters asked', hopNamesOf(context, [if (f['targets'] is List) ...(f['targets'] as List).map((e) => '$e')]).join(' › ')),
           ('Hops completed', '${f['hopsCompleted'] ?? snr.length}'),
           if (snr.isNotEmpty) ('SNR per hop', snr.map(snrText).join(', ')),
         ]);

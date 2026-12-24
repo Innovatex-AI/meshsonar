@@ -29,6 +29,17 @@ import 'chat/network_radio.dart' show AppNetworkRadio;
 import 'claims/claim_radio_screen.dart';
 import 'radio/radio_page.dart';
 
+/// Closes the page [context] is on, also when something opened over it meanwhile (the antenna question comes up the moment the
+/// radio is there): a plain pop would close that instead and leave this page.
+void closeOwnPage(BuildContext context) {
+  final route = ModalRoute.of(context);
+  if (route == null || route.isCurrent) {
+    Navigator.of(context).pop();
+  } else if (route.isActive) {
+    Navigator.of(context).removeRoute(route);
+  }
+}
+
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
   @override
@@ -37,9 +48,9 @@ class ConnectScreen extends StatefulWidget {
 
 /// Under a failed connect: the usual cause first, then the fix for a wrong PIN or an old pairing.
 const String connectFailedTip = 'Close the MeshCore app (only one app can use the radio at a time), then tap the radio again.';
-const String connectPairingTip = 'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.';
+const String connectPairingTip = 'Wrong PIN or paired before? iPhone Settings › Bluetooth > (i) › Forget This Device, then try again.';
 const String connectPairingTipAndroid =
-    'Wrong PIN or paired before? Android Settings > Connected devices > the radio > Forget, then try again.';
+    'Wrong PIN or paired before? Android Settings › Connected devices › the radio › Forget, then try again.';
 
 /// Before the first connect: the PIN the phone will ask for (MeshCore companion firmware: a radio with a screen shows a new
 /// PIN there; one without a screen uses 123456 unless its owner set another).
@@ -179,7 +190,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
         : await s.connect(d, kind);
     if (!mounted) return;
     setState(() => _connectingId = null);
-    if (ok) Navigator.of(context).pop();
+    if (ok) closeOwnPage(context);
   }
 
   /// Asks for the radio's address on the local network, then connects over TCP. The radio is saved like any other, so
@@ -293,7 +304,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.xs, left: Gap.xs),
                   child: Text(
-                    android ? 'Settings > Apps > MeshSonar > Permissions > Nearby devices (Location on Android 11 and older).' : 'Settings > MeshSonar > Bluetooth.',
+                    android ? 'Settings › Apps › MeshSonar › Permissions › Nearby devices (Location on Android 11 and older).' : 'Settings › MeshSonar › Bluetooth.',
                     style: t.textTheme.bodySmall,
                   ),
                 ),
@@ -460,12 +471,12 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
-  /// "Claim this radio" (it then shows on your account and the site), "On your account" once claimed, or nothing where a
+  /// "Claim my radio" (it then shows on your account and the site), "On your account" once claimed, or nothing where a
   /// claim can't be made yet (phone still setting up, server without claims, the Simulator).
   String? _claimLabel(AppState s) {
     final me = s.selfInfo;
     if (me == null || s.radioKind == RadioKind.simulator || !s.hasKey || !s.keyApproved || s.uploadSiteConfig?.nodeClaims != true) return null;
-    return s.claims.owns(me.publicKey) ? 'On your account' : 'Claim this radio';
+    return s.claims.owns(me.publicKey) ? 'On your account' : 'Claim my radio';
   }
 
   @override

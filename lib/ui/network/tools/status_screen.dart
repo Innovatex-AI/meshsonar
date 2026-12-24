@@ -26,7 +26,7 @@ String statusOverallWords(String overall) => switch (overall) {
       'ok' => 'Working',
       'degraded' => 'Partly working',
       'down' => 'Not working',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 /// A source's state in a word.
@@ -34,7 +34,7 @@ String statusSourceWords(String state) => switch (state) {
       'ok' => 'Working',
       'degraded' => 'Partly working',
       'down' => 'Not working',
-      _ => 'Not known',
+      _ => 'Not known yet',
     };
 
 /// The [StatusDot] colour word for a state (online green, stale amber, offline red, else neutral).

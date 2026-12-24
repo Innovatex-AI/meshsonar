@@ -6,6 +6,7 @@ import 'package:meshsonar/radio/inbound.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/session.dart' show LinkState;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
+import 'package:meshsonar/ui/tools/contact_ref.dart';
 import 'package:meshsonar/ui/tools/telemetry_screen.dart';
 
 import '../../support/tools_rig.dart';
@@ -123,6 +124,65 @@ void main() {
     expect(find.text('Not a contact yet'), findsOneWidget);
     expect(find.textContaining('Add it first'), findsOneWidget);
     expect(find.textContaining('Discover nearby'), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('a long list folds to the picked contact, so Ask is on screen; Pick another opens it again', (tester) async {
+    final fake = FakeToolsRadio()..contactList = [for (var i = 0; i < 12; i++) contact((i + 16).toRadixString(16), 'Node $i', AdvType.repeater)];
+    final host = FakeToolsHost()..toolsValue = RadioTools(fake, testArbiter());
+    await pumpTool(tester, const TelemetryScreen(), host);
+    tall(tester);
+    await tester.tap(find.text('A contact'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Node 0'));
+    await tester.pump();
+    expect((find.text('Node 0').evaluate().length, find.text('Node 1').evaluate().length), (1, 0));
+    expect(find.text('Ask Node 0'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('telemetry-pick-another')));
+    await tester.pump();
+    expect(find.text('Node 1'), findsOneWidget);
+    expect(find.text('Pick a contact first.'), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('opened for a node the radio does not have: says so, adds it on a tap, then asks it', (tester) async {
+    final (rig, host) = await connectedRig(tester);
+    final before = await tester.runAsync(() => rig.tools.radio.contacts());
+    final ref = ContactRef(keyHex: 'd4' * 32, name: 'OH.FRA.KnollsRepeater', type: AdvType.repeater, lat: 40.035, lon: -83.036);
+    await pumpTool(tester, TelemetryScreen(contact: ref), host);
+    await alternate(tester, rounds: 4);
+    expect(find.textContaining('No contact matches'), findsNothing);
+    expect(find.textContaining('OH.FRA.KnollsRepeater is not a contact on your radio yet'), findsOneWidget);
+    expect(find.byKey(const Key('telemetry-ask')), findsNothing, reason: 'nothing to ask until it is added');
+    await tester.tap(find.byKey(const Key('telemetry-add-contact')));
+    await alternate(tester, rounds: 6);
+    expect(find.text('Ask OH.FRA.KnollsRepeater'), findsOneWidget);
+    final after = await tester.runAsync(() => rig.tools.radio.contacts());
+    expect(after!.length, before!.length + 1);
+    final c = after.firstWhere((c) => c.publicKeyHex == 'd4' * 32);
+    expect((c.name, c.type, c.outPathLen, c.lastAdvert), ('OH.FRA.KnollsRepeater', AdvType.repeater, 0xFF, 0));
+    await leave(tester);
+  });
+
+  testWidgets('phone size, long list: a tap on each contact picks it', (tester) async {
+    final fake = FakeToolsRadio()..contactList = [for (var i = 0; i < 17; i++) contact((i + 16).toRadixString(16), 'Node $i', AdvType.repeater)];
+    final host = FakeToolsHost()..toolsValue = RadioTools(fake, testArbiter());
+    await pumpTool(tester, const TelemetryScreen(), host);
+    await tester.tap(find.text('A contact'));
+    await tester.pump();
+    await tester.pump();
+    for (final i in [0, 3, 12]) {
+      final row = find.byKey(Key('telemetry-contact-${(i + 16).toRadixString(16) * 4}'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(row));
+      await tester.pumpAndSettle();
+      expect(find.text('Ask Node $i'), findsOneWidget);
+      expect(find.byKey(const Key('telemetry-ask')).hitTestable(), findsOneWidget, reason: 'in view after the list folds');
+      await tester.tap(find.byKey(const Key('telemetry-pick-another')));
+      await tester.pumpAndSettle();
+    }
     await leave(tester);
   });
 

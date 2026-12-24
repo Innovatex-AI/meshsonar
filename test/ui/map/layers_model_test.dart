@@ -22,6 +22,7 @@ import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
 
 import '../../support/huge_screen.dart';
 import '../fakes.dart';
+import '../../support/definition_v1.dart';
 
 MapDefinition _minor7() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
 
@@ -63,7 +64,7 @@ void main() {
     });
 
     test('without variables.basemap (bundled copy, old server) the list is the same, and Chart is called Road', () {
-      final d = MapDefinition.bundled;
+      final d = definitionV1;
       expect(d.basemapVariableIds, isNull);
       expect(BaseMapStyle.availableFor(d).take(3), [BaseMapStyle.chart, BaseMapStyle.street, BaseMapStyle.dark]);
       expect([for (final s in BaseMapStyle.availableFor(d)) s.labelIn(d)].take(3), ['Road', 'Light', 'Dark']);
@@ -205,13 +206,15 @@ void main() {
       expect(find.text('Road', skipOffstage: false), findsOneWidget);
     });
 
-    testWidgets('fallback: without variables.basemap the picker is Road, Light, Dark and the groups are the bundled ones', (t) async {
+    testWidgets('fallback: without variables.basemap the picker is Road, Light, Dark and the groups are the app\'s own', (t) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       final h = Harness();
       await h.state.init();
       final model = DriveMapModel(h.state, prefs: _prefs());
       addTearDown(model.dispose);
       await open(t, model, h);
-      expect(MapDefinition.bundled.basemapVariableIds, isNull);
+      expect(definitionV1.basemapVariableIds, isNull);
       expect(find.text('Filters'), findsOneWidget);
       await openLayersTab(t, 'style');
       for (final id in ['chart', 'street', 'dark']) {

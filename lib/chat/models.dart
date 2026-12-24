@@ -293,7 +293,7 @@ enum FailReason {
         FailReason.unknownContact => 'Your radio does not have this contact. Add them to your radio and send again.',
         FailReason.unknownChannel => 'This channel is no longer on the radio.',
         FailReason.contactListFull => '$radioContactListFullText. Remove a contact from the radio to make room, then send again.',
-        FailReason.cancelled => 'Cancelled.',
+        FailReason.cancelled => 'Canceled.',
       };
 }
 

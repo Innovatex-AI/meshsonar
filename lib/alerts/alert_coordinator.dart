@@ -258,7 +258,7 @@ class AlertCoordinator extends ChangeNotifier {
     _fullSub = chat.contacts.states.listen((s) {
       final full = s.tableFull;
       if (full && !_wasFull && prefs.contactsFull) {
-        unawaited(notice(NoticeKind.contactsFull, 'Contact list full', 'Your radio has no room for new contacts. Remove some in Contacts > Radio list.'));
+        unawaited(notice(NoticeKind.contactsFull, 'Contact list full', 'Your radio has no room for new contacts. Remove some in Contacts › Radio list.'));
       }
       _wasFull = full;
     });

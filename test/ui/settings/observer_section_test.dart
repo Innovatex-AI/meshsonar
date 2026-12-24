@@ -110,13 +110,13 @@ void main() {
       await tester.tap(find.byKey(const Key('telemetry-erase-keep')));
       await settleIo(tester);
       expect(find.textContaining('this phone shares nothing, with MeshSonar or any MQTT feed'), findsOneWidget);
-      expect(observerStatusLine(r.h.state), startsWith('Off. Turn on "Share with MeshSonar" in Settings > $privacySectionTitle'));
+      expect(observerStatusLine(r.h.state), startsWith('Off. Turn on "Share with MeshSonar" in Settings › $privacySectionTitle'));
       expect(r.engine.last!.sharing, isFalse, reason: 'the engine is told at once');
       expect(tester.widget<Text>(find.byKey(const Key('page-observer-caption'))).data, 'Off: sharing is off.',
           reason: 'the row that opens the Observer page says it too');
       // On the Observer page the status row says where the switch is now.
       await showSetting(tester, 'observer-status');
-      expect(find.textContaining('Turn on "Share with MeshSonar" in Settings > $privacySectionTitle'), findsOneWidget);
+      expect(find.textContaining('Turn on "Share with MeshSonar" in Settings › $privacySectionTitle'), findsOneWidget);
     });
 
     testWidgetsT('10 feeds: Add a feed is disabled and says why', (tester) async {
@@ -429,7 +429,7 @@ void main() {
       expect(observerSettingsEntries.every((e) => e.page == 'observer' && e.section == 'privacy'), isTrue);
       expect(settingsPage('observer').title, 'Sharing details');
     expect(settingsPage('observer').was, contains('Observer and MQTT feeds'));
-      expect(observerJoinIntro, contains('Settings > '));
+      expect(observerJoinIntro, contains('Settings › '));
       expect(otherDataFlows.map((f) => f.title), contains('MQTT feeds to other sites'));
     });
   });

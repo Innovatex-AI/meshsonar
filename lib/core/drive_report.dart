@@ -389,7 +389,7 @@ class DriveReport {
       b.writeln('Direct-link SNR by distance:');
       for (final band in x.snrByDistance) {
         if (band.n == 0) continue;
-        b.writeln('  ${distanceBandLabel(band, units)}: mean ${db(band.meanSnr!)} dB, best ${db(band.bestSnr!)} dB '
+        b.writeln('  ${distanceBandLabel(band, units)}: average ${db(band.meanSnr!)} dB, best ${db(band.bestSnr!)} dB '
             '(${band.n} from ${band.repeaters} repeater${band.repeaters == 1 ? '' : 's'})');
       }
     }

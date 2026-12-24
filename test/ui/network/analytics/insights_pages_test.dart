@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/v1/insights_pages_api.dart';
+import 'package:meshsonar/core/v1/packet_models.dart' show packetTypeLabel;
 import 'package:meshsonar/core/v1/v1_client.dart' show V1Client, resetV1NotLive;
 import 'package:meshsonar/ui/network/analytics/analytics_section.dart';
 import 'package:meshsonar/ui/network/analytics/insights_pages.dart';
@@ -62,14 +63,6 @@ final nodes = {
   },
 };
 
-final roles = {
-  'total': 280,
-  'roles': [
-    {'role': 'companion', 'nodes': 104, 'active24h': 40, 'share': 0.37, 'clockBad': 12, 'medianSkewS': 3},
-    {'role': 'repeater', 'nodes': 159, 'active24h': 101, 'share': 0.57, 'clockBad': 0, 'medianSkewS': 1},
-  ],
-};
-
 final rfHealth = {
   'observers': [
     {'observer': obs('Quiet One'), 'nowDbm': -118, 'meanDbm': -116, 'maxDbm': -110, 'samples': 288, 'lastAt': '2026-12-06T00:45:00.000Z', 'spark': [-118, -117, -118], 'batteryMv': null, 'airtimeTxPct1h': 0.8, 'airtimeRxPct1h': 4.2, 'dutyCycleWarn': false},
@@ -100,7 +93,6 @@ MockClient server(List<Uri> seen, {String? notLive, bool offline = false, String
       final data = switch (p) {
         'insights/signal' => signal,
         'insights/nodes' => nodes,
-        'insights/roles' => roles,
         'insights/rf-health' => rfHealth,
         'insights/clocks' => clocks,
         _ => null,
@@ -163,8 +155,8 @@ void main() {
       expect(clockSkewText(-86400 * 40), '40 days slow');
       expect(clockSkewText(-1.6e9), '51 years slow');
       expect(clockSeverityLabel('absurd'), 'Clock not set');
-      expect(packetTypeLabel('TXT_MSG'), 'Direct messages');
-      expect(packetTypeLabel('NEWKIND'), 'NEWKIND');
+      expect(packetTypeLabel('TXT_MSG'), 'Direct message');
+      expect(packetTypeLabel('NEWKIND'), 'Other');
     });
   });
 
@@ -182,7 +174,7 @@ void main() {
       expect(find.byKey(const Key('insights-signal-snr-histogram')), findsOneWidget);
       expect(find.byKey(const Key('insights-signal-rssi-histogram')), findsOneWidget);
       expect(find.text('Announce'), findsOneWidget);
-      expect(find.text('Channel messages'), findsOneWidget);
+      expect(find.text('Channel message'), findsOneWidget);
       expect(find.text('Brook Echo'), findsOneWidget);
       expect(seen.last.queryParameters['window'], '24h');
       await t.tap(find.text('7 days'));
@@ -222,18 +214,6 @@ void main() {
       expect(find.text('Heard by the most observers'), findsNothing);
     });
 
-    testWidgets('Roles: nodes, heard in 24 h, wrong clocks only where there are some', (t) async {
-      t.view.physicalSize = const Size(375, 3000);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      await t.pumpWidget(wrap(const RolesPanel(baseUrl: base)));
-      await t.pumpAndSettle();
-      expect(find.text('Repeater'), findsOneWidget);
-      expect(find.text('Companion'), findsOneWidget);
-      expect(find.text('159 (57%)'), findsOneWidget);
-      expect(find.text('Clock wrong'), findsOneWidget, reason: 'companions have 12; repeaters have none, so no row');
-    });
-
     testWidgets('RF Health: noisiest first, airtime warning in words', (t) async {
       t.view.physicalSize = const Size(375, 3000);
       t.view.devicePixelRatio = 1;
@@ -260,10 +240,10 @@ void main() {
     });
 
     testWidgets('partial data says why; a server without the read says so with Try again', (t) async {
-      insightsPagesApiFactory = (b) => InsightsPagesApi(b, client: V1Client(b, client: server(seen, partial: 'Clock figures per role arrive later.')));
-      await t.pumpWidget(wrap(const RolesPanel(baseUrl: base)));
+      insightsPagesApiFactory = (b) => InsightsPagesApi(b, client: V1Client(b, client: server(seen, partial: 'Some figures arrive later.')));
+      await t.pumpWidget(wrap(const RfHealthPanel(baseUrl: base)));
       await t.pumpAndSettle();
-      expect(find.text('Clock figures per role arrive later.'), findsOneWidget);
+      expect(find.text('Some figures arrive later.'), findsOneWidget);
 
       resetV1NotLive();
       insightsPagesApiFactory = (b) => InsightsPagesApi(b, client: V1Client(b, client: server(seen, notLive: 'insights/clocks')));
@@ -280,7 +260,6 @@ void main() {
       final pages = <(String, Widget)>[
         ('insights-signal', const SignalPanel(baseUrl: base)),
         ('insights-nodes', const NodeCountsPanel(baseUrl: base, regionSlug: 'cmh')),
-        ('insights-roles', const RolesPanel(baseUrl: base)),
         ('insights-rf-health', const RfHealthPanel(baseUrl: base)),
         ('insights-clocks', const ClockHealthPanel(baseUrl: base, regionSlug: 'cmh')),
       ];
@@ -307,12 +286,25 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(wrap(AnalyticsSection(baseUrl: base, regionSlug: 'cmh', nativeRows: insightsNativeRows(baseUrl: base, regionSlug: 'cmh'))));
     await t.pumpAndSettle();
-    for (final slug in ['rf-signal', 'rf-health', 'nodes', 'roles', 'clock-health']) {
+    for (final slug in ['rf-signal', 'rf-health', 'nodes', 'clock-health']) {
       expect(find.byKey(Key('analytics-tab-$slug')), findsOneWidget, reason: slug);
     }
-    await t.tap(find.byKey(const Key('analytics-tab-roles')));
+    // The website's names, word for word.
+    expect(find.text('Noise and airtime'), findsOneWidget);
+    for (final r in insightsNativeRows(baseUrl: base, regionSlug: 'cmh')) {
+      final site = analyticsTabOf(r.slug)!;
+      expect((r.label, r.about), (site.label, site.about), reason: r.slug);
+    }
+    await t.tap(find.byKey(const Key('analytics-tab-nodes')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('analytics-native-roles')), findsOneWidget);
-    expect(find.byKey(const Key('insights-roles')), findsOneWidget);
+    expect(find.byKey(const Key('analytics-native-nodes')), findsOneWidget);
+    expect(find.byKey(const Key('insights-nodes')), findsOneWidget);
+  });
+
+  testWidgets('an old link to Roles opens Node counts', (t) async {
+    await t.pumpWidget(wrap(AnalyticsSection(baseUrl: base, regionSlug: 'cmh', initialTab: 'roles', nativeRows: insightsNativeRows(baseUrl: base, regionSlug: 'cmh'))));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('analytics-native-nodes')), findsOneWidget);
+    expect(analyticsTabOf('roles')?.slug, 'nodes', reason: 'All regions too');
   });
 }

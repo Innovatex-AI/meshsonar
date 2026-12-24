@@ -427,7 +427,7 @@ class FloodRateTile extends StatelessWidget {
           SettingsWhyNot(
             st.discoveryMode
                 ? 'Listen only sends nothing. Pick Standard or Survey to send floods.'
-                : 'Floods are off. Turn them on in Settings > Driving.',
+                : 'Floods are off. Turn them on in Settings › Driving.',
             textKey: const Key('floods-per-minute-now'),
           )
         else

@@ -1,6 +1,6 @@
 // MAP slices 2 and 3 (app half): what the app reads from Map Definition `?v=2` (the live answer of Nov 22 2026, saved in
 // test/fixtures/map_v2/definition-v2-cmh.json): the label spec, the one symbol set, colour-by, the packet-type colours; and that a
-// definition without them (the bundled copy, a version 1 answer) gives exactly what build 72 drew.
+// definition without them (a version 1 answer) gives exactly what build 72 drew.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,6 +16,8 @@ import 'package:meshsonar/ui/map/node_symbol.dart';
 import 'package:meshsonar/ui/network/live/packet_type_colors.dart';
 
 MapDefinition _v2() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync());
+
+final _v1 = MapDefinition.parse(File('test/fixtures/map_v2/definition-v1.json').readAsStringSync());
 
 void main() {
   tearDown(() => ActiveMapDefinition.debugSet());
@@ -54,9 +56,9 @@ void main() {
       expect(s.thing('estimated').opacity, 0.7);
     });
 
-    test('without the block (bundled copy, version 1): the Drive numbers build 72 used', () {
-      final s = MapDefinition.bundled.labelSpec;
-      expect(MapDefinition.bundled.hasLabelSpec, isFalse);
+    test('without the block (version 1): the Drive numbers build 72 used', () {
+      final s = _v1.labelSpec;
+      expect(_v1.hasLabelSpec, isFalse);
       expect(identical(s, MapLabelSpec.drive), isTrue);
       expect([for (final z in [8.9, 9.0, 11.0, 12.0, 13.0, 14.0]) s.budgetAt(z)], [0, 12, 24, 40, 56, 80]);
       expect([for (final z in [9.0, 11.9, 12.0, 13.9, 14.0]) s.sizeAt(z)], [12, 12, 13, 13, 14]);
@@ -102,8 +104,8 @@ void main() {
     });
 
     test('a definition without it still has the set (the one the app carries equals the live one)', () {
-      expect(MapDefinition.bundled.symbolSet, isNull);
-      final carried = MapDefinition.bundled.nodeSymbols;
+      expect(_v1.symbolSet, isNull);
+      final carried = _v1.nodeSymbols;
       final live = _v2().symbolSet!;
       expect([for (final r in carried.roles) r.badge], [for (final r in live.roles) r.badge]);
       expect([for (final r in carried.roles) r.glyph.map((g) => g.d).join('|')], [for (final r in live.roles) r.glyph.map((g) => g.d).join('|')]);
@@ -144,7 +146,7 @@ void main() {
       expect(c.options.last.id, 'scope');
       expect(c.options.last.available, isFalse);
       expect(c.pageDefaults['map'], 'status');
-      expect(MapDefinition.bundled.colourBy, isNull);
+      expect(_v1.colourBy, isNull);
     });
 
     test('packet types: the definition list (schemaMinor 10, build 77 colour language) equals the built-in colours, light and dark', () {

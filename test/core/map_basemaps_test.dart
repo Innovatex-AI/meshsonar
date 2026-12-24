@@ -8,9 +8,9 @@ import 'package:meshsonar/core/map_basemaps.dart';
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/map_styles.dart';
 
-final _body = File('assets/map/map-definition.json').readAsStringSync();
+final _body = File('test/fixtures/map_v2/definition-v1.json').readAsStringSync();
 
-/// The bundled definition, edited by [edit], as a parsed definition.
+/// The version 1 definition, edited by [edit], as a parsed definition.
 MapDefinition _def(void Function(Map<String, dynamic> j) edit) {
   final j = jsonDecode(_body) as Map<String, dynamic>;
   edit(j);

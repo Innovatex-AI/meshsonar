@@ -118,7 +118,7 @@ void main() {
   });
 
   // Build 77: the region preset is in My radio's settings only (it was repeated on Server (advanced)).
-  group('My radio\'s settings > Region preset', () {
+  group('My radio\'s settings › Region preset', () {
     testWidgets('no preset and a stored reason: the reason is shown as written, with its evidence, and no preset numbers', (tester) async {
       await openSettings(
           tester, const SiteConfig(region: _ukk, radioPresetNone: PresetNone(reason: 'Kazakhstan has no published LoRa preset; any frequency would be a guess.', source: 'https://example.org/kz')),

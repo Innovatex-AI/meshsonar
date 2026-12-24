@@ -23,6 +23,7 @@ import 'package:meshsonar/ui/map/map_size_controls.dart';
 import 'package:meshsonar/ui/map/node_symbol.dart';
 import 'package:meshsonar/ui/network/live/live_nodes_layer.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/definition_v1.dart';
 
 MapDefinition _v2() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync());
 
@@ -273,7 +274,7 @@ void main() {
     });
 
     testWidgets('an older definition without colour by shows the size rows only', (t) async {
-      ActiveMapDefinition.debugSet();
+      ActiveMapDefinition.debugSet(definitionV1);
       await t.pumpWidget(const MaterialApp(home: Scaffold(body: Column(children: [MapSizeControls(), ColourByControl()]))));
       expect(find.byKey(const Key('map-size-controls')), findsOneWidget);
       expect(find.byKey(const Key('map-colour-by')), findsNothing);

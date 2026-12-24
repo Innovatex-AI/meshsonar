@@ -80,7 +80,7 @@ void main() {
     expect(readingOf(tester, 'noise'), 'Noise floor: raised, -104 dBm');
     expect(readingOf(tester, 'rssi'), 'Reply strength: median -82 dBm, strongest -70 dBm');
     expect(readingOf(tester, 'txpower'), 'Transmit power: changed 1 time');
-    expect(readingOf(tester, 'distance'), 'Signal by distance: Strong under 1.0 km, fair at 2.0 km to 5.0 km');
+    expect(readingOf(tester, 'distance'), 'Signal by distance: Excellent under 1.0 km, fair at 2.0 km to 5.0 km');
     expect(readingOf(tester, 'gps'), 'GPS: good, within 6 m');
     expect(find.byKey(const Key('chart-noise')), findsNothing);
     await openRow(tester, 'noise');
@@ -93,7 +93,7 @@ void main() {
     expect(find.textContaining('Transmit power changed 1 time: 22 dBm from'), findsOneWidget);
     await openRow(tester, 'distance');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-distance')), 200, scrollable: _list);
-    expect(find.bySemanticsLabel(RegExp(r'under 1\.0 km: mean 9\.0 dB from 1 reading\. 1\.0 km to 2\.0 km: mean 6\.5 dB')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'under 1\.0 km: average 9\.0 dB from 1 reading\. 1\.0 km to 2\.0 km: average 6\.5 dB')), findsOneWidget);
     await openRow(tester, 'speed');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-speed')), 200, scrollable: _list);
     await openRow(tester, 'gps');
@@ -124,7 +124,7 @@ void main() {
     await openReport(tester, h, 'rf');
     await openRow(tester, 'distance');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-distance')), 200, scrollable: _list);
-    expect(find.bySemanticsLabel(RegExp(r'under 0\.6 mi: mean 9\.0 dB')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'under 0\.6 mi: average 9\.0 dB')), findsOneWidget);
     await openRow(tester, 'gps');
     await tester.scrollUntilVisible(find.byKey(const Key('report-gps-median')), 200, scrollable: _list);
     expect(tester.widget<Text>(find.byKey(const Key('report-gps-median'))).data, '18 ft'); // median 5.5 m

@@ -104,7 +104,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   key: const Key('devices-nokey'),
                   icon: Icons.key_off_outlined,
                   title: 'This phone is not set up',
-                  body: 'Set it up in Settings > Account.',
+                  body: 'Set it up in Settings › Account.',
                   action: FilledButton.tonal(key: const Key('devices-nokey-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
                 )
               else if (_future == null)
@@ -516,7 +516,7 @@ class _RevealDialogState extends State<_RevealDialog> {
       children: [
         SelectableText(text, key: const Key('reveal-text'), style: const TextStyle(fontFamily: 'monospace')),
         const SizedBox(height: Gap.s),
-        if (r.configLink != null) Text('Paste it into MeshMapper > Custom API Endpoint.', key: const Key('reveal-how'), style: small),
+        if (r.configLink != null) Text('Paste it into MeshMapper › Custom API Endpoint.', key: const Key('reveal-how'), style: small),
         Text('Closes in $_left s. Keep it private.', key: const Key('reveal-countdown'), style: small),
       ],
     );

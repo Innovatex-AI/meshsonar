@@ -87,7 +87,7 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
     );
   }
 
-  static String _typeWord(int t) => switch (t) { AdvType.repeater => 'Repeater', AdvType.room => 'Room', AdvType.sensor => 'Sensor', AdvType.chat => 'Chat node', _ => 'Node' };
+  static String _typeWord(int t) => switch (t) { AdvType.repeater => 'Repeater', AdvType.room => 'Room server', AdvType.sensor => 'Sensor', AdvType.chat => 'Companion', _ => 'Node' };
 
   @override
   Widget build(BuildContext context) {

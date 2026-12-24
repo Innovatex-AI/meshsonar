@@ -208,7 +208,7 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
     if (s < 60) return '$s s ago';
     if (s < 3600) return '${s ~/ 60} min ago';
     if (s < 86400) return '${s ~/ 3600} h ago';
-    return '${s ~/ 86400} days ago';
+    return '${s ~/ 86400} d ago';
   }
 
   List<Widget> _rows(BuildContext context) {

@@ -2,9 +2,10 @@
 // (GET /api/cmh/public-coverage, the website's /coverage data). Two honest kinds:
 //   silent   - a cell somebody drove and the mesh heard nothing (the map draws it grey). A real hole.
 //   unmapped - a hexagon near you with no measurement at all. Nobody has driven it; it may still be water or a field.
-// Pure Dart over an injected [H3] (null: only silent cells are found, unmapped needs hexagon ids).
+// Plain functions over an injected [H3] (null: only silent cells are found, unmapped needs hexagon ids).
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:h3_flutter/h3_flutter.dart';
 
 import 'api.dart';
@@ -41,13 +42,15 @@ double distanceMetres(double lat1, double lon1, double lat2, double lon2) {
   return 2 * r * math.asin(math.min(1, math.sqrt(a)));
 }
 
-/// Apple Maps driving directions to a point (opens the Maps app on an iPhone/iPad; the web page elsewhere).
-Uri appleMapsDirections(double lat, double lon, {String? label}) =>
-    Uri.https('maps.apple.com', '/', {
-      'daddr': '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}',
-      'dirflg': 'd',
-      'q': ?label,
-    });
+/// Driving directions to a point in the phone's own maps app: Apple Maps on an iPhone, iPad or Mac, Google Maps (or the
+/// maps app that takes its links) on Android, where an Apple link only opens a web page.
+Uri drivingDirections(double lat, double lon, {String? label, bool? apple}) {
+  final at = '${lat.toStringAsFixed(6)},${lon.toStringAsFixed(6)}';
+  final p = defaultTargetPlatform;
+  return apple ?? (p == TargetPlatform.iOS || p == TargetPlatform.macOS)
+      ? Uri.https('maps.apple.com', '/', {'daddr': at, 'dirflg': 'd', 'q': ?label})
+      : Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': at, 'travelmode': 'driving'});
+}
 
 /// Up to [limit] targets of each kind within [radiusM] of the phone, nearest first, no two closer than [spacingM].
 List<DriveTarget> driveNextTargets({

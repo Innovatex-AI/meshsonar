@@ -566,7 +566,7 @@ class _ConditionsMapState extends State<ConditionsMap> {
                 zoom: at == null ? 3 : 5,
                 minZoom: 3,
                 maxZoom: 9,
-                interaction: MapPreviewInteraction.pan,
+                interaction: MapPreviewInteraction.zoom,
                 tiles: ToolMap.tilesEnabled,
                 overlays: [
                   OverlayImageLayer(overlayImages: [

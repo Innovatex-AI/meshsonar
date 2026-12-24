@@ -89,9 +89,9 @@ void main() {
       expect(find.byKey(const Key('plan-node-sheet-distance')), findsOneWidget);
       await tapKey(tester, 'plan-node-sheet-navigate');
       final u = h.openedUrls.last;
-      expect(u.host, 'maps.apple.com');
-      expect(u.queryParameters['daddr'], '40.200000,-82.800000');
-      expect(u.queryParameters['dirflg'], 'd');
+      expect(u.host, 'www.google.com');
+      expect(u.queryParameters['destination'], '40.200000,-82.800000');
+      expect(u.queryParameters['travelmode'], 'driving');
       await finish(tester);
     });
 
@@ -103,8 +103,7 @@ void main() {
       await pushOnRoot(tester, DriveTargetActions(name: site.name, lat: site.lat, lon: site.lon, targets: focusTargetsFromPlanNodes([site])));
       await tapKey(tester, 'drive-target-navigate');
       final u = h.openedUrls.single;
-      expect(u.queryParameters['daddr'], '40.300000,-82.700000');
-      expect(u.queryParameters['q'], 'MeshSonar: Planned hill');
+      expect(u.queryParameters['destination'], '40.300000,-82.700000');
       await tapKey(tester, 'drive-target-show-map');
       expect(shellOf(tester).tab, AppTab.drive);
       await settle(tester);
@@ -145,7 +144,7 @@ void main() {
       expect(find.descendant(of: card, matching: find.byKey(const Key('plan-node-drive'))), findsOneWidget);
       await tester.tap(find.descendant(of: card, matching: find.byKey(const Key('drive-target-navigate'))));
       await settle(tester);
-      expect(h.openedUrls.last.queryParameters['daddr'], '40.310000,-82.710000');
+      expect(h.openedUrls.last.queryParameters['destination'], '40.310000,-82.710000');
       await tester.tap(find.descendant(of: card, matching: find.byKey(const Key('drive-target-show-map'))));
       await settle(tester);
       expect(shellOf(tester).tab, AppTab.drive);
@@ -253,14 +252,14 @@ void main() {
 
       await tapKey(tester, 'plan-navigate-0');
       final nav = h.openedUrls.last;
-      expect(nav.queryParameters['daddr'], '40.136000,-82.930000');
+      expect(nav.queryParameters['destination'], '40.136000,-82.930000');
 
       await tapKey(tester, 'drive-next-show-map');
       await settle(tester);
       expect(shellOf(tester).tab, AppTab.drive);
       final t = _driveTargets();
       expect(t, isNotEmpty);
-      expect('${t.first.at.latitude.toStringAsFixed(6)},${t.first.at.longitude.toStringAsFixed(6)}', nav.queryParameters['daddr'],
+      expect('${t.first.at.latitude.toStringAsFixed(6)},${t.first.at.longitude.toStringAsFixed(6)}', nav.queryParameters['destination'],
           reason: 'the Drive map target is the place Navigate goes to');
       await finish(tester);
     });

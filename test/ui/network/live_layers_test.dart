@@ -25,6 +25,8 @@ import 'package:meshsonar/ui/network/live/live_map_view.dart';
 import 'package:meshsonar/ui/network/live/live_nodes_layer.dart' show liveNodeMarkerBuilds;
 import 'package:meshsonar/ui/theme.dart';
 
+import '../../support/definition_v1.dart';
+
 import '../fakes.dart' show Harness;
 import 'live_map_test.dart' show FakeSse, fixture, j, makeController, packetEvent, settle;
 
@@ -175,8 +177,9 @@ void main() {
     });
   });
 
-  group('a definition without pages (the bundled copy) draws as build 74 did', () {
-    setUp(() => ActiveMapDefinition.debugSet());
+  group('a definition without pages draws as build 74 did', () {
+    setUp(() => ActiveMapDefinition.notifier.value = definitionV1);
+    tearDown(ActiveMapDefinition.debugSet);
 
     testWidgets('the nodes and their names, no border, no coverage; the Layers button is still there', (tester) async {
       expect(ActiveMapDefinition.current.hasPages, isFalse);

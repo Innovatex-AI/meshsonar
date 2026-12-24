@@ -25,7 +25,10 @@ import 'package:meshsonar/ui/network/network_share.dart';
 import 'package:meshsonar/ui/network/nodes/node_screen.dart';
 import 'package:meshsonar/ui/network/nodes/nodes_section.dart';
 import 'package:meshsonar/ui/network/nodes/observer_screen.dart';
+import 'package:meshsonar/ui/shell/shell_controller.dart';
 import 'package:meshsonar/ui/theme.dart';
+
+import '../../support/definition_v1.dart';
 
 String fixture(String name) => File('test/fixtures/analyzer/$name.json').readAsStringSync();
 http.Response json(String body, [int status = 200]) => http.Response(body, status, headers: {'content-type': 'application/json'});
@@ -450,6 +453,36 @@ void main() {
     expect(find.byKey(const Key('region-offline-empty')), findsOneWidget);
   });
 
+  testWidgets('observer page: "Nodes it hears" moves to the list and "Open the map" leaves for the live map', (t) async {
+    t.view.physicalSize = const Size(1170, 2532);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    // Pages open on the root navigator, above the tabs, so the button has to find the running shell itself.
+    final shell = ShellController(initial: AppTab.network);
+    ShellController.active = shell;
+    addTearDown(() => ShellController.active = null);
+    ActiveMapDefinition.notifier.value = MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
+    await t.pumpWidget(app(Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const NetworkObserverScreen(baseUrl: base, regionSlug: 'cmh', observerId: westside))), child: const Text('go')))));
+    await t.tap(find.text('go'));
+    await settle(t);
+    final link = find.byKey(const Key('link-observer-nodes'));
+    await t.ensureVisible(link);
+    await settle(t);
+    final top = find.byKey(const Key('node-section-observer-top'), skipOffstage: false);
+    expect(t.getTopLeft(top).dy, greaterThan(844), reason: 'the list starts below the screen');
+    await t.tap(link);
+    await settle(t);
+    expect(t.getTopLeft(top).dy, inInclusiveRange(0, 700));
+    final open = find.byKey(const Key('map-preview-open'), skipOffstage: false);
+    await t.ensureVisible(open);
+    await settle(t);
+    await t.tap(open);
+    await settle(t);
+    expect(find.byType(NetworkObserverScreen), findsNothing);
+    expect(shell.tab, AppTab.network);
+  });
+
   testWidgets('observer page: metrics charts, neighbour report, star and share', (t) async {
     tall(t);
     String? shared;
@@ -605,7 +638,9 @@ void main() {
       expect(find.byKey(const Key('node-map')), findsNothing);
     });
 
-    testWidgets('node page: with the bundled definition (no pages) there is no small map, as in build 73', (t) async {
+    testWidgets('node page: with a definition without pages there is no small map, as in build 73', (t) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       tall(t);
       await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
       await settle(t);
@@ -619,7 +654,7 @@ void main() {
       await settle(t);
       expect(find.byKey(const Key('observer-map')), findsOneWidget);
       expect(find.byKey(const Key('still-observer-map')), findsOneWidget);
-      ActiveMapDefinition.notifier.value = MapDefinition.bundled;
+      ActiveMapDefinition.notifier.value = definitionV1;
       await t.pumpWidget(app(const NetworkObserverScreen(key: Key('k'), baseUrl: base, regionSlug: 'cmh', observerId: westside)));
       await settle(t);
       expect(find.byKey(const Key('observer-map')), findsNothing);

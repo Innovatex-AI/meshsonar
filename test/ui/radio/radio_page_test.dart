@@ -388,7 +388,7 @@ void main() {
 // Build 86 battery type, on a small phone at the largest text (build 89 polish).
 void batteryTypeTests() {
   for (final scale in [1.0, 3.1]) {
-    testWidgets('Battery & storage > Battery type: pick LiFePO4 and the estimate follows; fits an iPhone SE at text x$scale', (tester) async {
+    testWidgets('Battery & storage › Battery type: pick LiFePO4 and the estimate follows; fits an iPhone SE at text x$scale', (tester) async {
       final r = rig();
       addTearDown(() => activeBatteryChemistry = BatteryChemistry.liIon);
       await pumpTool(tester, RadioPage(shareFile: (b, n) async {}, pasteText: () async => null, copyText: (_) async {}), r.host,

@@ -243,7 +243,7 @@ void main() {
     });
   });
 
-  group('flag ON: More > Devices and Account', () {
+  group('flag ON: More › Devices and Account', () {
     testWidgets('lists devices with model / build / OS and a This phone marker; no key anywhere', (tester) async {
       final h = await open(tester, caps: _on, connect: false);
       await openScreen(tester, const DevicesScreen());

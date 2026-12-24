@@ -218,7 +218,7 @@ class _ContextBody extends StatelessWidget {
         id: 'ctx-temp-bands',
         title: 'Noise floor and SNR by radio temperature',
         summary: '$summary.',
-        caption: 'Mean per ${(u.temperatureValue(bandWidthC) - u.temperatureValue(0)).round()}-degree band '
+        caption: 'Average per ${(u.temperatureValue(bandWidthC) - u.temperatureValue(0)).round()}-degree band '
             '(${u.temperatureUnit}) of the radio chip temperature; bars show the average noise '
             'floor above -130 dBm. SNR is the best reply per ping. Few pings in a band = a weak signal.',
         startWithTable: r.tempBands.length < 2,

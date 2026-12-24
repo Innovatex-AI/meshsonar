@@ -12,6 +12,7 @@ import '../../radio/tools/tool_frames.dart' show maxTraceHops;
 import '../design/tokens.dart';
 import '../map/map_preview.dart';
 import 'tool_kit.dart';
+import '../../radio/path_tools.dart' show unnamedLabel;
 
 /// The repeaters of [contacts] that can be placed on a map.
 List<RadioContact> traceMapCandidates(List<RadioContact> contacts) =>
@@ -66,6 +67,7 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
                     PolylineLayer(polylines: [
                       if (_picked.length > 1) Polyline(points: [for (final c in _picked) LatLng(c.lat!, c.lon!)], strokeWidth: 3, color: cs.primary),
                     ]),
+                    _PinNames(widget.contacts),
                     MarkerLayer(markers: [
                       for (final c in widget.contacts)
                         Marker(
@@ -108,7 +110,7 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
             padding: const EdgeInsets.all(Layout.screenMargin),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Text(
-                _picked.isEmpty ? 'No hops picked' : _picked.map((c) => c.name.isEmpty ? c.publicKeyHex.substring(0, 2) : c.name).join(' > '),
+                _picked.isEmpty ? 'No hops picked' : _picked.map((c) => c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name).join(' › '),
                 key: const Key('trace-map-count'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -127,5 +129,31 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
         ),
       ]),
     );
+  }
+}
+
+/// The repeaters' names under their pins, as many as fit without touching; zooming in shows the rest.
+class _PinNames extends StatelessWidget {
+  final List<RadioContact> contacts;
+  const _PinNames(this.contacts);
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = MapCamera.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final style = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurface, shadows: [for (final o in const [Offset(1, 1), Offset(-1, 1), Offset(1, -1), Offset(-1, -1)]) Shadow(color: cs.surface, offset: o, blurRadius: 1)]);
+    final pins = [for (final c in contacts) (c, cam.latLngToScreenOffset(LatLng(c.lat!, c.lon!)))];
+    final taken = [for (final (_, o) in pins) Rect.fromCircle(center: o, radius: 14)];
+    final names = <Widget>[];
+    for (final (c, at) in pins) {
+      if (c.name.isEmpty || !(Offset.zero & cam.nonRotatedSize).inflate(40).contains(at)) continue;
+      final tp = TextPainter(text: TextSpan(text: c.name, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1, ellipsis: '…')..layout(maxWidth: 140);
+      final box = Rect.fromLTWH(at.dx - tp.width / 2, at.dy + 16, tp.width, tp.height);
+      tp.dispose();
+      if (taken.any(box.overlaps)) continue;
+      taken.add(box);
+      names.add(Positioned.fromRect(rect: box.inflate(1), child: ExcludeSemantics(child: Text(c.name, key: Key('trace-map-name-${c.publicKeyHex.substring(0, 8)}'), style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center))));
+    }
+    return IgnorePointer(child: Stack(children: names));
   }
 }

@@ -38,6 +38,13 @@ Future<PlannerScreenState> _openReach(WidgetTester tester, Harness h) async {
 }
 
 void main() {
+  test('height chips are round numbers in feet and in meters', () {
+    const m = Units.metric, ft = Units.imperial;
+    expect([for (final x in reachHeightChipsM) reachHeightText(m, x)], ['1.5 m', '5 m', '8 m', '10 m', '18 m']);
+    expect([for (final x in reachHeightChipsFt) reachHeightText(ft, x)], ['5 ft', '15 ft', '25 ft', '35 ft', '60 ft']);
+    expect(reachHeightText(m, reachDefaultFt), '5 m', reason: 'the default lands on a chip');
+  });
+
   test('coverAbove (trees or buildings above the line, site PR 590) parses, round-trips, and is optional', () {
     final j = {'key': _top, 'name': 'ATX1 South', 'lat': 30.27, 'lon': -97.74, 'km': 0.3, 'bearingDeg': 2, 'verdict': 'likely', 'los': true, 'coverAbove': true};
     final r = PlanReachRow.tryParse(j)!;
@@ -66,7 +73,7 @@ void main() {
     expect(ask['heightM'], 4.6);
     expect(ask['radio'], isA<Map>());
     expect(jsonEncode(ask), isNot(contains('My location')));
-    expect(tester.widget<ChoiceChip>(find.byKey(const Key('reach-height-15'))).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('reach-height-16'))).selected, isTrue);
 
     expect(find.byKey(const Key('reach-result')), findsOneWidget);
     expect(find.text('Yes. From 4.6 m you should reach 1 repeater clearly, and 1 more on a good day.'), findsOneWidget);
@@ -113,11 +120,11 @@ void main() {
     final h = Harness();
     h.client.planReachResult = _reach('plan-reach.response');
     await _openReach(tester, h);
-    await tapIn(tester, find.byKey(const Key('reach-height-35')));
+    await tapIn(tester, find.byKey(const Key('reach-height-33')));
     await settle(tester);
     expect(h.client.planReachAsks, hasLength(2));
-    expect(h.client.planReachAsks.last.toJson()['heightM'], 10.7);
-    expect(tester.state<ReachModeBodyState>(find.byType(ReachModeBody)).heightFt, 35);
+    expect(h.client.planReachAsks.last.toJson()['heightM'], 10.1);
+    expect(tester.state<ReachModeBodyState>(find.byType(ReachModeBody)).heightFt, 33);
 
     await tapIn(tester, find.byKey(const Key('reach-row-$_mid')));
     await settle(tester);
@@ -241,7 +248,7 @@ void main() {
         home: const Scaffold(body: HeightChart(sweep: sweep, units: Units.metric, name: 'Hill')),
       ));
       expect(find.text('Tap a height to try it.'), findsNothing);
-      expect(find.text('Clear from 4.57 m.'), findsOneWidget);
+      expect(find.text('Clear from 5 m.'), findsOneWidget);
     });
   });
 }

@@ -12,6 +12,7 @@ import '../../core/time_format.dart' show dateTime, zoneLabel;
 import '../network/network_header.dart' show WhatChangedCard;
 import '../theme.dart';
 import '../network/nodes/node_routes.dart' show openNetworkNode;
+import '../../core/packet_words.dart';
 
 class AnalyzePanel extends StatefulWidget {
   /// Region host (the server picks the region by host).

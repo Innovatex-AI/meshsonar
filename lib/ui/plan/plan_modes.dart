@@ -412,7 +412,7 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
       if (me != null && targets.isNotEmpty)
         _primary(context, key: const Key('drive-next-show-map'), label: 'Show on the map', symbol: AppSymbols.car, onPressed: () {
           MainMapFocus.request(me, 13, showLayers: const {kPlanLayerId}, targets: _targets(targets, units, me));
-          ShellScope.maybeRead(context)?.openDrive();
+          ShellController.of(context)?.openDrive();
         }),
     ]);
   }

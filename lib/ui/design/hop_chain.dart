@@ -5,21 +5,21 @@ import 'package:flutter/material.dart';
 
 import 'app_type.dart';
 import 'tokens.dart';
+import '../../core/signal_scale.dart';
 
-enum LinkQuality { strong, good, weak, unknown }
+enum LinkQuality { excellent, good, fair, weak, edge, unknown }
 
-/// Plain word for a link, from the SNR in dB (LoRa: above +5 is clean, below -5 is marginal).
-LinkQuality linkQualityOfSnr(double? snr) {
-  if (snr == null) return LinkQuality.unknown;
-  if (snr >= 5) return LinkQuality.strong;
-  if (snr >= -5) return LinkQuality.good;
-  return LinkQuality.weak;
-}
+/// How good a link is, from its SNR: the app's one signal scale ([signalBand]).
+LinkQuality linkQualityOfSnr(double? snr) => snr == null
+    ? LinkQuality.unknown
+    : const [LinkQuality.edge, LinkQuality.weak, LinkQuality.fair, LinkQuality.good, LinkQuality.excellent][signalBand(snr) - 1];
 
 String linkQualityWord(LinkQuality q) => switch (q) {
-      LinkQuality.strong => 'Strong',
+      LinkQuality.excellent => 'Excellent',
       LinkQuality.good => 'Good',
+      LinkQuality.fair => 'Fair',
       LinkQuality.weak => 'Weak',
+      LinkQuality.edge => 'Edge',
       LinkQuality.unknown => 'Unknown',
     };
 
@@ -51,7 +51,7 @@ String describeHopChain(List<HopNode> nodes, {String prefix = 'Route'}) {
     if (q == null || q == LinkQuality.unknown) continue;
     final a = nodes[i].unknown ? 'the unknown repeater' : nodes[i].label;
     final c = nodes[i + 1].unknown ? 'the unknown repeater' : nodes[i + 1].label;
-    b.write(' $a to $c is a ${linkQualityWord(q).toLowerCase()} link.');
+    b.write(' $a to $c: ${linkQualityWord(q).toLowerCase()} link.');
   }
   return b.toString();
 }
@@ -67,9 +67,9 @@ class HopChain extends StatelessWidget {
   static bool horizontalFits(int nodeCount, double textScale) => nodeCount <= 3 && textScale <= 1.3;
 
   Color _linkColor(AppColors c, LinkQuality? q) => switch (q) {
-        LinkQuality.strong => c.ok,
-        LinkQuality.good => c.accent,
-        LinkQuality.weak => c.warning,
+        LinkQuality.excellent || LinkQuality.good => c.ok,
+        LinkQuality.fair => c.accent,
+        LinkQuality.weak || LinkQuality.edge => c.warning,
         _ => c.outline,
       };
 

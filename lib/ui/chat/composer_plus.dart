@@ -97,7 +97,7 @@ class _ContactPickerState extends State<_ContactPicker> {
   static String _typeWord(ContactType t) => switch (t) {
         ContactType.companion => 'Person',
         ContactType.repeater => 'Repeater',
-        ContactType.room => 'Room',
+        ContactType.room => 'Room server',
         _ => 'Sensor',
       };
 }

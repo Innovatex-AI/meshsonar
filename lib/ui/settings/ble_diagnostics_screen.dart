@@ -177,8 +177,8 @@ class _BleDiagnosticsScreenState extends State<BleDiagnosticsScreen> {
                   const SizedBox(height: 12),
                   if (lines.isEmpty)
                     const Text('The log is empty. Connect your radio, or add a note, to start it.', key: Key('ble-empty')),
-                  for (final e in lines)
-                    Text(e.line, key: const Key('ble-line'), style: const TextStyle(fontFamily: 'Courier', fontSize: 12)),
+                  for (final (i, e) in lines.indexed)
+                    Text(e.line, key: Key('ble-line-$i'), style: const TextStyle(fontFamily: 'Courier', fontSize: 12)),
                 ],
               );
             },

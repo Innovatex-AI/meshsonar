@@ -15,6 +15,7 @@ import '../../core/colour_palette.dart';
 import '../../core/coverage_v2.dart' show CoverageMeta;
 import '../../core/map_definition.dart';
 import '../../core/map_definition_v2.dart';
+import '../../core/packet_words.dart';
 import '../app.dart' show AppScope;
 import '../design/anchored_sheet.dart' show MapPanelHostController;
 import '../design/tokens.dart' show AppColors;
@@ -165,7 +166,10 @@ Widget legendEntryKey(BuildContext context, LegendEntryDef e, MapDefinition def)
       final col = Color(def.symbolColour('border', 'x', dark: br == Brightness.dark));
       return ExcludeSemantics(child: Container(width: 16, height: 2, color: col));
     case 'link':
-      return ExcludeSemantics(child: Container(width: 16, height: 3, decoration: BoxDecoration(color: mc.linkLine, borderRadius: BorderRadius.circular(2))));
+      // With its casing, as on the map: the white line alone would not show on a light card.
+      return ExcludeSemantics(
+        child: Container(width: 16, height: 6, decoration: BoxDecoration(color: mc.linkLine, border: Border.all(color: mc.linkLineCasing, width: 1.5), borderRadius: BorderRadius.circular(3))),
+      );
     case 'ping':
       return ExcludeSemantics(
         child: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: c[e.state == 'none' ? 0 : 4])),
@@ -293,7 +297,8 @@ class _LegendCardState extends State<LegendCard> {
             Text(l.name, style: (widget.asPanel ? t.textTheme.titleSmall : t.textTheme.labelMedium)?.copyWith(fontWeight: FontWeight.w600)),
             for (final e in l.legend)
               if (e.kind == 'bands') ...[
-                if (e.note != null) Text('${e.note}:', style: dim),
+                // The bands' own title (strongest first here; the website draws them as one ramp, which its note describes).
+                if ((e.label ?? e.note) != null) Text(e.label ?? '${e.note}:', style: dim),
                 for (var b = e.from ?? 5; (e.from ?? 5) >= (e.to ?? 1) ? b >= (e.to ?? 1) : b <= (e.to ?? 1); b += (e.from ?? 5) >= (e.to ?? 1) ? -1 : 1)
                   row(CoverageBandSwatch(band: b, colors: bands, size: 14), [label(b), ?widget.meta?.rangeText(b)].join('  ')),
               ] else
@@ -368,7 +373,6 @@ class _LegendCardState extends State<LegendCard> {
     final types = def.packetTypes;
     final dark = t.brightness == Brightness.dark;
     final lang = ColourLanguage.of(t.brightness);
-    const builtInNames = {4: 'Announce', 5: 'Channel message', 2: 'Direct message', 3: 'Ack', 1: 'Response', 9: 'Trace', 8: 'Path', 0: 'Request'};
     const order = [4, 5, 2, 3, 1, 9, 8, 0];
     Color colourOf(int type, int slot) {
       if (types != null) {
@@ -389,7 +393,7 @@ class _LegendCardState extends State<LegendCard> {
         for (final (slot, type) in order.indexed)
           row(
             ExcludeSemantics(child: Container(width: 12, height: 12, decoration: BoxDecoration(color: colourOf(type, slot), shape: BoxShape.circle))),
-            types?.names[type] ?? builtInNames[type]!,
+            types?.names[type] ?? packetTypeNames[type]!,
             rowKey: Key('legend-packet-$type'),
           ),
         row(ExcludeSemantics(child: Container(width: 12, height: 12, decoration: BoxDecoration(color: lang.packetOther, shape: BoxShape.circle))), 'Other'),

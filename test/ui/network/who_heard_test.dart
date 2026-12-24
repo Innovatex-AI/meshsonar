@@ -151,7 +151,7 @@ void main() {
     final row = PacketListRow(
         hash: 'h', firstSeen: DateTime.utc(2026), lastSeen: DateTime.utc(2026), type: 5, typeName: 'GRP_TXT', route: 'FLOOD',
         summary: 'Channel message (channel 96, no key)', channel: c);
-    expect(row.title, 'Private channel message', reason: "an older server's line is replaced");
+    expect(row.title, 'Channel message on a private channel', reason: "an older server's line is replaced");
     const ch = ChannelRow(id: 'enc:96', kind: 'unknown', hashByte: '96', decodable: false);
     expect(ch.label, 'Private channel');
     expect(ch.privateId, '96');

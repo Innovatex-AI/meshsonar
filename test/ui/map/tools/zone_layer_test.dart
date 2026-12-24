@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/map/tools/hidden_track_layer.dart';
 import 'package:meshsonar/ui/map/tools/zone_layer.dart';
 
 import '../../../support/tool_definition.dart';
+import '../../../support/definition_v1.dart';
 
 const zones = [
   PrivacyZone(lat: 40.0, lon: -83.0, radiusM: 300),
@@ -63,7 +64,7 @@ void main() {
           height: 300,
           child: FlutterMap(
             options: const MapOptions(initialCenter: LatLng(40, -83), initialZoom: 13),
-            children: [ZoneLayer(zones: zones, selected: 0, fallback: ZoneFallback.of(theme), definition: MapDefinition.bundled)],
+            children: [ZoneLayer(zones: zones, selected: 0, fallback: ZoneFallback.of(theme), definition: definitionV1)],
           ),
         );
       }),
@@ -79,7 +80,7 @@ void main() {
   });
 
   testWidgets('without tool style and no fallback (the drive report) nothing is drawn', (t) async {
-    await pumpMap(t, ZoneLayer(zones: zones, definition: MapDefinition.bundled), Brightness.light);
+    await pumpMap(t, ZoneLayer(zones: zones, definition: definitionV1), Brightness.light);
     expect(find.byType(PolygonLayer), findsNothing);
     expect(find.byType(CircleLayer), findsNothing);
   });
@@ -102,7 +103,7 @@ void main() {
     await t.pumpAndSettle();
     box = t.widget<Container>(find.byType(Container)).decoration as BoxDecoration;
     expect(box.color, const Color(0xFFE6EDF3));
-    await t.pumpWidget(pin(true, MapDefinition.bundled, Brightness.light));
+    await t.pumpWidget(pin(true, definitionV1, Brightness.light));
     expect(find.byType(CircleAvatar), findsOneWidget);
     expect(t.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundColor, th.colorScheme.primary);
   });
@@ -131,7 +132,7 @@ void main() {
   }
 
   testWidgets('the hidden part without tool style is not drawn', (t) async {
-    await pumpMap(t, HiddenTrackLayer(runs: [[LatLng(40, -83), LatLng(40.01, -83)]], definition: MapDefinition.bundled), Brightness.light);
+    await pumpMap(t, HiddenTrackLayer(runs: [[LatLng(40, -83), LatLng(40.01, -83)]], definition: definitionV1), Brightness.light);
     expect(find.byType(PolylineLayer), findsNothing);
   });
 }

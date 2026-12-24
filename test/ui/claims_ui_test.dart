@@ -209,7 +209,7 @@ Future<void> pumpUntil(WidgetTester tester, bool Function() done, {int rounds = 
 }
 
 void main() {
-  group('Settings > Claimed radios section', () {
+  group('Settings › Claimed radios section', () {
     testWidgets('without the server capability every row says why it cannot be used', (tester) async {
       await open(tester, caps: false);
       await openSettingsTab(tester);
@@ -397,6 +397,19 @@ void main() {
   });
 
   group('Claim my radio', () {
+    testWidgets('a phone that is not set up: both claim pages say so, and their buttons wait', (tester) async {
+      await open(tester, key: false);
+      await openScreen(tester, const ClaimRadioScreen());
+      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-radio-start'))).onPressed, isNull);
+      expect(find.text(claimNeedsSetUp), findsOneWidget);
+      await openScreen(tester, ClaimRepeaterScreen(initialKey: 'ab' * 32, initialName: 'Ridge'));
+      await tester.enterText(find.byKey(const Key('claim-password')), 'password');
+      await tester.pump();
+      await tester.scrollUntilVisible(find.byKey(const Key('claim-why-not')), 200, scrollable: find.byType(Scrollable).last);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-start'))).onPressed, isNull);
+      expect(tester.widget<Text>(find.byKey(const Key('claim-why-not'))).data, claimNeedsSetUp);
+    });
+
     testWidgets('no radio: button disabled with the reason', (tester) async {
       await open(tester, radio: false);
       await openScreen(tester, const ClaimRadioScreen());

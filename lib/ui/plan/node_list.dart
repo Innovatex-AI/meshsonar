@@ -285,7 +285,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               onChanged: n.existingKey != null ? null : (v) => _edit((x) => x.copyWith(mine: v)),
             ),
             if (n.existingKey != null)
-              Text('A repeater on the network is yours when you have claimed it (Settings > Account > My radios).', style: t.textTheme.bodySmall),
+              Text('A repeater on the network is yours when you have claimed it (Settings › Account › My radios).', style: t.textTheme.bodySmall),
             const SizedBox(height: Gap.s),
             Semantics(header: true, child: Text('Mount', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
@@ -548,7 +548,7 @@ class _NodePickerState extends State<_NodePicker> {
             title: Text(p.name),
             subtitle: Text([
               if (p.mine) 'Claimed',
-              p.room ? 'Room' : 'Repeater',
+              p.room ? 'Room server' : 'Repeater',
               if (p.km != null) units.distance(p.km! * 1000),
             ].join(' · ')),
             trailing: inPlan.contains(p.key)

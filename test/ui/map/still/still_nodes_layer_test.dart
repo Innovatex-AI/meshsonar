@@ -1,6 +1,6 @@
 // MAP slice 5 (app half, build 75): the `repeaters` / `observers` layers of the page presets on the small maps. A preview has no node
 // feed of its own, so it draws them only from the list the caller passes (the region's already-loaded nodes); nothing is drawn
-// without a list, without the page's preset (MapDefinition.bundled, no `pages`), or for a layer the preset does not list.
+// without a list, without the page's preset (version 1, no `pages`), or for a layer the preset does not list.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/map/map_preview.dart';
 import 'package:meshsonar/ui/map/still/place_map.dart';
 import 'package:meshsonar/ui/map/still/still_nodes.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../../support/definition_v1.dart';
 
 void _useLive() {
   ActiveMapDefinition.notifier.value = MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
@@ -64,7 +65,7 @@ void main() {
     await _pump(t, repeaters: _reps, observers: _obs);
     expect(find.byKey(const Key('preview-repeaters')), findsNothing);
 
-    ActiveMapDefinition.notifier.value = MapDefinition.bundled;
+    ActiveMapDefinition.notifier.value = definitionV1;
     await _pump(t, page: 'path', repeaters: _reps, observers: _obs);
     expect(find.byKey(const Key('preview-repeaters')), findsNothing);
     expect(find.byKey(const Key('preview-observers')), findsNothing);

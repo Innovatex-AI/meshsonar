@@ -605,7 +605,9 @@ class _CoverageMapState extends State<CoverageMap> {
     final h = _panelHost;
     if (identical(h, _listenedHost)) return;
     _listenedHost?.removeListener(_onPanelHost);
-    _listenedHost = h..addListener(_onPanelHost);
+    _listenedHost = h
+      ..addListener(_onPanelHost)
+      ..closeInspector = _clearLinks;
   }
 
   void _onPanelHost() {
@@ -786,8 +788,9 @@ class _CoverageMapState extends State<CoverageMap> {
   }
 
 
-  void _clearLinks() {
-    if (_linkId == null && _panelCell == null && _panelPoint == null && _panelPing == null && _panelV2 == null) return;
+  /// Puts the inspector and its lines away; false when there was nothing to put away.
+  bool _clearLinks() {
+    if (!mounted || (_linkId == null && _panelCell == null && _panelPoint == null && _panelPing == null && _panelV2 == null)) return false;
     _linkGen++;
     setState(() {
       _linkId = null;
@@ -804,6 +807,7 @@ class _CoverageMapState extends State<CoverageMap> {
       _panelPing = null;
       _reachTotals = null;
     });
+    return true;
   }
 
   /// What a tap at [p] hits on the coverage v2 layers, top first: this drive's cells, measured (tiles or saved cells), then

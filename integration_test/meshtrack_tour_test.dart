@@ -500,7 +500,7 @@ void main() {
       await openTab(t, 'Settings');
       // Build 76: MeshTrack is a page of Sharing & privacy (the row `page-meshtrack` opens it).
       final open = find.byKey(const Key('page-meshtrack'));
-      if (!await scrollToFind(t, open, find.byType(SettingsScreen))) _fail('no MeshTrack row in Settings > Sharing & privacy');
+      if (!await scrollToFind(t, open, find.byType(SettingsScreen))) _fail('no MeshTrack row in Settings › Sharing & privacy');
       await t.tap(open);
       await pumpFor(t, const Duration(seconds: 1));
       if (!await waitFor(t, find.byKey(const Key('meshtrack-groups')))) _fail('the MeshTrack page has no Groups row');
@@ -530,7 +530,7 @@ void main() {
       await t.ensureVisible(field);
       await t.enterText(field, 'share location');
       await pumpFor(t, const Duration(seconds: 1));
-      if (!await waitFor(t, find.textContaining('Groups'))) _fail('search did not find MeshTrack > Groups');
+      if (!await waitFor(t, find.textContaining('Groups'))) _fail('search did not find MeshTrack › Groups');
       await shot(t, 'mt-24b-settings-search');
       await t.enterText(field, '');
       await pumpFor(t, const Duration(milliseconds: 500));

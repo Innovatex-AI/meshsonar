@@ -1,4 +1,4 @@
-// Network > Analytics (build 71, stream D): the website's 17 Analytics tabs as a plain list, same names and order as
+// Network > Analytics (build 71, stream D): the website's Analytics pages as a plain list, same names and order as
 // the site's Analytics menu (meshcore-insights src/components/analyzer/analytics/tabs.ts). A row opens the tab's site
 // page inside the app ([SitePageView]); `initialTab` (from an `/analytics/<slug>` link) shows that tab in place inside
 // the section, with a back arrow to the list.
@@ -40,18 +40,17 @@ class AnalyticsTab {
 /// site's Overview is listed on "All regions" only ([analyticsHubOverview]).
 const List<AnalyticsTab> analyticsTabs = [
   AnalyticsTab('rf-signal', 'Signal', 'How strong packets arrive, and the background noise'),
-  AnalyticsTab('topology', 'Topology', 'Which repeaters carry the traffic and how they link'),
   AnalyticsTab('channels', 'Channels', 'Messages and senders per channel'),
+  AnalyticsTab('topology', 'Key repeaters', 'Which repeaters carry the traffic, and which ones the mesh depends on'),
+  AnalyticsTab('neighbor-graph', 'Who hears whom', 'Repeaters that hear each other, as a drawing'),
+  AnalyticsTab('route-patterns', 'Common routes', 'The routes packets take most, hop by hop'),
+  AnalyticsTab('distance', 'Distance', 'How far links reach, and the longest ones'),
+  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then every repeater side by side'),
+  AnalyticsTab('rf-health', 'Noise and airtime', 'Background noise, battery and airtime at each observer'),
+  AnalyticsTab('clock-health', 'Clocks', 'Nodes with the wrong time set, and by how much'),
   AnalyticsTab('hash-stats', 'ID sizes', 'How long they are and how often they repeat'),
   AnalyticsTab('hash-issues', 'Shared IDs', 'Repeaters that share a short ID'),
-  AnalyticsTab('route-patterns', 'Route patterns', 'The paths packets take most, and how many hops'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
-  AnalyticsTab('repeater-metrics', 'Repeater metrics', 'What to fix first, then each repeater: traffic, relays, signal'),
-  AnalyticsTab('distance', 'Distance', 'How far links and hops reach, and the longest'),
-  AnalyticsTab('neighbor-graph', 'Neighbor graph', 'Which repeaters hear each other'),
-  AnalyticsTab('rf-health', 'RF health', 'How busy and how noisy it is at each observer'),
-  AnalyticsTab('clock-health', 'Clock health', 'Nodes whose clocks are wrong, and by how much'),
-  AnalyticsTab('roles', 'Roles', 'Repeaters, rooms, sensors and companions over time'),
   AnalyticsTab('scopes', 'Regions on packets', 'Which regions packets name and who passes them on'),
 ];
 
@@ -67,26 +66,29 @@ const String analyticsMyMessagesSlug = 'my-messages';
 /// The native rows that go under "Start here", in this order; any other native row sits in its group below.
 const List<String> analyticsStartSlugs = ['findings', 'region-overview'];
 
-/// How the list is shown on the phone (build 76): the pages under four plain headings instead of one long run, so a
+/// How the list is shown on the phone (build 76): the pages under plain headings instead of one long run, so a
 /// person can find "signal" or "repeaters" without reading every row. Each site page appears exactly once (test:
 /// analytics groups cover every tab); a native slug in a group shows only when its native row is given.
 const List<(String header, List<String> slugs)> analyticsGroups = [
   // Dec 12 2026: the person's own things first, as on the website ("Yours": My Repeaters, My Messages).
   ('Yours', [analyticsMyRepeatersSlug, analyticsMyMessagesSlug]),
-  ('Signal and traffic', ['rf-signal', 'rf-health', 'channels', 'distance']),
-  ('Repeaters and nodes', ['nodes', 'repeater-metrics', 'roles', 'clock-health']),
-  ('Routes and links', ['topology', 'route-patterns', 'neighbor-graph', 'scopes']),
-  ('IDs', ['hash-stats', 'hash-issues']),
+  // The website's tabs and their order (src/components/analyzer/analytics/tabs.ts); the names are the same on both.
+  ('Signal and channels', ['rf-signal', 'channels']),
+  ('Links', ['topology', 'neighbor-graph', 'route-patterns', 'distance']),
+  ('Repeaters', ['repeater-metrics', 'rf-health', 'clock-health']),
+  ('Short IDs', ['hash-stats', 'hash-issues']),
+  ('Nodes', ['nodes', 'scopes']),
 ];
 
-/// Old links that name a native page by another slug: the site's `/analytics/overview` is the native Overview.
-const Map<String, String> analyticsNativeAliases = {'overview': 'region-overview'};
+/// Old links that name a page by another slug: the site's `/analytics/overview` is the native Overview, and its Roles page is part of
+/// Node counts.
+const Map<String, String> analyticsNativeAliases = {'overview': 'region-overview', 'roles': 'nodes'};
 
 AnalyticsTab? analyticsTabOf(String? slug) {
   if (slug == null) return null;
   final s = slug.trim().toLowerCase();
   for (final t in analyticsTabs) {
-    if (t.slug == s) return t;
+    if (t.slug == s || t.slug == analyticsNativeAliases[s]) return t;
   }
   return null;
 }
@@ -190,7 +192,7 @@ class _AnalyticsSectionState extends State<AnalyticsSection> {
       // "All regions" has no native Overview: the website's network-wide one stands in.
       if (!widget.nativeRows.any((r) => r.slug == analyticsNativeAliases[analyticsHubOverview.slug])) siteRow(analyticsHubOverview),
     ];
-    // Every row is built (18 short rows), so a row far down can be scrolled to by name.
+    // Every row is built (17 short rows), so a row far down can be scrolled to by name.
     return SingleChildScrollView(
       key: const Key('analytics-section'),
       padding: const EdgeInsets.only(top: 12, bottom: 24),

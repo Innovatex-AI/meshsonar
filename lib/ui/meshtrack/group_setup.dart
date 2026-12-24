@@ -383,8 +383,15 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
 
   Future<void> _pasteLink() async {
     final t = await _paste();
-    if (t == null || !mounted) return;
-    setState(() => _link.text = t.trim());
+    if (!mounted) return;
+    if (t == null || t.trim().isEmpty) {
+      setState(() => _error = const MtGroupOpResult(MtGroupOpStatus.invalidLink, message: 'The clipboard is empty. Copy the group\'s link first.'));
+      return;
+    }
+    setState(() {
+      _link.text = t.trim();
+      _error = null;
+    });
   }
 
   Future<void> _join(String raw) async {

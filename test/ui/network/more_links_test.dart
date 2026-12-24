@@ -80,7 +80,7 @@ void main() {
     }
   });
 
-  testWidgets('Contacts > Nodes shows the radio card and its lists (More > Radio until build 83)', (tester) async {
+  testWidgets('Contacts › Nodes shows the radio card and its lists (More › Radio until build 83)', (tester) async {
     await openApp(tester);
     ShellController.active!.openMore(MoreItem.radio);
     await settleLive(tester);

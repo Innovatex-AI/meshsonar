@@ -12,6 +12,7 @@ import 'package:meshsonar/alerts/ble_lifecycle_log.dart';
 import 'package:meshsonar/alerts/saved_radios_store.dart';
 import 'package:meshsonar/alerts/launch_reconnect.dart';
 import 'package:meshsonar/alerts/radio_queue_watch.dart';
+import 'package:meshsonar/chat/chat_service.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/platform/local_notifications.dart';
@@ -76,7 +77,7 @@ void main() {
     });
   });
 
-  group('Settings > Notifications', () {
+  group('Settings › Notifications', () {
     testWidgetsT('not allowed yet: says so; Allow shows OUR explanation first, then the system prompt', (tester) async {
       useTallScreen(tester);
       final s = await install(tester);
@@ -302,6 +303,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.service.conversation(h.bobConv)!.notifyMode, NotifyMode.muted);
       expect(h.service.conversation(h.bobConv)!.mutedUntilMs, isNull);
+    });
+
+    testWidgetsT('a channel nobody has written in yet is listed too, and can be muted', (tester) async {
+      final s = await install(tester);
+      final h = chat.Harness();
+      final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+      h.store.db.putSetting(ChatService.lastRadioSetting, chat.radioA);
+      s.coordinator.attachChat(h.service);
+      await tester.pumpWidget(MaterialApp(home: ConversationAlertsScreen(s.runtime)));
+      expect(find.text('Ohio'), findsOneWidget);
+      await tester.tap(find.byKey(Key('notif-conv-menu-${ch.convKey}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mute'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ohio'), findsOneWidget);
+      expect(h.service.conversation(ch.convKey)!.notifyMode, NotifyMode.muted);
     });
 
     testWidgetsT('without a chat service it says so', (tester) async {
@@ -612,7 +629,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.tap(find.byKey(const Key('ble-clear')));
       await tester.pump();
-      expect(find.byKey(const Key('ble-line')), findsNothing);
+      expect(find.byKey(const Key('ble-line-0')), findsNothing);
       // Build 76: an empty log says how to start it, and there is nothing left to clear.
       expect(find.byKey(const Key('ble-empty')), findsOneWidget);
       expect(tester.widget<OutlinedButton>(find.byKey(const Key('ble-clear'))).onPressed, isNull);

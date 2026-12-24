@@ -25,6 +25,7 @@ import 'db/misc_repositories.dart' show PathHistoryEntry, PingResultRow;
 import 'mesh_links.dart';
 import 'models.dart';
 import 'store.dart';
+import '../core/time_format.dart' show relativeDuration;
 
 enum SyncPhase {
   /// No radio linked now. The book is shown from the phone's copy.
@@ -717,7 +718,7 @@ class ContactManager {
           contact: c,
           created: ex == null,
           onRadio: false,
-          note: 'Saved on this phone. $radioContactListFullText: remove a contact from the radio (Contacts > Radio list) and it will be added.');
+          note: 'Saved on this phone. $radioContactListFullText: remove a contact from the radio (Contacts › Radio list) and it will be added.');
     } on RadioUnavailable {
       _pendingAdd(_kPendingAdds(id), key);
       return AddContactResult(contact: c, created: ex == null, onRadio: false, note: 'Saved on this phone. It goes onto your radio when it is back.');
@@ -950,16 +951,8 @@ class ContactManager {
             e.$1,
             e.$2 <= 0
                 ? 'Never heard on this phone'
-                : 'Last heard ${_ago(now - e.$2)}${e.$1.type == ContactType.repeater ? ', a repeater' : ''}')
+                : 'Last heard ${relativeDuration(Duration(milliseconds: now - e.$2))}${e.$1.type == ContactType.repeater ? ', a repeater' : ''}')
     ];
-  }
-
-  static String _ago(int ms) {
-    final d = ms ~/ 86400000;
-    if (d >= 1) return '$d day${d == 1 ? '' : 's'} ago';
-    final h = ms ~/ 3600000;
-    if (h >= 1) return '$h hour${h == 1 ? '' : 's'} ago';
-    return 'minutes ago';
   }
 
   // ------------------------------------------------------------------ radio policy (auto-add)

@@ -38,6 +38,16 @@ class MapPanelHostController extends ChangeNotifier {
     notifyListeners();
     cb?.call();
   }
+
+  /// Set by the map in this host: puts away its own panel (a tapped repeater, area or ping). True when one was open.
+  bool Function()? closeInspector;
+
+  /// Android's Back: closes what is open over the map. False when nothing was open, so Back does its usual job.
+  bool back() {
+    if (!isOpen) return closeInspector?.call() ?? false;
+    close();
+    return true;
+  }
 }
 
 /// Wraps a map. [bottomInset] is the resting height of the persistent panel under the slot (its header, the tab bar zone and

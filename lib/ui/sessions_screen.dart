@@ -1,4 +1,4 @@
-// Saved drives, newest first. Each card: name/date, the verdict ("Good: heard on 3 of 3 pings, mostly strong"),
+// Saved drives, newest first. Each card: name/date, the verdict ("Good: heard on 3 of 3 pings, mostly good"),
 // duration, distance, pings, heard %, a heard/not strip, the upload state and a Report button. Tap for the drive's map
 // and details; the menu has Report, Share, Rename, Report a problem, Diagnostic files and Delete (the same menu as the
 // detail screen). Build 77 says "Upload" everywhere (decision 9; build 76 mixed "Sync" and "Upload").
@@ -233,7 +233,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
                           key: const Key('drives-empty-start'),
                           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                           onPressed: () {
-                            final shell = ShellScope.maybeRead(context);
+                            final shell = ShellController.of(context);
                             Navigator.of(context).popUntil((r) => r.isFirst);
                             shell?.select(AppTab.drive);
                           },

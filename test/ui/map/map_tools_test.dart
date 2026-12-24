@@ -316,7 +316,7 @@ void main() {
       await stop(tester, h);
     });
 
-    testWidgets('Settings > Wardriving has the two switches (sound off) and they save', (tester) async {
+    testWidgets('Settings › Wardriving has the two switches (sound off) and they save', (tester) async {
       final h = await openSettings(tester);
       await show(tester, 'ping-sound');
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('ping-sound'))).value, isFalse);

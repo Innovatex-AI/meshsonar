@@ -63,7 +63,7 @@ void main() {
     expect(find.text(connectPairingTipAndroid), findsOneWidget);
     expect(tester.getTopLeft(find.byKey(const Key('connect-error-pairing'))).dy,
         greaterThan(tester.getTopLeft(find.byKey(const Key('connect-error-tip'))).dy));
-    expect(connectPairingTip, 'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.');
+    expect(connectPairingTip, 'Wrong PIN or paired before? iPhone Settings › Bluetooth > (i) › Forget This Device, then try again.');
   });
 
   testWidgets('a failed pairing gives only the pairing fix; Wi-Fi and Bluetooth off give neither tip', (tester) async {

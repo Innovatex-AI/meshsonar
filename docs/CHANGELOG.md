@@ -5,6 +5,24 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **One name for each thing, the same as on the website:** packet types (Channel message, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
+- **One signal scale everywhere:** Edge, Weak, Fair, Good, Excellent, the same bands as the coverage map for your region's spreading factor. Drives, messages, packets, neighbors and traces used to have cut-offs of their own.
+- **The map starts with today's colors and names**, also with no internet. Place names are readable over satellite pictures.
+- **Announces and Trace name the repeaters on a path.** They showed short IDs.
+- **Read its battery** on a repeater that is not on your radio offers to add it. The page had nothing to pick and a button that did nothing.
+- Claiming a radio on a phone that is not set up yet says to set it up first. The button did nothing.
+- **Navigate opens the maps app on Android.** It opened a web page.
+- **Android's Back button closes the legend, the layers or a tapped repeater** before it leaves the map.
+- Telemetry: a long contact list folds to the one you picked, so the Ask button is on screen. Trace says when your contacts were read again.
+- **My reports** opens on a phone that is not set up yet (it was blank). Alerts per conversation lists every channel.
+- Connecting a radio for the first time: the antenna question stays up while the connect page closes, and is asked once.
+- A long chart on a repeater, node or observer page opens as a table again (the page broke).
+- "Open the map" on a repeater's, node's or observer's page opens the map (it did nothing), and "Nodes it hears" moves to the list.
+- Every Paste button says so when the clipboard is empty.
+- Analytics uses the website's names (Noise and airtime); Roles is part of Node counts, as on the website.
+- "What changed" says what happened in plain words and on your own clock. Antenna height choices are round numbers in meters too.
+- Small maps inside a page no longer stop the page from scrolling, and the trace map names its repeaters.
+- While you place a privacy zone, the map key no longer covers the circle.
 - **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.
 - **Layers stay usable:** Backup coverage, Who hears whom and Estimated positions can be turned on at any time, and a layer that is off no longer says it is loading.
 - **Live and Plan maps** have a button that shows where you are. The Contacts map shows each name once.
