@@ -114,6 +114,12 @@ class ChatWiring {
       }
     };
 
+    // A drive's own channel: its messages get their row the moment it is on the radio, and the row lets go of the slot when
+    // it comes off. A person who joins the same channel keeps it.
+    app.onDriveChannelAdded = ctl.admin.wardriveAdded;
+    app.onDriveChannelRemoved = ctl.admin.syncFromRadio;
+    ctl.admin.onJoined = app.leftovers.keepChannel;
+
     // Rooms logged in on a radio are logged in again when the link to it returns (messaging plan r2, 4.7 rule 3).
     RoomSessions.instance.relogin = (session, keys) async {
       if (session is RadioSession) await reloginRooms(RoomSessions.instance, session, keys);
@@ -145,7 +151,10 @@ class ChatWiring {
     _privateKeys?.clear();
     _privateKeys = null;
     _app?.privateChannelKeys = null;
-    _app?.onTxPing = null;
+    _app
+      ?..onTxPing = null
+      ..onDriveChannelAdded = null
+      ..onDriveChannelRemoved = null;
     _app = null;
     ChatTabHost.provider.value = null;
     ChatTabHost.openConversation = null;
