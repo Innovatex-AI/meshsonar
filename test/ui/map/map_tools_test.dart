@@ -25,6 +25,7 @@ import 'package:meshsonar/ui/map/map_layers.dart' show PingColorMode;
 import 'package:meshsonar/ui/ping_cue.dart';
 import 'package:meshsonar/ui/region/stats_panel.dart' show regionStatsApiFactory;
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/huge_screen.dart';
 
 import '../fakes.dart';
 import '../settings_controls_test.dart' show openSettings, show;
@@ -43,23 +44,15 @@ class _Sound implements PingSoundPlayer {
   Future<void> play({required bool heard}) async => played.add(heard);
 }
 
-/// The filter drawer opens from the Map layers sheet ("Filters").
+/// Opens the Layers sheet on its Filters tab.
 Future<void> openFilter(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('drive-map-layers')));
   await settleLive(tester);
-  final list = find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first;
-  await tester.scrollUntilVisible(find.byKey(const Key('layers-filter')), 200, scrollable: list);
-  await settleLive(tester);
-  await tester.tap(find.byKey(const Key('layers-filter')));
-  await settleLive(tester);
+  await openLayersTab(tester, 'filters');
 }
 
-/// Closes the filter drawer and the layers sheet (Done) so nothing is left over the map.
+/// Closes the layers sheet (Done) so nothing is left over the map.
 Future<void> closeSheets(WidgetTester tester) async {
-  for (var i = 0; i < 3 && find.byKey(const Key('map-filter-sheet')).evaluate().isNotEmpty; i++) {
-    Navigator.of(tester.element(find.byKey(const Key('map-filter-sheet')))).pop();
-    await settleLive(tester);
-  }
   if (find.byKey(const Key('layers-done')).evaluate().isNotEmpty) {
     await tester.tap(find.byKey(const Key('layers-done')));
     await settleLive(tester);
@@ -161,7 +154,7 @@ void main() {
     });
   });
 
-  group('filter drawer', () {
+  group('Filters tab', () {
     testWidgets('narrows the pings drawn, says how many, the layers sheet counts it, and Reset brings them back', (tester) async {
       final h = await driving(tester, pings: [
         heardPing('hit', const [Echo(repeater: 'a1', snrDb: 6)]),
@@ -171,7 +164,7 @@ void main() {
       expect(find.byKey(const ValueKey('map-ping-miss')), findsOneWidget);
 
       await openFilter(tester);
-      expect(find.byKey(const Key('map-filter-sheet')), findsOneWidget);
+      expect(find.byKey(const Key('map-filters')), findsOneWidget);
       expect(find.text('Showing 2 of 2 of your pings.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('filter-heard-heard')));
@@ -183,9 +176,7 @@ void main() {
       expect(find.byKey(const ValueKey('map-ping-miss')), findsNothing);
       await tester.tap(find.byKey(const Key('drive-map-layers')));
       await settleLive(tester);
-      await tester.scrollUntilVisible(find.byKey(const Key('layers-filter')), 200,
-          scrollable: find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first);
-      expect(find.descendant(of: find.byKey(const Key('layers-filter')), matching: find.text('1 active')), findsOneWidget,
+      expect(find.text('Filters · 1'), findsOneWidget,
           reason: 'the layers sheet counts one active filter');
       await closeSheets(tester);
 
@@ -204,6 +195,8 @@ void main() {
         heardPing('by-b2', const [Echo(repeater: 'b2', snrDb: 2)]),
       ]);
       await openFilter(tester);
+      await tester.ensureVisible(find.byKey(const Key('filter-repeater')));
+      await settleLive(tester);
       await tester.tap(find.byKey(const Key('filter-repeater')));
       await settleLive(tester);
       expect(find.text('Any repeater').hitTestable(), findsWidgets);

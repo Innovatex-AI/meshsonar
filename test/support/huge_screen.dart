@@ -14,3 +14,9 @@ void useHugeScreen(WidgetTester tester) {
 Future<void> revealInLayersSheet(WidgetTester tester, Finder target) async {
   expect(target, findsWidgets, reason: 'the layers sheet row is not built: use useHugeScreen');
 }
+
+/// Opens a tab of the layers sheet: `layers`, `filters` or `style`.
+Future<void> openLayersTab(WidgetTester tester, String tab) async {
+  await tester.tap(find.byKey(Key('layers-tab-$tab')));
+  await tester.pump(const Duration(milliseconds: 400));
+}

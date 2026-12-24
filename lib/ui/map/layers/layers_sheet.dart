@@ -1,7 +1,6 @@
 // The ONE Layers sheet: any map opens it with a [MapLayersModel] (layers_model.dart: the Drive map's DriveMapModel, the Plan
-// map's PageLayersModel). Short on purpose: Map style (real thumbnails), then the switches by subject (Signal coverage with Coverage
-// growth, My drive, Repeaters, People and listeners), then one line each for Filters (map_tools.dart), Icons and colors, the guide
-// and Reset. Rows, names, hints and section names come from the Map Definition (registry.dart [sheetRows]). A layer that is off
+// map's PageLayersModel). Three tabs, in the website's order: Layers (switches by subject: Signal coverage with Coverage growth,
+// My drive, Repeaters, People and listeners, More), Filters (map_tools.dart) and Style (map style thumbnails, icons, colors). Rows, names, hints and section names come from the Map Definition (registry.dart [sheetRows]). A layer that is off
 // says what it is; one that is on says where it stands. What the map cannot draw is one "Not on this map" line.
 //
 // Non-modal (the map stays live above it, every toggle applies instantly): [showGeneratedLayersSheet] opens it in the Drive tab's
@@ -9,7 +8,7 @@
 //
 // Keys: 'layers-sheet', 'layers-done', 'layers-base-map', 'base-map-<id>', 'layers-group-<sectionId>', the switch per layer from
 // [layerSwitchKey], 'layer-<id>-status', 'layer-<id>-retry', 'layer-<id>-key', 'layer-color-snr', 'layer-color-result',
-// 'layers-growth', 'layers-filter', 'layers-appearance-toggle', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
+// 'layers-growth', 'layers-tab-<layers|filters|style>', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
 // 'network-legend'.
 import '../../../core/time_format.dart' as tf;
 import 'dart:math' as math;
@@ -41,7 +40,7 @@ import '../map_size_controls.dart';
 import '../legend_card.dart' show legendEntryKey;
 import '../../../core/map_basemaps.dart' show MapBasemaps;
 import '../map_layers.dart' show PingColorMode;
-import '../map_tools.dart' show showMapFilterSheet;
+import '../map_tools.dart' show MapFilters;
 import 'map_layer.dart';
 import 'registry.dart';
 import 'repeater_map_source.dart';
@@ -122,8 +121,12 @@ class MapLayersSheet extends StatefulWidget {
   State<MapLayersSheet> createState() => _MapLayersSheetState();
 }
 
+/// The tabs of the Layers sheet, in the website's order: what is drawn, which of it, how it looks.
+enum LayersTab { layers, filters, style }
+
 class _MapLayersSheetState extends State<MapLayersSheet> {
   MapLayersModel get model => widget.model;
+  LayersTab _tab = LayersTab.layers;
 
   @override
   Widget build(BuildContext context) {
@@ -143,8 +146,9 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
   /// Every switch row the definition offers this app (flattened), and the rows it lists that the app cannot draw.
   List<SheetRow> _allRows() => [for (final (_, rows) in sheetRows()) ...rows];
 
-  /// Map style / Signal coverage (Measured first, then Coverage growth) / My drive / Repeaters / People and listeners, then one line
-  /// each for Filters and Icons and colors (closed until wanted, as the definition's `collapsed` sections), the guide and Reset.
+  /// Three tabs, the website's. Layers: Signal coverage (Measured first, then Coverage growth) / My drive / Repeaters / People and
+  /// listeners, then More (borders, the guide, what this map cannot draw, Reset). Filters: only on a map with pings to filter.
+  /// Style: map style, icons and colors.
   List<Widget> _mainPage(BuildContext context) {
     final st = model.layerState;
     final m = model;
@@ -166,70 +170,75 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     final repeaterRows = _repeaterRows(context, st, ids, notHere, drive);
     final people = rowsOf([kFriendsLayerId, 'observers', 'phones']);
     final filters = drive?.activeFilterCount ?? 0;
+    final tab = drive == null && _tab == LayersTab.filters ? LayersTab.layers : _tab;
     return [
       if (!widget.inPanel) _Header(title: 'Layers', trailing: _TextAction(key: const Key('layers-done'), label: 'Done', onTap: widget.onDone)),
+      _Tabs(
+        selected: tab,
+        labels: {
+          LayersTab.layers: 'Layers',
+          if (drive != null) LayersTab.filters: filters == 0 ? 'Filters' : 'Filters · $filters',
+          LayersTab.style: 'Style',
+        },
+        onPick: (v) => setState(() => _tab = v),
+      ),
       Flexible(
         child: ListView(
+          key: ValueKey('layers-page-${tab.name}'), // each tab starts at its top
           controller: widget.scroll,
           shrinkWrap: true,
           padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
-          children: [
-            _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
-            _BaseMapPicker(model: model),
-            if (coverage.isNotEmpty || !notHere.contains('measured')) ...[
-              section('coverage', 'Signal coverage'),
-              ...rowsOf(['measured']),
-              if (drive != null && !notHere.contains('measured'))
-                _NavRow(
-                  key: const Key('layers-growth'),
-                  title: kGrowthTitle,
-                  trailing: drive.timeline.isLive ? null : drive.timeline.asOfLabel?.replaceFirst('Coverage as of ', ''),
-                  onTap: () => showCoverageGrowth(context, drive, host: widget.host),
-                ),
-              ...coverage,
-            ],
-            if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
-            if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
-            if (people.isNotEmpty) ...[section('people', 'People and listeners'), ...people],
-            const Divider(height: Gap.l),
-            if (drive != null)
-              _NavRow(
-                key: const Key('layers-filter'),
-                title: sec['filters'] ?? 'Filters',
-                trailing: filters == 0 ? null : '$filters active',
-                onTap: () => showMapFilterSheet(context, drive),
-              ),
-            _Fold(
-              key: const Key('layers-group-appearance'),
-              toggleKey: const Key('layers-appearance-toggle'),
-              title: 'Icons and colors',
-              children: [
-                ...rowsOf(['borders']),
-                const MapLookControls(),
-                const ColourByControl(),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
-                  child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
-                ),
+          children: switch (tab) {
+            LayersTab.layers => [
+              if (coverage.isNotEmpty || !notHere.contains('measured')) ...[
+                section('coverage', 'Signal coverage'),
+                ...rowsOf(['measured']),
+                if (drive != null && !notHere.contains('measured'))
+                  _NavRow(
+                    key: const Key('layers-growth'),
+                    title: kGrowthTitle,
+                    trailing: drive.timeline.isLive ? null : drive.timeline.asOfLabel?.replaceFirst('Coverage as of ', ''),
+                    onTap: () => showCoverageGrowth(context, drive, host: widget.host),
+                  ),
+                ...coverage,
               ],
-            ),
-            _NavRow(
-              key: const Key('layers-legend'),
-              title: 'Map guide',
-              onTap: () => showMapLegend(context, pingColors: model.pingColors),
-            ),
-            // What this map cannot draw: one line, open for the reasons (never hidden).
-            if (notHere.isNotEmpty)
-              _Fold(
-                key: const Key('layers-not-here'),
-                toggleKey: const Key('layers-not-here-toggle'),
-                title: 'Not on this map',
-                trailing: '${notHere.length}',
-                children: [for (final id in notHere) ..._layer(context, layerSpec(id)!, st)],
+              if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
+              if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
+              if (people.isNotEmpty) ...[section('people', 'People and listeners'), ...people],
+              const _SectionLabel('More', key: Key('layers-group-more')),
+              ...rowsOf(['borders']),
+              _NavRow(
+                key: const Key('layers-legend'),
+                title: 'Map guide',
+                onTap: () => showMapLegend(context, pingColors: model.pingColors),
               ),
-            // What Reset leaves alone is said where it matters, in its confirmation (build 76; it was a footnote here).
-            _NavRow(key: const Key('layers-reset'), title: 'Reset layers', destructive: true, chevron: false, onTap: () => _confirmReset(context)),
-          ],
+              // What this map cannot draw: one line, open for the reasons (never hidden).
+              if (notHere.isNotEmpty)
+                _Fold(
+                  key: const Key('layers-not-here'),
+                  toggleKey: const Key('layers-not-here-toggle'),
+                  title: 'Not on this map',
+                  trailing: '${notHere.length}',
+                  children: [for (final id in notHere) ..._layer(context, layerSpec(id)!, st)],
+                ),
+              // What Reset leaves alone is said where it matters, in its confirmation (build 76; it was a footnote here).
+              _NavRow(key: const Key('layers-reset'), title: 'Reset layers', destructive: true, chevron: false, onTap: () => _confirmReset(context)),
+            ],
+            LayersTab.filters => [
+              if (drive != null) Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0), child: MapFilters(model: drive)),
+            ],
+            LayersTab.style => [
+              _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
+              _BaseMapPicker(model: model),
+              const _SectionLabel('Icons and colors', key: Key('layers-group-appearance')),
+              const MapLookControls(),
+              const ColourByControl(),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+                child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
+              ),
+            ],
+          },
         ),
       ),
     ];
@@ -519,6 +528,50 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 96),
           Expanded(child: Semantics(header: true, child: Text(title, style: t.textTheme.titleMedium, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis))),
           SizedBox(width: 96, child: Align(alignment: Alignment.centerRight, child: trailing)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tabs extends StatelessWidget {
+  final LayersTab selected;
+  final Map<LayersTab, String> labels;
+  final ValueChanged<LayersTab> onPick;
+  const _Tabs({required this.selected, required this.labels, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.colorScheme.outlineVariant))),
+      child: Row(
+        children: [
+          for (final MapEntry(key: tab, value: label) in labels.entries)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: tab == selected,
+                label: label,
+                excludeSemantics: true,
+                onTap: () => onPick(tab),
+                child: InkWell(
+                  key: Key('layers-tab-${tab.name}'),
+                  onTap: () => onPick(tab),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: Hit.min),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2, color: tab == selected ? t.colorScheme.primary : Colors.transparent))),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.textTheme.labelLarge?.copyWith(color: tab == selected ? t.colorScheme.onSurface : t.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

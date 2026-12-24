@@ -25,6 +25,7 @@ import 'package:meshsonar/ui/plan/planner_screen.dart';
 import 'package:meshsonar/ui/plan/planner_sheet.dart';
 import 'package:meshsonar/ui/shell/plan_tab.dart' show openPlanMode, pendingPlanModeForTest;
 import 'package:meshsonar/ui/shell/shell_controller.dart';
+import '../../support/huge_screen.dart';
 
 import '../fakes.dart';
 import '../shell_test.dart' show phone, drain;
@@ -299,6 +300,7 @@ void main() {
       expect(group.openId, 'drive.layers', reason: 'one open panel per map');
       expect(st.detent, PlannerDetent.dock, reason: 'the planner sheet went back to its header');
       // A saved choice shows on the map: Dark.
+      await openLayersTab(tester, 'style');
       await tester.tap(find.byKey(const Key('base-map-dark')));
       await settle(tester);
       expect(tester.widget<CoverageMap>(find.byKey(const Key('planner-map'))).baseStyle, BaseMapStyle.dark);

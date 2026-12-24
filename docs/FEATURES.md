@@ -716,8 +716,8 @@ Circles where this driver's pings are hidden from every public view, for drives 
 
 ## Map filter
 
-The **filter** drawer (result, age, repeater, my pings only) opens from the Map layers sheet ("Filter pings and cells",
-`layers-filter`). The base map is chosen in the same sheet. (The Drive footer's tool column with the base-map cycler and the
+The Layers sheet has three tabs in the website's order: **Layers** (what is drawn), **Filters** (Measured in, Drives from, Pings,
+Heard by, My pings only; the tab shows how many are set) and **Style** (map style, icons, names, colors). (The Drive footer's tool column with the base-map cycler and the
 leaderboard trophy went with the old layout in build 70; Leaderboard is in More.) Settings > Wardriving > Ping feedback: haptic
 tap (on) and sound (off), different for heard and heard nothing.
 

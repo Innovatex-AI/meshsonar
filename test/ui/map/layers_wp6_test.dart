@@ -22,6 +22,7 @@ import 'package:meshsonar/ui/map/layers/map_layer.dart';
 import 'package:meshsonar/ui/map/layers/registry.dart';
 import 'package:meshsonar/ui/map/legend_sheet.dart';
 import 'package:meshsonar/ui/map/map_layers.dart';
+import '../../support/huge_screen.dart';
 
 import '../fakes.dart';
 
@@ -243,14 +244,12 @@ void main() {
       return model;
     }
 
-    testWidgets('build 77 plain-word sections: Map style, Signal coverage, My drive, Repeaters, People, Appearance, Filters; rows and names from the definition', (t) async {
+    testWidgets('plain-word sections on the Layers tab: Signal coverage, My drive, Repeaters, People, More; rows and names from the definition', (t) async {
       await openSheet(t);
       final ys = [
-        for (final g in ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
+        for (final g in ['coverage', 'drive', 'repeaters', 'people', 'more']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];
       expect([...ys]..sort(), ys);
-      await t.tap(find.byKey(const Key('layers-appearance-toggle')));
-      await t.pumpAndSettle();
       final rows = [
         'layer-network-coverage', // Measured first (N1); Predicted and Heard by phones need coverageV2: "Not on this map" here
         'layer-hexes', 'layer-pings', //
@@ -347,11 +346,10 @@ void main() {
       expect(find.text('not heard'), findsWidgets);
     });
 
-    testWidgets('one Filters sheet: Measured in, Drives from, pings; the time also limits my pings; Reset clears it all', (t) async {
+    testWidgets('Filters tab: Measured in, Drives from, pings; the time also limits my pings; Reset clears it all', (t) async {
       final m = await openSheet(t);
-      expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsNothing, reason: 'one line in Layers');
-      await t.tap(find.byKey(const Key('layers-filter')));
-      await t.pumpAndSettle();
+      expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsNothing, reason: 'on its own tab');
+      await openLayersTab(t, 'filters');
       expect(find.text('Measured in'), findsOneWidget);
       expect(find.text('Drives from'), findsOneWidget);
       expect(find.byKey(const Key('filter-repeater')), findsNothing, reason: 'no repeater heard: nothing to pick');
@@ -404,6 +402,7 @@ void main() {
 
     testWidgets('the base map picker replaces the cycler: five tiles (Topo and Satellite from the definition), a tap selects', (t) async {
       final m = await openSheet(t);
+      await openLayersTab(t, 'style');
       for (final id in ['chart', 'street', 'dark', 'topo', 'satellite']) {
         expect(find.byKey(Key('base-map-$id')), findsOneWidget);
       }

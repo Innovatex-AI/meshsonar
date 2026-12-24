@@ -115,11 +115,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('drive-map-layers')));
     await settleShort(tester);
-    // The chips are in the one Filters sheet, opened from Layers.
-    await tester.ensureVisible(find.byKey(const Key('layers-filter'), skipOffstage: false));
-    await settleShort(tester);
-    await tester.tap(find.byKey(const Key('layers-filter')));
-    await settle(tester);
+    // The options are on the sheet's Filters tab (the website's Layers panel has the same).
+    await openLayersTab(tester, 'filters');
     await tester.ensureVisible(find.byKey(const Key('cov-source-meshmapper')));
     await settleShort(tester);
     await tester.tap(find.byKey(const Key('cov-source-meshmapper')));

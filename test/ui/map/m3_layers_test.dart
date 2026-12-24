@@ -379,6 +379,7 @@ void main() {
       for (final id in ['redundancy', 'snrlinks', 'estimated']) {
         expect(find.byKey(Key('layer-$id'), skipOffstage: false), findsNothing, reason: id);
       }
+      await openLayersTab(t, 'style');
       for (final id in ['chart', 'street', 'dark']) {
         expect(find.byKey(Key('base-map-$id')), findsOneWidget);
       }
@@ -389,6 +390,7 @@ void main() {
     testWidgets('picking Satellite saves it and the sheet says what the imagery covers; the cycler follows the same list', (t) async {
       final m = await openSheet(t);
       expect(m.availableBaseStyles.map((s) => s.id), ['chart', 'street', 'dark', 'topo', 'satellite']);
+      await openLayersTab(t, 'style');
       await t.tap(find.byKey(const Key('base-map-satellite')));
       await t.pumpAndSettle();
       expect(m.baseStyle.id, 'satellite');
@@ -398,6 +400,7 @@ void main() {
 
     testWidgets('a saved Satellite on a definition that does not offer it is drawn as Chart, and cannot be set', (t) async {
       final m = await openSheet(t);
+      await openLayersTab(t, 'style');
       await t.tap(find.byKey(const Key('base-map-satellite')));
       await t.pumpAndSettle();
       expect(m.baseStyle.id, 'satellite');
