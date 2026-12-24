@@ -3,6 +3,8 @@
 //   flutter test -d <device> integration_test/crawl_test.dart --dart-define=CRAWL_ROOT=settings
 // CRAWL_ROOT: chats, contacts, map, tools, settings, or tools:<row> / settings:<section> for one page of those.
 // Nothing leaves the phone but reads: every other HTTP request is refused here, and links to other apps are only noted.
+// CRAWL_LATE=1 also presses what the walk leaves alone (delete, reset, disconnect) at the end of each area; see [_lateOn].
+// COUNT <json> says how many controls and words a page has when it opens.
 // Prints one line per tap: ITEM <json> with screen, path, kind, label, result (opened / changed / nothing / error) and detail.
 import 'dart:convert';
 import 'dart:io';
@@ -36,10 +38,40 @@ const _every = [
   'tools:network:live', //
   'tools:network:packets', 'tools:network:nodes', 'tools:network:channels', 'tools:network:observers', 'tools:network:analytics', 'tools:network:tools', //
   'tools:my-repeaters', 'tools:drives', 'tools:trace', 'tools:discover', 'tools:regions', 'tools:adverts', 'tools:rxLog', //
-  'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools',
+  'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools', //
+  'msradio', // Settings > Radio once more, with the simulated MeshSonar radio and its own pages
+  'account', // Settings > Account once more, with a made-up account
 ];
 String _root = _roots.first;
 final int _minutes = int.tryParse(Platform.environment['CRAWL_MINUTES'] ?? const String.fromEnvironment('CRAWL_MINUTES', defaultValue: '25')) ?? 25;
+
+/// CRAWL_LATE=1: when every page is done, the taps of [_never] are made too, on the simulated radio and a made-up account:
+/// disconnect, delete, reset and the rest, each with its question answered yes. Items that had gone from a page get their
+/// second try then as well.
+final bool _lateOn = (Platform.environment['CRAWL_LATE'] ?? const String.fromEnvironment('CRAWL_LATE')) == '1';
+
+/// Of those, what only opens a page: with CRAWL_LATE it is walked like any other.
+final _opens = RegExp(r'scan (a )?qr|^import|choose (a )?(file|photo)|delete my data and account', caseSensitive: false);
+
+/// The answer that goes ahead, and the order: what empties the most comes last.
+final _yes = RegExp(r'^(yes|ok|delete|clear|remove|reset|reboot|restart|erase|forget|disconnect|stop|leave|wipe|continue|show)', caseSensitive: false);
+int _harm(String l) => RegExp(r'my account|remove (this )?.*key|remove key', caseSensitive: false).hasMatch(l)
+    ? 4
+    : RegExp(r'factory|erase|on this phone|all drives|on the server', caseSensitive: false).hasMatch(l)
+        ? 3
+        : RegExp(r'intro|disconnect|forget|reboot', caseSensitive: false).hasMatch(l)
+            ? 2
+            : 1;
+
+class _Late {
+  final String root, screen;
+  final _Todo x;
+  final List<(String, double)> path;
+  final List<String> trail;
+  final bool ask; // one of [_never]; false: an item that had gone
+  _Late(this.root, this.screen, this.x, this.path, this.trail, this.ask);
+  int get order => ask ? _harm('${x.item.label} ${x.item.id}') : 0;
+}
 
 /// Taps that would end the walk (the radio goes, the data goes, another app opens). They are listed, not tapped.
 final _never = RegExp(
@@ -94,7 +126,7 @@ String _textsIn(Element root, {int max = 3}) {
 bool _claim(String screen) {
   final dir = Platform.environment['CRAWL_CLAIMS'];
   // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
-  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio') return false;
+  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio' && _root != 'msradio') return false;
   if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
@@ -338,11 +370,15 @@ class _Crawler {
     return l.isEmpty ? null : l.last.position;
   }
 
+  /// Every word the list read on its way down, for the count of the page.
+  final _read = <String>{};
+
   Future<List<_Todo>> _list2(List<String> before) async {
     final out = <_Todo>[];
     final ids = <String>{};
     final rows = <String, int>{};
     void take(double at) {
+      _read.addAll(_words());
       for (final i in _items(t)) {
         if (!ids.add(i.id)) continue;
         // Rows of one list are one item: two are enough.
@@ -457,7 +493,10 @@ class _Crawler {
     if (find.byType(CircularProgressIndicator).evaluate().isNotEmpty) await pumpFor(t, const Duration(seconds: 3));
     await shot(t, 'crawl-${_root.replaceAll(':', '-')}-${(++shots).toString().padLeft(3, '0')}');
     _say('PAGE ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'shot': shots, 'words': _words()})}');
+    _read.clear();
     final todo = await _list2(const []);
+    // How much there is on the page as it opens, top to bottom.
+    _say('COUNT ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'controls': todo.length, 'words': _read.join(' ').split(RegExp(r'\s+')).length})}');
     final known = {for (final x in todo) x.item.id};
     final home0 = _routeDepth(t);
     final changers = <(String, double)>[]; // what changed this page so far, to put it back
@@ -477,7 +516,12 @@ class _Crawler {
   Future<void> _work(_Todo x, List<_Todo> todo, Set<String> known, List<(String, double)> changers, int home0, String screen, List<(String, double)> path, List<String> trail, int depth) async {
     {
       final where = {'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id, 'in': x.item.around};
-      if (_never.hasMatch(x.item.label.split(' | ').first) || _never.hasMatch(x.item.id.split('~').first.replaceAll('-', ' '))) {
+      final words = x.item.label.split(' | ').first, idWords = x.item.id.split('~').first.replaceAll('-', ' ');
+      if ((_never.hasMatch(words) || _never.hasMatch(idWords)) && !(_lateOn && _opens.hasMatch(words))) {
+        if (_lateOn) {
+          later.add(_Late(_root, screen, x, path, trail, true));
+          return;
+        }
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
         return;
       }
@@ -490,6 +534,10 @@ class _Crawler {
           ok = ok && await _step(b, 0);
         }
         i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x, path) : null;
+      }
+      if (i == null && _lateOn) {
+        later.add(_Late(_root, screen, x, path, trail, false));
+        return;
       }
       if (i == null) {
         _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
@@ -559,6 +607,68 @@ class _Crawler {
     }
   }
 
+  /// What waited for the end: [_Late].
+  final later = <_Late>[];
+
+  Future<void> workLate(Future<void> Function() ready) async {
+    final own = later.where((l) => l.root == _root).toList()..sort((a, b) => a.order.compareTo(b.order));
+    later.clear();
+    for (final l in own) {
+      final where = {'root': l.root, 'screen': l.screen, 'path': l.trail, 'kind': l.x.item.kind, 'label': l.x.item.label, 'id': l.x.item.id, 'in': l.x.item.around, 'late': true};
+      try {
+        await ready();
+        var ok = await _go(l.path);
+        for (final b in l.x.before) {
+          ok = ok && await _step(b, 0);
+        }
+        var i = ok ? await _find(l.x.item.id, l.x.scroll) : null;
+        for (var n = 0; ok && i == null && n < 3; n++) {
+          await pumpFor(t, const Duration(seconds: 1));
+          i = await _find(l.x.item.id, l.x.scroll);
+        }
+        if (i == null) {
+          _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
+          continue;
+        }
+        errors.clear();
+        outside.clear();
+        final face = _face(t), name0 = _screenName(t);
+        final said = <String>[];
+        var depth0 = _routeDepth(t);
+        taps++;
+        await t.tapAt(i.center);
+        await pumpFor(t, const Duration(milliseconds: 1200));
+        final opened = _screenName(t);
+        // Its question, answered yes; a word to type is typed.
+        for (var n = 0; l.ask && n < 3 && _routeDepth(t) > depth0; n++) {
+          await shot(t, 'crawl-${_root.replaceAll(':', '-')}-ask-${(++shots).toString().padLeft(3, '0')}');
+          said.addAll(_words().take(12));
+          final typed = find.byType(EditableText).hitTestable();
+          if (typed.evaluate().isNotEmpty) {
+            final word = RegExp(r'Type (\w+) to confirm').firstMatch(_words().join('\n'))?.group(1);
+            if (word != null) {
+              await t.enterText(typed.first, word);
+              FocusManager.instance.primaryFocus?.unfocus();
+              await pumpFor(t, const Duration(milliseconds: 900));
+            }
+          }
+          final yes = _items(t).where((y) => _yes.hasMatch(y.label)).lastOrNull;
+          if (yes == null) break;
+          depth0 = _routeDepth(t) - 1;
+          said.add('PRESSED ${yes.label}');
+          await t.tapAt(yes.center);
+          await pumpFor(t, const Duration(milliseconds: 2500));
+        }
+        final err = [...errors.map((e) => '$e'.split('\n').first)];
+        final changed = _screenName(t) != name0 || _face(t) != face;
+        await shot(t, 'crawl-${_root.replaceAll(':', '-')}-late-${(++shots).toString().padLeft(3, '0')}');
+        _say('ITEM ${jsonEncode({...where, 'result': err.isNotEmpty ? 'error' : said.any((w) => w.startsWith('PRESSED')) ? 'done' : outside.isNotEmpty ? 'outside' : opened != name0 ? 'opened' : changed ? 'changed' : 'nothing', 'detail': err.isNotEmpty ? err.join(' / ') : [if (opened != name0) opened, ...outside, ...said].join(' | '), 'after': _words().take(14).toList()})}');
+      } catch (e) {
+        _say('ITEM ${jsonEncode({...where, 'result': 'tripped', 'detail': '$e'.split('\n').first})}');
+      }
+    }
+  }
+
   List<String> _words() {
     final out = <String>{};
     for (final e in find.byType(Text).hitTestable().evaluate()) {
@@ -613,9 +723,37 @@ void main() {
       await closeAntennaSheet(t);
       if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
     }
+    /// A radio is there, no question lies over the tabs: what a late tap may have taken away comes back.
+    Future<void> ready({bool meshSonar = false}) async {
+      await popToRoots(t);
+      for (final k in ['onboarding-look-around', 'setup-later']) {
+        final f = find.byKey(Key(k)).hitTestable();
+        if (find.text('Skip').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Skip').hitTestable().first);
+        await pumpFor(t, const Duration(milliseconds: 300));
+        if (f.evaluate().isNotEmpty) await t.tap(f.first);
+        await pumpFor(t, const Duration(milliseconds: 300));
+      }
+      if (!state.connected) {
+        await state.connectSimulator(meshSonar: meshSonar);
+        await pumpFor(t, const Duration(seconds: 3));
+        if (find.text('Not now').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Not now').hitTestable().first);
+        await closeAntennaSheet(t, wait: const Duration(seconds: 2));
+      }
+    }
+
     for (final root in _roots) {
       _root = root;
-      final parts = _root.split(':');
+      final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver'}[root] ?? root).split(':');
+      if (root == 'msradio') {
+        await popToRoots(t);
+        await state.disconnect();
+        await ready(meshSonar: true);
+      }
+      if (root == 'account') {
+        ReadOnlyHttp.madeUpAccount = true;
+        await state.ensureKey();
+        await pumpFor(t, const Duration(seconds: 2));
+      }
       final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
       var started = false;
       Future<void> home() async {
@@ -688,11 +826,12 @@ void main() {
       try {
         await home();
         await c.walk(const [], [_root], 0);
+        if (_lateOn) await c.workLate(() => ready(meshSonar: root == 'msradio'));
       } catch (e, st) {
         _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
       }
       _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     }
     FlutterError.onError = prev;
-  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + 10)));
+  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + (_lateOn ? 60 : 10))));
 }
