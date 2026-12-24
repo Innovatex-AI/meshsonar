@@ -33,7 +33,7 @@ import '../map/main_map_focus.dart' show MapFocusTarget;
 import '../settings/settings_kit.dart' show InfoTile, SliderTile;
 import '../shell/drive_next_card.dart' show DriveTargetActions, focusTargetsFromPlanNodes, navigateToPoint;
 import '../nodes/node_ref.dart' show nameHidesPosition;
-import 'plan_modes.dart' show PlanFold, PlanListenable, symbolData;
+import 'plan_modes.dart' show PlanChoice, PlanFold, PlanListenable, symbolData;
 import '../design/adaptive_tiles.dart';
 
 /// The words for a spot's status (vocabulary table: "Estimate", "Measured"; round 4: "spot" for a planned place).
@@ -262,18 +262,18 @@ class _NodeEditorState extends State<_NodeEditor> {
             const SizedBox(height: Gap.m),
             Semantics(header: true, child: Text('What it is', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
-            SegmentedButton<PlanNodeStatus>(
+            PlanChoice<PlanNodeStatus>(
               key: const Key('node-status'),
-              segments: [for (final s in PlanNodeStatus.values) ButtonSegment(value: s, label: Text(nodeStatusWords(s)))],
-              selected: {n.status},
-              onSelectionChanged: (v) => _edit((x) => x.copyWith(status: v.first)),
+              choices: [for (final s in PlanNodeStatus.values) (s, nodeStatusWords(s))],
+              selected: n.status,
+              onChanged: (v) => _edit((x) => x.copyWith(status: v)),
             ),
             const SizedBox(height: Gap.s),
-            SegmentedButton<PlanNodeRole>(
+            PlanChoice<PlanNodeRole>(
               key: const Key('node-role'),
-              segments: const [ButtonSegment(value: PlanNodeRole.repeater, label: Text('Repeater')), ButtonSegment(value: PlanNodeRole.handheld, label: Text('Handheld'))],
-              selected: {n.role},
-              onSelectionChanged: (v) => _edit((x) => x.copyWith(role: v.first)),
+              choices: const [(PlanNodeRole.repeater, 'Repeater'), (PlanNodeRole.handheld, 'Handheld')],
+              selected: n.role,
+              onChanged: (v) => _edit((x) => x.copyWith(role: v)),
             ),
             AppSwitchListTile(
               key: const Key('node-mine'),
@@ -289,16 +289,11 @@ class _NodeEditorState extends State<_NodeEditor> {
             const SizedBox(height: Gap.s),
             Semantics(header: true, child: Text('Mount', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
-            SegmentedButton<String>(
+            PlanChoice<String>(
               key: const Key('node-mount'),
-              segments: const [
-                ButtonSegment(value: '', label: Text('Not set')),
-                ButtonSegment(value: 'ground', label: Text('Pole')),
-                ButtonSegment(value: 'tree', label: Text('Tree')),
-                ButtonSegment(value: 'building', label: Text('Roof')),
-              ],
-              selected: {n.mount?.wire ?? ''},
-              onSelectionChanged: (v) => _edit((x) => v.first.isEmpty ? x.copyWith(clearMount: true) : x.copyWith(mount: PlanMount.tryParse(v.first))),
+              choices: const [('', 'Not set'), ('ground', 'Pole'), ('tree', 'Tree'), ('building', 'Roof')],
+              selected: n.mount?.wire ?? '',
+              onChanged: (v) => _edit((x) => v.isEmpty ? x.copyWith(clearMount: true) : x.copyWith(mount: PlanMount.tryParse(v))),
             ),
             SliderTile(
               key: const ValueKey('node-height'),

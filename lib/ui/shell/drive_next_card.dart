@@ -257,13 +257,22 @@ class _DriveNextCardState extends State<DriveNextCard> {
       ),
       title: Text('${units.distance(x.distanceM)} $dir'),
       subtitle: Text(what),
-      trailing: TextButton.icon(
-        key: Key('plan-navigate-$i'),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-        icon: const Icon(Icons.navigation_outlined, size: 18),
-        label: const Text('Navigate'),
-        onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
-      ),
+      // At larger text the word would squeeze the distance into a column of single letters: only the symbol is left.
+      trailing: MediaQuery.textScalerOf(context).scale(10) > 12
+          ? IconButton(
+              key: Key('plan-navigate-$i'),
+              tooltip: 'Navigate',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(Icons.navigation_outlined, color: Theme.of(context).colorScheme.primary),
+              onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
+            )
+          : TextButton.icon(
+              key: Key('plan-navigate-$i'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: const Icon(Icons.navigation_outlined, size: 18),
+              label: const Text('Navigate'),
+              onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
+            ),
     );
   }
 }

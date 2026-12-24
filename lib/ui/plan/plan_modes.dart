@@ -422,3 +422,27 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
 /// (build 77, round 2 N-U8): "Nov 27, 2026". Noon UTC keeps the same calendar day in either time setting.
 String planNoteWords(String note) => note.replaceAllMapped(RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
     (m) => dateOnly(DateTime.utc(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), 12)));
+
+/// One choice out of a few: a segmented bar, or a wrap of chips at larger text, where a segment would break its word.
+class PlanChoice<T extends Object> extends StatelessWidget {
+  final List<(T, String)> choices;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  const PlanChoice({super.key, required this.choices, required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 11.5) {
+      return Wrap(spacing: Gap.s, children: [
+        for (final (v, words) in choices) ChoiceChip(label: Text(words), selected: v == selected, onSelected: (on) => on ? onChanged(v) : null),
+      ]);
+    }
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Gap.xs))),
+      segments: [for (final (v, words) in choices) ButtonSegment(value: v, label: Text(words, maxLines: 1, softWrap: false))],
+      selected: {selected},
+      onSelectionChanged: (s) => onChanged(s.first),
+    );
+  }
+}

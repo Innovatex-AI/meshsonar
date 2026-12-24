@@ -211,9 +211,8 @@ class _HeightPainter extends CustomPainter {
       canvas.drawLine(Offset(left, y(v)), Offset(right, y(v)), Paint()
         ..color = v == 0 ? colours.zero : colours.grid
         ..strokeWidth = v == 0 ? 1.2 : 0.8);
-      _text(canvas, '${v > 0 ? '+' : ''}${v.toStringAsFixed(0)}', Offset(left - 4, y(v)), align: TextAlign.right);
+      _text(canvas, v == 0 ? '0 dB' : '${v > 0 ? '+' : ''}${v.toStringAsFixed(0)}', Offset(left - 4, y(v)), align: TextAlign.right);
     }
-    _text(canvas, 'dB', Offset(2, _t - 2));
     // the height in use
     final ni = nowIndex;
     if (ni != null) {

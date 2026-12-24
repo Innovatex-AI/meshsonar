@@ -88,14 +88,14 @@ const double linkDriveCellRadiusKm = 2;
 /// Glossary terms in plain words (the info sheet).
 const List<(String, String)> linkGlossary = [
   ('Line of sight', 'A straight line from one antenna to the other that no hill crosses. Without it the signal has to bend over the ground and loses a lot.'),
-  ('Fresnel zone', 'The fat, cigar-shaped space around the line of sight that the radio wave fills. Keep at least 60 % of it free of ground for a clean link; the chart shades it.'),
+  ('Fresnel zone', 'The fat, cigar-shaped space around the line of sight that the radio wave fills. Keep at least 60% of it free of ground for a clean link; the chart shades it.'),
   ('Fade margin', fadeMarginWords),
   ('Link margin', 'How many dB the signal arrives above the weakest signal the radio can decode, after the 10 dB fade margin. 0 or more: works; down to -10: marginal; below that: unlikely.'),
   ('Blocking ridge', 'The highest ground above the line of sight. Raising an antenna, moving a site, or a relay on high ground gets around it.'),
-  ('Terrain odds', 'How often links like this one (same distance, same terrain loss) worked on real repeater pairs. An estimate from Columbus data.'),
+  ('Terrain odds', 'How often links like this one (same distance, same terrain loss) worked on real repeater pairs. Worked out from the pairs MeshSonar has measured so far, so take it as a guide.'),
   ('Down, Up, Both', 'Down: A transmits to B (a repeater to a person). Up: B back to A. Both: the weaker of the two, what a two-way chat needs.'),
   ('Receiver height', 'How high a handheld or companion radio is held above the ground: lowest in a hand, a little higher on a car roof, highest at a window or on a mast.'),
-  ('Clutter', 'Trees and buildings the terrain data does not show. The model adds a loss per kilometre for the part of the path below the canopy height. Both are estimates you can change.'),
+  ('Clutter', 'Trees and buildings the terrain data does not show. The model adds a loss for the part of the path below the treetops. Both are estimates you can change.'),
   ('Estimate', 'Worked out by the model from bare-earth terrain. Not a promise: real links can be better or worse.'),
   ('Measured', 'From our own data: packets our observers heard between the two, or drives near them.'),
   ('Relay', 'A third spot both ends can reach, so messages hop around the obstacle.'),

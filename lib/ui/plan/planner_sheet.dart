@@ -33,7 +33,7 @@ import '../design/map_panel.dart';
 import '../design/sheet_detents.dart';
 import '../design/tokens.dart';
 import '../settings/settings_kit.dart' show InfoTile, SliderTile;
-import 'plan_modes.dart' show PlanFold, PlanListenable, symbolData;
+import 'plan_modes.dart' show PlanChoice, PlanFold, PlanListenable, symbolData;
 
 enum PlannerDetent { dock, medium, full }
 
@@ -410,11 +410,11 @@ class _PlanSettings extends StatelessWidget {
         const SizedBox(height: Gap.s),
         Text('Bandwidth (kHz)', style: t.textTheme.titleSmall),
         const SizedBox(height: Gap.xs),
-        SegmentedButton<double>(
+        PlanChoice<double>(
           key: const Key('plan-radio-bw'),
-          segments: [for (final b in presetBw) ButtonSegment(value: b, label: Text(b % 1 == 0 ? b.toStringAsFixed(0) : '$b'))],
-          selected: {presetBw.contains(r.bwKHz) ? r.bwKHz : presetBw.first},
-          onSelectionChanged: (v) => controller.setRadio(PlanRadio(freqMHz: r.freqMHz, bwKHz: v.first, sf: r.sf, cr: r.cr)),
+          choices: [for (final b in presetBw) (b, b % 1 == 0 ? b.toStringAsFixed(0) : '$b')],
+          selected: presetBw.contains(r.bwKHz) ? r.bwKHz : presetBw.first,
+          onChanged: (v) => controller.setRadio(PlanRadio(freqMHz: r.freqMHz, bwKHz: v, sf: r.sf, cr: r.cr)),
         ),
         InfoTile(
           icon: symbolData(context, AppSymbols.antenna),
