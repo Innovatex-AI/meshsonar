@@ -156,7 +156,7 @@ String? _tooltipAround(Element e) {
   var i = 0;
   e.visitAncestorElements((a) {
     final w = a.widget;
-    if (w is Tooltip) tip = w.message;
+    if (w is Tooltip && (w.message ?? '').isNotEmpty) tip ??= w.message;
     if (w is Semantics && (w.properties.label ?? '').isNotEmpty) tip ??= w.properties.label;
     return tip == null && ++i < 14;
   });
