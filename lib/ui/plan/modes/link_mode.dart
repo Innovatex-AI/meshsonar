@@ -27,7 +27,7 @@
 // 'link-scrub-readout', 'link-raise', 'link-raise-apply', 'link-raise-relay', 'link-ridge', 'link-ridge-show',
 // 'link-disagree', 'link-never-heard', 'link-measured', 'link-measured-none', 'link-drive-cells', 'link-confidence',
 // 'link-relay-find', 'link-relay-<i>', 'link-relay-add-<i>', 'link-relay-empty', 'link-relay-error', 'link-snap-a',
-// 'link-snap-b', 'link-glossary', 'link-glossary-sheet', 'link-receiver', 'link-margin', 'link-heights' (round 6: the
+// 'link-snap-b', 'link-glossary', 'link-glossary-sheet', 'link-glossary-more', 'link-receiver', 'link-margin', 'link-heights' (round 6: the
 // height chart, height_chart.dart, for the lower end when plan-link answers `heights`; a tap sets that end's height).
 // Map targets: 'link-ridge', 'link-scrub', 'link-relay-<i>'.
 import 'dart:async';
@@ -37,7 +37,7 @@ import '../../../core/plan/sim.dart' show chanceText, clearWords, deliveryOf;
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/api.dart' show PublicCoverage;
-import '../../../core/plan/link_model.dart' show fadeMarginDb, fadeMarginWords, haversineKm, lambdaFor, localPlanLink, raiseMaxM, verdictOf;
+import '../../../core/plan/link_model.dart' show fadeMarginWords, haversineKm, lambdaFor, localPlanLink, raiseMaxM, verdictOf;
 import '../../../core/plan/plan_analysis.dart' show CalibrationConfidence, RelayCandidate, calibrationConfidence;
 import '../../../core/plan/plan_api.dart';
 import '../../../core/plan/plan_controller.dart' show PlanFullException;
@@ -87,47 +87,59 @@ const double linkDriveCellRadiusKm = 2;
 
 /// Glossary terms in plain words (the info sheet).
 const List<(String, String)> linkGlossary = [
-  ('Line of sight', 'A straight line from one antenna to the other that no hill crosses. Without it the signal has to bend over the ground and loses a lot.'),
-  ('Fresnel zone', 'The fat, cigar-shaped space around the line of sight that the radio wave fills. Keep at least 60% of it free of ground for a clean link; the chart shades it.'),
+  ('Line of sight', 'A straight line between the antennas that no hill crosses.'),
+  ('Fresnel zone', 'The space around that line the signal fills, shaded on the chart. Keep at least 60% of it clear.'),
   ('Fade margin', fadeMarginWords),
-  ('Link margin', 'How many dB the signal arrives above the weakest signal the radio can decode, after the 10 dB fade margin. 0 or more: works; down to -10: marginal; below that: unlikely.'),
-  ('Blocking ridge', 'The highest ground above the line of sight. Raising an antenna, moving a site, or a relay on high ground gets around it.'),
-  ('Terrain odds', 'How often links like this one (same distance, same terrain loss) worked on real repeater pairs. Worked out from the pairs MeshSonar has measured so far, so take it as a guide.'),
-  ('Down, Up, Both', 'Down: A transmits to B (a repeater to a person). Up: B back to A. Both: the weaker of the two, what a two-way chat needs.'),
-  ('Receiver height', 'How high a handheld or companion radio is held above the ground: lowest in a hand, a little higher on a car roof, highest at a window or on a mast.'),
-  ('Clutter', 'Trees and buildings the terrain data does not show. The model adds a loss for the part of the path below the treetops. Both are estimates you can change.'),
-  ('Estimate', 'Worked out by the model from bare-earth terrain. Not a promise: real links can be better or worse.'),
-  ('Measured', 'From our own data: packets our observers heard between the two, or drives near them.'),
-  ('Relay', 'A third spot both ends can reach, so messages hop around the obstacle.'),
-  ('Fringe, Usable, Solid', 'How strong the signal is in a coverage estimate. Fringe: 0 to 6 dB above what the radio can decode, it may drop out. Usable: 6 to 12 dB. Solid: more than 12 dB.'),
-  ('Show signal at least', 'Hides the parts of a coverage estimate where the signal is weaker than this. Weaker shows everywhere a radio can just decode; Stronger only where the signal has room to spare.'),
-  ('Spot', 'A place in your plan where a radio could go. A repeater is a real one already on the network.'),
+  ('Link margin', 'How far above the weakest signal the radio can decode the signal arrives, after the fade margin. 0 dB or more works, down to -10 is marginal, below that is unlikely.'),
+  ('Blocking ridge', 'The highest ground above the line of sight. A higher antenna, another spot or a relay gets around it.'),
+  ('Terrain odds', 'How often measured links with the same distance and terrain loss worked.'),
+  ('Down, Up, Both', 'Down: A to B. Up: B to A. Both: the weaker of the two, what a two-way chat needs.'),
+  ('Receiver height', 'How high the handheld or companion radio is above the ground.'),
+  ('Clutter', 'Trees and buildings in the path. You can change the tree height and loss in Radio and trees.'),
+  ('Estimate', 'Worked out from terrain, not a promise: real links can be better or worse.'),
+  ('Measured', 'Packets our observers heard between the two, or drives near them.'),
+  ('Relay', 'A third spot both ends can reach.'),
+  ('Spot', 'A place where a radio could go. A repeater is a real one on the network.'),
+  ('Fringe, Usable, Solid', 'Signal above what the radio can decode. Fringe: 0 to 6 dB, it may drop out. Usable: 6 to 12 dB. Solid: more than 12 dB.'),
+  ('Show signal at least', 'Hides the parts of the coverage layer weaker than this.'),
 ];
 
-/// The plan's words in plain language (Link and Coverage both open it). Keeps the figures the results no longer put in
-/// their names, such as the dB range of each coverage band.
-Future<void> showPlanGlossary(BuildContext context) => showAppSheet<void>(
+/// The terms Link's answer uses; Coverage uses the others. The rest of [linkGlossary] is behind "More words".
+const Set<String> _linkTerms = {'Line of sight', 'Link margin', 'Fade margin', 'Terrain odds', 'Estimate', 'Measured'};
+const Set<String> _coverageTerms = {'Fringe, Usable, Solid', 'Show signal at least', 'Link margin', 'Receiver height', 'Clutter', 'Estimate'};
+
+/// The plan's words in plain language (Link and Coverage both open it, [coverage] first with its own terms). Keeps the
+/// figures the results no longer put in their names, such as the dB range of each coverage band.
+Future<void> showPlanGlossary(BuildContext context, {bool coverage = false}) => showAppSheet<void>(
       context,
       detents: formSheetDetents(context),
-      builder: (ctx, scroll) => AppSheetScaffold(
-        key: const Key('link-glossary-sheet'),
-        controller: scroll,
-        title: 'Words used in a plan',
-        children: [
-          for (final (term, words) in linkGlossary)
-            Padding(
+      builder: (ctx, scroll) {
+        final first = coverage ? _coverageTerms : _linkTerms;
+        Widget row((String, String) g) => Padding(
               padding: const EdgeInsets.symmetric(vertical: Gap.s),
               child: MergeSemantics(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Semantics(header: true, child: Text(term, style: Theme.of(ctx).textTheme.titleSmall)),
+                  Semantics(header: true, child: Text(g.$1, style: Theme.of(ctx).textTheme.titleSmall)),
                   const SizedBox(height: 2),
-                  Text(words, style: Theme.of(ctx).textTheme.bodyMedium),
+                  Text(g.$2, style: Theme.of(ctx).textTheme.bodyMedium),
                 ]),
               ),
+            );
+        return AppSheetScaffold(
+          key: const Key('link-glossary-sheet'),
+          controller: scroll,
+          title: 'Words used in a plan',
+          children: [
+            for (final g in linkGlossary) if (first.contains(g.$1)) row(g),
+            PlanFold(
+              key: const Key('link-glossary-more'),
+              title: 'More words',
+              builder: (_) => [for (final g in linkGlossary) if (!first.contains(g.$1)) row(g)],
             ),
-          const SizedBox(height: Gap.l),
-        ],
-      ),
+            const SizedBox(height: Gap.l),
+          ],
+        );
+      },
     );
 
 class LinkMode extends PlanMode {
@@ -603,7 +615,8 @@ class LinkModeBodyState extends State<LinkModeBody> {
           icon: const AppSymbolIcon(AppSymbols.route, size: 18),
           label: const Text('Swap A and B'),
         ),
-        TextButton.icon(
+        // With an answer the list of spots below is enough: it has the same button.
+        if (!(current && res!.ok)) TextButton.icon(
           key: const Key('link-add-network'),
           style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
           onPressed: ctx.openNodePicker,
@@ -664,6 +677,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
           ),
       ]),
         ..._receiver(context, units),
+        if (res != null && res.ok && (res.data!.verdict == null || res.data!.verdict == PlanVerdict.likely)) ..._snapButtons(context, units, _nodeA, _nodeB),
       ]),
     ]);
   }
@@ -721,11 +735,11 @@ class LinkModeBodyState extends State<LinkModeBody> {
           onPressed: () => _applyRaise(raiseEnd, raise),
         ),
       if (notWorking && raise > 0 && !canRaise)
-        const PlanLine(AppSymbols.exclamationTriangle, 'A mast tall enough to clear this path is not practical. Put a relay on high ground between them.', key: Key('link-raise-relay')),
+        const PlanLine(AppSymbols.exclamationTriangle, 'No practical mast clears this path. Put a relay on high ground between them.', key: Key('link-raise-relay')),
       if (notWorking && ridge != null) ...[
         PlanLine(
           AppSymbols.flag,
-          'A hill ${units.distance(ridge.km * 1000)} from $aName is in the way. It is marked on the chart and the map.',
+          'A hill ${units.distance(ridge.km * 1000)} from $aName is in the way.',
           key: const Key('link-ridge'),
         ),
         Align(
@@ -758,15 +772,14 @@ class LinkModeBodyState extends State<LinkModeBody> {
         bName: bName,
       ),
       Text(
-        scrubPoint == null ? 'Touch and drag along the chart: the spot shows on the map.' : profileReadout(scrubPoint, units, aName: aName),
+        scrubPoint == null ? 'Touch and drag along the chart. Shaded: the space the signal needs clear.' : profileReadout(scrubPoint, units, aName: aName),
         key: const Key('link-scrub-readout'),
         style: t.textTheme.bodySmall,
       ),
-      Text('Shaded: the space the signal needs clear of hills.',
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ..._heightChart(context, d, rq, units, raiseA: raiseA, a: a, b: b),
       if (notWorking) ..._relaySection(context, units),
-      ..._snapButtons(context, units, a, b),
+      // A link that works needs no better ground: the same buttons wait under Advanced.
+      if (notWorking) ..._snapButtons(context, units, a, b),
       // ---- measured next to predicted
       if (m != null && m.echoes > 0 && model != null && v != null && model != v)
         PlanLine(
@@ -798,21 +811,21 @@ class LinkModeBodyState extends State<LinkModeBody> {
       ),
       // ---- the numbers
       if (d.marginDb != null)
-        PlanFact('Link margin${d.fromDriveModel ? ' from drive data' : ''} after the ${fadeMarginDb.round()} dB fade margin (${directionWords(rq.direction)})',
+        PlanFact('Link margin${d.fromDriveModel ? ' from drive data' : ''}${rq.direction == PlanDirection.both ? '' : ' (${directionWords(rq.direction)})'}',
             dbWords(d.marginDb!, signed: true), key: const Key('link-margin')),
       if (d.fromDriveModel && d.profileMarginDb != null)
-        PlanFact('Older terrain-only model (not used for the verdict)', dbWords(d.profileMarginDb!, signed: true), key: const Key('link-profile-margin')),
+        PlanFact('Older terrain-only model (not used)', dbWords(d.profileMarginDb!, signed: true), key: const Key('link-profile-margin')),
       PlanFact('Antennas', '$aName ${units.height(rq.haM)}, $bName ${units.height(rq.hbM)} above ground'),
-      if (raise > 0 && raise < raiseMaxM) PlanFact('Raise $raiseName to clear 60 % of the Fresnel zone', units.height(raise)),
+      if (raise > 0 && raise < raiseMaxM) PlanFact('Raise $raiseName to clear the path', units.height(raise)),
       if (ridge?.groundM != null) PlanFact('Ground at the hill', units.height(ridge!.groundM!)),
       if (d.fresnelClearancePct != null)
-        PlanFact('Line of sight (Fresnel zone at the tightest point)', clearWords(d.fresnelClearancePct), key: const Key('link-los')),
+        PlanFact('Line of sight at the tightest point', clearWords(d.fresnelClearancePct), key: const Key('link-los')),
       if (d.marginDb != null)
         PlanFact('Chance a packet gets through', chanceText(deliveryOf(d.marginDb!, heard: m?.meanSnr != null)), key: const Key('link-chance')),
-      if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older terrain-only model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
+      if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
       if (m?.meanSnr != null) PlanFact('Measured average SNR', dbWords(m!.meanSnr!)),
       Text(
-        'Estimate from ${d.provenance.terrain.isEmpty ? 'bare-earth terrain' : d.provenance.terrain}. Model: ${d.provenance.model}.',
+        'Terrain: ${d.provenance.terrain.isEmpty ? 'bare earth' : d.provenance.terrain}. Model: ${d.provenance.model}.',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
       Align(
@@ -834,7 +847,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
     final note = p.confidenceNote;
     final level = confidenceWords(p.confidence);
     if (note == null || note.toLowerCase() == 'unobserved, estimate') {
-      return p.confidence == PlanConfidenceLevel.estimate ? 'Confidence: $level. Nothing measured between these two yet; the model alone.' : 'Confidence: $level.';
+      return 'Confidence: $level.';
     }
     return 'Confidence: $level (${planNoteWords(note)}).';
   }
@@ -846,7 +859,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
   Widget _driveCells(BuildContext context, PlanLinkRequest rq) {
     final cov = AppScope.of(context).networkCoverage;
     if (cov == null) {
-      return const PlanLine(AppSymbols.car, 'Drive data: not loaded on this phone yet, so the numbers are the model alone.', key: Key('link-drive-cells'));
+      return const PlanLine(AppSymbols.car, 'Drive data: not loaded on this phone yet.', key: Key('link-drive-cells'));
     }
     final key = _pointsKey(rq);
     if (!identical(cov, _cellsFor) || key != _cellsKey) {
@@ -862,7 +875,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
     final units = AppScope.unitsOf(context);
     String words(CalibrationConfidence c) => c.observed
         ? '${c.driveCells} drive ${c.driveCells == 1 ? 'cell' : 'cells'} within ${units.distance(c.radiusKm * 1000)}'
-        : 'no drives within ${units.distance(c.radiusKm * 1000)} (unobserved, estimate)';
+        : 'no drives within ${units.distance(c.radiusKm * 1000)}';
     return PlanLine(
       AppSymbols.car,
       'Drive data near A: ${words(ca)}; near B: ${words(cb)}.',

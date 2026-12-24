@@ -578,7 +578,7 @@ void main() {
       await open(t, s, '50b835a910da5aac');
       expect(find.text('Trace hops'), findsOneWidget);
       expect(find.text('10 dB, 6.5 dB, -2.5 dB'), findsOneWidget);
-      expect(find.byKey(const Key('packet-map-note')), findsOneWidget);
+      expect(find.byKey(const Key('packet-map-note')), findsNothing, reason: 'the small map has its own key');
       await t.pumpWidget(const SizedBox());
     });
 

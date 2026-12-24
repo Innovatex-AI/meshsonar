@@ -85,7 +85,7 @@ void main() {
       await settle(tester);
       expect(find.textContaining('from drive data'), findsWidgets);
       expect(find.byKey(const Key('link-profile-margin')), findsOneWidget);
-      expect(find.text('Older terrain-only model (not used for the verdict)'), findsOneWidget);
+      expect(find.text('Older terrain-only model (not used)'), findsOneWidget);
       expect(st.overlayForTest.plan.links.single.verdict.name, 'likely');
       await drain(tester);
     });
@@ -305,7 +305,7 @@ void main() {
       await settle(tester);
       await tapIn(tester, find.byKey(const Key('link-details')));
       await settle(tester);
-      expect(find.textContaining(RegExp(r'^Drive data near A: 2 drive cells within .+; near B: no drives within .+ \(unobserved, estimate\)\.$')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Drive data near A: 2 drive cells within .+; near B: no drives within .+\.$')), findsOneWidget);
       await drain(tester);
     });
 
@@ -322,9 +322,20 @@ void main() {
       await tapIn(tester, find.byKey(const Key('link-glossary')));
       await settle(tester);
       expect(find.byKey(const Key('link-glossary-sheet')), findsOneWidget);
-      expect(find.text('Fresnel zone'), findsOneWidget);
+      expect(find.text('Fresnel zone'), findsNothing, reason: 'the words Link does not use wait under More words');
       expect(find.text('Fade margin'), findsOneWidget);
       expect(find.textContaining('A 10 dB safety margin'), findsOneWidget);
+      final list = find.descendant(of: find.byKey(const Key('link-glossary-sheet')), matching: find.byType(Scrollable)).first;
+      Future<void> down() async {
+        await tester.drag(list, const Offset(0, -500));
+        await settle(tester);
+      }
+
+      await down(); // the sheet grows to Full
+      await down();
+      await tester.tap(find.byKey(const Key('link-glossary-more')));
+      await settle(tester);
+      expect(find.text('Fresnel zone'), findsOneWidget);
       await drain(tester);
     });
   });

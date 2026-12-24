@@ -65,7 +65,7 @@ void main() {
       await tapIn(tester, find.byKey(const Key('coverage-details')));
       await settle(tester);
     expect(find.textContaining('Already covered today'), findsOneWidget);
-    expect(find.textContaining('New area not covered today'), findsOneWidget);
+    expect(find.textContaining('New area covered'), findsOneWidget);
     expect(find.textContaining('Longest link'), findsOneWidget);
     // Round 4 P-U4: plain words first; the antenna line is its height, power and gain are with the numbers; bands without dB.
     expect(tester.widget<PlanFact>(find.byKey(const Key('coverage-antenna'))).value, endsWith('above ground'));
@@ -74,7 +74,8 @@ void main() {
     expect(find.text('Fringe'), findsWidgets);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing, reason: 'the Spot field is the app\'s pick field'); 
     expect(find.textContaining('People'), findsNothing, reason: 'people only where census data exists');
-    expect(find.byKey(const Key('coverage-union')), findsOneWidget);
+    expect(find.byKey(const Key('coverage-union')), findsNothing, reason: 'one spot at the usual settings: the card above has the same area');
+    expect(find.textContaining('(Estimate)'), findsOneWidget, reason: 'said once');
     expect(find.byKey(const Key('coverage-legend')), findsOneWidget);
     expect(body.viewForTest!.areaKm2, closeTo(12.6, 1.5), reason: 'the 2 km disc at the SF7 decode limit');
     await drain(tester);
@@ -133,11 +134,12 @@ void main() {
     await settle(tester);
     expect(h.client.planVerifyAsks, hasLength(2));
     expect(body.fieldForTest!.sites, hasLength(2));
-    expect(find.text('All 2 spots together (Estimate)'), findsOneWidget);
+    expect(find.text('All 2 spots together'), findsOneWidget);
     expect(find.textContaining('Reached by two or more spots'), findsOneWidget);
     expect(find.textContaining('Added by your planned and installed spots'), findsOneWidget);
     expect(body.viewForTest!.overlapKm2, greaterThan(0));
 
+    await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
     await tapIn(tester, find.byKey(const Key('coverage-colour-sites')));
     expect(find.text('2 sites'), findsOneWidget, reason: 'legend by count');
 
@@ -237,9 +239,9 @@ void main() {
     await _estimate(tester);
     expect(find.byKey(const Key('coverage-verify-loop')), findsOneWidget);
     expect(find.textContaining('Measured cells compared'), findsOneWidget);
-    expect(find.textContaining('Covered by the Estimate, but nothing was heard: 1 cell'), findsOneWidget);
-    expect(find.textContaining('Heard outside the Estimate: 1 cell'), findsOneWidget);
-    expect(find.textContaining('Average SNR, measured / estimate'), findsOneWidget);
+    expect(find.textContaining('Expected, but nothing was heard: 1 cell'), findsOneWidget);
+    expect(find.textContaining('Heard where it was not expected: 1 cell'), findsOneWidget);
+    expect(find.textContaining('Average SNR, measured / expected'), findsOneWidget);
     await tapIn(tester, find.byKey(const Key('coverage-details')));
     expect(find.textContaining('Drives near it: 5 drive cells within 2 km'), findsOneWidget);
     await drain(tester);
@@ -260,7 +262,7 @@ void main() {
     await _coverage(tester, st);
     await _estimate(tester);
     expect(find.byKey(const Key('coverage-verify-thin')), findsOneWidget);
-    expect(find.textContaining('Not enough data yet: 1 measured cell inside the estimate'), findsOneWidget);
+    expect(find.textContaining('Not enough data yet: 1 measured cell, at least'), findsOneWidget);
     expect(find.textContaining('Measured cells compared'), findsNothing);
     await drain(tester);
   });

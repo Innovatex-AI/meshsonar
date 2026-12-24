@@ -61,7 +61,11 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
   /// open from the start when one of them is already set.
   late bool _more = _advancedSet(widget.filter);
 
+  /// The kinds people look for first; the others are under "More filters".
+  static const _commonTypes = {'ADVERT', 'GRP_TXT', 'TXT_MSG', 'TRACE'};
+
   static bool _advancedSet(PacketFilter f) =>
+      f.types.any((e) => !_commonTypes.contains(e)) ||
       f.routes.isNotEmpty ||
       f.snrMin != null ||
       f.snrMax != null ||
@@ -196,6 +200,12 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
     final hops = RangeValues((_f.hopsMin ?? 0).toDouble(), (_f.hopsMax ?? _hopsTop).toDouble().clamp(0, _hopsTop));
     final snr = RangeValues((_f.snrMin ?? _snrLow).clamp(_snrLow, _snrHigh), (_f.snrMax ?? _snrHigh).clamp(_snrLow, _snrHigh));
     Widget chips(List<Widget> c) => Wrap(spacing: Gap.s, runSpacing: Gap.s, children: c);
+    Widget type(String e) => FilterChip(
+          key: Key('filter-type-$e'),
+          label: Text(packetTypeLabel(e)),
+          selected: _f.types.contains(e),
+          onSelected: (v) => setState(() => _f = _f.copyWith(types: v ? {..._f.types, e} : ({..._f.types}..remove(e)))),
+        );
     return Column(
       key: const Key('packet-filter-sheet'),
       children: [
@@ -224,12 +234,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               _title(context, 'Kind of packet'),
               chips([
                 for (final e in packetTypeWireNames.values)
-                  FilterChip(
-                    key: Key('filter-type-$e'),
-                    label: Text(packetTypeLabel(e)),
-                    selected: _f.types.contains(e),
-                    onSelected: (v) => setState(() => _f = _f.copyWith(types: v ? {..._f.types, e} : ({..._f.types}..remove(e)))),
-                  ),
+                  if (_commonTypes.contains(e)) type(e),
               ]),
               _title(context, 'Channel'),
               chips([
@@ -283,7 +288,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                           Text('More filters', style: t.textTheme.titleSmall),
-                          Text('Route, signal, node, observer, packet ID, region', style: t.textTheme.bodySmall),
+                          Text('Other kinds, route, signal, node, observer, packet ID, region', style: t.textTheme.bodySmall),
                         ]),
                       ),
                       Icon(_more ? Icons.expand_less : Icons.expand_more),
@@ -292,6 +297,11 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                 ),
               ),
               if (_more) ...[
+              _title(context, 'Other kinds of packet'),
+              chips([
+                for (final e in packetTypeWireNames.values)
+                  if (!_commonTypes.contains(e)) type(e),
+              ]),
               _title(context, 'How it was sent'),
               chips([
                 for (final r in packetRouteWireNames)
@@ -393,8 +403,11 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                   child: Text(ex, style: AppType.mono.copyWith(fontSize: 14)),
                 ),
               ],
+              // Nothing picked yet: nothing to save.
+              if (_more || !_f.isEmpty) ...[
               _title(context, 'Save this filter on the phone'),
               _entry(context, _saveName, 'filter-save-name', 'Name, e.g. Traces near me', _saveError, () => unawaited(_save()), icon: Icons.bookmark_add_outlined, tip: 'Save'),
+              ],
             ],
           ),
         ),
