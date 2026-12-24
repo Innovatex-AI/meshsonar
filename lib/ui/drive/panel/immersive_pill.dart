@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../app/app_state.dart';
-import '../../../core/startup_location.dart' show LocationAccess;
 import '../../design/tokens.dart';
 import '../drive_controls.dart' show openConnect, startDriveNow;
 import '../radio_link_status.dart';
@@ -27,7 +26,7 @@ class ImmersivePill extends StatelessWidget {
     final c = AppColors.fromTheme(Theme.of(context));
     final link = RadioLinkStatus.of(s);
     // Approximate location still starts a drive, as on the Dock (the pill used to refuse it: build 76 fix).
-    final locationBlocks = s.locationNote != null && s.locationAccess != LocationAccess.approximate;
+    final locationBlocks = s.locationStopsStart;
     final canStart = !s.busy && !s.connecting && !(s.connected && locationBlocks);
     // Same words and glyphs as the Dock (RadioLinkStatus): "Connect radio", "Connecting…", "Reconnecting…", "Start drive".
     // Build 76: when Start cannot run the pill says why and does the next step itself, instead of a grey "Start drive"
@@ -111,7 +110,7 @@ class ImmersivePill extends StatelessWidget {
   void _start(BuildContext context) {
     if (!state.connected) {
       openConnect(context);
-    } else if (state.locationNote != null && state.locationAccess != LocationAccess.approximate) {
+    } else if (state.locationStopsStart) {
       controller.settleTo(PanelDetent.dock);
     } else {
       startDriveNow(context, state);

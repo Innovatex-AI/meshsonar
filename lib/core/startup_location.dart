@@ -146,13 +146,17 @@ LocationNote? locationNoteFor(LocationAccess access, {String? regionName}) {
   }
 }
 
-/// Reads and (only when the person taps) requests location permission. The real one wraps geolocator
+/// Reads and (when the person taps, or when iOS dropped the answer it had) requests location permission. The real one wraps geolocator
 /// (lib/platform/location_access.dart); tests use a fake. [check] must never show a system prompt.
 abstract class LocationAccessProbe {
   Future<LocationAccess> check();
 
   /// Shows the system question (if the platform still allows one) and returns the new state.
   Future<LocationAccess> request();
+
+  /// iOS dropped the answer it had (it can after an update or "Allow Once"): asks again, once per run and only with the app in
+  /// front, and returns the new state. Null when there was nothing to ask.
+  Future<LocationAccess?> askIfDropped();
 
   /// Opens MeshSonar's page in the phone's Settings; false if it could not.
   Future<bool> openAppSettings();

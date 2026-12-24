@@ -1514,8 +1514,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// The plain-language location state and its action for the Drive and Region screens; null when all is well.
   LocationNote? get locationNote => locationNoteFor(_locationAccess, regionName: viewingRegion?.name);
 
+  /// True when location is off in a way a tap on Start drive cannot fix. When the system question can still be shown, Start
+  /// shows it ([startDrive]); approximate location still drives.
+  bool get locationStopsStart {
+    final note = locationNote;
+    return note != null && note.action != LocationAction.ask && _locationAccess != LocationAccess.approximate;
+  }
+
   /// Re-reads the permission (launch and every resume, e.g. back from Settings). When it just became usable, locates
-  /// the phone and lets the idle watcher start.
+  /// the phone and lets the idle watcher start. Asks again when iOS dropped the answer it had.
   Future<void> refreshLocationAccess() async {
     final probe = services.locationAccess;
     if (probe == null) return;
@@ -1526,6 +1533,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       a = LocationAccess.unknown;
     }
     _setLocationAccess(a);
+    if (a != LocationAccess.notAsked) return;
+    try {
+      final again = await probe.askIfDropped();
+      if (again == null) return;
+      diagnostics.add('iOS had no answer for location any more; asked again: ${again.name}');
+      _setLocationAccess(again);
+    } catch (e) {
+      _logError('Asking for location again failed', e);
+    }
   }
 
   /// Development builds only (screenshot harness): pretend the Location permission is [a], so the denied and granted frames do not
@@ -3488,6 +3504,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         await _removing; // the last drive's channel is just being taken off
       } catch (_) {}
       final ok = await location.ensurePermission();
+      if (_locationAccess != LocationAccess.granted) unawaited(refreshLocationAccess()); // the question may just have been answered
       if (!ok) {
         _say('MeshSonar needs location access to record where each ping was sent. '
             'Turn on location for MeshSonar in your phone\'s settings.');
@@ -3915,10 +3932,18 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// How the drive that just ended kept its schedule; null while driving or when it sent nothing.
   DriveTimingSummary? get lastDriveTiming => _lastDriveTiming;
 
-  /// Opens the phone's Settings for the GPS health line's action (Precise Location, Location permission, Location Services).
+  /// The GPS health line's action (Precise Location, Location permission, Location Services): the system question when it can
+  /// still be shown, else the phone's Settings.
   Future<void> openGpsSettings(GpsHealthAction action) async {
     final probe = services.locationAccess;
     if (probe == null || action == GpsHealthAction.none) return;
+    if (action == GpsHealthAction.openAppSettings) {
+      final a = await probe.check();
+      if (a == LocationAccess.notAsked || a == LocationAccess.denied) {
+        _setLocationAccess(await probe.request());
+        return;
+      }
+    }
     final ok = action == GpsHealthAction.openLocationSettings ? await probe.openLocationSettings() : await probe.openAppSettings();
     if (!ok) _say(_appLocationSettingsHint);
   }
