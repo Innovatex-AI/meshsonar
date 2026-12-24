@@ -70,11 +70,14 @@ final class CoreFlows: XCTestCase {
   /// Questions the app asks once: how the antenna is set up (closed with a tap beside the sheet, as people do), alerts, and
   /// keeping location on while the screen is off.
   func closeQuestions() {
-    if all("Keep recording when the screen is off").firstMatch.exists { try? tap("Not now") }
-    if all("Get an alert when a message arrives?").firstMatch.exists { try? tap("Not now") }
     for _ in 0..<3 where all("antenna set up?").firstMatch.exists {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-      sleep(1)
+      sleep(2)
+    }
+    for question in ["Get an alert when a message arrives?", "Keep recording when the screen is off"] where all(question).firstMatch.exists {
+      sleep(2) // it may still be sliding in, and a moving button cannot be asked whether it can be tapped
+      let no = app.buttons["Not now"].firstMatch
+      if no.exists && !no.frame.isEmpty { no.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
     }
   }
 
