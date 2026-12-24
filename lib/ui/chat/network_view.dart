@@ -157,7 +157,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
       context,
       sheetKey: const Key('announce-sheet'),
       title: 'Announce',
-      message: 'Sends your radio’s name and position to other radios so they list you.',
+      message: 'Tells other radios your radio’s name, and its position if you share it.',
       actions: const [
         AppAction('Announce nearby', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
         AppAction('Announce to the mesh', true, key: Key('announce-wide'), symbol: AppSymbols.globe),

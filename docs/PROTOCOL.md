@@ -1181,10 +1181,10 @@ Any non-zero mode means the radio shares by itself, so the phone-key observer st
 joined by seq (part index 0..parts-1); a record whose joined length is not raw_len_total is dropped and not acked.
 kind 0 = packet, published as MSPayload.cpp `packetBody` (origin = the radio's node name, as the firmware sends it);
 kind 1 = GPS point, not published (the firmware has no GPS body) but acked. A missing PUBACK ends the round; only what
-was acked is sent in BK_ACK, the rest is asked for again after 30 s. Foreground only; 60 backlog publishes a minute.
+was acked is sent in BK_ACK, the rest is asked for again after 30 s. Runs while the app is in front, and behind while a drive records (not in Saver); 60 backlog publishes a minute.
 
 Protocol v2 (apps after 0.49.0+81, with firmware 0.4+, `BkInfo.version` 2): the radio journals every packet and pushes
-it as LIVE_REC. In front, the app publishes each LIVE_REC at QoS 1 with the radio's time (the same JSON the BK_REC of that
+it as LIVE_REC. While the hand-off runs (above), the app publishes each LIVE_REC at QoS 1 with the radio's time (the same JSON the BK_REC of that
 seq would give) and BK_ACKs the seqs after the PUBACK (merged into ranges, sent about every 0.5 s or every 32). Behind,
 paused, offline or over the 60-a-minute rate it does nothing, so the record goes out later through BK_GET with the same
 timestamp. No duplicates: a seq published by one path is only acked by the other, a seq being published is skipped, and

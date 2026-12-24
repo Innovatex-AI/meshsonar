@@ -6,7 +6,8 @@
 // packetBody, with "backlog":true for a record older than 55 minutes). A record is acked back to the radio (BK_ACK) only
 // after the broker's QoS 1 PUBACK, so nothing is lost when the phone or the network goes away mid-batch.
 //   * Backlog publishes are throttled to the broker's 60 per minute.
-//   * Pauses when the app goes behind (the MeshSonar connection closes); resumes when it comes back.
+//   * Runs while the app is in front, and behind while a drive records (AppState.handoffRuns). Pauses otherwise (the
+//     MeshSonar connection closes) and resumes when the app comes back.
 //   * Hand-off protocol v2 (firmware 0.4+; BK_INFO carries version 2, BK_INFO_RESP answers 2 in byte 21): the radio keeps
 //     EVERY packet in its backlog and also pushes it at once as LIVE_REC (0xEE). While in front the app publishes each
 //     LIVE_REC at QoS 1 with the radio's own time, exactly as the BK_REC of the same seq would be, and BK_ACKs its seq after
@@ -298,7 +299,7 @@ class RadioBacklogPuller {
     _kick();
   }
 
-  /// The app came to the front (true) or went behind (false).
+  /// The hand-off may run (true: in front, or a drive records) or must pause (false); see AppState.handoffRuns.
   void setForeground(bool fg) {
     if (fg == _fg) return;
     _fg = fg;

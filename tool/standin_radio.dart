@@ -5,6 +5,8 @@
 //
 // It has the Public channel and one contact, each with a message the phone has not seen. With "empty" the radio has no history,
 // so the app has to bring its own messages back. Prints one line per event; core_flows.sh reads them.
+// The firmware name ends in "-sim": the app never uploads a drive recorded with such a radio (Companion.isSimulated), so a test drive
+// does not reach the real map (Dec 24 2026: two did, as Driver 172 and 173).
 // ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:convert';
@@ -24,7 +26,7 @@ Future<void> main(List<String> args) async {
   final port = args.isEmpty ? 5077 : int.parse(args.first);
   final empty = args.contains('empty');
   final friend = Uint8List.fromList([for (var i = 0; i < 32; i++) i + 1]);
-  final radio = HistoryRadio(firmware: 'v1.19.0-ms2.4.3')
+  final radio = HistoryRadio(firmware: 'v1.19.0-ms2.4.3-sim')
     ..channels[0] = ('Public', base64Decode('izOH6cXN6mrJ5e26oRXNcg=='))
     ..contacts.add((friend, friendName));
   if (!empty) {

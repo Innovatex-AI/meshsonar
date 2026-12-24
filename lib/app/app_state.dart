@@ -3424,7 +3424,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool _powerListening = false;
 
   /// The battery mode changed: the in-drive upload follows at once.
-  void _onPowerProfile() => _scheduleDriveSync();
+  void _onPowerProfile() {
+    _scheduleDriveSync();
+    _handoffFollows();
+  }
 
   /// Starts, restarts (new period) or stops the in-drive upload timer to match the settings.
   void _scheduleDriveSync() {
@@ -3527,6 +3530,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       );
       await services.store.startSession(session);
       _session = session;
+      _handoffFollows();
       _lastSession = null;
       _lastFinishedSessionId = null;
       _recent.clear();
@@ -3690,6 +3694,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         }
       }
       _session = null;
+      _handoffFollows();
       _mt?.driveStopped();
       _logError('Starting the drive failed', e);
       _say(friendlyError(e, action: 'Starting the drive'));
@@ -3886,6 +3891,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _lastFinishedSessionId = session.id;
       diagnostics.add('Drive stopped after $_pingCount ping${_pingCount == 1 ? '' : 's'}');
       _session = null;
+      _handoffFollows();
       _pingsPaused = false;
       unawaited(_idle?.setDriving(false));
       _mt?.driveStopped(); // "This drive" shares end with the stop message

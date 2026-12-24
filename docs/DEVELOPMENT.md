@@ -284,6 +284,7 @@ ahead of time. Each phone runs twice: a new install, and an update from the last
 | connect | a radio connects over the network (`tool/standin_radio.dart`, the real companion protocol, nothing on the air) |
 | messages | the radio's waiting messages and a live one are in the chats, and a message typed on the phone reaches the radio |
 | drive | Start drive starts, runs 20 seconds with GPS, and stops |
+| screen-off | a drive with the app out of sight (iPhone: location "While Using"): the car stands for more than three minutes, drives on, and checks still go out |
 | location dropped | the phone forgot its location answer: the app can ask again (on the iPhone by itself), and Start drive works |
 
 A pass writes `~/MeshSonar/core-flows/<version>/<ios|android>/PASSED.txt` with the Git ids of `lib`, `ios`, `android`, `assets`
@@ -291,7 +292,7 @@ and `pubspec.lock`. The gate compares them, so any code change after the run nee
 look at them. Build 138 went out without this: messaging had been tested on simulators that were given location in advance, and
 nobody had run the app on a phone that had lost its location answer.
 
-It does not replace a real radio: Bluetooth, the real GPS and iOS in the background are not covered by a simulator.
+It does not replace a real radio: Bluetooth and the real GPS are not covered by a simulator.
 
 ## Android release (Play upload key)
 

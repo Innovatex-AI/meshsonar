@@ -12,7 +12,14 @@ Nothing was taken away: rare rows and long explanations moved behind a closed li
 - A test holds each of these pages to its new size (`countPage` in `test/support/page_count.dart`), so they do not grow back.
 - For developers: the walk that taps every control now also presses delete, reset and disconnect, on made-up accounts and radios only, and `scripts/walk_phone.sh` runs it on a simulator or an emulator.
 - **Saved plans** has one way to import. A radio that is not paired has no "Forget this radio".
+- **Android: a GPS setting that changed while the app was behind** applies the moment you open the app again.
+- Announce says the same thing on every page that offers it.
 - Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
+
+## [1.0.26+140] — 2026-12-24 — Drives keep recording with the screen off
+
+- **A drive keeps recording with the screen off after the car stood still.** After three minutes parked the app changed how it asks the phone for its position. With location on "While Using" and the screen off the phone refused that, and the drive recorded nothing more until the app was opened. Location now stays on for the whole drive, on iPhone and Android.
+- **A MeshSonar radio keeps sharing what it hears during a drive with the phone locked** or another app open. The app used to stop until you opened it again; the radio kept the packets until then. In Saver they still wait for the end of the drive.
 
 ## [1.0.26+139] — 2026-12-24 — Location can be allowed again
 

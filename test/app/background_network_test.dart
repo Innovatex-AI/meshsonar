@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/app_foreground.dart';
+import 'package:meshsonar/core/power_profile.dart';
 
 import '../ui/fakes.dart';
 
@@ -48,6 +49,25 @@ void main() {
 
     h.state.debugOnForeground(); // the ask starts synchronously, before any timer can fire
     expect(c.asks, behind + 1, reason: 'one ask on return');
+    await h.state.stopDrive();
+  });
+
+  test('a MeshSonar radio hands off behind a locked screen while a drive records, not otherwise and not in Saver', () async {
+    addTearDown(PowerProfile.debugReset);
+    final h = _Harness();
+    h.settings.saved = const Settings().copyWith(driverKey: 'secretkey-abcdef-1234', keyStatus: DriverKeyStatus.approved);
+    await h.state.init();
+    expect(await h.state.connectSimulator(), isTrue);
+    expect(h.state.handoffRuns, isTrue, reason: 'in front');
+    h.state.debugOnBackground();
+    expect(h.state.handoffRuns, isFalse, reason: 'behind, no drive: the radio keeps its packets');
+    h.state.debugOnForeground();
+    await h.state.startDrive();
+    h.state.debugOnBackground();
+    expect(h.state.handoffRuns, isTrue, reason: 'behind, driving');
+    await PowerProfile.set(PowerProfile.chosen.tweak((p) => p.copyWith(uploadDuringDrive: false)));
+    expect(h.state.handoffRuns, isFalse, reason: 'uploads held until the drive ends');
+    h.state.debugOnForeground();
     await h.state.stopDrive();
   });
 }

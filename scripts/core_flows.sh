@@ -48,14 +48,28 @@ if [ "$PLATFORM" = ios ]; then
   }
   fresh() { xcrun simctl uninstall "$UDID" $ID 2>/dev/null; xcrun simctl privacy "$UDID" reset all $ID; xcrun simctl install "$UDID" "$1"; xcrun simctl location "$UDID" set 39.9612,-83.0007; }
   update() { xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl install "$UDID" "$NEW"; }
-  [ -z "$ONLY" ] && { radio; fresh "$NEW"; run testNewInstall new; }
+  sent() { grep -cE '^(COMMAND|SENT channel MS:)' "$OUT/radio.txt"; }
+  screen_off() { # the car stands for 200 s with the app out of sight, then drives: checks have to go on
+    mv "$OUT/screen-off.start" "$OUT/screen-off.before" 2>/dev/null
+    run testScreenOff new & local t=$!
+    until [ -f "$OUT/screen-off.start" ] || ! kill -0 $t 2>/dev/null; do sleep 1; done
+    sleep 200; xcrun simctl location "$UDID" start --speed=20 39.9612,-83.0007 40.0612,-83.0007
+    sleep 20; local a; a=$(sent); sleep 50; local b; b=$(sent)
+    wait $t; xcrun simctl location "$UDID" clear
+    local trace; trace=$(ls -t "$(xcrun simctl get_app_container "$UDID" $ID data)/Library/Application Support/meshsonar/sessions/"*/trace.jsonl | head -1)
+    cp "$trace" "$OUT/screen-off-trace.jsonl"
+    if ! grep -q '"mode":"parked"' "$trace"; then echo "FLOW new screen-off FAIL the drive never went to its parked location settings"
+    elif [ "$b" -gt "$a" ]; then echo "FLOW new screen-off PASS ($((b - a)) sends in 50 s, out of sight)"
+    else echo "FLOW new screen-off FAIL nothing was sent any more after the car stood for three minutes"; fi | tee -a "$OUT/result.txt"
+  }
+  [ -z "$ONLY" ] && { radio; fresh "$NEW"; run testNewInstall new; screen_off; }
   radio; fresh "$OLD"; run testBeforeUpdate old; update; run testUpdated update
   [ -z "$ONLY" ] && { xcrun simctl privacy "$UDID" reset location $ID; run testUpdatedAnswerDropped dropped; }
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
-  WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
+  WANT="new:map new:location new:connect new:messages new:drive new:screen-off update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
 else
   RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD"
-  WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive"
+  WANT="new:map new:location new:connect new:messages new:drive new:screen-off update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive"
 fi
 BAD=
 for w in $WANT; do grep -q "^FLOW ${w%%:*} ${w#*:} PASS" "$OUT/result.txt" || BAD="$BAD $w"; done

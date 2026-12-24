@@ -15,6 +15,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/ui/design/map_panel.dart' show MapPanel;
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/app.dart';
@@ -33,7 +34,7 @@ final List<String> _roots = () {
 }();
 const _every = [
   'settings:display', 'settings:radio', 'settings:notifications', 'settings:wardriving', 'settings:privacy', 'settings:driver', //
-  'settings:storage', 'settings:about-section', 'settings', 'map', 'map:layers', 'contacts', 'chats', //
+  'settings:storage', 'settings:about-section', 'settings', 'map', 'map:layers', 'drive', 'contacts', 'chats', //
   'tools:planner', 'tools:planner:reach', 'tools:planner:link', 'tools:planner:coverage', 'tools:planner:findSites', 'tools:planner:whereToDrive', //
   'tools:network:live', //
   'tools:network:packets', 'tools:network:nodes', 'tools:network:channels', 'tools:network:observers', 'tools:network:analytics', 'tools:network:tools', //
@@ -291,6 +292,11 @@ String _screenName(WidgetTester t) {
   if (sheet.isNotEmpty) title = 'sheet: ${_textsIn(sheet.last, max: 1)}';
   final dialog = find.byWidgetPredicate((w) => w is Dialog || w is AlertDialog).evaluate();
   if (dialog.isNotEmpty) title = 'dialog: ${_textsIn(dialog.last, max: 1)}';
+  // The app's own sheets are no BottomSheet: named by their heading, so each is a page of its own and not "a sheet, seen already".
+  if (title.isEmpty) {
+    final own = find.byType(DraggableScrollableSheet).evaluate().where((e) => ModalRoute.of(e) is PopupRoute && (ModalRoute.of(e)?.isCurrent ?? false));
+    if (own.isNotEmpty) title = 'sheet: ${_textsIn(own.last, max: 1)}';
+  }
   return _norm('${front?.widget.runtimeType ?? 'Shell'} $title');
 }
 
@@ -517,7 +523,7 @@ class _Crawler {
     {
       final where = {'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id, 'in': x.item.around};
       final words = x.item.label.split(' | ').first, idWords = x.item.id.split('~').first.replaceAll('-', ' ');
-      if ((_never.hasMatch(words) || _never.hasMatch(idWords)) && !(_lateOn && _opens.hasMatch(words))) {
+      if ((_never.hasMatch(words) || _never.hasMatch(idWords) || (_root == 'drive' && words.startsWith('Stop'))) && !(_lateOn && _opens.hasMatch(words))) {
         if (_lateOn) {
           later.add(_Late(_root, screen, x, path, trail, true));
           return;
@@ -751,7 +757,7 @@ void main() {
 
     for (final root in _roots) {
       _root = root;
-      final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver'}[root] ?? root).split(':');
+      final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map'}[root] ?? root).split(':');
       if (root == 'msradio') {
         await popToRoots(t);
         await state.disconnect();
@@ -761,6 +767,14 @@ void main() {
         ReadOnlyHttp.madeUpAccount = true;
         await state.ensureKey();
         await pumpFor(t, const Duration(seconds: 2));
+      }
+      if (root == 'drive') {
+        await popToRoots(t);
+        await ready();
+        if (state.needsAntennaSetup) await state.saveAntennaProfile(AntennaProfile.unknown(updatedAt: DateTime.now().toUtc()));
+        await state.startDrive();
+        await pumpFor(t, const Duration(seconds: 20)); // some pings
+        _say('DRIVE recording: ${state.driving}');
       }
       final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
       var started = false;
@@ -838,6 +852,7 @@ void main() {
       } catch (e, st) {
         _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
       }
+      if (root == 'drive' && state.driving) await state.stopDrive(); // tools:drives has a drive to show now
       _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     }
     FlutterError.onError = prev;

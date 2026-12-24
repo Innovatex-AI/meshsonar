@@ -20,6 +20,18 @@ def adb(*a, raw=False):
 
 
 def nodes():
+    """What is on the screen. A system question other than location (nearby devices, notifications) is answered with Allow
+    whenever it comes up: it covers the app, and a slow emulator shows it seconds late."""
+    for _ in range(3):
+        all_ = read_screen()
+        allow = [n for n in all_ if (n[3] or "").endswith("permission_allow_button")]
+        if not allow:
+            break
+        press(allow[0][1])
+    return all_
+
+
+def read_screen():
     for _ in range(4):
         adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
         x = adb("exec-out", "cat", "/sdcard/u.xml")
@@ -109,17 +121,17 @@ def location_question(seconds):
     return None
 
 
-def answer_others():
-    for _ in range(6):
-        b = [n for n in nodes() if n[3] and n[3].endswith("permission_allow_button")]
-        if not b:
-            return
-        press(b[0][1])
-
-
 def text(words):
-    adb("shell", "input", "text", words.replace(" ", "%s"))
-    time.sleep(1)
+    """Types and reads it back: a slow emulator can double or drop a key."""
+    for _ in range(4):
+        adb("shell", "input", "text", words.replace(" ", "%s"))
+        time.sleep(2)
+        typed = [n[0] for n in nodes() if n[2] == "android.widget.EditText"]
+        if any(re.search(rf"(^|\s){re.escape(words)}(\s|$)", t) for t in typed):
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * (len(words) + 10))
+        time.sleep(1)
+    raise Miss(f'typed "{words}", the field holds {typed}')
 
 
 def field():
@@ -130,14 +142,11 @@ def field():
 
 
 def past_intro():
-    answer_others()
     if seen("Skip", 40):
         tap("Skip")
-    answer_others()
     for c in ("Keep sharing", "Got it", "Not now"):
         if seen(c, 2):
             tap(c)
-    answer_others()
 
 
 def the_map():
@@ -176,11 +185,10 @@ def connect():
     if not (seen("Not connected") or seen("Connect radio") or seen("No radio")):
         return
     tap("Connect radio")
-    answer_others()
     b = location_question(1)
     if b:
         press(b)
-    if not seen("Connect over Wi-Fi", 3):
+    if not seen("Connect over Wi-Fi", 8):
         adb("shell", "input", "swipe", "500", "1600", "500", "500", "300")
     tap("Connect over Wi-Fi")
     field()
@@ -206,6 +214,15 @@ def back():
     time.sleep(1)
 
 
+def leave_chat():
+    """Back to the tabs: the first Back may only close the keyboard."""
+    for _ in range(4):
+        back()
+        if seen("Chats\nTab ", 2):
+            return
+    raise Miss("cannot leave the chat")
+
+
 def messages(kind, live):
     open_chat("Core Friend")
     if not seen("Waiting direct message", 20):
@@ -213,7 +230,7 @@ def messages(kind, live):
     if live and not seen("Live direct message", 40):
         raise Miss("a direct message that arrived while connected is not in the chat")
     shot(f"{kind}-messages-direct")
-    back()
+    leave_chat()
     open_chat("Public")
     if not seen("Waiting on the channel", 20):
         raise Miss("the radio's waiting channel message is not in the chat")
@@ -226,7 +243,7 @@ def messages(kind, live):
     if not seen(f"From the phone {kind}", 10):
         raise Miss("the sent message is not in the chat")
     shot(f"{kind}-messages-channel")
-    back()
+    leave_chat()
 
 
 def stop_button():
@@ -238,18 +255,21 @@ def stop_button():
     return b[-1][1] if b else None
 
 
-def drive(kind):
+def start_drive():
     tab("Map")
     tap("Start drive", 25)
     if seen("Your first drive", 3):
         tap("Start drive")
     for _ in range(4):
-        answer_others()
         if stop_button():
             break
         time.sleep(3)
     if not stop_button():
         raise Miss("the drive did not start")
+
+
+def drive(kind):
+    start_drive()
     time.sleep(25)
     if not stop_button():
         raise Miss("the drive ended by itself")
@@ -257,6 +277,10 @@ def drive(kind):
         if seen(bad):
             raise Miss(f"driving with {bad}")
     shot(f"{kind}-driving")
+    stop_drive()
+
+
+def stop_drive():
     press(stop_button())
     if not seen("Stop this drive?", 8):
         raise Miss("Stop does not ask")
@@ -264,6 +288,34 @@ def drive(kind):
     time.sleep(8)
     if stop_button():
         raise Miss("the drive did not stop")
+
+
+def sent():
+    with open(f"{OUT}/radio.txt") as f:
+        return sum(1 for x in f if x.startswith(("COMMAND", "SENT channel MS:")))
+
+
+def screen_off():
+    """The car stands for more than three minutes with the screen off, then drives on: checks have to go on."""
+    start_drive()
+    time.sleep(10)
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    time.sleep(200)
+    counts = []
+    for i in range(70):
+        adb("emu", "geo", "fix", "-83.0007", f"{39.9612 + i * 0.00018:.5f}")
+        if i in (20, 69):
+            counts.append(sent())
+        time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(3)
+    if not stop_button():
+        raise Miss("the drive ended by itself")
+    stop_drive()
+    print(f"NOTE screen off: {counts[1] - counts[0]} sends in 50 s", flush=True)
+    if counts[1] <= counts[0]:
+        raise Miss("nothing was sent any more after the car stood for three minutes")
 
 
 def flow(kind, name, body):
@@ -329,6 +381,8 @@ for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     flow(kind, "messages", lambda: messages(kind, kind == "new"))
     if kind != "old":
         flow(kind, "drive", lambda: drive(kind))
+        if kind == "new":
+            flow(kind, "screen-off", screen_off)
     else:  # does the version people have now recover from it? Only a record, nothing to pass
         take_location_back()
         flow(kind, "location-dropped", location)

@@ -95,7 +95,7 @@ mixin _ObserverWiring on ChangeNotifier {
       sign: () => s.radioSessions.session?.sign ?? link.sign,
       clock: s.services.clock,
     );
-    p.setForeground(_observerForeground);
+    p.setForeground(handoffRuns);
     _handoff = p;
     _handoffKey = key;
     _handoffSub = p.changes.listen((st) {
@@ -106,6 +106,14 @@ mixin _ObserverWiring on ChangeNotifier {
     });
     p.start();
   }
+
+  /// The hand-off runs while the app is in front, and behind (locked screen, another app) for as long as a drive records:
+  /// location updates keep the app running then. Not behind in Saver, which holds uploads until Stop. Otherwise the
+  /// radio keeps its packets until the app is back in front.
+  bool get handoffRuns => _observerForeground || (_s.driving && PowerProfile.current.uploadDuringDrive);
+
+  /// Called when the app goes behind or comes back, and when a drive starts or stops.
+  void _handoffFollows() => _handoff?.setForeground(handoffRuns);
 
   void _dropHandoff() {
     final p = _handoff;
@@ -208,7 +216,7 @@ mixin _ObserverWiring on ChangeNotifier {
   void _observerForegroundChanged(bool fg) {
     if (fg == _observerForeground) return;
     _observerForeground = fg;
-    _handoff?.setForeground(fg);
+    _handoffFollows();
     _updateObserverEngine();
   }
 
