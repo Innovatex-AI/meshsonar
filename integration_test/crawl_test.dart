@@ -28,7 +28,9 @@ final List<String> _roots = () {
 }();
 const _every = [
   'settings:display', 'settings:radio', 'settings:notifications', 'settings:wardriving', 'settings:privacy', 'settings:driver', //
-  'settings:storage', 'settings:about-section', 'settings', 'map', 'contacts', 'chats', 'tools:planner', 'tools:network:live', //
+  'settings:storage', 'settings:about-section', 'settings', 'map', 'map:layers', 'contacts', 'chats', //
+  'tools:planner', 'tools:planner:reach', 'tools:planner:link', 'tools:planner:coverage', 'tools:planner:findSites', 'tools:planner:whereToDrive', //
+  'tools:network:live', //
   'tools:network:packets', 'tools:network:nodes', 'tools:network:channels', 'tools:network:observers', 'tools:network:analytics', 'tools:network:tools', //
   'tools:my-repeaters', 'tools:drives', 'tools:trace', 'tools:discover', 'tools:regions', 'tools:adverts', 'tools:rxLog', //
   'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools',
@@ -201,6 +203,7 @@ List<_Item> _items(WidgetTester t) {
     if (e.findAncestorWidgetOfExactType<CupertinoNavigationBarBackButton>() != null || e.widget is CupertinoNavigationBarBackButton) continue;
     // The Network sections are roots of their own (tools:network:packets): the strip that switches them is worked with the first one.
     if (_root.split(':').length > 2 && !_root.endsWith(':live') && e.findAncestorWidgetOfExactType<AppBar>() != null && find.byType(NetworkSectionStrip).evaluate().isNotEmpty) continue;
+    if (_root.startsWith('tools:planner:') && (_keyAround(e) ?? '').startsWith('planner-mode-')) continue; // each mode is a root of its own
     final tip = _tooltipAround(e);
     final text = _textsIn(e);
     final label = text.isNotEmpty ? text : (tip ?? _rowWords(e));
@@ -401,7 +404,7 @@ class _Crawler {
   Future<bool> _go(List<(String, double)> path) async {
     await popToRoots(t);
     await home();
-    await _closePanels();
+    if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
       if (!await _step(id, at)) {
@@ -585,12 +588,22 @@ void main() {
         }
         await openShellTab(t, tab);
         if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
-        if (parts.length > 1) {
+        if (_root == 'map:layers') {
+          final open = find.byKey(const Key('drive-map-layers')).hitTestable();
+          if (open.evaluate().isNotEmpty) await t.tap(open);
+          await pumpFor(t, const Duration(milliseconds: 900));
+        } else if (parts.length > 1) {
           final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
           await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
           await t.tap(row);
           await pumpFor(t, const Duration(milliseconds: 1500));
-          if (parts.length > 2) {
+          if (parts.length > 2 && parts[1] == 'planner') {
+            final mode = find.byKey(Key('planner-mode-${parts[2]}'));
+            await waitFor(t, mode, timeout: const Duration(seconds: 10));
+            await t.ensureVisible(mode);
+            await t.tap(mode);
+            await pumpFor(t, const Duration(milliseconds: 1500));
+          } else if (parts.length > 2) {
             final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
             await t.ensureVisible(strip);
             await pumpFor(t, const Duration(milliseconds: 300));
