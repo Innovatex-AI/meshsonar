@@ -129,7 +129,7 @@ void main() {
       expect(find.text('Transmissions'), findsNothing);
       expect(find.textContaining('Data span'), findsNothing);
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-unique'))).data, '211');
-      expect(t.widget<Text>(find.byKey(const Key('overview-stat-signal'))).data, '4.52 dB');
+      expect(t.widget<Text>(find.byKey(const Key('overview-stat-signal'))).data, '4.5 dB');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-hops'))).data, '2.5');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-channels'))).data, '7');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-size'))).data, '61 bytes');

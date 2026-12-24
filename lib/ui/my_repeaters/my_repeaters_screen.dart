@@ -26,7 +26,7 @@ import '../design/app_surfaces.dart';
 import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/nodes/node_ui.dart' show readableName;
-import '../network/packets/packet_ui.dart' show dotJoin, snrText;
+import '../network/packets/packet_ui.dart' show dotJoin, avgSnrText;
 import '../radios/repeater_admin/admin_common.dart' show uptimeText;
 import '../region/region_common.dart' show groupInt;
 import 'my_repeaters_common.dart';
@@ -363,7 +363,7 @@ class MyRepeaterTile extends StatelessWidget {
       if (r.relays24h != null) '${groupInt(r.relays24h!)} relayed in 24 h',
       if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
-      if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
+      if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',
       if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
     ]);
     final alertLine = !alertsOn

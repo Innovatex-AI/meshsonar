@@ -79,6 +79,9 @@ String byteValueText(Object? v) {
 /// are 32-bit floats, which print as "11.800000190734863" when left alone.
 String snrText(double? v) => v == null ? 'no reading' : '${trimDecimals(v)} dB';
 
+/// An average signal: one decimal, since an average is not a radio's quarter-dB reading.
+String avgSnrText(double? v) => v == null ? 'no reading' : '${trimDecimals(v, places: 1)} dB';
+
 /// A number with at most [places] decimals and no trailing zeros: 11.8, 1.75, 10, -6.8.
 String trimDecimals(double v, {int places = 2}) {
   var s = v.toStringAsFixed(places);

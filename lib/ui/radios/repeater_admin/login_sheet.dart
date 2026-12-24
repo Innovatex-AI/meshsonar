@@ -393,6 +393,7 @@ class _LoginSheetState extends State<LoginSheet> {
               CupertinoButton.filled(
                 key: const Key('login-go'),
                 minimumSize: const Size(double.infinity, 50),
+                foregroundColor: waiting || _pw.text.isNotEmpty ? null : t.colorScheme.onSurfaceVariant,
                 onPressed: waiting ? () { m.cancel(); } : (_pw.text.isEmpty ? null : () => _go()),
                 child: Text(waiting ? 'Cancel login' : 'Log in'),
               ),
