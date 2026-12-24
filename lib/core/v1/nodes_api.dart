@@ -70,7 +70,7 @@ String nodeStatusLabel(String s, {String? label}) =>
     label ??
     switch (s) {
       'active' => 'Active',
-      'degraded' => 'Heard less often',
+      'degraded' => 'Quiet',
       'silent' => 'Not heard lately',
       _ => 'Not known',
     };
@@ -1389,7 +1389,7 @@ class NodesApi {
       body = null;
     }
     if (res.statusCode != 200 || body is! Map<String, dynamic>) {
-      final msg = body is Map && body['error'] is String ? body['error'] as String : 'The server answered ${res.statusCode}.';
+      final msg = res.statusCode < 429 && body is Map && body['error'] is String ? body['error'] as String : serverErrorText(res.statusCode);
       throw V1Error(status: res.statusCode, code: res.statusCode == 429 ? 'rate_limited' : 'http_${res.statusCode}', message: msg);
     }
     return (body, offlineAsOfOf(res));

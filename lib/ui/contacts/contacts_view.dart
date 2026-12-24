@@ -4,6 +4,7 @@
 //
 // Swipe: leading Message and Favourite, trailing Ping and Remove (action sheet). Tap = the Contact profile, always.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -127,12 +128,18 @@ class _ContactsViewState extends State<ContactsView> {
       cancelKey: const Key('remove-picked-cancel'),
     );
     if (choice != 1 || !mounted) return;
-    final keys = List.of(_picked);
+    final gone = [for (final k in _picked) ?_c.contact(k)];
     _endSelect();
-    for (final k in keys) {
-      await _m.remove(k);
+    for (final c in gone) {
+      await _m.remove(c.publicKey);
     }
-    if (mounted) showAppToast(context, '$n ${n == 1 ? 'contact' : 'contacts'} removed.');
+    if (!mounted) return;
+    final m = _m;
+    showAppToast(context, '$n ${n == 1 ? 'contact' : 'contacts'} removed.', actionLabel: 'Undo', onAction: () async {
+      for (final c in gone) {
+        await restoreContact(m, c);
+      }
+    });
   }
 
   Widget _selectBar(BuildContext context) {
@@ -162,7 +169,7 @@ class _ContactsViewState extends State<ContactsView> {
             minimumSize: const Size(Hit.min, Hit.min),
             padding: EdgeInsets.zero,
             onPressed: _favouritePicked,
-            child: Text(fav ? 'Favourite' : 'Unfavourite'),
+            child: Text(fav ? 'Favorite' : 'Unfavorite'),
           ),
           CupertinoButton(
             key: const Key('contacts-select-remove'),
@@ -212,7 +219,7 @@ class _ContactsViewState extends State<ContactsView> {
             else if (groups.isEmpty)
               SliverFillRemaining(hasScrollBody: false, child: _noMatch(context, q))
             else ...[
-              if (groups.favourites.isNotEmpty) _section('Favourites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
+              if (groups.favourites.isNotEmpty) _section('Favorites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
               for (final g in groups.letters) _section(g.letter, Key('title-letter-${g.letter}'), g.rows, now),
             ],
             if (people > 0 && !groups.isEmpty) SliverToBoxAdapter(child: _foot(context)),
@@ -237,7 +244,8 @@ class _ContactsViewState extends State<ContactsView> {
   Widget _searchField(int people) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
         child: SizedBox(
-          height: Hit.min,
+          // Grows with the text size, so the words in the field are never cut off.
+          height: math.max(Hit.min, MediaQuery.textScalerOf(context).scale(17) * 1.3 + 16),
           child: CupertinoSearchTextField(
           key: const Key('contacts-search'),
           controller: _search,
@@ -281,7 +289,7 @@ class _ContactsViewState extends State<ContactsView> {
         // Decision D1 (build 77): the app never takes a contact off the radio to make room. It says the list is full and
         // opens the radio's own list, where the person chooses what goes.
         text: '$radioContactListFullText${s.radioCount != null && s.capacity != null ? ' (${s.radioCount} of ${s.capacity})' : ''}. '
-            'Nobody new can be added, and a message to someone who is not on it cannot be sent, until you remove a contact from the radio.',
+            'To add or message someone new, take a contact off the radio first.',
         actions: [_CardButton(const Key('banner-free'), 'Manage radio contacts', () => showRadioListSheet(context, _c))],
       );
     } else if (_m.shouldOfferAskFirst) {
@@ -369,7 +377,7 @@ class _ContactsViewState extends State<ContactsView> {
         onMessage: !_selecting && canMessage && (c.type == ContactType.companion || c.type == ContactType.room) && !c.blocked ? () => _message(c) : null, actions: {
       const CustomSemanticsAction(label: 'Select'): () => _toggle(c),
       if (canMessage) const CustomSemanticsAction(label: 'Message'): () => _message(c),
-      CustomSemanticsAction(label: c.favourite ? 'Remove from favourites' : 'Add to favourites'): () => _favourite(c),
+      CustomSemanticsAction(label: c.favourite ? 'Remove from favorites' : 'Add to favorites'): () => _favourite(c),
       const CustomSemanticsAction(label: 'Ping'): () => unawaited(_ping(c)),
       const CustomSemanticsAction(label: 'Remove'): () => unawaited(_remove(c)),
     });
@@ -383,7 +391,7 @@ class _ContactsViewState extends State<ContactsView> {
           key: Key('swipe-favourite-${c.publicKey.substring(0, 8)}'),
           color: col.warning,
           symbol: c.favourite ? AppSymbols.star : AppSymbols.starFill,
-          label: c.favourite ? 'Unfavourite' : 'Favourite',
+          label: c.favourite ? 'Unfavorite' : 'Favorite',
           onTap: () => _favourite(c),
         ),
       ]),
@@ -405,7 +413,7 @@ class _ContactsViewState extends State<ContactsView> {
         if (showUsage)
           _FootRow(
             key: const Key('contacts-usage'),
-            label: '${s.radioCount} of ${s.capacity} on your radio · Manage',
+            label: '${s.radioCount} of ${s.capacity} contacts on your radio',
             onTap: () => showRadioListSheet(context, _c),
           ),
       ]),

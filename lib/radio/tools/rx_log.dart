@@ -14,6 +14,7 @@ import 'dart:typed_data';
 
 import '../crypto.dart';
 import '../packet.dart';
+import '../path_tools.dart' show meshId;
 import '../radio_api.dart' show RxPacket;
 import 'advert_decode.dart';
 import 'tool_state.dart';
@@ -111,21 +112,37 @@ class RxLogEntry {
   int? get payloadType => packet?.payloadType;
   int? get routeType => packet?.routeType;
   int get hops => packet?.hopCount ?? 0;
-  List<String> get pathHex => packet?.pathHex ?? const [];
+
+  /// The repeater hashes in the packet's path. A TRACE keeps its hops in the payload and the signal each one measured where
+  /// other packets keep the path (Mesh.cpp), so it has none.
+  List<String> get pathHex => isTrace ? const [] : packet?.pathHex ?? const [];
+  bool get isTrace => payloadType == PayloadType.trace;
+
+  /// The route in words. A flood packet lists the repeaters behind it, a direct packet the ones still ahead.
+  String get routeWords {
+    final p = packet;
+    if (p == null) return 'Not a valid packet';
+    final n = p.hopCount;
+    final hopsText = '$n ${n == 1 ? 'hop' : 'hops'}';
+    if (isTrace) return n == 0 ? 'Trace, just sent' : 'Trace, $hopsText done';
+    final direct = p.routeType == RouteType.direct || p.routeType == RouteType.transportDirect;
+    if (direct) return '${routeName(p.routeType)}, ${n == 0 ? 'last hop' : '$hopsText to go'}';
+    return '${routeName(p.routeType)}, ${n == 0 ? 'no repeater' : hopsText}';
+  }
   bool get isGroup => payloadType == PayloadType.grpTxt || payloadType == PayloadType.grpData;
 
   /// The channel hash byte of a group packet (hex), for "some other channel" rows.
   String? get channelHashHex => isGroup && packet!.payload.isNotEmpty ? packet!.payload[0].toRadixString(16).padLeft(2, '0') : null;
 
-  /// One plain line: "Advert from INNO-OB-2 (repeater)", "Channel message, known channel: Public", "Ack".
+  /// One plain line: "Advert from INNO-OB-2 (repeater)", "Channel message, on Public", "Ack".
   String get summary {
     final p = packet;
     if (p == null) return 'Not a valid packet ($length bytes)';
     final t = payloadTypeName(p.payloadType);
-    if (advert != null) return '$t from ${advert!.name.isEmpty ? advert!.publicKeyHex.substring(0, 8) : advert!.name} (${advertTypeName(advert!.nodeType)})';
+    if (advert != null) return '$t from ${advert!.name.isEmpty ? meshId(advert!.publicKeyHex) : advert!.name} (${advertTypeName(advert!.nodeType)})';
     if (isGroup) {
       if (channelText != null) return '$knownChannel: $channelText';
-      return knownChannel != null ? '$t, known channel: $knownChannel' : '$t on another channel';
+      return knownChannel != null ? '$t on $knownChannel' : '$t on another channel';
     }
     return t;
   }

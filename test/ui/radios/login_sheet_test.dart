@@ -38,6 +38,26 @@ Future<void> typeAndGo(WidgetTester t, String pw) async {
 }
 
 void main() {
+  testWidgets('the late answer of a cancelled login does not fail the login that followed it', (t) async {
+    await size(t);
+    final answers = <Completer<LoginOutcome>>[];
+    final m = model((pw, {required guest, required route}) {
+      answers.add(Completer());
+      return answers.last.future;
+    });
+    addTearDown(m.dispose);
+    final first = m.submit('one');
+    m.cancel();
+    final second = m.submit('two');
+    answers[0].complete(const LoginOutcome(LoginKind.noReply));
+    await first;
+    expect(m.phase, LoginPhase.waiting, reason: 'the second login is still on the air');
+    expect(m.outcome, isNull);
+    answers[1].complete(const LoginOutcome(LoginKind.admin));
+    expect((await second).kind, LoginKind.admin);
+    await t.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('one password field, a guest button, and no Admin/Guest switch', (t) async {
     await size(t);
     await t.pumpWidget(host(model((pw, {required guest, required route}) async => const LoginOutcome(LoginKind.admin))));

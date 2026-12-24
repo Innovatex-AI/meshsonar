@@ -107,9 +107,9 @@ void main() {
     expect(s.search('   ').length, idx.length, reason: 'a blank query lists everything in the original order');
   });
 
-  test('groupByCountry: countries by name, regions kept in the order given, no-country last', () {
+  test('groupByCountry: the US and Canada, then countries by name, regions kept in the order given, no-country last', () {
     final g = groupByCountry([...idx, r('NOW', 'Nowhere')]);
-    expect(g.map((x) => x.label), ['Brazil', 'Canada', 'Germany', 'Moldova', 'Sweden', 'United States', 'Other']);
+    expect(g.map((x) => x.label), ['United States', 'Canada', 'Brazil', 'Germany', 'Moldova', 'Sweden', 'Other']);
     expect(g.firstWhere((x) => x.code == 'US').regions.map((x) => x.code), ['CMH', 'CVG', 'COL']);
   });
 

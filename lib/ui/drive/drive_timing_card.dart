@@ -76,7 +76,7 @@ class DriveTimingView extends StatelessWidget {
               if (held != null) Text(held, key: const Key('timing-held'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               if (s.lowAccuracyPings > 0)
                 Text(
-                  '${s.lowAccuracyPings} ping${s.lowAccuracyPings == 1 ? ' was' : 's were'} sent from a GPS fix worse than $over; its accuracy is stored with the ping.',
+                  '${s.lowAccuracyPings} ping${s.lowAccuracyPings == 1 ? ' was' : 's were'} sent with GPS worse than ±$over.',
                   key: const Key('timing-lowacc'),
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),

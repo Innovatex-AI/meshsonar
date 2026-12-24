@@ -307,7 +307,7 @@ class _NewChatBodyState extends State<_NewChatBody> {
     if (q.isEmpty) {
       final recents = _recents(people);
       if (recents.isNotEmpty) {
-        children.add(_sectionLabel('Recent & favourites'));
+        children.add(_sectionLabel('Recent & favorites'));
         children.add(SizedBox(
           height: 92,
           child: ListView.builder(

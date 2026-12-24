@@ -502,8 +502,10 @@ class _MiniBars extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(first, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              Text(last, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              // Two full dates did not fit side by side on a small phone with larger text: each takes at most half and wraps.
+              Flexible(child: Text(first, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+              const SizedBox(width: Gap.s),
+              Flexible(child: Text(last, textAlign: TextAlign.end, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
             ],
           ),
         ],
@@ -627,7 +629,7 @@ class _FindingsBody extends StatelessWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: rows[i].title,
+                              text: RegExp(r'[.!?]$').hasMatch(rows[i].title) ? rows[i].title : '${rows[i].title}.',
                               style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             TextSpan(text: ' ${rows[i].detail}'),
@@ -722,7 +724,7 @@ class _HealthBody extends StatelessWidget {
               ],
             ),
           Text(
-            'Relayed in the last 24 h · $heardLabel7d · mean SNR over 7 days. $heardLabel7d: $heardHelpText',
+            'Relayed in the last 24 h · $heardLabel7d · average SNR over 7 days. $heardLabel7d: $heardHelpText',
             style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
           ),
         ],
@@ -901,7 +903,7 @@ class _GateBody extends StatelessWidget {
       children: [
         if (g == null)
           Text(
-            'The check could not be read. The stored daily record is below; today\'s check did not answer.',
+            'Today\'s check did not load. Earlier days are below.',
             key: const Key('gate-unreadable'),
             style: t.textTheme.bodySmall,
           )

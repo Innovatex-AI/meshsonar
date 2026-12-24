@@ -45,6 +45,31 @@ void main() {
     expect(find.byKey(const Key('contacts-select-bar')), findsNothing);
   });
 
+  testWidgetsT('Remove several has an Undo that brings every one of them back, on the phone and on the radio', (tester) async {
+    final rig = await pumpSelect(tester);
+    rig.chat.contacts.setNotes(keyN(2), 'met at the park');
+    rig.chat.contacts.setFavourite(keyN(2), true);
+    await tester.pumpAndSettle();
+    await tester.longPress(tile(1));
+    await tester.pumpAndSettle();
+    await tester.tap(tile(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contacts-select-remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('remove-picked-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(rig.store.contacts.get(radioA, keyN(1)), isNull);
+    expect(rig.port.table.length, 4);
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(rig.port.table.length, 6);
+    expect(rig.store.contacts.get(radioA, keyN(1)), isNotNull);
+    expect(rig.store.contacts.get(radioA, keyN(2))!.notes, 'met at the park');
+    expect(rig.store.contacts.get(radioA, keyN(2))!.favourite, isTrue);
+  });
+
   for (final size in [(w: 375.0, h: 667.0), (w: 393.0, h: 852.0)]) {
     for (final scale in [1.0, 2.0, 3.1]) {
       for (final b in Brightness.values) {

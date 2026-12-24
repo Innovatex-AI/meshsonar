@@ -1,8 +1,7 @@
 // The one time formatter (Round 2 N-U8): every helper in the phone's time and in UTC, the legacy shapes in
-// lib/ui/widgets.dart and lib/core/zone_time.dart that now sit on top of it, and the always-UTC labels.
+// lib/ui/widgets.dart that now sit on top of it, and the always-UTC labels.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/time_format.dart';
-import 'package:meshsonar/core/zone_time.dart';
 import 'package:meshsonar/ui/widgets.dart' show formatDateTime, formatTime;
 
 /// A fixed "phone" five hours behind UTC, called EST, so results do not depend on the machine running the test.
@@ -189,16 +188,6 @@ void main() {
       expect(formatTime(t), '23:14:05 UTC');
       expect(formatTime(t).substring(0, 5), '23:14');
       expect(formatDateTime(t), 'Tue 10 Nov 2026, 23:14 UTC');
-    });
-
-    test('Findings times (formatInZone, zoneAbbr) follow the setting, not the region zone', () {
-      final late = DateTime.utc(2026, 11, 11, 3, 50);
-      expect(formatInZone(late, 'America/Los_Angeles'), 'Nov 10, 2026, 10:50 PM EST');
-      expect(zoneAbbr('America/Los_Angeles', late), 'EST');
-      expect(formatInZone(null, 'America/New_York'), '—');
-      activeTimeZone = TimeZonePreference.utc;
-      expect(formatInZone(late, 'America/Los_Angeles'), 'Nov 11, 2026, 3:50 AM UTC');
-      expect(zoneAbbr(null, late), 'UTC');
     });
   });
 }

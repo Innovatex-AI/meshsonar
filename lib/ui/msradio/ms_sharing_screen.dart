@@ -19,7 +19,7 @@ class MsSharingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         key: const Key('ms-sharing-screen'),
-        appBar: AppBar(title: const Text('Sharing and wardrive')),
+        appBar: AppBar(title: const Text('Sharing')),
         body: MsLive<MsUplink>(
           c: c,
           every: kMsMinPoll,
@@ -107,7 +107,7 @@ class _SharingBodyState extends State<_SharingBody> {
       InsetGroup(header: 'On the radio', rows: [
         sw('ms-capture', 'Log what the radio hears', 'Every packet heard is kept in the radio\'s log.', u.capture,
             (v) => _set('capture', capture: v)),
-        sw('ms-share', 'Share with MeshSonar', 'The radio sends what it hears to MeshSonar itself, live or later.', u.share,
+        sw('ms-share', 'Share with MeshSonar', 'The radio sends what it hears to MeshSonar, live or later.', u.share,
             (v) => _set('share', share: v)),
         sw(
             'ms-wardrive',
@@ -154,15 +154,15 @@ class _SharingBodyState extends State<_SharingBody> {
           ),
         ],
       ),
-      InsetGroup(header: 'Uplink', rows: [
-        MsValueRow('State', u.state ?? '—'),
+      InsetGroup(header: 'Upload', rows: [
+        MsValueRow('State', u.state ?? 'Unknown'),
         MsValueRow('Heard', '${msCount(l?.heard)} · ${msCount(l?.heardHour)} last hour'),
         MsValueRow('Sent', '${msCount(l?.sent)} · ${msCount(l?.sentHour)} last hour'),
       ]),
       Padding(
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.xs, 0, Layout.screenMargin + Gap.xs, Gap.l),
         child: Text(
-          'The radio uploads its own data over its own Wi-Fi. This app does not upload anything it reads from the radio.',
+          'With no connection, packets wait on the radio and are sent later.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
       ),

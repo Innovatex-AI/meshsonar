@@ -47,7 +47,7 @@ class ContextEraseOutcome {
           return const ContextEraseOutcome(ContextEraseStatus.unavailable, serverCannotEraseText);
         case 401 || 403:
           return const ContextEraseOutcome(ContextEraseStatus.keyRefused,
-              'The server does not recognise this driver key, so it cannot match any data to you. Nothing was erased.');
+              'The server does not know this phone, so it cannot match any data to you. Nothing was erased.');
         case null:
           return const ContextEraseOutcome(
               ContextEraseStatus.offline, 'Can\'t reach the server. The erase is remembered and sent again by itself when there is signal.');
@@ -58,7 +58,7 @@ class ContextEraseOutcome {
 
   static const ContextEraseOutcome unavailable = ContextEraseOutcome(ContextEraseStatus.unavailable, serverCannotEraseText);
   static const ContextEraseOutcome noKey = ContextEraseOutcome(
-      ContextEraseStatus.noKey, 'This phone has no driver key, so there is nothing of yours on the server to erase.');
+      ContextEraseStatus.noKey, 'This phone has no key, so there is nothing of yours on the server to erase.');
 }
 
 /// The drive-context part of an upload's one-line result ("5 context samples", "2 context items refused by the
@@ -72,6 +72,15 @@ List<String> contextReportParts(SyncReport r) {
       '${n(r.samplesRejected + r.contextRejected, 'context item', 'context items')} refused by the server',
     if (r.contextFallbacks > 0)
       'the server refused the context of ${n(r.contextFallbacks, 'drive', 'drives')} as a whole, so only the drive went up; the context is tried again next time',
+  ];
+}
+
+/// For the upload message people read: only what the server refused, in plain words. The counts of what went up are in the log.
+List<String> contextRefusedParts(SyncReport r) {
+  final n = r.samplesRejected + r.contextRejected;
+  return [
+    if (n > 0) '$n extra ${n == 1 ? 'reading' : 'readings'} refused by the server',
+    if (r.contextFallbacks > 0) 'the drive\'s extra readings were refused and are tried again next time',
   ];
 }
 

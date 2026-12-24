@@ -66,6 +66,7 @@ class Server {
   /// First page of the public channel (newest first) and what a poll (`cursor=NEWER...`) answers.
   List<Map<String, dynamic>> first = [msg(3), msg(2, hidden: true), msg(1)];
   List<Map<String, dynamic>> older = [];
+  bool olderFails = false;
   List<Map<String, dynamic>> newer = [];
   int polls = 0;
   int reportStatus = 202;
@@ -92,6 +93,7 @@ class Server {
     }
     if (p == '/v1/channels/public/messages') {
       final c = q['cursor'];
+      if (c == 'OLDER' && olderFails) return js({'error': {'code': 'internal', 'message': 'boom', 'requestId': 'r'}}, 500);
       if (c == 'OLDER') return js({'data': older, 'page': {'limit': 50, 'next': null}, 'meta': meta()});
       if (c != null && c.startsWith('NEWER')) {
         polls++;
@@ -401,6 +403,43 @@ void main() {
       await settle(t);
       expect(find.text('message number 1'), findsOneWidget);
       expect(find.byKey(const Key('channel-start')), findsOneWidget);
+    });
+
+    testWidgets('the sender name stays readable at the largest text size', (t) async {
+      phone(t);
+      t.platformDispatcher.textScaleFactorTestValue = 3.1;
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(reader());
+      await settle(t);
+      expect(t.getSize(find.text('Sender 3')).width, greaterThan(100));
+    });
+
+    testWidgets('older messages that fail to load are asked for again by the button, not by scrolling', (t) async {
+      phone(t);
+      s.first = [for (var i = 60; i >= 11; i--) msg(i)];
+      s.older = [for (var i = 10; i >= 1; i--) msg(i)];
+      s.olderFails = true;
+      await t.pumpWidget(reader());
+      await settle(t);
+      int asked() => s.at('/v1/channels/public/messages').where((r) => r.url.queryParameters['cursor'] == 'OLDER').length;
+      final list = t.widget<ListView>(find.byKey(const Key('channel-messages'))).controller!;
+      list.jumpTo(list.position.maxScrollExtent);
+      await settle(t);
+      final n = asked();
+      for (var i = 0; i < 5; i++) {
+        list.jumpTo(list.position.maxScrollExtent - 100);
+        await settle(t);
+        list.jumpTo(list.position.maxScrollExtent);
+        await settle(t);
+      }
+      expect(asked(), n, reason: 'scrolling does not ask again');
+      expect(find.text('Older messages did not load. Try again'), findsOneWidget);
+      s.olderFails = false;
+      await t.tap(find.byKey(const Key('channel-older')));
+      await settle(t);
+      list.jumpTo(list.position.maxScrollExtent);
+      await settle(t);
+      expect(find.text('message number 1'), findsOneWidget);
     });
 
     testWidgets('an empty channel in a region with no feed says so; a private channel link explains itself', (t) async {

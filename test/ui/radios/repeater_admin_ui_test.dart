@@ -1,6 +1,8 @@
 // Repeater admin screens against the fake repeater (measured behaviours): login, overview, health check, settings editor with
 // review/confirm/read-back/undo, neighbours, regions, access, console; guest mode; large text, dark, phone and tablet sizes,
 // semantics and tap targets.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/repeater_admin.dart';
@@ -67,7 +69,7 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('review-change')));
       expect(find.text('INNO-OB-2'), findsWidgets);
       expect(find.byKey(const Key('review-new')), findsOneWidget);
-      expect(find.textContaining('Renames the repeater from "INNO-OB-2" to "Hilltop 2"'), findsOneWidget);
+      expect(find.textContaining('show the new name after its next announce'), findsOneWidget);
       expect(find.byKey(const Key('review-effect')), findsOneWidget);
       expect(rig.rep.name, 'INNO-OB-2', reason: 'review sends nothing');
       await tester.tap(find.byKey(const Key('review-apply')));
@@ -218,10 +220,10 @@ void main() {
       await openAdmin(tester, setup: (r) => r.neighbours.clear());
       await tapTab(tester, 'neighbours');
       await pumpUntilFound(tester, find.byKey(const Key('neighbours-empty')));
-      expect(find.textContaining('does not hear any other repeater'), findsOneWidget);
+      expect(find.textContaining('hears no other repeater'), findsOneWidget);
     });
 
-    adminTest('Look for neighbours confirms first', (tester) async {
+    adminTest('Look for neighbors confirms first', (tester) async {
       final rig = await openAdmin(tester);
       await tapTab(tester, 'neighbours');
       await pumpUntilFound(tester, find.byKey(const Key('discover-neighbours')));
@@ -310,6 +312,44 @@ void main() {
       expect(rig.rep.guestPassword, 'hunter22');
       expect(find.textContaining('hunter22'), findsNothing);
       expect(find.byKey(const Key('result-undo')), findsNothing, reason: 'the old password was never shown, so it cannot be put back');
+    });
+
+    adminTest('read-only password: no row on older firmware; on 1.19 it is set, shown as on, and turned off', (tester) async {
+      final old = await openAdmin(tester);
+      await tapTab(tester, 'access');
+      await pumpUntilFound(tester, find.byKey(const Key('set-guest-password')));
+      await pumpUntil(tester, () => !old.controller.loadingAcl);
+      expect(find.byKey(const Key('set-ro-password')), findsNothing);
+
+      old.rep.roPassword = '';
+      unawaited(old.controller.loadAcl());
+      await pumpUntilFound(tester, find.byKey(const Key('set-ro-password')));
+      expect(find.textContaining('Off. Set one'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('set-ro-password')));
+      await tester.tap(find.byKey(const Key('set-ro-password')));
+      await frames(tester);
+      expect(find.text('New read-only password'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('editor-review')));
+      await tester.pump();
+      expect(find.text('Enter a password.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('editor-secret')), 'lookonly1');
+      await tester.enterText(find.byKey(const Key('editor-secret-repeat')), 'lookonly1');
+      await tester.tap(find.byKey(const Key('editor-review')));
+      await pumpUntilFound(tester, find.byKey(const Key('review-apply')));
+      await tester.tap(find.byKey(const Key('review-apply')));
+      await pumpUntilFound(tester, find.byKey(const Key('result-verified')));
+      expect(old.rep.roPassword, 'lookonly1');
+      expect(find.textContaining('lookonly1'), findsNothing);
+      Navigator.of(tester.element(find.byKey(const Key('result-verified')))).pop();
+      await frames(tester);
+      expect(find.textContaining('On. Lets someone read'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('set-ro-password')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('clear-ro-password')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('clear-ro-confirm')));
+      await pumpUntil(tester, () => old.rep.roPassword == '');
+      await pumpUntilFound(tester, find.textContaining('Off. Set one'));
     });
 
     adminTest('admin password change needs CHANGE PASSWORD typed', (tester) async {

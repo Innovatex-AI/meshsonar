@@ -1,5 +1,5 @@
 // Shared bits of the Packets screens (AZ-3.2): byte-group colours (the inspector and its legend), hop-confidence
-// badges, plain value formatting, the "website twin" line and small helpers. One typeface (the theme's), the
+// badges, plain value formatting and small helpers. One typeface (the theme's), the
 // monospace style from the design system for hex (AppType.mono).
 import 'package:flutter/material.dart';
 
@@ -156,22 +156,6 @@ class PacketNote extends StatelessWidget {
         const SizedBox(width: Gap.s),
         Expanded(child: Text(text, style: t.textTheme.bodyMedium)),
       ]),
-    );
-  }
-}
-
-/// "On the website: cmh.meshsonar.com/packets" (the parity rule: every screen names its web twin).
-class WebTwinLine extends StatelessWidget {
-  final Uri web;
-  const WebTwinLine(this.web, {super.key});
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final s = '${web.host}${web.path}${web.hasQuery ? '?${web.query}' : ''}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gap.s),
-      child: Text('On the website: $s',
-          key: const Key('packets-web-twin'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
     );
   }
 }

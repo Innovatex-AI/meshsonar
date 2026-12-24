@@ -271,7 +271,7 @@ void main() {
       await pump(tester);
       await tester.pump(const Duration(seconds: 5));
       expect(find.byKey(const Key('regions-search')), findsOneWidget);
-      expect(find.byKey(const Key('regions-country-AU')), findsOneWidget);
+      expect(find.byKey(const Key('regions-country-US')), findsOneWidget);
       expect(find.byKey(const Key('regions-compare-scope')), findsOneWidget);
       expect(find.textContaining('of 559 regions read so far'), findsOneWidget);
       expect(find.byKey(const Key('regions-compare')), findsNothing, reason: 'collapsed until opened');

@@ -62,16 +62,18 @@ void main() {
     expect(find.byKey(const Key('plan-footprint-layer')), findsOneWidget, reason: 'drawn on the map');
     expect(find.byKey(const Key('coverage-result')), findsOneWidget);
     expect(find.byKey(const Key('coverage-area')), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('coverage-details')));
+      await settle(tester);
     expect(find.textContaining('Already covered today'), findsOneWidget);
     expect(find.textContaining('New area not covered today'), findsOneWidget);
-    expect(find.textContaining('Longest link (Estimate)'), findsOneWidget);
+    expect(find.textContaining('Longest link'), findsOneWidget);
     // Round 4 P-U4: plain words first; the antenna line is its height, power and gain are with the numbers; bands without dB.
     expect(tester.widget<PlanFact>(find.byKey(const Key('coverage-antenna'))).value, endsWith('above ground'));
     expect(find.byKey(const Key('coverage-power')), findsOneWidget);
     expect(find.textContaining('dB margin)'), findsNothing);
     expect(find.text('Fringe'), findsWidgets);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing, reason: 'the Spot field is the app\'s pick field'); 
-    expect(find.textContaining('no census counts'), findsOneWidget, reason: 'people only where census data exists');
+    expect(find.textContaining('People'), findsNothing, reason: 'people only where census data exists');
     expect(find.byKey(const Key('coverage-union')), findsOneWidget);
     expect(find.byKey(const Key('coverage-legend')), findsOneWidget);
     expect(body.viewForTest!.areaKm2, closeTo(12.6, 1.5), reason: 'the 2 km disc at the SF7 decode limit');
@@ -88,11 +90,14 @@ void main() {
     await _estimate(tester);
     final base = body.viewForTest!.areaKm2;
 
+      await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
+      await settle(tester);
     final snr = tester.widget<Slider>(find.byKey(const Key('coverage-min-snr-slider')));
     snr.onChangeEnd!(11); // stop 11 = +7.5 dB SNR (15 dB over the SF7 floor)
     await settle(tester);
     expect(body.viewForTest!.minSnrDb, 7.5);
     expect(body.viewForTest!.areaKm2, lessThan(base * 0.5));
+    await tapIn(tester, find.byKey(const Key('coverage-details')));
     expect(find.textContaining('At your "show signal at least" setting'), findsWidgets);
 
     final op = tester.widget<Slider>(find.byKey(const Key('coverage-opacity-slider')));
@@ -137,6 +142,8 @@ void main() {
     expect(find.text('2 sites'), findsOneWidget, reason: 'legend by count');
 
     // Long-press while Check a spot is on: the spot is checked, no node is dropped.
+      await tapIn(tester, find.byKey(const Key('coverage-spot-fold')));
+      await settle(tester);
     await tapIn(tester, find.byKey(const Key('coverage-spot-arm')));
     final mid = offsetM(_a, 0, 1500);
     await st.longPressForTest(LongPressHit(lat: mid.lat, lon: mid.lon));
@@ -162,6 +169,8 @@ void main() {
       c.addNode(name: 'N$i', lat: p.lat, lon: p.lon);
     }
     await _coverage(tester, st);
+      await tapIn(tester, find.byKey(const Key('coverage-matrix-fold')));
+      await settle(tester);
     expect(find.textContaining('Check every link (3 pairs)'), findsOneWidget);
     await _estimate(tester, key: 'coverage-matrix-run');
     expect(find.byKey(const Key('coverage-matrix')), findsOneWidget);
@@ -230,8 +239,9 @@ void main() {
     expect(find.textContaining('Measured cells compared'), findsOneWidget);
     expect(find.textContaining('Covered by the Estimate, but nothing was heard: 1 cell'), findsOneWidget);
     expect(find.textContaining('Heard outside the Estimate: 1 cell'), findsOneWidget);
-    expect(find.textContaining('Mean SNR Measured / Estimate'), findsOneWidget);
-    expect(find.textContaining('Our drives near it: 5 drive cells within 2 km'), findsOneWidget);
+    expect(find.textContaining('Average SNR, measured / estimate'), findsOneWidget);
+    await tapIn(tester, find.byKey(const Key('coverage-details')));
+    expect(find.textContaining('Drives near it: 5 drive cells within 2 km'), findsOneWidget);
     await drain(tester);
   });
 
@@ -271,6 +281,7 @@ void main() {
     await tapIn(tester, find.text('Try again'));
     await settle(tester);
     expect(find.byKey(const Key('coverage-result')), findsOneWidget);
+    await tapIn(tester, find.byKey(const Key('coverage-details')));
     expect(find.textContaining('mark it Installed'), findsOneWidget);
     await drain(tester);
   });
@@ -307,11 +318,18 @@ void main() {
       await _coverage(tester, st);
       await _estimate(tester, key: 'coverage-run-all');
       await tapIn(tester, find.byKey(const Key('coverage-settings')));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('coverage-matrix-fold')));
+      await settle(tester);
       await _estimate(tester, key: 'coverage-matrix-run');
+      await tapIn(tester, find.byKey(const Key('coverage-spot-fold')));
+      await settle(tester);
       await tapIn(tester, find.byKey(const Key('coverage-spot-centre')));
       await settle(tester);
       expect(find.byKey(const Key('coverage-spot-result')), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
+      await settle(tester);
       // VoiceOver: the section titles are headers, the sliders say what they set.
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel(RegExp('Show signal at least')), findsWidgets);

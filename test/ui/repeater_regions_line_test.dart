@@ -37,7 +37,7 @@ void main() {
     final ctx = tester.element(find.byKey(const Key('repeater-regions-value')));
     expect(tester.widget<Text>(find.byKey(const Key('repeater-regions-value'))).style?.color, MeshSonarColors.of(ctx).warning);
     expect(text(tester, 'repeater-regions-note'),
-        'It carries no region scopes. Owners can add one with region put <name> and region save (firmware 1.10+).');
+        'It is not set to any region. Its owner can add one with "region put <name>", then "region save" (firmware 1.10 or newer).');
   });
 
   testWidgets('never asked or no answer: Not checked yet', (tester) async {

@@ -36,7 +36,11 @@ class InsetGroup extends StatelessWidget {
           ),
         ClipRRect(
           borderRadius: BorderRadius.circular(Corners.chip),
-          child: Material(color: c.surfaceContainerHigh, child: Column(children: children)),
+          child: Material(
+            color: c.surfaceContainerHigh,
+            // Start, never centered: a row narrower than the group (a value under its label) begins where the others do.
+            child: SizedBox(width: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children)),
+          ),
         ),
         if (footer != null)
           Padding(

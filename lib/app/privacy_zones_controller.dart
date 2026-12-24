@@ -227,7 +227,7 @@ class PrivacyZonesController extends ChangeNotifier {
         return _set(ZoneSyncStatus.unsupported); // an older server answers 404 for the endpoint
       }
       if (s == 400 || s == 401 || s == 403) {
-        error = s == 401 ? 'The server does not recognise this driver key.' : e.message;
+        error = s == 401 ? 'The server does not know this phone.' : e.message;
         return _set(ZoneSyncStatus.rejected);
       }
       _set(_state.pending ? ZoneSyncStatus.offline : ZoneSyncStatus.idle); // offline, 429, 5xx: tried again at the next trigger

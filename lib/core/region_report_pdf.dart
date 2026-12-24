@@ -72,7 +72,7 @@ ReportDoc regionReportPdf(RegionReportExport e, {required Units units}) {
     ..add(PdfText('${_n(counts['active'])} active, ${_n(counts['quiet'])} quiet, ${_n(counts['new'])} new, ${_n(counts['stale'])} stale.'))
     ..add(PdfTable(
       title: 'Every repeater',
-      head: const ['Name', 'Hash', 'Role', 'Status', 'Last heard (UTC)', 'Relays 24 h', 'Observers 24 h', 'Mean SNR (dB)'],
+      head: const ['Name', 'Hash', 'Role', 'Status', 'Last heard (UTC)', 'Relays 24 h', 'Observers 24 h', 'Average SNR (dB)'],
       numeric: const {5, 6, 7},
       rows: [
         for (final r in reps)

@@ -60,7 +60,7 @@ Future<void> showNearestRegionsSheet(BuildContext context) {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Text('No MeshSonar region covers this location. Your pings here are still saved. Tap a region to view it.',
+              child: Text('No region covers this place yet. Your pings here are still saved. Tap a region to view it.',
                   style: t.textTheme.bodyMedium),
             ),
             if (near.isEmpty)

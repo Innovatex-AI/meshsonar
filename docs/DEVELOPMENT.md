@@ -28,6 +28,17 @@ Development so far has used Flutter 3.47.7 stable (Dart ≥ 3.13.5); `pubspec.lo
 4. Optional, for the contract and end-to-end tests: [bun](https://bun.sh) and a checkout of
    [meshcore-insights](https://github.com/Innovatex-AI/meshcore-insights) (CMAT). See §4.
 
+### Working in a Linux container (no Mac)
+
+Analysis, every unit and widget test, and the Linux reference pictures run in a cloud container; iOS builds, APK builds, simulators and
+the Mac reference pictures do not (the Android SDK's download host is not reachable there).
+
+- Flutter: `git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git`, then `flutter precache --linux`. `apt install libh3-1`
+  for the H3 tests.
+- Kotlin can still be type-checked: a `kotlinc` release from GitHub, Robolectric's `android-all` jar from Maven Central, the Flutter embedding
+  jar from `storage.googleapis.com/download.flutter.io`, and a few stub classes for `R`, `FragmentActivity` and `NotificationCompat`. That finds
+  wrong names and types, not manifest or resource errors, so an APK still has to be built on the Mac.
+
 ## 2. Running on an iPhone with a free Apple ID
 
 A free Apple ID ("Personal Team") is enough to run MeshSonar on **your own** devices. Builds signed this way **stop

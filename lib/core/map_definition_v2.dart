@@ -361,19 +361,19 @@ class NodeSymbolSet {
       roles: [
         for (final r in roles)
           if (r['id'] is String && r['badge'] is String)
-            SymbolRole(r['id'] as String, r['name'] as String? ?? r['id'] as String, r['label'] as String? ?? '', r['badge'] as String, [
+            SymbolRole(r['id'] as String, american(r['name'] as String?) ?? r['id'] as String, american(r['label'] as String?) ?? '', r['badge'] as String, [
               for (final g in _maps(r['glyph'])) if (g['d'] is String) SymbolGlyphPath(g['d'] as String, g['mode'] == 'fill'),
             ]),
       ],
       freshness: [
         for (final f in _maps(j['freshness']))
-          SymbolFreshness(f['id'] as String? ?? '', f['ring'] as String? ?? 'none', _d(f['opacity'], 1), f['label'] as String? ?? ''),
+          SymbolFreshness(f['id'] as String? ?? '', f['ring'] as String? ?? 'none', _d(f['opacity'], 1), american(f['label'] as String?) ?? ''),
       ],
       tints: {
         for (final e in tints.entries)
           e.key: [
             for (final t in _maps(e.value))
-              SymbolTint(t['id'] as String? ?? '', t['label'] as String? ?? '', hex(_map(t['fill'])['light']), hex(_map(t['fill'])['dark'])),
+              SymbolTint(t['id'] as String? ?? '', american(t['label'] as String?) ?? '', hex(_map(t['fill'])['light']), hex(_map(t['fill'])['dark'])),
           ],
       },
     );
@@ -398,7 +398,7 @@ class ColourByDef {
       defaultId: j['default'] as String? ?? 'none',
       options: [
         for (final o in opts)
-          if (o['id'] is String) (id: o['id'] as String, label: o['label'] as String? ?? o['id'] as String, available: o['available'] != false, note: o['note'] as String?),
+          if (o['id'] is String) (id: o['id'] as String, label: american(o['label'] as String?) ?? o['id'] as String, available: o['available'] != false, note: american(o['note'] as String?)),
       ],
       pageDefaults: {for (final e in _map(j['pageDefaults']).entries) e.key: '${e.value}'},
     );
@@ -425,7 +425,7 @@ class PacketTypeColours {
       final n = t['type'];
       if (n is! num || t['light'] is! String || t['dark'] is! String) continue;
       by[n.toInt()] = (light: parseHexColour(t['light'] as String), dark: parseHexColour(t['dark'] as String));
-      names[n.toInt()] = t['name'] as String? ?? '${t['id']}';
+      names[n.toInt()] = american(t['name'] as String?) ?? '${t['id']}';
     }
     if (by.isEmpty) return null;
     return PacketTypeColours(by, names, (

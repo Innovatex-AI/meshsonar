@@ -33,7 +33,7 @@ import '../map/main_map_focus.dart' show MapFocusTarget;
 import '../settings/settings_kit.dart' show InfoTile, SliderTile;
 import '../shell/drive_next_card.dart' show DriveTargetActions, focusTargetsFromPlanNodes, navigateToPoint;
 import '../nodes/node_ref.dart' show nameHidesPosition;
-import 'plan_modes.dart' show PlanListenable, symbolData;
+import 'plan_modes.dart' show PlanChoice, PlanFold, PlanListenable, symbolData;
 import '../design/adaptive_tiles.dart';
 
 /// The words for a spot's status (vocabulary table: "Estimate", "Measured"; round 4: "spot" for a planned place).
@@ -82,7 +82,7 @@ PlanOverlay planDriveOverlay(Plan p) => PlanOverlay(planId: p.id, nodes: [
           PlanOverlayNode(id: n.id, name: n.name, at: LatLng(n.lat, n.lon), kind: PlanOverlayNodeKind.installed),
     ]);
 
-/// Navigate (Apple Maps) and, for a planned site, Show on the Drive map, for one plan node. Nothing for a node whose
+/// Navigate (Apple Maps) and, for a planned site, Show on the map, for one plan node. Nothing for a node whose
 /// position is hidden or unknown.
 class PlanNodeDriveActions extends StatelessWidget {
   final PlanNode node;
@@ -250,7 +250,7 @@ class _NodeEditorState extends State<_NodeEditor> {
             label: const Text('Move on the map'),
           ),
           children: [
-            // Navigate and Show on the Drive map (J4) live here since the selected spot became one line (round 4 P-V1).
+            // Navigate and Show on the map (J4) live here since the selected spot became one line (round 4 P-V1).
             if (nodeCanBeDrivenTo(n)) ...[PlanNodeDriveActions(node: n), const SizedBox(height: Gap.m)],
             TextField(
               key: const Key('node-name'),
@@ -262,18 +262,18 @@ class _NodeEditorState extends State<_NodeEditor> {
             const SizedBox(height: Gap.m),
             Semantics(header: true, child: Text('What it is', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
-            SegmentedButton<PlanNodeStatus>(
+            PlanChoice<PlanNodeStatus>(
               key: const Key('node-status'),
-              segments: [for (final s in PlanNodeStatus.values) ButtonSegment(value: s, label: Text(nodeStatusWords(s)))],
-              selected: {n.status},
-              onSelectionChanged: (v) => _edit((x) => x.copyWith(status: v.first)),
+              choices: [for (final s in PlanNodeStatus.values) (s, nodeStatusWords(s))],
+              selected: n.status,
+              onChanged: (v) => _edit((x) => x.copyWith(status: v)),
             ),
             const SizedBox(height: Gap.s),
-            SegmentedButton<PlanNodeRole>(
+            PlanChoice<PlanNodeRole>(
               key: const Key('node-role'),
-              segments: const [ButtonSegment(value: PlanNodeRole.repeater, label: Text('Repeater')), ButtonSegment(value: PlanNodeRole.handheld, label: Text('Handheld'))],
-              selected: {n.role},
-              onSelectionChanged: (v) => _edit((x) => x.copyWith(role: v.first)),
+              choices: const [(PlanNodeRole.repeater, 'Repeater'), (PlanNodeRole.handheld, 'Handheld')],
+              selected: n.role,
+              onChanged: (v) => _edit((x) => x.copyWith(role: v)),
             ),
             AppSwitchListTile(
               key: const Key('node-mine'),
@@ -289,16 +289,11 @@ class _NodeEditorState extends State<_NodeEditor> {
             const SizedBox(height: Gap.s),
             Semantics(header: true, child: Text('Mount', style: t.textTheme.titleSmall)),
             const SizedBox(height: Gap.xs),
-            SegmentedButton<String>(
+            PlanChoice<String>(
               key: const Key('node-mount'),
-              segments: const [
-                ButtonSegment(value: '', label: Text('Not set')),
-                ButtonSegment(value: 'ground', label: Text('Pole')),
-                ButtonSegment(value: 'tree', label: Text('Tree')),
-                ButtonSegment(value: 'building', label: Text('Roof')),
-              ],
-              selected: {n.mount?.wire ?? ''},
-              onSelectionChanged: (v) => _edit((x) => v.first.isEmpty ? x.copyWith(clearMount: true) : x.copyWith(mount: PlanMount.tryParse(v.first))),
+              choices: const [('', 'Not set'), ('ground', 'Pole'), ('tree', 'Tree'), ('building', 'Roof')],
+              selected: n.mount?.wire ?? '',
+              onChanged: (v) => _edit((x) => v.isEmpty ? x.copyWith(clearMount: true) : x.copyWith(mount: PlanMount.tryParse(v))),
             ),
             SliderTile(
               key: const ValueKey('node-height'),
@@ -311,6 +306,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               label: (v) => units.height(v.toDouble()),
               onChanged: (v) => _edit((x) => x.copyWith(heightM: v.toDouble())),
             ),
+            PlanFold(key: const Key('node-advanced'), title: 'Advanced', builder: (context) => [
             SliderTile(
               key: const ValueKey('node-tx'),
               sliderKey: const Key('node-tx-slider'),
@@ -346,7 +342,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               title: n.approximate ? 'About ${n.lat.toStringAsFixed(2)}, ${n.lon.toStringAsFixed(2)}' : '${n.lat.toStringAsFixed(5)}, ${n.lon.toStringAsFixed(5)}',
               subtitle: n.approximate ? 'Shared to about ${units.about(1000)}. Move it to set the exact spot.' : 'Position',
             ),
-            if (nodeCanBeDrivenTo(n)) ...[const SizedBox(height: Gap.s), PlanNodeDriveActions(node: n)],
+            ]),
             // Build 76: Delete sits alone at the very bottom, under a divider (it was the button right under "Move on the
             // map"). It still deletes at once with Undo in the toast.
             const Divider(height: Gap.xl),

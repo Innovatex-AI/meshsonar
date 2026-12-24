@@ -31,22 +31,22 @@ const List<SettingsEntry> privacySettingsEntries = [
       page: 'observer', was: 'Privacy & data sharing', keywords: ['location', 'observer', 'approximate', 'region only', 'hexagon', '5 km', 'privacy', 'telemetry']),
   // Drive-context categories (stream 7; titles = lib/core/data_categories.dart).
   SettingsEntry('collect-motion-toggle', 'privacy', 'Motion and altitude',
-      'GPS height, direction of travel and accuracy, saved with your drive (uploaded with it when the server accepts it).',
+      'GPS height, direction of travel and accuracy, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['altitude', 'height', 'heading', 'course', 'gps accuracy', 'data collection', 'opt out']),
   SettingsEntry('collect-barometer-toggle', 'privacy', 'Air pressure',
-      'Phone barometer during a drive, saved with your drive (uploaded with it when the server accepts it).',
+      'Phone barometer during a drive, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['barometer', 'pressure', 'hpa', 'inhg', 'motion & fitness', 'sensor', 'data collection', 'opt out']),
   SettingsEntry('collect-phone_battery-toggle', 'privacy', 'Phone battery',
-      'Battery level and charging during a drive, saved with your drive (uploaded with it when the server accepts it).',
+      'Battery level and charging during a drive, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['battery', 'charging', 'low power', 'data collection', 'opt out']),
   SettingsEntry('collect-device-toggle', 'privacy', 'Phone and app details',
-      'System version, phone model code and app build, saved with your drive (uploaded with it when the server accepts it).',
+      'System version, phone model code and app build, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['device', 'model', 'ios version', 'android version', 'build', 'data collection', 'opt out']),
   SettingsEntry('collect-radio_health-toggle', 'privacy', 'Radio health',
-      'Radio battery, uptime, error flags, packet counters and airtime during a drive, saved with your drive (uploaded with it when the server accepts it).',
+      'Radio battery, uptime, error flags, packet counters and airtime during a drive, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['radio battery', 'uptime', 'airtime', 'counters', 'stats', 'errors', 'data collection', 'opt out']),
   SettingsEntry('collect-radio_config-toggle', 'privacy', 'Radio settings',
-      'Board, firmware and power limits of your radio, saved with your drive (uploaded with it when the server accepts it).',
+      'Board, firmware and power limits of your radio, saved and uploaded with your drive.',
       page: 'sharing', was: 'Privacy & data sharing', keywords: ['firmware', 'board', 'max power', 'radio settings', 'data collection', 'opt out']),
   SettingsEntry('collect-weather-toggle', 'privacy', 'Weather for my drives',
       'The server looks up weather near your uploaded drives, on a coarse grid, when it supports it. Data: Open-Meteo.com.',
@@ -55,7 +55,7 @@ const List<SettingsEntry> privacySettingsEntries = [
       'Asks the server to delete every packet this phone sent as an observer.',
       page: 'observer', was: 'Privacy & data sharing', keywords: ['delete', 'erase', 'remove', 'telemetry', 'gdpr'], available: _privacyHasKey),
   SettingsEntry('delete-my-data', 'driver', 'Delete my data and account',
-      'Deletes the drive context and observer packets the server holds for you, the context and drives saved on this phone, and your account on the website.',
+      'Deletes the readings and observer packets the server holds for you, the readings and drives saved on this phone, and your account.',
       was: 'Privacy & data sharing', keywords: ['delete', 'erase', 'remove', 'gdpr', 'my data', 'privacy', 'forget', 'context', 'weather', 'sensors', 'account', 'driver key', 'drives']),
   SettingsEntry('privacy-policy', 'privacy', 'Privacy policy',
       'What MeshSonar shows in public and what stays yours, on meshsonar.com.',
@@ -122,18 +122,6 @@ Widget privacyPolicyRow(BuildContext context) {
   );
 }
 
-/// About: the terms of service (V1-PLAN LAUNCH-1): one page on the hub host.
-Widget termsOfServiceRow(BuildContext context) {
-  final s = AppScope.of(context);
-  return SettingsAnchor(
-    id: 'terms-of-service-link',
-    child: _linkRow(context, 'terms-of-service-link', Icons.gavel_outlined,
-        subtitle: 'Opens in your browser.',
-        trailing: const Icon(Icons.open_in_new, size: 18),
-        onTap: () => s.openWebPage('/terms')),
-  );
-}
-
 /// Account, first level: "Delete my data and account".
 Widget deleteMyDataRow(BuildContext context) {
   final s = AppScope.of(context);
@@ -147,21 +135,21 @@ Widget deleteMyDataRow(BuildContext context) {
   );
 }
 
-/// How many of the per-item switches are on ("5 of 7 on"), for the "What is shared" row.
+/// How many of the per-item switches are on ("5 of 7 on"), for the "Drive data" row.
 String sharingItemsCaption(AppState s) {
   final items = [for (final c in dataCategories) if (!identical(c, telemetryCategory)) c];
   final on = items.where((c) => c.isOn(s.settings)).length;
-  return '$on of ${items.length} kinds of drive data on.';
+  return '$on of ${items.length} on.';
 }
 
-/// The "What is shared" page: one switch per kind of drive data, then the full list of everything that leaves the phone.
+/// The "Drive data" page: one switch per kind of drive data, then the full list of everything that leaves the phone.
 List<Widget> sharingPageRows(BuildContext context) => [
       for (final c in dataCategories)
         if (!identical(c, telemetryCategory)) SettingsAnchor(id: c.toggleKey, child: DataCategoryTile(category: c, destinationSaidAbove: true)),
       SettingsAnchor(
         id: 'privacy-what-shared',
         child: _linkRow(context, 'privacy-what-shared', Icons.fact_check_outlined,
-            subtitle: 'The full list: everything that leaves this phone, and what never does.',
+            subtitle: 'Everything that leaves this phone, and what never does.',
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatIsSharedScreen()))),
       ),
     ];
@@ -256,18 +244,25 @@ class DataCategoryTile extends StatelessWidget {
       key: Key(c.toggleKey),
       secondary: Icon(categoryIcon(c.coreId)),
       title: Text(c.title),
-      // What it is in one sentence (the full text is on "What MeshSonar shares"), then where it stands.
-      subtitle: Text(AppScope.unitsOf(context).prose(status == null ? _firstSentence(c.summary) : '${_firstSentence(c.summary)}\n$status')),
+      // What it is in a few words (the full text is on "What MeshSonar shares"), then where it stands.
+      subtitle: Text(AppScope.unitsOf(context).prose([driveDataLine(c), ?status].join('\n'))),
       value: on,
       onChanged: (v) => setDataCategory(context, s, c, v),
     );
   }
 }
 
-String _firstSentence(String text) {
-  final i = text.indexOf('. ');
-  return i < 0 ? text : text.substring(0, i + 1);
-}
+/// The line under a drive-data switch: what it records, without repeating the title or the page's own line.
+String driveDataLine(DataCategory c) => switch (c.coreId) {
+      CategoryId.motion => 'Height, direction of travel and GPS accuracy.',
+      CategoryId.barometer => 'Read from your phone\'s barometer.',
+      CategoryId.phoneBattery => 'Battery level and charging.',
+      CategoryId.device => 'System version, phone model and app version.',
+      CategoryId.radioHealth => 'Battery, uptime, errors, packet counts, airtime, storage and chip temperature.',
+      CategoryId.radioConfig => 'Board, firmware and power limits.',
+      CategoryId.weather => 'Looked up by the server near your drive. Your phone sends nothing extra.',
+      _ => c.summary,
+    };
 
 /// The icon of a category's switch.
 IconData categoryIcon(String coreId) => switch (coreId) {

@@ -676,7 +676,7 @@ class PlannerScreenState extends State<PlannerScreen> {
         const AppAction('Rename', 'rename', symbol: AppSymbols.squareAndPencil, key: Key('plan-menu-rename')),
         const AppAction('Radio and trees', 'settings', symbol: AppSymbols.antenna, key: Key('plan-menu-settings')),
         if (planDriveTargets(c.nodes).isNotEmpty)
-          const AppAction('Show plan on the Drive map', 'drive', symbol: AppSymbols.car, key: Key('plan-menu-drive-map')),
+          const AppAction('Show plan on the map', 'drive', symbol: AppSymbols.car, key: Key('plan-menu-drive-map')),
         const AppAction('Share or export', 'share', symbol: AppSymbols.squareAndArrowUp, key: Key('plan-menu-share')),
         const AppAction('Import a plan or contacts', 'import', symbol: AppSymbols.squareAndArrowDown, key: Key('plan-menu-import')),
         const AppAction('New plan', 'new', symbol: AppSymbols.plus, key: Key('plan-menu-new')),
@@ -708,7 +708,7 @@ class PlannerScreenState extends State<PlannerScreen> {
     }
   }
 
-  /// "Show plan on the Drive map": the Drive tab's map with the plan's planned sites as targets to drive to, and the plan's
+  /// "Show plan on the map": the Drive tab's map with the plan's planned sites as targets to drive to, and the plan's
   /// installed and network nodes drawn from the saved plan ([MainMapFocus.overlay]'s resolvePlan). Hidden positions never go.
   Future<void> _showPlanOnDrive() async {
     final c = _c;
@@ -1043,7 +1043,7 @@ class PlannerScreenState extends State<PlannerScreen> {
       ),
       if (_loadNote != null) PlanLine(AppSymbols.exclamationTriangle, _loadNote!, key: const Key('planner-load-note')),
     ];
-    // Where to drive stands on its own (round 4 P-U1): only its list and "Show on the Drive map".
+    // Where to drive stands on its own (round 4 P-U1): only its list and "Show on the map".
     if (!mode.usesPlan) return [...top, mode.buildSheet(_modeContext(c))];
     // An empty plan: only the first-run card (P-V2, P-U2); the radio row and the count wait for the first spot.
     if (p.nodes.isEmpty) {

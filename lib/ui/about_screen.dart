@@ -142,7 +142,7 @@ class AboutScreen extends StatelessWidget {
                 AppListTile(
                   key: const Key('about-gpl-text'),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Full licence text'),
+                  title: const Text('Full license text'),
                   trailing: const Icon(Icons.open_in_new, size: 18),
                   onTap: () => s.services.openUrl(gplTextUrl),
                 ),
@@ -170,13 +170,13 @@ class AboutScreen extends StatelessWidget {
               key: const Key('show-licenses'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.description_outlined),
-              title: const Text('All package licences'),
+              title: const Text('All package licenses'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'MeshSonar',
                 applicationVersion: version,
-                applicationLegalese: 'MIT License. Adapted code is credited under Credits.',
+                applicationLegalese: 'GNU General Public License, version 3 or later.',
               ),
             ),
           ],
@@ -186,7 +186,7 @@ class AboutScreen extends StatelessWidget {
   }
 }
 
-/// The version row: a tap copies it; 7 taps in a row turn Settings > Storage > Tester tools on or off.
+/// The version row: a tap copies it; 7 taps in a row turn Settings > Storage & diagnostics > Tester tools on or off.
 class _VersionTile extends StatefulWidget {
   final String? version;
   const _VersionTile({required this.version});
@@ -208,7 +208,7 @@ class _VersionTileState extends State<_VersionTile> {
       final on = !s.settings.testerTools;
       await s.updateSettings(s.settings.copyWith(testerTools: on));
       if (mounted) {
-        showAppToast(context, on ? 'Tester tools are on: Settings > Storage > Tester tools.' : 'Tester tools are hidden again.',
+        showAppToast(context, on ? 'Tester tools are on: Settings > Storage & diagnostics > Tester tools.' : 'Tester tools are hidden again.',
             kind: AppToastKind.success);
       }
       return;

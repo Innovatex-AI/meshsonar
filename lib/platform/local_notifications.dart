@@ -122,6 +122,10 @@ int notificationIdFor(String convKey) {
   return id < 10 ? id + 10 : id;
 }
 
+/// The status bar icon (android/app/src/main/res/drawable/ic_stat_meshsonar.xml): a one-colour shape, because Android draws only
+/// an icon's outline there and the app icon came out as a plain white disc.
+const String androidNotificationIcon = 'ic_stat_meshsonar';
+
 /// Reserved ids (below 10): the Android foreground-service notification.
 const int foregroundServiceNotificationId = 1;
 

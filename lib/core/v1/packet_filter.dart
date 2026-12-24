@@ -313,7 +313,7 @@ class PacketFilter {
       if (prefix != null) PacketFilterChip('prefix', 'Hop $prefix'),
       if (hash != null) PacketFilterChip('hash', 'Hash ${short(hash!)}'),
       for (final c in channels.toList()..sort()) PacketFilterChip('channel:$c', c == 'public' ? 'Public' : (c.startsWith('tag:') ? '#${c.substring(4)}' : 'Private channel ID ${c.substring(4)}')),
-      if (scope != null) PacketFilterChip('scope', 'Scope $scope'),
+      if (scope != null) PacketFilterChip('scope', switch (scope) { 'unscoped' => 'No region', 'unmatched' => 'Unknown region', _ => 'Region $scope' }),
       if (source != PacketSourceFilter.all) PacketFilterChip('source', source == PacketSourceFilter.ours ? 'Our observers' : 'Outside feeds'),
       if (hopsMin != null || hopsMax != null)
         PacketFilterChip('hops', hopsMin != null && hopsMax != null ? 'Hops $hopsMin-$hopsMax' : (hopsMin != null ? 'Hops $hopsMin+' : 'Hops up to $hopsMax')),

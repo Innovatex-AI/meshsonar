@@ -246,7 +246,7 @@ void main() {
       await t.pumpAndSettle();
       showRepeaterSheet(ctx, pt(), ctx: RepeaterSheetContext(clock: () => now));
       await t.pumpAndSettle();
-      expect(find.text('No position fix'), findsOneWidget);
+      expect(find.text('No GPS fix'), findsOneWidget);
     });
 
     testWidgets('roster repeater: roster figures, "Last heard", and Open repeater page calls the host', (t) async {

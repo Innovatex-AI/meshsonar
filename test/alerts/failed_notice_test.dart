@@ -174,7 +174,7 @@ void main() {
       r.c.attachChat(r.h.service);
       final s = r.c.sendOutside(r.h.bobConv, 'hi');
       expect(s.error, 'no radio');
-      expect(s.message, 'No radio connected on the iPhone.');
+      expect(s.message, 'No radio is connected to your phone.');
     });
   });
 

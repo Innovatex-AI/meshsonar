@@ -44,17 +44,17 @@ const serverWeeksCaption =
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return (id: '401', text: 'The server does not recognise this phone, so it cannot share your history. Check Settings › Account.', retry: false);
+        return (id: '401', text: 'The server does not recognize this phone, so it cannot share your history. Check Settings › Account.', retry: false);
       case 403:
         final why = switch (e.serverStatus) {
-          'rejected' => 'This driver key was rejected',
-          'revoked' => 'This driver key was revoked',
+          'rejected' => 'This phone was rejected',
+          'revoked' => 'This phone was removed',
           'banned' => 'This driver is banned',
-          _ => 'This driver key is not allowed',
+          _ => 'This phone is not allowed',
         };
         return (id: '403', text: '$why, so the server will not share your history. Your drives on this phone are still here.', retry: false);
       case 429:
-        return (id: '429', text: 'The server asked for a pause (too many requests). Try again in a minute.', retry: true);
+        return (id: '429', text: 'The server asked for a pause. Try again in a minute.', retry: true);
       case null:
         return (
           id: 'offline',
@@ -174,7 +174,7 @@ class _ServerBody extends StatelessWidget {
         ..add(const SizedBox(height: Gap.m))
         ..add(Text(
           st.confirmedPercent == null
-              ? 'Mesh confirmation: no ping has settled yet. A ping waits a few minutes for an observer to confirm it.'
+              ? 'No ping has been confirmed by an observer yet. It takes a few minutes.'
               : 'Confirmed by the mesh: ${st.confirmedPercent}% (${groupInt(st.confirmedPings!)} of ${groupInt(st.settledPings!)} settled pings). '
                   'Pings still waiting for confirmation are left out of both numbers.',
           key: const Key('progress-server-confirmed'),
@@ -262,7 +262,7 @@ class _ServerBody extends StatelessWidget {
           summary: '${st.cells == null ? 'Cells not reported.' : '${groupInt(st.cells!)} cells in all.'} '
               '${last.newCells == null ? '' : 'This week ${last.newCells} new cell${last.newCells == 1 ? '' : 's'}.'} '
               '${peakCells == null ? '' : 'Most in ${weekName(peakCells)}, ${peakCells.newCells}.'}',
-          caption: 'A cell is new the first time any of your drives pings in it (the website\'s coverage grid, about ${u.shortLength(220)} by ${u.shortLength(210)}). $serverWeeksCaption',
+          caption: 'A cell is new the first time any of your drives pings in it. It is about ${u.shortLength(220)} by ${u.shortLength(210)}, larger than the cells on the map. $serverWeeksCaption',
           table: ChartTable(head: const ['Week of (Monday, UTC)', 'New cells'], rows: [
             for (final w in all) [_day(w.monday), w.newCells?.toString() ?? '—'],
           ]),

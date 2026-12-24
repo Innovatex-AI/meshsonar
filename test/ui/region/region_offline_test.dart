@@ -12,14 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/etag_client.dart';
-import 'package:meshsonar/core/region_analysis_api.dart';
 import 'package:meshsonar/core/region_overview_api.dart';
-import 'package:meshsonar/core/region_reports_api.dart';
 import 'package:meshsonar/core/region_stats_api.dart';
-import 'package:meshsonar/ui/region/analysis_panel.dart';
 import 'package:meshsonar/ui/region/overview_panel.dart';
 import 'package:meshsonar/ui/region/region_common.dart';
-import 'package:meshsonar/ui/region/reports_panel.dart';
 import 'package:meshsonar/ui/region/stats_panel.dart' show regionStatsApiFactory;
 import 'package:meshsonar/ui/theme.dart';
 
@@ -121,108 +117,6 @@ void main() {
       expect(find.byKey(_emptyKey), findsNothing);
       expect(find.text('612'), findsOneWidget);
       expect(find.byKey(_asOfKey), findsNothing, reason: 'a live answer is not labelled offline');
-    });
-  });
-
-
-
-  group('analysis', () {
-    Object? body(String name) => switch (name) {
-          'region-activity' => {
-              'status': _status,
-              'rows': [
-                {'at': '2026-10-22T03:00:00.000Z', 'total': 163},
-              ],
-            },
-          'region-hash-stats' => {
-              'status': _status,
-              'sizes': [
-                {'bytes': 1, 'nodes': 22},
-              ],
-              'collisions': [],
-            },
-          'region-path-stats' => {
-              'status': _status,
-              'hopHistogram': [
-                {'hops': 2, 'n': 30},
-              ],
-              'carryShare': [],
-            },
-          _ => {
-              'status': _status,
-              'rows': [
-                {'role': 'repeater'},
-              ],
-              'counts': {'active': 1},
-            },
-        };
-    Future<void> pump(WidgetTester t, Net net) async {
-      t.view.physicalSize = const Size(800, 4000);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      await t.pumpWidget(_wrap(
-          AnalysisPanel(
-              baseUrl: 'https://day.example', regionSlug: 'day', api: RegionAnalysisApi('https://day.example', client: net.client(body))),
-          scroll: false));
-      await t.pumpAndSettle();
-    }
-
-    testWidgets('stored copy: sections plus Offline - as of', (t) async {
-      await pump(t, Net()..stored = true);
-      expect(find.byKey(const Key('analysis-list')), findsOneWidget);
-      expect(find.text('Role mix'), findsOneWidget);
-      expect(find.byKey(_asOfKey), findsOneWidget);
-      expect(find.byKey(const Key('analysis-partial')), findsNothing);
-    });
-
-    testWidgets('nothing stored: No connection, Retry loads once online', (t) async {
-      final net = Net();
-      await pump(t, net);
-      expect(find.byKey(_emptyKey), findsOneWidget);
-      expect(find.byKey(const Key('analysis-loading')), findsNothing);
-      net.offline = false;
-      await _tapRetry(t);
-      expect(find.byKey(const Key('analysis-list')), findsOneWidget);
-      expect(find.byKey(_asOfKey), findsNothing);
-    });
-  });
-
-  group('reports', () {
-    final now = DateTime.utc(2026, 10, 24, 2);
-    String fixture(String n) => File('test/fixtures/$n').readAsStringSync();
-    Object? body(String name) =>
-        jsonDecode(fixture(name == 'region-report' ? 'region_report_cmh.json' : 'region_sources_cmh.json'));
-    Widget panel(Net net) => MaterialApp(
-          home: Scaffold(
-            body: ReportsPanel(
-                baseUrl: 'https://x.test',
-                regionSlug: 'cmh',
-                api: RegionReportsApi('https://x.test', client: net.client(body)),
-                clock: () => now),
-          ),
-        );
-
-    testWidgets('stored copy: report plus Offline - as of', (t) async {
-      final net = Net()
-        ..stored = true
-        ..asOf = now.subtract(const Duration(hours: 3));
-      await t.pumpWidget(panel(net));
-      await t.pumpAndSettle();
-      expect(find.text('Columbus, US'), findsOneWidget);
-      expect(find.byKey(_asOfKey), findsOneWidget);
-      expect(find.textContaining('Offline - as of 3 h ago'), findsOneWidget);
-    });
-
-    testWidgets('nothing stored: No connection, Retry loads once online', (t) async {
-      final net = Net();
-      await t.pumpWidget(panel(net));
-      await t.pumpAndSettle();
-      expect(find.byKey(_emptyKey), findsOneWidget);
-      expect(find.byKey(const Key('reports-loading')), findsNothing);
-      net.offline = false;
-      await _tapRetry(t);
-      expect(find.byKey(_emptyKey), findsNothing);
-      expect(find.text('Columbus, US'), findsOneWidget);
     });
   });
 }

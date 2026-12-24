@@ -164,8 +164,8 @@ class MapLookSpec {
         if (s['id'] is String)
           IconSetDef(
             id: s['id'] as String,
-            name: s['name'] as String? ?? s['id'] as String,
-            hint: s['hint'] as String? ?? '',
+            name: american(s['name'] as String?) ?? s['id'] as String,
+            hint: american(s['hint'] as String?) ?? '',
             anchorBottom: s['anchor'] == 'bottom',
             w: _d(s['w'], 35),
             h: _d(s['h'], 35),
@@ -194,13 +194,13 @@ class MapLookSpec {
       rim: ThemePair.parse(look['rim'], const ThemePair(0xFFFFFFFF, 0xFFFFFFFF)),
       ink: ThemePair.parse(look['ink'], const ThemePair(0xFF1F2933, 0xFFE3E8EE)),
       plain: ThemePair.parse(look['plain'], grey),
-      styles: [for (final s in _maps(ll['styles'])) LookOption(s['id'] as String? ?? '', s['name'] as String? ?? '', s['hint'] as String? ?? '')],
-      show: [for (final s in _maps(ll['show'])) LookOption(s['id'] as String? ?? '', s['name'] as String? ?? '')],
+      styles: [for (final s in _maps(ll['styles'])) LookOption(s['id'] as String? ?? '', american(s['name'] as String?) ?? '', american(s['hint'] as String?) ?? '')],
+      show: [for (final s in _maps(ll['show'])) LookOption(s['id'] as String? ?? '', american(s['name'] as String?) ?? '')],
       fonts: [
         for (final f in _maps(ll['fonts']))
-          LabelFontDef(f['id'] as String? ?? '', f['name'] as String? ?? '', familyOf(f['id'] as String? ?? ''), (f['weight'] as num?)?.toInt() ?? 600),
+          LabelFontDef(f['id'] as String? ?? '', american(f['name'] as String?) ?? '', familyOf(f['id'] as String? ?? ''), (f['weight'] as num?)?.toInt() ?? 600),
       ],
-      inks: [for (final i in _maps(ll['inks'])) LabelInkDef(i['id'] as String? ?? '', i['name'] as String? ?? '', ThemePair(_hex(i['light'], 0xFF1B1F24), _hex(i['dark'], 0xFFF4F6F8)))],
+      inks: [for (final i in _maps(ll['inks'])) LabelInkDef(i['id'] as String? ?? '', american(i['name'] as String?) ?? '', ThemePair(_hex(i['light'], 0xFF1B1F24), _hex(i['dark'], 0xFFF4F6F8)))],
       hash: ThemePair(_hex(hash['light'], 0xFFC2410C), _hex(hash['dark'], 0xFFFF7A00)),
       hashScale: _d(hash['scale'], 0.9),
     );

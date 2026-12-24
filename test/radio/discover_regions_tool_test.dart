@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/inbound.dart';
 import 'package:meshsonar/radio/protocol.dart';
+import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/tools/discover_regions_tool.dart';
+import 'package:meshsonar/radio/tools/discover_tool.dart';
 
 import '../support/tools_rig.dart';
 
@@ -82,5 +84,57 @@ void main() {
     expect(tool.answers.first.sent, isFalse);
     expect(tool.state, RegionsState.done);
     tool.dispose();
+  });
+
+  test('finds the repeaters in range first; a contact with no path is asked direct and gets its unknown path back', () async {
+    final radio = FakeToolsRadio();
+    // The radio has never had a path to Hill (the state every contact starts in); 09 is not a contact at all.
+    radio.contactList = [rep(1, 'Hill', path: 0xFF), rep(2, 'Far', path: 0xFF)];
+    final log = <String>[];
+    radio.onSend = (f) {
+      if (f[0] == Cmd.sendControlData) {
+        final tag = f.sublist(3, 7);
+        for (final who in [1, 9]) {
+          scheduleMicrotask(() => radio.control(ControlPacket(
+              DateTime(2026), 5, -90, 0, Uint8List.fromList([0x92, 20, ...tag, ...List.filled(32, who)]))));
+        }
+        log.add('find');
+        return const OkFrame();
+      }
+      if (f[0] == Cmd.resetPath) {
+        log.add('reset ${f[1]}');
+        return const OkFrame();
+      }
+      log.add('ask ${f[1]}');
+      scheduleMicrotask(() => radio.push(answer(7, 'cmh')));
+      return const SentFrame(flood: false, tag: 7, estTimeoutMs: 10);
+    };
+    final tool = DiscoverRegionsTool(radio, discover: DiscoverTool(radio, testArbiter()));
+    // The search listens for 8 s of real time.
+    await tool.run();
+    expect(log.first, 'find');
+    expect(log.where((l) => l.startsWith('ask')).toSet(), {'ask 1', 'ask 9'});
+    expect(log.indexOf('reset 1'), log.indexOf('ask 1') + 1, reason: 'the stored path goes back to unknown right after the question');
+    expect(log, isNot(contains('reset 9')));
+    expect(radio.added.single.outPathLen, 0);
+    expect(radio.added.single.publicKeyHex, k(1));
+    expect(tool.byRegion['cmh'], hasLength(2));
+    tool.dispose();
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('leaving the screen half way stops the questions and does not throw', () async {
+    final radio = FakeToolsRadio();
+    radio.contactList = [rep(1, 'Hill'), rep(2, 'Tower')];
+    late DiscoverRegionsTool tool;
+    radio.onSend = (f) {
+      scheduleMicrotask(() {
+        tool.dispose();
+        radio.push(answer(7, 'cmh'));
+      });
+      return const SentFrame(flood: false, tag: 7, estTimeoutMs: 10);
+    };
+    tool = DiscoverRegionsTool(radio);
+    await tool.run();
+    expect(radio.sent, hasLength(1));
   });
 }

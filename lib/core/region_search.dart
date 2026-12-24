@@ -390,7 +390,7 @@ class CountryGroup {
   const CountryGroup(this.code, this.label, this.regions);
 }
 
-/// Groups [regions] by country, countries by name, regions inside a country in the order given ([regions] is
+/// Groups [regions] by country, the United States and Canada first, then by name, regions inside a country in the order given ([regions] is
 /// already sorted by the caller, e.g. by name). Regions with no country suffix go last under "Other".
 List<CountryGroup> groupByCountry(List<RegionIndexEntry> regions) {
   final by = <String?, List<RegionIndexEntry>>{};
@@ -404,6 +404,9 @@ List<CountryGroup> groupByCountry(List<RegionIndexEntry> regions) {
   out.sort((a, b) {
     if (a.code == null) return 1;
     if (b.code == null) return -1;
+    const first = ['US', 'CA'];
+    final ia = first.indexOf(a.code!), ib = first.indexOf(b.code!);
+    if (ia >= 0 || ib >= 0) return ia < 0 ? 1 : ib < 0 ? -1 : ia.compareTo(ib);
     return foldForSearch(a.label).compareTo(foldForSearch(b.label));
   });
   return out;

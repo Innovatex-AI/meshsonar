@@ -141,7 +141,7 @@ class PageLayersModel extends ChangeNotifier implements MapLayersModel {
   LayerStatus statusOf(String id) {
     if (!drawn.contains(id)) {
       final own = id == 'hexes' || id == 'pings' || id == 'heard';
-      return LayerStatus(LayerAvailability.unsupported, detail: own ? 'Your drive is shown on the Drive map.' : 'Not drawn on $mapName.');
+      return LayerStatus(LayerAvailability.unsupported, detail: own ? 'Your drive is shown on the map.' : 'Not drawn on $mapName.');
     }
     switch (id) {
       case 'measured':

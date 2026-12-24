@@ -80,7 +80,7 @@ class ColourByControl extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Colour nodes by', style: t.textTheme.bodyLarge),
+              Text('Color repeaters by', style: t.textTheme.bodyLarge),
               const SizedBox(height: Gap.xs),
               Wrap(
                 spacing: Gap.s,
@@ -181,7 +181,7 @@ class MapLookControls extends StatelessWidget {
             chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name + hash'), LookOption('name', 'Name'), LookOption('hash', 'Hash')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
             chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
             chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
-            chips('ink', 'Name colour', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
+            chips('ink', 'Name color', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
             Align(
               alignment: Alignment.centerLeft,
               child: Padding(

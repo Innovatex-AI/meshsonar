@@ -77,7 +77,7 @@ class MapKey extends StatelessWidget {
                   ? () {
                       final meta = model.state.coverageMeta;
                       final c = CoverageBandColors.of(mc.palette, Theme.of(context).brightness);
-                      return line(const Key('map-key-cells'), 'Measured coverage · mean SNR:', [
+                      return line(const Key('map-key-cells'), 'Measured coverage · average SNR:', [
                         for (final b in const [5, 4, 3, 2, 1, 0]) (c[b], meta.labelOf(b).toLowerCase()),
                       ]);
                     }()

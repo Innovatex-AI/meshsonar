@@ -21,6 +21,8 @@ import '../../../core/v1/channels_api.dart';
 import '../../../core/v1/packet_models.dart' show privateChannelName;
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
+import '../../design/app_surfaces.dart' show showAppToast;
+import '../keep_loaded.dart' show refreshFailedText;
 import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, plainServerText;
 import 'channel_search.dart';
 import 'channel_ui.dart';
@@ -84,7 +86,7 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
   Object? _error;
   PacketFeedProbe _feed = PacketFeedProbe.unknown;
   String? _emptyReason;
-  bool _loadingOlder = false;
+  bool _loadingOlder = false, _olderFailed = false;
 
   /// Scrolled well up from the newest message (the "Latest" button shows).
   bool _away = false;
@@ -142,7 +144,7 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
-    if (p.pixels >= p.maxScrollExtent - 300) unawaited(_loadOlder());
+    if (p.pixels >= p.maxScrollExtent - 300 && !_olderFailed) unawaited(_loadOlder());
     // far from the newest: offer a way straight back down
     final away = p.pixels > 600;
     if (away != _away) setState(() => _away = away);
@@ -169,6 +171,7 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
         _asOf = p.offlineAsOf;
         _feed = feed;
         _emptyReason = p.status.state.name != 'ready' ? plainServerText(p.status.reason) : null;
+        _olderFailed = false;
         _load = _Load.ready;
       });
       if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -186,7 +189,10 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
   Future<void> _loadOlder() async {
     if (_loadingOlder || _next == null || _atCap || _load != _Load.ready) return;
     final gen = _gen;
-    setState(() => _loadingOlder = true);
+    setState(() {
+      _loadingOlder = true;
+      _olderFailed = false;
+    });
     try {
       final p = await _api.messages(widget.channelId, cursor: _next);
       if (!mounted || gen != _gen) return;
@@ -195,7 +201,8 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
         _next = p.next;
       });
     } catch (_) {
-      // the "Load older messages" button stays for another try
+      // Not tried again by scrolling (that would ask over and over): the button does it.
+      if (mounted && gen == _gen) setState(() => _olderFailed = true);
     } finally {
       if (mounted) setState(() => _loadingOlder = false);
     }
@@ -223,8 +230,9 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
           _pending = mergeNewer(_pending, fresh).$1;
         }
       });
-    } catch (_) {
-      // a failed poll changes nothing: the next one asks again
+    } catch (e) {
+      // a failed poll changes nothing: the next one asks again; a tap on Refresh says that it failed
+      if (manual && mounted) showAppToast(context, refreshFailedText(e));
     } finally {
       _polling = false;
     }
@@ -367,7 +375,7 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
                             key: Key(_next == null ? 'channel-start' : 'channel-cap'), textAlign: TextAlign.center, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))
                         : (_loadingOlder
                             ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                            : TextButton(key: const Key('channel-older'), onPressed: _loadOlder, child: const Text('Load older messages'))),
+                            : TextButton(key: const Key('channel-older'), onPressed: _loadOlder, child: Text(_olderFailed ? 'Older messages did not load. Try again' : 'Load older messages', textAlign: TextAlign.center))),
                   ),
                 );
               }

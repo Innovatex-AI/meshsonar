@@ -18,7 +18,7 @@ final _text = double.tryParse(const String.fromEnvironment('TOUR_TEXT')) ?? 0;
 // TOUR_RADIO=1 connects the debug Simulator radio first, so Chats, Contacts and the radio tools have content.
 const _radio = String.fromEnvironment('TOUR_RADIO') == '1';
 // Build 117: the one Tools list, in its order (Trace path, Discover nearby nodes, Discover regions, ... as in the official app).
-const _toolRows = ['my-repeaters', 'drives', 'planner', 'network', 'trace', 'discover', 'regions', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'observerJoin', 'observers', 'leaderboard', 'conditions'];
+const _toolRows = ['my-repeaters', 'drives', 'planner', 'network', 'trace', 'discover', 'regions', 'adverts', 'rxLog', 'noiseFloor', 'telemetry', 'observerJoin', 'leaderboard', 'conditions'];
 // TOUR_ONLY=step1,step2 runs only those steps (e.g. TOUR_ONLY=contacts-map,tools-conditions); empty runs everything.
 const _only = String.fromEnvironment('TOUR_ONLY');
 
@@ -84,7 +84,7 @@ void main() {
         await shot(t, 'onboarding-$i');
       }
     }
-    for (final k in ['telemetry-keep', 'onboarding-done']) {
+    for (final k in ['onboarding-look-around', 'setup-later']) {
       final f = find.byKey(Key(k));
       if (await waitFor(t, f, timeout: const Duration(seconds: 3))) {
         await t.tap(f);
@@ -111,6 +111,21 @@ void main() {
         await _scrollShots(t, 'tab-${tab.toLowerCase()}');
       });
     }
+
+    // The map's Layers sheet, tab by tab.
+    await _step('map-layers', () async {
+      await _tab(t, 'Map');
+      await t.tap(find.byKey(const Key('drive-map-layers')));
+      for (final tab in ['layers', 'filters', 'style']) {
+        final f = find.byKey(Key('layers-tab-$tab'));
+        if (!await waitFor(t, f, timeout: const Duration(seconds: 5))) throw StateError('no $tab tab');
+        await t.tap(f);
+        await pumpFor(t, const Duration(seconds: 1));
+        await shot(t, 'map-layers-$tab');
+      }
+      await t.tap(find.byKey(const Key('layers-done')));
+      await pumpFor(t, const Duration(seconds: 1));
+    });
 
     // A conversation: the first row of the Chats list (the debug Simulator radio's Public channel when it is connected).
     await _step('conversation', () async {

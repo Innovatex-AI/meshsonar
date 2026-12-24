@@ -14,7 +14,7 @@ import 'app.dart';
 import 'design/app_surfaces.dart';
 import 'pick_field.dart';
 import 'onboarding/ui_prefs.dart';
-import 'settings_screen.dart' show DriverKeyScreen, keyStatusLabel;
+import 'settings_screen.dart' show DriverKeyScreen;
 import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
 
@@ -110,7 +110,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     final String? missing = _building || canReview
         ? null
         : !s.canReport
-            ? 'Set up this phone first (see the top of this page).'
+            ? 'Set up this phone first, at the top of this page.'
             : _category == null
                 ? (length == 0 ? 'Pick a kind and describe the problem to continue.' : 'Pick a kind of problem to continue.')
                 : length == 0
@@ -292,10 +292,10 @@ class _NeedsKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final why = switch (status) {
-      DriverKeyStatus.none => 'Reports are sent from a set-up phone, and this one is still setting up.',
+      DriverKeyStatus.none => 'Set this phone up first, in Settings > Account. Then you can send a report.',
       DriverKeyStatus.rejected || DriverKeyStatus.revoked =>
-        'The server won\'t take reports from this phone (${keyStatusLabel(status).toLowerCase()}).',
-      _ => 'The server doesn\'t recognise this phone, so it won\'t take reports from it.',
+        'This phone was removed, so the server won\'t take reports from it.',
+      _ => 'The server doesn\'t know this phone, so it won\'t take reports from it.',
     };
     return Padding(
       key: const Key('report-needs-key'),
@@ -311,7 +311,7 @@ class _NeedsKey extends StatelessWidget {
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DriverKeyScreen())),
             icon: const Icon(Icons.vpn_key_outlined),
-            label: Text(status == DriverKeyStatus.none ? 'Set up this phone' : 'Open Account settings'),
+            label: Text(status == DriverKeyStatus.none ? 'Set up this phone' : 'Set up this phone again'),
           ),
         ],
       ),

@@ -52,7 +52,7 @@ class _FirstRunGateState extends State<FirstRunGate> {
     }
   }
 
-  /// The sharing notice is the intro's last page: mark it seen, so the opt-out switches alone decide what is shared.
+  /// The sharing notice is on the intro's first page: mark it seen, so the opt-out switches alone decide what is shared.
   Future<void> _noteShared() async {
     final s = AppScope.read(context);
     final prefs = uiPrefsFor(s);

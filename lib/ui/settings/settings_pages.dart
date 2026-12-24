@@ -47,13 +47,13 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
         ...wardrivingSectionRows(context),
         const SettingsPageRow('uploads'),
         const SettingsAnchor(id: 'battery-mode', child: BatteryModePicker()),
-        const SettingsPageRow('battery'),
         const SettingsPageRow('driving-advanced'),
+        const SettingsPageRow('battery'),
       ],
     'display' => [
         const SettingsAnchor(id: 'region-pick', child: RegionPickTile()),
         ...mapsSectionRows(context),
-        // Build 77: "Keep repeaters lit" (was Heard list hold) is on Driving > Ping details; display_section.dart still
+        // Build 77: "Keep repeaters lit" (was Heard list hold) is on Driving > Advanced ping settings; display_section.dart still
         // builds it (lead to delete it there), so it is left out here.
         for (final w in displaySectionRows(context))
           if (!(w is SettingsAnchor && w.id == 'heard-hold'))
@@ -82,7 +82,6 @@ List<Widget> settingsSectionRows(BuildContext context, String id) {
 
 /// One short line under a section's title; null for a section that needs none.
 String? settingsSectionHelp(String id) => switch (sectionInfo(id).id) {
-      'wardriving' => wardrivingHelp,
       'privacy' => privacyHelp,
       _ => null,
     };
@@ -120,7 +119,7 @@ String? settingsPageHelp(String id) => switch (id) {
       'uploads' => drivesHelp,
       'battery' => batteryHelp,
       'observer' => observerHelp,
-      'sharing' => 'Each kind of drive data is saved with your drive. Off stops it at once.',
+      'sharing' => 'Recorded with each drive.',
       'delivery' => deliveryHelp,
       'meshtrack' => meshTrackHelp,
       'storage-items' => storageHelp,
@@ -210,7 +209,7 @@ class _SettingsPageScreenState extends State<SettingsPageScreen> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final p = settingsPage(widget.pageId);
-    // What is shared: where the data goes is said once at the top, not under every switch (build 77, round 5 S8).
+    // Drive data: where the data goes is said once at the top, not under every switch (build 77, round 5 S8).
     final help = p.id == 'sharing' ? '${settingsPageHelp(p.id)} ${contextDestinationLine(AppScope.of(context))}' : settingsPageHelp(p.id);
     final rows = settingsPageRows(context, p.id);
     return Scaffold(

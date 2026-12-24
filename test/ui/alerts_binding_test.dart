@@ -45,7 +45,9 @@ class RecordingService implements BackgroundLinkService {
   }
 
   @override
-  Future<void> lost() async => calls.add('lost');
+  Future<void> update({required String radioName, required bool connected}) async {
+    if (_on) calls.add('update $radioName ${connected ? 'connected' : 'looking'}');
+  }
 
   @override
   Future<void> stop() async {
@@ -119,26 +121,31 @@ void main() {
     expect(h.state.connected, isFalse);
   });
 
-  testWidgets('Android notification: a drop says so; with auto-connect off it goes away', (tester) async {
-    final (_, h, _, _, svc) = await rig(tester);
+  testWidgets('the Android service runs with alerts off too, says when the radio is gone, and stops when nothing looks for it', (tester) async {
+    final (rt, h, _, _, svc) = await rig(tester);
+    await rt.prefs.setEnabled(false);
+    await h.state.connect(truck, RadioKind.bluetooth);
+    await tester.pump();
+    expect(svc.calls.first, startsWith('start '), reason: 'keeping the link does not depend on message alerts');
+    h.links.last.drop();
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    h.state.notifyListeners(); // as the lost link does
+    await tester.pump();
+    expect(svc.calls.last, endsWith('looking'));
+    await rt.setAutoConnect(AutoConnectMode.off);
+    expect(svc.calls.last, 'stop');
+    await tester.pump(const Duration(seconds: 2)); // the reconnect wait that was running
+  });
+
+  testWidgets('auto-connect off: a dropped radio ends the Android service', (tester) async {
+    final (_, h, _, _, svc) = await rig(tester, mode: AutoConnectMode.off);
     await h.state.connect(truck, RadioKind.bluetooth);
     await tester.pump();
     h.links.last.drop();
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    h.state.notifyListeners(); // what the link's own event does
+    h.state.notifyListeners(); // as the lost link does
     await tester.pump();
-    expect(svc.calls, contains('lost'));
-    await h.state.disconnect();
-    await tester.pump(const Duration(seconds: 5));
-
-    final (_, h2, _, _, svc2) = await rig(tester, mode: AutoConnectMode.off);
-    await h2.state.connect(truck, RadioKind.bluetooth);
-    await tester.pump();
-    h2.links.last.drop();
-    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    h2.state.notifyListeners();
-    await tester.pump();
-    expect(svc2.calls.last, 'stop');
+    expect(svc.calls.last, 'stop');
   });
 
   testWidgets('relaunch: with a remembered radio, startLaunchReconnect connects after the first wait, no tap needed', (tester) async {

@@ -45,7 +45,7 @@ class AnalyzeApi {
       final res = await c
           .get(regionDatasetUri(baseUrl, 'region-status'), headers: const {'accept': 'application/json'})
           .timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) return AnalyzeRead.failed('The server answered ${res.statusCode}.');
+      if (res.statusCode != 200) return AnalyzeRead.failed('The server could not answer. Try again in a moment.');
       return AnalyzeRead.ok(parseRegionStatus(jsonDecode(utf8.decode(res.bodyBytes))));
     } on FormatException {
       return const AnalyzeRead.failed('The server sent something unreadable.');

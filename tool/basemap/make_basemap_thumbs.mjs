@@ -5,9 +5,8 @@
 //   node tool/basemap/make_basemap_thumbs.mjs <meshcore-insights> <scratch>/styles
 //
 // maplibre-gl and playwright come from the website checkout's node_modules (nothing is installed in the app repo). Each
-// thumbnail is 360 x 168 px (the 120 x 56 pt picker tile at its widest, at 3x), downtown Columbus OH (river, park,
-// motorway and street grid in one frame), drawn from our own tiles; Satellite from the definition's imagery sources with
-// our names over it. "road" is the Road (auto) tile: the light map and the dark map split on the diagonal, because Road
+// thumbnail is 238 x 176 px (the picker tile's shape at 3x), a river, park and street grid in one frame, with no place
+// names (people elsewhere should not see one town's name), drawn from our own tiles; Satellite from the definition's imagery sources. "road" is the Road (auto) tile: the light map and the dark map split on the diagonal, because Road
 // follows the app theme. Needs the network (tiles, glyphs, imagery) and ImageMagick (`magick`) for the split and to shrink
 // the PNGs. Re-run when a style changes; test/core/basemap_choices_test.dart checks the files exist at the right size.
 import { createRequire } from "node:module";
@@ -26,9 +25,8 @@ const require = createRequire(path.join(web, "package.json"));
 const { chromium } = require("playwright");
 const maplibreDir = path.dirname(require.resolve("maplibre-gl/package.json"));
 
-// Drawn on a 240 x 112 page at 1.5x: twice the picker tile, so the frame holds a few km of town and the names are miniature.
-const W = 240, H = 112, SCALE = 1.5;
-const VIEW = { center: [-83.002, 39.962], zoom: 12.3 };
+const W = 119, H = 88, SCALE = 2;
+const VIEW = { center: [-83.019, 39.966], zoom: 12.3 };
 const SHOTS = { light: "road-light", dark: "road-dark", "topo-light": "topo-light", "topo-dark": "topo-dark", satellite: "satellite" };
 
 mkdirSync(outDir, { recursive: true });
@@ -56,6 +54,7 @@ await page.goto(`http://127.0.0.1:${server.address().port}/`);
 await page.waitForFunction("window.ready === true");
 for (const [name, styleName] of Object.entries(SHOTS)) {
   const style = JSON.parse(readFileSync(path.join(stylesDir, `${styleName}.json`), "utf8"));
+  style.layers = style.layers.filter((l) => l.type !== "symbol");
   const errors = await page.evaluate(
     async ({ style, view }) => {
       document.getElementById("map").innerHTML = "";

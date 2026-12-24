@@ -2,7 +2,6 @@
 // src/lib/region/packet-analytics.test.ts; change one side, change both.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/airtime_share.dart';
-import 'package:meshsonar/core/region_packet_analytics_api.dart';
 
 const rows = [
   MixRow(5, false, 0, 1, 30),
@@ -39,10 +38,5 @@ void main() {
   test('an empty mix gives nulls and zero, ignoring non-positive rows', () {
     final m = modelAirtime(const [MixRow(5, false, 0, 1, 0)], LoraRadio.meshcoreUs);
     expect([m.groupTextTxShare, m.groupTextAirtimeShare, m.transmissions], [null, null, 0]);
-  });
-
-  test('silent repeater search matches name, key start and code, case-insensitively', () {
-    const r = SilentRepeater(key: 'abcd1234', hashPrefix: 'ab12', hintCode: 'x', hintText: '', checks: [], name: 'North Hill');
-    expect([r.matches('north'), r.matches('AB1'), r.matches('cd'), r.matches('')], [true, true, false, true]);
   });
 }

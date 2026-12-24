@@ -107,7 +107,7 @@ Future<PlanResult<T>> planCall<T>({
   }
   if (res.statusCode == 404) return PlanResult.fail(_sentence(res) ?? 'This server does not offer that tool.', unavailable: true);
   if (res.statusCode == 429) return const PlanResult.fail('Too many requests from this connection. Wait a minute and try again.');
-  if (res.statusCode != 200) return PlanResult.fail(_sentence(res) ?? 'The server answered ${res.statusCode}.');
+  if (res.statusCode != 200) return PlanResult.fail(_sentence(res) ?? 'The server could not answer. Try again in a moment.');
   try {
     final body = utf8.decode(res.bodyBytes);
     final j = jsonDecode(body);

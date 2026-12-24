@@ -5,7 +5,7 @@
 //   Drives, Leaderboard, Observers, Set up a repeater observer and the radio tools -> the Tools tab (tools_tab.dart)
 //   the radio's repeaters, rooms and sensors (More > Radio) -> Contacts > Nodes
 //   Set up my radio, Device settings, the MeshSonar radio -> Settings > Radio
-//   Help and About -> Settings > About
+//   Help and About -> Settings > Help & about
 // Every MoreItem still opens its screen: ShellController.openMore sends it to the right tab.
 
 import 'package:flutter/material.dart';

@@ -142,7 +142,7 @@ void main() {
     expect(h.shared, hasLength(1));
     expect(h.shared.single.path, endsWith('.txt'));
     final text = await tester.runAsync(() => h.shared.single.readAsString());
-    expect(text, contains('3 grid cells mapped (2 with coverage, 2 new)'));
+    expect(text, contains('3 cells mapped (2 with coverage, 2 new)'));
     expect(text, contains('Westerville North: 2×'));
   });
 

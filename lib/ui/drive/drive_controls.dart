@@ -15,8 +15,11 @@ import '../design/app_surfaces.dart';
 import '../design/tokens.dart' show AppColors;
 import '../ping_log_screen.dart' show openPingLog;
 import '../region/region_switch_sheet.dart' show showNearestRegionsSheet;
+import '../region/region_switcher.dart' show showRegionSwitcher;
 import '../report/drive_report_screen.dart';
 import '../theme.dart';
+import 'drive_counts.dart';
+import 'first_drive_guide.dart';
 
 void openConnect(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ConnectScreen()));
@@ -28,8 +31,9 @@ Future<void> openFinishedDriveReport(BuildContext context, String sessionId) => 
 /// Start drive (round 5 decision 4: two fewer taps to a first drive). Start no longer waits for the antenna question: a radio
 /// whose antenna was never set up records "Don't know" ([AntennaProfile.unknown]) and the drive starts; the Antenna row in
 /// the Drive panel stays, so it can be answered later. The Dock, the finished Dock's New drive and the collapsed pill all
-/// start a drive through here.
-Future<void> startDriveNow(AppState s) async {
+/// start a drive through here. The very first press on a phone shows the three-line guide first (first_drive_guide.dart).
+Future<void> startDriveNow(BuildContext context, AppState s) async {
+  if (needsFirstDriveGuide(s) && !await showFirstDriveGuide(context, s, offerStart: true)) return;
   if (s.needsAntennaSetup) await s.saveAntennaProfile(AntennaProfile.unknown(updatedAt: s.services.clock().toUtc()));
   await s.startDrive();
 }
@@ -40,7 +44,7 @@ Future<bool> confirmAndStopDrive(BuildContext context, AppState s) async {
   final v = await showAppActionSheet<String>(
     context,
     title: 'Stop this drive?',
-    message: _stopMessage(s.pingCount),
+    message: _stopMessage(s.txPingCount, packets: s.pingCount - s.txPingCount),
     actions: [
       const AppAction<String>('Stop drive', 'stop', destructive: true, key: Key('stop-drive-confirm')),
       if (s.pingCount > 0) const AppAction<String>('Stop and view report', 'report', destructive: true, key: Key('stop-drive-report')),
@@ -54,16 +58,31 @@ Future<bool> confirmAndStopDrive(BuildContext context, AppState s) async {
     unawaited(s.stopDrive());
     return true;
   }
-  await s.stopDrive();
-  final id = s.lastFinishedSessionId;
-  if (id != null && context.mounted) unawaited(openFinishedDriveReport(context, id));
+  // stopDrive also waits for the upload (up to minutes with no signal). The report only needs the saved drive, so it opens
+  // as soon as that is closed on the phone.
+  final id = s.currentSession?.id;
+  final saved = Completer<void>();
+  void check() {
+    if (!s.driving && !s.busy && !saved.isCompleted) saved.complete();
+  }
+
+  s.addListener(check);
+  unawaited(s.stopDrive().whenComplete(() {
+    if (!saved.isCompleted) saved.complete();
+  }));
+  await saved.future;
+  s.removeListener(check);
+  if (id != null && !s.driving && context.mounted) unawaited(openFinishedDriveReport(context, id));
   return true;
 }
 
-String _stopMessage(int? pings) => pings == null
-    ? 'It is saved on this phone.'
-    // A drive stopped before its first ping is empty: say so before the tap, not after.
-    : (pings == 0 ? 'No ping has been sent yet, so this drive will be empty.' : '$pings ${pings == 1 ? 'ping' : 'pings'} so far. The drive is saved on this phone.');
+String _stopMessage(int? pings, {int packets = 0}) {
+  if (pings == null) return 'It is saved on this phone.';
+  if (pings > 0) return '$pings ${pings == 1 ? 'ping' : 'pings'} so far. The drive is saved on this phone.';
+  if (packets > 0) return '${packetsHeard(packets)} so far. The drive is saved on this phone.';
+  // A drive stopped before its first ping is empty: say so before the tap, not after.
+  return 'No ping has been sent yet, so this drive will be empty.';
+}
 
 /// "Stop this drive?" so a bump in the car can't end a drive. An iOS action sheet: the red Stop drive row, then a
 /// separate Keep driving (cancel). Returns true to stop; dismissing the sheet keeps driving.
@@ -193,8 +212,9 @@ class DrivePanelRow extends StatelessWidget {
 class RegionChip extends StatelessWidget {
   final AppState state;
 
-  /// The Drive screen (plan 4.20): the chip is rendered in EVERY state. "Locating..." until a fix, the region code, then "Choose
-  /// region" when location is denied / off. Opaque 36 pt chip, 44 pt hit. (The old footer layout's Material chip is gone, build 70.)
+  /// The region the map shows, in every state: the picked region's code, else the one the phone is in; "Outside coverage" (tap for
+  /// the nearest regions), "Choose region" when the phone cannot be located, "Locating…" meanwhile. A tap always opens a way to
+  /// change it. Opaque 36 pt chip, 44 pt hit.
   const RegionChip({super.key = const Key('region-chip'), required this.state});
 
   @override
@@ -205,12 +225,13 @@ extension on RegionChip {
   Widget _alwaysChip(BuildContext context) {
     final s = state;
     final c = AppColors.fromTheme(Theme.of(context));
-    final region = s.currentRegion;
+    final region = s.viewingIsManual ? s.viewingRegion : (s.currentRegion ?? (s.regionFixKnown || s.locationNote == null ? null : s.viewingRegion));
     final noFix = !s.regionFixKnown;
-    final choose = noFix && s.locationNote != null;
-    final outside = s.regionFixKnown && region == null;
-    final String label = choose ? 'Choose region' : (noFix || !s.regionIndexLoaded ? 'Locating…' : (region == null ? 'Outside coverage' : region.code));
-    final tappable = choose || outside;
+    final choose = region == null && noFix && s.locationNote != null;
+    final outside = s.regionFixKnown && region == null && s.regionIndexLoaded;
+    final String label = region?.code ?? (choose ? 'Choose region' : (outside ? 'Outside coverage' : 'Locating…'));
+    // Nearest regions need to know where the phone is; everything else is the full list.
+    void open() => unawaited(outside ? showNearestRegionsSheet(context) : showRegionSwitcher(context));
     final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
     final chip = Container(
       height: 36,
@@ -220,20 +241,20 @@ extension on RegionChip {
         Icon(Icons.map_outlined, size: 16, color: region == null ? c.textMuted : c.accent),
         const SizedBox(width: 6),
         Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.textPrimary))),
-        if (tappable) Icon(Icons.expand_more_rounded, size: 16, color: c.textMuted),
+        Icon(Icons.expand_more_rounded, size: 16, color: c.textMuted),
       ]),
     );
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: scale),
       child: Semantics(
-        button: tappable,
-        label: choose ? 'Choose region' : (noFix ? 'Locating your region' : (region == null ? 'Outside coverage. Tap for the nearest regions' : 'Region ${region.name}')),
+        button: true,
+        label: region != null ? 'Region ${region.name}. Tap to change' : (choose ? 'Choose region' : (outside ? 'Outside coverage. Tap for the nearest regions' : 'Locating your region')),
         excludeSemantics: true,
-        onTap: tappable ? () => unawaited(showNearestRegionsSheet(context)) : null,
+        onTap: open,
         child: GestureDetector(
           key: const Key('region-chip-hit'),
           behavior: HitTestBehavior.opaque,
-          onTap: tappable ? () => unawaited(showNearestRegionsSheet(context)) : null,
+          onTap: open,
           child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: Center(widthFactor: 1, heightFactor: 1, child: chip)),
         ),
       ),

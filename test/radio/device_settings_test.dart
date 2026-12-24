@@ -150,6 +150,72 @@ void main() {
       expect(r.multiAcks, 0);
     });
 
+    test('undo puts back only its own setting: what another app changed since stays', () async {
+      final r = DeviceRadioFake();
+      final t = toolOf(r);
+      await t.read();
+      await t.setMultiAcks(true);
+      r
+        ..manualAdd = 1
+        ..telemetry = 2
+        ..advertPolicy = 1;
+      expect((await t.undo()).ok, isTrue);
+      expect(r.sent.lastWhere((s) => s.frame[0] == Cmd.setOtherParams).frame, [Cmd.setOtherParams, 1, 2, 1, 0]);
+    });
+
+    test('turning location sharing on keeps the policy a radio already shares with', () async {
+      final r = DeviceRadioFake()..advertPolicy = 2;
+      final t = toolOf(r);
+      await t.read();
+      await t.setShareLocation(true);
+      expect(r.advertPolicy, 2);
+    });
+
+    test('manual_add: only bit 0 means "ask first"', () async {
+      final r = DeviceRadioFake()..manualAdd = 2;
+      final t = toolOf(r);
+      await t.read();
+      expect(t.snapshot!.policy!.askBeforeAdding, isFalse);
+      await t.setAskBeforeAdding(true);
+      expect(r.manualAdd, 3);
+    });
+
+    test('a battery refresh or a write keeps the GPS switch and the default region on the page', () async {
+      final r = DeviceRadioFake()
+        ..scopeName = 'cmh'
+        ..scopeKey = Uint8List(16);
+      final t = toolOf(r);
+      await t.read();
+      void still(String after) {
+        expect(t.snapshot!.hasGps, isTrue, reason: after);
+        expect(t.snapshot!.defaultScope?.name, 'cmh', reason: after);
+      }
+
+      await t.refreshBattery();
+      still('battery');
+      await t.setMultiAcks(true);
+      still('other params');
+      await t.setPathHashSize(2);
+      still('path hash');
+      await t.setAutoAdd(const ContactPolicy(askBeforeAdding: false, autoAddChat: true));
+      still('auto-add');
+    });
+
+    test('auto-add: only the switch that was flipped changes; another app\'s change and unknown bits are kept', () async {
+      final r = DeviceRadioFake()
+        ..autoAddCfg = 0x80 | AutoAddFlags.chat
+        ..autoAddHops = 2;
+      final t = toolOf(r);
+      await t.read();
+      r
+        ..autoAddCfg = 0x80 | AutoAddFlags.chat | AutoAddFlags.sensor
+        ..autoAddHops = 5;
+      final res = await t.setAutoAdd(t.snapshot!.policy!.copyWith(autoAddRepeaters: true));
+      expect(res.ok, isTrue, reason: res.message);
+      expect(r.sent.lastWhere((s) => s.frame[0] == Cmd.setAutoAddConfig).frame,
+          [Cmd.setAutoAddConfig, 0x80 | AutoAddFlags.chat | AutoAddFlags.sensor | AutoAddFlags.repeater, 5]);
+    });
+
     test('path hash size is written and read back from DEVICE_INFO', () async {
       final r = DeviceRadioFake();
       final t = toolOf(r);
@@ -268,7 +334,7 @@ void main() {
       final t = toolOf(r);
       await t.read();
       expect((await t.runCli('ver')).reply, '> ok');
-      for (final bad in ['reboot', 'erase', 'get prv.key', 'set prv.key abc', 'start ota', 'poweroff', 'factory reset']) {
+      for (final bad in ['reboot', 'erase', 'get prv.key', 'set prv.key abc', 'start ota', 'poweroff', 'factory reset', 'get wifi.pwd']) {
         final x = await t.runCli(bad);
         expect(x.failure, isNotNull, reason: bad);
       }
@@ -347,9 +413,9 @@ void main() {
       final res = await t.restoreBackup(data);
       final writes = r.sent.map((s) => s.frame).where((f) => f[0] == Cmd.setChannel).toList();
       expect(writes.map((f) => f[1]), [2]);
-      expect(res.report.channels, 1);
-      expect(res.report.channelsNoRoom, 1);
-      expect(res.result.message, contains('1 channels did not fit'));
+      expect(res.report.channels, 2, reason: 'one written, one already there');
+      expect(res.report.channelsFull, 1);
+      expect(res.result.message, contains('1 channel did not fit'));
     });
 
     test('restore writes channels and contacts; no identity change without the flag', () async {
@@ -360,13 +426,54 @@ void main() {
       await t.read();
       final file = (await t.exportBackup('correct horse battery')).file!;
       final data = await t.openBackup(file, 'correct horse battery');
-      r.channelList = [RadioChannel(0, '', Uint8List(16)), RadioChannel(1, '', Uint8List(16))];
       final res = await t.restoreBackup(data);
       expect(res.report.channels, 1);
       expect(res.report.contacts, 1);
       expect(res.report.identityReplaced, isFalse);
       expect(r.importedKey, isNull);
-      expect(r.added.single.name, 'Rep');
+      expect(r.added, isEmpty, reason: 'the radio still has it: nothing to write');
+      expect(r.sent.where((s) => s.frame[0] == Cmd.setChannel), isEmpty, reason: 'the channel is still there too');
+    });
+
+    test('restore onto a radio changed since: no channel slot is overwritten and newer contact data stays', () async {
+      Uint8List sec(int v) => Uint8List.fromList(List.filled(16, v));
+      final r = DeviceRadioFake()
+        ..contactList = [
+          ...contacts,
+          RadioContact(publicKeyHex: 'cd' * 32, type: 1, flags: 1, outPathLen: 1, outPath: Uint8List.fromList([7]), name: 'Bob', lastAdvert: 5),
+        ]
+        ..channelList = [RadioChannel(0, 'Public', sec(3)), RadioChannel(1, 'Family', sec(4)), RadioChannel(2, 'Club', sec(5))];
+      final t = toolOf(r);
+      await t.read();
+      final data = await t.openBackup((await t.exportBackup('correct horse battery')).file!, 'correct horse battery');
+      // since then: slot 1 holds another channel, slot 3 is free, "Rep" is gone, Bob has a newer route but lost the star
+      r.channelList = [RadioChannel(0, 'Public', sec(3)), RadioChannel(1, 'Work', sec(9)), RadioChannel(2, '', sec(0)), RadioChannel(3, '', sec(0))];
+      r.contactList = [
+        RadioContact(publicKeyHex: 'cd' * 32, type: 1, outPathLen: 2, outPath: Uint8List.fromList([8, 9]), name: 'Bobby', lastAdvert: 50),
+      ];
+      r.sent.clear();
+      final res = await t.restoreBackup(data);
+      expect(res.result.ok, isTrue, reason: res.result.message);
+      expect(r.sent.where((s) => s.frame[0] == Cmd.setChannel).map((s) => s.frame.toList()), [
+        encodeSetChannel(2, 'Family', sec(4)),
+        encodeSetChannel(3, 'Club', sec(5)),
+      ]);
+      expect(r.channelList[1].name, 'Work');
+      final bob = r.added.singleWhere((c) => c.publicKeyHex.startsWith('cd'));
+      expect([bob.name, bob.flags, bob.outPath, bob.lastAdvert], ['Bobby', 1, [8, 9], 50]);
+      expect(r.added.singleWhere((c) => c.publicKeyHex.startsWith('ab')).name, 'Rep');
+    });
+
+    test('restore with every slot in use says what did not fit', () async {
+      final r = DeviceRadioFake()..channelList = [RadioChannel(0, 'Public', Uint8List.fromList(List.filled(16, 3)))];
+      final t = toolOf(r);
+      await t.read();
+      final data = await t.openBackup((await t.exportBackup('correct horse battery')).file!, 'correct horse battery');
+      r.channelList = [RadioChannel(0, 'Mine', Uint8List.fromList(List.filled(16, 9)))];
+      final res = await t.restoreBackup(data);
+      expect(r.channelList.single.name, 'Mine');
+      expect(res.report.channelsFull, 1);
+      expect(res.result.message, contains('1 channel did not fit'));
     });
 
     test('a chat backup or junk is not a radio backup', () async {

@@ -57,7 +57,7 @@ class PluginLocalNotifications implements LocalNotifications {
     try {
       final p = FlutterLocalNotificationsPlugin();
       final quiet = androidMessageChannel(sound: false, vibrate: false);
-      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings(androidNotificationIcon)));
       await p.show(
         id: 9,
         title: 'Reply not sent',
@@ -96,7 +96,7 @@ class PluginLocalNotifications implements LocalNotifications {
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings(androidNotificationIcon);
     void handle(String? p, String? actionId, String? input) {
       if (p == null || p.isEmpty) return;
       final text = input?.trim();
@@ -184,14 +184,16 @@ class PluginLocalNotifications implements LocalNotifications {
   Future<void> show(AlertNotification n) async {
     // Previews on: the conversation's unread messages as a conversation (who said what, newest last), like Signal or
     // Messages, instead of only the newest line.
-    final style = n.lines.isEmpty
+    // Previews off: "New message" as the one line, because Android Auto only shows and reads out messages in this style.
+    final lines = n.lines.isEmpty && n.canReply ? [AlertLine(null, n.body, DateTime.now().millisecondsSinceEpoch)] : n.lines;
+    final style = lines.isEmpty
         ? null
         : MessagingStyleInformation(
             const Person(name: 'You', key: 'me'),
             conversationTitle: n.group ? n.title : null,
             groupConversation: n.group,
             messages: [
-              for (final l in n.lines)
+              for (final l in lines)
                 Message(l.text, DateTime.fromMillisecondsSinceEpoch(l.tsMs), Person(name: l.sender ?? n.title, key: l.sender ?? n.threadId)),
             ],
           );

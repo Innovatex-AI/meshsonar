@@ -134,16 +134,16 @@ class _MsBMapPackScreenState extends State<MsBMapPackScreen> {
             child: NoteCard('There is no map pack on the radio yet. Send one to see streets on the radio\'s map.',
                 key: Key('msb-maps-empty'), title: 'No map pack')));
         out.add(InsetGroup(header: 'Storage', rows: [
-          MsBValueRow(title: 'Free space', value: m.spaceKb == null ? 'unknown' : msBBytes(m.spaceKb! * 1024)),
+          MsBValueRow(title: 'Free space', value: m.spaceKb == null ? 'Unknown' : msBBytes(m.spaceKb! * 1024)),
         ]));
       } else {
-        final zooms = p.zmin == null || p.zmax == null ? 'unknown' : '${p.zmin} to ${p.zmax}${p.zdef == null ? '' : ' (opens at ${p.zdef})'}';
+        final zooms = p.zmin == null || p.zmax == null ? 'Unknown' : '${p.zmin} to ${p.zmax}${p.zdef == null ? '' : ' (opens at ${p.zdef})'}';
         out.add(InsetGroup(header: 'Map pack on the radio', groupKey: const Key('msb-maps-pack'), rows: [
           MsBValueRow(title: 'Name', value: p.name ?? 'No name'),
           MsBValueRow(title: 'Zoom levels', value: zooms),
-          MsBValueRow(title: 'Tiles', value: p.tiles == null ? 'unknown' : '${p.tiles}'),
+          MsBValueRow(title: 'Tiles', value: p.tiles == null ? 'Unknown' : '${p.tiles}'),
           MsBValueRow(title: 'Size', value: msBBytes(p.bytes)),
-          MsBValueRow(title: 'Free space', value: m.spaceKb == null ? 'unknown' : msBBytes(m.spaceKb! * 1024)),
+          MsBValueRow(title: 'Free space', value: m.spaceKb == null ? 'Unknown' : msBBytes(m.spaceKb! * 1024)),
         ]));
       }
     }

@@ -61,7 +61,7 @@ bool showTargetsOnDriveMap(BuildContext context, List<MapFocusTarget> targets, {
   return true;
 }
 
-/// "Navigate" and "Show on the Drive map" for one place (a Find-sites result, a planned spot). Keys
+/// "Navigate" and "Show on the map" for one place (a Find-sites result, a planned spot). Keys
 /// `drive-target-navigate`, `drive-target-show-map`. Both outlined (build 77): amber is for warnings only, and the card's
 /// own main action leads.
 class DriveTargetActions extends StatelessWidget {
@@ -85,7 +85,7 @@ class DriveTargetActions extends StatelessWidget {
           key: const Key('drive-target-show-map'),
           style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           icon: const Icon(Icons.directions_car_outlined, size: 18),
-          label: const Text('Show on the Drive map'),
+          label: const Text('Show on the map'),
           onPressed: () => showTargetsOnDriveMap(context, targets ?? [MapFocusTarget(id: 'target-$lat,$lon', at: LatLng(lat, lon), label: name)]),
         ),
       ]);
@@ -204,7 +204,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         context,
         _note(
           context,
-          'Nothing to drive to within ${units.distance(15000)} of you: every place near you has been driven and answered.',
+          'Nothing to drive to within ${units.distance(15000)} of you.',
         ),
       );
     }
@@ -214,8 +214,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Dot: driven, but no repeater answered. Ring: nobody has driven there yet. '
-            'Nearest first, within ${units.distance(15000)}.${widget.onShow == null ? '' : ' Tap a place to see it on the map.'}',
+            'Dot: driven, no reply. Ring: not driven yet.${widget.onShow == null ? '' : ' Tap a place to see it on the map.'}',
             style: t.textTheme.bodySmall?.copyWith(
               color: t.colorScheme.onSurfaceVariant,
             ),
@@ -244,7 +243,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
       bearingDegrees(me.latitude, me.longitude, x.lat, x.lon),
     );
     final what = silent
-        ? 'No reply (${x.pings} ping${x.pings == 1 ? '' : 's'}, no repeater answered)'
+        ? 'No reply to ${x.pings} ping${x.pings == 1 ? '' : 's'}'
         : 'Nobody has driven here yet';
     final show = widget.onShow;
     return AppListTile(
@@ -258,13 +257,22 @@ class _DriveNextCardState extends State<DriveNextCard> {
       ),
       title: Text('${units.distance(x.distanceM)} $dir'),
       subtitle: Text(what),
-      trailing: TextButton.icon(
-        key: Key('plan-navigate-$i'),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-        icon: const Icon(Icons.navigation_outlined, size: 18),
-        label: const Text('Navigate'),
-        onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
-      ),
+      // At larger text the word would squeeze the distance into a column of single letters: only the symbol is left.
+      trailing: MediaQuery.textScalerOf(context).scale(10) > 12
+          ? IconButton(
+              key: Key('plan-navigate-$i'),
+              tooltip: 'Navigate',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: Icon(Icons.navigation_outlined, color: Theme.of(context).colorScheme.primary),
+              onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
+            )
+          : TextButton.icon(
+              key: Key('plan-navigate-$i'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: const Icon(Icons.navigation_outlined, size: 18),
+              label: const Text('Navigate'),
+              onPressed: () => navigateToPoint(context, x.lat, x.lon, label: what),
+            ),
     );
   }
 }

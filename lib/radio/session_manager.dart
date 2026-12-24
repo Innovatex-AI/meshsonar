@@ -149,20 +149,32 @@ class RadioSessionManager {
   /// TimeoutException when the radio does not answer); the state is then disconnected.
   Future<LinkRadioSession> connect(RadioScanner scanner, RadioDevice device) async {
     await disconnect();
+    final gen = _connectGen;
     _setState(LinkState.connecting);
     try {
       final s = await _open(scanner, device);
+      if (gen != _connectGen) {
+        // Another connect (or a disconnect) came while this radio was answering: this link must not replace that one.
+        try {
+          await s.close();
+        } catch (_) {}
+        throw StateError('superseded by another connect');
+      }
       _adopt(s);
       _setState(LinkState.connected);
       return s;
     } catch (e) {
-      _setState(LinkState.disconnected);
+      if (gen == _connectGen) _setState(LinkState.disconnected);
       rethrow;
     }
   }
 
+  /// Counts connects and disconnects: a connect that is still running when it changes is no longer wanted.
+  int _connectGen = 0;
+
   /// Closes the session and its link.
   Future<void> disconnect() async {
+    _connectGen++;
     final s = _session;
     _adopt(null);
     _setState(LinkState.disconnected);
@@ -176,6 +188,7 @@ class RadioSessionManager {
   /// The user gives the radio to another app on purpose (the radio takes one BLE connection at a time). The link closes
   /// and nothing reconnects by itself until [connect] is called again.
   Future<void> handOver() async {
+    _connectGen++;
     final s = _session;
     _adopt(null);
     _setState(LinkState.handedOver);

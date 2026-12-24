@@ -295,6 +295,42 @@ List<Widget> resultNotes<T>(BuildContext context, PlanResult<T> r) => [
       if (r.onDevice) const PlanLine(AppSymbols.antenna, 'Worked out on this phone from the terrain profile (the planner server did not answer).', key: Key('plan-ondevice-note')),
     ];
 
+/// A closed row that opens the rarely needed rest of a mode ("Details", "Advanced"). What is inside is built only when open.
+class PlanFold extends StatefulWidget {
+  final String title;
+  final List<Widget> Function(BuildContext context) builder;
+  const PlanFold({required Key super.key, required this.title, required this.builder});
+  @override
+  State<PlanFold> createState() => _PlanFoldState();
+}
+
+class _PlanFoldState extends State<PlanFold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        button: true,
+        expanded: _open,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Corners.small),
+          onTap: () => setState(() => _open = !_open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Hit.min),
+            child: Row(children: [
+              Expanded(child: Text(widget.title, style: t.textTheme.titleSmall)),
+              AppSymbolIcon(_open ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 14, color: t.colorScheme.onSurfaceVariant),
+            ]),
+          ),
+        ),
+      ),
+      if (_open) ...widget.builder(context),
+    ]);
+  }
+}
+
 Widget _primary(BuildContext context, {required Key key, required String label, required AppSymbol symbol, required VoidCallback? onPressed, bool busy = false}) =>
     FilledButton.icon(
       key: key,
@@ -374,7 +410,7 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
     return Column(key: const Key('plan-mode-drive'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DriveNextCard(onShow: (x) => widget.ctx.focusMap(PlanPoint(x.lat, x.lon), zoom: 14)),
       if (me != null && targets.isNotEmpty)
-        _primary(context, key: const Key('drive-next-show-map'), label: 'Show on the Drive map', symbol: AppSymbols.car, onPressed: () {
+        _primary(context, key: const Key('drive-next-show-map'), label: 'Show on the map', symbol: AppSymbols.car, onPressed: () {
           MainMapFocus.request(me, 13, showLayers: const {kPlanLayerId}, targets: _targets(targets, units, me));
           ShellScope.maybeRead(context)?.openDrive();
         }),
@@ -386,3 +422,27 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
 /// (build 77, round 2 N-U8): "Nov 27, 2026". Noon UTC keeps the same calendar day in either time setting.
 String planNoteWords(String note) => note.replaceAllMapped(RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
     (m) => dateOnly(DateTime.utc(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), 12)));
+
+/// One choice out of a few: a segmented bar, or a wrap of chips at larger text, where a segment would break its word.
+class PlanChoice<T extends Object> extends StatelessWidget {
+  final List<(T, String)> choices;
+  final T selected;
+  final ValueChanged<T> onChanged;
+  const PlanChoice({super.key, required this.choices, required this.selected, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 11.5) {
+      return Wrap(spacing: Gap.s, children: [
+        for (final (v, words) in choices) ChoiceChip(label: Text(words), selected: v == selected, onSelected: (on) => on ? onChanged(v) : null),
+      ]);
+    }
+    return SegmentedButton<T>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Gap.xs))),
+      segments: [for (final (v, words) in choices) ButtonSegment(value: v, label: Text(words, maxLines: 1, softWrap: false))],
+      selected: {selected},
+      onSelectionChanged: (s) => onChanged(s.first),
+    );
+  }
+}

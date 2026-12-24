@@ -208,7 +208,7 @@ class _AntennaSheetState extends State<_AntennaSheet> {
               onChanged: (v) => setState(() => _gainUnknown = v),
             ),
             const SizedBox(height: Gap.s),
-            _fieldLabel(t, 'Height above ground (${_units.heightImperial ? 'feet' : 'metres'})'),
+            _fieldLabel(t, 'Height above ground (${_units.heightImperial ? 'feet' : 'meters'})'),
             TextField(
               key: const Key('antenna-height-field'),
               controller: _height,
@@ -219,7 +219,7 @@ class _AntennaSheetState extends State<_AntennaSheet> {
                     : 'Roughly: about 1 m in a hand or inside a car, 1.5 m on a car roof.',
                 helperMaxLines: 8,
                 errorMaxLines: 3,
-                errorText: heightText.isNotEmpty && _heightValue == null ? _units.heightImperial ? 'Enter 0 to 984 feet' : 'Enter 0 to 300 metres' : null,
+                errorText: heightText.isNotEmpty && _heightValue == null ? _units.heightImperial ? 'Enter 0 to 984 feet' : 'Enter 0 to 300 meters' : null,
               ),
               onChanged: (_) => setState(() {}),
             ),

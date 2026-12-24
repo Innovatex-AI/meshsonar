@@ -9,20 +9,20 @@ import '../radio/inset_list.dart';
 import 'ms_common.dart';
 
 String _signalWords(int? rssi) {
-  if (rssi == null) return '—';
+  if (rssi == null) return 'Unknown';
   final w = rssi >= -60 ? 'Strong' : (rssi >= -70 ? 'Good' : (rssi >= -80 ? 'Fair' : 'Weak'));
   return '$w ($rssi dBm)';
 }
 
 String _battery(MsDevice? d) {
-  if (d == null || (d.battPct == null && d.battMv == null)) return '—';
+  if (d == null || (d.battPct == null && d.battMv == null)) return 'Unknown';
   final pct = d.battPct == null ? null : '${d.battPct} %';
   final v = d.battMv == null ? null : '${(d.battMv! / 1000).toStringAsFixed(2)} V';
   return [?pct, ?v].join(' · ');
 }
 
 String _clock(MsDevice? d) {
-  if (d == null) return '—';
+  if (d == null) return 'Unknown';
   if (d.clockSet == false || d.time == null) return 'Not set';
   final src = d.clockSource == null ? '' : ' (from ${d.clockSource})';
   return '${tf.shortDateTime(d.time)}$src';
@@ -51,18 +51,18 @@ class MsOverviewScreen extends StatelessWidget {
                 MsValueRow('Clock', _clock(d)),
               ]),
               InsetGroup(header: 'Wi-Fi', rows: [
-                MsValueRow('Network', (w?.ssid?.isNotEmpty ?? false) ? w!.ssid! : '—'),
+                MsValueRow('Network', (w?.ssid?.isNotEmpty ?? false) ? w!.ssid! : 'Unknown'),
                 MsValueRow('Signal', _signalWords(w?.rssi)),
                 if (w?.state != null) MsValueRow('State', w!.state!),
-                MsValueRow('Address', w?.ip ?? c.state.address ?? '—'),
+                MsValueRow('Address', w?.ip ?? c.state.address ?? 'Unknown'),
               ]),
-              InsetGroup(header: 'MeshSonar uplink', rows: [
-                MsValueRow('Uplink', u?.state ?? '—'),
+              InsetGroup(header: 'Upload to MeshSonar', rows: [
+                MsValueRow('State', u?.state ?? 'Unknown'),
               ]),
               InsetGroup(header: 'Firmware', rows: [
                 MsValueRow('MeshSonar', d?.fw ?? c.fw.msVersion),
                 MsValueRow('MeshCore', d?.core ?? c.fw.coreVersion),
-                MsValueRow('Board', d?.model ?? d?.board ?? (c.fw.boardName.isEmpty ? '—' : c.fw.boardName)),
+                MsValueRow('Board', d?.model ?? d?.board ?? (c.fw.boardName.isEmpty ? 'Unknown' : c.fw.boardName)),
               ]),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

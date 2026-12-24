@@ -653,7 +653,7 @@ class OutsideSend {
   /// Words for Siri.
   String get message => switch (error) {
         null => 'Sent.',
-        'no radio' => 'No radio connected on the iPhone.',
+        'no radio' => 'No radio is connected to your phone.',
         'not connected' => 'Radio not connected.',
         'too long' => 'Too long for one radio message by ${actualBytes! - maxBytes!} ${actualBytes! - maxBytes! == 1 ? 'byte' : 'bytes'}. Say it shorter.',
         _ => 'MeshSonar could not send that.',
@@ -664,7 +664,8 @@ class OutsideSend {
 enum NoticeKind {
   newNode('tab:contacts'),
   contactsFull('tab:contacts'),
-  disconnected('tab:radio');
+  disconnected('tab:radio'),
+  radioBattery('tab:radio');
 
   final String payload;
   const NoticeKind(this.payload);

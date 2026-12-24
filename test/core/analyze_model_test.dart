@@ -5,8 +5,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/analyze_model.dart';
-import 'package:meshsonar/core/time_format.dart';
-import 'package:meshsonar/core/zone_time.dart';
 
 Map<String, dynamic> fx(String n) =>
     jsonDecode(File('test/fixtures/analyze/$n.json').readAsStringSync()) as Map<String, dynamic>;
@@ -165,31 +163,6 @@ void main() {
         v(built: now.subtract(const Duration(hours: 36))).state,
         SectionState.ready,
       ); // exactly 36 h is still current
-    });
-  });
-
-  group('Findings times follow the Time zone setting (build 77; the region zone is no longer used)', () {
-    ({DateTime wall, String abbr}) est(DateTime utc) {
-      final w = utc.subtract(const Duration(hours: 5));
-      return (wall: DateTime(w.year, w.month, w.day, w.hour, w.minute), abbr: 'EST');
-    }
-
-    setUp(() => debugLocalClock = est);
-    tearDown(() {
-      debugLocalClock = null;
-      activeTimeZone = TimeZonePreference.phone;
-    });
-    test('the phone\'s time by default, abbreviation shown, whatever the region zone is', () {
-      expect(formatInZone(DateTime.utc(2026, 11, 11, 3, 50), 'America/New_York'), 'Nov 10, 2026, 10:50 PM EST');
-      expect(formatInZone(DateTime.utc(2026, 11, 11, 3, 50), 'Nowhere/Land'), 'Nov 10, 2026, 10:50 PM EST');
-      expect(formatInZone(DateTime.utc(2026, 11, 11, 3, 50), null), 'Nov 10, 2026, 10:50 PM EST');
-      expect(zoneAbbr('America/New_York', DateTime.utc(2026, 11, 11)), 'EST');
-      expect(formatInZone(null, 'America/New_York'), '—');
-    });
-    test('UTC when the setting is UTC, and it says so', () {
-      activeTimeZone = TimeZonePreference.utc;
-      expect(formatInZone(DateTime.utc(2026, 11, 11, 3, 50), 'America/New_York'), 'Nov 11, 2026, 3:50 AM UTC');
-      expect(zoneAbbr('America/New_York', DateTime.utc(2026, 11, 11)), 'UTC');
     });
   });
 }

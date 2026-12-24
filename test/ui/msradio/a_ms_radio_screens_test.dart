@@ -234,7 +234,7 @@ void main() {
       final c = await rig.paired(tester);
       await pumpHome(tester, MsRadioPage(controller: c));
       expect(find.text('Pair first'), findsNothing);
-      for (final t in ['Pairing', 'Overview', 'Sharing and wardrive', 'Log and backlog']) {
+      for (final t in ['Pairing', 'Overview', 'Sharing', 'Radio log']) {
         expect(find.text(t), findsOneWidget);
       }
       await tester.tap(find.byKey(const Key('ms-section-overview')));
@@ -379,9 +379,10 @@ void main() {
         MsLogScreen.debugShare = (f) async => shared = f;
         await pumpHome(tester, MsLogScreen(c), brightness: b);
         expect(find.text('Waiting to upload'), findsOneWidget);
-        expect(find.text('Sent from backlog'), findsOneWidget);
+        expect(find.text('Sent later'), findsOneWidget);
         expect(find.byKey(const Key('chart-ms-log-hourly')), findsOneWidget);
         await tester.scrollUntilVisible(find.byKey(const Key('ms-log-save')), 200, scrollable: find.byType(Scrollable).first);
+        await reveal(tester, find.byKey(const Key('ms-log-save'))); // fully on screen, so the tap lands
         expect(find.byKey(const Key('ms-log-file-old')), findsOneWidget);
         expect(find.byKey(const Key('ms-log-file-current')), findsOneWidget);
         await tester.tap(find.byKey(const Key('ms-log-save')));

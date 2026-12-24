@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'package:latlong2/latlong.dart';
 
+import '../../core/analyze_model.dart' show formatInt;
 import '../../app/app_state.dart';
 import '../../core/api.dart' show PublicCoverage;
 import '../../core/coverage_v2.dart' show CoverageTileStore, presetSf;
@@ -40,6 +41,7 @@ import '../../core/region_repeaters_api.dart';
 import '../../core/repeater_sync.dart' show SyncTrigger;
 import '../../radio/radio_api.dart';
 import '../../radio/simulator.dart' show defaultSimulatedRepeaters;
+import 'drive_counts.dart';
 import '../map/active_map_definition.dart';
 import '../map/coverage_timeline_controller.dart';
 import '../map/layers/app_repeater_feed.dart';
@@ -93,6 +95,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     _planSeq = MainMapFocus.overlay.requestSeq;
     MainMapFocus.overlay.addListener(_onPlanOverlay);
     _query = _queryFromPrefs(_lp);
+    _filter = MapFilter(age: _ageFor(_query.since));
     repeaterFeed = AppStateRepeaterFeed(state, fallbackRoster: _fallbackRoster);
     repeaterSource = RepeaterMapSource(repeaterFeed, clock: state.services.clock, isolateThreshold: repeaterIsolateThreshold)
       ..dedupeAgainstRoster = _layerState.isOn(kRosterLayerId);
@@ -414,8 +417,8 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   /// Loads the roster of [slug] at [baseUrl], defaulting to the region the phone is in (else the server's active
   /// region). Failures leave the layer empty (it is a bonus layer, never an error screen).
   Future<void> loadRegionRepeaters({String? baseUrl, String? slug}) async {
-    final region = state.currentRegion;
-    final site = state.siteConfig?.region;
+    final region = state.currentRegion ?? state.viewingRegion;
+    final site = state.noRegionYet ? null : state.siteConfig?.region;
     final url = baseUrl ?? region?.url ?? site?.url;
     final sl = slug ?? region?.slug ?? site?.slug;
     if (url == null || sl == null || _regionRepeatersLoading) return;
@@ -652,21 +655,17 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
 
   /// The Layers sheet's switch state and the line under it for the M3 layers.
   LayerStatus _m3Status(String id) {
-    String plural(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    String plural(int n, String one, String many) => '${formatInt(n)} ${n == 1 ? one : many}';
     switch (id) {
       case 'estimated':
         final shown = estimatesToShow;
-        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} with no GPS, placed from neighbours', none: 'No estimated positions: every repeater that has links already has a position, or none has a neighbour with one.');
+        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} placed', none: 'None in this region');
       case 'snrlinks':
-        return _m3Feed(linkGraphState, snrLinesToShow.length, what: (n) => plural(n, 'link between located repeaters', 'links between located repeaters'), none: 'No links between located repeaters yet.');
+        return _m3Feed(linkGraphState, snrLinesToShow.length, what: (n) => plural(n, 'link', 'links'), none: 'No links in this region yet');
       default:
-        if (coverageFiltered) return const LayerStatus(LayerAvailability.ready, detail: 'Hidden while looking back: the drive data has one window');
+        if (coverageFiltered) return const LayerStatus(LayerAvailability.ready, detail: kHiddenByFilter);
         final r = redundancy;
-        final base = _m3Feed(linkGraphState, r?.cells.length ?? 0, what: (n) => '${plural(n, 'cell', 'cells')} with a measured repeater', none: 'No cell has a measured repeater matched to one node yet.');
-        if (r != null && r.cells.isNotEmpty && r.unresolved > 0) {
-          return LayerStatus(base.availability, detail: '${base.detail} · ${plural(r.unresolved, 'repeater id', 'repeater ids')} could not be matched to one repeater and ${r.unresolved == 1 ? 'is' : 'are'} not counted');
-        }
-        return base;
+        return _m3Feed(linkGraphState, r?.cells.length ?? 0, what: (n) => plural(n, 'cell', 'cells'), none: 'Nothing measured here yet');
     }
   }
 
@@ -706,6 +705,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       coverageHeard: state.coverageHeard,
       tilesOffline: coverageV2 && state.coverageTiles.offline,
       coverageFiltered: coverageFiltered,
+      everyRegion: state.noRegionYet,
       observersState: _observersSlug == state.viewingRegion?.slug ? _observersState : MapFeedState.idle,
       observersWithPosition: _observers.length,
       regionName: state.viewingRegion?.name,
@@ -719,6 +719,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     switch (id) {
       case 'measured':
       case 'predicted':
+      case kHeardCellsLayerId:
         if (coverageV2) {
           state.coverageTiles.networkFailures = 0;
           notifyListeners();
@@ -961,9 +962,9 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     if (es == EngineState.pinging && _engineState != EngineState.pinging && s.driving) puck.pingSent();
     _engineState = es;
     if (s.driving) {
-      final n = s.pingCount;
+      final n = s.settings.discoveryMode ? s.pingCount : s.txPingCount; // an overheard packet answers no ping
       if (_pingsResolved >= 0 && n > _pingsResolved) {
-        final newest = s.recentPings.isEmpty ? null : s.recentPings.first;
+        final newest = newestDrivePing(s);
         puck.pingResolved(heard: newest != null && !newest.heardNothing);
       }
       _pingsResolved = n;
@@ -1090,7 +1091,34 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
 
   /// The window, source or timeline looks at something other than "everything, now". Tiles have no time or source filter, so
   /// then the measured layer draws the `metric=mean` cells for that query and the predicted layer (today's estimate) hides.
-  bool get coverageFiltered => _query.until != null || _query.since != CoverageSince.all || _query.source != CoverageSource.all;
+  /// The map filters (pings heard or not, one repeater, my pings only) count too: tiles cannot follow them, so before this "My pings
+  /// only" left everyone's coverage on the map.
+  bool get coverageFiltered => _query.until != null || _query.since != CoverageSince.all || _query.source != CoverageSource.all || !_filter.isNone;
+
+  /// How many of the Filters sheet's choices narrow the map. The time counts once (it sets the pings' age and the coverage window).
+  int get activeFilterCount =>
+      _filter.copyWith(age: AgeFilter.any).activeCount +
+      (_query.since != CoverageSince.all || _filter.age != AgeFilter.any ? 1 : 0) +
+      (_query.source != CoverageSource.all ? 1 : 0);
+
+  /// The Filters sheet's one Time choice: the coverage measured in it, and my pings no older than it.
+  void setTimeWindow(CoverageSince v) {
+    filter = _filter.copyWith(age: _ageFor(v));
+    coverageQuery = _query.copyWith(since: v);
+  }
+
+  /// Every filter off (the timeline position is not one of them).
+  void clearFilters() {
+    filter = MapFilter.none;
+    coverageQuery = CoverageQuery(until: _query.until);
+  }
+
+  static AgeFilter _ageFor(CoverageSince v) => switch (v) {
+    CoverageSince.all => AgeFilter.any,
+    CoverageSince.month => AgeFilter.month,
+    CoverageSince.week => AgeFilter.week,
+    CoverageSince.day || CoverageSince.hour => AgeFilter.day,
+  };
 
   /// The coverage layers come from the tiles (live, unfiltered, reachable); false = from the saved / filtered JSON cells.
   bool get drawTiles => coverageV2 && !coverageFiltered && !state.coverageTiles.offline;
@@ -1143,7 +1171,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     getQuery: () => _query,
     setQuery: (q) => coverageQuery = q,
     baseUrl: () => state.viewingRegion?.url ?? state.siteConfig?.region.url ?? state.client.baseUrl.toString(),
-    fetchTimeline: (u) => timelineFetcher(u),
+    fetchTimeline: (u) => state.noRegionYet ? Future.value() : timelineFetcher(u),
     clock: state.services.clock,
     budget: RateBudget(),
   )..addListener(notifyListeners);

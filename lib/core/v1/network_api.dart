@@ -296,7 +296,7 @@ class NetworkApi {
       } catch (e) {
         throw V1Error(code: 'offline', message: 'No connection to the server.', offline: isNetworkFailure(e));
       }
-      if (res.statusCode != 200) throw V1Error(status: res.statusCode, code: 'http_${res.statusCode}', message: 'The server answered ${res.statusCode}.');
+      if (res.statusCode != 200) throw V1Error(status: res.statusCode, code: 'http_${res.statusCode}', message: serverErrorText(res.statusCode));
       try {
         return NetworkRegions.fromIndex(parseRegionsIndexBody(res.body), offlineAsOf: offlineAsOfOf(res));
       } on FormatException {

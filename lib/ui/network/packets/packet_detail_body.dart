@@ -142,8 +142,6 @@ class PacketDetailBody extends StatelessWidget {
   final bool loadingMore;
   final VoidCallback? onRetry;
 
-  /// The website twin of this view.
-  final Uri? web;
   final DateTime Function() clock;
 
   /// Draws this packet's path on the live map (Network > Map, AZ-3.3); null for a packet the network has no copy of
@@ -174,7 +172,6 @@ class PacketDetailBody extends StatelessWidget {
     this.onLoadMoreObservations,
     this.loadingMore = false,
     this.onRetry,
-    this.web,
     this.clock = DateTime.now,
   });
 
@@ -219,11 +216,11 @@ class PacketDetailBody extends StatelessWidget {
         PacketFold(
           id: 'bytes',
           title: 'Raw bytes',
-          subtitle: inspect?.raw == null ? 'Not sent by this source' : '${inspect!.raw!.length ~/ 2} bytes, every field labelled',
+          subtitle: inspect?.raw == null ? 'Not sent by this source' : '${inspect!.raw!.length ~/ 2} bytes, every field named',
           initiallyExpanded: expandSections,
           children: [
             if (inspect != null) ...[
-              if (inspect != d) const PacketNote('These bytes are from your radio: this server does not send packet bytes yet.', key: Key('packet-bytes-from-radio')),
+              if (inspect != d) const PacketNote('These bytes are from your radio.', key: Key('packet-bytes-from-radio')),
               if (inspect.source == PacketSource.v1 && !inspect.rawVerified)
                 const PacketNote('The server could not confirm these bytes against the packet hash.', icon: Icons.warning_amber_rounded),
               ByteInspector(key: ValueKey('inspector-${inspect.hash}'), raw: inspect.raw!, ranges: inspect.bytes),
@@ -244,7 +241,6 @@ class PacketDetailBody extends StatelessWidget {
           ],
         ),
         if (sources.isNotEmpty) _attribution(context),
-        if (web != null) WebTwinLine(web!),
       ],
     );
   }
@@ -404,8 +400,8 @@ class PacketDetailBody extends StatelessWidget {
         ]);
       case 'direct':
         rows.addAll([
-          ('Destination hash', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
-          ('Source hash', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
+          ('To (short ID)', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
+          ('From (short ID)', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
           if (s('mac') != null) ('MAC', s('mac')!),
           ('Content', 'Encrypted end to end'),
           if (s('note') != null) ('Note', s('note')!),
@@ -413,7 +409,7 @@ class PacketDetailBody extends StatelessWidget {
       case 'anonReq':
         final sender = f['sender'] is Map ? (f['sender'] as Map)['name'] : null;
         rows.addAll([
-          ('Destination hash', s('destHash') ?? '?'),
+          ('To (short ID)', s('destHash') ?? '?'),
           ('Sender key', s('senderKey') ?? '?'),
           if (sender is String) ('Sender', sender),
           ('Content', 'Encrypted end to end'),
@@ -512,10 +508,10 @@ class PacketDetailBody extends StatelessWidget {
         ),
       Text(
         onShowOnMap != null
-            ? 'Draws it from its origin through the relays to each observer: solid for hops known for sure, dashed for likely ones, faint grey for hops nobody can place.'
+            ? 'Solid: known for sure. Dashed: likely.'
             : (positions.isNotEmpty
-                ? 'Opens the map around the named hops. The network has no copy of this packet to draw on the live map.'
-                : 'The network has no copy of this packet to draw on the live map.'),
+                ? 'The network has no copy of this packet, so its path cannot be drawn.'
+                : 'The network has no copy of this packet, so its path cannot be drawn.'),
         key: const Key('packet-map-note'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
@@ -559,7 +555,7 @@ class PacketDetailBody extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: t.colorScheme.outlineVariant), borderRadius: BorderRadius.circular(Corners.chip)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          p.direction == 'remaining' ? 'Route still ahead (a direct packet: each hop removes itself)' : 'Hops travelled, first repeater first',
+          p.direction == 'remaining' ? 'Route still ahead' : 'Hops traveled, first repeater first',
           style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
         if (heardBy.isNotEmpty) Text('Heard this way by ${heardBy.toSet().join(', ')}', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),

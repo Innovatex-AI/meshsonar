@@ -97,6 +97,27 @@ void main() {
     expect(h.client.lastCoverageUntil, isNull);
   });
 
+  testWidgets('the chip on the map goes back to live on a tap', (tester) async {
+    final (_, model) = await pump(tester);
+    model.timeline.scrubTo(2);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('coverage-as-of')));
+    await tester.pump();
+    expect(model.coverageQuery.until, isNull);
+    expect(find.byKey(const Key('coverage-as-of')), findsNothing);
+  });
+
+  testWidgets('a timeline that did not load can be tried again', (tester) async {
+    var ok = false;
+    await pump(tester, tl: () => ok ? timeline() : null);
+    ok = true;
+    await tester.tap(find.byKey(const Key('timeline-retry')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('timeline-slider')), findsOneWidget);
+  });
+
   testWidgets('timeline endpoint missing: honest unavailable note, no slider', (tester) async {
     await pump(tester, tl: () => null);
     expect(find.byKey(const Key('timeline-unavailable')), findsOneWidget);

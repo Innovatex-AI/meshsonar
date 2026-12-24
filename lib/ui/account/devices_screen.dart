@@ -103,8 +103,8 @@ class _DevicesScreenState extends State<DevicesScreen> {
                 EmptyState(
                   key: const Key('devices-nokey'),
                   icon: Icons.key_off_outlined,
-                  title: 'No driver key on this phone',
-                  body: 'Go back to Settings > Account and create one.',
+                  title: 'This phone is not set up',
+                  body: 'Set it up in Settings > Account.',
                   action: FilledButton.tonal(key: const Key('devices-nokey-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
                 )
               else if (_future == null)
@@ -260,7 +260,7 @@ class _ThisPhoneState extends State<_ThisPhone> {
             Expanded(
               child: _show
                   ? SelectableText(st.driverKey ?? '', key: const Key('devices-key-shown'), style: const TextStyle(fontFamily: 'monospace'))
-                  : Text('Driver key: ${s.maskedKey}', key: const Key('devices-key-hidden')),
+                  : Text('Key: ${s.maskedKey}', key: const Key('devices-key-hidden')),
             ),
             IconButton(
               key: const Key('devices-key-toggle'),
@@ -392,7 +392,7 @@ class _OtherPhone extends StatelessWidget {
           leading: const Icon(Icons.phone_iphone_outlined),
           title: Text(device.display),
           subtitle: Text(keyLine(device.status, createdAt: device.createdAt, lastSeenAt: device.lastSeenAt, keyHint: device.keyHint)),
-          trailing: device.status == DriverKeyStatus.approved && device.revealable ? _RevealButton(kind: 'driver', id: device.id, label: 'Driver key for ${device.display}') : null,
+          trailing: device.status == DriverKeyStatus.approved && device.revealable ? _RevealButton(kind: 'driver', id: device.id, label: 'Key for ${device.display}') : null,
         ),
       );
 }

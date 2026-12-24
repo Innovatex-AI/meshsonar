@@ -29,8 +29,8 @@ void main() {
       ('radio', null, 'auto-connect'),
       ('radio', null, 'saved-radios'),
       ('wardriving', null, 'send-pings'),
-      ('wardriving', null, 'interval'),
-      ('wardriving', null, 'min-distance'),
+      ('wardriving', 'driving-advanced', 'interval'),
+      ('wardriving', 'driving-advanced', 'min-distance'),
       ('wardriving', null, 'ping-feedback'),
       ('wardriving', null, 'battery-mode'),
       ('wardriving', 'uploads', 'auto-sync'),
@@ -74,7 +74,7 @@ void main() {
       ('storage', 'diagnostics-advanced', 'map-health-overlay'),
       ('storage', 'diagnostics-advanced', 'diagnostics-power-counters'),
       ('about-section', null, 'about'),
-      ('about-section', null, 'terms-of-service-link'),
+      ('about-section', null, 'help'), // the map legend and the terms are in Help
     ]) {
       if (page == null) {
         await closeSettingsPage(tester);
@@ -112,7 +112,7 @@ void main() {
       ('privacy', 'Sharing & privacy'),
       ('driver', 'Account'),
       ('storage', 'Storage & diagnostics'),
-      ('about-section', 'About'),
+      ('about-section', 'Help & about'),
     ]) {
       expect(find.descendant(of: find.byKey(Key('section-nav-$id')), matching: find.text(title)), findsOneWidget, reason: id);
     }
@@ -159,7 +159,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('settings-search')), 'welcome tour');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('search-result-show-intro')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('About > Help')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('Help & about > Help')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-result-show-intro')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('more-help-list')), findsOneWidget);

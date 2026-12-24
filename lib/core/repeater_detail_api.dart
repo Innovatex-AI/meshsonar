@@ -391,7 +391,7 @@ Future<RepeaterDetailData> fetchRepeaterDetail(
     if (res.statusCode != 200) {
       throw RepeaterDetailException(
         RepeaterDetailFailure.server,
-        'The server answered ${res.statusCode}.',
+        'The server could not answer. Try again in a moment.',
       );
     }
     final d = RepeaterDetailData.parse(body);

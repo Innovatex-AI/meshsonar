@@ -55,11 +55,10 @@ void main() {
       expect(m.lat, closeTo((39.5 + 40.65) / 2, 1e-9));
     });
 
-    test('no fix, nothing remembered, but the viewed region is the built-in default: its centre, not the hub', () {
-      final m = mapStartFor(phone: null, viewing: cmh, viewingIsManual: false, viewingRemembered: false, viewingIsDefault: true, index: const [cmh, day]);
-      expect(m.kind, MapStartKind.region);
-      expect(m.lon, closeTo((-83.5 + -82.45) / 2, 1e-9));
-      expect(m.lat, closeTo((39.75 + 40.65) / 2, 1e-9));
+    test('no region at all, and regions on several continents: no made-up middle (an ocean)', () {
+      const aah = RegionIndexEntry(code: 'AAH', slug: 'aah', name: 'Aachen, DE', url: 'https://aah.meshsonar.com', bbox: [5.97, 50.49, 6.42, 50.95]);
+      final m = mapStartFor(phone: null, viewing: null, viewingIsManual: false, viewingRemembered: false, index: const [cmh, aah]);
+      expect(m.kind, MapStartKind.world);
     });
 
     test('a stale fix is only a fallback: a remembered or picked region elsewhere wins; with none it centres', () {

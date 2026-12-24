@@ -58,26 +58,26 @@ AlertsStatus describeAlertsStatus({
   switch (permission) {
     case NotificationPermission.denied:
       return AlertsStatus('Notifications are blocked in $where',
-          'MeshSonar cannot show alerts until you allow them there. In the app you still see new messages and banners.',
+          'Allow them there to get alerts. New messages still show in the app.',
           Icons.block, AlertsStatusAction.openSystemSettings);
     case NotificationPermission.restricted:
       return const AlertsStatus('Notifications are restricted on this device',
-          'Screen Time or a device profile does not allow this app to show notifications. Only that setting can change it.',
+          'Screen Time or a device profile blocks them.',
           Icons.lock_outline, AlertsStatusAction.none);
     case NotificationPermission.notDetermined:
-      return const AlertsStatus('Not allowed yet',
-          'MeshSonar will ask the first time you send a message or join a channel, or you can allow it now.',
+      return const AlertsStatus('Notifications are not on yet',
+          'MeshSonar asks when you first send a message or join a channel. You can turn them on now.',
           Icons.notifications_none, AlertsStatusAction.allow);
     case NotificationPermission.granted:
       if (!radioConnected) {
         return const AlertsStatus('Allowed, but your radio is not connected',
-            'You will not get messages while your radio is not connected. Your radio keeps about 16 waiting messages; '
-                'MeshSonar collects them when it connects again.',
+            'You will not get messages while your radio is not connected. It keeps about 16 waiting, and the app collects them when '
+                'it connects again.',
             Icons.bluetooth_disabled, AlertsStatusAction.none);
       }
       return AlertsStatus('Allowed and your radio is connected',
-          '${ios ? 'iOS' : 'Android'} can pause MeshSonar when it is not in front, so alerts are not guaranteed. If one is missed, open the app: '
-              'it collects what your radio kept.',
+          '${ios ? 'iOS' : 'Android'} can pause the app in the background, so alerts are not guaranteed. '
+              'If one is missed, open the app to catch up.',
           Icons.notifications_active_outlined, AlertsStatusAction.none);
   }
 }
@@ -109,14 +109,15 @@ String _hm(TimeOfDay t) {
   return '$h:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}';
 }
 
-/// Settings > Messages > What alerts you: one switch per kind, as the official MeshCore app's notification settings.
+/// Settings > Messages > Alert options: one switch per kind, as the official MeshCore app's notification settings, then how an
+/// alert looks and sounds.
 List<Widget> alertTypeRows(BuildContext context) => [
       ValueListenableBuilder<AlertsRuntime?>(
         valueListenable: AlertsHost.runtime,
         builder: (context, rt, _) => rt == null
             ? const AppListTile(key: Key('notif-unavailable'), leading: Icon(Icons.notifications_off_outlined), title: Text('Alerts are not available in this build'))
             : ListenableBuilder(
-                listenable: rt.prefs,
+                listenable: Listenable.merge([rt.prefs, rt.coordinator]),
                 builder: (context, _) {
                   final p = rt.prefs;
                   Widget row(String id, IconData icon, String sub, bool value, Future<void> Function(bool) set) => SettingsAnchor(
@@ -125,7 +126,7 @@ List<Widget> alertTypeRows(BuildContext context) => [
                           key: Key(id),
                           secondary: Icon(icon),
                           title: Text(settingsEntry(id).title),
-                          subtitle: Text(p.enabled ? sub : 'Message alerts are off, so nothing alerts you.'),
+                          subtitle: Text(p.enabled ? sub : 'Message alerts are off.'),
                           value: value,
                           onChanged: p.enabled ? set : null,
                         ),
@@ -134,13 +135,59 @@ List<Widget> alertTypeRows(BuildContext context) => [
                     row('notif-contact-msgs', Icons.person_outline, 'Direct messages from your contacts.', p.contactMessages, p.setContactMessages),
                     row('notif-channel-msgs', Icons.tag, 'Messages on your channels.', p.channelMessages, p.setChannelMessages),
                     row('notif-room-msgs', Icons.forum_outlined, 'Messages in room servers you joined.', p.roomMessages, p.setRoomMessages),
-                    row('notif-new-nodes', Icons.radar, 'A node you have never heard before announces itself. Off by default: a busy mesh has many.', p.newNodes, p.setNewNodes),
+                    row('notif-new-nodes', Icons.radar, 'A node you have not heard before. A busy mesh has many.', p.newNodes, p.setNewNodes),
                     row('notif-disconnected', Icons.bluetooth_disabled, 'The radio drops while the app is in the background.', p.disconnected, p.setDisconnected),
                     row('notif-contacts-full', Icons.group_off_outlined, 'Your radio has no room for a new contact.', p.contactsFull, p.setContactsFull),
+                    row('notif-radio-battery', Icons.battery_alert_outlined, 'Your radio is at 20% or less.', p.radioBattery, p.setRadioBattery),
+                    ..._alertStyleRows(p, allowed: rt.coordinator.permission == NotificationPermission.granted),
                   ]);
                 },
               ),
       ),
+    ];
+
+/// Sound, vibration, text and quiet hours only shape an alert the phone shows: live once it allows them.
+List<Widget> _alertStyleRows(AlertPrefs prefs, {required bool allowed}) => [
+      if (!prefs.systemSoundAndQuiet)
+        SettingsAnchor(
+          id: 'notif-sound',
+          child: AppSwitchListTile(
+            key: const Key('notif-sound'),
+            secondary: const Icon(Icons.volume_up_outlined),
+            title: Text(settingsEntry('notif-sound').title),
+            subtitle: allowed ? const Text('The system sound with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
+            value: prefs.sound,
+            onChanged: allowed ? prefs.setSound : null,
+          ),
+        ),
+      if ((defaultTargetPlatform == TargetPlatform.android))
+        SettingsAnchor(
+          id: 'notif-vibrate',
+          child: AppSwitchListTile(
+            key: const Key('notif-vibrate'),
+            secondary: const Icon(Icons.vibration),
+            title: Text(settingsEntry('notif-vibrate').title),
+            subtitle: allowed ? const Text('Vibrate with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
+            value: prefs.vibrate,
+            onChanged: allowed ? prefs.setVibrate : null,
+          ),
+        ),
+      SettingsAnchor(
+        id: 'notif-previews',
+        child: AppSwitchListTile(
+          key: const Key('notif-previews'),
+          secondary: const Icon(Icons.visibility_outlined),
+          title: Text(settingsEntry('notif-previews').title),
+          subtitle: !allowed
+              ? const SettingsWhyNot(allowNotificationsFirst)
+              : Text(prefs.showText
+                  ? 'On: alerts show who wrote and what, also on a locked screen.'
+                  : 'Off: alerts say "New message", so a locked screen shows no words.'),
+          value: prefs.showText,
+          onChanged: allowed ? prefs.setShowText : null,
+        ),
+      ),
+      if (!prefs.systemSoundAndQuiet) SettingsAnchor(id: 'notif-quiet', child: _QuietHoursTile(prefs, allowed: allowed)),
     ];
 
 /// The rows of Settings > Messages: delivery and the chat rows first, then the alerts.
@@ -181,8 +228,6 @@ class _NotificationRows extends StatelessWidget {
           radioConnected: s.connected,
           ios: (defaultTargetPlatform == TargetPlatform.iOS),
         );
-        // Sound, vibration, text and quiet hours only shape an alert the phone shows: live once it allows them.
-        final allowed = c.permission == NotificationPermission.granted;
         return Column(
           children: [
             AppListTile(
@@ -233,46 +278,6 @@ class _NotificationRows extends StatelessWidget {
               ),
             ),
             const SettingsPageRow('alert-types'),
-            if (!prefs.systemSoundAndQuiet)
-              SettingsAnchor(
-                id: 'notif-sound',
-                child: AppSwitchListTile(
-                  key: const Key('notif-sound'),
-                  secondary: const Icon(Icons.volume_up_outlined),
-                  title: Text(settingsEntry('notif-sound').title),
-                  subtitle: allowed ? const Text('The system sound with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
-                  value: prefs.sound,
-                  onChanged: allowed ? prefs.setSound : null,
-                ),
-              ),
-            if ((defaultTargetPlatform == TargetPlatform.android))
-              SettingsAnchor(
-                id: 'notif-vibrate',
-                child: AppSwitchListTile(
-                  key: const Key('notif-vibrate'),
-                  secondary: const Icon(Icons.vibration),
-                  title: Text(settingsEntry('notif-vibrate').title),
-                  subtitle: allowed ? const Text('Vibrate with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
-                  value: prefs.vibrate,
-                  onChanged: allowed ? prefs.setVibrate : null,
-                ),
-              ),
-            SettingsAnchor(
-              id: 'notif-previews',
-              child: AppSwitchListTile(
-                key: const Key('notif-previews'),
-                secondary: const Icon(Icons.visibility_outlined),
-                title: Text(settingsEntry('notif-previews').title),
-                subtitle: !allowed
-                    ? const SettingsWhyNot(allowNotificationsFirst)
-                    : Text(prefs.showText
-                        ? 'On: alerts show who wrote and what, also on a locked screen.'
-                        : 'Off: alerts say "New message", so a locked screen shows no words.'),
-                value: prefs.showText,
-                onChanged: allowed ? prefs.setShowText : null,
-              ),
-            ),
-            if (!prefs.systemSoundAndQuiet) SettingsAnchor(id: 'notif-quiet', child: _QuietHoursTile(prefs, allowed: allowed)),
             SettingsAnchor(
               id: 'notif-conversations',
               child: AppListTile(

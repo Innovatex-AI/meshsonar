@@ -26,7 +26,10 @@ class _AdminAccessViewState extends State<AdminAccessView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && c.acl == null) c.loadAcl();
+      if (!mounted) return;
+      if (c.acl == null) c.loadAcl();
+      // A room's "read without a password" row shows its current value.
+      if (c.isRoom && c.settings['allow.read.only'] == null) c.loadSetting(settingFor('allow.read.only')!);
     });
   }
 
@@ -62,7 +65,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                     icon: Icons.group_outlined,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
-                          'Radios that logged in as admin stay on this list. Changing the admin password does not remove them. To take someone\'s access away, remove them here.',
+                          'These radios can log in without the password. Changing the password does not remove them.',
                           key: const Key('acl-warning'), style: t.textTheme.bodyMedium?.copyWith(height: 1.35)),
                       const SizedBox(height: Gap.s),
                       if (c.loadingAcl && acl == null)
@@ -78,17 +81,19 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                     title: 'Passwords',
                     icon: Icons.key_outlined,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Typed twice, then never shown again.', style: t.textTheme.bodyMedium),
-                      const SizedBox(height: Gap.xs),
-                      ListTile(
-                        key: const Key('set-guest-password'),
-                        contentPadding: EdgeInsets.zero,
-                        minVerticalPadding: Gap.s,
-                        title: Text(c.isRoom ? 'Room password' : 'Guest password'),
-                        subtitle: Text(c.isRoom ? 'Lets people read and post in this room.' : 'Lets someone read status and telemetry without being an admin.'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => showSettingEditor(context, c, settingFor('guest.password')!),
+                      _passwordRow(
+                        const Key('set-guest-password'),
+                        c.isRoom ? 'Room password' : 'Guest password',
+                        c.isRoom ? 'Lets people read and post in this room.' : 'Lets someone read status and telemetry without being an admin.',
+                        () => showSettingEditor(context, c, settingFor('guest.password')!),
                       ),
+                      if (c.readOnlyPasswordSet case final isSet?)
+                        _passwordRow(
+                          const Key('set-ro-password'),
+                          'Read-only password',
+                          isSet ? 'On. Lets someone read everything, change nothing.' : 'Off. Set one to let someone read everything, change nothing.',
+                          _busy ? null : () => _readOnly(context, isSet),
+                        ),
                       ListTile(
                         key: const Key('set-admin-password'),
                         contentPadding: EdgeInsets.zero,
@@ -104,7 +109,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                         minVerticalPadding: Gap.s,
                         leading: const Icon(Icons.verified_outlined),
                         title: const Text('Test a password'),
-                        subtitle: const Text('Logs in again with it. The only sure proof a changed password works.'),
+                        subtitle: const Text('Logs in again with it.'),
                         onTap: () => _test(context),
                       ),
                       if (c.isRoom)
@@ -173,12 +178,57 @@ class _AdminAccessViewState extends State<AdminAccessView> {
   Future<void> _remove(BuildContext context, AclEntry e, String? name) async {
     final ok = await confirmAction(context,
         title: 'Remove ${name ?? 'this radio'}?',
-        body: 'It can no longer log in as ${e.role.label.toLowerCase()} without the password. The list is read back afterwards. You can add it again by giving it the password.',
+        body: 'It needs the password to log in again.',
         confirmLabel: 'Remove',
         danger: true,
         confirmKey: const Key('remove-confirm'));
     if (!ok || !context.mounted) return;
     await _run(context, () => c.removeAcl(e.prefixHex));
+  }
+
+  Widget _passwordRow(Key key, String title, String subtitle, VoidCallback? onTap) => ListTile(
+        key: key,
+        contentPadding: EdgeInsets.zero,
+        minVerticalPadding: Gap.s,
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
+
+  /// Off: set one. On: change it or turn it off.
+  Future<void> _readOnly(BuildContext context, bool isSet) async {
+    final def = settingFor('ro.password')!;
+    if (!isSet) return showSettingEditor(context, c, def);
+    final turnOff = await showAppActionSheet<bool>(
+      context,
+      title: 'Read-only password',
+      actions: const [
+        AppAction('Change password', false, key: Key('change-ro-password')),
+        AppAction('Turn off read-only logins', true, destructive: true, key: Key('clear-ro-password')),
+      ],
+    );
+    if (turnOff == null || !context.mounted) return;
+    if (!turnOff) return showSettingEditor(context, c, def);
+    final ok = await confirmAction(context,
+        title: 'Turn off read-only logins?', body: def.consequence(null, ''), confirmLabel: 'Turn off', danger: true, confirmKey: const Key('clear-ro-confirm'));
+    if (!ok || !context.mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = await c.apply(await c.plan(def, ''), Confirmation.yes);
+      if (!context.mounted) return;
+      showSnack(
+          context,
+          switch (r.outcome) {
+            ApplyOutcome.verified => 'Read-only logins are off.',
+            ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
+            _ => 'Could not check it. Pull down to read again.',
+          });
+    } on AdminException catch (e) {
+      if (context.mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _role(BuildContext context, AclEntry e, String full) async {
@@ -199,7 +249,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
       typed = t;
     } else {
       final ok = await confirmAction(context,
-          title: 'Change to ${role.label}?', body: 'The list is read back afterwards to check it.', confirmLabel: 'Change', confirmKey: const Key('role-confirm'));
+          title: 'Change to ${role.label}?', body: 'You can change it back later.', confirmLabel: 'Change', confirmKey: const Key('role-confirm'));
       if (!ok || !context.mounted) return;
     }
     await _run(context, () => c.setAclRole(full, role, typed: typed));
@@ -234,7 +284,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
     );
     if (pw == null || pw.isEmpty || !context.mounted) return;
     final ok = await c.testPassword(pw);
-    if (context.mounted) showSnack(context, ok ? 'That password works as admin.' : 'No admin login with that password (or no answer). Try again.');
+    if (context.mounted) showSnack(context, ok ? 'That password works.' : c.isAdmin ? 'No answer. That password is wrong, or the repeater did not hear you.' : 'That is the guest password. You are now signed in as Guest.');
   }
 }
 

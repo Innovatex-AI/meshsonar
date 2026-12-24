@@ -13,17 +13,15 @@ const _region = RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com');
 const _on = SiteConfig(region: _region, capabilities: {'nodeClaims', 'radioProof'});
 
 void main() {
-  testWidgets('with radio proof on, Tools has an Observers row under Community, and it opens the Observers screen', (tester) async {
+  testWidgets('with radio proof on, Tools has My observers right under My repeaters, and it opens the Observers screen', (tester) async {
     useTallScreen(tester);
     final h = await rp.open(tester, caps: _on, connect: false);
     expect(h.state.radioProofCapable, isTrue);
     await tapShellTab(tester, 'Tools');
-    // Build 92 added Conditions under Coverage: scroll the list until the Observers row is built.
-    await tester.scrollUntilVisible(find.byKey(const Key('tools-observers')), 200, scrollable: find.descendant(of: find.byKey(const Key('tools-list')), matching: find.byType(Scrollable)).first);
     await rp.settle(tester, () => find.byKey(const Key('tools-observers')).evaluate().isNotEmpty);
     final row = find.byKey(const Key('tools-observers'));
     expect(row, findsOneWidget);
-    expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('tools-telemetry'))).dy));
+    expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.byKey(const Key('tools-my-repeaters'))).dy));
     await tester.tap(row);
     await rp.settle(tester, () => find.byType(PersonObserversScreen).evaluate().isNotEmpty);
     expect(find.byType(PersonObserversScreen), findsOneWidget);

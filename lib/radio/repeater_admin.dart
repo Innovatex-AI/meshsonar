@@ -403,7 +403,7 @@ class RepeaterAdminSession {
     } on RemoteRequestAborted catch (e) {
       throw e.state == RemoteState.dropped
           ? const AdminException(AdminErrorKind.busy, 'The radio is busy with another request.')
-          : const AdminException(AdminErrorKind.cancelled, 'The request was cancelled.');
+          : const AdminException(AdminErrorKind.cancelled, 'The request was canceled.');
     }
   }
 
@@ -717,7 +717,7 @@ class RepeaterAdminSession {
       final req = neighboursRequest(count: 8, offset: out.length, order: order, random: [page + 1, 7, 7, 7]);
       final b = await _binary(() => radio.binaryRequest(keyHex, req), 'neighbours', kind: RemoteKind.neighbours);
       final p = NeighbourPage.parse(b);
-      if (p == null) throw const AdminException(AdminErrorKind.radio, 'The neighbour list could not be read.');
+      if (p == null) throw const AdminException(AdminErrorKind.radio, 'The neighbor list could not be read.');
       total = p.total;
       out.addAll(p.entries);
       if (p.entries.isEmpty || out.length >= total) break;
@@ -767,6 +767,14 @@ class RepeaterAdminSession {
     }
     onProgress?.call(defs.length, defs.length);
     return out;
+  }
+
+  /// Whether a read-only password is set on the repeater: null when its firmware has none (before MeshCore 1.19) or it did
+  /// not answer. The password itself is never kept, shown or logged.
+  Future<bool?> hasReadOnlyPassword() async {
+    _requireAdmin();
+    final v = await _readBackValue(settingFor('ro.password')!, secret: true);
+    return v?.isNotEmpty;
   }
 
   /// The region tree. The tree answer is cut at 160 characters; when it is, the allowed and denied lists are used.
@@ -967,7 +975,7 @@ class RepeaterAdminSession {
   Future<ActionResult> sendAdvert({required bool flood, required Confirmation confirmation}) =>
       _action(flood ? 'advert' : 'advert.zerohop', flood ? 'advert' : 'advert.zerohop', limits.advertCooldown, confirmation);
 
-  /// Asks the repeater to look for neighbours; it fills its table for about 60 s. Limit: 4 per 2 minutes.
+  /// Asks the repeater to look for neighbors; it fills its table for about 60 s. Limit: 4 per 2 minutes.
   Future<ActionResult> discoverNeighbours(Confirmation confirmation) =>
       _action('discover.neighbors', 'discover', limits.discoverCooldown, confirmation);
 
@@ -1200,8 +1208,8 @@ class RepeaterAdminSession {
 
   static String _actionText(String c) => switch (c) {
         'advert' => 'Sends a flood announce: the whole mesh hears it, using airtime on every repeater that passes it on.',
-        'advert.zerohop' => 'Sends a zero-hop announce: only direct neighbours hear it.',
-        'discover.neighbors' => 'Asks the repeater to look for neighbours. It fills its table for about a minute.',
+        'advert.zerohop' => 'Sends a zero-hop announce: only direct neighbors hear it.',
+        'discover.neighbors' => 'Asks the repeater to look for neighbors. It fills its table for about a minute.',
         'clock sync' => 'Sets the repeater\'s clock to your radio\'s clock, if that is later than its own.',
         _ => c,
       };
@@ -1244,7 +1252,8 @@ class RepeaterAdminSession {
 /// A server URL without `user:password@`.
 String redactUrl(String url) => url.replaceFirstMapped(RegExp(r'^([a-z][a-z0-9+.-]*://)[^/@\s]*@'), (m) => '${m[1]}');
 
-/// Parses the `region` dump: one region per line, indented one space per level, ` F` at the end when flooding is allowed.
+/// Parses the `region` dump: one region per line, indented one space per level, `^` after the home region's name, ` F` at
+/// the end when flooding is allowed (RegionMap::printChildRegions).
 List<RepeaterRegionNode> parseRegionTree(String dump) {
   final out = <RepeaterRegionNode>[];
   for (final raw in dump.split('\n')) {
@@ -1255,7 +1264,8 @@ List<RepeaterRegionNode> parseRegionTree(String dump) {
     }
     final body = raw.trim();
     final allowed = body.endsWith(' F');
-    final name = (allowed ? body.substring(0, body.length - 2) : body).trim();
+    var name = (allowed ? body.substring(0, body.length - 2) : body).trim();
+    if (name.endsWith('^')) name = name.substring(0, name.length - 1);
     if (name.isEmpty) continue;
     out.add(RepeaterRegionNode(name, depth, allowed));
   }

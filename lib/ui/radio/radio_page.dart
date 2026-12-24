@@ -3,14 +3,15 @@
 // other in a loop.
 //
 // Layout follows the official MeshCore app's settings page: Public info (name, position, share position), Radio settings
-// (frequency, TX power, antenna, repeat mode), Contacts, Privacy, Network, Security, Device info, then restart and erase.
+// (frequency, TX power, antenna), Contacts, Security, Device info, then Advanced (folded: repeat mode, hops, telemetry
+// access, path hash size, default region, console, what this radio cannot do), restart and erase.
 //
 //  * Fields you type or slide (name, position, share position, add contacts, frequency, TX power, repeat mode) are a draft.
 //    Nothing is sent until the check mark in the top bar is pressed. Save writes only what changed, then reads the radio
 //    back: "Saved" means the radio reports it. Leaving with unsaved changes asks first.
 //  * Actions that open their own sheet (auto-add types, telemetry, path hash size, PIN, backup, reboot, reset) ask and
 //    write right there, each with its own confirm, as in the official app.
-//  * A frequency change still needs the loud confirm. A row the firmware cannot do is hidden and listed with its reason.
+//  * A frequency change still needs the loud confirm. A row the firmware cannot do is hidden and listed with its reason under Advanced.
 //  * The antenna is part of the radio here: it follows this radio, not the phone.
 import 'dart:async';
 import 'dart:convert' show utf8;
@@ -29,7 +30,7 @@ import '../../radio/inbound.dart' show ContactPolicy;
 import '../../radio/tools/device_settings.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../../radio/tools/radio_tools.dart';
-import '../../radio/tools/tool_frames.dart' show RadioParamLimits, repeatAllowedAt;
+import '../../radio/tools/tool_frames.dart' show RadioParamLimits;
 import '../../chat/channel_secret.dart' show regionSecret16;
 import '../../core/antenna_profile.dart';
 import '../../core/units.dart' show Units;
@@ -130,6 +131,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   bool _saving = false;
   int? _contactCount;
   int? _channelCount;
+  bool _advanced = false;
   final _draft = _Draft();
   final _name = TextEditingController();
   final _lat = TextEditingController();
@@ -197,7 +199,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     setState(() {
       _loading = false;
       _failed = s == null || setup.config == null;
-      if (!_failed) _fill();
+      if (!_failed) {
+        _fill();
+        if (setup.repeatOn) _advanced = true; // a radio that repeats says so without a tap
+      }
     });
     if (s != null) {
       final n = await d.contactCount();
@@ -304,8 +309,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       if (_antHeightValue == null) return 'Enter the antenna height above ground (0 to ${_units.heightNumber(AntennaProfile.maxHeightM)} ${_units.heightUnit}).';
       if (!_draft.antGainUnknown && _antGainValue == null) return 'Enter the antenna gain (-10 to 20 dBi), or turn on Don\u2019t know.';
     }
-    if (_draft.repeat && setup.hasRepeatMode && _draft.params != null && !repeatAllowedAt(_draft.params!.freqKhz)) {
-      return 'Repeat mode only works on 433.000, 869.495 or 918.000 MHz.';
+    if (_draft.repeat && setup.hasRepeatMode && _draft.params != null && !setup.canRepeatAt(_draft.params!.freqKhz)) {
+      return 'Repeat mode only works on ${setup.repeatFreqLabel}.';
     }
     return null;
   }
@@ -397,7 +402,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_txChanged) await step('TX power', () async => (await setup.setTxPower(_draft.tx)).ok);
     if (_paramsChanged || _repeatChanged) {
       final what = _paramsChanged && _repeatChanged ? 'frequency and repeat mode' : (_paramsChanged ? 'frequency' : 'repeat mode');
-      await step(what, () async => (await setup.applyRadioParams(_draft.params!, repeat: setup.hasRepeatMode ? _draft.repeat : null)).ok);
+      await step(what, () async => (await (_paramsChanged ? setup.applyRadioParams(_draft.params!, repeat: _repeatChanged ? _draft.repeat : null) : setup.setRepeat(_draft.repeat))).ok);
     }
     // Read everything back: the page shows the radio's word, not ours.
     await d.read();
@@ -507,7 +512,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 _Header(
                   name: c.name,
                   line1: 'Connected${battText == null ? '' : ' · $battText'}${fw == null ? '' : ' · fw $fw'}',
-                  line2: [if (info?.manufacturer != null && info!.manufacturer!.isNotEmpty) info.manufacturer!, if (capacity != null) '$capacity contacts max'].join(' · '),
+                  line2: info?.manufacturer ?? '',
                 ),
                 _publicInfo(c),
                 _radioSettings(c),
@@ -515,84 +520,85 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   AppSwitchTile(
                     key: const Key('row-autoadd-all'),
                     title: 'Add new contacts automatically',
-                    subtitle: _draft.autoAdd ? 'On: the radio adds every node it hears.' : 'Off: you add contacts yourself from Contacts.',
+                    subtitle: _draft.autoAdd ? 'The radio adds every node it hears.' : 'You add contacts yourself.',
                     value: _draft.autoAdd,
                     onChanged: _saving ? null : (v) => setState(() => _draft.autoAdd = v),
                     switchKey: const Key('row-autoadd-all-switch'),
                   ),
                   if (canAutoAdd && !_draft.autoAdd)
                     InsetRow(key: const Key('row-autoadd'), title: 'Still add these types', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
-                  if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and a full list', onTap: () => _autoAdd(policy, true)),
                   InsetRow(
                     key: const Key('row-contact-count'),
                     title: 'Contacts on this radio',
                     value: _contactCount == null ? 'Counting...' : (capacity == null ? '$_contactCount' : '$_contactCount of $capacity'),
                   ),
                 ]),
-                InsetGroup(header: 'Privacy', footer: 'Message delivery settings are in Settings > Messages.', rows: [
-                  InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
-                ]),
-                InsetGroup(
-                    header: 'Network',
-                    footer: d.available(DeviceFeature.pathHashMode) ? 'Changing the path hash size erases the radio\'s contacts and restarts it.' : null,
-                    rows: [
-                      if (d.available(DeviceFeature.pathHashMode))
-                        InsetRow(
-                            key: const Key('row-hash'),
-                            title: 'Path hash size',
-                            value: s.pathHashBytes == null ? null : '${s.pathHashBytes} byte${s.pathHashBytes == 1 ? '' : 's'}',
-                            onTap: () => _pathHash(s.pathHashBytes)),
-                      if (s.defaultScope != null)
-                        InsetRow(
-                            key: const Key('row-default-scope'),
-                            title: 'Default region',
-                            subtitle: 'Where your radio\'s floods go unless an app picks a region.',
-                            value: s.defaultScope!.name == null ? 'None' : '#${s.defaultScope!.name}',
-                            onTap: () => _defaultScope(s.defaultScope!.name)),
-                    ]),
                 InsetGroup(header: 'Security', rows: [
                   InsetRow(key: const Key('row-pin'), title: 'Bluetooth PIN', onTap: _pin),
-                  InsetRow(key: const Key('row-export'), title: 'Export backup', subtitle: 'Encrypted with a passphrase', onTap: _export),
+                  InsetRow(key: const Key('row-export'), title: 'Export backup', onTap: _export),
                   InsetRow(key: const Key('row-import'), title: 'Import backup', onTap: _import),
                 ]),
-                InsetGroup(header: 'Device info', footer: 'Firmware opens the official MeshCore flasher in your browser.', rows: [
-                  if (info?.manufacturer != null && info!.manufacturer!.isNotEmpty) InsetRow(key: const Key('row-board'), title: 'Board', value: info.manufacturer),
-                  InsetRow(key: const Key('row-firmware'), title: 'Firmware', value: fw, onTap: () => widget.host.openUrl(flasherUrl)),
-                  if (info?.buildDate != null && info!.buildDate!.isNotEmpty) InsetRow(key: const Key('row-build-date'), title: 'Build date', value: info.buildDate),
+                InsetGroup(header: 'Device info', rows: [
                   if (d.available(DeviceFeature.battery) && batt != null)
                     InsetRow(key: const Key('row-battery'), title: 'Battery & storage', value: battText, onTap: () => _batterySheet()),
-                  InsetRow(
-                    key: const Key('row-channel-count'),
-                    title: 'Channels on this radio',
-                    value: _channelCount == null ? 'Counting...' : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
-                  ),
+                  InsetRow(key: const Key('row-firmware'), title: 'Firmware', subtitle: 'Opens the MeshCore flasher', value: fw, onTap: () => widget.host.openUrl(flasherUrl)),
                   InsetRow(key: const Key('row-public-key'), title: 'Public key', value: '${c.publicKeyHex.substring(0, 8)}…', onTap: () => _copyKey(c.publicKeyHex)),
-                  InsetRow(key: const Key('row-view-telemetry'), title: 'View telemetry', subtitle: 'Battery and sensors as the radio reports them.', onTap: () => _push(const TelemetryScreen())),
-                  if (d.available(DeviceFeature.console)) InsetRow(key: const Key('row-console'), title: 'Console', subtitle: 'Type commands to the radio. For experts.', onTap: () => _push(DeviceConsoleScreen(tool: d))),
                 ]),
-                InsetGroup(groupKey: const Key('group-restart'), footer: 'Nothing is erased. The radio disconnects while it restarts.', rows: [
+                // What almost nobody needs, folded: the page above is what the official app shows first.
+                InsetGroup(groupKey: const Key('group-advanced'), rows: [
+                  InsetRow(
+                    key: const Key('row-advanced'),
+                    title: 'Advanced',
+                    trailing: Icon(_advanced ? Icons.expand_less : Icons.expand_more, color: t.colorScheme.onSurfaceVariant),
+                    onTap: () => setState(() => _advanced = !_advanced),
+                  ),
+                  if (_advanced) ...[
+                    if (setup.hasRepeatMode) _repeatRow(),
+                    if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and a full contact list', onTap: () => _autoAdd(policy, true)),
+                    InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
+                    if (d.available(DeviceFeature.pathHashMode))
+                      InsetRow(
+                          key: const Key('row-hash'),
+                          title: 'Path hash size',
+                          value: s.pathHashBytes == null ? null : '${s.pathHashBytes} byte${s.pathHashBytes == 1 ? '' : 's'}',
+                          onTap: () => _pathHash(s.pathHashBytes)),
+                    if (s.defaultScope != null)
+                      InsetRow(
+                          key: const Key('row-default-scope'),
+                          title: 'Default region',
+                          subtitle: 'Limits floods to one region.',
+                          value: s.defaultScope!.name == null ? 'None' : '#${s.defaultScope!.name}',
+                          onTap: () => _defaultScope(s.defaultScope!.name)),
+                    InsetRow(
+                      key: const Key('row-channel-count'),
+                      title: 'Channels on this radio',
+                      value: _channelCount == null ? 'Counting...' : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
+                    ),
+                    if (info?.manufacturer != null && info!.manufacturer!.isNotEmpty) InsetRow(key: const Key('row-board'), title: 'Board', value: info.manufacturer),
+                    if (info?.buildDate != null && info!.buildDate!.isNotEmpty) InsetRow(key: const Key('row-build-date'), title: 'Build date', value: info.buildDate),
+                    InsetRow(key: const Key('row-view-telemetry'), title: 'View telemetry', onTap: () => _push(const TelemetryScreen())),
+                    if (d.available(DeviceFeature.console)) InsetRow(key: const Key('row-console'), title: 'Console', onTap: () => _push(DeviceConsoleScreen(tool: d))),
+                    if (hidden.isNotEmpty)
+                      Padding(
+                        key: const Key('device-hidden'),
+                        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.m, Layout.screenMargin, Gap.s),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Not on this radio', style: t.textTheme.bodyLarge),
+                          for (final h in hidden)
+                            Padding(
+                              padding: const EdgeInsets.only(top: Gap.xs),
+                              child: Text('${h.$1}. ${h.$2}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                            ),
+                        ]),
+                      ),
+                  ],
+                ]),
+                InsetGroup(groupKey: const Key('group-restart'), rows: [
                   InsetRow(key: const Key('row-reboot'), title: 'Reboot radio', chevron: false, onTap: _reboot),
                 ]),
-                InsetGroup(groupKey: const Key('group-erase'), header: 'Erase', footer: 'Erases the identity key, contacts and channels. You type a word to confirm.', rows: [
+                InsetGroup(groupKey: const Key('group-erase'), rows: [
                   InsetRow(key: const Key('row-reset'), title: 'Factory reset', destructive: true, chevron: false, onTap: _reset),
                 ]),
-                if (hidden.isNotEmpty)
-                  Padding(
-                    key: const Key('device-hidden'),
-                    padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.l, 0, Layout.screenMargin + Gap.l, 0),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('NOT AVAILABLE ON THIS RADIO', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, letterSpacing: 0.4)),
-                      const SizedBox(height: Gap.xs),
-                      for (final h in hidden)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Gap.s),
-                          child: Text.rich(TextSpan(children: [
-                            TextSpan(text: '${h.$1}. ', style: t.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
-                            TextSpan(text: h.$2, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                          ])),
-                        ),
-                    ]),
-                  ),
               ],
             ),
           ),
@@ -611,7 +617,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final nameProblem = _nameChanged ? RadioSetupTool.nameProblem(_draft.name) : null;
     final cut = RadioSetupTool.nameCutInAdvert(_draft.name) && _draft.sharePosition;
     final posProblem = _positionChanged ? RadioSetupTool.positionProblem(_num(_draft.lat), _num(_draft.lon)) : null;
-    return InsetGroup(header: 'Public info', footer: 'What other radios see. The position is where this radio says it is, not your live location.', rows: [
+    return InsetGroup(header: 'Public info', rows: [
       Padding(
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -621,7 +627,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             enabled: !_saving,
             onChanged: (v) => setState(() => _draft.name = v),
             textInputAction: TextInputAction.done,
-            decoration: InputDecoration(labelText: 'Name', helperText: '$bytes of $maxNodeNameBytes bytes', errorText: nameProblem, errorMaxLines: 3),
+            decoration: InputDecoration(labelText: 'Name', helperText: bytes > maxNodeNameBytes - 8 ? '$bytes of $maxNodeNameBytes bytes' : null, errorText: nameProblem, errorMaxLines: 3),
           ),
           if (cut)
             Padding(
@@ -671,8 +677,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         key: const Key('row-location'),
         title: 'Share position in announces',
         subtitle: _draft.sharePosition
-            ? 'On: your announces tell everyone who hears them where this radio is.'
-            : 'Off: your announces carry no position. The stored position stays on the radio.',
+            ? 'Anyone who hears your radio sees this position.'
+            : 'Your announces carry no position.',
         value: _draft.sharePosition,
         onChanged: _saving ? null : (v) => setState(() => _draft.sharePosition = v),
         switchKey: const Key('row-location-switch'),
@@ -681,7 +687,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         AppSwitchTile(
           key: const Key('row-gps'),
           title: 'Radio GPS',
-          subtitle: d.snapshot!.gpsOn ? 'On: the radio keeps its own position up to date. Uses more battery.' : 'Off: saves battery. The position above stays as set.',
+          subtitle: 'Keeps the position up to date. Uses more battery.',
           value: d.snapshot!.gpsOn,
           onChanged: _saving ? null : (v) => _write(() => d.setGps(v)),
           switchKey: const Key('row-gps-switch'),
@@ -718,7 +724,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final antennaLocked = host.driveRecording || app == null || _saving;
     return InsetGroup(
       header: 'Radio settings',
-      footer: 'Frequency settings must match the repeaters around you, or they cannot hear this radio.',
+      footer: 'The frequency must match the repeaters around you.',
       rows: [
         InsetRow(
           key: const Key('row-frequency'),
@@ -737,10 +743,13 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           key: const Key('row-tx'),
           padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.xs),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(alignment: WrapAlignment.spaceBetween, spacing: Gap.m, children: [
-              Text('TX power', style: t.textTheme.bodyLarge),
-              Text('${_draft.tx} dBm', key: const Key('setup-tx-value'), style: numberStyle(context, size: 17)),
-            ]),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Gap.m, children: [
+                Text('TX power', style: t.textTheme.bodyLarge),
+                Text('${_draft.tx} dBm', key: const Key('setup-tx-value'), style: numberStyle(context, size: 17)),
+              ]),
+            ),
             Slider(
               key: const Key('setup-tx-slider'),
               min: txMin,
@@ -751,22 +760,22 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
               semanticFormatterCallback: (v) => '${v.round()} dBm',
               onChanged: _saving ? null : (v) => setState(() => _draft.tx = v.round()),
             ),
-            Text('This board’s limit is ${c.maxTxDbm} dBm. Your local rules may allow less.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            Text('This board goes up to ${c.maxTxDbm} dBm. Local rules may allow less.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ]),
         ),
         _antennaRows(antennaLocked),
-        if (setup.hasRepeatMode)
-          AppSwitchTile(
-            key: const Key('row-repeat'),
-            title: 'Repeat mode',
-            subtitle: 'Your radio also passes on packets for others, off-grid. Only on 433.000, 869.495 or 918.000 MHz.',
-            value: _draft.repeat,
-            onChanged: _saving ? null : (v) => setState(() => _draft.repeat = v),
-            switchKey: const Key('row-repeat-switch'),
-          ),
       ],
     );
   }
+
+  Widget _repeatRow() => AppSwitchTile(
+        key: const Key('row-repeat'),
+        title: 'Repeat mode',
+        subtitle: 'Passes on packets for other radios. Only on ${setup.repeatFreqLabel}.',
+        value: _draft.repeat,
+        onChanged: _saving ? null : (v) => setState(() => _draft.repeat = v),
+        switchKey: const Key('row-repeat-switch'),
+      );
 
   /// The antenna, right under TX power: how it is mounted, its gain and its height. Kept on this phone for this radio and
   /// used by coverage, the planner (its default for this radio's spot) and drive reports. No sheet, so no keyboard fight.
@@ -779,13 +788,14 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       key: const Key('row-antenna'),
       padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Antenna', style: t.textTheme.bodyLarge),
+        // Full width: the block starts where every other row starts.
+        SizedBox(width: double.infinity, child: Text('Antenna', style: t.textTheme.bodyLarge)),
         Text(
           AppScope.maybeOf(context) == null
               ? 'Not available here.'
               : widget.host.driveRecording
                   ? 'Locked while a drive is recording.'
-                  : 'Kept on this phone for this radio. Used by coverage, the planner and drive reports.',
+                  : 'Used for coverage and planning. Kept on this phone.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: Gap.s),
@@ -1188,7 +1198,7 @@ class _FrequencySheetState extends State<FrequencySheet> {
               contentPadding: EdgeInsets.zero,
               value: _Choice.community,
               title: const Text('A community preset'),
-              subtitle: const Text('The MeshCore community list (api.meshcore.nz), loaded only when you ask.'),
+              subtitle: const Text('MeshCore’s list for every area.'),
             ),
             RadioListTile<_Choice>(
               key: const Key('setup-choice-custom'),

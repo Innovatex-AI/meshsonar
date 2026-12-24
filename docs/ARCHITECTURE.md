@@ -458,7 +458,7 @@ scanner at each connect (`BleEngineChoice`, file `ble_engine.txt`).
 one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; one read retry (`readRetries: 1` from the launcher) and no write retries; a light `readSnapshot` after login (status, plus `ver` once) with the clock taken from the LOGIN_SUCCESS server time (`RemoteLogin.serverEpoch`), and `readSnapshot(full: true)` for the overview open, refresh and Health check; `readSettings` that reports each value as it arrives and gives up after 3 silent reads; the rate limits; a redacted log. Writes are
 built only from `SettingDef`s (`repeater_settings.dart`: type, range, unit, danger, takes effect, read-back, typed phrase) after
 `classifyCommand` (`repeater_cli.dart`: exact strings only, secrets, redaction, reply parsing) accepted them. Binary requests and parsers
-are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms in `room_session.dart`, remembered passwords in
+are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms in `lib/app/room_sessions.dart`, remembered passwords in
 `admin_password_vault.dart` (memory, plus the Keychain only on opt-in).
 
 The UI side is one `RepeaterAdminController` (a `ChangeNotifier` holding the session and what each tab last read) behind
@@ -491,7 +491,7 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `ui/chat/conversation_screen.dart` | ui | `ConversationScreen` for channels, DMs and rooms (paged list, day headers, unread marker, delivery chips, search, long-press actions); Parts: `composer.dart`, `message_bubble.dart`, `message_sheets.dart`, `message_format.dart`, `photo_widgets.dart` (photo thumbnail, viewer, report/delete/save/share flows). |
 | `core/photo_api.dart`, `core/photo_cache.dart`, `core/jpeg_meta.dart`, `chat/photo_prefs.dart`, `app/photo_controller.dart`, `platform/photo_picker.dart` | core / chat / app / platform | Photo messages (contract v1 in meshsonar-infra `docs/planning/photo-messages-2026-11-10.md`): endpoint types and error mapping (`HttpCmatClient` implements `PhotoTransport`), the on-disk thumbnail/full cache with 410 markers, the JPEG metadata stripper, the chat-settings keys (auto-load, own ids, cached config), the controller published in `PhotoWiring.controller` by `ChatWiring`, and the picker/compressor/save/share seam. Private (E2E) photos, spec `docs/planning/photo-e2e-private-2026-11-12.md`: `core/private_photo.dart` (AES-128-GCM blobs, link format, AAD roles, upload body; golden vector in `test/fixtures/photos/photo-e2e-golden-vector.json`), `chat/photo_kind.dart` (plain vs private per conversation), `PhotoTransport.uploadPrivatePhoto`, `PhotoController.uploadPrivate`/`buttonFor`, and `HttpPhotoCache` decrypting `/e/<id>/thumb|full` for `e_<id>` entries. |
 | `ui/chat/channel_detail_screen.dart`, `channel_flows.dart`, `qr_widgets.dart` | ui | Channel info (QR, link, notify, pin, region, rename, delete), add-channel flows, QR show (`package:qr`) and scan (`mobile_scanner`, camera only on that screen). |
-| `ui/chat/chat_tab_provider.dart`, `chats_list_view.dart`, `network_view.dart`, `new_chat_sheet.dart`, `chat_search_screen.dart`, `chat_banner_host.dart`, `chat_row.dart` | ui | The Chat tab provider (Chats / Contacts / Network slivers for the shell), the Chats list, the Network lists and radio card, the New chat sheet, global search, in-app banners, shared list row. |
+| `ui/chat/chat_tab_provider.dart`, `chats_list_view.dart`, `network_view.dart`, `new_chat_sheet.dart`, `chat_search_screen.dart`, `chat_banner_host.dart` | ui | The Chat tab provider (Chats / Contacts / Network slivers for the shell), the Chats list, the Network lists and radio card, the New chat sheet, global search, in-app banners, shared list row. |
 | `chat/models.dart` | chat (pure Dart) | `Contact`, `Channel` (`ChannelKind` public/hashtag/private/system), `ChatMessage` + `MessageState` + `FailReason`, `ConversationSummary`, `ConvKey`, `dedupeKeyFor`, hex helpers. |
 | `chat/chat_service.dart` | chat | `ChatService`: the one API the UI uses. Inbound (persist, then notify; idempotent), send, unread/mute/pin/drafts, search, retention, delete, system-channel stats, link import. |
 | `chat/outbox.dart` | chat | `Outbox` + `RetryPolicy`: queued sends, DM retries (flood/direct), ACK matching, give-up reasons, restart recovery. No timers inside; `ChatService` pumps it. |
@@ -566,7 +566,6 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `radio/repeater_settings.dart` | radio | `SettingDef` registry (type, range, unit, danger, effect, typed phrase), `Confirmation`, `BoardLimits`. |
 | `radio/repeater_admin.dart` | radio | `RepeaterAdminSession`: login, reads, plan/apply/verify/undo, regions, access list, console, rate limits. |
 | `radio/repeater_health.dart` | radio | `evaluateHealth` (findings with severity and a suggested fix), `ObserverStatus` parser. |
-| `radio/room_session.dart` | radio | `RoomSession`: join, posts (txt_type 2 pushes), post, unread. |
 | `radio/admin_password_vault.dart` | radio | Passwords in memory; in the secure store only on opt-in. |
 | `ui/radios/*` | ui | Repeaters list, launcher, `repeater_admin/*` screens and editor sheet, `rooms/*` (room screen, join header). |
 | `core/node_claim.dart` | core | `NodeClaim`, `ClaimChallenge`, `ClaimStatus`, public-key helpers; the claim wire contract. |
@@ -664,8 +663,6 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `core/report_csv.dart` | core | `csvCell`/`toCsv` byte-compatible with the website's report CSVs, `ReportTable`, `combinedCsv`, `fileSlug`. |
 | `core/rf_thresholds.dart` | core | The website's noise-floor thresholds (-100 interference, -110 elevated, -120 baseline) and verdict text. |
 | `core/region_dataset_fetch.dart` | core | `fetchRegionDataset`: `<region host>/api/cmh/<name>` through the ETag client; `RegionFetch` (data, body, 404, error, offline as-of). |
-| `core/region_rf_api.dart` | core | `region-rf` client and model: observers' series, noise by hour, SNR histogram, silent observers, the website's finding. |
-| `core/region_growth_api.dart` | core | `region-ext-growth` client and model: churn, daily, cumulative, roles, firmware, hash sizes, basis. |
 | `core/region_report_export.dart` | core | `region-report` as the website's tables (ids, heads, cells), text summary, pretty JSON, file names. |
 | `core/personal_progress.dart` | core | `PersonalProgress.compute`: every drive on the phone rolled up: ISO weeks (Monday, phone local), new grid cells / repeaters per drive and week, records, noise floor per drive and by local hour, TX power per drive. |
 | `core/repeater_history.dart` | core | `RepeaterHistory.compute`: one repeater across local drives (prefix match both ways, ids the lookup gives another repeater excluded, shared short ids counted apart): hearings, direct, best SNR, first/last, farthest, grid cells, drives. |
@@ -685,8 +682,6 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `ui/charts/time_line_chart.dart` | ui | `TimeLineChart`: series over time with gap breaks, reference line, floor marks, fill, dots. |
 | `ui/charts/bar_chart.dart` | ui | `BarChart`: bars or grouped bars on a baseline, reference line, per-bar colour. |
 | `ui/charts/sparkline.dart` | ui | `Sparkline` (+ `SparkStyle.plain` / `.snr` / `.counts` presets of the former copies, optional fill and baseline) with a semantics summary; `sparkSummary`. |
-| `ui/charts/bar_strip.dart` | ui | `BarStrip` (the Reports panel's axis-less bars, moved) with a semantics summary; `barStripSummary`. |
-| `ui/charts/heatmap.dart` | ui | `HeatmapPainter` (weekday x hour, moved unchanged from the Analysis panel). |
 | `ui/charts/heard_strip.dart` | ui | `HeardStrip` (heard / not per ping, moved from the Drives list; re-exported by `sessions_screen.dart`), optional semantics label. |
 | `ui/charts/chart_scale.dart` | ui | `niceTicks`, `tickLabel`, dashed lines, canvas text. |
 | `ui/report/drive_report_screen.dart` | ui | Drive report screen and `loadDriveReport`; Export menu (text, CSV). |

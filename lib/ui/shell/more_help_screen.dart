@@ -1,4 +1,4 @@
-// More > Help (build 71): the help rows that used to sit one by one on the More list. How it works, Show the intro again,
+// Help (Settings > Help & about): What's wrong? (four questions and their tools), How it works, Show the intro again,
 // Method, Map legend, Report a problem, My reports, Privacy policy, Terms of service. Row keys keep their old `more-*`
 // names. Build 77 (round 5 S7, S12): one name per thing ("Map legend" as in Settings, "Show the intro again" as in How it
 // works; the Settings tour row is gone) and the terms beside the privacy policy.
@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import '../app.dart';
+import '../info/whats_wrong_screen.dart';
+import '../drive/first_drive_guide.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../onboarding/setup_screen.dart' show openSetup;
 import '../report_problem_screen.dart' show openReportProblem;
@@ -27,7 +29,25 @@ class MoreHelpScreen extends StatelessWidget {
         child: ListView(
           key: const Key('more-help-list'),
           children: [
+            AppListTile(
+              key: const Key('more-whats-wrong'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.support_outlined),
+              title: const Text('What\'s wrong?'),
+              subtitle: const Text('Messages, radio, repeater'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WhatsWrongScreen(onOpen: onOpen))),
+            ),
             MoreRow(MoreItem.howItWorks, Icons.explore_outlined, 'How it works', 'What a ping is, and a tour of the tabs', onOpen: onOpen),
+            AppListTile(
+              key: const Key('more-first-drive'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.directions_car_outlined),
+              title: const Text('Your first drive'),
+              subtitle: const Text('Three short steps'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showFirstDriveGuide(context, s),
+            ),
             // Build 76: the intro again in one tap (it was two levels down, inside How it works).
             AppListTile(
               key: const Key('more-tour'),
@@ -51,7 +71,7 @@ class MoreHelpScreen extends StatelessWidget {
               onTap: () => openSetup(context),
             ),
             MoreRow(MoreItem.method, Icons.menu_book_outlined, 'Method', 'How the numbers are worked out', onOpen: onOpen),
-            MoreRow(MoreItem.legend, Icons.palette_outlined, 'Map legend', 'What the colours and symbols mean', onOpen: onOpen),
+            MoreRow(MoreItem.legend, Icons.palette_outlined, 'Map legend', 'What the colors and symbols mean', onOpen: onOpen),
             const Divider(height: Gap.l, indent: Gap.l, endIndent: Gap.l),
             AppListTile(
               key: const Key('more-report'),

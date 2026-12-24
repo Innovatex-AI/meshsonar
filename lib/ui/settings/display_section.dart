@@ -9,9 +9,7 @@ import '../map/active_map_definition.dart';
 import '../../core/time_format.dart';
 import '../../core/units.dart';
 import '../app.dart';
-import '../design/app_symbols.dart';
 import '../map/coverage_bands.dart' show CoverageBandColors;
-import '../design/app_widgets.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -80,10 +78,10 @@ final List<UnitQuantity> unitQuantities = [
     id: 'unit-height',
     icon: Icons.height,
     values: [for (final c in UnitChoice.values) c.name],
-    labels: (_) => _metricImperial('metres', 'feet'),
+    labels: (_) => _metricImperial('meters', 'feet'),
     current: (o) => o.height.name,
     set: (o, v) => o.copyWith(height: UnitChoice.parse(v)),
-    unitWords: (u) => u.heightImperial ? 'feet' : 'metres',
+    unitWords: (u) => u.heightImperial ? 'feet' : 'meters',
   ),
   UnitQuantity(
     id: 'unit-temperature',
@@ -98,7 +96,7 @@ final List<UnitQuantity> unitQuantities = [
     id: 'unit-pressure',
     icon: Icons.compress,
     values: [for (final c in PressureChoice.values) c.name],
-    labels: (_) => ['hPa (hectopascal, the same as millibar)', 'inHg (inches of mercury)', 'mmHg (millimetres of mercury)'],
+    labels: (_) => ['hPa (hectopascal, the same as millibar)', 'inHg (inches of mercury)', 'mmHg (millimeters of mercury)'],
     current: (o) => o.pressure.name,
     set: (o, v) => o.copyWith(pressure: PressureChoice.parse(v)),
     unitWords: (u) => u.pressureUnit,
@@ -121,11 +119,11 @@ List<Widget> displaySectionRows(BuildContext context) {
     const SettingsAnchor(id: 'colour-palette', child: ColourPaletteTile()),
     SettingsAnchor(
       id: 'ui-haptics',
-      child: AppSwitchTile(
+      child: AppSwitchListTile(
         key: const Key('ui-haptics'),
-        symbol: AppSymbols.waveform,
-        title: settingsEntry('ui-haptics').title,
-        subtitle: 'Small taps on switches, lists and sends.',
+        secondary: const Icon(Icons.touch_app_outlined),
+        title: Text(settingsEntry('ui-haptics').title),
+        subtitle: const Text('Small taps on switches, lists and sends.'),
         value: st.haptics,
         onChanged: (v) => s.updateSettings(st.copyWith(haptics: v)),
       ),
@@ -193,7 +191,7 @@ class UnitsTile extends StatelessWidget {
               key: const Key('units-per-quantity'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
               onPressed: () => UnitsTile.openPerQuantity?.call(context),
-              child: const Text('A different unit for one thing'),
+              child: const Text('Set units one by one'),
             ),
             if (mixed)
               TextButton(
@@ -268,7 +266,7 @@ class ClockTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(pref == ClockPreference.auto ? 'Auto follows your phone. Showing $now.' : 'Showing $now everywhere.', key: const Key('clock-showing')),
+          child: Text(pref == ClockPreference.auto ? 'Auto follows your phone. Times look like $now.' : 'Times look like $now.', key: const Key('clock-showing')),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),

@@ -151,7 +151,7 @@ class _YourDrivesSectionState extends State<YourDrivesSection> {
       const SizedBox(height: Gap.s),
       _CellMap(history: h, lat: widget.lat, lon: widget.lon, tiles: widget.mapTiles && CoverageMap.tilesByDefault),
       const SizedBox(height: Gap.xs),
-      Text('Grid cells where your drives heard it (about ${u.shortLength(220)} by ${u.shortLength(210)} each), coloured by the best SNR there.',
+      Text('Grid cells where your drives heard it (about ${u.shortLength(220)} by ${u.shortLength(210)} each), colored by the best signal there.',
           style: t.textTheme.bodySmall?.copyWith(color: MeshSonarColors.of(context).textMuted)),
       const SizedBox(height: Gap.s),
       for (final d in h.drives.take(yourDrivesListed))
@@ -188,7 +188,7 @@ class _CellMap extends StatelessWidget {
     final bounds = LatLngBounds.fromPoints(pts);
     return Semantics(
       container: true,
-      label: 'Map of ${history.cells.length} grid cells where your drives heard this repeater.',
+      label: 'Map of ${history.cells.length} cells where your drives heard this repeater.',
       excludeSemantics: true,
       child: ClipRRect(
         key: const Key('your-drives-map'),

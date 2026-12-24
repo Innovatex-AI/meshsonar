@@ -219,7 +219,7 @@ void main() {
       phone(tester, h: 1100);
       final h = WizardHarness();
       await openWizard(tester, h);
-      finder.answer = const PlaceResult.failed('Nothing found for "zzz". Check the ZIP code or address.');
+      finder.answer = const PlaceResult.failed('Nothing found for "zzz". Check the address or postal code.');
       await lookUp(tester, 'zzz');
       expect(find.byKey(const Key('wizard-lookup-error')), findsOneWidget);
       expect(find.textContaining('Nothing found'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.byKey(const Key('wizard-find-address')));
       await settle(tester);
-      expect(find.textContaining('Type a ZIP code'), findsOneWidget);
+      expect(find.textContaining('Type an address or postal code'), findsOneWidget);
       await drain(tester);
     });
 
@@ -326,7 +326,7 @@ void main() {
         await lookUp(tester, '43215');
         expect(find.byKey(const Key('wizard-list-mesh')), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'lists at ${scale}x');
-        finder.answer = const PlaceResult.failed('Nothing found for "zzz". Check the ZIP code or address.');
+        finder.answer = const PlaceResult.failed('Nothing found for "zzz". Check the address or postal code.');
         await lookUp(tester, 'zzz');
         expect(tester.takeException(), isNull, reason: 'error at ${scale}x');
         await drain(tester);

@@ -159,13 +159,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Android: the alerts button says iPhone only and is off', (t) async {
+  testWidgets('a device without alerts: the button says so and is off', (t) async {
     debugSetMyRepeaterAlerts(alerts(supported: false));
     await star([k1]);
     await pump(t, MyRepeatersScreen(clock: () => now));
     final b = t.widget<FilledButton>(find.byKey(const Key('my-repeaters-alerts-on')));
     expect(b.onPressed, isNull);
-    expect(find.text('iPhone only for now'), findsOneWidget);
+    expect(find.text('Not on this device'), findsOneWidget);
   });
 
   testWidgets('the server is down: plain words and Try again', (t) async {
