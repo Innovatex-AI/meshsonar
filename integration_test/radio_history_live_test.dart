@@ -114,7 +114,8 @@ void main() {
         ctl = await _connect(t, state);
         _printChats(ctl, 'after reconnecting');
       }
-      ShellController.active!.select(AppTab.chat); // the Drive map may have hidden the tab bar
+      Navigator.of(t.element(find.byType(Scaffold).first)).popUntil((r) => r.isFirst); // the setup page of a first connect
+      ShellController.active!.select(AppTab.chat);
       await _screen(t, 'chats');
       final all = ctl.service.conversations(radioId: ctl.radioId);
       final ConversationSummary? c = _chat.isEmpty ? all.firstOrNull : all.where((c) => c.title.toLowerCase().contains(_chat.toLowerCase())).firstOrNull;
