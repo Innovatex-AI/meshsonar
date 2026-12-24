@@ -20,7 +20,7 @@ const String observerJoinTitle = 'Set up a repeater observer';
 
 /// The intro: the phone is already an observer; this guide is for a repeater.
 const String observerJoinIntro =
-    'Make a repeater report what it hears to MeshSonar. Free. (Your phone already does this while your radio is '
+    'Your repeater can send what it hears to MeshSonar, free. (Your phone already does this while your radio is '
     'connected: Settings > Sharing & privacy.)';
 
 /// The website page with the copy-paste settings for each kind of observer.
