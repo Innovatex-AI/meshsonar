@@ -59,7 +59,7 @@ class MapSizeControls extends StatelessWidget {
   }
 }
 
-/// "Colour nodes by": Nothing (neutral) / Status / Short ID size / Role (options the server marks unavailable are left out).
+/// "Colour nodes by": Nothing / Status / Short ID size / Role (options the server marks unavailable are left out).
 /// Renders nothing when the definition in use has no `variables.colourBy`.
 class ColourByControl extends StatelessWidget {
   final MapPrefs? prefs;

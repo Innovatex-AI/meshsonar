@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased
+
+- Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
+
 ## [1.0.26+138] — 2026-12-24 — Your phone and your radio have the same messages
 
 - **Messages only your phone has are copied to the radio** when you connect (MeshSonar Firmware 2.4.3 or newer): in their place in the chat, with their time, and read if you read them. The radio keeps the newest 300.

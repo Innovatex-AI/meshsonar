@@ -2979,7 +2979,7 @@ const String kBundledMapDefinitionJson = r'''
       "options": [
         {
           "id": "none",
-          "label": "Nothing (neutral)"
+          "label": "Nothing"
         },
         {
           "id": "status",
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "269979e8"
+  "version": "f8be5a9e"
 }
 ''';
