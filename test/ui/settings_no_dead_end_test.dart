@@ -403,7 +403,7 @@ void main() {
       final h = Harness();
       h.settings.saved = const Settings(units: UnitsPreference.metric);
       await _open(tester, h);
-      // The quantity rows are one level down: Map & display > Units > "A different unit for one thing".
+      // The quantity rows are one level down: Map & display > Units > "Set units one by one".
       expect(find.byKey(const Key('unit-speed')), findsNothing);
       await _openPage(tester, 'units');
       await showSetting(tester, 'unit-speed');

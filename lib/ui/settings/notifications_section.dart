@@ -65,8 +65,8 @@ AlertsStatus describeAlertsStatus({
           'Screen Time or a device profile blocks them.',
           Icons.lock_outline, AlertsStatusAction.none);
     case NotificationPermission.notDetermined:
-      return const AlertsStatus('Not allowed yet',
-          'MeshSonar asks when you first send a message or join a channel, or allow it now.',
+      return const AlertsStatus('Notifications are not on yet',
+          'MeshSonar asks when you first send a message or join a channel. You can turn them on now.',
           Icons.notifications_none, AlertsStatusAction.allow);
     case NotificationPermission.granted:
       if (!radioConnected) {

@@ -43,7 +43,7 @@ class ObserverJoinProgress {
 
   /// Why claims cannot be used right now (no key, server too old), null when they can.
   static String? claimsBlocker(AppState s) {
-    if (!s.hasKey) return 'This phone is still setting up. See Settings > Account.';
+    if (!s.hasKey) return 'Set this phone up first, in Settings > Account.';
     if (s.uploadSiteConfig?.nodeClaims != true || s.uploadSiteConfig?.nodeClaimsLogin != true) {
       return 'This server does not offer claims yet.';
     }

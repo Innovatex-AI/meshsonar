@@ -21,8 +21,6 @@ import 'ping_feedback_rows.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
-import '../design/app_symbols.dart';
-import '../design/app_widgets.dart' show AppSwitchTile;
 
 /// The rule, in words (Driving > Advanced ping settings). Andy 2026-12-20: check, 15 s, flood, 15 s, check.
 const String automaticPingRule = 'Pings start once you have moved the minimum distance, and take turns 15 s apart.\n'
@@ -374,16 +372,15 @@ class FloodSwitchTile extends StatelessWidget {
     final s = AppScope.of(context);
     final st = s.settings;
     final sending = !st.discoveryMode;
-    final tile = AppSwitchTile(
+    final tile = AppSwitchListTile(
       key: const Key('floods-on'),
-      switchKey: const Key('floods-on-switch'),
-      symbol: AppSymbols.antenna,
-      title: 'Floods to #${st.channel.replaceFirst('#', '')}',
+      secondary: const Icon(Icons.cell_tower),
+      title: Text('Floods to #${st.channel.replaceFirst('#', '')}'),
       subtitle: !sending
           ? null
-          : st.floodsOn
+          : Text(st.floodsOn
               ? 'Repeaters pass these on across the mesh.'
-              : 'Off: only repeaters in direct range are asked.',
+              : 'Off: only repeaters in direct range are asked.'),
       value: st.floodsOn && sending,
       onChanged: sending ? (v) => s.updateSettings(s.settings.copyWith(floodsOn: v)) : null,
     );

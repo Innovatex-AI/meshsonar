@@ -81,7 +81,7 @@ void main() {
       useTallScreen(tester);
       final s = await install(tester);
       await openNotifications(tester, Harness());
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
       expect(find.textContaining('You will not get messages while your radio is not connected'), findsNothing, reason: 'only once allowed');
       await tester.ensureVisible(find.byKey(const Key('notif-allow')));
       await tester.tap(find.byKey(const Key('notif-allow')));
@@ -105,7 +105,7 @@ void main() {
       await tester.tap(find.byKey(const Key('alerts-preprompt-no')));
       await tester.pumpAndSettle();
       expect(s.fake.requests, 0);
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
     });
 
     testWidgetsT('denied: honest text and a button to the system settings', (tester) async {
@@ -140,7 +140,7 @@ void main() {
       useTallScreen(tester);
       final s = await install(tester);
       await openNotifications(tester, Harness());
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
       for (final k in ['notif-sound', 'notif-previews', 'notif-quiet']) {
         await showSetting(tester, k);
         final tile = tester.widget<SwitchListTile>(find.byKey(Key(k)));

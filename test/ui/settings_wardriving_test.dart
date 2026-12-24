@@ -84,7 +84,7 @@ void main() {
     expect(h.settings.saved.floodEverySec, 60);
     expect(textOf(tester, 'floods-per-minute-now'), 'Uses less airtime, maps less.');
     await show(tester, 'floods-on');
-    await tester.tap(find.byKey(const Key('floods-on-switch')));
+    await tester.tap(find.byKey(const Key('floods-on')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.floodsOn, isFalse);
     expect(find.text('Off: only repeaters in direct range are asked.'), findsOneWidget);

@@ -51,6 +51,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
   bool _loading = false;
   String _where = '';
   _LabTab _tab = _LabTab.forecast;
+  bool _allHours = false;
 
   @override
   void didChangeDependencies() {
@@ -148,7 +149,16 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
           ],
           if (ahead.isNotEmpty) ...[
             _heading('Next hours'),
-            for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band, now: now),
+            for (var i = 0; i < (_allHours ? ahead.length : math.min(12, ahead.length)); i++)
+              _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band, now: now),
+            if (!_allHours && ahead.length > 12)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+                  child: TextButton(key: const Key('conditions-all-hours'), onPressed: () => setState(() => _allHours = true), child: Text('Show all ${ahead.length} hours')),
+                ),
+              ),
           ],
         ],
       _LabTab.links => [
@@ -207,7 +217,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
               segments: [
                 for (final (v, label) in const [
                   (_LabTab.forecast, 'Forecast'),
-                  (_LabTab.links, 'Long links'),
+                  (_LabTab.links, 'Links'),
                   (_LabTab.balloon, 'Balloon'),
                   (_LabTab.how, 'How'),
                 ])

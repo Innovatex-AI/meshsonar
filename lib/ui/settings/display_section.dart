@@ -9,9 +9,7 @@ import '../map/active_map_definition.dart';
 import '../../core/time_format.dart';
 import '../../core/units.dart';
 import '../app.dart';
-import '../design/app_symbols.dart';
 import '../map/coverage_bands.dart' show CoverageBandColors;
-import '../design/app_widgets.dart';
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -121,11 +119,11 @@ List<Widget> displaySectionRows(BuildContext context) {
     const SettingsAnchor(id: 'colour-palette', child: ColourPaletteTile()),
     SettingsAnchor(
       id: 'ui-haptics',
-      child: AppSwitchTile(
+      child: AppSwitchListTile(
         key: const Key('ui-haptics'),
-        symbol: AppSymbols.waveform,
-        title: settingsEntry('ui-haptics').title,
-        subtitle: 'Small taps on switches, lists and sends.',
+        secondary: const Icon(Icons.touch_app_outlined),
+        title: Text(settingsEntry('ui-haptics').title),
+        subtitle: const Text('Small taps on switches, lists and sends.'),
         value: st.haptics,
         onChanged: (v) => s.updateSettings(st.copyWith(haptics: v)),
       ),
@@ -193,7 +191,7 @@ class UnitsTile extends StatelessWidget {
               key: const Key('units-per-quantity'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
               onPressed: () => UnitsTile.openPerQuantity?.call(context),
-              child: const Text('A different unit for one thing'),
+              child: const Text('Set units one by one'),
             ),
             if (mixed)
               TextButton(

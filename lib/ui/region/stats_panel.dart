@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/region_stats_api.dart';
 import '../app.dart' show AppScope;
+import 'region_common.dart' show groupInt;
 import '../widgets.dart';
 import '../design/adaptive_tiles.dart';
 
@@ -37,7 +38,7 @@ class LeaderboardView extends StatelessWidget {
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               title: Text('${r.rank}. ${highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign}'),
               subtitle: Text('${AppScope.unitsOf(context).distance(r.km * 1000)} · ${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · '
-                  '${r.cells} map cells · ${r.repeatersHeard} repeaters heard'),
+                  '${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard'),
             )
           else
             ListTile(
@@ -45,7 +46,7 @@ class LeaderboardView extends StatelessWidget {
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               leading: CircleAvatar(radius: 14, child: Text('${r.rank}')),
               title: Text(highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${r.cells} map cells · ${r.repeatersHeard} repeaters heard', maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard', maxLines: 2, overflow: TextOverflow.ellipsis),
               trailing: Text(AppScope.unitsOf(context).distance(r.km * 1000)),
             ),
       ],
