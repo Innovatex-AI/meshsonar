@@ -197,7 +197,7 @@ class _StatusScreenState extends State<StatusScreen> {
     final line = dotJoin([
       statusSourceWords(s.state),
       s.lastAt == null ? 'not heard yet' : 'last heard ${relativeTime(s.lastAt)}',
-      s.rate1h == null ? 'last hour not counted yet' : '${groupInt(s.rate1h!)} packet${s.rate1h == 1 ? '' : 's'} in the last hour',
+      s.rate1h == null ? 'last hour not counted yet' : '${groupInt(s.rate1h!)} packet${s.rate1h == 1 ? '' : 's'} in the last full hour',
       if (s.socketsTotal != null && s.socketsTotal! > 0) '${s.socketsConnected ?? 0} of ${s.socketsTotal} connected',
     ]);
     return Padding(

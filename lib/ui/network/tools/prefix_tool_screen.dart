@@ -147,7 +147,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
     final checks = [for (final c in r.checks) if (c.prefix != null) c];
     final overview = [
       if (r.repeaters != null) '${r.repeaters} repeaters and rooms${r.radiusKm == null ? '' : ' within ${distanceText(context, r.radiusKm!)}'}',
-      if (r.freeOneByte != null) '${r.freeOneByte} 2-character ID${r.freeOneByte == 1 ? '' : 's'} still free',
+      if (r.freeOneByte != null) '${r.freeOneByte} 1-byte ID${r.freeOneByte == 1 ? '' : 's'} still free',
     ].join(' · ');
     return [
       if (r.query != null && checks.isNotEmpty) ...[
@@ -160,7 +160,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
         Semantics(header: true, child: Text('Free IDs you could use', style: t.textTheme.titleMedium)),
         Text('Tap one to check it.', style: dim),
         const SizedBox(height: Gap.xs),
-        Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+        Wrap(spacing: Gap.s, children: [
           for (final s in r.suggestions)
             ActionChip(
               key: Key('prefix-suggestion-${s.prefix}'),
