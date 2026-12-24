@@ -227,15 +227,17 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
 
 // ------------------------------------------------------------------------------------------------ PIN
 
-Future<String?> showPinSheet(BuildContext context) => showAppSheet<String>(
+/// [zeroIsDefault]: a MeshSonar radio, where PIN 0 is the fixed default 000000 instead of a random PIN at every start.
+Future<String?> showPinSheet(BuildContext context, {bool zeroIsDefault = false}) => showAppSheet<String>(
       context,
       detents: const [0.92],
-      builder: (ctx, scroll) => _PinSheet(scroll: scroll),
+      builder: (ctx, scroll) => _PinSheet(scroll: scroll, zeroIsDefault: zeroIsDefault),
     );
 
 class _PinSheet extends StatefulWidget {
   final ScrollController scroll;
-  const _PinSheet({required this.scroll});
+  final bool zeroIsDefault;
+  const _PinSheet({required this.scroll, this.zeroIsDefault = false});
   @override
   State<_PinSheet> createState() => _PinSheetState();
 }
@@ -278,8 +280,8 @@ class _PinSheetState extends State<_PinSheet> {
         _choice(context, key: const Key('pin-type-fixed'), label: 'A PIN I choose', selected: !random, onTap: () => setState(() => random = false)),
         _choice(context,
             key: const Key('pin-type-random'),
-            label: 'Random PIN',
-            sub: 'The radio picks a new one each time it starts and shows it on its screen. Only for radios with a screen.',
+            label: widget.zeroIsDefault ? 'Default PIN (000000)' : 'Random PIN',
+            sub: widget.zeroIsDefault ? null : 'The radio picks a new one each time it starts and shows it on its screen. Only for radios with a screen.',
             selected: random,
             onTap: () => setState(() => random = true)),
         if (!random) ...[
