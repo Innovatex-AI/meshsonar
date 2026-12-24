@@ -280,10 +280,10 @@ class PlanFact extends StatelessWidget {
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Gap.m, children: [
+        child: SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: Gap.m, children: [
           Text(label, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           Text(value, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-        ]),
+        ])),
       ),
     );
   }

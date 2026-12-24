@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 142]
+
+- **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.
+- Sheets use the full width: the Rx log filter's Done is at the right edge, short packet details are no longer indented. The value of a planner fact and Refresh on the key card are at the right edge too.
+
 ## [1.0.26+141] — 2026-12-24 — Shorter screens, and what pressing every control found
 
 Nothing was taken away: rare rows and long explanations moved behind a closed line on the same page.

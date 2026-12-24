@@ -78,7 +78,7 @@ Future<T?> showAppSheet<T>(
           showDragHandle: grabber,
           scrollableBuilder: (ctx, controller) => Theme(
             data: theme,
-            child: Material(color: theme.colorScheme.surface, child: builder(ctx, controller)),
+            child: Material(color: theme.colorScheme.surface, child: SizedBox(width: double.infinity, child: builder(ctx, controller))),
           ),
         );
       }

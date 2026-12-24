@@ -59,7 +59,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
   String? _statusNote;
   Map<String, int> _roleCounts = const {}, _statusCounts = const {};
   int _gen = 0;
-  Timer? _debounce;
+  Timer? _debounce, _again;
   final _search = TextEditingController();
   final _scroll = ScrollController();
 
@@ -75,12 +75,15 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _again?.cancel();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [again]: the one extra ask after the server sent an old stored list; it changes nothing when it fails.
+  Future<void> _load({bool again = false}) async {
+    _again?.cancel();
     final gen = ++_gen;
     setState(() {
       _state = _rows.isEmpty ? _Load.loading : _state;
@@ -97,7 +100,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         _next = p.next;
         _legacy = p.source == NetworkReadSource.legacy;
         _asOf = p.offlineAsOf;
-        _loadedAt = widget.clock().toUtc();
+        _loadedAt = widget.clock().toUtc().subtract(p.age);
         _roleCounts = p.roleCounts;
         _statusCounts = p.statusCounts;
         final st = p.status;
@@ -106,11 +109,18 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         _state = _Load.ready;
       });
       if (_mine) unawaited(_loadAllForMine());
+      if (!again && p.age >= staleListAge) {
+        _again = Timer(staleListAgain, () {
+          // Someone who already scrolled into the next pages keeps them.
+          if (mounted && gen == _gen && _rows.length == p.rows.length) unawaited(_load(again: true));
+        });
+      }
     } on V1Error catch (e) {
       if (!mounted || gen != _gen) return;
       // A failed refresh leaves the list that is there and says so.
       if (_rows.isNotEmpty) {
         setState(() => _state = _Load.ready);
+        if (again) return;
         return showAppToast(context, refreshFailedText(e));
       }
       setState(() {

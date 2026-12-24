@@ -41,6 +41,19 @@ const region = RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus', url:
 class Server {
   final List<Uri> seen = [];
   bool v1 = true, offline = false;
+
+  /// How old the lists' stored copy is when it is sent; the next ask gets a new one.
+  Duration? listAge;
+  String _list(String body) {
+    final age = listAge;
+    listAge = null;
+    if (age == null) return body;
+    final sent = DateTime.utc(2026, 12, 24, 22);
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    (j['meta'] as Map<String, dynamic>).addAll({'generatedAt': sent.toIso8601String(), 'snapshotAt': sent.subtract(age).toIso8601String()});
+    return jsonEncode(j);
+  }
+
   late final MockClient client = MockClient((r) async {
     seen.add(r.url);
     if (offline) throw const SocketException('down');
@@ -52,14 +65,14 @@ class Server {
       if (role != null) j['data'] = [for (final n in j['data'] as List) if (role.split(',').contains((n as Map)['role'])) n];
       final q = r.url.queryParameters['q'];
       if (q != null) j['data'] = [for (final n in j['data'] as List) if (((n as Map)['name'] as String).toLowerCase().contains(q)) n];
-      return json(jsonEncode(j));
+      return json(_list(jsonEncode(j)));
     }
     if (p == '/v1/nodes/$hilltop') return json(fixture('node-detail'));
     if (p == '/v1/nodes/$kestrel') return json(fixture('node-detail.no-location'));
     for (final s in ['activity', 'heard-by', 'neighbors', 'paths', 'reach', 'clock', 'battery']) {
       if (p == '/v1/nodes/$hilltop/$s') return json(fixture('node-$s'));
     }
-    if (p == '/v1/observers') return json(fixture('observers'));
+    if (p == '/v1/observers') return json(_list(fixture('observers')));
     if (p == '/v1/observers/$westside') return json(fixture('observer-detail'));
     if (p == '/v1/observers/$westside/metrics') return json(fixture('observer-metrics'));
     if (p == '/api/cmh/region-repeater') {
@@ -544,6 +557,39 @@ void main() {
     await t.pumpWidget(app(const Scaffold(body: NodeDirectoryView(baseUrl: base, regionSlug: 'cmh')), scale: 2.5));
     await settle(t);
     expect(t.takeException(), isNull);
+  });
+
+  for (final (name, path, view) in [
+    ('observers', '/v1/observers', const ObserversDirectoryView(baseUrl: base, regionSlug: 'cmh')),
+    ('nodes', '/v1/nodes', const NodeDirectoryView(baseUrl: base, regionSlug: 'cmh')),
+  ]) {
+    testWidgets('$name: a stored list says its real age, and the new one is asked for once', (t) async {
+      tall(t);
+      s.listAge = const Duration(minutes: 12);
+      await t.pumpWidget(app(Scaffold(body: view)));
+      await settle(t);
+      int asked() => s.seen.where((u) => u.path == path).length;
+      expect(find.text('Updated 12 min ago \u00B7 pull to refresh'), findsOneWidget);
+      expect(asked(), 1);
+      await t.pump(const Duration(seconds: 4));
+      await settle(t);
+      expect(asked(), 2);
+      expect(find.text('Updated just now \u00B7 pull to refresh'), findsOneWidget);
+      await t.pump(const Duration(minutes: 1));
+      expect(asked(), 2, reason: 'once, not a poll');
+    });
+  }
+
+  testWidgets('observers: a failed second ask says nothing and keeps the list', (t) async {
+    tall(t);
+    s.listAge = const Duration(minutes: 12);
+    await t.pumpWidget(app(const Scaffold(body: ObserversDirectoryView(baseUrl: base, regionSlug: 'cmh'))));
+    await settle(t);
+    s.offline = true;
+    await t.pump(const Duration(seconds: 4));
+    await settle(t);
+    expect(find.byKey(const Key('observers-list')), findsOneWidget);
+    expect(find.textContaining('Could not refresh'), findsNothing);
   });
 
   testWidgets('Round 2 N-U4, N-U11: Observers chips with counts, online first, the kind in words, "Updated X ago"', (t) async {

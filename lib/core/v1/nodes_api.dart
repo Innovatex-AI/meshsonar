@@ -262,6 +262,9 @@ class NodeListPage {
   final Map<String, int> roleCounts, statusCounts;
   final Map<String, V1Source> sources;
   final int? approxTotal;
+
+  /// How old the list was when the server sent it ([V1Meta.age]).
+  final Duration age;
   const NodeListPage({
     required this.rows,
     this.next,
@@ -272,8 +275,12 @@ class NodeListPage {
     this.statusCounts = const {},
     this.sources = const {},
     this.approxTotal,
+    this.age = Duration.zero,
   });
 }
+
+/// A stored list older than this is asked for once more, [staleListAgain] later: the server has a new one by then.
+const Duration staleListAge = Duration(minutes: 2), staleListAgain = Duration(seconds: 4);
 
 Map<String, int> _ints(Object? v) => {
       if (v is Map)
@@ -1001,9 +1008,12 @@ class ObserverListPage {
   final RegionDataStatus? status;
   final Map<String, V1Source> sources;
 
-  /// When the phone got this answer (for "Updated X ago"); null when unknown.
+  /// How old the list was when the server sent it ([V1Meta.age]).
+  final Duration age;
+
+  /// When the server made this list (for "Updated X ago"); null when unknown.
   final DateTime? loadedAt;
-  const ObserverListPage({required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.loadedAt});
+  const ObserverListPage({required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.age = Duration.zero, this.loadedAt});
 }
 
 /// The order of the Observers list (Round 2 N-U4): online, then stale, then offline, and within each the newest
@@ -1208,6 +1218,7 @@ class NodesApi {
           statusCounts: _ints(env.meta.raw['statusCounts']),
           sources: env.meta.sources,
           approxTotal: env.page?.approxTotal,
+          age: env.offlineAsOf == null ? env.meta.age : Duration.zero,
         );
       } on V1NotLive {
         // fall through
@@ -1324,8 +1335,9 @@ class NodesApi {
     try {
       final env = await v1.getPage('observers', ObserverRow.tryParse,
           query: {'kind': kinds.isEmpty ? null : kinds.join(','), 'status': statuses.isEmpty ? null : statuses.join(',')}, cursor: cursor, limit: limit);
+      final age = env.offlineAsOf == null ? env.meta.age : Duration.zero;
       return ObserverListPage(
-          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, loadedAt: v1.clock().toUtc());
+          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, age: age, loadedAt: v1.clock().toUtc().subtract(age));
     } on V1NotLive {
       final (body, asOf) = await _legacyGet('region-observers');
       final o = RegionObservers.fromJson(body);
