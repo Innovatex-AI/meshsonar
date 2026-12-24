@@ -12,6 +12,7 @@ import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'dashboard_widgets.dart';
+import '../../../core/hop_words.dart';
 
 class AdminNeighboursView extends StatefulWidget {
   final RepeaterAdminController controller;
@@ -103,7 +104,7 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
     return Semantics(
       key: Key('neighbour-${n.prefixHex}'),
       container: true,
-      label: '${name ?? 'Unknown repeater ${n.prefixHex}'}, signal ${n.snrDb.toStringAsFixed(1)} decibels, $word, heard ${agoText(n.secondsAgo)}',
+      label: '${name ?? unknownHop}, signal ${n.snrDb.toStringAsFixed(1)} decibels, $word, heard ${agoText(n.secondsAgo)}',
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: Hit.min),
@@ -111,8 +112,8 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name ?? n.prefixHex, style: AppType.body.copyWith(color: colors.textPrimary, fontFamily: name == null ? AppType.mono.fontFamily : null)),
-              Text('${name == null ? '' : '${n.prefixHex} · '}heard ${agoText(n.secondsAgo)}', style: AppType.footnote.copyWith(color: colors.textMuted)),
+              Text(name ?? unknownHop, style: AppType.body.copyWith(color: colors.textPrimary)),
+              Text('${name == null ? '${n.prefixHex.toUpperCase()} · ' : ''}heard ${agoText(n.secondsAgo)}', style: AppType.footnote.copyWith(color: colors.textMuted)),
             ]),
           ),
           const SizedBox(width: Gap.s),

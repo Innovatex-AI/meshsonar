@@ -21,6 +21,8 @@ import '../design/app_surfaces.dart';
 import 'repeater_admin/admin_controller.dart';
 import 'repeater_admin/repeater_dashboard_screen.dart';
 import 'rooms/room_bar.dart' show radioIdOf;
+import '../chat/hop_names.dart';
+import '../contacts/path_manager_screen.dart';
 
 /// The one vault of the app run: passwords in memory, and in the Keychain only if the person opts in.
 AdminPasswordVault? _vault;
@@ -83,6 +85,8 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   final lookup = await _contacts(session);
   final contact = [for (final c in lookup.contacts) if (c.publicKeyHex == keyHex.toLowerCase()) c].firstOrNull;
   if (!context.mounted) return;
+  final hops = appHopResolver(context);
+  String nameOf(String hash) => lookup.name(hash) ?? hops.resolve(hash).label;
   final controller = RepeaterAdminController(
     // The radio's one shared remote-request queue (the firmware has a single pending slot for these requests, so the Tools'
     // telemetry and this page must take turns), and one retry on silence instead of two: a lost read costs one more wait, not
@@ -97,7 +101,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     title: name,
     isRoom: isRoom,
     regionPreset: app.viewingPreset,
-    nameForPrefix: lookup.name,
+    nameForPrefix: (p) => lookup.name(p) ?? hops.resolve(p).name,
     fullKeyForPrefix: lookup.fullKey,
     lastAdvertEpoch: contact?.lastAdvert,
     vault: adminVault()..radioId = radioIdOf(session.selfPublicKey),
@@ -106,30 +110,36 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     gateByFirmware: true,
   );
   final key = keyHex.toLowerCase();
+  final chat = ChatWiring.controller.value;
   // The route is read from the radio's own contact (a local read over the link, no airtime), on open and after a login or reset.
   Future<String?> readRoute() async {
     final l = await _contacts(session);
     final c = [for (final c in l.contacts) if (c.publicKeyHex == key) c].firstOrNull;
-    return c == null ? null : routeLineOf(c.outPathLen, c.outPath);
+    return c == null ? null : routeLineOf(c.outPathLen, c.outPath, nameOf: nameOf);
   }
 
   await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => RepeaterDashboardScreen(
             controller: controller,
             keyHex: key,
-            routeLine: contact == null ? null : routeLineOf(contact.outPathLen, contact.outPath),
+            routeLine: contact == null ? null : routeLineOf(contact.outPathLen, contact.outPath, nameOf: nameOf),
             readRoute: readRoute,
             // CMD_RESET_PATH: the next request floods and the radio learns a new route from the answer (official app "Reset path").
             resetRoute: () async {
               await session.resetContactPath(key);
             },
+            openRoute: contact == null || chat == null
+                ? null
+                : (context) async {
+                    await chat.service.contacts.refreshOne(key);
+                    if (context.mounted) await PathManagerScreen.open(context, manager: chat.service.contacts, publicKey: key, changes: chat);
+                  },
           )));
 }
 
-/// The radio's saved route as MeshCore apps show it: "Direct", or the hop hashes in hex ("2 hops · 5a › c3"; 2- and 3-byte hashes
-/// show 4 or 6 hex digits). Null when the radio has no route (requests flood). [outPathLen] packs the hop count in its low 6 bits and
+/// The radio's saved route as MeshCore apps show it: "Direct", or its repeaters by name ("2 hops · Scooter › Ridge"). Null when the radio has no route (requests flood). [outPathLen] packs the hop count in its low 6 bits and
 /// the hash size minus one in the top 2 (MeshCore 1.14+); 0xFF or negative = no route.
-String? routeLineOf(int? outPathLen, List<int>? outPath) {
+String? routeLineOf(int? outPathLen, List<int>? outPath, {required String Function(String hash) nameOf}) {
   final len = outPathLen;
   if (len == null || len < 0 || len == 0xFF) return null;
   final hops = len & 63;
@@ -141,7 +151,7 @@ String? routeLineOf(int? outPathLen, List<int>? outPath) {
       [for (var j = 0; j < size; j++) bytes[i * size + j].toRadixString(16).padLeft(2, '0')].join(),
   ];
   final word = '$hops ${hops == 1 ? 'hop' : 'hops'}';
-  return names.length == hops ? '$word · ${names.join(' › ')}' : word;
+  return names.length == hops ? '$word · ${names.map(nameOf).join(' › ')}' : word;
 }
 
 /// A room is a conversation: its thread carries the login bar (messaging plan r2, 4.7). The old stand-alone room screen is gone.

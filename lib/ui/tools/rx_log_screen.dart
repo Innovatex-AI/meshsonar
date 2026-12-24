@@ -14,6 +14,7 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/adaptive_tiles.dart';
 import '../../radio/path_tools.dart' show pathHashSizeLabel;
+import '../chat/hop_names.dart';
 
 class RxLogScreen extends StatelessWidget {
   const RxLogScreen({super.key});
@@ -323,7 +324,7 @@ class _RxRow extends StatelessWidget {
     ].join(', ');
     final lines = <String>[
       _routeWords(e),
-      if (e.pathHex.isNotEmpty) 'Path ${e.pathHex.join(' > ')}',
+      if (e.pathHex.isNotEmpty) 'Route ${hopNamesOf(context, e.pathHex).join(' › ')}',
       signal,
       ?scope,
     ];
@@ -371,7 +372,7 @@ class _RxRow extends StatelessWidget {
           ('Version', '${p.payloadVersion}'),
           ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
           ('Hops', '${p.hopCount}'),
-          ('Path', p.path.isEmpty ? 'none (heard directly)' : e.pathHex.join(' > ')),
+          ('Route taken', p.path.isEmpty ? 'none (heard directly)' : hopNamesOf(context, e.pathHex).join(' › ')),
           if (p.hasTransportCodes) ('Transport codes', '${_hex16(p.transportCode1)} ${_hex16(p.transportCode2)}'),
           ?(_scopeWords(e, host.scopeNames) == null ? null : ('Region scope', _scopeWords(e, host.scopeNames)!)),
           if (e.isGroup) ('Channel hash byte', e.channelHashHex ?? 'none'),

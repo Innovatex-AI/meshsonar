@@ -19,6 +19,7 @@ import '../design/app_surfaces.dart';
 import '../design/app_type.dart';
 import '../design/hop_chain.dart';
 import '../design/tokens.dart';
+import '../chat/hop_names.dart';
 
 
 /// "1.8 s" / "420 ms".
@@ -237,7 +238,7 @@ class _PingResultBodyState extends State<PingResultBody> {
         ]),
       ));
       if (r.ok) {
-        final out = routeNodes(targetName: _c.displayName, route: route ?? decodePath(_c.outPathLen, _c.outPath ?? const []), repeaters: repeaters, snr: r.hopSnrDb);
+        final out = routeNodes(targetName: _c.displayName, route: route ?? decodePath(_c.outPathLen, _c.outPath ?? const []), repeaters: repeaters, roster: rosterOf(context), snr: r.hopSnrDb);
         children.add(Padding(
           padding: const EdgeInsets.only(bottom: Gap.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -249,7 +250,7 @@ class _PingResultBodyState extends State<PingResultBody> {
               Text('Route back', style: AppType.footnote.copyWith(color: c.textMuted)),
               const SizedBox(height: Gap.xs),
               Builder(builder: (_) {
-                final back = routeNodes(targetName: _c.displayName, route: r.backRoute, repeaters: repeaters, youLabel: _c.displayName);
+                final back = routeNodes(targetName: _c.displayName, route: r.backRoute, repeaters: repeaters, roster: rosterOf(context), youLabel: _c.displayName);
                 final rev = [for (var i = 0; i < back.length; i++) back[i]];
                 return HopChain(key: const Key('ping-route-back'), nodes: [rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], semanticsLabel: describeHopChain([rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], prefix: 'Route back'));
               }),

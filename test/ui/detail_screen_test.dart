@@ -66,9 +66,9 @@ void main() {
     expect(find.text('Polaris Water Tower'), findsWidgets);
     expect(textOf(tester, 'repeater-count-a1'), '2×');
     expect(textOf(tester, 'repeater-count-ee'), '1×');
-    // D-17: a short id is upper case, as on the report.
-    expect(find.text('EE'), findsOneWidget);
-    expect(find.text('ee'), findsNothing);
+    // a repeater nobody can name: words first, its short id (upper case) on the line below.
+    expect(find.text('Unknown repeater'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^EE\b')), findsOneWidget);
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('detail-ping-p1')), 200, scrollable: scroll);
     expect(find.text('Heard nothing'), findsOneWidget);

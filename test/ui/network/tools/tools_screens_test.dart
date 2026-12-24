@@ -306,7 +306,7 @@ void main() {
     expect(find.text('Nagglepuss2'), findsOneWidget);
     expect(find.text('+9.3 dB'), findsOneWidget);
     expect(find.text('Unclear which repeater'), findsOneWidget);
-    expect(find.text('Several share this ID'), findsOneWidget);
+    expect(find.text('Several repeaters fit'), findsOneWidget);
     expect(find.text('Not reached'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('trace-obs-1')));
     expect(find.text('MS Westside'), findsOneWidget);
@@ -354,7 +354,7 @@ void main() {
     expect(find.text('Complete: all 2 hops answered'), findsOneWidget);
     expect(find.text('Hilltop RPT'), findsOneWidget);
     expect(find.text('+7.5 dB'), findsOneWidget);
-    expect(find.textContaining('another node shares this hash'), findsOneWidget);
+    expect(find.textContaining('another repeater also fits'), findsOneWidget);
     expect(find.textContaining('+3.3 dB'), findsOneWidget);
     expect(find.byKey(const Key('trace-hash')), findsNothing);
     expect(server.seen, isEmpty);

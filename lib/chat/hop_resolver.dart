@@ -1,8 +1,9 @@
 // Names the hops of a path (chat + radio round, CR4). A hop on the air is only the first 1-3 bytes of a repeater's public key,
 // so a name is a guess that must say how sure it is. Order of trust: the repeaters and rooms your radio holds as contacts,
 // then the network roster (MeshSonar's list plus the public MeshCore map, AppState.repeaters). One match = a name; several =
-// ambiguous (shown with the candidates, like the official app's red prefix); none = the raw prefix ("?a1"). Positions come
+// ambiguous (shown as "Scooter or Ridge"); none = "Unknown repeater". The words are core/hop_words.dart. Positions come
 // from whichever source named it, for the path map. Pure Dart.
+import '../core/hop_words.dart';
 import 'models.dart';
 
 /// A node the network roster knows: full public key (hex), name and position.
@@ -34,15 +35,11 @@ class HopNode {
   bool get known => name != null;
   bool get hasPosition => lat != null && lon != null;
 
-  /// What a chip shows: the name, or `?a1` when unknown or ambiguous.
-  String get label => name ?? '?$hash';
+  /// What a chip shows: "Ridge", "Ridge or Hill", "Unknown repeater"; never the hash.
+  String get label => hopWords(name: name, candidates: candidates);
 
-  /// A longer form for details and VoiceOver: "Ridge", "?a1 (2 possible: Ridge, Hill)", "?a1 (unknown repeater)".
-  String get description {
-    if (name != null) return name!;
-    if (ambiguous) return '?$hash (${candidates.length} possible: ${candidates.join(', ')})';
-    return '?$hash (unknown repeater)';
-  }
+  /// The same for VoiceOver, with every possible name: "one of Ridge, Hill, Barn".
+  String get description => ambiguous && candidates.length > 2 ? 'one of ${candidates.join(', ')}' : label;
 }
 
 class HopResolver {
@@ -71,7 +68,7 @@ class HopResolver {
         final r = inRoster.single;
         return HopNode(hash: h, name: r.name.isEmpty ? null : r.name, source: HopSource.roster, lat: r.lat, lon: r.lon);
       }
-      if (inRoster.length > 1) return HopNode(hash: h, candidates: [for (final r in inRoster) r.name.isEmpty ? '?' : r.name]);
+      if (inRoster.length > 1) return HopNode(hash: h, candidates: [for (final r in inRoster) r.name.isEmpty ? 'an unnamed repeater' : r.name]);
       return HopNode(hash: h);
     });
   }

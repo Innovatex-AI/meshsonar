@@ -3,7 +3,7 @@
 // Public API (keep stable; other screens use these):
 //
 //   EchoTile(echo: e, lookup: state.lookup, fromLat: ping.lat, fromLon: ping.lon, onTap: …)
-//     One echo of one ping: repeater name (or "Unknown repeater" / "3 possible repeaters"), id chip, SNR pill coloured on the theme's SNR
+//     One echo of one ping: repeater name (or "Scooter or Ridge" / "Unknown repeater" with its id chip), SNR pill coloured on the theme's SNR
 //     scale, then one muted line: direct / N hops · RSSI · delay · "2.4 km NE" · source badge (MeshSonar / map), and a
 //     "via A → B" line for multi-hop echoes when a path was reported. fromLat/fromLon are the ping's position; omit
 //     them to hide distance.
@@ -35,17 +35,8 @@ String formatDistanceBearing(Units u, double m, [double? bearing]) =>
 /// "+6.5 dB" / "-3.0 dB".
 String formatSnrShort(double snr) => '${snr > 0 ? '+' : ''}${snr.toStringAsFixed(1)} dB';
 
-/// Title for a repeater next to its id chip: its name, "2 possible repeaters" for an ambiguous short id, else
-/// "Unknown repeater" (the chip already shows the hex id).
-String repeaterTitle(RepeaterMatch m) {
-  if (m.ref?.name.isNotEmpty == true) return m.ref!.name;
-  if (m.ref != null) return 'Unnamed repeater';
-  if (m.ambiguous) return '${m.candidates.length} possible repeaters';
-  return 'Unknown repeater';
-}
-
-/// Short display name for chips: name when known, else the hex id upper-cased.
-String shortRepeaterLabel(RepeaterMatch m) => m.ref?.name.isNotEmpty == true ? m.ref!.name : meshId(m.id);
+/// Title for a repeater: its name, "Scooter or Ridge" when several fit, else "Unknown repeater" (then a [RepeaterIdChip] stands next to it).
+String repeaterTitle(RepeaterMatch m) => m.label;
 
 class RepeaterIdChip extends StatelessWidget {
   final String id;
@@ -178,8 +169,7 @@ class EchoTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: Gap.s),
-                    RepeaterIdChip(echo.repeater),
+                    if (!m.known) ...[const SizedBox(width: Gap.s), RepeaterIdChip(echo.repeater)],
                   ]),
                   const SizedBox(height: 3),
                   Wrap(
@@ -194,7 +184,7 @@ class EchoTile extends StatelessWidget {
                   if (showPath) ...[
                     const SizedBox(height: 2),
                     Text(
-                      'via ${path.map((p) => shortRepeaterLabel(lookup.resolve(p))).join(' → ')}',
+                      'via ${path.map((p) => lookup.resolve(p).label).join(' → ')}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: muted,
@@ -263,8 +253,7 @@ class HeardRepeaterTile extends StatelessWidget {
                               fontStyle: m.known ? FontStyle.normal : FontStyle.italic,
                             )),
                       ),
-                      const SizedBox(width: Gap.s),
-                      RepeaterIdChip(h.id, muted: stale),
+                      if (!m.known) ...[const SizedBox(width: Gap.s), RepeaterIdChip(h.id, muted: stale)],
                     ]),
                     const SizedBox(height: 3),
                     Text(
