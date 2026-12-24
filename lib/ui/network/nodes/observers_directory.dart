@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../network_context.dart';
 import '../keep_loaded.dart';
@@ -212,7 +212,7 @@ class _ObserverTile extends StatelessWidget {
       r.lastSeen == null ? 'no report yet' : 'seen ${relativeTime(r.lastSeen)}',
     ]);
     final figures = dotJoin([
-      if (r.packets1h != null) '${r.packets1h} packet${r.packets1h == 1 ? '' : 's'} last hour',
+      if (r.packets1h != null) '${groupInt(r.packets1h!)} packet${r.packets1h == 1 ? '' : 's'} last hour',
       if (r.nodesHeard24h != null) '${r.nodesHeard24h} node${r.nodesHeard24h == 1 ? '' : 's'} in 24 h',
       if (r.noiseReading != null) 'noise ${r.noiseReading!.round()} dBm',
     ]);

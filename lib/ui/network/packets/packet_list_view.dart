@@ -11,6 +11,7 @@
 // - Battery: no polling while the list is not on screen (TickerMode), the app is in the background, live is paused,
 //   or the battery mode is Saver (pull to refresh still works).
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -449,7 +450,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
   }
 
   Widget _windowChips(BuildContext context) => SizedBox(
-        height: 48,
+        // Grows with the text size: a chip's label is one line.
+        height: max(48, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 24),
         child: SingleChildScrollView(
           key: const Key('packets-windows'),
           scrollDirection: Axis.horizontal,
@@ -476,7 +478,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
       );
 
   Widget _activeChips(BuildContext context) => SizedBox(
-        height: 48,
+        // Grows with the text size: a chip's label is one line.
+        height: max(48, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 24),
         child: SingleChildScrollView(
           key: const Key('packets-active-filters'),
           scrollDirection: Axis.horizontal,

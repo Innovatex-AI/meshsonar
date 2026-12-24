@@ -22,7 +22,7 @@ import '../../charts/time_line_chart.dart';
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../shell/shell_controller.dart' show ShellController;
 import '../../theme.dart';
 import '../network_context.dart';
@@ -65,7 +65,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> with Keep
           return Scaffold(
             key: const Key('network-observer-screen'),
             appBar: AppBar(
-              title: Text(name, key: const Key('observer-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(p == null ? name : 'Observer', key: const Key('observer-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
                 FavouriteStar(kind: FavouriteKind.observer, id: id, name: p?.detail.row.name, region: widget.regionSlug),
                 NetworkShareButton(request: NetworkRequest.observer(id, region: widget.regionSlug), subject: '$name on MeshSonar'),
@@ -160,9 +160,9 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     // Each line only when the server sent its number (an older server, a phone or an outside feed sends fewer).
     final stats = <Widget>[
-      if (r.packets1h != null) KvRow('Packets last hour', '${r.packets1h}', valueKey: const Key('observer-stat-packets1h')),
-      if (r.packets24h != null) KvRow('Packets in 24 h', '${r.packets24h}', valueKey: const Key('observer-stat-packets24h')),
-      if (r.nodesHeard24h != null) KvRow('Nodes heard in 24 h', '${r.nodesHeard24h}', valueKey: const Key('observer-stat-nodes24h')),
+      if (r.packets1h != null) KvRow('Packets last hour', groupInt(r.packets1h!), valueKey: const Key('observer-stat-packets1h')),
+      if (r.packets24h != null) KvRow('Packets in 24 h', groupInt(r.packets24h!), valueKey: const Key('observer-stat-packets24h')),
+      if (r.nodesHeard24h != null) KvRow('Nodes heard in 24 h', groupInt(r.nodesHeard24h!), valueKey: const Key('observer-stat-nodes24h')),
       if (r.noiseReading != null) KvRow('Noise now', '${r.noiseReading!.round()} dBm', valueKey: const Key('observer-stat-noise')),
       if (r.batteryMv != null) KvRow('Battery', voltsText(r.batteryMv!)),
       KvRow('Last report', r.lastSeen == null ? 'None yet' : relativeTime(r.lastSeen), valueKey: const Key('observer-stat-last')),

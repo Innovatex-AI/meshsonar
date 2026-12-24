@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -187,6 +188,21 @@ void main() {
       await t.tap(find.text('7 days'));
       await t.pumpAndSettle();
       expect(seen.last.queryParameters['window'], '7d');
+    });
+
+    testWidgets('a value ends at the right edge of its bar, and the last histogram number under the last column', (t) async {
+      t.view.physicalSize = const Size(375, 3000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(wrap(const SignalPanel(baseUrl: base)));
+      await t.pumpAndSettle();
+      for (final id in ['snr', 'rssi']) {
+        final h = find.byKey(Key('insights-signal-$id-histogram'));
+        final last = find.descendant(of: h, matching: find.byType(Text)).last;
+        final box = t.renderObject<RenderParagraph>(find.descendant(of: last, matching: find.byType(RichText)));
+        expect(box.localToGlobal(box.size.topRight(Offset.zero)).dx, moreOrLessEquals(t.getTopRight(h).dx, epsilon: 1));
+        expect(box.textAlign, TextAlign.end);
+      }
     });
 
     testWidgets('Node counts: totals by status and role, ranked lists without empty ones', (t) async {

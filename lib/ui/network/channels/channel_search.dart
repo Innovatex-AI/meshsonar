@@ -229,7 +229,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
           // The count first (it used to be under the last row), and what a tap does.
           return Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xs),
-            child: Text('$count, newest first. Tap one to see how it travelled.', key: const Key('channel-search-count'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            child: Text('$count, newest first. Tap one to see how it traveled.', key: const Key('channel-search-count'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           );
         }
         i -= 1;

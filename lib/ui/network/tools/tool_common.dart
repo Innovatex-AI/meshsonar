@@ -44,6 +44,17 @@ class ToolErrorLine extends StatelessWidget {
   }
 }
 
+/// A field with its button beside it; at large text the button goes under it, so both keep their words.
+class ToolInputRow extends StatelessWidget {
+  final Widget field, button;
+  const ToolInputRow({super.key, required this.field, required this.button});
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) > 24
+      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: Gap.s), button])
+      : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: field), const SizedBox(width: Gap.s), button]);
+}
+
 /// A tinted, rounded block.
 class ToolCard extends StatelessWidget {
   final Widget child;

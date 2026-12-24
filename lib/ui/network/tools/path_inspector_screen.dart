@@ -175,7 +175,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             onPressed: _busy ? null : _run,
             child: Text(_busy ? 'Finding routes…' : 'Find routes'),
           ),
-          if (_busy && r == null) const Padding(padding: EdgeInsets.only(top: Gap.xl), child: SizedBox(height: 160, child: AppLoadingView(label: 'Matching the hops to repeaters'))),
+          if (_busy && r == null) Padding(padding: const EdgeInsets.only(top: Gap.xl), child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160), child: const AppLoadingView(label: 'Matching the hops to repeaters'))),
           if (_error != null) ...[
             ToolErrorLine(_error!, key: const Key('path-error')),
             Align(

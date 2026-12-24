@@ -216,7 +216,7 @@ class PacketDetailBody extends StatelessWidget {
         PacketFold(
           id: 'bytes',
           title: 'Raw bytes',
-          subtitle: inspect?.raw == null ? 'Not sent by this source' : '${inspect!.raw!.length ~/ 2} bytes, every field labelled',
+          subtitle: inspect?.raw == null ? 'Not sent by this source' : '${inspect!.raw!.length ~/ 2} bytes, every field named',
           initiallyExpanded: expandSections,
           children: [
             if (inspect != null) ...[
@@ -555,7 +555,7 @@ class PacketDetailBody extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: t.colorScheme.outlineVariant), borderRadius: BorderRadius.circular(Corners.chip)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          p.direction == 'remaining' ? 'Route still ahead' : 'Hops travelled, first repeater first',
+          p.direction == 'remaining' ? 'Route still ahead' : 'Hops traveled, first repeater first',
           style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
         if (heardBy.isNotEmpty) Text('Heard this way by ${heardBy.toSet().join(', ')}', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),

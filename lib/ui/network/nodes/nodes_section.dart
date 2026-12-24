@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../network_context.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
@@ -382,7 +382,7 @@ class _NodeTile extends StatelessWidget {
       row.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(row.lastHeardAt)}',
       if (row.usefulnessGrade != null) 'grade ${row.usefulnessGrade}',
     ]);
-    final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${row.relayed24h} today' : null;
+    final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${groupInt(row.relayed24h!)} in 24 h' : null;
     return AppListTile(
       key: Key('node-row-${row.key}'),
       onTap: onTap,
