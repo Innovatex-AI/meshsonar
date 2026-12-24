@@ -688,6 +688,12 @@ void main() {
     final refused = <String>[], outside = <String>[], errors = <Object>[];
     HttpOverrides.global = ReadOnlyHttp(refused);
     UrlLauncherPlatform.instance = _Links(outside);
+    // Back on a tab closes the app on Android and on a desktop, and with it the walk: that one call goes nowhere.
+    final messenger = t.binding.defaultBinaryMessenger, platform = SystemChannels.platform;
+    messenger.setMockMessageHandler(platform.name, (m) async {
+      if (platform.codec.decodeMethodCall(m).method == 'SystemNavigator.pop') return platform.codec.encodeSuccessEnvelope(null);
+      return messenger.delegate.send(platform.name, m);
+    });
     for (final c in ['dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
