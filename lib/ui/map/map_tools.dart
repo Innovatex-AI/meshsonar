@@ -5,6 +5,7 @@
 // Keys: 'map-filters' (+ 'cov-since-*', 'cov-source-*', 'filter-heard-*', 'filter-repeater', 'filter-own', 'filter-reset', 'filter-counts').
 import 'package:flutter/material.dart';
 
+import '../../core/analyze_model.dart' show formatInt;
 import '../../core/map_filter.dart';
 import '../app.dart';
 import '../drive/drive_map_model.dart';
@@ -33,8 +34,8 @@ class MapFilters extends StatelessWidget {
         final cellsTotal = model.networkCells.length, cellsShown = model.visibleNetworkCells.length;
         final active = model.activeFilterCount;
         final counts = [
-          if (total > 0) '$shown of $total of your pings',
-          if (cellsTotal > 0) '$cellsShown of $cellsTotal coverage cells',
+          if (total > 0) '${formatInt(shown)} of ${formatInt(total)} of your pings',
+          if (cellsTotal > 0) '${formatInt(cellsShown)} of ${formatInt(cellsTotal)} coverage cells',
         ].join(', ');
         return Column(
           key: const Key('map-filters'),

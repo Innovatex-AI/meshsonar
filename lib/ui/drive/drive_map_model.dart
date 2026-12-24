@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'package:latlong2/latlong.dart';
 
+import '../../core/analyze_model.dart' show formatInt;
 import '../../app/app_state.dart';
 import '../../core/api.dart' show PublicCoverage;
 import '../../core/coverage_v2.dart' show CoverageTileStore, presetSf;
@@ -654,7 +655,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
 
   /// The Layers sheet's switch state and the line under it for the M3 layers.
   LayerStatus _m3Status(String id) {
-    String plural(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    String plural(int n, String one, String many) => '${formatInt(n)} ${n == 1 ? one : many}';
     switch (id) {
       case 'estimated':
         final shown = estimatesToShow;

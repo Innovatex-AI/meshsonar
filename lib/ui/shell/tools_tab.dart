@@ -186,7 +186,7 @@ class ToolsList extends StatelessWidget {
             if (MeshTrackUi.of(context) case final mt?)
               row('meshtrack', Icons.people_alt_outlined, mtChatCardTitle, mtChatCardLine(mt.service.state), () => showGroupSheet(context)),
             item(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
-            item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Make your repeater report in. Free'),
+            item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Send what your repeater hears to the map'),
             const SizedBox(height: Gap.xl),
           ],
         ),

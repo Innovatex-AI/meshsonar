@@ -160,10 +160,10 @@ void main() {
       expect(rig.store.contacts.count(radioA), 3);
     });
 
-    testWidgetsT('(g) foot: "N of M on your radio · Manage" opens the radio list; Manage contacts opens settings', (tester) async {
+    testWidgetsT('(g) foot: "N of M contacts on your radio" opens the radio list; Manage contacts opens settings', (tester) async {
       await pumpView(tester, contacts: 5);
       await tester.dragUntilVisible(find.byKey(const Key('contacts-usage')), find.byKey(const Key('contacts-list')), const Offset(0, -150));
-      expect(find.text('5 of 100 on your radio · Manage'), findsOneWidget);
+      expect(find.text('5 of 100 contacts on your radio'), findsOneWidget);
       await tester.tap(find.byKey(const Key('contacts-usage')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('radio-list-sheet')), findsOneWidget);

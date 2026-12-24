@@ -413,7 +413,7 @@ class _ContactsViewState extends State<ContactsView> {
         if (showUsage)
           _FootRow(
             key: const Key('contacts-usage'),
-            label: '${s.radioCount} of ${s.capacity} on your radio · Manage',
+            label: '${s.radioCount} of ${s.capacity} contacts on your radio',
             onTap: () => showRadioListSheet(context, _c),
           ),
       ]),

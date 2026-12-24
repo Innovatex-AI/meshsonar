@@ -4,6 +4,7 @@
 //
 // Website layers deliberately NOT ported (planner/GIS, shelved or token-gated there): model, reach, sites, candidates,
 // population, gaps, hillshade. `model`/`reach` links still parse (core/map_view_state.dart) and are ignored here.
+import '../../../core/analyze_model.dart' show formatInt;
 import '../../../core/time_format.dart' as tf;
 import '../../../core/map_basemaps.dart' show capLayerEstimated, capLayerRedundancy, capLayerSnrLinks;
 import '../../../core/map_definition.dart' show MapDefinition, MapGroupDef;
@@ -261,7 +262,7 @@ LayerStatus layerStatus(String id, MapLayerInputs inputs, {RepeaterMapSource? re
       return _feedStatus(
         inputs.coverageState,
         inputs.coverageCells,
-        what: (n) => '$n ${n == 1 ? 'cell' : 'cells'} measured',
+        what: (n) => '${formatInt(n)} ${n == 1 ? 'cell' : 'cells'} measured',
         none: 'Nothing measured here yet',
         staleNote: inputs.coverageSavedAt == null ? null : 'Saved copy from ${tf.calendarDay(inputs.coverageSavedAt!)}',
       );
