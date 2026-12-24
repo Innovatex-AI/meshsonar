@@ -12,6 +12,8 @@ import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../design/sparkline.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
+import '../../design/app_surfaces.dart' show showAppToast;
+import '../keep_loaded.dart' show refreshFailedText;
 import '../nodes/node_routes.dart';
 import '../nodes/node_ui.dart' show UpdatedLine, readableName;
 import 'analytics_section.dart' show AnalyticsNativeRow;
@@ -89,7 +91,7 @@ class InsightsLoader<T> extends StatefulWidget {
 class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
   _Load _state = _Load.loading;
   T? _data;
-  String? _partial;
+  String? _partial, _why;
   DateTime? _loadedAt;
   int _gen = 0;
 
@@ -108,6 +110,12 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
     }
   }
 
+  /// "Try again" on an error: shows that it is loading.
+  Future<void> _retry() {
+    setState(() => _state = _Load.loading);
+    return _load();
+  }
+
   Future<void> _load() async {
     final g = ++_gen;
     final api = insightsPagesApiFactory(widget.baseUrl);
@@ -123,10 +131,14 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       });
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.notLive);
-    } on V1Error catch (e) {
-      if (mounted && g == _gen) setState(() => _state = e.offline ? _Load.offline : _Load.failed);
-    } catch (_) {
-      if (mounted && g == _gen) setState(() => _state = _Load.failed);
+    } catch (e) {
+      if (!mounted || g != _gen) return;
+      // A failed refresh leaves the figures that are there and says so.
+      if (_state == _Load.ready) return showAppToast(context, refreshFailedText(e));
+      setState(() {
+        _why = e is V1Error && (e.rateLimited || (e.status ?? 0) >= 500) ? e.message : null;
+        _state = e is V1Error && e.offline ? _Load.offline : _Load.failed;
+      });
     } finally {
       api.close();
     }
@@ -141,17 +153,17 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       case _Load.loading:
         body = [Padding(padding: const EdgeInsets.all(Gap.xl), child: Center(child: CircularProgressIndicator(key: Key('${widget.id}-loading'))))];
       case _Load.offline:
-        body = [RegionOfflineEmpty(what: widget.what, onRetry: _load)];
+        body = [RegionOfflineEmpty(what: widget.what, onRetry: _retry)];
       case _Load.notLive:
       case _Load.failed:
         body = [
           Padding(
             padding: const EdgeInsets.all(Gap.xl),
             child: Column(children: [
-              Text(_state == _Load.notLive ? 'These figures are not available for this region yet.' : 'Could not load ${widget.what}.',
+              Text(_state == _Load.notLive ? 'These figures are not available for this region yet.' : ['Could not load ${widget.what}.', ?_why].join(' '),
                   key: Key('${widget.id}-error'), textAlign: TextAlign.center),
               const SizedBox(height: Gap.m),
-              FilledButton(key: Key('${widget.id}-retry'), onPressed: _load, child: const Text('Try again')),
+              FilledButton(key: Key('${widget.id}-retry'), onPressed: _retry, child: const Text('Try again')),
             ]),
           ),
         ];
@@ -495,7 +507,7 @@ class RolesPanel extends StatelessWidget {
               InsightBar(
                   key: Key('insights-roles-${r.role}'),
                   label: 'Nodes',
-                  value: '${groupInt(r.nodes)}${total == 0 ? '' : ' (${(r.nodes * 100 / total).round()} %)'}',
+                  value: '${groupInt(r.nodes)}${total == 0 ? '' : ' (${(r.nodes * 100 / total).round()}%)'}',
                   fraction: total == 0 ? 0 : r.nodes / total),
               if (r.active24h != null)
                 InsightBar(label: 'Heard in 24 h', value: groupInt(r.active24h!), fraction: r.nodes == 0 ? 0 : r.active24h! / r.nodes, color: t.colorScheme.tertiary),
@@ -535,12 +547,12 @@ class RfHealthPanel extends StatelessWidget {
 
   Widget _observerCard(BuildContext context, ThemeData t, RfHealthInsights d, ObserverRf o) {
     final level = o.nowDbm == null ? null : d.levelOf(o.nowDbm!);
-    final color = switch (level) { 'high' => t.colorScheme.error, 'raised' => Colors.orange.shade700, _ => t.colorScheme.primary };
+    final color = switch (level) { 'high' => t.colorScheme.error, 'raised' => MeshSonarColors.of(context).warning, _ => t.colorScheme.primary };
     final facts = [
       if (o.meanDbm != null) 'average ${_dbm(o.meanDbm)}',
       if (o.maxDbm != null) 'peak ${_dbm(o.maxDbm)}',
-      if (o.txPct != null) 'sending ${o.txPct!.toStringAsFixed(1)} % of the time',
-      if (o.rxPct != null) 'receiving ${o.rxPct!.toStringAsFixed(1)} %',
+      if (o.txPct != null) 'sending ${o.txPct!.toStringAsFixed(1)}% of the time',
+      if (o.rxPct != null) 'receiving ${o.rxPct!.toStringAsFixed(1)}%',
       if (o.batteryMv != null) 'battery ${(o.batteryMv! / 1000).toStringAsFixed(2)} V',
     ];
     return Container(
@@ -551,7 +563,7 @@ class RfHealthPanel extends StatelessWidget {
       child: Semantics(
         container: true,
         label: '${o.observer}: noise ${_dbm(o.nowDbm)}${level == null || level == 'ok' ? '' : ', $level'}. ${facts.join(', ')}.'
-            '${o.dutyCycleWarn ? ' Airtime over ${d.dutyCycleWarnPct.round()} %.' : ''}',
+            '${o.dutyCycleWarn ? ' Airtime over ${d.dutyCycleWarnPct.round()}%.' : ''}',
         excludeSemantics: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -567,7 +579,7 @@ class RfHealthPanel extends StatelessWidget {
           if (o.dutyCycleWarn)
             Padding(
               padding: const EdgeInsets.only(top: Gap.xs),
-              child: Text('Airtime over ${d.dutyCycleWarnPct.round()} % in the last hour.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.error)),
+              child: Text('Sending more than ${d.dutyCycleWarnPct.round()}% of the time in the last hour.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.error)),
             ),
         ]),
       ),
@@ -597,7 +609,7 @@ class ClockHealthPanel extends StatelessWidget {
               InsightFigure(id: 'wrong', label: 'Clock wrong', value: groupInt(wrong)),
               if (c['no_clock'] != null) InsightFigure(id: 'no-clock', label: 'No clock seen', value: groupInt(c['no_clock']!)),
             ]),
-            _note(context, 'A node with a wrong clock stamps its announces and messages with the wrong time. Set it from a companion app or the repeater’s admin page.'),
+            _note(context, 'A wrong clock puts the wrong time on its announces and messages. Its owner can set it.'),
             if (rows.isEmpty)
               Padding(padding: const EdgeInsets.only(top: Gap.l), child: Text('No node has a wrong clock.', key: const Key('insights-clocks-none'), style: t.textTheme.bodyMedium))
             else ...[

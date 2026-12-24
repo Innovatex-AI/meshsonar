@@ -16,7 +16,7 @@ import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../analytics/in_place_header.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine;
-import '../packets/packet_ui.dart' show WebTwinLine, dotJoin;
+import '../packets/packet_ui.dart' show dotJoin;
 import 'tool_common.dart' show kToolPagePadding;
 
 /// The headline for the server's overall state.
@@ -182,8 +182,6 @@ class _StatusScreenState extends State<StatusScreen> {
                   ]),
                 ),
           ],
-          const SizedBox(height: Gap.l),
-          if (widget.regionSlug != null) WebTwinLine(Uri(scheme: 'https', host: '${widget.regionSlug}.meshsonar.com', path: '/status')),
         ],
       ),
     );

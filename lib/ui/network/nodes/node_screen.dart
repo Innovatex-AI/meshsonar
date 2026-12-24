@@ -42,7 +42,8 @@ import '../../theme.dart';
 import '../network_context.dart';
 import '../network_share.dart';
 import '../packets/packet_detail_screen.dart' show NetworkPacketScreen;
-import '../packets/packet_ui.dart' show HopConfidenceBadge, WebTwinLine, plainServerText, snrText;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show HopConfidenceBadge, plainServerText, snrText;
 import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLabel;
 import '../tools/prefix_tool_screen.dart';
 import 'node_routes.dart';
@@ -60,10 +61,10 @@ class NetworkNodeScreen extends StatefulWidget {
   State<NetworkNodeScreen> createState() => _NetworkNodeScreenState();
 }
 
-class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
-  late Future<NodePage> _f = _fetch();
+class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<NetworkNodeScreen, NodePage> {
 
-  Future<NodePage> _fetch() async {
+  @override
+  Future<NodePage> fetchPage() async {
     final api = nodesApiFactory(widget.baseUrl);
     try {
       return await api.node(widget.nodeKey);
@@ -72,19 +73,9 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
     }
   }
 
-  Future<void> _reload() async {
-    final f = _fetch();
-    setState(() {
-      _f = f;
-    });
-    try {
-      await f;
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<NodePage>(
-        future: _f,
+        future: page,
         builder: (context, snap) {
           final p = snap.data;
           final name = p?.detail.label ?? 'Node ${widget.nodeKey.substring(0, 2)}';
@@ -99,7 +90,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: _reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
+              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -107,7 +98,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
       );
 
   Widget _error(BuildContext context, Object? e) {
-    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this node', onRetry: _reload));
+    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this node', onRetry: reload));
     final notFound = e is V1Error && e.notFound;
     return Center(
       child: Padding(
@@ -116,7 +107,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
           Text(notFound ? 'This node is not in this region. It may belong to another region or has not been heard here.' : (e is V1Error ? e.message : 'The node did not load.'),
               key: const Key('node-error'), textAlign: TextAlign.center),
           const SizedBox(height: Gap.m),
-          if (!notFound) FilledButton(key: const Key('node-retry'), onPressed: _reload, child: const Text('Try again')),
+          if (!notFound) FilledButton(key: const Key('node-retry'), onPressed: reload, child: const Text('Try again')),
           if (notFound) FilledButton(key: const Key('node-error-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Go back')),
         ]),
       ),
@@ -224,7 +215,6 @@ class NodePageBody extends StatelessWidget {
         // page does not cover by design, and it used to print under the very sections it called missing (Round 2 W7).
         if (page.status != null && nodeStatusNoteShown(page.status!.state) && plainServerText(page.status!.reason) != null)
           Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(plainServerText(page.status!.reason)!, key: const Key('node-status-note'), style: muted)),
-        WebTwinLine(Uri(scheme: 'https', host: '$regionSlug.meshsonar.com', path: '/nodes/${d.key}')),
       ],
     );
   }
@@ -273,7 +263,6 @@ class NodePageBody extends StatelessWidget {
         PageLink(
           id: 'node-shares-id',
           label: 'See who shares this ID',
-          detail: 'Prefix Tool, with $shortId filled in',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               settings: const RouteSettings(name: '/tools/prefix'), builder: (_) => PrefixToolScreen(baseUrl: baseUrl, regionSlug: regionSlug, initialPrefix: shortId))),
         ),

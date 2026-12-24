@@ -214,7 +214,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Repeater'), findsOneWidget);
       expect(find.text('Companion'), findsOneWidget);
-      expect(find.text('159 (57 %)'), findsOneWidget);
+      expect(find.text('159 (57%)'), findsOneWidget);
       expect(find.text('Clock wrong'), findsOneWidget, reason: 'companions have 12; repeaters have none, so no row');
     });
 
@@ -227,7 +227,7 @@ void main() {
       final noisy = t.getTopLeft(find.byKey(const Key('insights-rf-health-Noisy Roof')));
       final quiet = t.getTopLeft(find.byKey(const Key('insights-rf-health-Quiet One')));
       expect(noisy.dy, lessThan(quiet.dy));
-      expect(find.text('Airtime over 10 % in the last hour.'), findsOneWidget);
+      expect(find.text('Sending more than 10% of the time in the last hour.'), findsOneWidget);
       expect(find.text('1'), findsOneWidget, reason: 'one observer noisy now');
     });
 

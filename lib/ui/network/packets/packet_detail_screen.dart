@@ -181,7 +181,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
 
   Widget _body(BuildContext context) {
     final clock = widget.clock ?? DateTime.now;
-    final web = _request.toWebUri();
     final heardByRadio = _radio.isEmpty
         ? null
         : (snr: _radio.first.entry.snrDb, rssi: _radio.first.entry.rssiDbm, at: _radio.first.entry.at);
@@ -191,7 +190,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         expandSections: widget.expandSections,
         d: widget.local!,
         clock: clock,
-        web: web,
         cross: PacketCrossSource(
           networkObservers: net?.detail.observerCount,
           onOpenNetwork: net == null
@@ -214,7 +212,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
             ...mine.missing,
           ]),
           clock: clock,
-          web: web,
           onRetry: _load,
         );
       }
@@ -245,7 +242,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         onLoadMoreObservations: _more,
         loadingMore: _loadingMore,
         onRetry: _load,
-        web: web,
         clock: clock,
         regionSlug: widget.regionSlug,
         onShowOnMap: () => showPacketOnLiveMap(context, hash: r.detail.hash, regionSlug: widget.regionSlug, at: r.detail.firstSeen),

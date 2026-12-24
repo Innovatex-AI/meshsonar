@@ -108,8 +108,8 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
     final h = _hash.text.trim().toLowerCase();
     final s = _scope.text.trim();
     setState(() {
-      _hashError = h.isEmpty || RegExp(r'^[0-9a-f]{8,16}$').hasMatch(h) ? null : 'A hash is 8 to 16 hex characters.';
-      _scopeError = s.isEmpty || RegExp(r'^(#[^\s,]{1,31}|unscoped|unmatched)$').hasMatch(s) ? null : 'Write #name, unscoped or unmatched.';
+      _hashError = h.isEmpty || RegExp(r'^[0-9a-f]{8,16}$').hasMatch(h) ? null : 'A packet ID is 8 to 16 letters and digits, 0 to 9 and a to f.';
+      _scopeError = s.isEmpty || RegExp(r'^(#[^\s,]{1,31}|unscoped|unmatched)$').hasMatch(s) ? null : 'Write the region as #name.';
     });
     if (_hashError != null || _scopeError != null || _textError != null) return null;
     return _f.copyWith(hash: h.isEmpty ? null : h, clearHash: h.isEmpty, scope: s.isEmpty ? null : s, clearScope: s.isEmpty, text: _text.text.trim());
@@ -127,7 +127,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
         _nodeError = null;
         _node.clear();
       } else {
-        _nodeError = 'A full node key (64 hex) or a hop code (2, 4 or 6 hex).';
+        _nodeError = 'Write a full node key (64 characters) or a short ID (2, 4 or 6 characters).';
       }
     });
   }
@@ -141,7 +141,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
         _observerError = null;
         _observer.clear();
       } else {
-        _observerError = 'An observer key, or source:id for an outside observer.';
+        _observerError = 'Write an observer key, or source:id for one outside MeshSonar.';
       }
     });
   }
@@ -156,7 +156,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
         _channelError = null;
         _channel.clear();
       } else {
-        _channelError = 'Public, a #hashtag, or enc: and the 2-character ID of a private channel.';
+        _channelError = 'Write a #hashtag. For a private channel, enc: and its 2-character ID.';
       }
     });
   }
@@ -205,7 +205,6 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.l),
             children: [
               Text('Filter packets', style: t.textTheme.titleLarge),
-              Text('Pick what to show, then tap Show packets.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               if (_saved.isNotEmpty) ...[
                 _title(context, 'Saved filters'),
                 chips([
@@ -243,19 +242,18 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                 for (final c in _f.channels.where((c) => c != 'public'))
                   InputChip(label: Text(c.startsWith('tag:') ? '#${c.substring(4)}' : c), onDeleted: () => setState(() => _f = _f.copyWith(channels: {..._f.channels}..remove(c)))),
               ]),
-              _entry(context, _channel, 'filter-channel', '#hashtag or enc:62', _channelError, _addChannel),
+              _entry(context, _channel, 'filter-channel', '#hashtag', _channelError, _addChannel),
               _title(context, 'Heard by'),
               SegmentedButton<PacketSourceFilter>(
                 key: const Key('filter-source'),
                 segments: const [
                   ButtonSegment(value: PacketSourceFilter.all, label: Text('Everyone')),
-                  ButtonSegment(value: PacketSourceFilter.ours, label: Text('Ours')),
-                  ButtonSegment(value: PacketSourceFilter.outside, label: Text('Outside')),
+                  ButtonSegment(value: PacketSourceFilter.ours, label: Text('MeshSonar')),
+                  ButtonSegment(value: PacketSourceFilter.outside, label: Text('Others')),
                 ],
                 selected: {_f.source},
                 onSelectionChanged: (v) => setState(() => _f = _f.copyWith(source: v.first)),
               ),
-              Text('Ours = MeshSonar observers and app phones. Outside = feeds from other analyzers.', style: t.textTheme.bodySmall),
               _title(context, 'Hops'),
               RangeSlider(
                 key: const Key('filter-hops'),
@@ -285,7 +283,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                           Text('More filters', style: t.textTheme.titleSmall),
-                          Text('Route, signal, a node, an observer, a packet hash, or write your own', style: t.textTheme.bodySmall),
+                          Text('Route, signal, node, observer, packet ID, region', style: t.textTheme.bodySmall),
                         ]),
                       ),
                       Icon(_more ? Icons.expand_less : Icons.expand_more),
@@ -304,7 +302,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                     onSelected: (v) => setState(() => _f = _f.copyWith(routes: v ? {..._f.routes, r} : ({..._f.routes}..remove(r)))),
                   ),
               ]),
-              _title(context, 'Signal (best SNR)'),
+              _title(context, 'Best signal (SNR)'),
               RangeSlider(
                 key: const Key('filter-snr'),
                 values: snr,
@@ -320,31 +318,41 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                     )),
               ),
               Text(_f.snrMin == null && _f.snrMax == null ? 'Any signal strength' : 'From ${_f.snrMin?.round() ?? 'any'} to ${_f.snrMax?.round() ?? 'any'} dB', style: t.textTheme.bodySmall),
-              _title(context, 'Node or hop code'),
-              _entry(context, _node, 'filter-node', 'Node key or hop code (a7, 3cd0)', _nodeError, _addNode),
+              _title(context, 'Node'),
+              _entry(context, _node, 'filter-node', 'Node key or short ID (a7, 3cd0)', _nodeError, _addNode),
               chips([
                 for (final n in _f.nodes)
                   InputChip(label: Text(unnamedLabel(n, 'Node')), onDeleted: () => setState(() => _f = _f.copyWith(nodes: [..._f.nodes]..remove(n)))),
                 if (_f.prefix != null) InputChip(label: Text('Hop ${_f.prefix}'), onDeleted: () => setState(() => _f = _f.copyWith(clearPrefix: true))),
               ]),
               _title(context, 'Observer'),
-              _entry(context, _observer, 'filter-observer', 'Observer key or source:id', _observerError, _addObserver),
+              _entry(context, _observer, 'filter-observer', 'Observer key', _observerError, _addObserver),
               chips([
                 for (final o in _f.observers)
                   InputChip(label: Text(o.length > 14 ? '${o.substring(0, 10)}…' : o), onDeleted: () => setState(() => _f = _f.copyWith(observers: [..._f.observers]..remove(o)))),
               ]),
-              _title(context, 'Packet hash'),
+              _title(context, 'Packet ID'),
               TextField(
                 key: const Key('filter-hash'),
                 controller: _hash,
                 style: AppType.mono.copyWith(fontSize: 16),
-                decoration: InputDecoration(hintText: '8 to 16 hex characters', errorText: _hashError, border: const OutlineInputBorder()),
+                decoration: InputDecoration(hintText: '8 to 16 characters', errorText: _hashError, border: const OutlineInputBorder()),
               ),
-              _title(context, 'Region tag (scope)'),
+              _title(context, 'Region'),
+              chips([
+                for (final (v, label) in const [('unscoped', 'No region'), ('unmatched', 'Unknown region')])
+                  FilterChip(
+                    key: Key('filter-scope-$v'),
+                    label: Text(label),
+                    selected: _scope.text.trim() == v,
+                    onSelected: (on) => setState(() => _scope.text = on ? v : ''),
+                  ),
+              ]),
+              const SizedBox(height: Gap.s),
               TextField(
                 key: const Key('filter-scope'),
                 controller: _scope,
-                decoration: InputDecoration(hintText: '#cmh, unscoped or unmatched', errorText: _scopeError, border: const OutlineInputBorder()),
+                decoration: InputDecoration(hintText: '#name', errorText: _scopeError, border: const OutlineInputBorder()),
               ),
               _title(context, 'Write your own filter'),
               TextField(
@@ -378,8 +386,6 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                     ],
                   ),
                 ),
-              if (widget.catalogue.builtIn)
-                Text('Field list built into the app (the server list is not available).', style: t.textTheme.bodySmall),
               for (final ex in widget.catalogue.examples.take(3))
                 TextButton(
                   style: TextButton.styleFrom(alignment: Alignment.centerLeft),

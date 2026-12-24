@@ -287,7 +287,7 @@ class FavouriteStar extends StatelessWidget {
         final on = store.isFavourite(kind, id);
         return IconButton(
           key: Key('fav-${kind.name}-$id'),
-          tooltip: on ? 'Remove from favourites' : 'Add to favourites',
+          tooltip: on ? 'Remove from favorites' : 'Add to favorites',
           isSelected: on,
           // The star is a choice, not a warning: the accent, never amber.
           icon: Icon(on ? Icons.star : Icons.star_border, color: on ? Theme.of(context).colorScheme.primary : null),

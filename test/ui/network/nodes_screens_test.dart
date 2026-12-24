@@ -185,7 +185,6 @@ void main() {
     await settle(t);
     expect(find.text('Eastgate RPT'), findsOneWidget);
     expect(find.text('Hilltop RPT'), findsNothing);
-    expect(find.byKey(const Key('packets-web-twin')), findsOneWidget);
   });
 
   testWidgets('node page: every supplied section, star, no bell, share link', (t) async {

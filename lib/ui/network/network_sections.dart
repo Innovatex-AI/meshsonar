@@ -62,7 +62,7 @@ class NetworkSectionStrip extends StatefulWidget {
         NetworkSection.channels => 'Public channel messages heard by observers',
         NetworkSection.observers => 'Stations that listen and report',
         NetworkSection.analytics => 'Charts and findings',
-        NetworkSection.tools => 'Look-ups and radio tools',
+        NetworkSection.tools => 'Look things up',
         NetworkSection.regions => 'The whole network',
       };
 
@@ -398,7 +398,7 @@ class NetworkAllRegionsBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(header: true, child: Text('Busiest regions right now', style: t.textTheme.titleSmall)),
-            Text('Radio traffic in the last 10 minutes. Tap a region to open its live map.',
+            Text('In the last 10 minutes',
                 key: const Key('busy-regions-hint'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ]),
         ),

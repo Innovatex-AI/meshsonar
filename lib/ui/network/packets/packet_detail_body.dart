@@ -142,8 +142,6 @@ class PacketDetailBody extends StatelessWidget {
   final bool loadingMore;
   final VoidCallback? onRetry;
 
-  /// The website twin of this view.
-  final Uri? web;
   final DateTime Function() clock;
 
   /// Draws this packet's path on the live map (Network > Map, AZ-3.3); null for a packet the network has no copy of
@@ -174,7 +172,6 @@ class PacketDetailBody extends StatelessWidget {
     this.onLoadMoreObservations,
     this.loadingMore = false,
     this.onRetry,
-    this.web,
     this.clock = DateTime.now,
   });
 
@@ -244,7 +241,6 @@ class PacketDetailBody extends StatelessWidget {
           ],
         ),
         if (sources.isNotEmpty) _attribution(context),
-        if (web != null) WebTwinLine(web!),
       ],
     );
   }
