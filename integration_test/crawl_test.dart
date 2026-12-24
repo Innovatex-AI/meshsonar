@@ -419,8 +419,9 @@ class _Crawler {
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
-    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps.
-    for (var at = 0.0, n = 0; n < 40 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
+    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or 8 seconds.
+    final since = Stopwatch()..start();
+    for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < 8 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
       if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
@@ -456,7 +457,9 @@ class _Crawler {
     }
     // The way back left the page: in again, and through its choices.
     if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
+    final since = Stopwatch()..start(); // one lost item must not hold up the walk
     for (final (id, at) in changers.take(16)) {
+      if (since.elapsed.inSeconds > 45) return null;
       if (!await _step(id, at) || _screenName(t) != screen) continue;
       final i = await _find(x.item.id, x.scroll);
       if (i != null) return i;
