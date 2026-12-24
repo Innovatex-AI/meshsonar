@@ -6,7 +6,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/network_request.dart';
 import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/packets_api.dart';
 import '../../design/app_type.dart';
@@ -14,7 +13,6 @@ import '../../theme.dart';
 import 'packet_context.dart';
 import 'packet_detail_body.dart';
 import 'packet_detail_screen.dart';
-import 'packet_ui.dart';
 
 class DecodePacketScreen extends StatefulWidget {
   final String baseUrl;
@@ -207,9 +205,8 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
                   const SizedBox(height: Gap.xs),
                   Text('Copy a packet as hex (the copy button on any packet page, or your radio\'s Rx log), then tap Paste and decode. You get who sent it, what kind it is and every byte explained.',
                       style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                  WebTwinLine(Uri.https(networkApexHost, '/tools/decode')),
                 ])
-              : PacketDetailBody(key: ValueKey('decode-${r.hash}-${r.source.name}'), d: r, expandSections: true, web: Uri.https(networkApexHost, '/tools/decode')),
+              : PacketDetailBody(key: ValueKey('decode-${r.hash}-${r.source.name}'), d: r, expandSections: true),
         ),
       ]),
     );

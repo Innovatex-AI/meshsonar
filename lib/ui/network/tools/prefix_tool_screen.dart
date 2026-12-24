@@ -83,12 +83,11 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
     final r = _report;
     return ToolFrame(
       frameKey: const Key('tool-prefix'),
-      title: 'Prefix Tool',
+      title: 'Prefix tool',
       onClose: widget.onClose,
       body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextField(
+          ToolInputRow(
+            field: TextField(
                 key: const Key('prefix-input'),
                 controller: _text,
                 autocorrect: false,
@@ -101,7 +100,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
                   labelText: 'Repeater ID to check',
                   hintText: 'a1, a1b2 or a1b2c3',
                   helperText: 'The first 2, 4 or 6 characters of a repeater\'s key, or the whole key.',
-                  helperMaxLines: 2,
+                  helperMaxLines: 4,
                   border: const OutlineInputBorder(),
                   errorText: _inputError,
                   errorMaxLines: 2,
@@ -119,9 +118,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
                         ),
                 ),
               ),
-            ),
-            const SizedBox(width: Gap.s),
-            FilledButton(
+            button: FilledButton(
               key: const Key('prefix-check'),
               style: FilledButton.styleFrom(minimumSize: const Size(72, 56)),
               onPressed: _busy
@@ -132,9 +129,9 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
                     },
               child: const Text('Check'),
             ),
-          ]),
+          ),
           if (_busy && r != null) const Padding(padding: EdgeInsets.only(top: Gap.s), child: LinearProgressIndicator(key: Key('prefix-busy'), minHeight: 3)),
-          if (_busy && r == null) const Padding(padding: EdgeInsets.only(top: Gap.xl), child: SizedBox(height: 160, child: AppLoadingView(label: 'Reading the prefixes in use'))),
+          if (_busy && r == null) Padding(padding: const EdgeInsets.only(top: Gap.xl), child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160), child: const AppLoadingView(label: 'Finding the IDs in use'))),
           if (_error != null) ...[
             ToolErrorLine(_error!, key: const Key('prefix-error')),
             Align(alignment: Alignment.centerLeft, child: TextButton(style: TextButton.styleFrom(minimumSize: const Size(44, 44)), onPressed: _check, child: const Text('Try again'))),
@@ -150,7 +147,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
     final checks = [for (final c in r.checks) if (c.prefix != null) c];
     final overview = [
       if (r.repeaters != null) '${r.repeaters} repeaters and rooms${r.radiusKm == null ? '' : ' within ${distanceText(context, r.radiusKm!)}'}',
-      if (r.freeOneByte != null) '${r.freeOneByte} one-byte prefix${r.freeOneByte == 1 ? '' : 'es'} still free',
+      if (r.freeOneByte != null) '${r.freeOneByte} 2-character ID${r.freeOneByte == 1 ? '' : 's'} still free',
     ].join(' · ');
     return [
       if (r.query != null && checks.isNotEmpty) ...[

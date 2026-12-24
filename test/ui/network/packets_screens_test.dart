@@ -173,7 +173,6 @@ void main() {
       await settle(t);
       expect(find.text('Older packet 6'), findsOneWidget, reason: '14 rows: the second page is appended, nothing dropped');
       expect(find.text('No older packets in this window.'), findsOneWidget);
-      expect(find.byKey(const Key('packets-web-twin')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -274,7 +273,7 @@ void main() {
       expect(s.count('/v1/filters/fields'), 1);
       await t.tap(find.byKey(const Key('filter-type-TRACE')));
       await t.pump();
-      await t.tap(find.text('Ours'));
+      await t.tap(find.text('MeshSonar'));
       await t.pump();
       // Build 76: the less-used filters are behind "More filters".
       expect(find.byKey(const Key('filter-text'), skipOffstage: false), findsNothing);
@@ -444,8 +443,6 @@ void main() {
       expect(find.text('Hilltop RPT'), findsOneWidget);
       await scrollTo(t, find.byKey(const Key('byte-inspector')));
       expect(find.byKey(const Key('inspector-field-advert.signature')), findsOneWidget);
-      await scrollTo(t, find.byKey(const Key('packets-web-twin')));
-      expect(find.text('On the website: cmh.meshsonar.com/packets/1add53ffce368256'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -555,7 +552,7 @@ void main() {
       expect(find.text('Ambiguous'), findsWidgets);
       expect(find.text('Riverside RPT, 41% likely, 6.2 km away'), findsWidgets);
       expect(find.text('Old Mill RPT (82% likely)'), findsWidgets);
-      expect(find.text('No known node has this code'), findsWidgets);
+      expect(find.text('No known node has this ID'), findsWidgets);
       expect(find.byKey(const Key('packet-show-on-map')), findsOneWidget, reason: 'the likely hop has a position');
       await t.pumpWidget(const SizedBox());
     });

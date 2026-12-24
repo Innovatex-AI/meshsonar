@@ -19,11 +19,11 @@ void main() {
       expect(() => encodeSendTracePath(1, [1, 2, 3, 4], hashSize: 4), throwsArgumentError);
     });
 
-    test('request: empty path, ragged path, odd hash size, nine hops are refused before they reach the radio', () {
+    test('request: empty path, ragged path, odd hash size, a path longer than an answer can carry are refused before they reach the radio', () {
       expect(() => encodeSendTracePath(1, [], hashSize: 1), throwsArgumentError);
       expect(() => encodeSendTracePath(1, [1, 2, 3], hashSize: 2), throwsArgumentError);
       expect(() => encodeSendTracePath(1, [1, 2, 3], hashSize: 3), throwsArgumentError);
-      expect(() => encodeSendTracePath(1, List.filled(9, 7), hashSize: 1), throwsArgumentError);
+      expect(() => encodeSendTracePath(1, List.filled(maxTracePathHops + 1, 7), hashSize: 1), throwsArgumentError);
     });
 
     test('reply from the live run, 1-byte hash: hop SNR 0.25, final -0.25', () {

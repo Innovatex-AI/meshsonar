@@ -13,7 +13,8 @@ import '../../../core/v1/channels_api.dart';
 import '../../../core/time_format.dart';
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
-import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, WebTwinLine, plainServerText;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, plainServerText;
 import 'channel_reader.dart';
 import 'channel_search.dart';
 import '../../design/adaptive_tiles.dart';
@@ -36,8 +37,7 @@ class _ChannelsData {
   const _ChannelsData(this.page, this.feed);
 }
 
-class _ChannelsSectionState extends State<ChannelsSection> {
-  late Future<_ChannelsData> _f = _fetch();
+class _ChannelsSectionState extends State<ChannelsSection> with KeepLoaded<ChannelsSection, _ChannelsData> {
 
   /// The channel being read (id, name when known); null shows the list.
   (String, String?)? _open;
@@ -53,7 +53,7 @@ class _ChannelsSectionState extends State<ChannelsSection> {
   void didUpdateWidget(ChannelsSection old) {
     super.didUpdateWidget(old);
     final moved = old.baseUrl != widget.baseUrl;
-    if (moved) _f = _fetch();
+    if (moved) restart();
     if (moved || old.initialChannelId != widget.initialChannelId) {
       // a new link opens its channel; a link taken away (or another region) goes back to the list
       final id = widget.initialChannelId;
@@ -61,7 +61,8 @@ class _ChannelsSectionState extends State<ChannelsSection> {
     }
   }
 
-  Future<_ChannelsData> _fetch() async {
+  @override
+  Future<_ChannelsData> fetchPage() async {
     final api = channelsApiFactory(widget.baseUrl);
     try {
       final page = await api.list();
@@ -76,18 +77,10 @@ class _ChannelsSectionState extends State<ChannelsSection> {
 
   Future<void> _reload() async {
     resetPacketFeedProbes(widget.baseUrl);
-    final f = _fetch();
-    setState(() {
-      _f = f;
-    });
-    try {
-      await f;
-    } catch (_) {}
+    await reload();
   }
 
   void _search() => openChannelSearch(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug);
-
-  Uri get _web => Uri(scheme: 'https', host: widget.regionSlug == null ? Uri.parse(widget.baseUrl).host : '${widget.regionSlug}.meshsonar.com', path: '/channels');
 
   void _close() => setState(() => _open = null);
 
@@ -100,7 +93,7 @@ class _ChannelsSectionState extends State<ChannelsSection> {
           key: ValueKey('channel-reader-${widget.baseUrl}-${open.$1}'), baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, channelId: open.$1, title: open.$2, onBack: _close);
     }
     return FutureBuilder<_ChannelsData>(
-      future: _f,
+      future: page,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return Center(
@@ -189,7 +182,7 @@ class _ChannelsSectionState extends State<ChannelsSection> {
                     children: [for (final r in private) _ChannelTile(row: r, showId: private.length > 1)],
                   ),
                 ),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.m), child: WebTwinLine(_web)),
+              const SizedBox(height: Gap.xl),
             ],
           ),
         );

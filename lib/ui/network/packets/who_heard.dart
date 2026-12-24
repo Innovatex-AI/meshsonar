@@ -264,7 +264,7 @@ class _WhoHeardState extends State<WhoHeard> {
           child: Semantics(header: true, child: Text(head, key: const Key('who-heard-heading'), style: t.textTheme.titleMedium)),
         ),
       if (widget.expired)
-        const PacketNote('The per-observer rows of this packet are older than 14 days and were removed; the counts above are kept.'),
+        const PacketNote('Who heard it is kept for 14 days. The counts above stay.'),
       for (final g in shown) _observer(context, g),
       if (hidden > 0)
         Align(
@@ -365,7 +365,7 @@ class _WhoHeardState extends State<WhoHeard> {
       padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(facts, style: t.textTheme.bodySmall),
-        if (ahead) Text(steps.isEmpty ? 'A direct packet: no route is left ahead.' : 'Route still ahead (a direct packet: each hop removes itself)', style: muted),
+        if (ahead) Text(steps.isEmpty ? 'A direct packet: no route is left ahead.' : 'Route still ahead', style: muted),
         if (steps.isNotEmpty)
           Semantics(
             container: true,

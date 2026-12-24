@@ -74,7 +74,7 @@ class PingResult {
   bool get ok => status == PingStatus.ok;
 
   /// Repeaters between us and them on the way out.
-  int? get repeaters => outRoute?.length ?? (hopNames.isEmpty ? null : (hopNames.length - 1).clamp(0, 99));
+  int? get repeaters => outRoute?.length ?? (hopNames.isEmpty ? null : hopNames.length ~/ 2);
 
   /// Short reason stored in `ping_results.fail_reason`; null when ok.
   String? get failReason => ok ? null : status.name;
@@ -185,7 +185,8 @@ class PingTool {
   }
 
   /// Trace to a node. [route] is the saved route (hops between us and the node); [directOnly] sends only the node's own hash
-  /// (zero repeaters). [known] names the hashes. Hash size is the route's, folded into what a trace can carry (1, 2 or 4).
+  /// (zero repeaters). [known] names the hashes. The trace comes back the way it went, so a node behind repeaters can answer:
+  /// one that ended at the node would need this radio to hear it directly. Hash size is the route's, 2 at most.
   Future<PingResult> trace({
     required String keyHex,
     required String name,
@@ -211,7 +212,7 @@ class PingTool {
     if (_running) return PingResult(kind: kind, status: PingStatus.tooSoon, at: now, detail: 'A ping is already running.');
     _running = true;
     try {
-      final t = await traceTool.run(stops, hashSize: size, known: const []);
+      final t = await traceTool.run(thereAndBack(stops), hashSize: size, known: const []);
       return pingFromTrace(t, kind: kind, route: directOnly ? null : route);
     } finally {
       _running = false;

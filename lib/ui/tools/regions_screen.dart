@@ -10,6 +10,11 @@ import '../design/tokens.dart';
 import 'tool_kit.dart';
 import 'tools_host.dart';
 
+/// What a repeater passes on, in words. "*" is MeshCore's wildcard region: messages sent without a region.
+String servedWords(List<String> regions) => regions.isEmpty
+    ? 'Passes on no channel messages'
+    : [for (final r in regions) if (r != '*') '#$r', if (regions.contains('*')) 'messages without a region'].join(', ');
+
 class RegionsScreen extends StatefulWidget {
   const RegionsScreen({super.key});
   @override
@@ -28,7 +33,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
       _tool?.dispose();
       _for = t;
       // Each answer goes to the server in the background (driver key and privacy zones permitting).
-      _tool = DiscoverRegionsTool(t.radio, onAnswer: (a) => _host?.reportRegionAnswer(a.keyHex, a.regions));
+      _tool = DiscoverRegionsTool(t.radio, discover: t.discover, onAnswer: (a) => _host?.reportRegionAnswer(a.keyHex, a.regions));
     }
     return _tool!;
   }
@@ -44,7 +49,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
     return ToolPage(
       id: 'regions',
       title: 'Discover regions',
-      about: 'Discover regions asks the repeaters your radio hears directly which regions they serve.',
+      about: 'Asks the repeaters around you which regions they serve.',
       builder: (context, host, tools) {
         final tool = _toolFor(tools, host);
         return ToolListener(sources: [tool.changed], builder: (context) => _body(context, tool));
@@ -54,15 +59,15 @@ class _RegionsScreenState extends State<RegionsScreen> {
 
   Widget _body(BuildContext context, DiscoverRegionsTool tool) {
     final t = Theme.of(context);
-    final asking = tool.state == RegionsState.asking;
+    final finding = tool.state == RegionsState.finding;
+    final asking = finding || tool.state == RegionsState.asking;
     final regions = tool.byRegion;
     return ListView(
       key: const Key('regions-list'),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, Gap.xl),
       children: [
         Text(
-          'Repeaters can be set to pass on only the messages of some regions. Ask the repeaters your radio hears directly which ones they serve, '
-          'then use that region for your channels or as your radio’s default region.',
+          'Repeaters can pass on messages for some regions only. Set your channels or your radio’s default region to one listed here.',
           style: t.textTheme.bodyMedium,
         ),
         const SizedBox(height: Gap.m),
@@ -73,19 +78,35 @@ class _RegionsScreenState extends State<RegionsScreen> {
           icon: const Icon(Icons.travel_explore),
           label: Text(tool.state == RegionsState.done ? 'Ask again' : 'Ask nearby repeaters'),
         ),
-        const SizedBox(height: Gap.s),
-        Text('Up to ${DiscoverRegionsTool.maxAsked} repeaters, one at a time. Each answer is one short packet.',
-            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         if (asking)
           Padding(
             padding: const EdgeInsets.only(top: Gap.m),
-            child: Text('Asking ${tool.asking} of ${tool.total}...', key: const Key('regions-progress')),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(children: [
+                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(width: Gap.m),
+                Expanded(child: Text(finding ? 'Looking for repeaters nearby' : 'Asking repeater ${tool.asking} of ${tool.total}', key: const Key('regions-progress'))),
+              ]),
+            ),
           ),
-        if (tool.state == RegionsState.done && tool.total == 0)
+        if (tool.state == RegionsState.done && tool.cutShort)
           const Padding(
             padding: EdgeInsets.only(top: Gap.m),
-            child: NoteCard('Your radio has no repeater it hears directly yet. Use Discover nearby nodes first, then ask again.',
-                key: Key('regions-none'), title: 'No nearby repeaters'),
+            child: NoteCard('The radio stopped answering before every repeater was asked. Ask again.',
+                key: Key('regions-cut-short'), kind: NoteKind.problem, title: 'Not finished'),
+          )
+        else if (tool.state == RegionsState.done && tool.total == 0)
+          const Padding(
+            padding: EdgeInsets.only(top: Gap.m),
+            child: NoteCard('No repeater in direct range answered. Try again, or from higher ground.',
+                key: Key('regions-none'), title: 'No repeaters nearby'),
+          )
+        else if (tool.state == RegionsState.done && tool.answers.every((a) => a.regions == null))
+          const Padding(
+            padding: EdgeInsets.only(top: Gap.m),
+            child: NoteCard('The repeaters nearby did not say which regions they serve. Older repeater firmware cannot. Others answer only a few times every 3 minutes.',
+                key: Key('regions-silent'), title: 'No answer'),
           ),
         if (regions.isNotEmpty) ...[
           const ToolHeading('Regions served here'),
@@ -96,12 +117,12 @@ class _RegionsScreenState extends State<RegionsScreen> {
               leading: const Icon(Icons.tag),
               title: Text('#${e.key}'),
               subtitle: Text(e.value.join(', ')),
-              trailing: Text('${e.value.length}'),
+              trailing: Semantics(label: '${e.value.length} ${e.value.length == 1 ? 'repeater' : 'repeaters'}', excludeSemantics: true, child: Text('${e.value.length}')),
             ),
         ] else if (tool.state == RegionsState.done && tool.answers.any((a) => a.regions != null))
           const Padding(
             padding: EdgeInsets.only(top: Gap.m),
-            child: NoteCard('The repeaters that answered pass on every region.', title: 'No region limits here'),
+            child: NoteCard('The repeaters that answered name no regions. Leave your region setting empty here.', title: 'No regions here'),
           ),
         if (tool.answers.isNotEmpty) ...[
           const ToolHeading('Repeaters asked'),
@@ -112,8 +133,8 @@ class _RegionsScreenState extends State<RegionsScreen> {
               leading: const Icon(Icons.cell_tower),
               title: Text(a.name),
               subtitle: Text(a.regions == null
-                  ? 'No answer'
-                  : (a.regions!.where((r) => r != '*').isEmpty ? 'Every region' : a.regions!.where((r) => r != '*').map((r) => '#$r').join(', '))),
+                  ? (a.sent ? 'No answer' : 'Not asked: the radio refused')
+                  : servedWords(a.regions!)),
             ),
         ],
       ],

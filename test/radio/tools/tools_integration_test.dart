@@ -71,7 +71,7 @@ void main() {
       final res = await trace.run([TraceStop(name: 'Ghost', keyHex: 'aa' * 32)], hashSize: 1);
       expect(res.status, TraceStatus.silent);
       expect(res.detail, contains('No answer'));
-      expect(res.detail, contains('may not exist'));
+      expect(res.detail, contains('off or out of range'));
       expect(res.estTimeoutMs, greaterThan(0));
       expect(res.hops, isEmpty);
     });
@@ -85,8 +85,24 @@ void main() {
       expect(again.status, TraceStatus.tooSoon);
       expect(trace.cooldown(), isNotNull);
       expect((await trace.run(const [])).status, TraceStatus.invalid);
-      expect((await trace.run(List.filled(9, stopOf(r)))).status, TraceStatus.invalid);
+      expect((await trace.run(List.filled(maxTracePathHops + 1, stopOf(r)))).status, TraceStatus.invalid);
       expect(rig.radio.sentFrames.where((f) => f[0] == ToolCmd.sendTracePath).length, n);
+    });
+
+    test('there and back: out through each repeater and home the same way, told apart in the result', () async {
+      final r = rig.nearest;
+      final stop = stopOf(r);
+      final other = TraceStop(name: 'B', keyHex: 'bb' * 32), far = TraceStop(name: 'C', keyHex: 'cc' * 32);
+      expect(thereAndBack([stop]), [stop], reason: 'one hop is there and back already');
+      expect(thereAndBack([stop, other, far]).map((s) => s.name), [r.name, 'B', 'C', 'B', r.name]);
+      TraceResult res(List<TraceStop> stops, List<double> snr) => TraceResult(id: '1', at: DateTime(2026), status: TraceStatus.ok, hashSize: 1, hops: [
+            for (var i = 0; i < stops.length; i++) TraceHopResult(stop: stops[i], hashHex: 'aa', snrDb: snr[i], distanceKm: 1),
+          ]);
+      final rt = res(thereAndBack([stop, other]), [5, 3, 1]);
+      expect((rt.outCount, rt.cameBackSameWay, rt.totalKm), (2, true, 2.0));
+      expect(res([stop, other], [1, 2]).cameBackSameWay, isFalse);
+      final cmp = compareTraces(rt, res(thereAndBack([stop, other]), [5, 3, 4]));
+      expect(cmp.deltas, [0, 0, 3], reason: 'the second pass of a repeater is compared with its own second pass');
     });
 
     test('saved traces keep, survive JSON, and compare hop by hop', () async {
@@ -234,7 +250,7 @@ void main() {
       final d = DiscoverTool(FakeToolsRadio(), testArbiter(), listenFor: const Duration(milliseconds: 20));
       expect(await d.scan(), isEmpty);
       expect(d.status, DiscoverStatus.done);
-      expect(d.message, contains('Nothing answered'));
+      expect(d.message, contains('in direct range answered'));
     });
 
     test('old firmware: ERR unsupported becomes a sentence', () async {
@@ -271,7 +287,7 @@ void main() {
       expect(rig.tools.arbiter.snapshot().totalMsInCapWindow - before, closeTo(a.estimateAirtimeMs(), 1));
     });
 
-    test('hearing: name, type, position, path, SNR, first/last seen, scope "in scope: #cmh", contact flag from the push', () async {
+    test('hearing: name, type, position, path, SNR, first/last seen, "Region #cmh", contact flag from the push', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh']..start();
       rig.radio.injectAdvertHeard('Hill Top', type: AdvType.repeater, lat: 40.1, lon: -82.9, pathHashes: [0xaa], scope: '#cmh', snrDb: 5.5);
       await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -287,18 +303,18 @@ void main() {
       expect(h.snrDb, 7.0);
       expect(h.bestSnrDb, 7.0);
       expect(h.count, 2);
-      expect(h.scope.label, 'in scope: #cmh');
+      expect(h.scope.label, 'Region #cmh');
       expect(h.inContacts, isTrue, reason: 'the radio added it (NEW_ADVERT) and pushed ADVERT for the repeat');
       expect(h.lastSeen.isAfter(h.firstSeen) || h.lastSeen == h.firstSeen, isTrue);
       a.scopeNames = ['#other'];
-      expect(a.heard.single.scope.label, 'scoped to another region');
+      expect(a.heard.single.scope.label, 'Another region');
       await a.dispose();
     });
 
-    test('an unscoped announce says unscoped; non-announces are ignored', () async {
+    test('an unscoped announce says No region; non-announces are ignored', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh'];
       a.hear(advertZeroHop, snrDb: -2.5, rssiDbm: -122);
-      expect(a.heard.single.scope.label, 'unscoped');
+      expect(a.heard.single.scope.label, 'No region');
       expect(a.heard.single.name, repeaterName);
       a.hear(Uint8List.fromList([0x15, 0x00, 1, 2, 3]));
       expect(a.count, 1);

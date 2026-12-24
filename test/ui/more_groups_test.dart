@@ -27,12 +27,11 @@ void main() {
     await Harness().pumpApp(tester);
     await tapShellTab(tester, 'Tools');
     const rows = [
-      'tools-my-repeaters', // Your network (build 100)
-      // Coverage (Conditions: build 92; MeshTrack moved here from Chats in 1.0.22, messaging plan r2 R9)
-      'tools-drives', 'tools-planner', 'tools-network', 'tools-conditions', 'tools-meshtrack',
+      'tools-network', 'tools-my-repeaters', // Network
+      'tools-drives', 'tools-planner', 'tools-conditions', // Coverage
       // Radio tools (the wardrive channel's traffic moved here from Chats in 1.0.22, R10)
       'tools-trace', 'tools-discover', 'tools-regions', 'tools-adverts', 'tools-rxLog', 'tools-noiseFloor', 'tools-telemetry', 'tools-wardrive-traffic',
-      'tools-leaderboard', 'tools-observerJoin', // Community (Observers only with radio proof)
+      'tools-meshtrack', 'tools-leaderboard', 'tools-observerJoin', // Community
     ];
     final list = find.byKey(const Key('tools-list'));
     expect(find.descendant(of: list, matching: find.byType(ListTile)), findsNWidgets(rows.length));
@@ -43,11 +42,12 @@ void main() {
       expect(y, greaterThan(lastY), reason: '$k is in order');
       lastY = y;
     }
-    for (final h in ['Your network', 'Coverage', 'Radio tools', 'Community']) {
+    for (final h in ['Network', 'Coverage', 'Radio tools', 'Community']) {
       expect(find.descendant(of: list, matching: find.text(h)), findsOneWidget, reason: 'group "$h"');
     }
-    // Without a radio, the radio tools say what they need instead of failing on a tap.
-    expect(find.descendant(of: find.byKey(const Key('tools-trace')), matching: find.text('Needs your radio')), findsOneWidget);
+    // Without a radio, the radio tools say once what they need, and each row still says what it does.
+    expect(find.byKey(const Key('tools-needs-radio')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('tools-trace')), matching: find.text('Signal at every hop of a route')), findsOneWidget);
     // Settings rows are not in Tools.
     for (final k in ['tools-settings', 'tools-radio', 'tools-help', 'tools-about']) {
       expect(find.byKey(Key(k)), findsNothing, reason: k);

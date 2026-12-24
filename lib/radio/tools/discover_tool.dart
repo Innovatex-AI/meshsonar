@@ -16,6 +16,7 @@ import '../../core/heard.dart' show haversineM;
 import '../command_queue.dart';
 import '../crypto.dart';
 import '../inbound.dart';
+import '../path_tools.dart' show unnamedLabel;
 import '../protocol.dart';
 import '../tx_arbiter.dart';
 import 'tool_frames.dart';
@@ -86,7 +87,7 @@ class DiscoveredNode {
   /// The weaker direction decides whether the link works.
   double get weakestSnrDb => math.min(snrHeardDb, snrTheyHeardDb);
 
-  String get displayName => knownName ?? '${typeName(nodeType)} $shortKey';
+  String get displayName => knownName ?? unnamedLabel(keyHex, typeName(nodeType));
 
   static String typeName(int t) => switch (t) { 1 => 'Chat', 2 => 'Repeater', 3 => 'Room', 4 => 'Sensor', _ => 'Node' };
 
@@ -173,8 +174,8 @@ class DiscoverTool with ToolChanges {
     return null;
   }
 
-  /// Sends one discovery request and collects answers for [listenFor]. Returns the results of this scan. Never throws.
-  Future<List<DiscoveredNode>> scan({Iterable<int> types = const [AdvType.repeater, AdvType.room, AdvType.sensor], bool fullKeys = true}) async {
+  /// Sends one discovery request and collects answers for [listen] ([listenFor] when not given). Returns the results of this scan. Never throws.
+  Future<List<DiscoveredNode>> scan({Iterable<int> types = const [AdvType.repeater, AdvType.room, AdvType.sensor], bool fullKeys = true, Duration? listen}) async {
     if (_status == DiscoverStatus.scanning) return _results;
     if (!radio.isConnected) {
       _status = DiscoverStatus.notConnected;
@@ -231,11 +232,17 @@ class DiscoverTool with ToolChanges {
         return _results;
       }
       arbiter.recordTx(TxPriority.discovery, estimateAirtimeMs());
-      await Future<void>.delayed(listenFor);
+      await Future<void>.delayed(listen ?? listenFor);
+      if (!radio.isConnected) {
+        _results = _sorted(found.values);
+        _status = DiscoverStatus.notConnected;
+        _message = 'The radio disconnected during the scan.';
+        return _results;
+      }
       _results = _sorted(found.values);
       _status = DiscoverStatus.done;
       _message = _results.isEmpty
-          ? 'Nothing answered. That is normal on a quiet mesh: replies are sometimes lost. Try again after the cooldown, or move to higher ground.'
+          ? 'No repeater, room or sensor in direct range answered. Answers sometimes get lost, so try once more, or from higher ground.'
           : null;
       return _results;
     } finally {

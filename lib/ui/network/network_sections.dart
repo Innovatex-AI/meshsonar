@@ -62,7 +62,7 @@ class NetworkSectionStrip extends StatefulWidget {
         NetworkSection.channels => 'Public channel messages heard by observers',
         NetworkSection.observers => 'Stations that listen and report',
         NetworkSection.analytics => 'Charts and findings',
-        NetworkSection.tools => 'Look-ups and radio tools',
+        NetworkSection.tools => 'Look things up',
         NetworkSection.regions => 'The whole network',
       };
 
@@ -316,7 +316,7 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
       // Dec 12 2026: "Did my message get out?" (website twin /analytics/my-messages).
       AnalyticsNativeRow(
         slug: analyticsMyMessagesSlug,
-        label: 'My Messages',
+        label: 'My messages',
         about: 'Did your messages get out, and how far',
         builder: (_) => KeyedSubtree(key: const Key('network-my-messages'), child: MyMessagesPanel(baseUrl: r.url, regionSlug: r.slug)),
       ),
@@ -398,7 +398,7 @@ class NetworkAllRegionsBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(header: true, child: Text('Busiest regions right now', style: t.textTheme.titleSmall)),
-            Text('Radio traffic in the last 10 minutes. Tap a region to open its live map.',
+            Text('In the last 10 minutes',
                 key: const Key('busy-regions-hint'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ]),
         ),

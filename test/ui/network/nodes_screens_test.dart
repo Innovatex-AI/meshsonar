@@ -185,7 +185,6 @@ void main() {
     await settle(t);
     expect(find.text('Eastgate RPT'), findsOneWidget);
     expect(find.text('Hilltop RPT'), findsNothing);
-    expect(find.byKey(const Key('packets-web-twin')), findsOneWidget);
   });
 
   testWidgets('node page: every supplied section, star, no bell, share link', (t) async {
@@ -582,7 +581,7 @@ void main() {
     expect(find.byKey(const Key('nodes-updated')), findsOneWidget);
     expect(find.textContaining('pull to refresh'), findsOneWidget);
     expect(find.byKey(const Key('node-row-relayed-$hilltop')), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('node-row-relayed-$hilltop'))).data, 'relayed 1843 today');
+    expect(t.widget<Text>(find.byKey(const Key('node-row-relayed-$hilltop'))).data, 'relayed 1,843 in 24 h');
     expect(t.widget<Text>(find.byKey(const Key('node-row-line-$hilltop'))).data, isNot(contains('relayed')));
     expect(t.widget<Text>(find.byKey(const Key('node-row-line-$hilltop'))).data, isNot(contains(' · ')), reason: 'no breakable separator');
   });
