@@ -1242,8 +1242,19 @@ class MeshTrackService {
   /// group: not stored, not notified, not in backup or search). Typed positions return false (they stay chat) but
   /// still become a pin. Never throws.
   /// The chat inbound tap (register with `ChatService.addChannelTextTap(mt.channelTextTap)`).
-  late final ChannelTextTap channelTextTap =
-      ChannelTextTap.of((e) => onChannelText(MtInboundText.fromTapEvent(e)) ? TapVerdict.consume : TapVerdict.pass);
+  late final ChannelTextTap channelTextTap = ChannelTextTap.of(tapVerdict);
+
+  TapVerdict tapVerdict(ChannelTextEvent e) {
+    final mine = e.history ? isMachineText(e.channelId, e.senderName, e.body) : onChannelText(MtInboundText.fromTapEvent(e));
+    return mine ? TapVerdict.consume : TapVerdict.pass;
+  }
+
+  /// The decision of [onChannelText] without acting on it: true for a text that is never chat in channel [channelId].
+  bool isMachineText(int channelId, String? name, String body) {
+    final msg = parseMeshTrack(body);
+    if (msg == null) return false;
+    return _groups.containsKey(channelId) || (msg is MtPosition && name != null);
+  }
 
   // ---------------------------------------------------------------- positions in a channel that is not a group (C-U2)
 

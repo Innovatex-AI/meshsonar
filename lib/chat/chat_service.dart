@@ -27,6 +27,7 @@ import 'message_time.dart';
 import 'models.dart';
 import 'outbox.dart';
 import 'radio_bridge.dart';
+import 'radio_history_book.dart';
 import 'store.dart';
 
 /// A new message was refused because the radio is not connected (messaging plan r2 D5, as MeshCore One's send admission):
@@ -256,6 +257,42 @@ class ChatService {
     }
   }
 
+  // ------------------------------------------------------------------ the radio's own history (MeshSonar Firmware 2.4.0+)
+
+  /// Called when messages were read on this phone; the session adapter passes it on to the radio. Null without a radio that
+  /// keeps read marks.
+  void Function()? onReadOnPhone;
+
+  /// Where the history of radio [radioId] goes (lib/radio/radio_history.dart). One per link.
+  ChatHistoryBook historyBook(String radioId) => ChatHistoryBook(
+        store,
+        radioId,
+        HistoryHooks(
+          nowMs: nowMs,
+          newId: newId,
+          selfName: selfName,
+          emit: _emit,
+          shouldNotify: (conv, m) => _shouldNotify(conv, m, blocked: false),
+          keptOutOfChat: _tapsKeepOut,
+          outbox: _ob,
+        ),
+        radioClockAheadSecs: radioClockAheadSecs,
+      );
+
+  /// The message sync hands over a channel message the history already brought in. Its text can differ only in a sender name
+  /// the radio's history had cut: the full name is kept.
+  bool _fromHistoryAlready(String radioId, String convKey, int ts, String? name, String body) {
+    if (name == null) return false;
+    for (final m in store.messages.sameContent(radioId, convKey, Direction.incoming, ts, body)) {
+      final cut = m.senderName;
+      if (m.historyId == null || cut == null || cut == name || !ChatHistoryBook.sameSender(name, cut)) continue;
+      store.messages.setSenderName(m.id, name);
+      _emit(ChatEvent.updated(convKey, m.id));
+      return true;
+    }
+    return false;
+  }
+
   /// Applies one inbound event. Synchronous and idempotent; exposed for tests and for adapters that push directly.
   void handleInbound(InboundEvent e) {
     switch (e) {
@@ -331,6 +368,10 @@ class ChatService {
       receivedMs: now,
       backlog: ChannelTextEvent.looksBacklogged(e.timestamp, now),
     );
+    return _tapsKeepOut(ev);
+  }
+
+  bool _tapsKeepOut(ChannelTextEvent ev) {
     for (final t in List.of(_taps)) {
       TapVerdict v;
       try {
@@ -352,6 +393,8 @@ class ChatService {
     final (name, body) = splitSender(raw);
     if (_tapConsumes(e, ch, name, body, now)) return; // not chat: no row, no event, no unread, no backup, no search
     final system = ch.isSystem;
+    if (_fromHistoryAlready(e.radioId, convKey, e.timestamp, name, body)) return;
+    final waited = e.linkUpMs != null && e.backlog;
     final m = ChatMessage(
       id: newId(),
       radioId: e.radioId,
@@ -360,7 +403,8 @@ class ChatService {
       direction: Direction.incoming,
       senderName: name,
       tsSender: e.timestamp,
-      tsLocalMs: receivedAtMs(e.timestamp, now, linkUpMs: e.linkUpMs),
+      tsLocalMs: _fileMs(e.timestamp, now, e.linkUpMs, backlog: e.backlog),
+      filed: waited ? FiledTime.waited : FiledTime.phone,
       text: body,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -380,7 +424,7 @@ class ChatService {
       _emit(ChatEvent.system(convKey));
       return;
     }
-    _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: false)));
+    _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: false), backlog: waited));
   }
 
   void _onDirectText(InboundDirectText e) {
@@ -399,6 +443,7 @@ class ChatService {
     }
     final blocked = contact?.blocked ?? false;
     if (contact != null) store.contacts.touchHeard(e.radioId, contact.publicKey, now);
+    final waited = e.linkUpMs != null && e.backlog;
     final m = ChatMessage(
       id: newId(),
       radioId: e.radioId,
@@ -408,7 +453,8 @@ class ChatService {
       senderName: author,
       senderPrefix: prefix,
       tsSender: e.timestamp,
-      tsLocalMs: receivedAtMs(e.timestamp, now, linkUpMs: e.linkUpMs),
+      tsLocalMs: _fileMs(e.timestamp, now, e.linkUpMs, backlog: e.backlog, room: isRoom),
+      filed: waited ? FiledTime.waited : FiledTime.phone,
       text: raw,
       snr: e.snr,
       pathLen: e.pathLen,
@@ -422,25 +468,44 @@ class ChatService {
       airMs: e.airMs,
     );
     if (!store.messages.insertInbound(m)) return; // replay, a sender retry of a DM we already have, or one the person deleted
-    _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: blocked)));
+    _emit(ChatEvent.added(m, notify: _shouldNotify(convKey, m, blocked: blocked), backlog: waited));
     // Build 77 (decision D2): a reply from them no longer marks our unconfirmed messages "Probably delivered". Only a
     // confirmation means delivered, and one that arrives late still does (Outbox.onAck).
   }
 
   /// The receive time a new incoming message is filed under (ts_local_ms: the thread order, the Chats list stamp, search).
-  /// Stock MeshCore keeps messages it received while no app was connected in its offline queue WITHOUT a receive time,
-  /// and the app takes them off when it reconnects, maybe hours later. Filing them at the moment they were taken put a
-  /// morning's messages in one lump at the reconnect time, below what you sent meanwhile (Andy, 2026-12-20). So a message
-  /// sent BEFORE the link it came over was opened ([linkUpMs]: it can only have waited on the radio) is filed under its
-  /// sender time, as MeshCore One does (SyncCoordinator.correctTimestampIfNeeded), unless the sender's clock is clearly
-  /// wrong (message_time.dart: more than 5 minutes ahead or 6 months behind), when the moment it reached the phone is all
-  /// there is. A message sent while the link was up (or with no link time: live Rx-log copies) keeps the phone's time, so
-  /// a conversation in progress is never reordered by a radio whose clock is a few minutes slow.
-  static int receivedAtMs(int senderSecs, int nowMs, {int? linkUpMs}) {
+  /// MeshCore keeps messages it received while no app was connected in its queue WITHOUT a receive time, in the order they
+  /// arrived, and the app takes them off when it reconnects, maybe hours later. Filing them at the moment they were taken
+  /// put a morning's messages in one lump at the reconnect time, below what you sent meanwhile (Andy, 2026-12-20). So:
+  ///  * a message that waited ([backlog]: the first sync of the link opened at [linkUpMs] handed it over) is filed under its
+  ///    sender time, as MeshCore One does (SyncCoordinator.correctTimestampIfNeeded);
+  ///  * when that clock is clearly wrong (message_time.dart: more than 5 minutes ahead or 6 months behind), right after the
+  ///    message before it in the queue ([afterMs]), or at link-up when it is the first;
+  ///  * a sender time still ahead of the phone: at link-up. A message that waited is never filed later than now;
+  ///  * a message that arrived while the link was up keeps the phone's time, whatever the sender's clock says. A room is the
+  ///    exception ([room]): after a login it sends old posts, which are filed under their post time.
+  /// On a radio with its own history the radio's receive time replaces all this (radio_history_book.dart).
+  static int receivedAtMs(int senderSecs, int nowMs, {int? linkUpMs, bool backlog = true, bool room = false, int? afterMs}) {
     if (linkUpMs == null) return nowMs;
     final t = correctedSenderTime(senderSecs, nowMs);
-    if (t.adjusted || t.ms >= linkUpMs) return nowMs;
-    return t.ms;
+    if (!backlog) return room && !t.adjusted && t.ms < linkUpMs ? t.ms : nowMs;
+    if (t.adjusted) return min(afterMs ?? linkUpMs, nowMs);
+    return t.ms <= nowMs ? t.ms : min(linkUpMs, nowMs);
+  }
+
+  /// The link whose waiting messages are being filed, and the time the last of them got.
+  int? _waitedLink;
+  int? _waitedMs;
+
+  int _fileMs(int senderSecs, int now, int? linkUpMs, {required bool backlog, bool room = false}) {
+    if (linkUpMs == null) return now;
+    if (linkUpMs != _waitedLink) {
+      _waitedLink = linkUpMs;
+      _waitedMs = null;
+    }
+    final ms = receivedAtMs(senderSecs, now, linkUpMs: linkUpMs, backlog: backlog, room: room, afterMs: _waitedMs);
+    if (backlog) _waitedMs = ms;
+    return ms;
   }
 
   bool _shouldNotify(String convKey, ChatMessage m, {required bool blocked}) {
@@ -749,16 +814,20 @@ class ChatService {
   void markAllRead() {
     final id = listRadioId;
     if (id == null) return;
-    for (final k in store.messages.markAllRead(id)) {
+    final changed = store.messages.markAllRead(id);
+    for (final k in changed) {
       _emit(ChatEvent.conversation(k));
     }
+    if (changed.isNotEmpty) onReadOnPhone?.call();
   }
 
   /// The person read [convKey]: its messages are read and its failed messages seen (the Chats row's red disc goes).
   void markRead(String convKey) {
     final wasMarked = store.messages.conversation(convKey)?.markedUnread ?? false;
     final failures = store.messages.markFailuresSeen(convKey);
-    if (store.messages.markConversationRead(convKey) > 0 || wasMarked || failures) _emit(ChatEvent.conversation(convKey));
+    final n = store.messages.markConversationRead(convKey);
+    if (n > 0 || wasMarked || failures) _emit(ChatEvent.conversation(convKey));
+    if (n > 0) onReadOnPhone?.call();
   }
 
   /// "Mark unread": the list shows the conversation as unread (one) until it is opened.
@@ -903,9 +972,14 @@ class ChatService {
   /// Wipes everything chat holds on the phone: messages, contacts, channels and their secrets, drafts, settings.
   Future<void> wipeAll() async {
     final secretRefs = store.db.raw.select('SELECT secret_ref FROM channels WHERE secret_ref IS NOT NULL').map((r) => r['secret_ref'] as String).toList();
+    // The place in each radio's history stays (record numbers only), so the wiped messages do not come back from the radio.
+    final places = store.db.raw.select('SELECT key, value FROM settings WHERE key LIKE ?', ['${ChatHistoryBook.settingPrefix}%']);
     store.db.transaction(() {
       for (final t in ['message_log', 'outbox', 'delivery_attempts', 'messages', 'deleted_messages', 'conversations', 'drafts', 'adverts_seen', 'system_stats', 'contacts', 'channels', 'settings']) {
         store.db.raw.execute('DELETE FROM $t');
+      }
+      for (final p in places) {
+        store.db.putSetting(p['key'] as String, p['value'] as String);
       }
     });
     for (final r in secretRefs) {

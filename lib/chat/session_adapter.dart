@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import '../radio/inbound.dart' as r;
 import '../radio/radio_api.dart' show RxPacket;
+import '../radio/radio_history.dart' show RadioHistorySync;
 import '../radio/session.dart' as r;
 import 'channel_admin.dart';
 import 'channel_copy_listener.dart';
@@ -29,6 +30,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   StreamSubscription<r.RadioEvent>? _sub;
   StreamSubscription<RxPacket>? _rxSub;
   ChatService? _chat;
+  RadioHistorySync? _history;
+  bool _disposed = false;
 
   RadioSessionChatAdapter(this.session, {this.lookupContact, this.regionScopeForSlot});
 
@@ -36,14 +39,11 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
 
   ContactManager? get _contacts => _chat?.contacts;
 
-  /// Starts feeding [chat]. Call once per session; call [dispose] when the session ends.
-  void bind(ChatService chat) {
+  /// Starts feeding [chat]. Call once per session; call [dispose] when the session ends. With [holdMessages] the radio's
+  /// waiting messages stay on the radio until [takeMessages].
+  void bind(ChatService chat, {bool holdMessages = false}) {
     _chat = chat;
-    session.setInboundPersister((m) async {
-      final id = radioId;
-      if (id == null) throw StateError('radio identity unknown'); // not persisted: the session must not drop it from the radio
-      chat.handleInbound(mapInbound(id, m));
-    });
+    if (!holdMessages) takeMessages();
     _sub = session.events.listen(_onEvent);
     // Every heard copy of a channel message: repeats of ours, extra paths of theirs (CR3).
     final copies = ChannelCopyListener(
@@ -64,12 +64,52 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     unawaited(chat.contacts.syncNow(auto: true));
   }
 
+  /// Saves messages as the radio hands them over, from now on.
+  void takeMessages() {
+    final chat = _chat;
+    if (chat == null || _disposed) return;
+    session.setInboundPersister((m) async {
+      final id = radioId;
+      if (id == null) throw StateError('radio identity unknown'); // not persisted: the session must not drop it from the radio
+      chat.handleInbound(mapInbound(id, m));
+    });
+  }
+
+  /// Reads the radio's own history on a radio that has one (MeshSonar Firmware 2.4.0+), once the first message sync of this
+  /// link has finished. Call after the channel slots were read: channel messages are matched by the channel's key.
+  void startHistory() {
+    final chat = _chat;
+    final id = radioId;
+    final s = session;
+    if (chat == null || id == null || _disposed || _history != null || s is! r.HistoryLink) return;
+    final link = s as r.HistoryLink;
+    if (!link.hasMessageHistory) return;
+    final h = _history = RadioHistorySync(
+      pushes: link.historyPushes,
+      send: link.sendHistory,
+      connected: () => session.isConnected,
+      quiet: () => link.quietForHistory,
+      book: chat.historyBook(id),
+      log: chat.log.addChat,
+    );
+    chat.onReadOnPhone = h.readOnPhone;
+    unawaited(link.firstDrainDone.then((_) => h.start()));
+  }
+
+  /// The history sync of this link, for tests; null on a radio without one.
+  RadioHistorySync? get history => _history;
+
   r.DeliveryLink? get _delivery {
     final s = session;
     return s is r.DeliveryLink ? s as r.DeliveryLink : null;
   }
 
   Future<void> dispose() async {
+    _disposed = true;
+    if (_history != null) {
+      _history!.dispose();
+      _chat?.onReadOnPhone = null;
+    }
     unawaited(_sub?.cancel());
     _sub = null;
     unawaited(_rxSub?.cancel());
@@ -86,7 +126,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     if (m.kind == r.InboundKind.channel) {
       return InboundChannelText(
           radioId: radioId, channelSlot: m.channelIndex ?? 0, timestamp: m.senderTimestamp, text: m.fullText, snr: m.snrDb, pathLen: m.hops, txtType: m.txtType,
-          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs, linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
+          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs, linkUpMs: m.linkUpAt?.millisecondsSinceEpoch, backlog: m.backlog);
     }
     return InboundDirectText(
         radioId: radioId,
@@ -101,7 +141,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
         pathHashes: m.pathHashesHex,
         hashSize: m.hashSize,
         airMs: m.airMs,
-        linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
+        linkUpMs: m.linkUpAt?.millisecondsSinceEpoch,
+        backlog: m.backlog);
   }
 
   /// The radio's contact as chat's [Contact]. The saved route is kept only when the radio has one (0xFF = none).

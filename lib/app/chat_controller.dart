@@ -17,6 +17,7 @@ import '../chat/radio_bridge.dart';
 import '../chat/reactions.dart' show parseReaction;
 import '../chat/session_adapter.dart';
 import '../chat/store.dart';
+import '../radio/radio_history.dart' show RadioHistorySync;
 import '../radio/session.dart' as r;
 import '../radio/tx_arbiter.dart';
 import 'room_sessions.dart';
@@ -210,7 +211,10 @@ class ChatController extends ChangeNotifier {
     );
     _adapter = adapter;
     sink.adapter = adapter;
-    adapter.bind(service);
+    // A radio this phone has never read the channels of (a new phone, a reinstall): its waiting messages stay on it until the
+    // channel list is here, or they would land in nameless channels, #wardriving pings among them.
+    final newRadio = id != null && store.channels.list(id).isEmpty;
+    adapter.bind(service, holdMessages: newRadio);
     _linkSub = session.linkStates.listen((s) {
       if (s != r.LinkState.connected) {
         rooms.onSession(null, null);
@@ -218,11 +222,16 @@ class ChatController extends ChangeNotifier {
       }
     });
     if (id != null) await admin.syncFromRadio(id);
+    if (newRadio) adapter.takeMessages();
+    adapter.startHistory();
     service.notifyRadioReady();
     // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
     if (identical(_session, session)) rooms.onSession(session, id);
     _changed();
   }
+
+  /// The history sync of the radio connected now, for tests and the log; null on a radio without one.
+  RadioHistorySync? get history => _adapter?.history;
 
   Future<void> _unbind() async {
     // Not awaited: cancelling a stream subscription never completes under fake async (same reason as RadioSessionImpl.close).

@@ -33,8 +33,12 @@ class InboundChannelText extends InboundEvent {
 
   /// When the radio link it came over opened (unix ms); null for copies heard live on the Rx log. See ChatService.receivedAtMs.
   final int? linkUpMs;
+
+  /// It waited on the radio before that link opened (the link's first message sync handed it over). Means nothing without
+  /// [linkUpMs].
+  final bool backlog;
   const InboundChannelText(
-      {required String radioId, required this.channelSlot, required this.timestamp, required this.text, this.snr, this.pathLen, this.txtType = 0, this.rssi, this.pathHashes, this.hashSize, this.airMs, this.linkUpMs})
+      {required String radioId, required this.channelSlot, required this.timestamp, required this.text, this.snr, this.pathLen, this.txtType = 0, this.rssi, this.pathHashes, this.hashSize, this.airMs, this.linkUpMs, this.backlog = true})
       : super(radioId);
 }
 
@@ -59,6 +63,9 @@ class InboundDirectText extends InboundEvent {
 
   /// When the radio link it came over opened (unix ms). See ChatService.receivedAtMs.
   final int? linkUpMs;
+
+  /// As [InboundChannelText.backlog].
+  final bool backlog;
   const InboundDirectText(
       {required String radioId,
       required this.senderPrefix,
@@ -72,7 +79,8 @@ class InboundDirectText extends InboundEvent {
       this.pathHashes,
       this.hashSize,
       this.airMs,
-      this.linkUpMs})
+      this.linkUpMs,
+      this.backlog = true})
       : super(radioId);
 }
 

@@ -13,8 +13,10 @@ import 'package:flutter/foundation.dart';
 enum QueueRisk { ok, nearFull, overflowLikely }
 
 class RadioQueueWatch extends ChangeNotifier {
-  /// Frames the radio holds at most, as far as we know.
-  final int capacity;
+  /// Frames the radio holds at most, as far as we know. A radio that hands over well more than that holds [bigQueue], the
+  /// other size MeshCore is built with (before this the warning called a 60-message queue full).
+  int capacity;
+  static const int bigQueue = 256;
 
   /// Warn from this share of the capacity (0.75 of 16 = 12).
   final double warnFraction;
@@ -34,6 +36,8 @@ class RadioQueueWatch extends ChangeNotifier {
 
   /// A drain took [n] frames out of the radio.
   void onDrained(int n) {
+    // A few can arrive while the queue is being emptied, so only a clear excess counts.
+    if (capacity < bigQueue && n > capacity * 1.5) capacity = bigQueue;
     final next = n >= capacity ? QueueRisk.overflowLikely : (n >= warnAt ? QueueRisk.nearFull : QueueRisk.ok);
     if (next == QueueRisk.ok) return; // a normal drain never clears an earlier warning: the person dismisses it
     if (_risk == QueueRisk.overflowLikely && next == QueueRisk.nearFull) return;

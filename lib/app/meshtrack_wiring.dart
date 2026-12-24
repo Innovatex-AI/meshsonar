@@ -23,7 +23,7 @@ import 'package:flutter/foundation.dart';
 
 import '../chat/channel_admin.dart';
 import '../chat/channel_secret.dart' show channelHashByte, classifyChannel;
-import '../chat/channel_text_tap.dart' show ChannelTextTap, TapVerdict;
+import '../chat/channel_text_tap.dart' show ChannelTextTap;
 import '../chat/chat_service.dart';
 import '../chat/mesh_links.dart';
 import '../chat/models.dart';
@@ -212,7 +212,7 @@ class MeshTrackWiring {
   /// The chat inbound tap: the core decides. MeshTrack machine text is never stored as chat (plan 6), whatever "Show
   /// position messages" says: that switch shows the service's in-memory list of them in channel detail instead
   /// ([MeshTrackService.positionMessages]), so they are never notified, unread, backed up, exported or searched.
-  late final ChannelTextTap _tap = ChannelTextTap.of((e) => service.onChannelText(MtInboundText.fromTapEvent(e)) ? TapVerdict.consume : TapVerdict.pass);
+  late final ChannelTextTap _tap = ChannelTextTap.of(service.tapVerdict);
 
   /// The tap registered with chat (tests).
   @visibleForTesting

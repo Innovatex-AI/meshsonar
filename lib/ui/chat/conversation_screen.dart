@@ -444,9 +444,13 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       return;
     }
     final stick = _atBottom || m.isOutgoing;
+    // Newest first. A message that waited on the radio goes where its time puts it, not at the end.
+    var at = _msgs.indexWhere((x) => x.tsLocalMs <= m.tsLocalMs);
+    if (at < 0) at = _msgs.length;
+    if (at == _msgs.length && _next != null) return; // older than what is loaded: it comes with the next older page
     setState(() {
-      _msgs.insert(0, m);
-      _newerCount++;
+      _msgs.insert(at, m);
+      if (at <= _newerCount) _newerCount++;
       _regroup();
       if (!m.isOutgoing && !stick) _newAway++;
     });

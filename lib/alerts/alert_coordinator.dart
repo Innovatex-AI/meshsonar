@@ -310,7 +310,7 @@ class AlertCoordinator extends ChangeNotifier {
     }
     switch (e.kind) {
       case ChatEventKind.messageAdded:
-        if (e.notify) await handleIncoming(e.message);
+        if (e.notify) await handleIncoming(e.message, backlog: e.backlog);
         await _refreshBadge();
       case ChatEventKind.conversationChanged:
         await _onConversationChanged(e.convKey);
@@ -325,7 +325,23 @@ class AlertCoordinator extends ChangeNotifier {
     }
   }
 
-  Future<void> handleIncoming(ChatMessage? m) async {
+  /// Messages that waited on the radio come many at once when the phone reconnects. Every one updates its conversation's
+  /// notification, but only the first of the batch makes a sound, and each conversation raises one banner in the app.
+  static const Duration backlogBatch = Duration(seconds: 10);
+  DateTime? _backlogAt;
+  final Set<String> _backlogBanners = {};
+
+  /// True for the first waiting message of a batch.
+  bool _firstOfBatch() {
+    final now = _clock();
+    final last = _backlogAt;
+    _backlogAt = now;
+    if (last != null && now.difference(last) < backlogBatch) return false;
+    _backlogBanners.clear();
+    return true;
+  }
+
+  Future<void> handleIncoming(ChatMessage? m, {bool backlog = false}) async {
     final chat = _chat;
     if (m == null || chat == null) return;
     if (m.direction != Direction.incoming) return;
@@ -354,8 +370,10 @@ class AlertCoordinator extends ChangeNotifier {
     }
     final title = cv?.title ?? m.senderName ?? 'MeshSonar';
     final sender = m.senderName;
+    final quietly = backlog && !_firstOfBatch();
     if (_foreground) {
       if (_visibleConversation == m.convKey) return; // already looking at it
+      if (backlog && !_backlogBanners.add(m.convKey)) return;
       final body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(m.text)}' : _clip(m.text);
       bannersShown++;
       if (!_banners.isClosed) _banners.add(InAppBanner(m.convKey, title, body));
@@ -392,8 +410,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: title,
         body: body,
         payload: m.convKey,
-        silent: !prefs.sound || quiet,
-        vibrate: prefs.vibrate,
+        silent: !prefs.sound || quiet || quietly,
+        vibrate: prefs.vibrate && !quietly,
         badge: chat.unreadBadge(),
         canReply: true,
       ));
@@ -427,6 +445,7 @@ class AlertCoordinator extends ChangeNotifier {
       return; // the store closed meanwhile (a restore swapped it, or the app is shutting down)
     }
     if (m == null || m.direction != Direction.outgoing) return;
+    if (m.filed != FiledTime.phone) return; // from the radio's history: typed on the radio, or sent by another app
     if (m.state != MessageState.failed) {
       _failedTold.remove(m.id); // tried again: a new failure is news again
       if (_failedIn[m.convKey] == m.id && m.state != MessageState.queued && m.state != MessageState.sending) {
