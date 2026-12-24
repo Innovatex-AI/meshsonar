@@ -7,6 +7,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
 
+## [1.0.26+139] — 2026-12-24 — Location can be allowed again
+
+- **iPhone: the app asks for location again when the phone has dropped its answer.** An iPhone can forget that you allowed location. The app then said "Location is off" and opened Settings, where there is no Location switch, and Start drive stayed gray. It now asks again when you open it.
+- **Start drive asks for location itself** when it still can, instead of staying gray.
+
 ## [1.0.26+138] — 2026-12-24 — Your phone and your radio have the same messages
 
 - **Messages only your phone has are copied to the radio** when you connect (MeshSonar Firmware 2.4.3 or newer): in their place in the chat, with their time, and read if you read them. The radio keeps the newest 300.

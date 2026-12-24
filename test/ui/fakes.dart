@@ -676,6 +676,15 @@ class FakeLocationAccess implements LocationAccessProbe {
     return access = afterRequest;
   }
 
+  /// The phone had answered before and iOS lost it: [askIfDropped] then asks, as the real probe does.
+  bool dropped = false;
+  @override
+  Future<LocationAccess?> askIfDropped() async {
+    if (!dropped) return null;
+    dropped = false;
+    return request();
+  }
+
   @override
   Future<bool> openAppSettings() async {
     appSettingsOpened++;

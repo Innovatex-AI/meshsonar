@@ -16,7 +16,6 @@ import '../../../app/app_state.dart';
 import '../../../core/dead_area.dart' show silentPingStreak;
 import '../../../core/api.dart' show Settings;
 import '../../../core/model.dart';
-import '../../../core/startup_location.dart' show LocationAccess;
 import '../../../radio/radio_api.dart';
 import '../../antenna_sheet.dart' show showAntennaSheet;
 import '../../settings/drives_section.dart' show uploadSetupNote;
@@ -119,7 +118,8 @@ class _IdleDock extends StatelessWidget {
     // Idle table (plan 4.20, simplified in build 76): not connected -> "Not connected" + Connect radio, and nothing else (the
     // old second line "Connect your radio to begin" repeated the button and was cut off on every iPhone narrower than a
     // Pro Max); after the automatic reconnect gave up the second line says "Could not reach <radio>". Location off ->
-    // "Location is off for MeshSonar" (Start disabled; the strip above carries Allow location / Open Settings).
+    // "Location is off for MeshSonar". Start asks for it when the system question can still be shown (build 139), else it is
+    // disabled; the strip above carries Allow location / Open Settings.
     final locationOff = s.locationNote != null;
     // Build 76: the lines are short enough for the 130 pt an iPhone SE leaves them ("Location is off for MeshSonar" and
     // "Set your antenna first (open the panel)" were cut off), and the antenna line opens the antenna sheet itself.
@@ -175,8 +175,6 @@ class _IdleDock extends StatelessWidget {
 }
 
 /// Start is disabled with a reason when the phone cannot place pings at all (denied / not asked); approximate still starts, the strip warns.
-bool _locationUsable(AppState s) => s.locationNote == null || s.locationAccess == LocationAccess.approximate;
-
 /// Start drive / Connect radio (idle) or Stop (driving): the one button at the thumb corner. 148x52 idle, 116x56 driving.
 class _StartStopButton extends StatelessWidget {
   final AppState state;
@@ -206,7 +204,7 @@ class _StartStopButton extends StatelessWidget {
           minimumSize: const Size(0, 52),
         ),
         // The antenna question no longer blocks Start (round 5 decision 4): startDriveNow records "Don't know".
-        onPressed: busy || (!driving && s.connected && s.locationNote != null && !_locationUsable(s))
+        onPressed: busy || (!driving && s.connected && s.locationStopsStart)
             ? null
             : () async {
                 if (driving) {

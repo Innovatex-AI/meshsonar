@@ -42,7 +42,8 @@ StripInfo? stripFor(AppState s, GpsHealth h) {
       return StripInfo(StripKind.preciseOff, 'Precise Location is off', actionLabel: 'Open Settings', action: gpsAction(), severe: true);
     }
     if (h.kind == GpsHealthKind.noPermission) {
-      return StripInfo(StripKind.permission, 'Location is off', actionLabel: 'Open Settings', action: gpsAction(), severe: true);
+      return StripInfo(StripKind.permission, 'Location is off',
+          actionLabel: s.locationNote?.action == LocationAction.ask ? 'Allow location' : 'Open Settings', action: gpsAction(), severe: true);
     }
     if (s.unsavedCount > 0) return StripInfo(StripKind.unsynced, '${s.unsavedCount} ping${s.unsavedCount == 1 ? '' : 's'} not saved yet, trying again');
     if (h.kind == GpsHealthKind.weak) {
