@@ -9,6 +9,7 @@ import 'api.dart' show WeatherSnapshot, openMeteoCredit;
 import 'drive_report.dart';
 import 'signal_scale.dart';
 import 'drive_weather_export.dart';
+import 'map_definition.dart' show MapDefinition;
 import 'report_pdf.dart';
 import 'rf_thresholds.dart';
 import 'time_format.dart' show utcStamp;
@@ -32,7 +33,7 @@ class DrivePdfColors {
   const DrivePdfColors({required this.signal, required this.neutral, required this.warning});
 
   /// The light theme's standard signal steps, for callers without a theme (tests, the default).
-  static int _signal(double snr) => const [0xFFB80321, 0xFFD84315, 0xFFF9A825, 0xFF7CB342, 0xFF1E8E3E][signalBand(snr) - 1];
+  static int _signal(double snr) => MapDefinition.bundled.signal('standard', dark: false).bands[signalBand(snr)];
   static const DrivePdfColors standard = DrivePdfColors(signal: _signal, neutral: 0xFF4A6270, warning: 0xFF8A6500);
 }
 

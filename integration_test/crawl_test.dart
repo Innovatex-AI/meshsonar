@@ -85,6 +85,8 @@ String _textsIn(Element root, {int max = 3}) {
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
   final dir = Platform.environment['CRAWL_CLAIMS'];
+  // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
+  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio') return false;
   if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
