@@ -427,17 +427,19 @@ void main() {
   });
 
   group('Claim my radio', () {
-    testWidgets('a phone that is not set up: both claim pages say so, and their buttons wait', (tester) async {
-      await open(tester, key: false);
+    testWidgets('a phone that is not set up: both claim pages offer to set it up in place of the claim button', (tester) async {
+      final h = await open(tester, key: false);
       await openScreen(tester, const ClaimRadioScreen());
-      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-radio-start'))).onPressed, isNull);
-      expect(find.text(claimNeedsSetUp), findsOneWidget);
+      expect(find.byKey(const Key('claim-radio-start')), findsNothing);
+      expect(find.text('Set this phone up first.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('set-up-phone'))).onPressed, isNotNull);
       await openScreen(tester, ClaimRepeaterScreen(initialKey: 'ab' * 32, initialName: 'Ridge'));
-      await tester.enterText(find.byKey(const Key('claim-password')), 'password');
+      await tester.scrollUntilVisible(find.byKey(const Key('set-up-phone')), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.byKey(const Key('claim-start')), findsNothing);
+      expect(find.byKey(const Key('claim-why-not')), findsNothing);
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pump();
-      await tester.scrollUntilVisible(find.byKey(const Key('claim-why-not')), 200, scrollable: find.byType(Scrollable).last);
-      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-start'))).onPressed, isNull);
-      expect(tester.widget<Text>(find.byKey(const Key('claim-why-not'))).data, claimNeedsSetUp);
+      expect(h.state.keyBusy || h.state.hasKey || h.state.keySetupError != null, isTrue, reason: 'the button set the phone up');
     });
 
     testWidgets('no radio: button disabled with the reason', (tester) async {

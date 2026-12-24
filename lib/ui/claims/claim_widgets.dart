@@ -12,9 +12,6 @@ import 'my_radios_screen.dart';
 const String claimDisclosure = 'Nothing on your repeater is changed. We never see or store your admin password. '
     'Claiming only lets you manage this radio, it never affects whether its data counts.';
 
-/// Why the claim button waits on a phone that has no key yet: the claim belongs to the phone's own key.
-const String claimNeedsSetUp = 'Set this phone up first, in Settings › Account.';
-
 /// A claim never decides whether data counts. Said on every claim screen.
 const String claimNeverGates = 'Claiming only lets you name a radio, hide its position and give it up. Every radio counts, claimed or not.';
 

@@ -204,6 +204,24 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
+/// Shown where a feature waits on this phone being set up: says so and sets it up on the spot.
+class SetUpPhoneFirst extends StatelessWidget {
+  final AppState state;
+  const SetUpPhoneFirst(this.state, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        if (state.keySetupError != null && !state.keyBusy) ErrorBanner(state.keySetupError!) else const Text('Set this phone up first.'),
+        const SizedBox(height: Gap.s),
+        FilledButton(
+          key: const Key('set-up-phone'),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: state.keyBusy ? null : () => state.requestKey(name: AppState.autoKeyName),
+          child: Text(state.keyBusy ? 'Setting up…' : 'Set up this phone now'),
+        ),
+      ]);
+}
+
 /// Small section heading for lists ("Nearby radios", "No radio?").
 class SectionLabel extends StatelessWidget {
   final String text;

@@ -12,6 +12,7 @@ import '../../core/claim_flow.dart';
 import '../../core/model.dart';
 import '../../core/node_claim.dart';
 import '../app.dart';
+import '../widgets.dart' show SetUpPhoneFirst;
 import 'claim_widgets.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
@@ -275,20 +276,19 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         ),
         onChanged: (_) => setState(() {}),
       ),
-      const SizedBox(height: Gap.m),
       const SizedBox(height: Gap.l),
-      FilledButton.icon(
+      if (!s.hasKey) SetUpPhoneFirst(s) else FilledButton.icon(
         key: const Key('claim-start'),
         style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
         icon: const Icon(Icons.verified_user_outlined),
         label: Text(restoring ? 'Put the name back' : 'Claim this repeater'),
         onPressed: canStart ? _start : null,
       ),
-      if (!canStart)
+      if (s.hasKey && !canStart)
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
           child: Text(
-            !s.hasKey ? claimNeedsSetUp : !connected ? 'Needs a connected radio.' : (!picked ? 'Pick or paste a repeater.' : (owned ? 'This repeater is already yours.' : 'Enter the admin password.')),
+            !connected ? 'Needs a connected radio.' : (!picked ? 'Pick or paste a repeater.' : (owned ? 'This repeater is already yours.' : 'Enter the admin password.')),
             key: const Key('claim-why-not'),
             style: t.textTheme.bodySmall,
           ),

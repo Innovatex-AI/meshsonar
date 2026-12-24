@@ -7,6 +7,7 @@ import '../drive/drive_controls.dart' show openConnect;
 
 import '../../core/claim_flow.dart';
 import '../app.dart';
+import '../widgets.dart' show SetUpPhoneFirst;
 import 'claim_repeater_screen.dart' show claimOutcomeTitle;
 import 'claim_widgets.dart';
 import '../design/adaptive_tiles.dart';
@@ -90,15 +91,16 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
         const SizedBox(height: Gap.m),
         Text(claimNeverGates, key: const Key('claim-never-gates'), style: t.textTheme.bodyMedium),
         const SizedBox(height: Gap.l),
-        FilledButton.icon(
+        // The claim belongs to the phone's own key, so a phone without one is set up first.
+        if (!s.hasKey) SetUpPhoneFirst(s) else FilledButton.icon(
           key: const Key('claim-radio-start'),
           style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
           icon: const Icon(Icons.verified_user_outlined),
           label: const Text('Claim my radio'),
-          onPressed: connected && s.hasKey ? _start : null,
+          onPressed: connected ? _start : null,
         ),
-        if (!connected || !s.hasKey)
-          Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text(s.hasKey ? 'Needs a connected radio.' : claimNeedsSetUp, style: t.textTheme.bodySmall)),
+        if (s.hasKey && !connected)
+          Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Needs a connected radio.', style: t.textTheme.bodySmall)),
       ];
     } else if (!_st.finished) {
       body = [

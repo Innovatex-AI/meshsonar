@@ -19,7 +19,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Packets heard without a repeater say "0 hops". They said "heard direct · Direct", one word with two meanings.
 - Search in messages and in the channel log: the field sits on the bar. Its box ran into the top and right edge of the screen.
 - Status names the last full hour; free IDs are counted in bytes like the rest of that page.
-- Phones on this account: a phone that is not set up is set up there. It used to send you to Settings with only a Back button.
+- **A phone that is not set up is set up where you need it**: on both claim pages, My radios, Run an observer, the public profile and Phones on this account. They used to send you to Settings.
 - Report a message says in two lines who gets the report and what they can do.
 - Map filters: the line says how many coverage cells are shown. The total beside it changed with the time filter and is gone.
 - Map style and filters: buttons that wrap to a second line no longer touch the line above.

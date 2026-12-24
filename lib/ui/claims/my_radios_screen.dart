@@ -13,6 +13,7 @@ import '../../core/map_off.dart';
 import '../../core/node_claim.dart';
 import '../../core/person_identity.dart' show PersonNotice;
 import '../app.dart';
+import '../widgets.dart' show SetUpPhoneFirst;
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import 'claim_radio_screen.dart';
 import '../account/person_observers_screen.dart';
@@ -173,9 +174,9 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                   key: const Key('my-radios-unavailable'),
                   child: Padding(
                     padding: const EdgeInsets.all(Gap.m),
-                    child: Text(s.hasKey
-                        ? 'This server does not offer radio claims yet, or has not confirmed this phone.'
-                        : 'Set this phone up first, in Settings › Account.'),
+                    child: s.hasKey
+                        ? const Text('This server does not offer radio claims yet, or has not confirmed this phone.')
+                        : SetUpPhoneFirst(s),
                   ),
                 ),
               if (enabled) ...[
