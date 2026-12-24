@@ -8,7 +8,7 @@ import 'package:meshsonar/chat/channel_secret.dart' show hashtagSecret16;
 import 'package:meshsonar/radio/inbound.dart' show RadioChannel;
 import 'package:meshsonar/radio/protocol.dart';
 
-import 'radio_page_test.dart' show done, open, rig, wait;
+import 'radio_page_test.dart' show advanced, done, open, rig, wait;
 
 void main() {
   test('frames: custom vars parse, default region set / clear / read', () {
@@ -47,6 +47,7 @@ void main() {
   testWidgets('Default region: set #cmh with its hashtag key, then No default region clears it', (tester) async {
     final r = rig();
     await open(tester, r);
+    await advanced(tester);
     expect(find.descendant(of: find.byKey(const Key('row-default-scope')), matching: find.text('None')), findsOneWidget);
     await tester.tap(find.byKey(const Key('row-default-scope')));
     await tester.pumpAndSettle();
@@ -88,6 +89,7 @@ void main() {
       RadioChannel(2, '', Uint8List(16)),
     ];
     await open(tester, r);
+    await advanced(tester);
     await wait(tester);
     final row = find.byKey(const Key('row-channel-count'));
     expect(row, findsOneWidget);
