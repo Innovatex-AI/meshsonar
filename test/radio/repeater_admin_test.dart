@@ -35,6 +35,11 @@ Future<Rig> rig({String password = 'secret', AdminLimits limits = const AdminLim
 }
 
 void main() {
+  test('region tree: the home region is marked ^ on air, and that mark is not part of its name', () {
+    final t = parseRegionTree('* F\n cmh^ F\n  dub^\n ohio');
+    expect([for (final n in t) (n.name, n.depth, n.floodAllowed)], [('*', 0, true), ('cmh', 1, true), ('dub', 2, false), ('ohio', 1, false)]);
+  });
+
   group('login', () {
     test('admin login works and a wrong password is plain silence', () async {
       final r = await rig(login: false);
@@ -345,7 +350,7 @@ void main() {
         ('lat', '91'),
         ('lat', 'abc'),
         ('lon', '-181'),
-        ('tx', '0'),
+        ('tx', '-10'),
         ('tx', '29'),
         ('flood.max', '65'),
         ('flood.advert.interval', '2'),

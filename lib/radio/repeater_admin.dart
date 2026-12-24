@@ -1244,7 +1244,8 @@ class RepeaterAdminSession {
 /// A server URL without `user:password@`.
 String redactUrl(String url) => url.replaceFirstMapped(RegExp(r'^([a-z][a-z0-9+.-]*://)[^/@\s]*@'), (m) => '${m[1]}');
 
-/// Parses the `region` dump: one region per line, indented one space per level, ` F` at the end when flooding is allowed.
+/// Parses the `region` dump: one region per line, indented one space per level, `^` after the home region's name, ` F` at
+/// the end when flooding is allowed (RegionMap::printChildRegions).
 List<RepeaterRegionNode> parseRegionTree(String dump) {
   final out = <RepeaterRegionNode>[];
   for (final raw in dump.split('\n')) {
@@ -1255,7 +1256,8 @@ List<RepeaterRegionNode> parseRegionTree(String dump) {
     }
     final body = raw.trim();
     final allowed = body.endsWith(' F');
-    final name = (allowed ? body.substring(0, body.length - 2) : body).trim();
+    var name = (allowed ? body.substring(0, body.length - 2) : body).trim();
+    if (name.endsWith('^')) name = name.substring(0, name.length - 1);
     if (name.isEmpty) continue;
     out.add(RepeaterRegionNode(name, depth, allowed));
   }
