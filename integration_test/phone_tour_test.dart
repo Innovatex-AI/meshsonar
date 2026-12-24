@@ -84,7 +84,7 @@ void main() {
         await shot(t, 'onboarding-$i');
       }
     }
-    for (final k in ['telemetry-keep', 'onboarding-done']) {
+    for (final k in ['onboarding-look-around', 'setup-later']) {
       final f = find.byKey(Key(k));
       if (await waitFor(t, f, timeout: const Duration(seconds: 3))) {
         await t.tap(f);
@@ -111,6 +111,21 @@ void main() {
         await _scrollShots(t, 'tab-${tab.toLowerCase()}');
       });
     }
+
+    // The map's Layers sheet, tab by tab.
+    await _step('map-layers', () async {
+      await _tab(t, 'Map');
+      await t.tap(find.byKey(const Key('drive-map-layers')));
+      for (final tab in ['layers', 'filters', 'style']) {
+        final f = find.byKey(Key('layers-tab-$tab'));
+        if (!await waitFor(t, f, timeout: const Duration(seconds: 5))) throw StateError('no $tab tab');
+        await t.tap(f);
+        await pumpFor(t, const Duration(seconds: 1));
+        await shot(t, 'map-layers-$tab');
+      }
+      await t.tap(find.byKey(const Key('layers-done')));
+      await pumpFor(t, const Duration(seconds: 1));
+    });
 
     // A conversation: the first row of the Chats list (the debug Simulator radio's Public channel when it is connected).
     await _step('conversation', () async {

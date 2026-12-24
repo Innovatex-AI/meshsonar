@@ -409,7 +409,7 @@ const String kBundledMapDefinitionJson = r'''
         {
           "kind": "outline",
           "band": 4,
-          "label": "Heard by phones: a phone heard a repeater here without pinging, in the colour of the average SNR it heard (not a measurement)"
+          "label": "Heard by phones: a phone heard a repeater here without pinging, in the color of the average SNR it heard (not a measurement)"
         }
       ]
     },
@@ -509,7 +509,7 @@ const String kBundledMapDefinitionJson = r'''
           "kind": "symbol",
           "symbol": "ping",
           "state": "heard",
-          "label": "Ping a repeater answered (colour = its SNR band)"
+          "label": "Ping a repeater answered (color = its SNR band)"
         },
         {
           "kind": "symbol",
@@ -532,7 +532,7 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "snr-link",
       "tap": "none",
-      "hint": "Repeater-to-repeater links: colour is the SNR, width the packets seen.",
+      "hint": "Repeater-to-repeater links: color is the SNR, width the packets seen.",
       "legend": [
         {
           "kind": "bands",
@@ -626,19 +626,19 @@ const String kBundledMapDefinitionJson = r'''
           "kind": "symbol",
           "symbol": "repeater",
           "state": "fresh",
-          "label": "Repeater heard in the last 24 h (solid ring)"
+          "label": "Active: heard in the last 48 hours (solid ring)"
         },
         {
           "kind": "symbol",
           "symbol": "repeater",
           "state": "recent",
-          "label": "Heard in the last 7 days (dashed ring)"
+          "label": "Quiet: last heard 48 hours to 14 days ago (dashed ring)"
         },
         {
           "kind": "symbol",
           "symbol": "repeater",
           "state": "stale",
-          "label": "Not heard for over 7 days (faded)"
+          "label": "Not heard lately: not heard for over 14 days, or never (faded)"
         }
       ],
       "controls": [
@@ -762,7 +762,7 @@ const String kBundledMapDefinitionJson = r'''
           "kind": "symbol",
           "symbol": "planlink",
           "state": "likely",
-          "label": "Planned link, likely to work (colour = verdict; dashed because it is a model)"
+          "label": "Planned link, likely to work (color = verdict; dashed because it is a model)"
         }
       ]
     }
@@ -829,7 +829,7 @@ const String kBundledMapDefinitionJson = r'''
     },
     {
       "id": "colour_blind",
-      "name": "Colour-blind safe",
+      "name": "Color-blind safe",
       "blurb": "Vermillion, orange, yellow, light blue and blue: warm is weak, cool is strong, never red against green. Link lines are dashed.",
       "themes": {
         "light": {
@@ -999,19 +999,19 @@ const String kBundledMapDefinitionJson = r'''
           "id": "fresh",
           "ring": "solid",
           "opacity": 1,
-          "label": "Heard in the last 24 h"
+          "label": "Active: heard in the last 48 hours"
         },
         {
           "id": "recent",
           "ring": "dashed",
           "opacity": 1,
-          "label": "Heard in the last 7 days"
+          "label": "Quiet: last heard 48 hours to 14 days ago"
         },
         {
           "id": "stale",
           "ring": "none",
           "opacity": 0.45,
-          "label": "Not heard for over 7 days"
+          "label": "Not heard lately: not heard for over 14 days, or never"
         }
       ]
     },
@@ -1239,7 +1239,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#0B6FB8",
             "dark": "#5AB0EE"
           },
-          "label": "Active: heard within its usual rhythm"
+          "label": "Active: heard in the last 48 hours"
         },
         {
           "id": "degraded",
@@ -1248,7 +1248,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A67A00",
             "dark": "#E8B10C"
           },
-          "label": "Degraded: heard, but less often than usual"
+          "label": "Quiet: last heard 48 hours to 14 days ago"
         },
         {
           "id": "silent",
@@ -1257,7 +1257,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#6B7280",
             "dark": "#8B95A3"
           },
-          "label": "Silent: nothing heard past its offline threshold (faded)"
+          "label": "Not heard lately: not heard for over 14 days, or never (faded)"
         },
         {
           "id": "unknown",
@@ -1266,7 +1266,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A3ACB8",
             "dark": "#5C6673"
           },
-          "label": "Unknown: not enough history to judge yet"
+          "label": "Not known yet: no time on record for when it was last heard"
         }
       ],
       "stroke": {
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "0410802d"
+  "version": "96957d03"
 }
 ''';
