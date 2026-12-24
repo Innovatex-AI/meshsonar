@@ -294,11 +294,11 @@ class _TraceBodyState extends State<_TraceBody> {
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.s),
                   child: NoteCard(
-                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} hash with ${a.otherNames.join(', ')}. '
+                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} short ID with ${a.otherNames.join(', ')}. '
                     '${_hashSize == 1 && _sizeFits(2) ? 'Use 2 bytes to tell them apart.' : 'The answer may come from the other one.'}',
                     key: Key('trace-ambiguous-${a.index}'),
                     kind: NoteKind.info,
-                    title: 'Two repeaters, one hash',
+                    title: 'Two repeaters, one short ID',
                   ),
                 ),
               const SizedBox(height: Gap.l),
