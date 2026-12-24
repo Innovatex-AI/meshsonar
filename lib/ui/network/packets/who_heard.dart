@@ -348,7 +348,7 @@ class _WhoHeardState extends State<WhoHeard> {
       timeOfDay(o.at, seconds: true, ifNull: 'time not known'),
       snrText(o.snr),
       if (o.rssi != null) '${o.rssi!.round()} dBm',
-      if (o.path.isEmpty && !ahead) 'heard direct',
+      if (o.path.isEmpty && !ahead) 'straight from its sender',
     ].join(' · ');
     return Padding(
       key: ValueKey('packet-obs-${o.id}'),

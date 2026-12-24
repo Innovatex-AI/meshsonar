@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - An observer's tables name their columns and units (Sending and Receiving were one column called "Value").
 - Sheets use the full width: the Rx log filter's Done is at the right edge, short packet details are no longer indented. The value of a planner fact and Refresh on the key card are at the right edge too.
 - A Log in button that waits for a password can be read (it was white on pale grey, near black on dark). Average signals have one decimal.
+- Packets heard without a repeater say "0 hops". They said "heard direct · Direct", one word with two meanings.
 - Map filters: the line says how many coverage cells are shown. The total beside it changed with the time filter and is gone.
 - Map style and filters: buttons that wrap to a second line no longer touch the line above.
 

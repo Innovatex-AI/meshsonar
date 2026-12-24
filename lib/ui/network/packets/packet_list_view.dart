@@ -688,7 +688,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
                     : packetTypeLabel(d.typeName)));
         final sub = d == null
             ? (p.problem ?? '')
-            : dotJoin([packetRouteLabel(d.route), d.hops == 0 ? 'heard direct' : '${d.hops} hop${d.hops == 1 ? '' : 's'}', '${d.size} bytes', d.hash.substring(0, 8)]);
+            : dotJoin([packetRouteLabel(d.route), '${d.hops} hop${d.hops == 1 ? '' : 's'}', '${d.size} bytes', d.hash.substring(0, 8)]);
         return AppListTile(
           key: ValueKey('myradio-row-${p.entry.seq}'),
           contentPadding: EdgeInsets.zero,
@@ -726,7 +726,7 @@ class _PacketRowTile extends StatelessWidget {
     final obs = row.observerCount;
     // What happened first, in plain words; the route kind (Flood / Direct) last.
     final sub = dotJoin([
-      row.hops == 0 ? 'heard direct' : '${row.hops} hop${row.hops == 1 ? '' : 's'}',
+      '${row.hops} hop${row.hops == 1 ? '' : 's'}',
       'heard by $obs observer${obs == 1 ? '' : 's'}',
       if (row.observationCount != null && row.observationCount! > obs) timesText(row.observationCount!),
       packetRouteLabel(row.route),

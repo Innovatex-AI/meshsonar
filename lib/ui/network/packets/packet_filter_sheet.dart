@@ -313,6 +313,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                 for (final c in _f.channels.where((c) => c != 'public'))
                   InputChip(label: Text(c.startsWith('tag:') ? '#${c.substring(4)}' : c), onDeleted: () => setState(() => _f = _f.copyWith(channels: {..._f.channels}..remove(c)))),
               ]),
+              const SizedBox(height: Gap.s),
               _entry(context, _channel, 'filter-channel', '#hashtag', _channelError, _addChannel),
               _title(context, 'Heard by'),
               SegmentedButton<PacketSourceFilter>(

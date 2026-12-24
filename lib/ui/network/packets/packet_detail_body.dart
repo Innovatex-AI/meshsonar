@@ -251,7 +251,7 @@ class PacketDetailBody extends StatelessWidget {
     // "Who heard it" heading counts the observers, so neither is said again here.
     final facts = <(String, String)>[
       if (d.firstSeen != null) ('Heard', '${tf.relativeTime(d.firstSeen, now: now)} · ${tf.shortDateTime(d.firstSeen, seconds: true)}'),
-      ('Hops', d.type == 9 ? '${(d.decodedFields['hopsCompleted'] ?? d.hops)} completed' : (d.hops == 0 ? 'none (heard direct)' : '${d.hops}')),
+      ('Hops', d.type == 9 ? '${(d.decodedFields['hopsCompleted'] ?? d.hops)} completed' : (d.hops == 0 ? '0, heard straight from its sender' : '${d.hops}')),
       if (!_showsWhoHeard && (d.source == PacketSource.v1 || d.source == PacketSource.legacy)) ('Heard by', '${d.observerCount} observer${d.observerCount == 1 ? '' : 's'}'),
       if (d.localSnr != null) ('Signal here', snrText(d.localSnr)),
       if (d.channel != null && !_titleNamesChannel) ('Channel', d.channel!.label),
