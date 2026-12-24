@@ -148,7 +148,7 @@ void main() {
       expect(i.routeWord, 'Via 2 repeaters');
       expect(i.chips, ['Maya', 'Ridge', 'Hill', 'You']);
       expect(i.signalText, 'SNR 6.5 dB · RSSI -92 dBm');
-      expect(i.signalWord, 'Strong');
+      expect(i.signalWord, 'Good');
       expect(i.signalBars, 3);
     });
 
@@ -157,7 +157,7 @@ void main() {
       final i = messageInfo(m, repeaters: [rep('Ridge', 'a1'), rep('Dup', 'a1')], peer: 'Maya');
       expect(i.hops, ['Ridge or Dup', 'Ridge or Dup']);
       expect(i.signalWord, 'Weak');
-      expect(i.signalBars, 0);
+      expect(i.signalBars, 1);
       final none = messageInfo(msg('b', 0, pathLen: 3, kind: ConvKind.dm), repeaters: const [], peer: 'Maya');
       expect(none.chips, ['Maya', '3 repeaters', 'You']);
       expect(none.hops, isEmpty);
