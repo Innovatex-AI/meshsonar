@@ -86,6 +86,7 @@ class ColourByControl extends StatelessWidget {
               const SizedBox(height: Gap.xs),
               Wrap(
                 spacing: Gap.s,
+                runSpacing: Gap.xs,
                 children: [
                   for (final o in def.options)
                     if (o.available)

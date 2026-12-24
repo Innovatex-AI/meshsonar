@@ -167,6 +167,8 @@ void main() {
       expect(find.byKey(const Key('map-filters')), findsOneWidget);
       expect(find.text('Showing 2 of your pings.'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key('filter-heard-heard')));
+      await settleLive(tester);
       await tester.tap(find.byKey(const Key('filter-heard-heard')));
       await settleLive(tester);
       expect(find.text('Showing 1 of 2 of your pings.'), findsOneWidget);
