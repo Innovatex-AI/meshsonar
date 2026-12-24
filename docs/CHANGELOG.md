@@ -8,6 +8,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.
 - **Layers stay usable:** Backup coverage, Who hears whom and Estimated positions can be turned on at any time, and a layer that is off no longer says it is loading.
 - **Live and Plan maps** have a button that shows where you are. The Contacts map shows names.
+
+## [1.0.26+136] — 2026-12-24 — Channels load over Wi-Fi, and your repeaters by name
+
 - **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.
 - **Android: MeshSonar links open the app**: a shared plan, a repeater, a packet, and the other pages the app has a screen for. On iPhone, links to Live, Pulse, Analytics, Tools, Regions, Status and the repeater list now open the app too.
 - **Android:** the fingerprint or face lock on saved repeater passwords works. Find sites looks up an address or postal code. Notifications show MeshSonar's own icon instead of a white square.
@@ -38,6 +41,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Check your repeaters from one page.** My repeaters has **Check all**: your radio asks each repeater you claimed for its battery and uptime, one at a time, and every row shows the answer and when. **Check once a day** does it for you while the app is open and your radio is connected, using the route your radio has saved, at any distance. It is off until you turn it on, and it never floods. A repeater with no saved route is asked only when you tap.
 - My repeaters says in one line how your repeaters are doing ("2 of 3 repeaters are active"), and no label is cut off.
 - **My repeaters uses the same words as the website:** Active (heard in the last 48 hours), Quiet (2 to 14 days) and Not heard lately. The car's list too.
+- **Over Wi-Fi, channels and their messages load again on a MeshSonar radio.** The radio's answer to another command was taken for its channel list, so the app showed no channels from the radio. If the channels cannot be read, the app tries again, and the radio's history waits until they are there.
 - **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors).
 
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
