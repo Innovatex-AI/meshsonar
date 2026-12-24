@@ -109,7 +109,7 @@ class CheckinAnswer {
   }
 }
 
-/// One battery / temperature answer of a repeater (`capabilities.repeaterReadings`, site 0240). [battery] = "liion" | "lifepo4" once its owner picked one.
+/// One battery / temperature answer of a repeater (`capabilities.repeaterReadings`, site 0238). [battery] = "liion" | "lifepo4" once its owner picked one.
 class RepeaterReading {
   final String key;
   final DateTime at;

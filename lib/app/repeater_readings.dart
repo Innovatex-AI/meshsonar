@@ -1,5 +1,5 @@
 // Repeater batteries the person reads in the app (the repeater's Status and Telemetry pages, Tools > Telemetry) shown on the repeater's MeshSonar page
-// (POST /api/cmh/repeater-readings, site 0240, capability `repeaterReadings`). Nothing is asked for this: only answers to the person's own taps.
+// (POST /api/cmh/repeater-readings, site 0238, capability `repeaterReadings`). Nothing is asked for this: only answers to the person's own taps.
 //
 // Follows the "Share with MeshSonar" switch. Sent: the repeater's key, the time, volts, temperature and the battery type its owner picked. No position
 // and nothing about the person or their radio, so privacy zones have nothing to hide here. No signal: kept on the phone up to 7 days (the server's

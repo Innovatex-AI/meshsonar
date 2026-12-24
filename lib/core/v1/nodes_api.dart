@@ -663,7 +663,7 @@ class NodeCheckup {
   final String headline;
   final List<CheckupFinding> findings;
   final String? regionName;
-  /// The newest battery reading (mV) taken over the radio, and when (site 0223, 0240); null when nobody read it.
+  /// The newest battery reading (mV) taken over the radio, and when (site 0223, 0238); null when nobody read it.
   final int? batteryMv;
   final DateTime? batteryAt;
   const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName, this.batteryMv, this.batteryAt});
