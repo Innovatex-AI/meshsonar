@@ -19,6 +19,7 @@ Nothing was taken away: rare rows and long explanations moved behind a closed li
 - **Unusual right now** names the observer and, on All regions, the region.
 - Battery: putting a changed setting back returns to the mode you had instead of staying Custom.
 - Switching off a kind of drive data now offers **Keep** as the main button; Delete is the red one under it.
+- The QR scanner's title can be read in the light theme (it was dark on black).
 - My radios says why when setting up the phone does not work.
 - **What's here and Nearby repeaters** name the repeaters you see on the map. On most phones both said there were none, because they read a list that is only filled when the launch sync has failed.
 - Radio settings, auto-add: the distance reads "Any distance" or "Up to 2 repeaters (max hops 3)".

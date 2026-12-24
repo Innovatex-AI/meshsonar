@@ -83,7 +83,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scan a QR code'),
+        title: Text('Scan a QR code', style: t.textTheme.titleLarge?.copyWith(color: Colors.white)),
         leading: IconButton(tooltip: 'Cancel', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.of(context).maybePop()),
       ),
       body: Stack(
