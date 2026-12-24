@@ -259,7 +259,7 @@ final class CoreFlows: XCTestCase {
     }
     FileManager.default.createFile(atPath: "\(env["SHOTS"] ?? "/tmp")/screen-off.start", contents: nil)
     XCUIDevice.shared.press(.home)
-    sleep(290)
+    sleep(300)
     app.activate()
     sleep(3)
     flow("screen-off-stop") {
