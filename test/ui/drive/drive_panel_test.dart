@@ -157,18 +157,24 @@ void main() {
     });
     final ids = <String>{};
     void walk(RenderObject r) {
-      ids.add(describeIdentity(r).split('#').last);
+      ids.add(describeIdentity(r)); // type and hash: the hash alone is five hex digits, and a panel row can share one
       r.visitChildren(walk);
     }
     walk(tester.renderObject(find.byType(CoverageMap)));
     expect(ids.length, greaterThan(5));
 
-    int mapLayouts() => lines.where((l) => l.startsWith('Laying out') && ids.any((id) => l.contains('#$id'))).length;
-    // Baseline: 60 idle frames (timers, the puck) -- whatever the map does by itself.
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+    int mapLayouts() => lines.where((l) => l.startsWith('Laying out') && ids.any((id) => l.contains(id))).length;
+    // Baseline: the map lays out once more when its own loading ends, which comes late on a busy machine. Wait for 60 idle frames with none.
+    var idle = 1;
+    for (var tries = 0; idle > 0 && tries < 20; tries++) {
+      lines.clear();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      idle = mapLayouts();
     }
-    final idle = mapLayouts();
+    expect(idle, 0, reason: 'the map settles by itself');
     lines.clear();
     final g = await tester.startGesture(Offset(200, panelTop(tester) + 10));
     for (var i = 0; i < 60; i++) {
@@ -178,7 +184,7 @@ void main() {
     }
     expect(mapLayouts(), 0,
         reason: 'the map subtree is not laid out while the panel moves (idle baseline: $idle): '
-            '${lines.where((l) => l.startsWith('Laying out') && ids.any((id) => l.contains('#$id'))).take(5).join(' | ')}');
+            '${lines.where((l) => l.startsWith('Laying out') && ids.any((id) => l.contains(id))).take(5).join(' | ')}');
     expect(lines.where((l) => l.startsWith('Laying out')), isNotEmpty, reason: 'the panel itself does lay out (the probe works)');
     expect(CellRasterLayer.totalPaints, paints);
     await g.up();
