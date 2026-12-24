@@ -211,11 +211,11 @@ final class PushChannel {
   func handleTap(_ info: [AnyHashable: Any]) -> Bool {
     guard PushChannel.isRepeaterAlert(info), let ms = info["ms"] as? [String: Any], let key = ms["key"] as? String else { return false }
     let tap = ["key": key, "event": (ms["event"] as? String) ?? "quiet"]
-    if let ch = channel {
-      ch.invokeMethod("tap", arguments: tap)
-    }
-    // Also kept for a cold start: the Flutter side may not be listening yet; it takes it once.
+    // Kept for a cold start, when Flutter is not listening yet and takes it once (takeLaunchTap); dropped when "tap" got there.
     launchTap = tap
+    channel?.invokeMethod("tap", arguments: tap) { [weak self] r in
+      if r == nil { self?.launchTap = nil }
+    }
     return true
   }
 }
