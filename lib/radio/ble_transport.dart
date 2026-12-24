@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_reactive_ble/flutter_reactive_ble.dart';
 
+import '../core/front_timeout.dart';
 import 'ble_transport_universal.dart' show requestAndroidBlePermissions;
 import 'radio_api.dart';
 
@@ -103,7 +104,8 @@ class BleRadioScanner implements RadioScanner {
     final sub = _ble
         .connectToDevice(
           id: device.id,
-          connectionTimeout: const Duration(seconds: 15),
+          // iOS: no limit in the plugin, so a request made in the background stays open and wakes the app (front_timeout.dart).
+          connectionTimeout: Platform.isIOS ? null : const Duration(seconds: 15),
         )
         .listen(
           (u) {
@@ -132,7 +134,7 @@ class BleRadioScanner implements RadioScanner {
     }
 
     try {
-      await connected.future.timeout(const Duration(seconds: 20));
+      await frontTimeout(connected.future, const Duration(seconds: 20), holdInBackground: Platform.isIOS);
       // The size one write may have. Android: ask for a large MTU (the radio offers 176, MAX_FRAME_SIZE); a write carries
       // MTU - 3 bytes. iOS negotiates by itself; the plugin's requestMtu then only REPORTS the largest write it allows.
       int? maxWrite;

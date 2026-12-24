@@ -5,7 +5,9 @@
 // One manager per app today (one radio). Sessions are instances, not singletons, so a second radio later is a second
 // session in this manager (design doc C section 3.2 item 8).
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import '../core/front_timeout.dart';
 import 'companion_link.dart' show MeshCoreCompanionLink;
 import 'radio_api.dart';
 import 'remote_request_queue.dart';
@@ -44,6 +46,9 @@ class RadioSessionManager {
   final LinkFactory linkFactory;
   final DateTime Function() _clock;
   final Duration connectTimeout;
+
+  /// The connect limit counts only while the app is in front (iOS, front_timeout.dart).
+  final bool holdConnectInBackground;
   final Duration startTimeout;
 
   LinkRadioSession? _session;
@@ -58,7 +63,9 @@ class RadioSessionManager {
     TxPolicy policy = const TxPolicy(),
     this.connectTimeout = const Duration(seconds: 25),
     this.startTimeout = const Duration(seconds: 20),
-  }) : _clock = clock ?? DateTime.now {
+    bool? holdConnectInBackground,
+  }) : _clock = clock ?? DateTime.now,
+        holdConnectInBackground = holdConnectInBackground ?? Platform.isIOS {
     arbiter = TxArbiter(clock: _clock, policy: policy);
   }
 
@@ -125,7 +132,7 @@ class RadioSessionManager {
   Future<LinkRadioSession> _open(RadioScanner scanner, RadioDevice device) async {
     ByteTransport? transport;
     try {
-      transport = await scanner.connect(device).timeout(connectTimeout);
+      transport = await frontTimeout<ByteTransport>(scanner.connect(device), connectTimeout, holdInBackground: holdConnectInBackground);
       final link = linkFactory(transport);
       final info = await link.start().timeout(startTimeout);
       final s = LinkRadioSession(link, info: info, clock: _clock, arbiter: arbiter);
@@ -204,7 +211,7 @@ class RadioSessionManager {
       while (keepGoing() && _state == LinkState.reconnecting) {
         attempt++;
         onAttempt?.call(attempt);
-        await Future<void>.delayed(delay(attempt));
+        await frontDelay(delay(attempt), endInBackground: holdConnectInBackground);
         if (!keepGoing() || _state != LinkState.reconnecting) break;
         try {
           final s = await _open(scanner, device);
