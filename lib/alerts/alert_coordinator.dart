@@ -185,9 +185,9 @@ class AlertCoordinator extends ChangeNotifier {
     if (c == null || id == null || !c.retryFailed(id)) pendingOpen.value = convKey;
   }
 
-  /// A message sent from outside the chat screen (a notification reply, Siri, the watch): queued like any message typed
-  /// in the app, then the conversation is marked read. The result says why when it could not be queued, so Siri and the
-  /// watch can say "too long" instead of "no radio".
+  /// A message sent from outside the chat screen (a notification reply, Siri): queued like any message typed
+  /// in the app, then the conversation is marked read. The result says why when it could not be queued, so Siri
+  /// can say "too long" instead of "no radio".
   OutsideSend sendOutside(String convKey, String text) {
     final c = _chat;
     final radioId = c?.listRadioId;
@@ -197,7 +197,7 @@ class AlertCoordinator extends ChangeNotifier {
       markReadOutside(convKey);
       return OutsideSend.sent(m.id);
     } on RadioNotConnectedForSend {
-      // Plan r2 4.4 rule 4: refused with the radio off, never "Sent" (Siri, CarPlay, the watch, a notification reply).
+      // Plan r2 4.4 rule 4: refused with the radio off, never "Sent" (Siri, CarPlay, a notification reply).
       return const OutsideSend.notConnected();
     } on MessageTooLong catch (e) {
       return OutsideSend.tooLong(e.maxBytes, e.actualBytes);
@@ -301,9 +301,7 @@ class AlertCoordinator extends ChangeNotifier {
   // ------------------------------------------------------------------ events
 
   Future<void> _onEvent(ChatEvent e) async {
-    // messageUpdated too: the watch's open thread shows Sending / Delivered / Failed as it changes.
     if (e.kind == ChatEventKind.messageAdded ||
-        e.kind == ChatEventKind.messageUpdated ||
         e.kind == ChatEventKind.conversationChanged ||
         e.kind == ChatEventKind.historyDeleted) {
       _conversations.add(null);
@@ -415,7 +413,7 @@ class AlertCoordinator extends ChangeNotifier {
 
   /// One of your own messages was given up on while you were not looking at its conversation: say so, like iMessage's
   /// "Message failed to send", with Send again. On screen the bubble already says it; elsewhere in the app a banner does;
-  /// with the app in the background (a reply from a notification, Siri or the watch, or a send right before locking the
+  /// with the app in the background (a reply from a notification or Siri, or a send right before locking the
   /// phone) a notification does. Shown whatever the conversation's notify mode: muting is about other people's messages.
   Future<void> handleUpdated(String? messageId) async {
     final chat = _chat;
@@ -604,7 +602,7 @@ class OutsideSend {
   const OutsideSend.refused() : messageId = null, error = 'refused', maxBytes = null, actualBytes = null;
   bool get ok => messageId != null;
 
-  /// Words for Siri and the watch.
+  /// Words for Siri.
   String get message => switch (error) {
         null => 'Sent.',
         'no radio' => 'No radio connected on the iPhone.',

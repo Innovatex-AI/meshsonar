@@ -7,7 +7,6 @@ import 'package:meshsonar/alerts/alert_coordinator.dart';
 import 'package:meshsonar/alerts/alert_prefs.dart';
 import 'package:meshsonar/chat/chat_service.dart' show ChatService;
 import 'package:meshsonar/chat/models.dart';
-import 'package:meshsonar/chat/quick_replies.dart';
 import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/platform/car_messaging.dart';
 import 'package:meshsonar/platform/local_notifications.dart';
@@ -197,25 +196,7 @@ void main() {
     r.car.stop();
   });
 
-  test('the watch gets a conversation thread oldest first, with who sent each message and whether it was ours', () async {
-    final r = _Rig();
-    await r.start();
-    r.h.service.handleInbound(_dm(100, 'first'));
-    r.h.clock.advance(1000);
-    r.h.service.handleInbound(_dm(101, 'second'));
-    await _settle();
-
-    final thread = await r.call('messages', {'key': r.h.bobConv});
-    expect(thread.map((m) => m['text']), ['first', 'second']);
-    expect(thread.first['sender'], 'Bob');
-    expect(thread.first['out'], isFalse);
-    expect(thread.first['state'], 'received');
-    expect(await r.call('messages', {'key': 'd:nobody'}), isEmpty);
-    expect(await r.call('messages', {'limit': 5}), isEmpty, reason: 'no key, no thread');
-    expect((await r.call('messages', {'key': r.h.bobConv, 'limit': 1})).single['text'], 'second', reason: 'the newest when limited');
-  });
-
-  test('the watch status line comes from the app once bound, and says not connected before that', () async {
+  test('the radio and drive status comes from the app once bound, and says not connected before that', () async {
     final r = _Rig();
     await r.start();
     CarMessaging.status = null;
@@ -245,26 +226,6 @@ void main() {
     expect(rows.any((m) => m['text'] == 'my reply'), isFalse);
   });
 
-  test('the watch gets the phone status words, why a message failed, and can try it again', () async {
-    final r = _Rig();
-    await r.start();
-    final m = r.h.service.send(radioId: radioA, convKey: r.h.bobConv, text: 'hello');
-    for (var i = 0; i < 30; i++) {
-      await r.h.service.pump();
-      r.h.clock.advance(6000);
-    }
-    await _settle();
-    final rows = await r.call('messages', {'key': r.h.bobConv});
-    final mine = rows.firstWhere((x) => x['id'] == m.id);
-    expect(mine['label'], 'Failed', reason: 'one vocabulary (messaging plan r2, slice 4)');
-    expect(mine['canRetry'], isTrue);
-    expect(mine['why'], contains('No confirmation came back'));
-
-    final res = await r.car.handle('retry', {'id': m.id}) as Map;
-    expect(res['ok'], isTrue);
-    expect(r.h.store.messages.get(m.id)!.state, isNot(MessageState.failed));
-  });
-
   test('a send that is too long says so in words, not "no radio"', () async {
     final r = _Rig();
     await r.start();
@@ -272,13 +233,5 @@ void main() {
     expect(res['ok'], isFalse);
     expect(res['error'], 'too long');
     expect(res['message'], contains('Say it shorter.'));
-  });
-
-  test('the watch gets the quick replies set on the phone', () async {
-    final r = _Rig();
-    await r.start();
-    expect(await r.car.handle('quickReplies', const {}), defaultQuickReplies);
-    saveQuickReplies(r.h.store, ['Copy', 'Heading home']);
-    expect(await r.car.handle('quickReplies', const {}), ['Copy', 'Heading home']);
   });
 }
