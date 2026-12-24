@@ -584,7 +584,9 @@ class ChatHistoryBook implements RadioHistoryBook {
         _ => null,
       };
 
+  /// Null: not for the radio. A wardrive channel, or somebody who is not in the contacts (the radio could not name them).
   Future<List<int>?> _offerKey(String conv) async {
+    if (ConvKey.kindOf(conv) != ConvKind.channel && store.contacts.byPrefix(radioId, ConvKey.body(conv)) == null) return null;
     if (ConvKey.kindOf(conv) == ConvKind.channel && (store.channels.getById(int.parse(ConvKey.body(conv)))?.isSystem ?? true)) return null;
     return _keyFor(conv);
   }

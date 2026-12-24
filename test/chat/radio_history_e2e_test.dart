@@ -211,6 +211,7 @@ void main() {
       before.dm(bob, 'old one', at: t, flags: HistFlag.read);
       before.typedDm(bob, 'old answer', at: t + 60, status: HistStatus.delivered);
       before.channel(1, 'Ann', 'old channel', at: t + 70);
+      before.dm(Uint8List.fromList(List.filled(32, 0xEE)), 'from a stranger', at: t + 80);
       await p.sync(before);
       p.service.markRead(bobConv);
       await p.disconnect(before);
