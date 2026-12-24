@@ -52,7 +52,7 @@ final class CoreFlows: XCTestCase {
 
   /// A tab's words are its name and "Tab 1 of 5", with the number of unread messages in front.
   func tab(_ name: String) throws {
-    closeAntennaSheet()
+    closeQuestions()
     let size = app.frame.height
     let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(name)\nTab "))
     for i in stride(from: q.count - 1, through: 0, by: -1) {
@@ -62,8 +62,9 @@ final class CoreFlows: XCTestCase {
     throw Miss(why: "no \(name) tab")
   }
 
-  /// A radio's first connection asks how its antenna is set up: closed with a tap beside the sheet, as people do.
-  func closeAntennaSheet() {
+  /// Questions the app asks once: how the antenna is set up (closed with a tap beside the sheet, as people do), and alerts.
+  func closeQuestions() {
+    if all("Get an alert when a message arrives?").firstMatch.exists { try? tap("Not now") }
     for _ in 0..<3 where all("antenna set up?").firstMatch.exists {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
       sleep(1)
@@ -151,7 +152,7 @@ final class CoreFlows: XCTestCase {
     while !seen("Set up MeshSonar") && !seen("antenna set up?") && Date() < end { usleep(400_000) }
     if seen("Set up MeshSonar") { try tap("Not now") }
     _ = seen("antenna set up?", 3)
-    closeAntennaSheet()
+    closeQuestions()
   }
 
   func openChat(_ name: String) throws {
@@ -177,6 +178,8 @@ final class CoreFlows: XCTestCase {
     field.tap()
     field.typeText(text)
     try tap("Send")
+    _ = seen("Get an alert when a message arrives?", 4)
+    closeQuestions()
     guard seen(text, 10) else { throw Miss(why: "the sent message is not in the chat") }
     shot("messages-channel")
     back()

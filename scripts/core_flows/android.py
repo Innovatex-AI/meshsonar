@@ -72,8 +72,10 @@ def tap(words, seconds=15):
     press(small[-1][1])
 
 
-def close_antenna_sheet():
-    """A radio's first connection asks how its antenna is set up: closed with Back, as people do."""
+def close_questions():
+    """Questions the app asks once: how the antenna is set up (closed with Back, as people do), and alerts."""
+    if seen("Get an alert when a message arrives?"):
+        tap("Not now")
     for _ in range(3):
         if not seen("antenna set up?"):
             return
@@ -81,7 +83,7 @@ def close_antenna_sheet():
 
 
 def tab(name):
-    close_antenna_sheet()
+    close_questions()
     h = max(n[1][3] for n in nodes())
     for n in reversed(find(f"{name}\nTab ")):  # with the number of unread messages in front
         if n[1][1] > h * 0.85:
@@ -186,7 +188,7 @@ def connect():
     if seen("Set up MeshSonar", 8):
         tap("Not now")
     seen("antenna set up?", 3)
-    close_antenna_sheet()
+    close_questions()
 
 
 def open_chat(name):
@@ -215,6 +217,8 @@ def messages(kind, live):
     text(f"From the phone {kind}")
     tap("Send")
     adb("shell", "input", "keyevent", "111")
+    seen("Get an alert when a message arrives?", 4)
+    close_questions()
     if not seen(f"From the phone {kind}", 10):
         raise Miss("the sent message is not in the chat")
     shot(f"{kind}-messages-channel")
