@@ -9,6 +9,8 @@ import 'region_dataset_fetch.dart';
 import 'report_csv.dart';
 import 'packet_words.dart';
 
+const _exportTypeWords = {4: 'advert', 5: 'group text', 6: 'group data'};
+
 /// A JSON leaf as a CSV cell: strings, numbers and booleans as they are, anything else (null, missing) empty.
 Object? _leaf(Object? v) => v is String || v is num || v is bool ? v : null;
 
@@ -118,8 +120,8 @@ class RegionReportExport {
       ReportTable(
         id: 'activity',
         label: 'Packets by type per ${jStr(act['bucket']) ?? 'day'}',
-        // The file's column names stay as they were (type_4_advert), the same as the website's.
-        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${('$t' == '4' ? 'advert' : packetTypeName(t)).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
+        // The file's column names stay as they were (type_4_advert, type_5_group_text), the same as the website's.
+        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${(_exportTypeWords[int.tryParse('$t')] ?? packetTypeName(t)).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
         rows: [
           for (final r in actRows)
             [_leaf(r['at']), _leaf(r['total']), for (final t in typeIds) _leaf(jMap(r['byType'])['$t']) ?? 0],
