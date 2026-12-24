@@ -11,6 +11,8 @@ Nothing was taken away: rare rows and long explanations moved behind a closed li
 - **What MeshSonar shares** opens as one line for each kind of data. Tap a line for the full text, which is unchanged.
 - A test holds each of these pages to its new size (`countPage` in `test/support/page_count.dart`), so they do not grow back.
 - For developers: the walk that taps every control now also presses delete, reset and disconnect, on made-up accounts and radios only, and `scripts/walk_phone.sh` runs it on a simulator or an emulator.
+- **Saved plans** has one way to import. A radio that is not paired has no "Forget this radio".
+- Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
 
 ## [1.0.26+139] — 2026-12-24 — Location can be allowed again
 
