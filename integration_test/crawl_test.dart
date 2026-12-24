@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
 
 import 'chat_harness.dart' show closeAntennaSheet;
 import 'read_only_http.dart';
@@ -27,7 +28,8 @@ final List<String> _roots = () {
 }();
 const _every = [
   'settings:display', 'settings:radio', 'settings:notifications', 'settings:wardriving', 'settings:privacy', 'settings:driver', //
-  'settings:storage', 'settings:about-section', 'settings', 'map', 'contacts', 'chats', 'tools:planner', 'tools:network', //
+  'settings:storage', 'settings:about-section', 'settings', 'map', 'contacts', 'chats', 'tools:planner', 'tools:network:live', //
+  'tools:network:packets', 'tools:network:nodes', 'tools:network:channels', 'tools:network:observers', 'tools:network:analytics', 'tools:network:tools', //
   'tools:my-repeaters', 'tools:drives', 'tools:trace', 'tools:discover', 'tools:regions', 'tools:adverts', 'tools:rxLog', //
   'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools',
 ];
@@ -197,6 +199,8 @@ List<_Item> _items(WidgetTester t) {
     final same = out.indexWhere((o) => (o.center - c).distance < 6);
     if (same >= 0) continue;
     if (e.findAncestorWidgetOfExactType<CupertinoNavigationBarBackButton>() != null || e.widget is CupertinoNavigationBarBackButton) continue;
+    // The Network sections are roots of their own (tools:network:packets): the strip that switches them is worked with the first one.
+    if (_root.split(':').length > 2 && !_root.endsWith(':live') && e.findAncestorWidgetOfExactType<AppBar>() != null && find.byType(NetworkSectionStrip).evaluate().isNotEmpty) continue;
     final tip = _tooltipAround(e);
     final text = _textsIn(e);
     final label = text.isNotEmpty ? text : (tip ?? _rowWords(e));
@@ -584,6 +588,13 @@ void main() {
           await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
           await t.tap(row);
           await pumpFor(t, const Duration(milliseconds: 1500));
+          if (parts.length > 2) {
+            final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
+            await t.ensureVisible(strip);
+            await pumpFor(t, const Duration(milliseconds: 300));
+            await t.tap(strip);
+            await pumpFor(t, const Duration(milliseconds: 1500));
+          }
         }
       }
 
