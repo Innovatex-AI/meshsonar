@@ -217,7 +217,7 @@ class _ProgressBody extends StatelessWidget {
       ('drives', 'Drives', groupInt(p.drives.length)),
       ('distance', 'Distance', u.distance(p.distanceM)),
       ('time', 'Time driving', formatDuration(p.driveTime)),
-      ('pings', 'Pings', groupInt(p.pings)),
+      ('pings', 'Pings', groupInt(p.txPings)),
       ('heard', 'Heard', p.heardPercent == null ? '—' : '${p.heardPercent}%'),
       ('cells', 'Cells mapped', groupInt(p.totalCells)),
       ('repeaters', 'Repeaters heard', groupInt(p.totalRepeaters)),
@@ -545,7 +545,7 @@ class ProgressCard extends StatelessWidget {
     final week = [for (final x in sessions) if (!isoMonday(tf.wallClock(x.session.startedAt)).isBefore(monday)) x];
     final tx = week.fold<int>(0, (a, x) => a + x.txCount);
     final heard = week.fold<int>(0, (a, x) => a + x.heardCount);
-    final pings = week.fold<int>(0, (a, x) => a + x.pingCount);
+    final pings = week.fold<int>(0, (a, x) => a + x.txCount);
     final line = week.isEmpty
         ? 'No drives yet this week (since Monday ${_day(monday)}).'
         : 'This week (since Monday ${_day(monday)}): ${week.length} drive${week.length == 1 ? '' : 's'}, ${groupInt(pings)} pings'

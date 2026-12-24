@@ -7,6 +7,7 @@
 // Build 76 had "Share", "Export" and "Export & share" for the drive file and hid the PDF behind an icon.
 // Exported files are UTC whatever the time setting and say so (Round 2 N-U8); a drive with no pings has no PDF or CSV
 // (never an empty file).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -88,7 +89,8 @@ Future<void> shareDrive(BuildContext context, String sessionId, DriveShareChoice
     return;
   }
   void fail(String message, Object e) {
-    if (context.mounted) showAppToast(context, '$message $e', kind: AppToastKind.error);
+    s.diagnostics.add('$message $e'); // the raw error is for the log, not for the driver
+    if (context.mounted) showAppToast(context, message, kind: AppToastKind.error);
   }
 
   DriveReport r;
@@ -99,7 +101,16 @@ Future<void> shareDrive(BuildContext context, String sessionId, DriveShareChoice
     return;
   }
   final line = battery ?? (report == null ? await driveBatteryLine(s, sessionId).catchError((Object _) => null) : null);
-  final w = await weatherForExport(s, r);
+  // On a weak signal the weather can take seconds: say something is happening instead of a tap that seems lost.
+  final slow = Timer(const Duration(seconds: 1), () {
+    if (context.mounted) showAppToast(context, 'Making the file…');
+  });
+  final List<WeatherSnapshot> w;
+  try {
+    w = await weatherForExport(s, r);
+  } finally {
+    slow.cancel();
+  }
   final base = 'meshsonar-report-${sessionId.split('-').first}';
   final title = exportTitleOf(s, r);
   try {

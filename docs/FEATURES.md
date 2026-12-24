@@ -534,7 +534,7 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   outcome "no_answer" only to a server with capability `noAnswer`.
 - **Repeater health** (build 122, `radio/repeater_probe.dart`): anonymous "regions" and "basic" requests, zero hop only, to repeaters that
   just answered a check, only when POST repeater-checks-due says they are due (3 days); results to POST repeater-checks.
-- **Flood scope** (Settings > Driving > Ping details, and the Drive panel's Floods row): the radio's saved default scope
+- **Flood scope** (Settings > Driving > Advanced ping settings, and the Drive panel's Floods row): the radio's saved default scope
   (CMD_GET_DEFAULT_FLOOD_SCOPE, firmware ver code 11+), which is what a flood carries; older firmware has none, so its
   floods are unscoped.
 - The **first ping goes out as soon as the drive has a fix of 50 m or better** (time and distance are both met at once); until

@@ -332,7 +332,9 @@ class _StatsGrid extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
       child: Column(children: [
         LayoutBuilder(builder: (context, box) {
-          final cols = box.maxWidth > 640 ? 4 : 2;
+          // One tile a row at the largest text, where "Distance" would break in the middle of the word.
+          final huge = MediaQuery.textScalerOf(context).scale(10) > 20;
+          final cols = huge ? 1 : (box.maxWidth > 640 ? 4 : 2);
           final w = (box.maxWidth - (cols - 1) * 8) / cols;
           return Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (label, value, key) in tiles) SizedBox(width: w, child: _Tile(label: label, value: value, valueKey: Key(key))),

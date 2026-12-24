@@ -657,7 +657,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     switch (id) {
       case 'estimated':
         final shown = estimatesToShow;
-        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} with no GPS, placed from neighbors', none: 'No estimated positions: every repeater that has links already has a position, or none has a neighbour with one.');
+        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} with no GPS, placed from neighbors', none: 'No estimated positions: every repeater that has links already has a position, or none has a neighbor with one.');
       case 'snrlinks':
         return _m3Feed(linkGraphState, snrLinesToShow.length, what: (n) => plural(n, 'link between located repeaters', 'links between located repeaters'), none: 'No links between located repeaters yet.');
       default:
