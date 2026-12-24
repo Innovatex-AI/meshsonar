@@ -16,6 +16,7 @@ import 'package:meshsonar/ui/map/node_symbol.dart' show LookSymbolPainter;
 import 'package:meshsonar/ui/map/still/path_layer.dart';
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart';
+import '../../../support/definition_v1.dart';
 
 MapDefinition _live() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
 
@@ -169,6 +170,7 @@ void main() {
     tearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
 
     test('without a page, or with a definition lacking pages, the caller\'s coverage set decides (build 73)', () {
+      ActiveMapDefinition.notifier.value = definitionV1;
       const caller = MapPreview(coverage: {'measured', 'predicted'});
       expect(caller.effectiveCoverage(prefs), {'measured', 'predicted'});
       const withPage = MapPreview(page: 'path', coverage: {'measured', 'predicted'});
@@ -204,6 +206,8 @@ void main() {
 
   group('ToolMap', () {
     testWidgets('without symbols.path it draws its pins and lines exactly as build 73 (no path key)', (tester) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       ToolMap.tilesEnabled = false;
       addTearDown(() => ToolMap.tilesEnabled = true);
       await tester.pumpWidget(MaterialApp(

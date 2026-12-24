@@ -3,11 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/colour_palette.dart';
-import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/ui/map/coverage_bands.dart';
 import 'package:meshsonar/ui/map/tools/drive_key.dart';
 
 import '../../../support/tool_definition.dart';
+import '../../../support/definition_v1.dart';
 
 Future<void> pump(WidgetTester t, Widget w, Brightness b) => t.pumpWidget(MaterialApp(
       theme: ThemeData(brightness: b),
@@ -47,7 +47,7 @@ void main() {
   });
 
   testWidgets('a definition without symbols.tools keeps the ping discs and drops the two tool swatches', (t) async {
-    await pump(t, DriveKey(hiddenPart: true, zones: 2, definition: MapDefinition.bundled), Brightness.light);
+    await pump(t, DriveKey(hiddenPart: true, zones: 2, definition: definitionV1), Brightness.light);
     expect(find.byKey(const Key('drive-key-bands')), findsOneWidget);
     expect(find.byKey(const Key('drive-key-hidden')), findsNothing);
     expect(find.byKey(const Key('drive-key-zone')), findsNothing);
@@ -60,7 +60,7 @@ void main() {
   });
 
   testWidgets('nothing to say draws nothing', (t) async {
-    await pump(t, DriveKey(dots: false, zones: 1, definition: MapDefinition.bundled), Brightness.light);
+    await pump(t, DriveKey(dots: false, zones: 1, definition: definitionV1), Brightness.light);
     expect(find.byKey(const Key('drive-key')), findsNothing);
   });
 }

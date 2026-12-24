@@ -72,8 +72,8 @@ void main() {
 
     await tester.scrollUntilVisible(find.byKey(const ValueKey('detail-ping-p1')), 200, scrollable: scroll);
     expect(find.text('Heard nothing'), findsOneWidget);
-    expect(find.text('2 repeaters · Strong'), findsOneWidget);
-    expect(find.text('1 repeater · Good'), findsOneWidget);
+    expect(find.text('2 repeaters · Good'), findsOneWidget);
+    expect(find.text('1 repeater · Fair'), findsOneWidget);
     // One line per ping: the echoes are in the ping's own sheet, which a tap opens.
     expect(find.text('SNR -4.0 dB · 2 hops'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('detail-ping-p1')));

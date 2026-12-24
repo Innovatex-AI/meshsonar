@@ -82,6 +82,9 @@ MapPrefs _openPrefs() => MapPrefs(read: () async => _file, write: (s) async => _
 RegionRepeaters roster(List<RegionRepeater> rows) =>
     RegionRepeaters(regionSlug: 'cmh', status: const RosterStatus(state: 'ready'), rows: rows, counts: const {});
 
+/// The label of a link nobody measured, in the definition's own words.
+final String noReading = MapDefinition.parse(_body).layerDef('snrlinks')!.legend.firstWhere((l) => l.state == 'none').label!;
+
 void main() {
   setUp(() {
     _file = null;
@@ -363,14 +366,14 @@ void main() {
       m.setLayer('redundancy', true); // a layer's key shows while it is on (off shows the definition's hint)
       m.setLayer('snrlinks', true);
       await t.pumpAndSettle();
-      expect(find.text('Redundancy'), findsOneWidget);
-      expect(find.text('Links by SNR'), findsOneWidget);
-      expect(find.text('Estimated positions'), findsOneWidget);
+      for (final id in ['redundancy', 'snrlinks', 'estimated']) {
+        expect(find.text(d.layerDef(id)!.name), findsOneWidget, reason: id);
+      }
       // Inline keys: identical labels to the web legend (the definition's).
       for (final l in d.layerDef('redundancy')!.legend) {
         expect(find.text(l.label!, skipOffstage: false), findsWidgets, reason: l.label);
       }
-      expect(find.text('Seen relaying, no SNR (width = packets)', skipOffstage: false), findsWidgets);
+      expect(find.text(noReading, skipOffstage: false), findsWidgets);
     });
 
     testWidgets('a definition from before M3: no new rows, and only Chart / Light / Dark in the base map picker', (t) async {
@@ -429,8 +432,8 @@ void main() {
           expect(find.text(l.label!), findsOneWidget, reason: l.label);
         }
       }
-      expect(find.text('Seen relaying, no SNR (width = packets)'), findsOneWidget);
-      expect(find.textContaining('Link SNR (reported neighbor tables and measured /neighbors reports):'), findsOneWidget);
+      expect(find.text(noReading), findsOneWidget);
+      expect(find.textContaining(d.layerDef('snrlinks')!.legend.firstWhere((l) => l.kind == 'bands').label!), findsOneWidget);
     });
   });
 }

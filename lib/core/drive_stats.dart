@@ -3,6 +3,9 @@
 import 'dart:math' as math;
 
 import 'model.dart';
+import 'signal_scale.dart';
+
+export 'signal_scale.dart' show signalWord, signalWords;
 
 /// Great-circle distance in metres (haversine, mean Earth radius).
 double haversineM(double lat1, double lon1, double lat2, double lon2) {
@@ -132,18 +135,6 @@ String formatDuration(Duration? d) {
   if (d.inHours < 1) return '${d.inMinutes} min';
   return '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')} min';
 }
-
-/// The word for a reply's SNR, the same steps as the website's coverage levels and the app's signal words (strong from
-/// +5 dB, good from 0, fair from -5, weak below).
-String signalWord(double snr) {
-  if (snr >= 5) return 'Strong';
-  if (snr >= 0) return 'Good';
-  if (snr >= -5) return 'Fair';
-  return 'Weak';
-}
-
-/// "Strong (10.5 dB)": the word first, the number after it. "—" when not measured.
-String signalWords(double? snr) => snr == null ? '—' : '${signalWord(snr)} (${snr.toStringAsFixed(1)} dB)';
 
 /// How a drive went, in one of five words (Round 5 D-1, decision 7).
 enum DriveVerdictKind {

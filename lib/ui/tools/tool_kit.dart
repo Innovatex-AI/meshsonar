@@ -17,6 +17,7 @@ import '../../radio/protocol.dart' show AdvType;
 import '../map/look_marker.dart';
 import '../map/still/path_layer.dart';
 import '../map/still/path_map.dart';
+import '../../core/signal_scale.dart';
 
 /// Smallest tap target (logical px).
 const double kToolTarget = 48;
@@ -374,14 +375,8 @@ class ToolHeading extends StatelessWidget {
 
 // ---------------------------------------------------------------- signal words
 
-/// The words for a link's SNR, from the website's coverage levels (strong from +5 dB, good from 0, fair from -5).
-String snrWord(double? snr) {
-  if (snr == null) return 'Unknown';
-  if (snr >= 5) return 'Strong';
-  if (snr >= 0) return 'Good';
-  if (snr >= -5) return 'Fair';
-  return 'Weak';
-}
+/// The word for a link's SNR ([signalWord]), "Unknown" when nobody measured it.
+String snrWord(double? snr) => snr == null ? 'Unknown' : signalWord(snr);
 
 /// "+3.2 dB" / "-4.0 dB" / "unknown".
 String fmtDb(double? v, {int digits = 1}) => v == null ? 'unknown' : '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(digits)} dB';

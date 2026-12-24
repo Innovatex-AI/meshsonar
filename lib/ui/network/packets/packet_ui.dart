@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/v1/packets_api.dart';
 import '../../design/app_type.dart';
 import '../../theme.dart';
+import '../../../core/signal_scale.dart';
 
 /// The inspector's colour of a byte group. One hue per group, tinted for the theme so text stays readable.
 Color byteGroupColor(BuildContext context, ByteGroup g) {
@@ -104,9 +105,7 @@ String ageText(DateTime at, DateTime now) {
 
 Color snrColor(BuildContext context, double snr) {
   final c = MeshSonarColors.of(context);
-  if (snr >= 5) return c.snrStrong;
-  if (snr >= -5) return c.snrMid;
-  return c.snrWeak;
+  return switch (signalTone(snr)) { SignalTone.good => c.snrStrong, SignalTone.fair => c.snrMid, SignalTone.weak => c.snrWeak };
 }
 
 /// The hop-confidence badge: what the server (or the phone) knows about a hop, said honestly.

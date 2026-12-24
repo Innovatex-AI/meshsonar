@@ -19,6 +19,7 @@ import 'package:meshsonar/ui/map/basemap_layer.dart' show BasemapLayer;
 import 'package:meshsonar/ui/settings/privacy_zones_screen.dart' show privacyZonesEdgeNote, privacyZonesExplain, zonesBasemap;
 import '../support/tool_definition.dart';
 import '../support/zones_harness.dart';
+import '../support/definition_v1.dart';
 
 Finder k(String key) => find.byKey(Key(key), skipOffstage: false);
 
@@ -87,7 +88,9 @@ void main() {
     });
   }
 
-  testWidgetsT('zones with the bundled definition keep the circles of build 73 and show no key', (tester) async {
+  testWidgetsT('zones without tool styles in the definition keep the circles of build 73 and show no key', (tester) async {
+    ActiveMapDefinition.notifier.value = definitionV1;
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
     final (_, map) = await pumpZones(tester);
     await addByTap(tester, map, 39.9612, -82.9988);
     expect(find.byType(PolygonLayer).evaluate().where((e) => (e.widget as PolygonLayer).polygons.any((p) => p.pattern.segments != null)), isEmpty);

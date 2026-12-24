@@ -23,6 +23,7 @@ import '../core/claim_flow.dart';
 import '../core/cmat_client.dart' show HttpCmatClient;
 import '../core/coverage_query.dart';
 import '../core/coverage_v2.dart';
+import '../core/signal_scale.dart';
 import '../core/diagnostics.dart';
 import '../core/data_categories.dart' show CategoryId, dataCategories;
 import '../core/drive_context.dart' show ContextSyncLedger, stripContextCategories, stripUnsentContextCategories;
@@ -966,6 +967,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (_settings.serverUrl != server) return;
       final was = _coverageMetaV2?.version;
       _coverageMetaV2 = r.value;
+      signalSf = presetSf(r.value.defaultPreset);
       // A server with per-layer `tileVersions` puts the layer's token in every tile key, so a new token already makes that
       // layer's tiles new and the other layers keep theirs. Without them a new global version empties the memory, as before.
       if (was != null && was != r.value.version && r.value.tileVersions.isEmpty) _tileStore?.clear();

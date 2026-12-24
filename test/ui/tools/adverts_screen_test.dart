@@ -95,7 +95,7 @@ void main() {
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('40.1300')), findsNothing);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$plain')), matching: find.text('Its clock is 10 min off from yours')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('Its clock')), findsNothing);
-    expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('+5.5 dB, strong')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('+5.5 dB, good')), findsOneWidget);
 
     await tester.tap(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.byType(InkWell)).first);
     await tester.pumpAndSettle();

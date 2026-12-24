@@ -8,6 +8,8 @@ import 'package:meshsonar/core/map_path_style.dart';
 
 MapDefinition _minor7() => MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
 
+final _v1 = MapDefinition.parse(File('test/fixtures/map_v2/definition-v1.json').readAsStringSync());
+
 void main() {
   test('reads the live symbols.path block', () {
     final s = MapPathStyle.of(_minor7())!;
@@ -43,8 +45,8 @@ void main() {
     expect(s.labelFor(2, 'Hilltop'), '2 · Hilltop');
   });
 
-  test('a definition without symbols.path answers null (bundled copy, version 1 answer)', () {
-    expect(MapPathStyle.of(MapDefinition.bundled), isNull);
+  test('a definition without symbols.path answers null (a version 1 answer)', () {
+    expect(MapPathStyle.of(_v1), isNull);
     final json = File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync();
     expect(MapPathStyle.of(MapDefinition.parse(json)), isNull);
   });

@@ -77,11 +77,22 @@ bool _claim(String screen) {
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
     f.createSync(exclusive: true);
+    f.writeAsStringSync(_root, flush: true);
     return true;
   } catch (_) {
-    return false;
+    return f.existsSync() && f.readAsStringSync() == _root; // this walk's own page, met again after a restart
   }
 }
+
+/// What an earlier run of this walk already worked (CRAWL_RESUME: a file). A walk the graphics driver of a container ends goes on after
+/// the item it died on: "T" is written before a tap, "O" once it opened a page (that one is tapped again, to reach the page).
+final File? _resume = Platform.environment['CRAWL_RESUME'] == null ? null : File(Platform.environment['CRAWL_RESUME']!);
+final Set<String> _before = () {
+  final lines = _resume != null && _resume!.existsSync() ? _resume!.readAsLinesSync() : const <String>[];
+  final opened = {for (final l in lines) if (l.startsWith('O ')) l.substring(2)};
+  return {for (final l in lines) if (l.startsWith('T ')) l.substring(2)}..removeAll(opened);
+}();
+void _note(String kind, String key) => _resume?.writeAsStringSync('$kind $key\n', mode: FileMode.append, flush: true);
 
 String? _tooltipAround(Element e) {
   String? tip;
@@ -409,6 +420,8 @@ class _Crawler {
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
         return;
       }
+      final key = '$screen|${x.item.id}';
+      if (_before.contains(key)) return;
       var i = await _find(x.item.id, x.scroll);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
@@ -425,6 +438,7 @@ class _Crawler {
       outside.clear();
       final face = _face(t), px = await _pixels(t), depth0 = _routeDepth(t), name0 = _screenName(t), tab0 = ShellController.active?.tab;
       taps++;
+      _note('T', key);
       await t.tapAt(i.center);
       await pumpFor(t, const Duration(milliseconds: 1100));
       final away = ShellController.active?.tab != tab0;
@@ -445,6 +459,7 @@ class _Crawler {
                           ? 'painted'
                           : 'nothing';
       _say('ITEM ${jsonEncode({...where, 'result': result, 'detail': err.isNotEmpty ? err.join(' / ') : outside.isNotEmpty ? outside.join(' ') : moved ? '${away ? '${ShellController.active?.tab.name} tab: ' : ''}$name1' : ''})}');
+      if (moved) _note('O', key);
       if (moved) {
         if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
           await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);

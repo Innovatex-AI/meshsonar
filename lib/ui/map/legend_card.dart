@@ -165,7 +165,10 @@ Widget legendEntryKey(BuildContext context, LegendEntryDef e, MapDefinition def)
       final col = Color(def.symbolColour('border', 'x', dark: br == Brightness.dark));
       return ExcludeSemantics(child: Container(width: 16, height: 2, color: col));
     case 'link':
-      return ExcludeSemantics(child: Container(width: 16, height: 3, decoration: BoxDecoration(color: mc.linkLine, borderRadius: BorderRadius.circular(2))));
+      // With its casing, as on the map: the white line alone would not show on a light card.
+      return ExcludeSemantics(
+        child: Container(width: 16, height: 6, decoration: BoxDecoration(color: mc.linkLine, border: Border.all(color: mc.linkLineCasing, width: 1.5), borderRadius: BorderRadius.circular(3))),
+      );
     case 'ping':
       return ExcludeSemantics(
         child: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: c[e.state == 'none' ? 0 : 4])),
@@ -293,7 +296,8 @@ class _LegendCardState extends State<LegendCard> {
             Text(l.name, style: (widget.asPanel ? t.textTheme.titleSmall : t.textTheme.labelMedium)?.copyWith(fontWeight: FontWeight.w600)),
             for (final e in l.legend)
               if (e.kind == 'bands') ...[
-                if (e.note != null) Text('${e.note}:', style: dim),
+                // The bands' own title (strongest first here; the website draws them as one ramp, which its note describes).
+                if ((e.label ?? e.note) != null) Text(e.label ?? '${e.note}:', style: dim),
                 for (var b = e.from ?? 5; (e.from ?? 5) >= (e.to ?? 1) ? b >= (e.to ?? 1) : b <= (e.to ?? 1); b += (e.from ?? 5) >= (e.to ?? 1) ? -1 : 1)
                   row(CoverageBandSwatch(band: b, colors: bands, size: 14), [label(b), ?widget.meta?.rangeText(b)].join('  ')),
               ] else

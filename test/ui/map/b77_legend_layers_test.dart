@@ -13,6 +13,7 @@ import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show kRosterLa
 import 'package:meshsonar/ui/map/legend_card.dart';
 import 'package:meshsonar/ui/map/parts/map_chips.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/definition_v1.dart';
 
 Widget _app(Widget child, {Brightness b = Brightness.dark}) => MaterialApp(
   theme: meshSonarTheme(b),
@@ -95,11 +96,12 @@ void main() {
       expect(v.order.first, 'coverage');
       expect(v.extras.map((e) => e.id), containsAll(['position', 'heardTick', 'cluster', 'selected', 'room', 'friend', 'meet']));
       expect(v.lineStyles.map((l) => l.label), ['Known hop', 'Likely hop', 'Hop nobody can place']);
-      final b = MapDefinition.bundled.legendDef;
+      final b = definitionV1.legendDef;
       expect(b.order, v.order);
       expect(b.noReplyLabel, 'No reply');
       expect(_v2m10().layerSections.map((s) => s.id), ['style', 'coverage', 'drive', 'repeaters', 'people', 'appearance', 'filters']);
-      expect(MapDefinition.bundled.layerSections, isEmpty);
+      expect(definitionV1.layerSections, isEmpty);
+      expect(MapDefinition.bundled.layerSections.map((s) => s.id), _v2m10().layerSections.map((s) => s.id));
       expect(layerSectionOf(MapDefinition.bundled.layerDef('measured')!), 'coverage');
       expect(layerSectionOf(MapDefinition.bundled.layerDef('observers')!), 'people');
     });

@@ -174,10 +174,6 @@ class ColourLanguage {
   /// this theme's surface, so it needs no `withValues(alpha:)`.
   final Color repeaterTint;
 
-  /// "No reply" (a ping nobody answered, a cell with no coverage): a neutral dark slate, so it no longer sits next to
-  /// the red Edge band as a second red. Not a signal band.
-  final Color noReply;
-
   /// The tapped-repeater / tapped-cell link line: white, drawn over [linkNeutralCasing] so it shows on any base map
   /// and is never a signal hue (the old line was orange, the Weak band's family).
   final Color linkNeutral, linkNeutralCasing;
@@ -188,7 +184,7 @@ class ColourLanguage {
   final Color friend, onFriend;
 
   /// Percent heard, low (first) to high (last): one accent hue, five steps. Use for heard %, "Best spot", heard per
-  /// week and the hop mix tints. Never the signal ramp. 0 % itself is [noReply].
+  /// week and the hop mix tints. Never the signal ramp. 0 % itself is the map's No reply.
   final List<Color> heardStops;
 
   /// Packet types, moved off the Standard palette's signal hues (no red, orange, amber, yellow or green). Slot order
@@ -204,7 +200,6 @@ class ColourLanguage {
     required this.repeater,
     required this.onRepeater,
     required this.repeaterTint,
-    required this.noReply,
     required this.linkNeutral,
     required this.linkNeutralCasing,
     required this.friend,
@@ -222,7 +217,6 @@ class ColourLanguage {
     repeater: Color(0xFFB4C6D0),
     onRepeater: Color(0xFF0C1E28),
     repeaterTint: Color(0xFF24394A),
-    noReply: Color(0xFF35425D),
     linkNeutral: Color(0xFFFFFFFF),
     linkNeutralCasing: Color(0xD9081219),
     friend: Color(0xFF6B8CFF),
@@ -248,7 +242,6 @@ class ColourLanguage {
     repeater: Color(0xFF3F5663),
     onRepeater: Color(0xFFFFFFFF),
     repeaterTint: Color(0xFFDDE5EA),
-    noReply: Color(0xFF0E1B2B),
     linkNeutral: Color(0xFFFFFFFF),
     linkNeutralCasing: Color(0xD90C1E28),
     friend: Color(0xFF2F54D6),
@@ -393,9 +386,6 @@ class MeshSonarColors extends ThemeExtension<MeshSonarColors> {
   Color get repeater => language.repeater;
   Color get onRepeater => language.onRepeater;
   Color get repeaterTint => language.repeaterTint;
-
-  /// "No reply" as a neutral dark slate (not the red definition band [silent]).
-  Color get noReply => language.noReply;
 
   /// The white link line and its dark casing (not the orange definition line [linkLine]).
   Color get linkNeutral => language.linkNeutral;

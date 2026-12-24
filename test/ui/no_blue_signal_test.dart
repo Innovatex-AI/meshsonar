@@ -24,7 +24,8 @@ void main() {
         expect(isBlue(mc.snrAt(t)), isFalse, reason: 'snrAt($t)');
       }
       final bands = CoverageBandColors.of(ColourPalette.standard, b);
-      for (var i = 0; i <= 5; i++) {
+      for (var i = 1; i <= 5; i++) {
+        // band 0, No reply, is a neutral slate and not a signal
         expect(isBlue(bands[i]), isFalse, reason: 'band $i');
       }
       // the strongest step is green

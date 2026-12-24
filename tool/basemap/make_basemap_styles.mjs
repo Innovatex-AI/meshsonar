@@ -259,8 +259,13 @@ function protomapsTopo(theme) {
   const all = protomapsTopoLayers(theme);
   return { version: 8, name: `meshsonar-protomaps-topo-${theme}`, ...identity(`meshsonar-protomaps-topo-${theme}`), sources: { protomaps: { type: "vector" } }, layers: sanitize(all, { omt: false }) };
 }
-/** M3 Satellite labels: the black flavour's label layers only (town and road names), untinted, drawn over the imagery inside our extract. */
-const protomapsLabelLayers = () => pmLayers("protomaps", namedFlavor("black"), { labelsOnly: true, lang: "en" }).filter((l) => !/^pois/.test(l.id));
+/** M3 Satellite labels: the black flavour's label layers only (town and road names), drawn over the imagery inside our extract. The
+ *  flavour's own dark gray names are made for a black map and vanish on imagery, so places are white, roads and water a shade under,
+ *  all on a dark halo. The website does the same (map-style.ts, imageryLabelPaint): change both. */
+const imageryInk = (id) => (/^places/.test(id) ? "#ffffff" : /water/.test(id) ? "#d3dfeb" : "#e6e9ec");
+const protomapsLabelLayers = () => pmLayers("protomaps", namedFlavor("black"), { labelsOnly: true, lang: "en" })
+  .filter((l) => !/^pois/.test(l.id))
+  .map((l) => ({ ...l, paint: { ...l.paint, "text-color": imageryInk(l.id), "text-halo-color": "#0e141b", "text-halo-width": 1.5 } }));
 function protomapsLabels() {
   const all = protomapsLabelLayers();
   return { version: 8, name: "meshsonar-protomaps-labels", ...identity("meshsonar-protomaps-labels"), sources: { protomaps: { type: "vector" } }, layers: sanitize(all, { omt: false }) };

@@ -7,7 +7,7 @@
 // noise is high (Round 5 D-14). Pure Dart: no Flutter imports.
 import 'api.dart' show WeatherSnapshot, openMeteoCredit;
 import 'drive_report.dart';
-import 'drive_stats.dart' show signalWord;
+import 'signal_scale.dart';
 import 'drive_weather_export.dart';
 import 'report_pdf.dart';
 import 'rf_thresholds.dart';
@@ -32,13 +32,7 @@ class DrivePdfColors {
   const DrivePdfColors({required this.signal, required this.neutral, required this.warning});
 
   /// The light theme's standard signal steps, for callers without a theme (tests, the default).
-  static int _signal(double snr) => snr >= 5
-      ? 0xFF1E8E3E
-      : snr >= 0
-          ? 0xFF7CB342
-          : snr >= -5
-              ? 0xFFF9A825
-              : 0xFFD84315;
+  static int _signal(double snr) => const [0xFFB80321, 0xFFD84315, 0xFFF9A825, 0xFF7CB342, 0xFF1E8E3E][signalBand(snr) - 1];
   static const DrivePdfColors standard = DrivePdfColors(signal: _signal, neutral: 0xFF4A6270, warning: 0xFF8A6500);
 }
 

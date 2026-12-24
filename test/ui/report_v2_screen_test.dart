@@ -80,7 +80,7 @@ void main() {
     expect(readingOf(tester, 'noise'), 'Noise floor: raised, -104 dBm');
     expect(readingOf(tester, 'rssi'), 'Reply strength: median -82 dBm, strongest -70 dBm');
     expect(readingOf(tester, 'txpower'), 'Transmit power: changed 1 time');
-    expect(readingOf(tester, 'distance'), 'Signal by distance: Strong under 1.0 km, fair at 2.0 km to 5.0 km');
+    expect(readingOf(tester, 'distance'), 'Signal by distance: Excellent under 1.0 km, fair at 2.0 km to 5.0 km');
     expect(readingOf(tester, 'gps'), 'GPS: good, within 6 m');
     expect(find.byKey(const Key('chart-noise')), findsNothing);
     await openRow(tester, 'noise');

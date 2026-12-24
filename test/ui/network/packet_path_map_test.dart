@@ -13,6 +13,7 @@ import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/map/still/path_layer.dart';
 import 'package:meshsonar/ui/network/packets/packet_detail_body.dart';
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/definition_v1.dart';
 
 Map<String, dynamic> _node(String key, String name) => {'key': key, 'name': name, 'role': 'repeater'};
 
@@ -86,6 +87,8 @@ void main() {
   });
 
   testWidgets('without symbols.path the packet page has no route map (build 73)', (t) async {
+    ActiveMapDefinition.notifier.value = definitionV1;
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
     t.view.physicalSize = const Size(1170, 6000);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);

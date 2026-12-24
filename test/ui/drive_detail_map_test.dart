@@ -16,13 +16,14 @@ import 'package:meshsonar/ui/map/layers/registry.dart' show kDefaultLayerState;
 
 import '../support/tool_definition.dart';
 import 'fakes.dart';
+import '../support/definition_v1.dart';
 
 DrivePing at(String id, double lat, int sec) => DrivePing(id: id, ts: DateTime.utc(2026, 10, 16, 18, 0, sec), lat: lat, lon: -82.93, echoes: const []);
 
 void main() {
   group('driveDetailLayerState', () {
     test('the bundled definition has no preset: null, so build 73 keeps its default layers', () {
-      expect(driveDetailLayerState(MapDefinition.bundled), isNull);
+      expect(driveDetailLayerState(definitionV1), isNull);
     });
 
     test('the live preset: its layers on, the other definition layers off, the app extras kept', () {
@@ -75,7 +76,7 @@ void main() {
   });
 
   testWidgets('bundled definition: the key names the ping colours, no zone, no hidden line, nothing from the tool style', (tester) async {
-    await openDetail(tester, MapDefinition.bundled);
+    await openDetail(tester, definitionV1);
     expect(find.byKey(const Key('drive-key')), findsOneWidget);
     expect(find.byKey(const Key('drive-key-bands')), findsOneWidget);
     expect(find.byKey(const Key('drive-key-hidden')), findsNothing);
@@ -89,7 +90,7 @@ void main() {
     expect(map.extraLayers, isEmpty);
   });
 
-  for (final (name, def) in [('live definition', null), ('bundled definition', MapDefinition.bundled)]) {
+  for (final (name, def) in [('live definition', null), ('bundled definition', definitionV1)]) {
     testWidgets('$name: the Layers button opens the shared sheet for page drive-detail and a choice is remembered under that page', (tester) async {
       MapPrefs.shared.setLayerPrefs(kDriveDetailLayerPage, LayerPrefs.empty);
       addTearDown(() => MapPrefs.shared.setLayerPrefs(kDriveDetailLayerPage, LayerPrefs.empty));

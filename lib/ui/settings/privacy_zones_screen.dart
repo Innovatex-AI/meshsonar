@@ -441,8 +441,9 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
     final bannered = Stack(children: [
       Positioned.fill(child: map),
       if (_mode != _Mode.select) Positioned(left: Gap.s, right: Gap.s, top: Gap.s, child: _modeBanner(context)),
-      // The key: what the dashed circle is (words from the definition; nothing when it has no tool style).
-      if (zones.isNotEmpty) Positioned(left: Gap.s, bottom: 24, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: DriveKey(dots: false, zones: zones.length))),
+      // The key: what the dashed circle is (words from the definition; nothing when it has no tool style). Away while a tap places a zone:
+      // at large text it would cover the spot.
+      if (zones.isNotEmpty && _mode == _Mode.select) Positioned(left: Gap.s, bottom: 24, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 220), child: DriveKey(dots: false, zones: zones.length))),
     ]);
     return height == null ? bannered : SizedBox(height: height, child: bannered);
   }

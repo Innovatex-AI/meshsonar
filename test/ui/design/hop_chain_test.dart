@@ -17,7 +17,7 @@ Future<void> pump(WidgetTester tester, List<HopNode> nodes, {double scale = 1.0,
 }
 
 List<HopNode> chain(int n, {bool weak = false, bool unknownMiddle = false}) => [
-      const HopNode('You', linkToNext: LinkQuality.strong),
+      const HopNode('You', linkToNext: LinkQuality.excellent),
       for (var i = 1; i < n - 1; i++)
         HopNode('Rep$i', detail: 'a$i', unknown: unknownMiddle && i == 1, linkToNext: weak && i == 1 ? LinkQuality.weak : LinkQuality.good),
       const HopNode('Maya'),
@@ -71,7 +71,7 @@ void main() {
 
     testWidgets('horizontal shows the quality words under the links', (tester) async {
       await pump(tester, chain(3, weak: true));
-      expect(find.text('Strong'), findsOneWidget);
+      expect(find.text('Excellent'), findsOneWidget);
       expect(find.text('Weak'), findsOneWidget);
     });
   });
@@ -79,7 +79,7 @@ void main() {
   group('VoiceOver text', () {
     test('a plain sentence with hashes and weak links', () {
       expect(describeHopChain(chain(4, weak: true)),
-          'Route: You, then Rep1 (a1), then Rep2 (a2), then Maya. You to Rep1 is a strong link. Rep1 to Rep2 is a weak link. Rep2 to Maya is a good link.');
+          'Route: You, then Rep1 (a1), then Rep2 (a2), then Maya. You to Rep1: excellent link. Rep1 to Rep2: weak link. Rep2 to Maya: good link.');
     });
     test('an unknown hop is named as such; an empty chain says no route', () {
       expect(describeHopChain([const HopNode('You'), const HopNode('a1', detail: 'a1', unknown: true), const HopNode('Maya')]),
@@ -96,9 +96,11 @@ void main() {
     });
 
     test('SNR to words', () {
-      expect(linkQualityOfSnr(8), LinkQuality.strong);
-      expect(linkQualityOfSnr(0), LinkQuality.good);
-      expect(linkQualityOfSnr(-9), LinkQuality.weak);
+      expect(linkQualityOfSnr(8), LinkQuality.excellent);
+      expect(linkQualityOfSnr(3), LinkQuality.good);
+      expect(linkQualityOfSnr(0), LinkQuality.fair);
+      expect(linkQualityOfSnr(-5), LinkQuality.weak);
+      expect(linkQualityOfSnr(-9), LinkQuality.edge);
       expect(linkQualityOfSnr(null), LinkQuality.unknown);
     });
   });

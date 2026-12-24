@@ -41,12 +41,13 @@ void main() {
   });
 
   test('signal words: strong from +5 dB, good from 0, fair from -5, weak below', () {
-    expect(signalWord(5), 'Strong');
-    expect(signalWord(4.9), 'Good');
-    expect(signalWord(0), 'Good');
-    expect(signalWord(-5), 'Fair');
-    expect(signalWord(-5.1), 'Weak');
-    expect(signalWords(10.5), 'Strong (10.5 dB)');
+    expect(signalWord(7.5), 'Excellent');
+    expect(signalWord(2.5), 'Good');
+    expect(signalWord(-2.5), 'Fair');
+    expect(signalWord(-7.5), 'Weak');
+    expect(signalWord(-7.6), 'Edge');
+    expect(signalWord(-7.6, sf: 10), 'Good', reason: 'a slower radio setting decodes weaker signals');
+    expect(signalWords(10.5), 'Excellent (10.5 dB)');
     expect(signalWords(null), '—');
   });
 }

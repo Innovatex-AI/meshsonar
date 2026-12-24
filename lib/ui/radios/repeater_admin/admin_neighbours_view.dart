@@ -13,6 +13,7 @@ import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'dashboard_widgets.dart';
 import '../../../core/hop_words.dart';
+import '../../../core/signal_scale.dart';
 
 class AdminNeighboursView extends StatefulWidget {
   final RepeaterAdminController controller;
@@ -31,8 +32,6 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
       if (mounted && c.neighbours == null) c.loadNeighbours();
     });
   }
-
-  static String _snrWord(double snr) => snr >= 5 ? 'strong' : (snr >= 0 ? 'good' : (snr >= -5 ? 'fair' : 'weak'));
 
   @override
   Widget build(BuildContext context) {
@@ -99,8 +98,8 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
   Widget _row(BuildContext context, RepeaterNeighbour n) {
     final colors = AppColors.of(context);
     final name = c.nameFor(n.prefixHex);
-    final word = _snrWord(n.snrDb);
-    final snrColor = n.snrDb >= 5 ? colors.accent : (n.snrDb >= -5 ? colors.textPrimary : colors.danger);
+    final word = signalWord(n.snrDb).toLowerCase();
+    final snrColor = switch (signalTone(n.snrDb)) { SignalTone.good => colors.accent, SignalTone.fair => colors.textPrimary, SignalTone.weak => colors.danger };
     return Semantics(
       key: Key('neighbour-${n.prefixHex}'),
       container: true,
