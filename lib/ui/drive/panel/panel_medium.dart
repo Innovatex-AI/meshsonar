@@ -12,7 +12,8 @@ import '../../../app/app_state.dart';
 import '../../../core/heard.dart' show haversineM;
 import '../../../core/hop_words.dart' show unknownHop;
 import '../../../core/model.dart';
-import '../../../core/region_repeaters_api.dart' show RegionRepeater;
+import '../../../core/repeater_points.dart' show MapRepeaterRow;
+import '../../../radio/path_tools.dart' show meshId;
 import '../../../radio/radio_api.dart' show GeoFix;
 import '../../design/tokens.dart';
 import '../../drive_stats.dart' show formatDuration;
@@ -40,17 +41,17 @@ class NearbyRepeater {
   const NearbyRepeater(this.key, this.name, this.distanceM);
 }
 
-/// The [count] nearest placed repeaters or rooms to [here] from the region roster. Pure, so it is tested without a screen.
-List<NearbyRepeater> nearestRepeaters(Iterable<RegionRepeater> roster, double lat, double lon, {int count = 3}) {
-  final out = <NearbyRepeater>[];
-  for (final r in roster) {
-    if (r.lat == null || r.lon == null) continue;
-    if (r.role != 'repeater' && r.role != 'room') continue;
-    out.add(NearbyRepeater(r.key, r.name ?? r.hashPrefix, haversineM(lat, lon, r.lat!, r.lon!)));
-  }
+/// The [count] nearest of [known] (DriveMapModel.knownRepeaters) to a place. Pure, so it is tested without a screen.
+List<NearbyRepeater> nearestRepeaters(Iterable<MapRepeaterRow> known, double lat, double lon, {int count = 3}) {
+  final out = <NearbyRepeater>[
+    for (final r in known) NearbyRepeater(r.key, repeaterRowName(r), haversineM(lat, lon, r.lat, r.lon)),
+  ];
   out.sort((a, b) => a.distanceM.compareTo(b.distanceM));
   return out.take(count).toList();
 }
+
+/// A repeater's name, or its short ID when it never sent one.
+String repeaterRowName(MapRepeaterRow r) => (r.name?.trim().isNotEmpty ?? false) ? r.name!.trim() : meshId(r.key);
 
 class MediumContent {
   /// Rebuilds on every state change because the panel's builder does (the caller wraps it in a listener).

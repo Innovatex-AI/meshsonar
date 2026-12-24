@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/core/personal_progress.dart';
+import 'package:meshsonar/core/drive_stats.dart' show DriveStats;
 import 'package:meshsonar/core/heard.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/drive_report.dart';
@@ -200,5 +202,28 @@ void main() {
     expect(x.bestSnr, 7);
     final band = r.rf.snrByDistance.firstWhere((b) => b.n > 0);
     expect(band.repeaters, 1);
+  });
+
+  test('the report, the drive page and Your progress count the same repeaters', () {
+    final full = 'a1b2${'c' * 60}';
+    final l = RepeaterLookup([
+      (RepeaterSource.cmat, [
+        RepeaterRef(key: full, name: 'BIT1', lat: 40.12, lon: -82.93),
+        RepeaterRef(key: 'd4${'1' * 62}', name: 'One', lat: 40.12, lon: -82.93),
+        RepeaterRef(key: 'd4${'2' * 62}', name: 'Two', lat: 40.12, lon: -82.93),
+      ]),
+    ]);
+    final pings = [
+      p('a', 0, 40.1001, -82.9001, echoes: const [Echo(repeater: 'a1', snrDb: 2), Echo(repeater: 'd4', snrDb: 2)]),
+      p('b', 10, 40.1002, -82.9002, echoes: [Echo(repeater: full, snrDb: 3), Echo(repeater: 'd4${'1' * 62}', snrDb: 3)]),
+      p('c', 20, 40.1002, -82.9002, echoes: const [Echo(repeater: 'ee', snrDb: 3)]),
+      p('d', 30, 40.1002, -82.9002, echoes: const [Echo(repeater: 'ee01', snrDb: 3)]),
+    ];
+    final report = DriveReport.compute(session: ses('s'), lookup: l, pings: pings).repeaters.length;
+    expect(report, 4, reason: 'BIT1, One, an ID two repeaters share, and an unknown one under two ID lengths');
+    expect(DriveStats.of(ses('s'), pings, lookup: l).repeaters, hasLength(report));
+    final all = PersonalProgress.compute([(ses('s'), pings)], lookup: l);
+    expect(all.totalRepeaters, report);
+    expect(all.drives.single.newRepeaters, report);
   });
 }

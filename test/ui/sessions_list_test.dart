@@ -142,7 +142,7 @@ void main() {
     await h.pumpApp(tester);
     await openDrivesTab(tester);
     await tester.pumpAndSettle();
-    expect(find.text('2 pings saved on this phone. Uploads start once the server confirms this phone.'), findsOneWidget);
+    expect(find.text('Saved on this phone. Uploads start once the server confirms this phone.'), findsOneWidget);
     expect(find.byKey(const Key('check-key')), findsOneWidget);
     expect(find.byKey(const Key('sync-all')), findsNothing);
     expect(find.byKey(const ValueKey('sync-d1')), findsNothing);

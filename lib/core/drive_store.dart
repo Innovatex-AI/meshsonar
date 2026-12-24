@@ -672,10 +672,12 @@ class JsonlDriveStore implements DriveStore, RecordedPingCount, TraceStore, MapH
         final synced = await _readIds(id, 'synced.txt');
         final rejected = await _readIds(id, 'rejected.txt');
         final held = await _readIds(id, 'zone_held.txt');
-        final txPings = pings.where((p) => p.kind == PingKind.tx);
+        final shown = pings.where((p) => !p.noAnswer);
+        final txPings = shown.where((p) => p.kind == PingKind.tx);
         final fresh = SessionSummary(
           session: s,
-          pingCount: pings.length,
+          pingCount: shown.length,
+          noAnswerCount: pings.length - shown.length,
           txCount: txPings.length,
           heardCount: txPings.where((p) => p.echoes.isNotEmpty || p.neighbor != null).length,
           syncedCount: pings.where((p) => synced.contains(p.id)).length,

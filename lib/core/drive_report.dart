@@ -228,12 +228,7 @@ class DriveReport {
     }
 
     // One repeater heard under a short and a long id is one row (canonicalHeardIds), named by its longest id.
-    final canon = canonicalHeardIds([
-      for (final p in sorted) ...[
-        for (final e in p.echoes) e.repeater,
-        if (p.neighbor != null) p.neighbor!.repeater,
-      ],
-    ], l);
+    final canon = canonicalHeardIds(heardIdsOf(sorted), l);
 
     final cellMap = <(int, int), ReportCell>{};
     final reps = <String, ReportRepeater>{};

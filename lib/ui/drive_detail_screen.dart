@@ -108,7 +108,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
               }
               if (!snap.hasData) return const Center(child: CircularProgressIndicator());
               final pings = List.of(snap.data!)..sort((a, b) => a.ts.compareTo(b.ts));
-              final st = DriveStats.of(ses, pings);
+              final st = DriveStats.of(ses, pings, lookup: s.lookup);
               final newestFirst = pings.reversed.toList();
               final shown = newestFirst.take(pingsShown).toList();
               // Nothing to map, chart or upload: say that once instead of a screen of zeros.
@@ -262,7 +262,7 @@ class _UploadLine extends StatelessWidget {
         if (kind == UploadBadgeKind.phoneOnly)
           Text(
             n > 0
-                ? '$n ping${n == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.'
+                ? 'Saved on this phone. Uploads start once the server confirms this phone.'
                 : 'The new name is saved on this phone. Uploads start once the server confirms this phone.',
             key: const Key('detail-phone-only'),
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),

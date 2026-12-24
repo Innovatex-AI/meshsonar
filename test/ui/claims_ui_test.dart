@@ -1,5 +1,7 @@
 // The claim screens: Settings > Claimed radios, Claim my radio, Claim a repeater, the repeater sheet button and the
 // "Owned by you" chip, with a fake server and a scripted radio. Also large text and dark mode, and the promise copy.
+import 'dart:io' show SocketException;
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Radio;
@@ -22,6 +24,7 @@ import 'package:meshsonar/ui/map/sheets/repeater_sheet.dart';
 import 'package:meshsonar/ui/settings/account_section.dart' show CreateKeyScreen;
 import 'package:meshsonar/ui/settings/my_radios_section.dart' show claimsNeedKey;
 import 'package:meshsonar/radio/protocol.dart' show RepeaterStatus;
+import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -241,6 +244,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.client.requestCalls, greaterThan(calls));
       expect(find.byType(CreateKeyScreen), findsNothing);
+    });
+
+    testWidgets('no key and no server: the button says why it did not work', (tester) async {
+      final h = await open(tester, key: false);
+      h.client.requestError = const SocketException('offline');
+      await openSettingsTab(tester);
+      await showSetting(tester, 'claims-need-key');
+      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byKey(const Key('claims-need-key')), matching: find.byType(ErrorBanner)), findsOneWidget);
     });
 
     testWidgets('capability + approved key: rows open the screens; Claim my radio needs a connected radio', (tester) async {

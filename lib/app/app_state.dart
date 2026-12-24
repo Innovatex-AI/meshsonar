@@ -4568,6 +4568,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get keyBusy => _keyBusy;
   String? _keyError;
   String? get keyError => _keyError;
+  bool _keyErrorIsPaste = false;
+
+  /// [keyError] unless it is about a key the person pasted: "Set up this phone now" makes a key itself, so "check you
+  /// copied all of it" under that button would make no sense.
+  String? get keySetupError => _keyErrorIsPaste ? null : _keyError;
 
   DateTime? _autoKeyNotBefore;
   int _autoKeyFails = 0;
@@ -4632,6 +4637,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// sign-up racing, or a reinstall that kept the Keychain all get the SAME driver back from the server (Dec 14 2026; the
   /// server answers 200 `existing`). An older server ignores the key and returns its own, which is then kept as the phone's.
   Future<bool> requestKey({required String name, String? callsign, String? email}) async {
+    _keyErrorIsPaste = false;
     if (hasKey) return true; // a key arrived meanwhile (the automatic sign-up finished): never a second sign-up
     _keyBusy = true;
     _keyError = null;
@@ -4772,6 +4778,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<bool> useExistingKey(String raw) async {
     // Keys never contain whitespace; a paste from a wrapped page or an email can carry a line break mid-key.
     final key = raw.replaceAll(RegExp(r'\s+'), '');
+    _keyErrorIsPaste = true;
     if (key.isEmpty) {
       _keyError = 'Paste your key (from the website or another phone).';
       notifyListeners();
@@ -4815,6 +4822,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final key = _settings.driverKey;
     if (key == null || key.isEmpty) return;
     _keyBusy = true;
+    _keyErrorIsPaste = false;
     _keyError = null;
     notifyListeners();
     try {

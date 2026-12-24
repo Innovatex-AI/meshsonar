@@ -14,6 +14,11 @@ Nothing was taken away: rare rows and long explanations moved behind a closed li
 - **Saved plans** has one way to import. A radio that is not paired has no "Forget this radio".
 - **Android: a GPS setting that changed while the app was behind** applies the moment you open the app again.
 - Announce says the same thing on every page that offers it.
+- **The Drives list counted nearby checks nobody answered as pings sent**, so "Heard" read lower there than in the drive's own report. Both now say the same.
+- **One count of repeaters heard** in the drive report, the drive's page and Your progress. A repeater heard under a short and a long ID was counted twice on the drive's page.
+- My radios says why when setting up the phone does not work.
+- **What's here and Nearby repeaters** name the repeaters you see on the map. On most phones both said there were none, because they read a list that is only filled when the launch sync has failed.
+- Radio settings, auto-add: the distance reads "Any distance" or "Up to 2 repeaters (max hops 3)".
 - Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
 
 ## [1.0.26+140] — 2026-12-24 — Drives keep recording with the screen off

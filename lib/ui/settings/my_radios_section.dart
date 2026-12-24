@@ -7,6 +7,7 @@ import '../../app/app_state.dart' show AppState;
 import '../claims/claim_radio_screen.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart';
+import '../widgets.dart' show ErrorBanner;
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -63,6 +64,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
                   Expanded(child: SettingsWhyNot(claimsNeedKey, style: t.textTheme.bodyMedium)),
                 ]),
                 const SizedBox(height: 10),
+                if (s.keySetupError != null && !s.keyBusy) ErrorBanner(s.keySetupError!),
                 Padding(
                   padding: const EdgeInsets.only(left: 40),
                   child: FilledButton.icon(

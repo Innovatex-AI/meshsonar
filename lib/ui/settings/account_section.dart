@@ -385,7 +385,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
               key: const Key('key-info'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 6),
           Text(keyStatusHelp(st.keyStatus), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          if (s.keyError != null && !_showPaste) ...[const SizedBox(height: 8), ErrorBanner(s.keyError!)],
+          if (s.keySetupError != null && !_showPaste) ...[const SizedBox(height: 8), ErrorBanner(s.keySetupError!)],
           // Dec 20 2026: moving this phone to another key (the QR on meshsonar.com > My phones) no longer needs Remove first.
           if (!_showPaste)
             Align(
@@ -537,7 +537,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                 Text(s.keyBusy ? 'Setting up this phone…' : driverKeyLine,
                     key: const Key('key-line'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 12),
-                if (s.keyError != null && !_showPaste) ErrorBanner(s.keyError!),
+                if (s.keySetupError != null && !_showPaste) ErrorBanner(s.keySetupError!),
                 FilledButton.icon(
                   key: const Key('key-create'),
                   style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),

@@ -65,7 +65,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<(PersonalProgress, LocalDrives)> _load() async {
     final s = AppScope.read(context);
     final local = await loadLocalDrives(s.services.store);
-    return (PersonalProgress.compute(local.drives, now: s.services.clock()), local);
+    return (PersonalProgress.compute(local.drives, now: s.services.clock(), lookup: s.lookup), local);
   }
 
   Future<ServerLoad> _loadServer({bool force = false}) async {

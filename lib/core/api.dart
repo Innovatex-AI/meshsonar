@@ -29,7 +29,13 @@ export 'plan_contract.dart';
 /// Per-session numbers for lists.
 class SessionSummary {
   final DriveSession session;
+
+  /// What the drive shows: pings sent and packets heard, without [noAnswerCount].
   final int pingCount;
+
+  /// Nearby checks no repeater answered. They upload but are not shown or counted anywhere in the app, or the share of
+  /// pings heard would read too low.
+  final int noAnswerCount;
 
   /// tx pings only. Used for the heard-% guard: an all-rx (discovery/listen-only) drive has no tx pings at all, so
   /// "0% heard" would misread as a failed drive rather than a successful listen session (see [lib/ui/drive_stats.
@@ -56,6 +62,7 @@ class SessionSummary {
   const SessionSummary({
     required this.session,
     required this.pingCount,
+    this.noAnswerCount = 0,
     int? txCount,
     required this.heardCount,
     required this.syncedCount,
@@ -64,9 +71,12 @@ class SessionSummary {
     this.sessionResendPending = false,
   }) : txCount = txCount ?? pingCount;
 
-  /// Pings still waiting to upload (neither confirmed nor rejected).
+  /// Everything recorded, shown or not.
+  int get recordCount => pingCount + noAnswerCount;
+
+  /// Records still waiting to upload (neither confirmed nor rejected).
   int get unsyncedCount {
-    final n = pingCount - syncedCount - rejectedCount - zoneHeldCount;
+    final n = recordCount - syncedCount - rejectedCount - zoneHeldCount;
     return n < 0 ? 0 : n;
   }
 

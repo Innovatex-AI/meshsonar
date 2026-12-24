@@ -328,7 +328,7 @@ class _Hero extends StatelessWidget {
               _HeroStat(
                 valueKey: const Key('report-grids'),
                 value: '${r.gridsMapped}',
-                label: 'cells mapped',
+                label: 'cells',
                 badge: r.newGrids > 0 ? '+${r.newGrids} new' : null,
               ),
               _HeroStat(
