@@ -118,7 +118,7 @@ class _SharingBodyState extends State<_SharingBody> {
       ]),
       InsetGroup(
         header: 'Region',
-        footer: 'The 3-letter airport code of the region the radio reports to, for example CMH.',
+        footer: 'The 3-letter airport code of the region the radio reports to, for example ORD.',
         rows: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),

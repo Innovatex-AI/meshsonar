@@ -907,7 +907,7 @@ class _SlotSheetState extends State<_SlotSheet> {
   String? _iataOk(String? v) {
     final x = (v ?? '').trim().toUpperCase();
     if (x.isEmpty) return null;
-    return RegExp(r'^[A-Z0-9]{3}$').hasMatch(x) ? null : 'Three letters or digits, e.g. CMH';
+    return RegExp(r'^[A-Z0-9]{3}$').hasMatch(x) ? null : 'Three letters or digits, e.g. ORD';
   }
 
   String? _userOk(String? v) =>
@@ -987,7 +987,7 @@ class _SlotSheetState extends State<_SlotSheet> {
           field('mqtt-field-iata', _iata, 'Airport code for the topic',
               help: [
                 region == null
-                    ? 'Your region has no 3-letter code: enter the nearest airport code (e.g. CMH).'
+                    ? 'Your region has no 3-letter code: enter the nearest airport code (e.g. ORD).'
                     : 'Default: $region, your region\'s airport code. Leave it to follow your region.',
                 if (preset?.needsRealIata ?? false) 'This site drops packets without a real airport code.',
               ].join(' '),

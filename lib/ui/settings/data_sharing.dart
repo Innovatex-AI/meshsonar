@@ -163,7 +163,7 @@ const DataCategory telemetryCategory = DataCategory(
     'Public packets in full: announces (what repeaters and radios announce about themselves), path and trace packets, and '
         'Public channel and # channel messages, which anyone with a radio can already read. Only after checking the '
         'packet really belongs to Public or a # channel',
-    'Your region code (for example CMH) and, unless you choose "Region only", the ~5 km area (a hexagon about '
+    'Your region code (for example ORD) and, unless you choose "Region only", the ~5 km area (a hexagon about '
         '5 km across) your phone was in. Never your exact position',
     'While a drive is recording: the exact position during a drive (from the drive\'s GPS, the same as its pings), never '
         'inside your privacy zones. The server holds it until the drive ends, then keeps only the part your drive keeps '
@@ -208,7 +208,7 @@ const String telemetryLocationRegionLabel = 'Region only';
 const String telemetryLocationApproxHelp =
     'Each packet carries the ~5 km hexagon your phone was in, so the map can tell where it was heard. Never your exact '
     'position.';
-const String telemetryLocationRegionHelp = 'Only your region code (for example CMH) goes with the packets.';
+const String telemetryLocationRegionHelp = 'Only your region code (for example ORD) goes with the packets.';
 
 /// Where every drive-context category's data goes for a server that does not accept it (stream 7 section 4.2/4.4:
 /// local first). [ownDriveDestinationNow] is the live version, for the server the app really uploads to.
