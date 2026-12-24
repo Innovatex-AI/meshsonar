@@ -152,7 +152,9 @@ class RegionPresetTile extends StatelessWidget {
     final Radio? radio = s.connected ? s.selfInfo?.radio : null;
     String fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
     final Widget body;
-    if (!loaded) {
+    if (region == null && s.regionIndex.isNotEmpty) {
+      body = Text('Choose a region on the map to see its preset.', style: muted);
+    } else if (!loaded) {
       body = Text('The region preset has not loaded yet.', style: muted);
     } else if (preset == null) {
       body = Column(
