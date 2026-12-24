@@ -16,6 +16,8 @@ import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../analytics/in_place_header.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine;
+import '../../design/app_surfaces.dart' show showAppToast;
+import '../keep_loaded.dart' show refreshFailedText;
 import '../packets/packet_ui.dart' show dotJoin;
 import 'tool_common.dart' show kToolPagePadding;
 
@@ -95,6 +97,8 @@ class _StatusScreenState extends State<StatusScreen> {
         _error = e;
         _loading = false;
       });
+      // A failed refresh leaves the report that is there and says so.
+      if (_report != null) showAppToast(context, refreshFailedText(e));
     } finally {
       api.close();
     }
@@ -123,7 +127,7 @@ class _StatusScreenState extends State<StatusScreen> {
         child: Padding(
           padding: const EdgeInsets.all(Gap.xl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(e is V1NotLive ? 'The status is not available from this server yet.' : "Can't reach MeshSonar.", key: const Key('status-error'), textAlign: TextAlign.center),
+            Text(e is V1NotLive ? 'The status is not available from this server yet.' : (e is V1Error ? e.message : 'The status did not load.'), key: const Key('status-error'), textAlign: TextAlign.center),
             const SizedBox(height: Gap.m),
             FilledButton(key: const Key('status-retry'), onPressed: _load, child: const Text('Try again')),
           ]),

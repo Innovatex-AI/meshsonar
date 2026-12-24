@@ -289,7 +289,7 @@ void main() {
       serve((r) async => fail ? json({'error': {'code': 'internal', 'message': 'boom', 'requestId': 'r-1'}}, 500) : json(status()));
       await t.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.dark), home: const StatusScreen(baseUrl: base)));
       await t.pumpAndSettle();
-      expect(t.widget<Text>(find.byKey(const Key('status-error'))).data, "Can't reach MeshSonar.");
+      expect(t.widget<Text>(find.byKey(const Key('status-error'))).data, 'The server has a problem right now. Try again in a minute.');
       expect(find.textContaining('r-1'), findsNothing, reason: 'no request id on screen');
       fail = false;
       await t.tap(find.byKey(const Key('status-retry')));

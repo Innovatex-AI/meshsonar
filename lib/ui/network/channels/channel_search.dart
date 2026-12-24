@@ -43,7 +43,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
   String _q = '';
   List<ChannelMessage> _rows = const [];
   String? _next;
-  bool _loading = false, _loadingMore = false;
+  bool _loading = false, _loadingMore = false, _moreFailed = false;
   Object? _error;
   int _gen = 0;
 
@@ -51,7 +51,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      if (_scroll.hasClients && _scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) unawaited(_more());
+      if (!_moreFailed && _scroll.hasClients && _scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) unawaited(_more());
     });
     final q = widget.initialQuery;
     if (q != null && q.isNotEmpty) {
@@ -94,6 +94,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
       _q = q;
       _loading = true;
       _error = null;
+      _moreFailed = false;
     });
     try {
       final p = await _api.search(q, channelId: widget.channelId);
@@ -118,7 +119,10 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
   Future<void> _more() async {
     if (_loadingMore || _loading || _next == null) return;
     final gen = _gen;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
     try {
       final p = await _api.search(_q, channelId: widget.channelId, cursor: _next);
       if (!mounted || gen != _gen) return;
@@ -128,7 +132,8 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
         _next = p.next;
       });
     } catch (_) {
-      // "Load more results" stays for another try
+      // Not tried again by scrolling (that would ask over and over): the button does it.
+      if (mounted && gen == _gen) setState(() => _moreFailed = true);
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
@@ -233,10 +238,10 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
             padding: const EdgeInsets.all(Gap.m),
             child: Center(
               child: _next == null
-                  ? Text('${_rows.length} ${_rows.length == 1 ? 'result' : 'results'}.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))
+                  ? const SizedBox.shrink()
                   : (_loadingMore
                       ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                      : TextButton(key: const Key('channel-search-more'), onPressed: _more, child: const Text('Load more results'))),
+                      : TextButton(key: const Key('channel-search-more'), onPressed: _more, child: Text(_moreFailed ? 'More results did not load. Try again' : 'Load more results', textAlign: TextAlign.center))),
             ),
           );
         }
