@@ -1,4 +1,4 @@
-// Network > Analytics (build 71, stream D): the website's 17 Analytics tabs as a plain list, same names and order as
+// Network > Analytics (build 71, stream D): the website's Analytics pages as a plain list, same names and order as
 // the site's Analytics menu (meshcore-insights src/components/analyzer/analytics/tabs.ts). A row opens the tab's site
 // page inside the app ([SitePageView]); `initialTab` (from an `/analytics/<slug>` link) shows that tab in place inside
 // the section, with a back arrow to the list.
@@ -51,7 +51,6 @@ const List<AnalyticsTab> analyticsTabs = [
   AnalyticsTab('hash-stats', 'ID sizes', 'How long they are and how often they repeat'),
   AnalyticsTab('hash-issues', 'Shared IDs', 'Repeaters that share a short ID'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
-  AnalyticsTab('roles', 'Roles', 'Repeaters, rooms, sensors and companions over time'),
   AnalyticsTab('scopes', 'Regions on packets', 'Which regions packets name and who passes them on'),
 ];
 
@@ -78,17 +77,18 @@ const List<(String header, List<String> slugs)> analyticsGroups = [
   ('Links', ['topology', 'neighbor-graph', 'route-patterns', 'distance']),
   ('Repeaters', ['repeater-metrics', 'rf-health', 'clock-health']),
   ('Short IDs', ['hash-stats', 'hash-issues']),
-  ('Nodes', ['nodes', 'roles', 'scopes']),
+  ('Nodes', ['nodes', 'scopes']),
 ];
 
-/// Old links that name a native page by another slug: the site's `/analytics/overview` is the native Overview.
-const Map<String, String> analyticsNativeAliases = {'overview': 'region-overview'};
+/// Old links that name a page by another slug: the site's `/analytics/overview` is the native Overview, and its Roles page is part of
+/// Node counts.
+const Map<String, String> analyticsNativeAliases = {'overview': 'region-overview', 'roles': 'nodes'};
 
 AnalyticsTab? analyticsTabOf(String? slug) {
   if (slug == null) return null;
   final s = slug.trim().toLowerCase();
   for (final t in analyticsTabs) {
-    if (t.slug == s) return t;
+    if (t.slug == s || t.slug == analyticsNativeAliases[s]) return t;
   }
   return null;
 }
@@ -192,7 +192,7 @@ class _AnalyticsSectionState extends State<AnalyticsSection> {
       // "All regions" has no native Overview: the website's network-wide one stands in.
       if (!widget.nativeRows.any((r) => r.slug == analyticsNativeAliases[analyticsHubOverview.slug])) siteRow(analyticsHubOverview),
     ];
-    // Every row is built (18 short rows), so a row far down can be scrolled to by name.
+    // Every row is built (17 short rows), so a row far down can be scrolled to by name.
     return SingleChildScrollView(
       key: const Key('analytics-section'),
       padding: const EdgeInsets.only(top: 12, bottom: 24),

@@ -4,7 +4,7 @@
 // hardware, "Hears directly", "Heard most". Each line shows only when the server sent its number.
 //   Stats: packets last hour and in 24 h, nodes heard in 24 h, noise now, battery, last report, airtime, clock,
 //   uptime, restarts. Links: Packets it heard (Packets filtered to this observer), Nodes it hears (jumps to "Heard
-//   most"), Compare with another observer, Noise and airtime at every observer (Analytics > RF Health), Show on the
+//   most"), Compare with another observer, Noise and airtime at every observer (Analytics), Show on the
 //   live map.
 //   Charts over 24 h: noise floor, airtime TX/RX, packets, battery; reboot marks; a missing sample is a gap, never a
 //   zero, and a 0 dBm noise sample is "no reading", so it is a gap too (N-V4).
@@ -187,7 +187,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
           detail: 'What both hear, and what only one does',
           onTap: () => _pushSite(sitePathOfTool('compare', 'a=${Uri.encodeQueryComponent(r.id)}'), 'Compare observers')),
       PageLink(
-          id: 'observer-rf-health', label: 'RF health at every observer', onTap: () => _openSection(NetworkRequest.analytics('rf-health', region: regionSlug))),
+          id: 'observer-rf-health', label: 'Noise and airtime at every observer', onTap: () => _openSection(NetworkRequest.analytics('rf-health', region: regionSlug))),
       PageLink(
           id: 'observer-live',
           label: 'Show on the live map',

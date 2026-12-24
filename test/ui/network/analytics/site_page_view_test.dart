@@ -240,7 +240,7 @@ void main() {
     await pump(tester, const Scaffold(body: AnalyticsSection(baseUrl: base, regionSlug: 'cmh')));
     // Build 77 (Round 2 W6, N-U10): no website Prefix Tool (the app's own tool), no website My Repeaters (native),
     // and the website Overview only where there is no native one (this list has no native rows, like All regions).
-    expect(analyticsTabs.length, 14);
+    expect(analyticsTabs.length, 13);
     expect(analyticsTabs.first.label, 'Signal');
     expect([for (final t in analyticsTabs) t.slug], isNot(anyOf(contains('prefix-tool'), contains('my-repeaters'), contains('overview'))));
     expect(analyticsTabOf('nodes')!.label, 'Node counts');

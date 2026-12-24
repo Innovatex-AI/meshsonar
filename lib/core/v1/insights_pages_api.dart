@@ -2,7 +2,6 @@
 //   GET /v1/insights/signal?window=     RF / Signal: SNR and RSSI spread, packets per hour, signal per packet type,
 //                                        noise floor per observer
 //   GET /v1/insights/nodes               Node counts: by status and role, busiest and best-heard nodes
-//   GET /v1/insights/roles               Roles: nodes, active in 24 h and clock trouble per role
 //   GET /v1/insights/rf-health           RF Health: noise and airtime at each observer
 //   GET /v1/insights/clocks?limit=       Clock Health: nodes whose clocks are wrong, worst first
 // Shapes: meshsonar-infra docs/planning/analyzer-api-contract.md section 8.6, checked against the live cmh server on
@@ -163,33 +162,6 @@ class NodeCountInsights {
   }
 }
 
-class RoleRow {
-  final String role;
-  final int nodes;
-  final int? active24h, clockBad;
-  final double? share, medianSkewS;
-  const RoleRow(this.role, this.nodes, {this.active24h, this.clockBad, this.share, this.medianSkewS});
-}
-
-class RoleInsights {
-  final int? total;
-  final List<RoleRow> roles;
-  const RoleInsights({this.total, this.roles = const []});
-
-  static RoleInsights parse(Object? j) {
-    final m = _m(j);
-    return RoleInsights(
-      total: _i(m['total']),
-      roles: [
-        for (final e in _l(m['roles']))
-          if (_s(_m(e)['role']) != null && _i(_m(e)['nodes']) != null)
-            RoleRow(_s(_m(e)['role'])!, _i(_m(e)['nodes'])!,
-                active24h: _i(_m(e)['active24h']), clockBad: _i(_m(e)['clockBad']), share: _d(_m(e)['share']), medianSkewS: _d(_m(e)['medianSkewS'])),
-      ]..sort((a, b) => b.nodes.compareTo(a.nodes)),
-    );
-  }
-}
-
 class ObserverRf {
   final String observer;
   final double? nowDbm, meanDbm, maxDbm, txPct, rxPct;
@@ -297,7 +269,6 @@ class InsightsPagesApi {
 
   Future<V1Envelope<SignalInsights>> signal({String window = '24h'}) => v1.get('insights/signal', SignalInsights.parse, query: {'window': window});
   Future<V1Envelope<NodeCountInsights>> nodes() => v1.get('insights/nodes', NodeCountInsights.parse);
-  Future<V1Envelope<RoleInsights>> roles() => v1.get('insights/roles', RoleInsights.parse);
   Future<V1Envelope<RfHealthInsights>> rfHealth() => v1.get('insights/rf-health', RfHealthInsights.parse);
   Future<V1Envelope<ClockInsights>> clocks({int limit = 100}) => v1.get('insights/clocks', ClockInsights.parse, query: {'limit': '$limit'});
 

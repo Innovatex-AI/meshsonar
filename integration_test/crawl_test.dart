@@ -367,10 +367,10 @@ class _Crawler {
     return i;
   }
 
-  Future<bool> _step(String id, double scroll) async {
+  Future<bool> _step(String id, double scroll, {bool wait = false}) async {
     var i = await _find(id, scroll);
     // On the way back in a page may still wait for its list.
-    for (var n = 0; i == null && n < 4; n++) {
+    for (var n = 0; wait && i == null && n < 4; n++) {
       await pumpFor(t, const Duration(milliseconds: 700));
       i = await _find(id, scroll);
     }
@@ -383,7 +383,8 @@ class _Crawler {
   /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
   Future<_Item?> _undo(List<(String, double)> changers, _Todo x, List<(String, double)> path) async {
     final screen = _screenName(t);
-    for (var n = 0; n < 2; n++) {
+    // The way back closes the Layers panel itself.
+    for (var n = 0; n < 2 && _root != 'map:layers'; n++) {
       await t.binding.handlePopRoute();
       await pumpFor(t, const Duration(milliseconds: 500));
       if (_screenName(t) != screen) break;
@@ -417,7 +418,7 @@ class _Crawler {
     if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
-      if (!await _step(id, at)) {
+      if (!await _step(id, at, wait: true)) {
         lost = 'no $id on $from';
         return false;
       }
@@ -514,7 +515,7 @@ class _Crawler {
         // The choice that was already made (the first tab): the way back once another one is picked, so it is tried first.
         changers.insert(0, (x.item.id, x.scroll));
       }
-      if (x.item.kind == 'switch') {
+      if (x.item.kind == 'switch' || (changed && x.item.around.startsWith('AppSwitchTile'))) {
         // Off and on again: both ways work, and the page is as it was.
         final again = await _find(x.item.id, x.scroll);
         if (again != null) {
