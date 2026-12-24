@@ -15,6 +15,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../app/app_state.dart';
+import '../../core/hop_words.dart';
 import '../../core/drive_report.dart';
 import '../../core/drive_stats.dart' show formatDuration, signalWords;
 import '../../core/map_tool_style.dart';
@@ -414,7 +415,7 @@ class _Highlights extends StatelessWidget {
     }
     final newReps = r.newRepeaters;
     if (newReps.isNotEmpty && r.earlierDrives > 0) {
-      final names = newReps.take(3).map((x) => s.repeaterName(x.id) ?? x.label).join(', ');
+      final names = newReps.take(3).map((x) => s.repeaterName(x.id) ?? (x.label == unknownHop ? 'an unknown one (${meshId(x.id)})' : x.label)).join(', ');
       items.add((Icons.cell_tower, m.repeater,
           'New repeater${newReps.length == 1 ? '' : 's'} heard: $names${newReps.length > 3 ? ' +${newReps.length - 3} more' : ''}.'));
     }
@@ -707,7 +708,7 @@ class _Leaderboard extends StatelessWidget {
             final details = [
               if (x.bestSnr != null) 'best ${signalWords(x.bestSnr)}',
               if (x.farthestM != null) 'up to ${s.units.distance(x.farthestM!)}',
-              if (name != null) meshId(x.id),
+              if (name == null) meshId(x.id),
             ].join(' · ');
             return Padding(
               key: ValueKey('report-rep-${x.id}'),

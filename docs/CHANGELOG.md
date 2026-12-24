@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## Unreleased
+## [Unreleased]
 
 - **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.
 - **Android: MeshSonar links open the app**: a shared plan, a repeater, a packet, and the other pages the app has a screen for. On iPhone, links to Live, Pulse, Analytics, Tools, Regions, Status and the repeater list now open the app too.
@@ -11,6 +11,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Repeaters on MeshCore 1.19:** set, change or turn off the read-only password, and choose which position the repeater announces.
 - **"Start drive" from Siri or the widget works when the app was closed.** It waits up to a minute for your radio.
 - iPhone widget, Lock Screen drive and launch screens are orange on graphite, like the rest of the app.
+- **Routes show repeater names, not IDs.** Messages, packets, pings, traces, drives and the path tools all name each repeater on the way. When two could fit you see both ("Scooter or Ridge"). The short ID stays only where nobody knows the name, in the ID tools, and in Copy route.
+- **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.
+- **Find route** for a repeater: the app looks for repeaters near you and suggests a route by name. With no suggestion it can ask everyone nearby once, and your radio learns the way. If nobody answers, the route you had is put back.
+- **Check your repeaters from one page.** My repeaters has **Check all**: your radio asks each repeater you claimed for its battery and uptime, one at a time, and every row shows the answer and when. **Check once a day** does it for you while the app is open and your radio is connected, using the route your radio has saved, at any distance. It is off until you turn it on, and it never floods. A repeater with no saved route is asked only when you tap.
+- **My repeaters uses the same words as the website:** Active (heard in the last 48 hours), Quiet (2 to 14 days) and Not heard lately. The car's list too.
 
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 

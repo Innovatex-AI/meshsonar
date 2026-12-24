@@ -6,6 +6,7 @@
 //
 // Unknown enum values are kept as sent and shown as "other" (contract 7). Pure Dart: no Flutter imports.
 import 'v1_client.dart' show v1Time;
+import '../hop_words.dart';
 
 /// Contract 1.5 type names by number.
 const Map<int, String> packetTypeWireNames = {
@@ -340,6 +341,12 @@ class PacketHop {
       snrDb: _d(j['snrDb']),
       ownPosition: PacketPosition.tryParse(j['position']),
     );
+  }
+
+  /// What this hop is called: core/hop_words.dart.
+  String get words {
+    final named = confidence == HopConfidence.unique || confidence == HopConfidence.likely ? node : null;
+    return hopWords(name: named?.label, sure: confidence != HopConfidence.likely, candidates: candidates.map((c) => c.node.label), total: candidatesTotal == 0 ? null : candidatesTotal);
   }
 
   /// The position of the resolved node (unique or likely): the hop's own position when the server sent one,

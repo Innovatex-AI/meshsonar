@@ -412,8 +412,24 @@ tab (Chats | Channels) and the Contacts tab (People | Nodes) from `ChatTabKind`;
   firmware and permission; `rx_facts.dart` correlates the 0x88 rx log with incoming messages (RSSI, hop hashes, time on air); `path_tools.dart` and
   `login_outcome.dart` hold route and login results.
 - Database v3 (see DATA_MODEL): path modes, ping and stats history, message radio facts, manual unread.
-- Routes: `ui/contacts/path_manager_screen.dart` is the Route screen, `route_picker_page.dart` the (hidden) choose-repeaters flow; Ping and Stats
-  sheets are `profile_sheets.dart` and `user_stats_sheet.dart`.
+- Routes: `ui/contacts/path_manager_screen.dart` is the Route screen, `route_edit_screen.dart` is Set route
+  (pick repeaters by name; `ContactManager.setRoute` writes it, PROTOCOL 16.4), `route_find_sheet.dart` is Find route (repeaters in range, then the
+  website's `GET /v1/nodes/{key}/route`, then one flood request on a tap). Ping and Stats sheets are `profile_sheets.dart` and `user_stats_sheet.dart`.
+
+### What a hop is called (`lib/core/hop_words.dart`)
+
+Every screen that shows a path uses `hopWords` (or `eitherOf`), never a short ID: "Scooter", "Likely Scooter", "Scooter or Ridge",
+"Scooter, Ridge or 3 more", "Unknown repeater". `ui/chat/hop_names.dart` resolves the IDs from the radio's contacts and the node list. The short ID
+stays only beside a repeater nobody can name, in the ID tools (prefix lookup, ID conflicts) and in Copy route, which copies the official app's
+format. The website has the same words in `meshcore-insights/src/lib/meshcore/hop-words.ts`: change both together.
+
+### Status checks (`lib/app/repeater_checks.dart`)
+
+My repeaters > Check all and Check once a day, for claimed repeaters only. One status request each, one at a time, through the shared
+`RemoteRequestQueue`; a sign-in only when the repeater does not know this radio and the phone holds the password. The daily check (off by default)
+runs with the app open, the radio connected and no drive running, uses saved routes at any distance, never floods, skips a repeater read in the last
+24 hours, and stops for one that was silent three days. By hand, a repeater with no route or no answer gets one flood request; if nothing was
+learned the old route goes back. Answers are uploaded as battery readings.
 
 ### Alerts (`lib/alerts/`, `lib/platform/local_notifications*.dart`, wave 2C)
 

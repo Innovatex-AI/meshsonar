@@ -3,9 +3,10 @@
 // (official v1.52) and resets it. 2026-12-07: "Find a route now" and "Test this route" are gone (Andy: no find-a-path
 // logic; the official app has neither on this screen). Ping and Trace stay in Tools.
 //
-// Build 77 (round 3, "Removed"): the radio learns and keeps the route; the app never chooses one. The mode picker
-// (Automatic / Keep this route / Always search), "Use this route", the Undo of a reset and "Choose repeaters yourself"
-// are gone with the features behind them. Reset route stays (the official app has it).
+// Build 77 (round 3, "Removed"): the mode picker (Automatic / Keep this route / Always search) and the Undo of a reset are gone.
+// 2026-12-24 (Andy: "fully compatible with the official", names not ids "every tool and place where a user selects a path"): Set route is the
+// official app's Set path with repeaters picked by name, and Find route works out the way to a repeater from here. Both write only on a tap;
+// the radio still learns and replaces routes by itself, and sending a message never writes one.
 import 'package:flutter/cupertino.dart' show CupertinoNavigationBar;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +26,10 @@ import '../tools/ping_result_sheet.dart' show formatRtt;
 import '../tools/trace_screen.dart';
 import 'contact_widgets.dart' show routeCaption;
 import 'profile_widgets.dart';
+import 'route_edit_screen.dart';
+import 'route_find_sheet.dart';
 import 'route_nodes.dart';
+import '../chat/hop_names.dart';
 
 /// "just now", "2 min ago", "3 h ago", "5 d ago" (the one app time formatter); '' when unknown.
 String agoText(int nowMs, int? thenMs) => thenMs == null
@@ -68,7 +72,6 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     await _m.resetPath(c.publicKey);
     AppHaptics.success();
     if (!mounted) return;
-    // No Undo: the app never writes a route to the radio, so a cleared route cannot be put back (build 77).
     showAppToast(context, 'Route cleared. The next message goes to everyone nearby and your radio learns a new route.');
   }
 
@@ -110,7 +113,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     final now = _m.nowMs();
     final repeaters = _m.store.contacts.list(_m.radioId ?? '');
     final route = decodePath(c.outPathLen, c.outPath ?? const []);
-    final nodes = routeNodes(targetName: c.displayName, route: route, repeaters: repeaters);
+    final nodes = routeNodes(targetName: c.displayName, route: route, repeaters: repeaters, roster: rosterOf(context));
     final learned = c.pathLearnedMs;
     final caption = !c.hasPath
         ? 'Your next message goes to everyone nearby, and your radio learns the route from the reply.'
@@ -147,6 +150,21 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
             onTap: route.isEmpty ? null : () => _copy(c, route, reverse: true),
             value: route.isEmpty ? 'Direct' : null,
           ),
+          ],
+          if (_m.connected) ...[
+            if (c.type == ContactType.repeater || c.type == ContactType.room)
+              ProfileRow(
+                key: const Key('route-find'),
+                label: 'Find route',
+                chevron: true,
+                onTap: () => showRouteFindSheet(context, manager: _m, contact: c, tools: widget.tools),
+              ),
+            ProfileRow(
+              key: const Key('route-set'),
+              label: 'Set route',
+              chevron: true,
+              onTap: () => RouteEditScreen.open(context, manager: _m, contact: c),
+            ),
           ],
           ProfileRow(
             key: const Key('route-reset'),
@@ -222,7 +240,7 @@ class RouteAdvancedPage extends StatelessWidget {
                       onTap: route == null
                           ? null
                           : () async {
-                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You > ${route.isEmpty ? '' : '${route.text} > '}${c.displayName}'));
+                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You > ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' > ')} > '}${c.displayName}'));
                               AppHaptics.selection();
                               if (context.mounted) showAppToast(context, 'Route copied');
                             },
@@ -253,7 +271,7 @@ class RouteAdvancedPage extends StatelessWidget {
                       for (final h in history)
                         ProfileRow(
                           label: '${_kind(h.kind)} · ${agoText(now, h.tsMs)}',
-                          value: h.hops.isEmpty ? (h.kind == 'reset' ? '' : 'Direct') : h.hops.join(' › '),
+                          value: h.hops.isEmpty ? (h.kind == 'reset' ? '' : 'Direct') : hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(h.hops).map((n) => n.label).join(' › '),
                         ),
                     ]),
                   ],

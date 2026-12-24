@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/v1/tools_api.dart' show ToolNode;
 import '../../map/still/path_layer.dart' as pl;
 import '../../map/still/still_nodes.dart';
+import '../../../core/hop_words.dart';
 
 /// One hop as a tool answered it: the prefix, the node the server named (null = none), and whether the server was sure of it.
 class ToolHopInput {
@@ -46,10 +47,10 @@ pl.PathSpec toolPathSpec(List<ToolHopInput> hops, List<StillNode> nodes) {
         certain = false;
       }
     }
-    final name = named?.name ?? at?.name ?? h.prefix;
+    final name = named?.name ?? at?.name ?? unknownHop;
     out.add(pl.PathHop(
       n: i + 1,
-      name: name.trim().isEmpty ? h.prefix : name.trim(),
+      name: name.trim().isEmpty ? unknownHop : name.trim(),
       lat: at?.lat,
       lon: at?.lon,
       certainty: certain ? pl.PathCertainty.certain : pl.PathCertainty.likely,

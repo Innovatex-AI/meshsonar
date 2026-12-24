@@ -91,7 +91,7 @@ void main() {
       expect(s.hops[1].name, 'Room');
       expect(s.hops[1].certainty, PathCertainty.likely);
       expect(s.hops[2].placed, isFalse);
-      expect(s.hops[2].name, 'dd');
+      expect(s.hops[2].name, 'Unknown repeater');
       expect(s.unplaced.map((h) => h.n), [3]);
     });
 
@@ -101,7 +101,7 @@ void main() {
         ToolHopInput(prefix: '3f', node: const ToolNode(key: kRoom, name: 'R'), sure: false),
       ], nodes);
       expect(s.links.single.certainty, PathCertainty.likely);
-      expect(unplacedListText(toolPathSpec([const ToolHopInput(prefix: 'dd'), const ToolHopInput(prefix: 'ee')], nodes)), '1 · dd, 2 · ee');
+      expect(unplacedListText(toolPathSpec([const ToolHopInput(prefix: 'dd'), const ToolHopInput(prefix: 'ee')], nodes)), '1 · Unknown repeater, 2 · Unknown repeater');
     });
   });
 
@@ -194,7 +194,7 @@ void main() {
       // 3f has two matches: likely, so the 1-2 link is dashed
       expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
       expect(find.text('1 of 3 hops have no position: listed, not drawn.'), findsOneWidget);
-      expect(find.textContaining('Not drawn: 3 · c4'), findsOneWidget);
+      expect(find.textContaining('Not drawn: 3 · Unknown repeater'), findsOneWidget);
     });
 
     testWidgets('without symbols.path, or without a loaded list, there is no map (build 74)', (tester) async {

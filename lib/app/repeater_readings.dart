@@ -24,6 +24,9 @@ class RepeaterReadings {
   /// Null = memory only (tests).
   final File? file;
 
+  /// Every reading, shared or not (My repeaters shows it as that repeater's last check).
+  void Function(String keyHex, DateTime at, double? volts)? onReading;
+
   RepeaterReadings({required this.driverKey, required this.api, required this.sharing, required this.supported, required this.clock, this.file}) {
     _load();
   }
@@ -51,6 +54,7 @@ class RepeaterReadings {
   /// One answer of a repeater. A board that cannot measure its battery answers 0 V: that is not a reading. Never throws. True when nothing waits.
   Future<bool> add(String keyHex, DateTime at, {double? volts, double? tempC}) async {
     final key = keyHex.trim().toLowerCase();
+    onReading?.call(key, at, volts);
     if (!sharing() || !_hexKey.hasMatch(key)) return false;
     final mv = volts == null || !volts.isFinite ? null : (volts * 1000).round();
     final r = RepeaterReading(key, at.toUtc(),

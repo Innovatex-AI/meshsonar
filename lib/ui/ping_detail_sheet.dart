@@ -50,13 +50,13 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
     final m = lookup.resolve(e.repeater);
     final d = m.distanceFrom(p.lat, p.lon);
     final parts = <String>[
-      '${m.label} [${meshId(e.repeater)}]',
+      m.known ? m.label : '${m.label} [${meshId(e.repeater)}]',
       if (e.snrDb != null) 'SNR ${formatSnrShort(e.snrDb!)}',
       if (e.rssiDbm != null) 'RSSI ${e.rssiDbm!.round()} dBm',
       ?hopsLabel(e.hops),
       if (e.delayMs != null) '${e.delayMs} ms',
       if (d != null) formatDistanceBearing(units, d, m.bearingFrom(p.lat, p.lon)),
-      if (e.path != null && e.path!.length > 1) 'path ${e.path!.map((x) => x.toUpperCase()).join('>')}',
+      if (e.path != null && e.path!.length > 1) 'route ${e.path!.map((x) => lookup.resolve(x).label).join(' > ')}',
       if (m.ref != null) 'key ${m.ref!.key}',
     ];
     b.writeln('Echo: ${parts.join(', ')}');
@@ -64,7 +64,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
   final n = p.neighbor;
   if (n != null) {
     final parts = <String>[
-      '${lookup.resolve(n.repeater).label} [${meshId(n.repeater)}]',
+      lookup.resolve(n.repeater).known ? lookup.resolve(n.repeater).label : '${lookup.resolve(n.repeater).label} [${meshId(n.repeater)}]',
       if (n.localSnrDb != null) 'we heard ${formatSnrShort(n.localSnrDb!)}',
       if (n.localRssiDbm != null) 'RSSI ${n.localRssiDbm!.round()} dBm',
       if (n.remoteSnrDb != null) 'it heard us ${formatSnrShort(n.remoteSnrDb!)}',
@@ -257,8 +257,7 @@ class _NeighborRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(child: Text(repeaterTitle(m), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleSmall)),
-              const SizedBox(width: Gap.s),
-              RepeaterIdChip(n.repeater),
+              if (!m.known) ...[const SizedBox(width: Gap.s), RepeaterIdChip(n.repeater)],
             ]),
             if (facts.isNotEmpty) ...[
               const SizedBox(height: 3),

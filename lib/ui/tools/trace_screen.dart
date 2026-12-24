@@ -341,10 +341,9 @@ class _TraceBodyState extends State<_TraceBody> {
   Widget _hopRow(BuildContext context, int i) {
     final t = Theme.of(context);
     final h = _hops[i];
-    final hash = h.hashHex(_hashSize);
     return Semantics(
       container: true,
-      label: 'Hop ${i + 1}, ${h.name}, hash $hash${h.hasPosition ? ', position known' : ', position unknown'}',
+      label: 'Hop ${i + 1}, ${h.name}${h.hasPosition ? ', position known' : ', position unknown'}',
       child: Padding(
         key: Key('trace-hop-$i'),
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -354,7 +353,7 @@ class _TraceBodyState extends State<_TraceBody> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(h.name, style: t.textTheme.titleSmall),
-              Text('hash $hash${h.hasPosition ? '' : ' · position unknown'}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              if (!h.hasPosition) Text('Position unknown', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ]),
           ),
           IconButton(
@@ -626,8 +625,8 @@ class _ResultCard extends StatelessWidget {
   Widget _hopResult(BuildContext context, int i, TraceHopResult h, Units units) {
     final t = Theme.of(context);
     final dist = h.distanceKm == null ? null : units.distance(h.distanceKm! * 1000);
-    final text = 'Hop ${i + 1}, ${h.stop.name}, hash ${h.hashHex}. Heard it at ${fmtSnr(h.snrDb)}.'
-        '${dist == null ? '' : ' $dist from the previous point.'}${h.ambiguous ? ' Ambiguous hash.' : ''}';
+    final text = 'Hop ${i + 1}, ${h.stop.name}. Heard it at ${fmtSnr(h.snrDb)}.'
+        '${dist == null ? '' : ' $dist from the previous point.'}${h.ambiguous ? ' Another repeater also fits.' : ''}';
     return Semantics(
       container: true,
       label: text,
@@ -641,13 +640,13 @@ class _ResultCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(h.stop.name, style: t.textTheme.titleSmall),
-              Text('hash ${h.hashHex} · heard at ${fmtSnr(h.snrDb)}', style: t.textTheme.bodyMedium),
+              Text('Heard at ${fmtSnr(h.snrDb)}', style: t.textTheme.bodyMedium),
               if (dist != null) Text('$dist from the previous point', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               if (h.ambiguous)
                 Row(children: [
                   Icon(Icons.warning_amber_rounded, size: 18, color: MeshSonarColors.of(context).warning),
                   const SizedBox(width: Gap.xs),
-                  const Flexible(child: Text('Ambiguous hash: another repeater shares it')),
+                  const Flexible(child: Text('Another repeater also fits this hop')),
                 ]),
             ]),
           ),

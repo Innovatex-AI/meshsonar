@@ -62,7 +62,7 @@ void main() {
     expect(find.text('2 heard, 2 kept'), findsOneWidget);
     expect(find.textContaining('Announce from Hill Top (repeater)'), findsOneWidget);
     expect(find.textContaining('Scoped flood, 2 hops, 1-byte path hashes'), findsOneWidget);
-    expect(find.text('Path aa > bb'), findsOneWidget);
+    expect(find.text('Route Unknown repeater › Unknown repeater'), findsOneWidget);
     expect(find.text('in scope: #cmh'), findsOneWidget);
     expect(find.textContaining('+5.5 dB'), findsOneWidget);
     expect(find.text('Channel message 1'), findsOneWidget);

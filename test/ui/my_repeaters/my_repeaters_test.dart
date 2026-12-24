@@ -1,4 +1,4 @@
-// My repeaters (app 1.0, build 100): one hub call with the person's keys, worst first, OK/Weak/Quiet figures, the alerts card
+// My repeaters (app 1.0, build 100): one hub call with the person's keys, worst first, Active/Quiet/Not heard lately figures, the alerts card
 // (on sends the list, Change picks the quiet time, Turn off), the empty state, and the owner card on a repeater's page.
 import 'dart:convert';
 
@@ -29,8 +29,8 @@ Map<String, dynamic> repeaters() => {
         'rows': [
           [k1, 'Hilltop RPT', 'repeater', 'active', '2026-12-07T05:56:00.000Z', 3, 1843, 9000, 40, 6.25, 4, 0.123, null, 98.4],
           [k2, 'Kestrel-07', 'companion', 'active', null, null, null, null, null, null, null, null, null, null],
-          [k3, 'Westside RPT', 'repeater', 'silent', '2026-12-01T11:50:00.000Z', 0, 0, 2, 1, null, 1, 0.0, null, 12.0],
-          [k4, 'Library room', 'room', 'degraded', '2026-12-05T20:00:00.000Z', 0, 2, 40, 3, -4.5, 2, 0.0, null, 51.0],
+          [k3, 'Westside RPT', 'repeater', 'silent', '2026-11-20T11:50:00.000Z', 0, 0, 2, 1, null, 1, 0.0, null, 12.0],
+          [k4, 'Library room', 'room', 'degraded', '2026-12-04T20:00:00.000Z', 0, 2, 40, 3, -4.5, 2, 0.0, null, 51.0],
         ],
         'total': 4,
         'truncated': false,
@@ -111,7 +111,7 @@ void main() {
     expect(seen, isEmpty);
   });
 
-  testWidgets('one hub call with the keys; repeaters and rooms only, worst first; OK/Weak/Quiet figures', (t) async {
+  testWidgets('one hub call with the keys; repeaters and rooms only, worst first; Active/Quiet/Not heard lately figures', (t) async {
     await star([k1, k2, k3, k4]);
     await pump(t, MyRepeatersScreen(clock: () => now));
     final asked = seen.single;
@@ -122,12 +122,12 @@ void main() {
     final y1 = t.getTopLeft(find.byKey(Key('my-repeater-$k1'))).dy;
     final y3 = t.getTopLeft(find.byKey(Key('my-repeater-$k3'))).dy;
     final y4 = t.getTopLeft(find.byKey(Key('my-repeater-$k4'))).dy;
-    expect(y3 < y4 && y4 < y1, isTrue, reason: 'Quiet, then Weak, then OK');
+    expect(y3 < y4 && y4 < y1, isTrue, reason: 'Not heard lately, then Quiet, then Active');
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-ok'))).data, '1');
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-weak'))).data, '1');
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-figure-quiet'))).data, '1');
-    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater is quiet');
-    expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Quiet')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater not heard lately');
+    expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Not heard lately')), findsOneWidget);
     expect(find.textContaining('1,843 relayed in 24 h'), findsOneWidget);
     expect(find.textContaining('98% up over 7 days'), findsOneWidget);
     expect(find.textContaining('· room'), findsOneWidget);
@@ -159,13 +159,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Android: the alerts button says iPhone only and is off', (t) async {
+  testWidgets('a device without alerts: the button says so and is off', (t) async {
     debugSetMyRepeaterAlerts(alerts(supported: false));
     await star([k1]);
     await pump(t, MyRepeatersScreen(clock: () => now));
     final b = t.widget<FilledButton>(find.byKey(const Key('my-repeaters-alerts-on')));
     expect(b.onPressed, isNull);
-    expect(find.text('iPhone only for now'), findsOneWidget);
+    expect(find.text('Not on this device'), findsOneWidget);
   });
 
   testWidgets('the server is down: plain words and Try again', (t) async {
