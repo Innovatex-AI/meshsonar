@@ -8,14 +8,22 @@
 #   scripts/core_flows.sh android NEW.apk OLD.apk
 #
 # Env: UDID (default: the first iPhone of the simulator list), SERIAL (default emulator-5554), OUT (default ~/MeshSonar/core-flows/<version>).
+# ONLY=update runs just the update from the last version again after a failed iPhone run of the same code and the same app.
 # The radio is tool/standin_radio.dart on this computer: nothing goes on the air. Use a simulator or emulator only, never a phone.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PLATFORM="${1:?ios or android}"; NEW="${2:?the new app}"; OLD="${3:?the last shipped app}"
 VER=$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | tr -d '[:space:]')
 OUT="${OUT:-$HOME/MeshSonar/core-flows/$VER}/$PLATFORM"; ID=com.meshsonar.app; PORT="${PORT:-5077}"
-[ -d "$OUT" ] && mv "$OUT" "$OUT.$(date +%s)"
-mkdir -p "$OUT"
+code() { for p in lib ios android assets pubspec.lock; do echo "$p $(git rev-parse "HEAD:$p")"; done; shasum "$NEW/Runner" "$NEW/Frameworks/App.framework/App" "$NEW" 2>/dev/null; }
+ONLY="${ONLY:-}"
+if [ -n "$ONLY" ]; then # the kinds that passed stay, but only for the same code and the same app
+  [ "$PLATFORM" = ios ] && [ -f "$OUT/code.txt" ] && [ "$(code)" = "$(cat "$OUT/code.txt")" ] || { echo "ONLY=$ONLY needs an earlier iPhone run of this same code and app"; exit 2; }
+  grep -vE "^(FLOW|NOTE) (old|update) " "$OUT/result.txt" > "$OUT/result.keep"; mv "$OUT/result.keep" "$OUT/result.txt"
+else
+  [ -d "$OUT" ] && mv "$OUT" "$OUT.$(date +%s)"
+  mkdir -p "$OUT"; code > "$OUT/code.txt"
+fi
 RADIO_PID=
 radio() { # radio [empty]
   [ -n "$RADIO_PID" ] && { kill "$RADIO_PID"; wait "$RADIO_PID"; } 2>/dev/null
@@ -40,9 +48,9 @@ if [ "$PLATFORM" = ios ]; then
   }
   fresh() { xcrun simctl uninstall "$UDID" $ID 2>/dev/null; xcrun simctl privacy "$UDID" reset all $ID; xcrun simctl install "$UDID" "$1"; xcrun simctl location "$UDID" set 39.9612,-83.0007; }
   update() { xcrun simctl terminate "$UDID" $ID 2>/dev/null; xcrun simctl install "$UDID" "$NEW"; }
-  radio; fresh "$NEW"; run testNewInstall new
+  [ -z "$ONLY" ] && { radio; fresh "$NEW"; run testNewInstall new; }
   radio; fresh "$OLD"; run testBeforeUpdate old; update; run testUpdated update
-  xcrun simctl privacy "$UDID" reset location $ID; run testUpdatedAnswerDropped dropped
+  [ -z "$ONLY" ] && { xcrun simctl privacy "$UDID" reset location $ID; run testUpdatedAnswerDropped dropped; }
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
   WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
 else

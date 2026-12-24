@@ -51,19 +51,26 @@ final class CoreFlows: XCTestCase {
   }
 
   /// A tab's words are its name and "Tab 1 of 5", with the number of unread messages in front.
+  /// A question can come up a few seconds after the app opened, so a covered tab is looked for again.
   func tab(_ name: String) throws {
-    closeQuestions()
     let size = app.frame.height
-    let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(name)\nTab "))
-    for i in stride(from: q.count - 1, through: 0, by: -1) {
-      let e = q.element(boundBy: i)
-      if e.frame.minY > size * 0.85 { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2); return }
-    }
+    let end = Date().addingTimeInterval(20)
+    repeat {
+      closeQuestions()
+      let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(name)\nTab "))
+      for i in stride(from: q.count - 1, through: 0, by: -1) {
+        let e = q.element(boundBy: i)
+        if e.exists && e.frame.minY > size * 0.85 { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2); return }
+      }
+      usleep(500_000)
+    } while Date() < end
     throw Miss(why: "no \(name) tab")
   }
 
-  /// Questions the app asks once: how the antenna is set up (closed with a tap beside the sheet, as people do), and alerts.
+  /// Questions the app asks once: how the antenna is set up (closed with a tap beside the sheet, as people do), alerts, and
+  /// keeping location on while the screen is off.
   func closeQuestions() {
+    if all("Keep recording when the screen is off").firstMatch.exists { try? tap("Not now") }
     if all("Get an alert when a message arrives?").firstMatch.exists { try? tap("Not now") }
     for _ in 0..<3 where all("antenna set up?").firstMatch.exists {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
