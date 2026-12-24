@@ -783,6 +783,35 @@ class ContactManager {
     }
   }
 
+  /// "Set route" and "Use this route" (the official app's Set path): writes [route] to the radio's own copy of the contact and nothing else. The
+  /// copy is read first, so its name, flags, last announce and position go back exactly as the radio holds them, and read again after, so the
+  /// phone shows what the radio really kept. Only ever called for a tap. Null when saved, else why not, in plain words.
+  Future<String?> setRoute(String publicKey, PathRoute route) async {
+    final id = radioId;
+    final p = _port;
+    if (id == null || p == null || !p.isConnected) return 'Connect your radio first.';
+    final key = publicKey.toLowerCase();
+    try {
+      final there = await p.fetch(key);
+      if (there == null) return 'This contact is not on your radio.';
+      final e = encodePath(route);
+      await p.upload(there.copyWith(outPath: e.path, outPathLen: e.pathLen));
+      final after = await p.fetch(key);
+      if (after == null) return 'Your radio did not keep the route. Try again.';
+      _mergeFromRadio(id, after.copyWith(onRadio: true));
+      final kept = decodePath(after.outPathLen, after.outPath ?? const []) == route;
+      if (kept) {
+        final now = nowMs();
+        store.contacts.setPathLearned(id, key, now);
+        store.pathHistory.add(PathHistoryEntry(contactKey: key, tsMs: now, kind: 'set', hops: route.hexHops, hashSize: route.hashSize));
+      }
+      _changed();
+      return kept ? null : 'Your radio did not keep the route. Try again.';
+    } catch (_) {
+      return 'Your radio did not answer. Try again.';
+    }
+  }
+
   /// The radio answered OK to a RESET_PATH that message delivery sent (the one reset of a message): the phone's mirror of
   /// the route follows what the radio now holds (none).
   void noteRadioPathReset(String publicKey) {

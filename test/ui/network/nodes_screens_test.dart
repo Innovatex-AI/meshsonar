@@ -213,10 +213,10 @@ void main() {
     for (final id in ['activity', 'types', 'snr', 'heard-by', 'neighbours', 'paths', 'reach', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
       expect(find.descendant(of: find.byKey(Key('node-section-$id')), matching: find.byType(ExpansionTile)), findsOneWidget, reason: '$id is a closed row');
     }
-    expect(find.textContaining('could be Riverside RPT or Quarry Hill RPT'), findsNothing, reason: 'Neighbours starts closed');
+    expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsNothing, reason: 'Neighbours starts closed');
     await openSection(t, 'neighbours');
     expect(find.text('Could be Riverside RPT or Quarry Hill RPT'), findsNothing);
-    expect(find.textContaining('could be Riverside RPT or Quarry Hill RPT'), findsOneWidget);
+    expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsOneWidget);
     await openSection(t, 'hash');
     expect(find.text('Short ID in packets'), findsOneWidget);
     expect(find.text('First seen'), findsOneWidget);

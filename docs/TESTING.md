@@ -104,6 +104,7 @@ Benchmarks over a real body: `tool/bench_regions.dart`, `tool/bench_regions_new.
 | `test/chat/delivery_lossy_test.dart` | The official flow item for item on the lossy radio: 4 direct, one reset path, 4 flood; no-route contact floods with no reset; try numbers 0..7 untouched with one timestamp (prints the bytes of tries 1-8); 160/158-byte limit; late and earlier-try confirmations; duplicates; table full; not a contact; no sync loop after a send; contact writes only on add/edit. |
 | `test/radio/reply_matching_test.dart` | Each reply matched to its command by code; a late or stray frame discarded; start order DEVICE_QUERY → APP_START → clock; confirmed Bluetooth writes; the link half of the message log. |
 | `test/chat/route_removed_test.dart` | Route modes, pins, eviction and the route-broken logic are gone; Reset route, ping and path history kept. |
+| `test/ui/contacts/route_edit_test.dart`, `test/core/hop_words_test.dart` | Set route and Find route by repeater name, written only on a tap; the words for a hop, never its hash. |
 | `test/core/time_format_test.dart` | The one time formatter: phone time / UTC setting, 12/24 h, relative times, always-UTC labels for server totals, logs and exports. |
 | `test/core/drive_verdict_test.dart` | The drive verdict (Good 80 %+, Patchy 40-79 %, Poor, Nothing answered, Listen-only). |
 | `test/core/basemap_choices_test.dart`, `test/ui/map/basemap_layers_for_test.dart` | Road / Light / Dark / Topo / Satellite choices, old saved values, thumbnails, resolve() to the data-first base and the names-above pass. |

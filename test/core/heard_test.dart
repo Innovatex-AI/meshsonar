@@ -15,11 +15,11 @@ void main() {
     final l = RepeaterLookup([(RepeaterSource.cmat, [a, b1, b2]), (RepeaterSource.publicMap, [pub])]);
     expect(l.resolve('DF01').ref?.name, 'Smith Park');
     expect(l.resolve('d4038f').ambiguous, isTrue);
-    expect(l.resolve('d4038f').label, contains('2 possible'));
+    expect(l.resolve('d4038f').label, 'Polaris A or Polaris B');
     expect(l.resolve('d4038f01').ref?.name, 'Polaris A');
     expect(l.resolve('50').source, RepeaterSource.publicMap);
     expect(l.resolve('ee').known, isFalse);
-    expect(l.resolve('ee').label, 'EE');
+    expect(l.resolve('ee').label, 'Unknown repeater');
   });
 
   test('tracker: live for holdPings pings, then stale; distance; best SNR', () {

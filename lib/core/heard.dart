@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'model.dart';
 import '../radio/path_tools.dart' show meshId;
+import 'hop_words.dart';
 
 /// Great-circle distance in metres.
 double haversineM(double lat1, double lon1, double lat2, double lon2) {
@@ -51,8 +52,10 @@ class RepeaterMatch {
   bool get known => ref != null;
   bool get ambiguous => ref == null && candidates.length > 1;
 
-  /// Display name: the repeater's name, else "2 possible" for an ambiguous prefix, else the hex id.
-  String get label => ref?.name.isNotEmpty == true ? ref!.name : (ambiguous ? '${meshId(id)} (${candidates.length} possible)' : meshId(id));
+  /// Display name (core/hop_words.dart): the name, "Scooter or Ridge" when several fit, else "Unknown repeater".
+  String get label => ref != null && ref!.name.isEmpty
+      ? 'Unnamed repeater'
+      : hopWords(name: ref?.name, candidates: [for (final c in candidates) c.name.isEmpty ? 'an unnamed repeater' : c.name]);
 
   /// Distance in metres from a point, if the repeater's position is known.
   double? distanceFrom(double lat, double lon) => ref == null ? null : haversineM(lat, lon, ref!.lat, ref!.lon);

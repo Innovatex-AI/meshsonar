@@ -152,10 +152,10 @@ void main() {
       expect(i.signalBars, 3);
     });
 
-    test('unknown or ambiguous hash shows ?hex; hash count mismatch names none', () {
+    test('a hash two repeaters share shows both names; hash count mismatch names none', () {
       final m = msg('a', 0, snr: -7, pathLen: 2, hashes: 'a1a1', hashSize: 1, kind: ConvKind.dm);
       final i = messageInfo(m, repeaters: [rep('Ridge', 'a1'), rep('Dup', 'a1')], peer: 'Maya');
-      expect(i.hops, ['?a1', '?a1']);
+      expect(i.hops, ['Ridge or Dup', 'Ridge or Dup']);
       expect(i.signalWord, 'Weak');
       expect(i.signalBars, 0);
       final none = messageInfo(msg('b', 0, pathLen: 3, kind: ConvKind.dm), repeaters: const [], peer: 'Maya');

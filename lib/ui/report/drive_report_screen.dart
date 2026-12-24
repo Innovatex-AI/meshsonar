@@ -707,7 +707,7 @@ class _Leaderboard extends StatelessWidget {
             final details = [
               if (x.bestSnr != null) 'best ${signalWords(x.bestSnr)}',
               if (x.farthestM != null) 'up to ${s.units.distance(x.farthestM!)}',
-              if (name != null) meshId(x.id),
+              if (name == null) meshId(x.id),
             ].join(' · ');
             return Padding(
               key: ValueKey('report-rep-${x.id}'),

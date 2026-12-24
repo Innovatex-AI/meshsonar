@@ -43,7 +43,7 @@ PathSpec? packetPathSpec(PacketDetail d) {
           final pos = h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely ? h.position : null;
           return PathHop(
             n: h.index + 1,
-            name: h.node?.label ?? h.prefix,
+            name: h.words,
             lat: pos?.lat,
             lon: pos?.lon,
             certainty: h.confidence == HopConfidence.unique ? PathCertainty.certain : PathCertainty.likely,
@@ -573,17 +573,17 @@ class PacketDetailBody extends StatelessWidget {
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     String score(double? s) => s == null ? '' : ' (${(s.clamp(0.0, 1.0) * 100).round()}% likely)';
     final line = switch (h.confidence) {
-      HopConfidence.unique => h.node?.label ?? 'One node has this code',
-      HopConfidence.likely => '${h.node?.label ?? 'A node'}${score(h.score)}',
-      HopConfidence.ambiguous => '${h.candidatesTotal > 0 ? h.candidatesTotal : 'Several'} nodes share this code; none is clearly the one',
+      HopConfidence.unique => 'The only repeater that fits',
+      HopConfidence.likely => 'The best match${score(h.score)}',
+      HopConfidence.ambiguous => '${h.candidatesTotal > 0 ? h.candidatesTotal : 'Several'} repeaters fit; none is clearly the one',
       HopConfidence.unknown =>
-        h.evidence.contains('not_resolved_on_phone') ? 'Not matched on the phone' : (h.evidence.contains('outside_region') ? 'Outside this region' : 'No known node has this code'),
+        h.evidence.contains('not_resolved_on_phone') ? 'Not matched on the phone' : (h.evidence.contains('outside_region') ? 'Outside this region' : 'No known repeater fits (Short ID ${h.prefix.toUpperCase()})'),
       HopConfidence.other => 'Not known to this app version',
     };
     final shown = h.confidence == HopConfidence.ambiguous ? h.candidates : const <HopCandidate>[];
     return Semantics(
       container: true,
-      label: 'Hop ${h.index + 1}, code ${h.prefix}, ${HopConfidenceBadge.label(h.confidence)}: $line${h.snrDb == null ? '' : ', SNR ${snrText(h.snrDb)}'}',
+      label: 'Hop ${h.index + 1}, ${h.words}, ${HopConfidenceBadge.label(h.confidence)}: $line${h.snrDb == null ? '' : ', SNR ${snrText(h.snrDb)}'}',
       child: ExcludeSemantics(
         child: Padding(
           key: ValueKey('packet-hop-${p.id}-${h.index}'),
@@ -591,7 +591,7 @@ class PacketDetailBody extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: Gap.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text('${h.index + 1}', style: t.textTheme.labelLarge),
-              Text(h.prefix, style: t.textTheme.bodyMedium?.copyWith(fontFamily: 'Menlo', fontFamilyFallback: const ['Courier', 'monospace'])),
+              Text(h.words, style: t.textTheme.bodyMedium),
               HopConfidenceBadge(h.confidence),
               if (h.snrDb != null) Text(snrText(h.snrDb), style: t.textTheme.labelMedium?.copyWith(color: snrColor(context, h.snrDb!))),
             ]),

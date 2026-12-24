@@ -719,7 +719,7 @@ Firmware-derived, with spikes S1 to S14 recorded in `docs/protocol/chat-spikes-2
   permissions, advert location, path hash size, PIN, backup export and import, companion CLI). Every write is read back.
 - **Remote requests.** Login, status, telemetry, neighbours, access list, CLI and anonymous requests share the per-radio `RemoteRequestQueue`
   (see ARCHITECTURE). A wrong password answers 0x86; a repeater that stays silent is `noReply`, shown as "No reply after N s".
-- **Set path.** REMOVED in build 77 with the route modes (section 16.6): the app never writes a route to the radio.
+- **Set path.** Back on 2026-12-24 as Set route and Find route, only on a tap (section 16.4). The route modes stay removed (section 16.3).
 
 ## 14. MQTT feeds from the phone (release 0.38, `lib/core/mqtt/`)
 
@@ -881,7 +881,7 @@ Fourteen steps for a real radio (each says the expected result). Run in subsets 
 4. Message details show repeaters, SNR and RSSI (RSSI on incoming) and Time on air, matching the Rx log entry.
 5. Ping a repeater (trace): a result card with per-repeater signal. With the repeater off or out of range: "Not heard" after the wait, never a raw code. Long-press Ping: Direct only and 2/3 byte IDs run.
 6. Ping a person (route search): route out and back shown.
-7. (Removed in build 77: choosing repeaters yourself. The app never writes a route.) Reset route then send: it floods and the radio learns a route again.
+7. Contact, Route, Set route: pick two repeaters by name, Save, then send: the message goes along them and the official app shows the same path. Reset route then send: it floods and the radio learns a route again. For a repeater, Find route offers a route by name or asks everyone nearby.
 8. (Removed in build 77: route modes and the "This route may be broken" card. Delivery is checked with the list in section 16.8.) Back-swipe works from a conversation; photograph AX2 text on the Chats list and a conversation.
 9. Repeater login with the factory password: the warning appears; a wrong password says "not accepted" (or "No reply" on firmware that stays silent); a powered-down repeater says "No reply" after the wait.
 10. Guest login: only Overview, Neighbours, Telemetry. Admin: Settings, Access, Console as well.
@@ -983,8 +983,8 @@ sequenceDiagram
 
 ### 16.3 What the app no longer does (the "Removed" list, and decisions D1 to D3)
 
-- Route modes Automatic / Keep this route / Always search, the pinned route and the set-path write behind
-  `AppFlags.routeWriteVerified`. Migration v6 sets every contact to the one behaviour there is.
+- Route modes Automatic / Keep this route / Always search, the pinned route and the automatic set-path writes behind
+  `AppFlags.routeWriteVerified`. (Setting a route by hand came back on 2026-12-24, section 16.4.) Migration v6 sets every contact to the one behaviour there is.
 - `RESET_PATH` before a send the PHONE classed as a flood; the forced flood on the last try; clearing the phone's route.
 - Contact write-backs on connect (favourite push, cache fill), which carried the phone's copy of the route, last-advert time
   and position.
@@ -1013,6 +1013,12 @@ official app had this bug twice (v1.11.0 "adding contacts manually would set pat
 - An add or a favourite change made while the radio is away is remembered (settings `contacts.pendingAdds:<radio>`,
   `contacts.pendingFlags:<radio>`) and done at the next sync, the same way.
 - Manual **Reset route** on the contact's route screen is kept: `RESET_PATH`.
+- **Set route** and **Use this route** (2026-12-24, the official app's Set path; `ContactManager.setRoute`): `GET_CONTACT_BY_KEY`, then
+  `ADD_UPDATE_CONTACT` with that copy and only `out_path_len` and `out_path` changed, then `GET_CONTACT_BY_KEY` again: the phone shows what the
+  radio kept. Hops are the first bytes of the picked repeaters' keys, in the radio's own path hash size, nearest repeater first, the contact
+  itself left out; no repeater picked = length 0, direct. Sending a message never writes a route.
+- **Check all** and **Ask everyone nearby** (My repeaters, Find route): `RESET_PATH`, then one login or status request, which floods. With no
+  answer and nothing learned, the route the radio held before is written back the same way.
 
 ### 16.5 The message log (defect M12)
 

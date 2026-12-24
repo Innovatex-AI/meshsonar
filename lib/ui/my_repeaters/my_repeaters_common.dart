@@ -193,4 +193,18 @@ class _SessionCheckRadio implements CheckRadio {
     if (!ask && await v.faceIdOn()) return null;
     return await v.hasSaved(keyHex) ? v.recall(keyHex) : null;
   }
+
+  @override
+  Future<void> resetRoute(String keyHex) async => s.resetContactPath(keyHex);
+
+  @override
+  Future<void> restoreRoute(RadioContact before) async {
+    try {
+      final c = await s.getContact(before.publicKeyHex);
+      if (c == null || c.pathKnown) return;
+      await s.addOrUpdateContact(c.withRoute(before.outPathLen, before.outPath));
+    } catch (_) {
+      // The radio went away: it floods the next request and learns a route again.
+    }
+  }
 }

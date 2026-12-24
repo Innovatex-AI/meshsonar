@@ -464,7 +464,8 @@ String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
         return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
       }(),
     CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
-    CheckOutcome.noRoute => 'Not checked: your radio has no route to it. Open it and sign in.',
+    CheckOutcome.noRoute => 'Not checked: your radio has no route to it. Tap Check all.',
+    CheckOutcome.notContact => 'Not checked: it is not a contact on this radio.',
     CheckOutcome.signIn => 'Not checked yet: open it and sign in with this radio.',
   };
 }

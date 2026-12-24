@@ -273,6 +273,10 @@ class RadioContact {
 
   String get prefixHex => publicKeyHex.substring(0, 12);
   bool get pathKnown => outPathLen != 0xFF;
+
+  /// This contact with another route and everything else as the radio sent it.
+  RadioContact withRoute(int len, Uint8List path) =>
+      RadioContact(publicKeyHex: publicKeyHex, type: type, flags: flags, outPathLen: len, outPath: path, name: name, lastAdvert: lastAdvert, lat: lat, lon: lon, lastMod: lastMod);
 }
 
 /// The answer to GET_CONTACTS: CONTACTS_START (total on the radio), the changed contacts, END_OF_CONTACTS (cursor).

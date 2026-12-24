@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/contact_manager.dart';
+import 'package:meshsonar/radio/path_tools.dart';
 import 'package:meshsonar/chat/contact_port.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/chat/store.dart';
@@ -460,6 +461,33 @@ void main() {
       await cm.resetPath(keyN(1));
       expect(store.contacts.get(radioA, keyN(1))!.hasPath, isFalse);
       expect(port.resets, [keyN(1)]);
+    });
+
+    test('Set route writes only the route: name, flags, last announce and position go back as the radio holds them', () async {
+      port.radioAdd(radioContact(1));
+      await attachAndSync();
+      port.radioAdd(radioContact(1, name: 'New name', path: true).copyWith(radioFlags: 6, lastAdvertTs: 1770000000, lat: 40.1, lon: -83.1));
+      expect(await cm.setRoute(keyN(1), PathRoute.fromHex(const ['a1b2', 'c3d4'])), isNull);
+      final w = port.written.single;
+      expect(w.routeIds, ['a1b2', 'c3d4']);
+      expect([w.outPathLen, w.name, w.radioFlags, w.lastAdvertTs, w.lat, w.lon], [0x42, 'New name', 6, 1770000000, 40.1, -83.1]);
+      expect(store.contacts.get(radioA, keyN(1))!.routeIds, ['a1b2', 'c3d4']);
+      expect(store.pathHistory.list(keyN(1)).first.kind, 'set');
+      expect(await cm.setRoute(keyN(1), PathRoute(1, const [])), isNull);
+      expect(store.contacts.get(radioA, keyN(1))!.pathHops, 0, reason: 'no repeater picked = straight to it');
+    });
+
+    test('Set route without a radio, for a contact it does not hold, or refused by it: says why, changes nothing', () async {
+      port.radioAdd(radioContact(1, path: true));
+      await attachAndSync();
+      final r = PathRoute.fromHex(const ['a1']);
+      expect(await cm.setRoute(keyN(2), r), 'This contact is not on your radio.');
+      port.failUpload = StateError('no');
+      expect(await cm.setRoute(keyN(1), r), 'Your radio did not answer. Try again.');
+      port.isConnected = false;
+      expect(await cm.setRoute(keyN(1), r), 'Connect your radio first.');
+      expect(port.written, isEmpty);
+      expect(store.contacts.get(radioA, keyN(1))!.routeIds, ['01'], reason: 'unchanged');
     });
 
     test('favourite pushes the radio flag; unfavourite clears it', () async {

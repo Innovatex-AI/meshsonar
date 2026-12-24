@@ -2,6 +2,7 @@
 // keeps for the map (AppState.repeaters: MeshSonar's list plus the public MeshCore map, with positions).
 import 'package:flutter/widgets.dart';
 
+import '../../app/chat_wiring.dart';
 import '../../chat/hop_resolver.dart';
 import '../../chat/models.dart';
 import '../../chat/store.dart';
@@ -13,6 +14,16 @@ import '../nodes/node_actions.dart' show shellControllerFor;
 List<RosterNode> rosterOf(BuildContext context) {
   final refs = AppScope.maybeOf(context)?.repeaters ?? const [];
   return [for (final r in refs) RosterNode(key: r.key, name: r.name, lat: r.lat, lon: r.lon)];
+}
+
+/// The names of [hashes] outside the chat screens (Rx log, repeater pages): the connected radio's repeaters, then the roster.
+List<String> hopNamesOf(BuildContext context, Iterable<String> hashes) => [for (final n in appHopResolver(context).resolveAll(hashes)) n.label];
+
+/// The resolver behind [hopNamesOf], for a caller that names hops after its context may be gone.
+HopResolver appHopResolver(BuildContext context) {
+  final chat = ChatWiring.controller.value;
+  final roster = rosterOf(context);
+  return chat == null ? HopResolver(roster: roster) : hopResolverFor(chat.store, chat.radioId, roster);
 }
 
 HopResolver hopResolverFor(ChatStore store, String? radioId, List<RosterNode> roster) => HopResolver(

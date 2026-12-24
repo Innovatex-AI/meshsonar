@@ -21,6 +21,7 @@ import '../../../core/v1/packets_api.dart';
 import '../../app.dart' show AppScope;
 import '../../theme.dart';
 import 'packet_ui.dart';
+import '../../../core/hop_words.dart';
 
 /// Observers listed before "Show all".
 const int packetObserversShown = 5;
@@ -110,19 +111,8 @@ PacketPath? pathOfCopy(PacketObservation o, List<PacketPath> paths) {
 }
 
 String _hopText(PacketHop h) {
-  switch (h.confidence) {
-    case HopConfidence.unique:
-      return h.node == null ? '${h.prefix} · one repeater has this ID' : '${h.node!.label} (${h.prefix})';
-    case HopConfidence.likely:
-      final pct = h.score == null ? '' : ', ${(h.score!.clamp(0.0, 1.0) * 100).round()}%';
-      return h.node == null ? '${h.prefix} · unknown repeater' : '${h.node!.label} (likely$pct)';
-    case HopConfidence.ambiguous:
-      final n = h.candidatesTotal > 0 ? h.candidatesTotal : h.candidates.length;
-      return n > 1 ? '${h.prefix} · one of $n repeaters' : '${h.prefix} · one of several repeaters';
-    case HopConfidence.unknown:
-    case HopConfidence.other:
-      return '${h.prefix} · unknown repeater';
-  }
+  final pct = h.confidence == HopConfidence.likely && h.node != null && h.score != null ? ' (${(h.score!.clamp(0.0, 1.0) * 100).round()}%)' : '';
+  return '${h.words}$pct';
 }
 
 RouteStepKind _hopKind(PacketHop h) => switch (h.confidence) {
@@ -140,7 +130,7 @@ List<RouteStep> copyRoute(PacketObservation o, {List<PacketPath> paths = const [
     if (p != null && (o.path.isEmpty || p.hops.length == o.path.length))
       for (final h in p.hops) RouteStep(_hopKind(h), _hopText(h), prefix: h.prefix, hop: h)
     else
-      for (final c in o.path) RouteStep(RouteStepKind.raw, '$c · not named', prefix: c),
+      for (final c in o.path) RouteStep(RouteStepKind.raw, unknownHop, prefix: c),
   ];
   if (p?.direction == 'remaining') return hops;
   return [
@@ -454,7 +444,7 @@ Future<void> showSharedHopSheet(BuildContext context, PacketHop h, {void Functio
           controller: controller,
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Text('${h.prefix} · one of ${total > 1 ? total : 'several'} repeaters', style: t.textTheme.titleMedium),
+            Text('One of ${total > 1 ? total : 'several'} repeaters', style: t.textTheme.titleMedium),
             const SizedBox(height: Gap.xs),
             Text('Several repeaters share this short ID, and none is clearly the one this packet went through.', style: muted),
             const SizedBox(height: Gap.s),

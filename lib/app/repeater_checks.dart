@@ -2,11 +2,12 @@
 //
 // One check is one STATUS_REQ through the person's own radio, to a repeater they claimed: battery, uptime, "it answered". A repeater knows its
 // admins by key, so no login is needed first; only when it stays silent and the password is on the phone, one login and one more request follow.
-// What never happens here: a flood (a repeater without a saved route is skipped), a contact added or changed, a setting written, or anything asked
-// of a repeater the person did not claim.
+// By hand, a repeater with no saved route, or silent along it, then gets one normal MeshCore flood request, as after the official app's Reset path:
+// the radio learns the route from the answer, and with no answer the old route goes back. What never happens here: a contact added, a setting
+// written, or anything asked of a repeater the person did not claim (Find route asks the one it was opened for).
 //
-// Once a day: only while the app is in front, the radio is connected and no drive runs; only repeaters the radio reaches directly (no hops); not
-// one read in the last 24 hours, whoever read it on this phone; after [maxMisses] silent days it stops asking until a check by hand is answered.
+// Once a day: only while the app is in front, the radio is connected and no drive runs; only along saved routes, never a flood, no route changed;
+// not one read in the last 24 hours, whoever read it on this phone; after [maxMisses] silent days it stops asking until a check by hand is answered.
 // Batteries go the way of every reading (lib/app/repeater_readings.dart, "Share with MeshSonar").
 import 'dart:async';
 import 'dart:convert';
@@ -27,8 +28,11 @@ enum CheckOutcome {
   /// Asked, and nothing came back.
   noAnswer,
 
-  /// The radio does not hold it as a contact, or has no route to it: not asked, because that would add a contact or flood.
+  /// No saved route (the once-a-day check, which never floods).
   noRoute,
+
+  /// The radio does not hold it as a contact: not asked, because that would add one.
+  notContact,
 
   /// This radio has to sign in first: the password on the phone is no longer right, or there is none and it never answered this radio.
   signIn,
@@ -72,6 +76,12 @@ abstract class CheckRadio {
 
   /// The admin password if the phone has it. [ask] false = never prompts (Face ID): null instead.
   Future<String?> password(String keyHex, {required bool ask});
+
+  /// RESET_PATH: the next request floods.
+  Future<void> resetRoute(String keyHex);
+
+  /// Puts the route of [before] back, unless the radio has learned one since.
+  Future<void> restoreRoute(RadioContact before);
 }
 
 class RepeaterChecks extends ChangeNotifier {
@@ -154,8 +164,24 @@ class RepeaterChecks extends ChangeNotifier {
     if (on) await runDaily();
   }
 
-  /// "Check all": every claimed repeater with a route, near or far, in turn.
+  /// "Check all": every claimed repeater, near or far, in turn.
   Future<void> checkAll() => _run(owned(), byHand: true);
+
+  /// Find route's last step: one flood request to [keyHex], so the radio learns the route from the answer.
+  Future<CheckOutcome> learnRoute(String keyHex) async {
+    final k = keyHex.toLowerCase();
+    final r = radio();
+    if (r == null || running) return CheckOutcome.noAnswer;
+    try {
+      final c = [for (final c in await r.contacts()) if (c.publicKeyHex.toLowerCase() == k) c].firstOrNull;
+      if (c == null) return CheckOutcome.notContact;
+      final (o, st) = await _flood(r, c);
+      if (st != null && owned().contains(k)) _answered(k, st);
+      return o;
+    } catch (_) {
+      return CheckOutcome.noAnswer;
+    }
+  }
 
   /// Stops after the repeater being asked now.
   void stop() {
@@ -202,16 +228,15 @@ class RepeaterChecks extends ChangeNotifier {
       for (final k in keys) {
         if (_stop || _disposed || radio() == null || (!byHand && !(_daily && idle()))) break;
         final c = byKey[k];
-        final hops = c == null || c.outPathLen < 0 || c.outPathLen == 0xFF ? null : c.outPathLen & 63;
-        if (hops == null || (!byHand && hops > 0)) {
+        if (c == null || (!byHand && !c.pathKnown)) {
           // A daily run says nothing about what it may not ask: the row keeps its last check.
-          if (byHand) _put(k, RepeaterCheck(clock().toUtc(), CheckOutcome.noRoute, misses: _last[k]?.misses ?? 0));
+          if (byHand) _put(k, RepeaterCheck(clock().toUtc(), CheckOutcome.notContact, misses: _last[k]?.misses ?? 0));
         } else {
           if (asked) await delay(gap);
           asked = true;
           _checking = k;
           notifyListeners();
-          if (!await _ask(r, c!, byHand: byHand)) break;
+          if (!await _ask(r, c, byHand: byHand)) break;
         }
         _done++;
         notifyListeners();
@@ -228,6 +253,7 @@ class RepeaterChecks extends ChangeNotifier {
   /// False = stop the run: the radio is gone, or busy with something the person asked for.
   Future<bool> _ask(CheckRadio r, RadioContact c, {required bool byHand}) async {
     final k = c.publicKeyHex.toLowerCase();
+    if (!c.pathKnown) return _askFlood(r, c);
     final s = r.session(c);
     try {
       s.adoptLogin(const RemoteLogin(isAdmin: false)); // the repeater knows this radio's key from an earlier login
@@ -239,16 +265,57 @@ class RepeaterChecks extends ChangeNotifier {
       }
       final pw = await r.password(k, ask: byHand);
       if (pw != null) {
-        await s.login(pw);
-        _answered(k, await s.readStatus(background: !byHand));
-        return true;
+        try {
+          await s.login(pw);
+          _answered(k, await s.readStatus(background: !byHand));
+          return true;
+        } on AdminException catch (e) {
+          if (!byHand || e.kind != AdminErrorKind.silent) return _failed(k, e);
+        }
       }
+      if (byHand) return await _askFlood(r, c);
       _miss(k, _known(k) ? CheckOutcome.noAnswer : CheckOutcome.signIn);
       return true;
     } on AdminException catch (e) {
       return _failed(k, e);
     } finally {
       s.dispose();
+    }
+  }
+
+  Future<bool> _askFlood(CheckRadio r, RadioContact c) async {
+    final k = c.publicKeyHex.toLowerCase();
+    try {
+      final (o, st) = await _flood(r, c);
+      st == null ? _miss(k, o) : _answered(k, st);
+      return true;
+    } on AdminException catch (e) {
+      return _failed(k, e);
+    }
+  }
+
+  /// One flood request: a login when the password is on the phone, else a status request if the repeater knows this radio. The status that follows a
+  /// login goes along the route the radio just learned. The old route is put back when nothing was learned.
+  Future<(CheckOutcome, RepeaterStats?)> _flood(CheckRadio r, RadioContact c) async {
+    final k = c.publicKeyHex.toLowerCase();
+    final pw = await r.password(k, ask: true);
+    if (pw == null && !_known(k) && owned().contains(k)) return (CheckOutcome.signIn, null);
+    final s = r.session(c);
+    try {
+      if (c.pathKnown) await r.resetRoute(k);
+      if (pw != null) {
+        await s.login(pw);
+      } else {
+        s.adoptLogin(const RemoteLogin(isAdmin: false));
+      }
+      return (CheckOutcome.answered, await s.readStatus());
+    } on AdminException catch (e) {
+      if (e.kind == AdminErrorKind.silent) return (CheckOutcome.noAnswer, null);
+      if (e.kind == AdminErrorKind.wrongPassword) return (CheckOutcome.signIn, null);
+      rethrow;
+    } finally {
+      s.dispose();
+      if (c.pathKnown) await r.restoreRoute(c);
     }
   }
 

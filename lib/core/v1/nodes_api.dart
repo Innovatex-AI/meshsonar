@@ -28,6 +28,7 @@ import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
 import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
 import 'v1_client.dart';
+import '../hop_words.dart';
 
 export 'network_api.dart' show NetworkReadSource;
 export 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition, HopConfidence;
@@ -602,7 +603,7 @@ class NeighbourRow {
     this.kinds = const [],
   });
 
-  String get label => node?.label ?? 'Unresolved hop ${prefix ?? '?'}';
+  String get label => hopWords(name: node?.label, sure: confidence != 'likely', candidates: candidates.map((c) => c.label));
 
   static NeighbourRow? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -1299,6 +1300,23 @@ class NodesApi {
             offline: e.kind == RepeaterDetailFailure.network);
       }
     }
+  }
+
+  /// The keys of the nodes [key] hears or is heard by directly, most packets first; only sure matches.
+  Future<List<String>> neighbourKeys(String key) async {
+    final env = await v1.get('nodes/${key.toLowerCase()}/neighbors', (d) => [for (final e in _l(d)) ?NeighbourRow.tryParse(e)]);
+    final rows = [for (final n in env.data) if (n.node != null && n.confidence == 'unique') n]..sort((a, b) => (b.count ?? 0).compareTo(a.count ?? 0));
+    return [for (final n in rows) n.node!.key];
+  }
+
+  /// `GET /v1/nodes/{key}/route`: the repeaters between the ones the phone's radio hears now ([from], strongest first) and [key], over links the
+  /// network has seen lately; the first is one of [from]. Empty = [key] is itself in range. Null = no known way.
+  Future<List<PacketNode>?> route(String key, List<String> from) async {
+    final env = await v1.get('nodes/${key.toLowerCase()}/route', (d) {
+      final r = d is Map ? d['route'] : null;
+      return r is Map ? [for (final h in _l(r['hops'])) ?PacketNode.tryParse(h)] : null;
+    }, query: {'from': from.take(20).join(',')});
+    return env.data;
   }
 
   /// `GET /v1/observers`, else today's region-observers. Throws [V1Error].

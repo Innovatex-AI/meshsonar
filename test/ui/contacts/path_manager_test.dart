@@ -1,5 +1,5 @@
-// Chat WP7: the Route screen (copy / copy reverse / reset, Advanced). Build 77: no route modes, no Undo of a reset and no
-// "Choose repeaters yourself" (the radio alone holds the route, as in the official app).
+// Chat WP7: the Route screen (copy / copy reverse / reset, Advanced). No route modes and no Undo of a
+// reset; Set route is the official app's Set path, by name (route_edit_test.dart).
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -60,9 +60,11 @@ void main() {
   }
 
   group('the screen', () {
-    testWidgetsT('no "Choose repeaters yourself": Advanced shows the hash size, never a route editor', (tester) async {
+    testWidgetsT('Set route on the Route screen, Find route only for repeaters; Advanced shows the hash size, never a route editor', (tester) async {
       await withRoute();
       await pumpRoute(tester, keyN(1));
+      expect(find.byKey(const Key('route-set')), findsOneWidget);
+      expect(find.byKey(const Key('route-find')), findsNothing);
       await tester.tap(find.byKey(const Key('route-advanced')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('adv-choose')), findsNothing);

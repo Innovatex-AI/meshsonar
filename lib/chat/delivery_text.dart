@@ -42,17 +42,6 @@ String describeFailure(ChatMessage m, List<DeliveryAttempt> attempts) {
       'contact. Send again sends it as a new message.';
 }
 
-/// "Via 2 repeaters via a1b2 then c3d4" / "No route yet ..." / "Direct neighbour ...". The route shown is the phone's
-/// mirror of what the radio holds.
-String describeRoute(Contact c) {
-  if (!c.hasPath) return 'No saved route: the first message searches, and the radio learns the route from the reply';
-  final hops = c.pathHops ?? 0;
-  if (hops == 0) return 'Direct neighbour, no repeater in between';
-  final ids = c.routeIds;
-  final via = ids.isEmpty ? '' : ' via ${ids.join(' then ')}';
-  return 'Via $hops ${hops == 1 ? 'repeater' : 'repeaters'}$via';
-}
-
 /// The time of a try, through the one app time formatter: the phone's own time by default, UTC (and labelled) when
 /// Settings > Time zone says so; 12 or 24 hour as the phone is set. (Build 76 hard-coded 24-hour local time here.)
 String _clock(int ms) => tf.timeOfDay(DateTime.fromMillisecondsSinceEpoch(ms), seconds: true);

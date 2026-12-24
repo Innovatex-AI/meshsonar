@@ -474,7 +474,7 @@ void main() {
       final route = find.byKey(const ValueKey('packet-obs-route-x0'));
       expect(route, findsOneWidget);
       for (var k = 0; k < 9; k++) {
-        expect(find.descendant(of: route, matching: find.text('a$k · not named')), findsOneWidget, reason: 'hop $k');
+        expect(find.descendant(of: route, matching: find.text('Unknown repeater')), findsNWidgets(9), reason: 'hop $k');
       }
       expect(find.descendant(of: route, matching: find.text('Extra observer 0')), findsOneWidget, reason: 'the route ends at this observer');
       await t.tap(find.byKey(const ValueKey('packet-observer-row-extra-0')));
@@ -554,8 +554,8 @@ void main() {
       await scrollTo(t, find.byKey(const ValueKey('packet-hop-p1-3')));
       expect(find.text('Ambiguous'), findsWidgets);
       expect(find.text('Riverside RPT, 41% likely, 6.2 km away'), findsWidgets);
-      expect(find.text('Old Mill RPT (82% likely)'), findsWidgets);
-      expect(find.text('No known node has this code'), findsWidgets);
+      expect(find.text('Likely Old Mill RPT'), findsWidgets);
+      expect(find.textContaining('No known repeater fits'), findsWidgets);
       expect(find.byKey(const Key('packet-show-on-map')), findsOneWidget, reason: 'the likely hop has a position');
       await t.pumpWidget(const SizedBox());
     });

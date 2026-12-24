@@ -1,5 +1,5 @@
-// The owner's status checks (lib/app/repeater_checks.dart): one status request per repeater, no login when the repeater knows this radio, never a
-// flood or a contact written, and a once-a-day check that keeps to its rules.
+// The owner's status checks (lib/app/repeater_checks.dart): one status request per repeater, no login when the repeater knows this radio, a
+// flood only by hand, never a contact added, and a once-a-day check that keeps to its rules.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -28,6 +28,14 @@ class _Radio implements CheckRadio {
   RepeaterAdminSession session(RadioContact c) => RepeaterAdminSession(radio: link, keyHex: c.publicKeyHex, queue: queue, readRetries: 0);
   @override
   Future<String?> password(String k, {required bool ask}) async => faceId && !ask ? null : passwords[k];
+  final resets = <String>[], restores = <String>[];
+  bool learns = false;
+  @override
+  Future<void> resetRoute(String k) async => resets.add(k);
+  @override
+  Future<void> restoreRoute(RadioContact before) async {
+    if (!learns) restores.add(before.publicKeyHex);
+  }
 }
 
 void main() {
@@ -73,18 +81,21 @@ void main() {
       );
   int sent(int cmd) => air.sentFrames.where((f) => f[0] == cmd).length;
 
-  test('Check all: one status request each, no login, no contact written, and nothing to a repeater without a route', () async {
-    final c = make();
+  test('Check all: one status request each, near, far and with no saved route; no login, no contact written', () async {
+    final c = make(owned: {near.keyHex, far.keyHex, lost.keyHex, 'ee' * 32});
+    c.noteReading(lost.keyHex, now.subtract(const Duration(days: 2)), 3.9); // it knows this radio
     await c.checkAll();
     expect([c.lastOf(near.keyHex)!.outcome, c.lastOf(far.keyHex)!.outcome, c.lastOf(lost.keyHex)!.outcome],
-        [CheckOutcome.answered, CheckOutcome.answered, CheckOutcome.noRoute]);
+        [CheckOutcome.answered, CheckOutcome.answered, CheckOutcome.answered]);
+    expect(c.lastOf('ee' * 32)!.outcome, CheckOutcome.notContact);
     expect(c.lastOf(near.keyHex)!.volts, closeTo(3.86, 0.001));
     expect(c.lastOf(near.keyHex)!.uptimeSecs, 149365);
-    expect(sent(Cmd.sendStatusReq), 2);
+    expect(sent(Cmd.sendStatusReq), 3);
     expect(sent(Cmd.sendLogin), 0);
     expect(sent(Cmd.addUpdateContact), 0);
-    expect(batteries.keys.toSet(), {near.keyHex, far.keyHex});
-    expect(waits, [RepeaterChecks.gap], reason: 'a pause between two repeaters');
+    expect(radio.resets, isEmpty, reason: 'an answered route is left alone');
+    expect(batteries.keys.toSet(), {near.keyHex, far.keyHex, lost.keyHex});
+    expect(waits, [RepeaterChecks.gap, RepeaterChecks.gap], reason: 'a pause between two repeaters');
     expect(c.running, isFalse);
   });
 
@@ -101,21 +112,23 @@ void main() {
     expect(c.lastOf(far.keyHex)!.outcome, CheckOutcome.signIn);
   });
 
-  test('once a day: off until turned on, direct repeaters only, not again within 24 hours', () async {
+  test('once a day: off until turned on, saved routes at any distance, never a flood, not again within 24 hours', () async {
     final c = make();
     await c.runDaily();
     expect(air.sentFrames.where((f) => f[0] == Cmd.sendStatusReq), isEmpty);
     await c.setDaily(true);
-    expect(sent(Cmd.sendStatusReq), 1);
+    expect(sent(Cmd.sendStatusReq), 2);
     expect(c.lastOf(near.keyHex)!.outcome, CheckOutcome.answered);
-    expect(c.lastOf(far.keyHex), isNull);
+    expect(c.lastOf(far.keyHex)!.outcome, CheckOutcome.answered);
+    expect(c.lastOf(lost.keyHex), isNull);
+    expect(radio.resets, isEmpty);
     expect(waits.first.inSeconds, inInclusiveRange(5, 120));
     now = now.add(const Duration(hours: 23));
     await c.runDaily();
-    expect(sent(Cmd.sendStatusReq), 1);
+    expect(sent(Cmd.sendStatusReq), 2);
     now = now.add(const Duration(hours: 2));
     await c.runDaily();
-    expect(sent(Cmd.sendStatusReq), 2);
+    expect(sent(Cmd.sendStatusReq), 4);
     c.dispose();
   });
 
@@ -153,6 +166,28 @@ void main() {
     await c.checkAll();
     expect(c.gaveUp(near.keyHex), isFalse);
     c.dispose();
+  });
+
+  test('silent along its route: one flood request, and the old route goes back when nothing was learned', () async {
+    final c = make(owned: {far.keyHex});
+    await c.checkAll();
+    far.inRange = false;
+    await c.checkAll();
+    expect(sent(Cmd.sendStatusReq), 3, reason: 'one along the route, one flood');
+    expect(radio.resets, [far.keyHex]);
+    expect(radio.restores, [far.keyHex]);
+    expect(c.lastOf(far.keyHex)!.outcome, CheckOutcome.noAnswer);
+  });
+
+  test('Find route asks one repeater once, claimed or not, and says what came of it', () async {
+    radio.learns = true;
+    final c = make(owned: {});
+    expect(await c.learnRoute(far.keyHex), CheckOutcome.answered);
+    expect(radio.resets, [far.keyHex]);
+    expect(radio.restores, isEmpty);
+    expect(c.lastOf(far.keyHex), isNull, reason: 'not one of theirs: no row');
+    expect(await c.learnRoute('ee' * 32), CheckOutcome.notContact);
+    expect(sent(Cmd.sendStatusReq), 1);
   });
 
   test('Stop ends after the repeater being asked', () async {

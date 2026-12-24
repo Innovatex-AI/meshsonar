@@ -31,7 +31,7 @@ Widget wrap(Widget child) => MaterialApp(theme: meshSonarTheme(Brightness.dark),
 
 void main() {
   group('EchoTile', () {
-    testWidgets('shows name, id, SNR, hops, RSSI, delay, distance + bearing and source', (tester) async {
+    testWidgets('shows name, SNR, hops, RSSI, delay, distance + bearing and source', (tester) async {
       final lookup = RepeaterLookup([
         (RepeaterSource.cmat, const [polaris]),
       ]);
@@ -42,7 +42,7 @@ void main() {
         fromLon: -82.93,
       )));
       expect(find.text('Polaris Tower'), findsOneWidget);
-      expect(find.text('DF01'), findsOneWidget);
+      expect(find.text('DF01'), findsNothing, reason: 'the name is enough');
       expect(find.text('+6.5 dB'), findsOneWidget);
       expect(find.text('MeshSonar'), findsOneWidget);
       final facts = tester.widget<Text>(find.byKey(const ValueKey('echo-facts-df01'))).data!;
@@ -58,7 +58,7 @@ void main() {
         EchoTile(echo: const Echo(repeater: 'df01', snrDb: -3, hops: 2, path: ['df01', 'c3']), lookup: lookup),
         EchoTile(echo: const Echo(repeater: 'c3', snrDb: null), lookup: lookup),
       ])));
-      expect(find.text('via Polaris Tower → C3'), findsOneWidget);
+      expect(find.text('via Polaris Tower → Unknown repeater'), findsOneWidget);
       expect(find.text('map'), findsOneWidget);
       expect(find.text('2 hops'), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('echo-name-c3'))).data, 'Unknown repeater');
@@ -74,7 +74,7 @@ void main() {
         ]),
       ]);
       await tester.pumpWidget(wrap(EchoTile(echo: const Echo(repeater: 'ab', snrDb: 1), lookup: lookup, fromLat: 40.1, fromLon: -82.9)));
-      expect(find.text('2 possible repeaters'), findsOneWidget);
+      expect(find.text('North or South'), findsOneWidget);
       expect(find.text('AB'), findsOneWidget);
       expect(find.textContaining('km'), findsNothing, reason: 'no distance for an ambiguous id');
     });
@@ -158,9 +158,9 @@ void main() {
       await tester.ensureVisible(copy);
       await tester.tap(copy);
       await tester.pumpAndSettle();
-      expect(copied, contains('Polaris Tower [DF01]'));
+      expect(copied, allOf(contains('Echo: Polaris Tower,'), isNot(contains('DF01'))));
       expect(copied, contains('SNR +6.5 dB'));
-      expect(copied, contains('Echo: EE [EE], SNR -4.0 dB, 2 hops'));
+      expect(copied, contains('SNR -4.0 dB, 2 hops'));
     });
 
     testWidgets('neighbour exchange shows in the detail sheet', (tester) async {
