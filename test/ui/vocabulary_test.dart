@@ -191,7 +191,7 @@ void main() {
 
   test('the observer guide, More and Settings use one name each: Set up a repeater observer, Observer, My radios', () {
     expect(observerJoinTitle, 'Set up a repeater observer');
-    expect(observerJoinIntro, contains('Settings > '));
+    expect(observerJoinIntro, contains('Settings › '));
     // Build 71: More keeps the guide's row (titled by observerJoinTitle itself); the Observer and Claimed radios rows moved
     // into Settings, so those two names are checked where they live now: the Settings sections.
     // Build 83: the guide's row is in the Tools tab.

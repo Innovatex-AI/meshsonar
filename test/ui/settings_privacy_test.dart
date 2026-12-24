@@ -252,7 +252,7 @@ void main() {
     // Build 76: a summary card first (how many are on, and the way back to the switches).
     final summary = find.byKey(const Key('what-shared-summary'));
     expect(find.descendant(of: summary, matching: find.text('${dataCategories.length - 1} of ${dataCategories.length} on')), findsOneWidget);
-    expect(find.descendant(of: summary, matching: find.textContaining('Settings > $privacySectionTitle')), findsOneWidget);
+    expect(find.descendant(of: summary, matching: find.textContaining('Settings › $privacySectionTitle')), findsOneWidget);
     // Each category: its title as a heading, and the state as an On / Off pill next to it (was "Title: on").
     expect(find.text('Share with MeshSonar: on'), findsNothing);
     for (final c in dataCategories) {
