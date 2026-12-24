@@ -1,3 +1,4 @@
+import CoreLocation
 import Flutter
 import Intents
 import UIKit
@@ -66,6 +67,7 @@ import UserNotifications
     HapticsChannel.register(messenger: messenger)
     GeocoderChannel.register(messenger: messenger)
     LowPowerModeChannel.register(messenger: messenger)
+    DriveLocationHold.shared.register(messenger: messenger)
     DriveActivityChannel.register(messenger: messenger)
     MessagingChannel.shared.register(messenger: messenger)
     // My repeaters alerts (app 1.0): APNs token and alert taps (lib/platform/push_channel.dart).
@@ -104,6 +106,49 @@ import UserNotifications
       }
     }
   }
+}
+
+/// Keeps the app's location use alive for a whole drive (lib/platform/drive_location_hold.dart says why). It reads no position: the
+/// coarsest accuracy, so it adds no GPS work of its own; the drive's own stream decides how precise the GPS runs.
+final class DriveLocationHold: NSObject, CLLocationManagerDelegate {
+  static let shared = DriveLocationHold()
+  private var manager: CLLocationManager?
+
+  func register(messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "app.meshsonar/drive_location", binaryMessenger: messenger).setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "hold":
+        self?.hold()
+        result(nil)
+      case "release":
+        self?.release()
+        result(nil)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func hold() {
+    guard manager == nil else { return }
+    let m = CLLocationManager()
+    m.delegate = self
+    m.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+    m.distanceFilter = 1000
+    m.activityType = .automotiveNavigation
+    m.pausesLocationUpdatesAutomatically = false
+    m.allowsBackgroundLocationUpdates = true
+    m.showsBackgroundLocationIndicator = true
+    m.startUpdatingLocation()
+    manager = m
+  }
+
+  private func release() {
+    manager?.stopUpdatingLocation()
+    manager = nil
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
 
 /// iPhone Low Power Mode for the battery profile (lib/platform/low_power_mode.dart): `isOn` answers the current state, the event

@@ -5,10 +5,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:geolocator/geolocator.dart';
 
 import '../core/drive_gps_tuning.dart';
+import '../core/power_profile.dart';
 import '../radio/radio_api.dart';
+import 'drive_location_hold.dart';
 import 'geolocator_stream_hub.dart';
 import 'local_notifications.dart' show androidNotificationIcon;
 import 'local_notifications_plugin.dart' show askAndroidNotificationsForDrive;
@@ -120,6 +123,26 @@ class GeolocatorLocationSource implements LocationSource {
   /// emulator, 2026-11-28). Raw GPS is what a drive wants anyway, and it also works on phones without Google services.
   static const androidUsesLocationManager = true;
 
+  /// The mode the stream should run with now. Android never drops to the parked settings and changes nothing while the app is behind:
+  /// a change stops the location service and starts it again, and Android refuses that start to an app that is not in front, so the
+  /// drive would get no more positions. iPhone may change at any time (DriveLocationHold).
+  DriveGpsMode _streamMode(DriveGpsMode? running) {
+    final m = tuning.mode;
+    if (_target != TargetPlatform.android) return m;
+    if (running != null && !_inFront()) return running;
+    return m == DriveGpsMode.parked ? running ?? driveGpsModeOf(PowerProfile.current.gps) : m;
+  }
+
+  bool _inFront() {
+    final hook = debugInFront;
+    if (hook != null) return hook();
+    final s = WidgetsBinding.instance.lifecycleState;
+    return s == null || s == AppLifecycleState.resumed;
+  }
+
+  @visibleForTesting
+  bool Function()? debugInFront;
+
   /// How many times this source (re)subscribed the platform stream; for tests and diagnostics.
   int subscriptions = 0;
 
@@ -129,7 +152,7 @@ class GeolocatorLocationSource implements LocationSource {
     StreamSubscription<Position>? sub;
     DriveGpsMode? on;
     void open() {
-      final m = tuning.mode;
+      final m = _streamMode(on);
       on = m;
       final old = sub;
       subscriptions++;
@@ -141,11 +164,12 @@ class GeolocatorLocationSource implements LocationSource {
     }
 
     void changed() {
-      if (sub != null && tuning.mode != on) open();
+      if (sub != null && _streamMode(on) != on) open();
     }
 
     out = StreamController<GeoFix>(
       onListen: () {
+        unawaited(DriveLocationHold.take());
         tuning.addListener(changed);
         open();
       },
@@ -153,6 +177,7 @@ class GeolocatorLocationSource implements LocationSource {
         tuning.removeListener(changed);
         final s = sub;
         sub = null;
+        unawaited(DriveLocationHold.release());
         await s?.cancel();
       },
     );
