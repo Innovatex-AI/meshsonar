@@ -145,7 +145,7 @@ void main() {
     expect(h.settings.saved.driverKey, 'secretkey-abcdef-1234');
     expect(h.settings.saved.keyStatus, DriverKeyStatus.pending);
     expect(find.textContaining('secretkey'), findsNothing);
-    expect(find.text('Driver key: ••••1234'), findsOneWidget);
+    expect(find.text('Key: ••••1234'), findsOneWidget);
 
     h.client.statusResult = (status: DriverKeyStatus.approved, display: 'KD8XYZ');
     await tester.tap(find.byKey(const Key('key-refresh')));

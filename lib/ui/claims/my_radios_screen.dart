@@ -166,8 +166,8 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(Gap.m),
                     child: Text(s.hasKey
-                        ? 'Radio claims need a server that offers them and a driver key it accepts.'
-                        : 'Radio claims need a driver key. Add one under Settings > Account.'),
+                        ? 'This server does not offer radio claims yet, or has not confirmed this phone.'
+                        : 'This phone is still setting up. See Settings > Account.'),
                   ),
                 ),
               if (enabled) ...[

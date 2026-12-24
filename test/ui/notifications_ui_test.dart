@@ -147,6 +147,7 @@ void main() {
         expect(tile.onChanged, isNull, reason: '$k does nothing yet, so it does not look live');
         expect(find.descendant(of: find.byKey(Key(k)), matching: find.text(allowNotificationsFirst)), findsOneWidget, reason: k);
       }
+      await showSetting(tester, 'notif-enabled');
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('notif-enabled'))).onChanged, isNotNull, reason: 'the master switch stays live');
       s.fake.state = NotificationPermission.granted;
       await s.coordinator.refreshPermission();
@@ -167,7 +168,9 @@ void main() {
       await openNotifications(tester, h);
       expect(find.byKey(const Key('notif-sound')), findsNothing);
       expect(find.byKey(const Key('notif-quiet')), findsNothing);
+      await showSetting(tester, 'notif-previews');
       expect(find.byKey(const Key('notif-previews')), findsOneWidget);
+      expect(find.byKey(const Key('notif-sound')), findsNothing);
       expect(searchSettings('quiet hours', state: h.state).map((e) => e.id), isNot(contains('notif-quiet')));
       expect(searchSettings('sound', state: h.state).map((e) => e.id), isNot(contains('notif-sound')));
       debugDefaultTargetPlatformOverride = null;

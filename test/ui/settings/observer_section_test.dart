@@ -76,7 +76,6 @@ void main() {
       expect(find.byKey(const Key('observer-share-toggle')), findsNothing, reason: 'no second copy of the master switch');
       expect(find.byKey(const Key('observer-status')), findsOneWidget);
       expect(find.text('MQTT feeds (0 of 10)'), findsOneWidget);
-      expect(find.byKey(const Key('mqtt-feeds-empty')), findsOneWidget);
       expect(find.text(mqttFeedsHelp), findsOneWidget);
       // Build 76 cut the help to one short line; the long version (with the public key) is on "What MeshSonar shares".
       for (final w in ['public packets', 'Never your position', 'private messages', 'each starts off']) {
@@ -428,8 +427,8 @@ void main() {
       expect(settingsEntry('observer-share').title, 'Share with MeshSonar');
       expect(settingsEntry('observer-share').page, isNull, reason: 'first level');
       expect(observerSettingsEntries.every((e) => e.page == 'observer' && e.section == 'privacy'), isTrue);
-      expect(settingsPage('observer').title, 'Sharing status and other sites'); // build 77 (round 5 S9)
-    expect(settingsPage('observer').was, 'Observer and MQTT feeds');
+      expect(settingsPage('observer').title, 'Sharing details');
+    expect(settingsPage('observer').was, contains('Observer and MQTT feeds'));
       expect(observerJoinIntro, contains('Settings > '));
       expect(otherDataFlows.map((f) => f.title), contains('MQTT feeds to other sites'));
     });

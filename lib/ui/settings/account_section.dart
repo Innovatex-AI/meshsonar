@@ -155,7 +155,7 @@ String keyStatusLabel(DriverKeyStatus s) => switch (s) {
       DriverKeyStatus.approved => 'Ready to upload',
       DriverKeyStatus.rejected => 'Turned down',
       DriverKeyStatus.revoked => 'Switched off',
-      DriverKeyStatus.unknown => 'Not recognised by this server',
+      DriverKeyStatus.unknown => 'Not known to this server',
     };
 
 String keyStatusHelp(DriverKeyStatus s) => switch (s) {
@@ -175,8 +175,8 @@ Future<bool> confirmServerChange(BuildContext context, String newUrl) async {
     context,
     sheetKey: const Key('server-change-dialog'),
     title: 'Change server and remove your key?',
-    body: 'A driver key only works on the server that issued it, so your current key will be removed. '
-        'MeshSonar will create a new key for $newUrl afterwards.\n\n'
+    body: 'This phone\'s key only works on its own server, so it will be removed. '
+        'MeshSonar will create a new key for $newUrl.\n\n'
         'Drives already uploaded stay on the old server. Drives not yet uploaded stay on this phone and will upload '
         'to the new server once you have a key there.',
     confirmLabel: 'Change server',
@@ -360,7 +360,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
               child: _revealKey
                   ? SelectableText(st.driverKey ?? '',
                       key: const Key('revealed-key'), style: t.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'))
-                  : Text('Driver key: ${s.maskedKey}', key: const Key('masked-key'), style: t.textTheme.bodyMedium),
+                  : Text('Key: ${s.maskedKey}', key: const Key('masked-key'), style: t.textTheme.bodyMedium),
             ),
             IconButton(
               key: const Key('key-reveal'),
@@ -411,7 +411,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                 final ok = await showConfirmSheet(
                   context,
                   sheetKey: const Key('forget-key-dialog'),
-                  title: 'Remove this driver key?',
+                  title: 'Remove this phone\'s key?',
                   body:
                       'Without a key, drives stay on this phone and nothing uploads. The app keeps no copy: copy the key '
                       'first if you want it back, then paste it with "I already have a key".',
@@ -446,7 +446,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
         scannerBuilder: keyScannerForTests,
         accept: (c) => isDriverKeyShape(c.trim()),
         hint: 'Point the camera at the QR code beside your key on the website',
-        rejectNotice: 'Not a MeshSonar driver key. Scan the code beside the key on the website.',
+        rejectNotice: 'Not a MeshSonar key. Scan the code beside the key on the website.',
         pasteLabel: 'Paste the key instead');
     if (code == null || !mounted) return;
     setState(() => _pasted.text = code.trim());

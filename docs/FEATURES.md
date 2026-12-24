@@ -35,14 +35,14 @@ builds an alert from a message its radio handed over; no server, no remote push,
   "3 new messages"; iOS groups by thread). Tapping it opens the Chat tab with that conversation. The app icon badge is the number of
   conversations with unread messages. Reading a conversation removes its notification.
 * **Privacy default:** the text is hidden ("New message" under the conversation name) because a lock screen is public; Settings >
-  Notifications > Show message text in alerts turns it on.
+  Messages > Alert options > Message text in alerts turns it on.
 * **Permission:** never asked at launch. Our own explanation comes first ("Get an alert when a message arrives?"), then the system
   prompt, at the first message sent / first channel joined (the chat UI calls `offerAlertsAfterFirstAction`) or from the Settings switch.
   "Not now" is remembered and not repeated on every send.
-* **Settings > Notifications:** master switch, sound, vibrate (Android), message text, quiet hours (alerts keep arriving, silently),
-  per-conversation mode (all / only when mentioned / mute 1 h, 8 h, 24 h, until turned back on), a test notification, and honest states:
+* **Settings > Messages:** master switch, Alert options (kinds, sound, vibrate (Android), message text, quiet hours: alerts keep arriving,
+  silently), per-conversation mode (all / only when mentioned / mute), a test notification, and honest states:
   not allowed yet, blocked in iOS Settings (with a button there), restricted, "You will not get messages while your radio is not
-  connected", and "iOS can pause MeshSonar when it is not in front, so alerts are not guaranteed". Never time-sensitive: Focus and Do Not
+  connected", and "iOS can pause the app in the background, so alerts are not guaranteed". Never time-sensitive: Focus and Do Not
   Disturb apply as the person set them.
 * **After the app was closed:** the auto-connect radio (the starred one under [Saved radios](#saved-radios)) is reconnected within
   about a second of a start or of coming back to the front, with a strip "Reconnecting to <radio>…" and a Reconnect button if it gave
@@ -75,7 +75,7 @@ Contacts, Map, Tools or Settings goes to Chats; Back on Chats leaves the app (An
 | Contacts | People \| Nodes (`ChatTab(kind: ChatTabKind.contacts)`). Nodes is the radio's own network (More > Radio until build 83): the radio card, nodes heard nearby, and the repeaters, rooms and sensors in its contacts with Trace, Discover, Rx log and Adverts. `ShellController.openMore(MoreItem.radio)` opens it. |
 | Map | The coverage map and the drive controls (the Drive tab until build 83). Start drive is the big button. The tab runs behind the translucent, blurred tab bar (opaque under Reduce Transparency); `ShellController.immersive` hides the bar, the rail and the mini drive bar while the Drive panel is collapsed to its pill. |
 | Tools | One list (`ui/shell/tools_tab.dart`, `tools-list`) in three groups. **Coverage:** Drives (the drive list, reports and progress), Planner (the Master Planner, below), Network explorer (the site in the app, below). **Radio tools:** Trace path, Discover nearby, Adverts, Rx log, Noise floor, Telemetry ("Needs your radio" when none is connected). **Community:** Observers (only when the server offers radio proof), Leaderboard, Set up a repeater observer. Planner and Network explorer are full-screen pages (`AppTab.plan`, `AppTab.network`, not on the bar) with a back button to Tools. Pages open inside the tab (own Navigator), so the bars stay. |
-| Settings | The Settings list (section "Settings", below). Help (How it works, Method, Colour legend, Report a problem, My reports) is Settings > About > Help. |
+| Settings | The Settings list (section "Settings", below). Help (What's wrong?, How it works, Method, Map legend, Report a problem, My reports) is Settings > Help & about > Help. |
 
 Old tab names: Drive = Map; Network (was Analyze, Region) = Tools > Network explorer; Plan = Tools > Planner; More > Drives = Tools > Drives; More > Radio = Contacts > Nodes (its setup rows are in Settings > Radio); More = Settings. `HomeShell(legacyTab: n)` maps the old indexes 0..4 (`LegacyTab.fromIndex`).
 
@@ -217,12 +217,12 @@ People (companions) get Link to... only (a person moves); sensors and observers 
 J1 a repeater anywhere to Plan from here / Link to... · J2 a contact to Link to... · J3 a chat message containing coordinates (decimal lat,lon with 3+ decimals, or `geo:`; (0,0) and hidden ignored) gets two chips under the bubble, "Open in Planner" and "Open on map" · J4 a Find-sites result or plan node to Navigate and onto the Drive map as targets · J5 the Where-to-drive card lives in Plan mode and opens the Drive map with targets · J6 plan nodes become `mine` from your claimed radios (`my-radios`) · J7 the verify loop after an install (measured vs predicted) · J8 a shared plan opens through the custom scheme or paste import (above). Not built: sharing a whole plan in a chat message (a mesh message cannot carry it) and alerts to map.
 The Drive map shows plan nodes and targets as a layer (`plan`, off by default, on only while something is drawn, never remembered); a plan-node tap there opens a small sheet with Navigate and "Remove plan from map".
 
-## Observer and MQTT feeds (Settings > Observer, 0.38)
+## Observer and MQTT feeds (Settings > Sharing & privacy > Sharing details)
 
 Files: `ui/settings/observer_section.dart`, `core/mqtt_presets.dart`, `assets/mqtt/mqtt-presets.json`, engine `lib/core/mqtt/*` (docs/ARCHITECTURE.md 1.4, docs/PROTOCOL.md 14). Vocabulary (checked by a test): **Radio** (the connected device), **Observer** (this phone sharing public packets), **Share with MeshSonar** (the master switch), **MQTT feed** (an outside site you feed), **Plan**, **Node**, **Link**, **Estimate**, **Measured**.
 
-- **One observer story.** The phone is an observer whenever a radio is connected and the app is running, ON by default, one opt-out; no Home observer, no Drive observer mode (see Privacy & data sharing, "Observer everywhere"). More has an **Observer** row (status line) that opens Settings > Observer; "Become an observer" is now **Set up a repeater observer** (the guide for making a repeater report to MeshSonar).
-- **Settings > Observer.** (1) **Share with MeshSonar** (`observer-share-toggle`): the same setting and confirm/erase flow as the Privacy row (`telemetry-toggle`); it is shown in both places on purpose. (2) **Observer status**: the status line plus what the server reports (packets it got in 24 h, last check-in) and Refresh; with an approved key and a server that cannot report: "Your server does not report observer status yet". (3) **MQTT feeds (n of 10)**: plain wording of what a feed gets (public packets, your key; never your position or name), one row per feed with status icon + words (**Connected, Connecting, Auth failed, Off, Waiting for radio, Radio can't sign, Paused in background, Not allowed, Error**), packets sent in 24 h, the last error, an on/off switch; **Add a feed** (disabled with the reason at 10).
+- **One observer story.** The phone is an observer whenever a radio is connected and the app is running, ON by default, one opt-out; no Home observer, no Drive observer mode (see Privacy & data sharing, "Observer everywhere"). "Become an observer" is now **Set up a repeater observer** (the guide for making a repeater report to MeshSonar).
+- **Sharing details.** **Share with MeshSonar** (`telemetry-toggle`) is one switch, on the first level of Sharing & privacy. The page has (1) **Observer status**: the status line plus what the server reports (packets it got in 24 h, last check-in) and Refresh; with an approved key and a server that cannot report: "Your server does not report observer status yet". (2) **MQTT feeds (n of 10)**: plain wording of what a feed gets (public packets, your key; never your position or name), one row per feed with status icon + words (**Connected, Connecting, Auth failed, Off, Waiting for radio, Radio can't sign, Paused in background, Not allowed, Error**), packets sent in 24 h, the last error, an on/off switch; **Add a feed** (disabled with the reason at 10).
 - **Preset picker.** Search (name, host, region), groups Popular / US regional / Outside the US, "Already in your feeds", loading / error (Try again) / empty (Add a custom feed) / offline source line. The list is the bundled `assets/mqtt/mqtt-presets.json` (35 presets, **all OFF**, no credentials, no plain-tcp brokers), refreshed from `GET /api/cmh/mqtt-presets` when the picker opens and the cached copy is older than 6 h (ETag; an empty server list never replaces a good one). Turning a feed on is one tap, with no confirm or caution text; an old preset file that still carries `needsOperatorOk` / `caution` is read and those keys are ignored.
 - **Feed sheet.** Name, path, airport code (default = the region's code and follows the region; the field asks for the nearest airport code when the phone has no 3-letter region), and for Custom: host, port, TLS, sign-in **Radio-signed / Password / None**, token audience, username, password. **Passwords live only in the Keychain** (`mqtt.<slotId>`, never in `settings.json`). **Test** connects, publishes ONE status message and disconnects (it uses the form's unsaved values and saves nothing). Save; Delete asks, then removes the feed and its Keychain entry. A password-only change restarts a running feed so it logs in at once.
 - **What a feed gets** (also on the "What MeshSonar shares" page): public packets only (ADVERTs, paths, traces, and Public / `#name` channel packets), the same set MeshSonar's own feed gets; the observer name `MeshSonar <first 8 hex of the key>`; **never** your position, your name, private channels, direct messages or any other private packet type. Radio-signed sign-in needs a radio whose firmware can sign; otherwise the feed shows "Radio can't sign" and MeshSonar's own HTTPS feed is unaffected.
@@ -499,24 +499,21 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
 
 ### Auto-ping cadence
 
-(`DefaultWardriveEngine`, settings *Auto-ping*, *Minimum distance* and *Listen window*; Settings > Wardriving, or the Drive tab's "Ping ..." chip)
+(`DefaultWardriveEngine`, settings *Check every*, *Flood every*, *Minimum distance* and *Listen window*; Settings > Driving, or the Map tab's "Ping ..." chip)
 
-- An automatic ping is due when **both** of these are true:
-  1. **Time:** at least `intervalSec` (30–120 s; default 30) since the last ping, auto or manual. The gap is never
-     shorter than one listen window (4–20 s, default 10, setting *Listen window*; extended while repeats still arrive, see PROTOCOL 5.4).
-  2. **Distance:** the current filtered GPS fix is at least `minDistanceM` (15–500 m; default 15) from where the last
-     ping was sent (haversine, R = 6,371 km).
-- **What a due ping sends** (build 127, Andy 2026-12-20; `DefaultWardriveEngine.mappedHere`, `floodMinGap`, `floodSlack`, `_floodAfterMiss`):
-  - **Flood** (`MS:` + 10 random characters on the wardrive channel, nothing else) where neither the network map nor this
-    drive has a ping a repeater heard in the last 14 days (`core/smart_ping.dart`), dead spots included, and right after a check
-    nobody answered (also on mapped roads: repeaters answer 4 checks per 2 minutes for everyone, so a miss is often the limiter;
-    the flood is not limited and tells the two apart). At most **two a minute** (`floodMinGap` 30 s, a flood within 2 s of its
-    earliest time goes). With the 30 s cadence every automatic ping on unmapped ground floods; a driver who allows one a minute
-    gets check, flood, check. Ping now counts against the gap.
-  - **Driver settings** (Settings > Driving, `Settings.floodsOn`, `floodsPerMinute`): floods off = zero-hop checks only and Ping
-    now sends a check (`floodsOffWhy` names the setting); 1 or 2 floods a minute. `driverFloodGap` (core/wardrive_api.dart)
+- **Turns.** With the defaults the app does a zero-hop check, 15 s later a flood, 15 s later a check, and so on. *Check every* and
+  *Flood every* are each 30 s by default (30 s, 1, 1.5 or 2 min) and are the shortest gap between two checks and between two floods.
+  A turn is taken only when the filtered GPS fix is at least `minDistanceM` (15-500 m; default 15) from where the last ping was sent.
+  The listen window is 4-20 s, default 10.
+- **What a turn sends** (`DefaultWardriveEngine.mappedHere`, `floodMinGap`, `floodSlack`, `_floodAfterMiss`):
+  - **Flood turn:** a flood (`MS:` + 10 random characters on the wardrive channel, nothing else) where neither the network map nor
+    this drive has a result from the last 3 days (`core/smart_ping.dart`; a region can set another number), and right after a check
+    nobody answered. Repeaters answer 4 checks per 2 minutes for everyone, so a miss is often the limiter; the flood is not limited
+    and tells the two apart. Otherwise a check when one may go out, else the turn stays quiet. Ping now counts against the flood gap.
+  - **Driver settings** (Settings > Driving, `Settings.floodsOn`, `floodEverySec`): floods off = zero-hop checks only and Ping
+    now sends a check (`floodsOffWhy` names the setting); Flood every 30 s (default), 1, 1.5 or 2 min. `driverFloodGap` (core/wardrive_api.dart)
     combines them with the region: own switch, region rules, then the slower of the region gap and the driver's own.
-  - Otherwise a **zero-hop discovery request** (firmware ver code 8+): only repeaters in direct range answer, nothing is
+  - **Check turn:** a **zero-hop discovery request** (firmware ver code 8+): only repeaters in direct range answer, nothing is
     repeated, at most one every 30 s (repeaters answer 4 per 2 minutes, shared by everyone). An answer is a heard ping with
     a one-hop echo per answering repeater. **No answer** is uploaded as outcome "no_answer" (server capability `noAnswer`);
     the map paints it as a gap only after misses on two drives with nothing heard there.
@@ -524,7 +521,7 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   - A radio that cannot discover floods at the flood gap on unmapped roads and listens on mapped ones ("Mapped here: listening, no flood needed").
   - No notes, no end-of-drive ping: the 1.0.x ping notes and their scheduler are gone.
 - **Modes and region rules** (build 122, `core/wardrive_api.dart`, Settings > Driving): Listen only / Standard / Survey; the rules of
-  the region the phone is in (GET wardrive-rules): flood budget per hour for each driver (default 120, at most 120; build 127), scope, freshness (default 14 days,
+  the region the phone is in (GET wardrive-rules): flood budget per hour for each driver (default 120, at most 120; build 127), scope, freshness (default 3 days,
   `RecentCoverage.build(maxAge:)`), forced quiet mode, path hash size. POST wardrive-checkin every 2 minutes sets the engine's
   `floodMinGap` (the per-driver budget, never under 30 s, the same without an answer; null = floods off) and
   `nearbyDrivers` (zero-hop checks spread by up to 4x). A region scope goes on every flood (`floodScope`, key = SHA-256("#name")[0:16]).
@@ -539,7 +536,7 @@ and ≥ 640 px) the map sits on the left and the controls on the right.
   floods are unscoped.
 - The **first ping goes out as soon as the drive has a fix of 50 m or better** (time and distance are both met at once); until
   then the status says "Waiting for GPS (N s)". After 20 s it takes any fix inside 100 m. A cached first fix is never used.
-- Due times sit on a grid of the interval on a monotonic clock: a ping that goes out late (a slow fix, a busy phone) does not push
+- Due times sit on a grid of the turns on a monotonic clock: a ping that goes out late (a slow fix, a busy phone) does not push
   the ones after it. A ping goes out within 1 s of its due time whenever the last 8 s hold a fix inside 100 m.
 - **Which fix:** the best of the last **8 s** of GPS fixes at the due time (smallest accuracy plus speed x age, ties to the fresher),
   not "whatever the platform answers in 4 s". Gate **100 m** (cell-tower guesses are refused); a ping from a fix worse than **50 m**
@@ -725,11 +722,11 @@ for repeaters this drive heard; advert age 24 h / 7 d / 30 d / older; room-serve
 the standard palette, dashed and achromatic in the other two; the label is the best SNR), **Observers** (filled = online,
 hollow grey = offline), **Owned by you** (the real chip), and **Why**
 (what a hexagon is, why a cell can be grey, what SNR means, why colours fade; expandable). Opened from the info icon in
-the Map layers sheet header (`layers-legend`) and from Settings > About >
+the Map layers sheet header (`layers-legend`) and from Settings > Help & about > Help >
 **Map legend** (`map-legend`). Rows are one spoken item each (VoiceOver says what the colour means), at least 48 px tall,
 and wrap at the largest Dynamic Type.
 
-**Colour palette** (Settings > Units & display > Colour palette, `colour-palette`; setting `colour_palette` in settings.json,
+**Color palette** (Settings > Map & display > Color palette, `colour-palette`; setting `colour_palette` in settings.json,
 default `standard`, an unknown or missing value reads as standard; the retired `high_contrast` (removed Nov 8 2026, M0) reads as colour-blind safe and is saved back as `colour_blind`). Two choices only: Standard (red -> yellow -> green) and Colour-blind safe. One choice recolours every strength colour at once:
 your hexes and ping dots, network coverage cells and repeater age dots, link-line labels, heard-box SNR, ping log and
 ping sheets, drive report charts and the legend. Every call site reads the colours from `MeshSonarColors` (a theme
@@ -946,56 +943,40 @@ immediately, and sliders save when the drag ends. Every row has a one-line expla
 destructive or that starts sharing asks first and states the consequence; nothing changes silently.
 
 **Layout.** Phone (build 83): a search field and one card of sections (Radio, Messages, Driving, Map & display, Sharing & privacy,
-Account, Storage, About), each with a one-line summary; a tap opens the section on its own page
+Account, Storage & diagnostics, Help & about), each with a one-line summary; a tap opens the section on its own page
 (`SettingsSectionScreen`). Wide screens (>= 840 dp, iPad landscape): sections in a left pane, the chosen section on the
 right. **Search** (`settings-search`) matches titles, explanations, keywords and section names (every word must match;
 title hits first); tapping a result clears the search, opens the section (and its page), scrolls to the row and tints it,
 and announces "<row>, in <section>". Rows that are not on screen in the current state (no key, no site-config yet) are
 never offered. The index lives in `ui/settings/settings_index.dart`. **Settings > Radio** holds everything about the
-radio: Set up my radio, MeshSonar radio (MeshSonar Firmware only), My radio's settings, auto-connect, saved radios and
-antennas. No dead ends: every row is actionable, a declared information row, or says why it is unavailable and how to make
+radio: Radio settings, region preset, MeshSonar radio (MeshSonar Firmware only), auto-connect and saved radios. No dead ends: every row is actionable, a declared information row, or says why it is unavailable and how to make
 it available; `test/ui/settings_no_dead_end_test.dart` enforces it.
 
-| Section | Item | Behaviour |
+Section ids are the first column (rows and pages keep their ids when they move, so old links and searches still land).
+
+| Section | First level | Pages |
 |---|---|---|
-| Account & driver key (`driver`) | **Driver key** | Without a key (the app normally creates one by itself at launch, `AppState.ensureKey`; not after the person removed theirs): **Create my key** (name, callsign and email optional) → `driver-request`, or paste a key from the website. With a key: a status badge (No key / Waiting for the server / Ready to upload / Turned down / Switched off / Not recognised by this server), the public display name, the masked key (tap to reveal for 30 s, copy), **Refresh** (`driver-status`) and **Remove key** (asks; says drives stay on the phone and headers stop). Approval also downloads repeater names. "Manage your drives at `<server>/me`" and **Get a key on the website**. |
-| | **Server URL** | Must be http(s) with a host. Keys are per server: with a key saved, moving to another server asks "Change server and remove your key?", then removes the key. Another address of the same server keeps it. Unsent drives stay on the phone. |
-| Region (`region`) | **Region** | Which region the app shows (follows your location unless you pick one; opens the switcher). |
-| | **Connected to** (`site-region`), **Radio preset** (`site-radio-preset`) | From `GET /api/cmh/site-config`, shown only once it has answered. The preset row compares the region's suggested preset with the connected radio's own ("Yours"); states: no preset, preset with no radio, both. Information only: the app never writes to the radio. |
-| Units & display (`display`) | **Units** | Auto / Metric / Imperial with the explanation of what Auto resolves to on this phone ("Auto follows your phone's region: imperial in the US, Liberia and Myanmar, metric elsewhere. Showing imperial (ft, mi, mph)."). Stored data never changes. With any per-quantity unit set it says which ("Own choice below: speed in mph") and offers **Make every quantity follow Units** (Undo in the snackbar). |
-| | **Distance**, **Speed**, **Height and altitude**, **Temperature**, **Air pressure** (`unit-*`) | Each "Follows Units" by default; tap for a picker: Follow / Metric / Imperial (temperature °C / °F; pressure hPa / inHg / mmHg). Applies everywhere numbers are shown (all formatting goes through `core/units.dart`; reports say e.g. "Units: metric, with speed in mph"). Saved as `unit_overrides` in settings.json. |
-| | **Colour palette** | Standard or Colour-blind safe, each with a strip of its real colours; applies everywhere at once (see [Map legend and colour palettes](#map-legend-and-colour-palettes)). |
-| | **Heard list hold** | 1–10 pings (default 3). |
-| Map (`maps`) | **Follow and direction** (`map-follow-options`) | Heading-up map, Zoom out at speed. (The Offline maps row was removed in 0.46.0.) |
-| Privacy & data sharing (`privacy`) | **One switch per data category** | From the registry in `ui/settings/data_sharing.dart`; first **Share with MeshSonar** (`telemetry-toggle`; was "Share packet headers" until 0.30.0, "Share what my radio hears (observer)" until 0.38). Since 0.30.0 it sends `meshsonar-telemetry/2` (phone observer, contract meshsonar-infra `docs/planning/phone-observer-contract-v2-2026-11-08.md`): raw bytes of public packets only (ADVERT, PATH, TRACE, and Public / # channel packets proven by MAC, with `channel`), the H3 res-7 cell, a random per-install observer id (Keychain; new after an erase) and the radio's model/firmware/preset/antenna mount; v1 headers only when the server refuses v2 (400 about the format). 5 s batches in front, 60 s or 50 packets in the background; the own-ping hold-back (90 s) applies only to packets heard while this phone's own ping is in flight (since P1, Nov 10 2026; otherwise no hold). The radio block sends the drive antenna profile's mount as `radio.antenna` (the Home observer antenna went with the Home observer in 0.38). The connected radio's own advert is never shared. **Heard adverts (APP-6):** every advert the radio hears is shared raw in drive mode too (signature included, so the server can name the repeater); a forged-short advert (payload under 101 bytes) never leaves the phone; the radio's contact list is not uploaded (no signature to verify). **Since 0.31.0 (contract §8, always-on observer):** own-ping echoes go as `own: true` (raw only for a publicly uploaded ping); during a drive `mode: drive` packets carry the exact `pos` (nearest drive fix ≤ 10 s, after privacy zones / start trim / end trim; Region only = none) instead of the cell; the observer reads a never-paused copy of the Rx stream (`MeshCoreCompanionLink.observerRxPackets`); a status heartbeat (`POST /observer/heartbeat {id, mode, radio}`) goes once at connect and every 5 min for every connected phone; the map's Observers layer draws online moving phones (`kind: mobile`, cell centre, 10-minute fade) and a Heard (no ping) coverage layer (`heardcells`, `capabilities.coverageHeard`). **Since 0.31.1 (§8.7):** at drive stop a durable `POST /observer/drive-end {id, drive_ref, started_at, ended_at, keep_from, keep_until, hidden}` (lib/core/drive_end.dart) tells the server which window of the drive's exact positions it may keep (start/end trim; none for a drive not uploaded, deleted or hidden). On by default (opt-out). The row shows its state: off, on but waiting for a key, or N headers waiting on the phone. Turning it **on** asks first and lists exactly what is shared and never shared. Turning it **off** stops collection at once and deletes the unsent queue; with a key it then offers to erase the server copy (`DELETE /api/cmh/telemetry`). **What is recorded (fixed Nov 8 2026, CR7):** never direct messages or other private point-to-point types; a channel packet only when its MAC verifies under the Public key or the key of a # channel this phone holds (a private channel, or one the phone cannot identify, fails closed, even when its one-byte hash matches Public's). This is also how Chat's routing reaches the network map: the repeats and arrival routes of Public and # channel messages, yours included, are packet headers. Direct-message routes are never shared (decision Nov 8). Group records queued before the fix carry no "checked" mark and are dropped on update. |
-| | **Observer location** (`telemetry-location`, Nov 8 2026) | Approximate (~5 km, the default: each packet carries the H3 res-7 cell the phone was in, never coordinates) or Region only (no cell). |
-| | **Observer everywhere** (0.38, Nov 15 2026; replaces the Home observer) | The phone is an observer whenever a radio is connected and the app runs, ON by default with one opt-out (**Share with MeshSonar**, `telemetry-toggle`; turning it off stops collection and deletes the unsent queue). No Home observer and no Drive observer mode: packets go as `observer.mode = background`, or `drive` while a drive records (exact `pos`, plan D1). The status heartbeat (`POST /observer/heartbeat`, `lib/core/observer_status.dart`) goes once at connect and every 5 min while sharing; `GET /observer/me` gives the status. A radio that drops by itself outside a drive comes back through the saved-radio auto-connect (Settings > Radio > Auto-connect; a radio released on purpose stays released). No background location (plan D4). The first-run disclosure is version 3 (`collectionDisclosureVersion`), so every user sees the rewritten text once. The server's `observer/home` endpoints stay for builds 61-63 until a later server cleanup. |
-| | **Erase shared observer packets** (`telemetry-erase-now`, with a key) | Destructive confirm, then `DELETE`; sharing stays as it was. Shows when an erase is waiting to be retried. |
-| | **What MeshSonar shares** | One page: every category (state, shared, never shared, where it goes), the other flows (drives, the on-air ping, problem reports, region/map downloads) and the location points. |
-| | **Location while driving** | Opens the same "Always" explainer as first run, read-only (Done; no permission prompt). |
-| | **Privacy zones** (`privacy-zones`) | Opens the zone map editor (below). The line under it says how many zones and the trim distance, or "waiting to be sent". |
-| | **Manage privacy zones on the website** (`privacy-zones-website`) | Opens `<server>/me/privacy` (the same zones, plus the account's other settings). |
-| Wardriving (`wardriving`) | **Wardrive channel** (`channel`) | Default `#wardriving`; `#` is added if missing; the key comes from the lower-cased name. Locked while driving. |
-| | **Send pings to the mesh** (`send-pings`) | On (default): each ping goes out as the flood group text `MS:` + 10 random characters; repeaters repeat it and observers report it, which is where a ping's repeaters, hop counts and routes come from. Off = listen-only (stored as `discovery_mode`): nothing is transmitted, only overheard repeaters are recorded, no observer can confirm the drive. Locked while driving. |
-| | **What goes on the air** (`ping-message`) | Read-only preview ("KE4BFI: MS:k3x9m2q7ab"), what the text never contains, and that it is an ordinary unscoped flood. |
-| | **Airtime per ping** (`ping-airtime`) | Time on air at the connected radio's SF/BW (`wardrivePingAirtimeMs`) and the share of time at the chosen interval. |
-| | **Auto-ping** | Every 5 s from **10 to 120 s** (default 30); a ping goes out exactly when the time has passed AND the distance is met (a one-shot timer at the due time, not a 1 s poll). Disabled with a reason while sending is off. |
-| | **Minimum distance** | Stops 15 … 500 m (feet in imperial; default 100 m). |
-| | **Listen window** | 4–20 s, default 10 s (MeshMapper's); capped at the interval less 1 s. Same three sliders open from the Drive tab's ping chip. |
-| | **This drive** (`wardrive-counters`) | Pings sent, repeaters that heard them, pings held back by the arbiter (if any) and `Observers confirmed X of Y uploaded pings` from `GET drive-status` (or why there is no number: waiting for the first upload, no driver key, server without the route). |
-| Radio (`radio`) | **Radio details** | Opens the Radio tab's read-only screen. |
-| | **Auto-connect** (`auto-connect`) | **Always** (default) / **At launch only** / **Off**, with the footer "While driving, a dropped radio is always reconnected." Stored as `autoConnect` (`always` / `launch` / `off`) in `alert_prefs.json`. See [Alerts](#alerts-notifications-banners-reconnect-m3-wave-2c). |
-| | **Saved radios** (`saved-radios`) | "N radios. Auto-connect: <name>"; opens the [Saved radios](#saved-radios) page (the same list as the connect screen; tapping a radio there connects and stays on the page). |
-| | **Each saved radio** (`antenna-profile-<key>`) | Mount, gain and height; tap to edit; **Forget** asks. Locked for the radio in use while driving. |
-| Drives & uploads (`drives`) | **Upload at end of drive**, **Upload during the drive**, **Upload interval** (1–30 min), last upload line | As before; during-drive needs end-of-drive. |
-| Data & storage (`storage`) | **Drives on this phone** | Count and bytes; "N fully uploaded, M not fully uploaded". **Remove uploaded drives** removes only ended drives whose every ping the server confirmed (none waiting, none rejected, no rename pending) and never the drive being recorded; the dialog says what stays and how many pings the server lacks. Others are deleted one by one from Drives. |
-| | **Saved region data** | Bytes of the per-region cache and the shared ETag cache; **Clear** (asks) deletes them; they download again. |
-| | **Repeater names** (`refresh-repeaters`) | Count; tap to refresh (needs a key); **Forget saved names** (asks). |
-| | **Public node map** | Repeaters and bytes of the map.meshcore.io cache; **Clear** (asks); it downloads again around the next drive's first ping. |
-| | **Unsent problem report** | Only when one is saved; **Discard** (asks). |
-| Diagnostics (`diagnostics`) | **Diagnostic log** | Memory-only log since the app started. View (shown redacted), **Copy** (app line + settings snapshot + log, through `core/redact.dart`: keys/tokens/passwords replaced, coordinates rounded to 3 decimals; the snackbar says how many were hidden/rounded), **Clear** (asks). |
-| | **Report a problem** (`report-problem`) | See [Report a problem](#report-a-problem). |
-| About (`about-section`) | **About MeshSonar**, **Map legend**, **Show the welcome tour** | Version and licences; the Legend & Info sheet; reopens the intro. |
+| Radio (`radio`) | Radio settings, Region preset, MeshSonar radio (only with MeshSonar Firmware), Auto-connect, Saved radios | |
+| Messages (`notifications`) | Quick messages, Keep screen on in chats, notification state and its button, Message alerts, Alerts per conversation, Send a test notification | Message delivery; Chat options; **Alert options** (`alert-types`: a switch per kind of alert, Sound, Vibrate, Message text in alerts, Quiet hours; on iPhone the phone itself has Sound and Quiet hours) |
+| Driving (`wardriving`) | Wardriving mode, Floods to #wardriving, Flood every, Check every, Minimum distance, Ping feedback, the rules of the region, Battery mode | Uploads; Advanced battery settings; Ping details |
+| Map & display (`display`) | Region, Follow and direction, Units, Time zone, Clock, Theme, Color palette, Haptics | Units per quantity |
+| Sharing & privacy (`privacy`) | Share with MeshSonar (the one master switch, `telemetry-toggle`), Location while driving, Privacy zones, Privacy policy | **Sharing details** (`observer`: observer status, MQTT feeds, observer location, erase shared packets); **Drive data** (`sharing`: a switch per kind of drive data, What MeshSonar shares); MeshTrack |
+| Account (`driver`) | This phone (state, Link to my account; a phone that was removed or that the server does not know shows **Set up this phone again**, `account-renew`), Delete my data and account | How you appear; My radios; Advanced (key, server URL, connected region) |
+| Storage & diagnostics (`storage`) | Diagnostic log, Message log, Report a problem | Storage on this phone; Tester tools (after 7 taps on the version in About) |
+| Help & about (`about-section`) | Help, About MeshSonar | |
+
+**Help** (`ui/shell/more_help_screen.dart`): **What's wrong?** (`ui/info/whats_wrong_screen.dart`: four questions, at most three
+steps each, linked to the tools), How it works, Show the intro again, Set up MeshSonar, Method, Map legend, Report a problem, My reports,
+Discord, Privacy policy, Terms of service. A Settings search for the map legend or the terms opens them directly.
+
+**Server URL.** Keys are per server: moving to another server asks first, then removes the key; another address of the same server keeps
+it. Unsent drives stay on the phone. **Region preset** is information only: the app never writes to the radio from it.
+**Remove uploaded drives** removes only ended drives whose every ping the server confirmed, never the one being recorded.
+**Privacy zones** say when they wait to be sent. What is shared, and the wire format: "Telemetry uploader / phone observer" below and
+"What MeshSonar shares" in the app. The diagnostic log is in memory only and is redacted when viewed or copied.
+
+**Set up this phone again.** Asks, checks the key with the server once more (offline: keeps the key and says so), then forgets the dead
+key and signs up with a new one. Drives on the phone stay and upload under the new key.
 
 The first-run disclosure sheet lists every registry category with exactly what is shared and never shared, where it
 goes, and "Change your mind any time in Settings, under Privacy & data sharing"; both choices stay pinned on screen.
@@ -1399,9 +1380,9 @@ meshsonar-infra planning `stream-7-data-collection.md`.
 
 ## Report a problem
 
-(`ui/report_problem_screen.dart`, `report-screen`) From Settings → About or a drive's ⋮ menu (which attaches that
-drive). Needs a driver key that is pending or approved; otherwise the screen says why (`report-needs-key`), and
-**Open driver key settings** (`report-key-settings`) opens the driver key over the form; Back returns to the form as
+(`ui/report_problem_screen.dart`, `report-screen`) From Help, Settings > Storage & diagnostics or a drive's ⋮ menu (which attaches that
+drive). Needs this phone to be set up (key pending or approved); otherwise the screen says why (`report-needs-key`), and
+its button (`report-key-settings`) opens This phone over the form; Back returns to the form as
 it was.
 
 - **Form:** category chips (`report-category-<bug|radio|gps|upload|map|idea|other>`); description, 1 to 4,000
@@ -1415,7 +1396,7 @@ it was.
   settings snapshot (server host only). Everything is redacted on the phone first (`lib/core/redact.dart`), and the
   driver key and full server address are removed word for word from the log.
 - **Results:** 201 "Sent. Thank you." with the first 8 characters of the report id; 401 "The server doesn't
-  recognise this driver key."; 403 "This driver key can't send reports (rejected or revoked)."; 429 "Too many reports
+  know this phone."; 403 "This phone was removed, so it can't send reports."; 429 "Too many reports
   in the last hour. Try again later." (each followed by "Your report is saved on this phone."); 404/503 "This server
   doesn't accept problem reports."; 413 "The report is too large."; 400 "The server couldn't accept this report as
   written." with **Edit report** (`report-edit`) and **Discard** (`report-discard`); no signal, a timeout or a 5xx

@@ -18,10 +18,10 @@ const String claimsNeedKey = 'This phone is still setting up. Claiming works onc
 
 String? _whyNot(BuildContext context, {bool needsRadio = false}) {
   final s = AppScope.of(context);
-  if (!s.hasKey) return 'This phone is still setting up (Settings › Account).';
+  if (!s.hasKey) return 'This phone is still setting up. See Settings > Account.';
   if (s.uploadSiteConfig?.nodeClaims != true) return 'This server does not offer radio claims yet.';
-  if (!s.keyApproved) return 'Waiting for the server to confirm this phone (Settings › Account).';
-  if (needsRadio && !s.connected) return 'Connect your radio first (Settings › Radio).';
+  if (!s.keyApproved) return 'Waiting for the server to confirm this phone. See Settings > Account.';
+  if (needsRadio && !s.connected) return 'Connect your radio first.';
   return null;
 }
 

@@ -8,6 +8,7 @@ import 'package:meshsonar/core/driver_account.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/connect_screen.dart';
 import 'package:meshsonar/ui/settings/account_card.dart';
+import 'package:meshsonar/ui/settings_screen.dart' show DriverKeyScreen;
 
 import 'fakes.dart';
 
@@ -106,6 +107,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(find.byKey(const Key('link-go'))).onPressed, isNull);
     expect(find.byKey(const Key('link-no-key')), findsOneWidget);
+  });
+
+  Future<LinkHarness> openRemoved(WidgetTester tester) async {
+    useTallScreen(tester);
+    final h = LinkHarness()..approveKey();
+    await h.state.init();
+    h.lc.statusResult = (status: DriverKeyStatus.revoked, display: 'KD8XYZ');
+    await h.state.refreshKeyStatus();
+    await tester.pumpWidget(MeshSonarApp(state: h.state));
+    await tester.pump();
+    Navigator.of(tester.element(find.byType(Scaffold).first)).push(MaterialPageRoute<void>(builder: (_) => const DriverKeyScreen()));
+    await tester.pumpAndSettle();
+    return h;
+  }
+
+  testWidgets('a removed phone (also opened from Report a problem): one button gives it a new key, no dead end', (tester) async {
+    final h = await openRemoved(tester);
+    expect(find.textContaining('This phone was removed'), findsOneWidget);
+    expect(find.byKey(const Key('account-link')), findsNothing, reason: 'the server refuses a link from a dead key');
+    final old = h.state.settings.driverKey;
+    await tester.tap(find.byKey(const Key('account-renew')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-renew-confirm')));
+    await tester.pumpAndSettle();
+    expect(h.lc.requestKeys, hasLength(1), reason: 'one new sign-up');
+    expect(h.lc.requestKeys.single, isNot(old), reason: 'with a new key, not the removed one');
+    expect(h.state.settings.driverKey, isNotNull);
+    expect(find.byKey(const Key('account-renew')), findsNothing);
+  });
+
+  testWidgets('a removed phone while offline: keeps its key and says why', (tester) async {
+    final h = await openRemoved(tester);
+    final old = h.state.settings.driverKey;
+    h.lc.statusError = const CmatException('no connection');
+    await tester.tap(find.byKey(const Key('account-renew')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-renew-confirm')));
+    await tester.pumpAndSettle();
+    expect(h.state.settings.driverKey, old);
+    expect(find.byKey(const Key('account-renew-error')), findsOneWidget);
   });
 
   testWidgets('connect screen: a new user is told the PIN before the phone asks', (tester) async {

@@ -139,7 +139,7 @@ int _telemetryQueued(AppState s) => s.telemetryQueued;
 bool _telemetryErasePending(AppState s) => s.telemetryErasePending;
 String? _telemetryStatus(AppState s) {
   final waiting = s.telemetryQueued;
-  if (!s.hasKey) return 'On, but nothing is collected until this phone has a driver key.';
+  if (!s.hasKey) return 'On, but nothing is collected until this phone is set up in Account.';
   return waiting > 0 ? '$waiting waiting on this phone to be sent.' : null;
 }
 
@@ -227,7 +227,7 @@ String contextDestinationLine(AppState s) {
   if (!c.acceptsDriveV12) return 'Saved on this phone only: this server does not accept it yet.';
   return s.keyApproved
       ? 'Uploaded with your drive.'
-      : 'Uploaded with your drive once your driver key is ready; until then it is saved on this phone only.';
+      : 'Uploaded with your drive once this phone is confirmed; until then it is saved on this phone only.';
 }
 
 String ownDriveDestinationNow(AppState s) {
@@ -262,7 +262,7 @@ String weatherDestinationNow(AppState s) => weatherLive(s)
         '(a coarse grid, never your exact position) when the drive is uploaded. Your phone sends nothing extra and '
         'contacts no weather service. Weather data: Open-Meteo.com, CC BY 4.0.'
     : 'Done by the server from the drive it already holds, with the position rounded to a coarse grid of a few '
-        'kilometres. Weather data: Open-Meteo.com, CC BY 4.0. Not active: this server does not do it yet.';
+        'kilometers. Weather data: Open-Meteo.com, CC BY 4.0. Not active: this server does not do it yet.';
 
 String weatherOffEffectNow(AppState s) => weatherLive(s)
     ? 'Turning it off sends "no weather" with your next drives and asks the server to stop looking up weather for the '
@@ -307,19 +307,17 @@ DataCategory _driveCategory(
 }
 
 String? _barometerStatus(AppState s) => switch (s.barometerStatus) {
-      SensorStatus.unsupported => 'This phone or app build has no barometer support, so nothing is read.',
+      SensorStatus.unsupported => 'This phone has no barometer support, so nothing is read.',
       SensorStatus.unavailable =>
-        'The phone gave no barometer readings on the last drive: it has no barometer, or (on iPhone) Motion & Fitness '
-            'access is off for MeshSonar in the phone\'s Settings.',
+        'No readings on the last drive. The phone has no barometer, or on iPhone Motion & Fitness access is off for '
+            'MeshSonar.',
       SensorStatus.notStarted => 'Read during your next drive. An iPhone asks for Motion & Fitness access the first time.',
       SensorStatus.reading => 'Reading the barometer during this drive.',
     };
 
 String? _weatherStatus(AppState s) => weatherLive(s)
-    ? 'On: this server looks up weather near your uploaded drives (about ${s.units.distance(5000)}). '
-        'Data: Open-Meteo.com, CC BY 4.0.'
-    : 'Not available yet on this server: it does not look up weather for drives, so nothing is collected or sent. '
-        'Your choice is kept for when it does.';
+    ? 'On, to about ${s.units.distance(5000)}. Data: Open-Meteo.com, CC BY 4.0.'
+    : 'Not available yet on this server: it does not look up weather for drives.';
 
 /// The stream-7 drive-context categories, in disclosure order (lib/core/data_categories.dart).
 final List<DataCategory> driveContextCategories = [
@@ -387,7 +385,7 @@ final List<DataCategory> driveContextCategories = [
             'then looks up weather near the drive, on its side',
       ],
       neverShared: ['Your live position (the phone contacts no weather service)', 'Your exact position (the server rounds it to a coarse grid first)'],
-      destination: 'Done by the server from the drive it already holds, with the position rounded to a coarse grid of a few kilometres. '
+      destination: 'Done by the server from the drive it already holds, with the position rounded to a coarse grid of a few kilometers. '
           'Weather data: Open-Meteo.com, CC BY 4.0.',
       offEffect: 'Turning it off asks the server not to look up weather for your drives.',
       localOnly: false,

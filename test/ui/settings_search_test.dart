@@ -121,6 +121,9 @@ void main() {
       expect(settingsPage('diagnostics-advanced').title, 'Tester tools');
       expect(ids('observer and mqtt feeds'), contains('observer-status'));
       expect(ids('show message text'), contains('notif-previews'));
+      expect(ids('sharing status and other sites'), contains('observer-status'));
+      expect(ids('what is shared'), contains('collect-motion-toggle'));
+      expect(ids('what alerts you'), contains('notif-new-nodes'));
       expect(ids('low power mode'), contains('battery-low-power'));
       expect(settingsEntry('battery-low-power').title, 'Follow Low Power Mode');
       expect(settingsEntry('map-health-overlay').title, 'Map health overlay');
@@ -145,7 +148,7 @@ void main() {
       // The welcome tour row is gone from Settings; search still finds it, and it says where it is now.
       final tour = searchSettings('welcome tour');
       expect(tour.map((e) => e.id), contains('show-intro'));
-      expect(settingsEntry('show-intro').where, 'About > Help');
+      expect(settingsEntry('show-intro').where, 'Help & about > Help');
       expect(settingsEntry('show-intro').title, 'Show the intro again');
     });
 
@@ -255,7 +258,7 @@ void main() {
     await openSettingsPageRow(tester, 'observer');
     expect(find.text('Share with MeshSonar'), findsNothing, reason: 'not repeated on the Observer page');
     await openSettingsPageRow(tester, 'sharing');
-    expect(find.byKey(const Key('telemetry-toggle')), findsNothing, reason: 'not repeated on What is shared');
+    expect(find.byKey(const Key('telemetry-toggle')), findsNothing, reason: 'not repeated on Drive data');
   });
 
   testWidgets('no match says so and suggests words; clearing brings the sections back', (tester) async {
