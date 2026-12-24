@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 140] — Shorter screens
+## [Unreleased, for build 141] — Shorter screens
 
 Nothing was taken away: rare rows and long explanations moved behind a closed line on the same page.
 
