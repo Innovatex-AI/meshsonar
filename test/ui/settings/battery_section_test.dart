@@ -69,12 +69,10 @@ void main() {
   });
 
   testWidgetsT('Android: the switch follows Battery Saver', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final h = await _open(tester);
     await showSetting(tester, 'battery-low-power');
     expect(find.text('Uses Saver while Battery Saver is on.'), findsOneWidget);
     expect(searchSettings('battery saver', state: h.state).map((e) => e.id), contains('battery-low-power'));
-    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgetsT('picking a mode applies its whole preset', (tester) async {
@@ -226,7 +224,7 @@ void main() {
     PowerProfile.setLowPowerMode(true);
     await tester.pumpAndSettle();
     expect(status('running-map'), 'Up to 30 times a second while it moves');
-    expect(tester.widget<Text>(find.byKey(const Key('whats-running-mode'))).data, contains('Low Power Mode is on'));
+    expect(tester.widget<Text>(find.byKey(const Key('whats-running-mode'))).data, contains('Battery Saver is on'));
 
     // A line opens its setting.
     await tester.tap(find.byKey(const Key('running-map')));

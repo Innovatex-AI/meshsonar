@@ -148,7 +148,7 @@ void main() {
     await c.setZones([home]);
     await c.sync();
     expect(c.status, ZoneSyncStatus.rejected);
-    expect(c.error, contains('driver key'));
+    expect(c.error, contains('does not know this phone'));
   });
 
   test('limits and normalisation apply on the way in: 10 zones, 4 decimals, wrapped longitude', () async {

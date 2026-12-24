@@ -41,7 +41,7 @@ const List<SettingsEntry> batterySettingsEntries = [
   SettingsEntry('battery-mode', 'wardriving', 'Battery mode',
       'Max data, Balanced or Saver.',
       was: 'Battery', keywords: [..._kw, 'mode', 'max data', 'balanced', 'custom', 'preset', 'battery life', 'low power']),
-  SettingsEntry('battery-low-power', 'wardriving', 'Follow the phone\'s battery saver',
+  SettingsEntry('battery-low-power', 'wardriving', 'Follow the phone\'s low power mode',
       'While Low Power Mode or Battery Saver is on, MeshSonar uses Saver; your own choice comes back when it is off.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'battery saver', 'iphone', 'ios', 'android', 'follow', 'automatic'],
       available: _hasPhoneSaver),
@@ -334,7 +334,7 @@ List<Widget> batterySectionRows(BuildContext context) => [
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsRunningScreen())),
         ),
       ),
-      if (defaultTargetPlatform == TargetPlatform.iOS)
+      if (_phoneSaver != null)
       SettingsAnchor(
         id: 'battery-low-power',
         child: PowerProfileBuilder(
