@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Packet filters find observers and nodes by name.** Type a part of the name and pick it. The filter's chip says the name, not the ID.
 - **Clocks** give how far a clock is off now, as the website does. A repeater whose clock went wrong this week read "0 s slow · Clock not set".
 - Trace path: "Pick on the map" shows the hops the path already has and numbers the next ones after them.
+- Trace path: a hop shows only the moves it can make, so long repeater names fit.
 - **A repeater whose clock is ahead** can be set right: Sync clock offers a restart that clears the clock and then sets it. MeshCore never sets a clock backwards, so before this the page only said no.
 - An observer's tables name their columns and units (Sending and Receiving were one column called "Value").
 - Sheets use the full width: the Rx log filter's Done is at the right edge, short packet details are no longer indented. The value of a planner fact and Refresh on the key card are at the right edge too.

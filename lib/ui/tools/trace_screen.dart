@@ -351,6 +351,14 @@ class _TraceBodyState extends State<_TraceBody> {
     );
   }
 
+  Widget _moveButton(int i, int by) => IconButton(
+        key: Key('trace-hop-$i-${by < 0 ? 'up' : 'down'}'),
+        tooltip: 'Move hop ${i + 1} ${by < 0 ? 'earlier' : 'later'}',
+        constraints: const BoxConstraints(minWidth: kToolTarget, minHeight: kToolTarget),
+        onPressed: () => setState(() => _hops.insert(i + by, _hops.removeAt(i))),
+        icon: Icon(by < 0 ? Icons.arrow_upward : Icons.arrow_downward),
+      );
+
   Widget _hopRow(BuildContext context, int i) {
     final t = Theme.of(context);
     final h = _hops[i];
@@ -369,30 +377,9 @@ class _TraceBodyState extends State<_TraceBody> {
               if (!h.hasPosition) Text('Position unknown', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ]),
           ),
-          IconButton(
-            key: Key('trace-hop-$i-up'),
-            tooltip: 'Move hop ${i + 1} earlier',
-            constraints: const BoxConstraints(minWidth: kToolTarget, minHeight: kToolTarget),
-            onPressed: i == 0
-                ? null
-                : () => setState(() {
-                      final x = _hops.removeAt(i);
-                      _hops.insert(i - 1, x);
-                    }),
-            icon: const Icon(Icons.arrow_upward),
-          ),
-          IconButton(
-            key: Key('trace-hop-$i-down'),
-            tooltip: 'Move hop ${i + 1} later',
-            constraints: const BoxConstraints(minWidth: kToolTarget, minHeight: kToolTarget),
-            onPressed: i == _hops.length - 1
-                ? null
-                : () => setState(() {
-                      final x = _hops.removeAt(i);
-                      _hops.insert(i + 1, x);
-                    }),
-            icon: const Icon(Icons.arrow_downward),
-          ),
+          // Only the moves that are possible: a dead arrow takes the room of the name.
+          if (i > 0) _moveButton(i, -1),
+          if (i < _hops.length - 1) _moveButton(i, 1),
           IconButton(
             key: Key('trace-hop-$i-remove'),
             tooltip: 'Remove hop ${i + 1}',
