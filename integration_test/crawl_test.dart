@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:meshsonar/ui/design/map_panel.dart' show MapPanel;
 import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
@@ -192,6 +193,7 @@ List<_Item> _items(WidgetTester t) {
   final out = <_Item>[];
   final counts = <String, int>{};
   final view = t.view.physicalSize / t.view.devicePixelRatio;
+  final inLayers = _root == 'map:layers' && find.byKey(const Key('layers-done')).hitTestable().evaluate().isNotEmpty;
   for (final e in find.byWidgetPredicate((w) => _kindOf(w) != null).hitTestable().evaluate()) {
     final box = e.renderObject;
     if (box is! RenderBox || !box.hasSize || box.size.isEmpty) continue;
@@ -199,6 +201,8 @@ List<_Item> _items(WidgetTester t) {
     if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
     // Not the shell's own tab bar: every page has it, and it is walked as the roots.
     if (e.findAncestorWidgetOfExactType<NavigationBar>() != null) continue;
+    // The map around the Layers panel is worked by the map's own walk.
+    if (inLayers && e.findAncestorWidgetOfExactType<MapPanel>() == null) continue;
     final same = out.indexWhere((o) => (o.center - c).distance < 6);
     if (same >= 0) continue;
     if (e.findAncestorWidgetOfExactType<CupertinoNavigationBarBackButton>() != null || e.widget is CupertinoNavigationBarBackButton) continue;
@@ -471,6 +475,7 @@ class _Crawler {
       }
       errors.clear();
       outside.clear();
+      final inside = find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty;
       final face = _face(t), px = await _pixels(t), depth0 = _routeDepth(t), name0 = _screenName(t), tab0 = ShellController.active?.tab;
       taps++;
       _note('T', key);
@@ -516,6 +521,12 @@ class _Crawler {
           await t.tapAt(again.center);
           await pumpFor(t, const Duration(milliseconds: 600));
         }
+      }
+      if (changed && !inside && find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty) {
+        // An Analytics or Tools page opened in place: a page of its own, though the route is the same.
+        await pumpFor(t, const Duration(seconds: 3));
+        await shot(t, 'crawl-${_root.replaceAll(':', '-')}-${(++shots).toString().padLeft(3, '0')}');
+        _say('PAGE ${jsonEncode({'root': _root, 'screen': '$screen: ${x.item.label.split(' | ').first}', 'path': trail, 'shot': shots, 'words': _words()})}');
       }
       if (changed && _routeDepth(t) == home0) {
         // A tab or a choice can bring up new rows on the same page.
@@ -596,8 +607,15 @@ void main() {
         await openShellTab(t, tab);
         if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
         if (_root == 'map:layers') {
-          final open = find.byKey(const Key('drive-map-layers')).hitTestable();
-          if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty && open.evaluate().isNotEmpty) await t.tap(open);
+          if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
+            // Another panel (a tapped repeater, the legend) may lie over the button.
+            for (var n = 0; n < 3 && find.byTooltip('Close').hitTestable().evaluate().isNotEmpty; n++) {
+              await t.tap(find.byTooltip('Close').hitTestable().first);
+              await pumpFor(t, const Duration(milliseconds: 500));
+            }
+            final open = find.byKey(const Key('drive-map-layers')).hitTestable();
+            if (open.evaluate().isNotEmpty) await t.tap(open);
+          }
           await pumpFor(t, const Duration(milliseconds: 900));
         } else if (parts.length > 1) {
           final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
