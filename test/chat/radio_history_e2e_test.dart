@@ -128,15 +128,151 @@ void main() {
     expect(p.texts(p.channelConv(r, 1)), ['while away']);
   });
 
-  test('channels that cannot be read: the history waits on the radio until a refresh reads them', () async {
-    final r = radioWith()..failChannelReads = 3;
+  test('channels that cannot be read on connect: direct messages arrive at once, the channel ones as soon as they are read', () async {
+    final r = radioWith()..failChannelReads = 5;
     r.channel(1, 'Ann', 'while away', at: nowSecs() - 100, taken: true);
-    await p.connect(r);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(r.asked.where((a) => a.startsWith('get')), isEmpty);
-    await p.ctl.refreshFromRadio();
-    await p.caughtUp(r);
-    expect(p.texts(p.channelConv(r, 1)), ['while away']);
+    r.dm(bob, 'direct', at: nowSecs() - 50, taken: true);
+    r.channel(1, 'Ann', 'while away 2', at: nowSecs() - 40, taken: true);
+    p.ctl.channelRetryEvery = const Duration(milliseconds: 200);
+    await p.sync(r);
+    expect(p.texts(bobConv), ['direct']);
+    await until(() => p.store.channels.list(toHex(r.publicKey)).isNotEmpty);
+    await until(() => p.texts(p.channelConv(r, 1)).length == 2);
+    expect(p.texts(p.channelConv(r, 1)), ['while away', 'while away 2']);
+    p.service.deleteMessage(p.msg(p.channelConv(r, 1), 'while away').id);
+    await p.disconnect(r);
+    await p.sync(r);
+    expect(p.texts(p.channelConv(r, 1)), ['while away 2']);
+  });
+
+  test('a channel that is not on this phone yet: its messages come once it is', () async {
+    final r = radioWith();
+    final key = Uint8List.fromList(List.filled(16, 0x55));
+    r.channels[2] = ('Later', key);
+    r.channel(2, 'Ann', 'early', at: nowSecs() - 100, taken: true);
+    r.channels.remove(2);
+    await p.sync(r);
+    await p.disconnect(r);
+    r.channels[2] = ('Later', key);
+    await p.sync(r);
+    expect(p.texts(p.channelConv(r, 2)), ['early']);
+  });
+
+  test('the radio was put back to an earlier copy: new messages with numbers the phone has seen still arrive', () async {
+    final r = radioWith();
+    r.dm(bob, 'one', at: nowSecs() - 900);
+    final was = Map.of(r.records), next = r.nextId;
+    r.dm(bob, 'two', at: nowSecs() - 800);
+    r.dm(bob, 'three', at: nowSecs() - 700);
+    await p.sync(r);
+    await p.disconnect(r);
+    r.restore(was, next);
+    r.dm(bob, 'four', at: nowSecs() - 600, taken: true);
+    await p.sync(r);
+    expect(p.texts(bobConv), ['one', 'two', 'three', 'four'], reason: 'fewer records than the phone has read');
+    await p.disconnect(r);
+    r.restore(was, next);
+    r.dm(bob, 'five', at: nowSecs() - 500, taken: true);
+    await p.sync(r);
+    expect(p.texts(bobConv), ['one', 'two', 'three', 'four', 'five'], reason: 'the same number, another message');
+  });
+
+  test('a place saved by an older app is not trusted: everything is read once more, no doubles', () async {
+    final r = radioWith();
+    r.dm(bob, 'missed by the older app', at: nowSecs() - 900, taken: true);
+    p.store.db.putSetting('radio_history:${toHex(r.publicKey)}', '{"store":7001,"high":50,"first":false,"pending":[],"read":{}}');
+    await p.sync(r);
+    expect(p.texts(bobConv), ['missed by the older app']);
+    await p.disconnect(r);
+    r.asked.clear();
+    await p.sync(r);
+    expect(r.asked.where((a) => a.startsWith('get')), ['get 1', 'get 2']);
+  });
+
+  test('all chats erased on the phone: they stay away, also when the radio starts a new history', () async {
+    final r = radioWith();
+    r.dm(bob, 'erased', at: nowSecs() - 900);
+    await p.sync(r);
+    await p.service.wipeAll();
+    await p.disconnect(r);
+    r.storeId++;
+    r.dm(bob, 'after', at: nowSecs() + 1, taken: true);
+    await p.sync(r);
+    expect(p.texts(bobConv), ['after']);
+  });
+
+  group('the phone has messages the radio does not', () {
+    const fw = 'v1.19.0-ms2.4.3';
+
+    /// The phone has a conversation from before; the radio was wiped since.
+    Future<HistoryRadio> wiped({String firmware = fw}) async {
+      final before = radioWith(firmware: firmware);
+      final t = nowSecs() - 5000;
+      before.dm(bob, 'old one', at: t, flags: HistFlag.read);
+      before.typedDm(bob, 'old answer', at: t + 60, status: HistStatus.delivered);
+      before.channel(1, 'Ann', 'old channel', at: t + 70);
+      before.dm(Uint8List.fromList(List.filled(32, 0xEE)), 'from a stranger', at: t + 80);
+      await p.sync(before);
+      p.service.markRead(bobConv);
+      await p.disconnect(before);
+      return radioWith(firmware: firmware)..storeId = 5555;
+    }
+
+    test('they are put on the radio, in order, once', () async {
+      final r = await wiped();
+      r.dm(bob, 'new on the radio', at: nowSecs() - 100, taken: true);
+      await p.sync(r);
+      await until(() => p.ctl.history!.given > 0 && !p.ctl.history!.running);
+      expect([for (final x in r.records.values) x.text], ['old one', 'old answer', 'old channel', 'new on the radio']);
+      final one = r.records.values.first, answer = r.records.values.elementAt(1), ch = r.records.values.elementAt(2);
+      expect((one.kind, one.read, one.keyHex), (HistKind.dmIn, true, toHex(bob.sublist(0, 6))));
+      expect((answer.kind, answer.status, answer.viaApp), (HistKind.dmOut, HistStatus.delivered, true));
+      expect((ch.kind, ch.senderName, ch.channelTag, ch.read), (HistKind.channelIn, 'Ann', toHex(r.channelKey(1).sublist(1)), false));
+      expect(p.texts(bobConv), ['old one', 'old answer', 'new on the radio']);
+      await p.disconnect(r);
+      r.asked.clear();
+      await p.sync(r);
+      expect(r.asked.where((a) => a.startsWith('put')), isEmpty);
+      expect(p.texts(bobConv), ['old one', 'old answer', 'new on the radio']);
+    });
+
+    test('frames lost on the way and a radio that is busy: tried again', () async {
+      final r = await wiped();
+      p.ctl.historyRetryAfter = const Duration(milliseconds: 100);
+      r
+        ..losePuts = 1
+        ..refuseMerges = 1;
+      await p.sync(r);
+      await until(() => p.ctl.history!.given == 3 && !p.ctl.history!.running);
+      expect(r.records, hasLength(3));
+      expect(p.texts(bobConv), ['old one', 'old answer']);
+    });
+
+    test('a message deleted on the phone is not given; a radio with older firmware is never asked', () async {
+      final r = await wiped();
+      p.service.deleteMessage(p.msg(bobConv, 'old one').id);
+      await p.sync(r);
+      await until(() => p.ctl.history!.given > 0 && !p.ctl.history!.running);
+      expect([for (final x in r.records.values) x.text], ['old answer', 'old channel']);
+      await p.disconnect(r);
+      final old = radioWith(firmware: 'v1.19.0-ms2.4.2')..storeId = 777;
+      await p.sync(old);
+      expect(old.asked.where((a) => a.startsWith('put')), isEmpty);
+    });
+
+    test('a message that fails or waits here, and a long one', () async {
+      final r = await wiped();
+      final conv = bobConv, long = 'é' * 80;
+      r.dm(bob, long, at: nowSecs() - 90, taken: true);
+      await p.sync(r);
+      await until(() => p.ctl.history!.given > 0 && !p.ctl.history!.running);
+      await p.disconnect(r);
+      final other = radioWith(firmware: fw)..storeId = 6666;
+      await p.sync(other);
+      await until(() => p.ctl.history!.given > 0 && !p.ctl.history!.running);
+      expect([for (final x in other.records.values) x.text], contains(long));
+      expect(p.texts(conv), ['old one', 'old answer', long]);
+    });
   });
 
   test('a reconnect with nothing new adds nothing and reads from the saved place', () async {
@@ -147,7 +283,7 @@ void main() {
     r.asked.clear();
     await p.sync(r);
     expect(p.texts(bobConv), ['a']);
-    expect(r.asked.where((a) => a.startsWith('get')), ['get 2']);
+    expect(r.asked.where((a) => a.startsWith('get')), ['get 1', 'get 2'], reason: 'the last record shows it is still the same history');
   });
 
   test('the history is asked for only after the waiting messages were taken', () async {
@@ -176,7 +312,7 @@ void main() {
     r.asked.clear();
     await p.sync(r);
     expect(p.texts(bobConv), [for (var i = 0; i < 30; i++) '$i $long']);
-    expect(r.asked.firstWhere((a) => a.startsWith('get')), 'get ${got + 1}', reason: 'goes on where it stopped');
+    expect(r.asked.where((a) => a.startsWith('get')).take(2), ['get $got', 'get ${got + 1}'], reason: 'goes on where it stopped');
   });
 
   test('a message typed on the radio is delivered later: the state follows, nothing enters the outbox', () async {

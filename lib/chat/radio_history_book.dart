@@ -7,7 +7,10 @@
 //    radio. Messages deleted on the phone stay deleted: a record is only ever added the first time it is seen.
 //  * A message typed on the radio is added as your own. The radio sends and retries it: it never enters the outbox.
 //  * The first time a radio's history is read (a new phone, a reinstall), nothing alerts and only the last day can be unread.
-//  * The place in the history and the messages are saved in one transaction.
+//  * The place in the history and the messages are saved in one transaction, with a fingerprint of the last record: when the
+//    radio's memory was put back to an earlier copy its record numbers fit no more, and the whole history is read again.
+//  * A channel message whose channel is not known here yet is read again once the channel is.
+//  * The newest messages here that the radio does not have are given to it, each one once (firmware 2.4.3+).
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -54,6 +57,9 @@ class ChatHistoryBook implements RadioHistoryBook {
   static const String settingPrefix = 'radio_history:';
   static const int _day = 86400000;
 
+  /// When all chats were erased on this phone, unix ms: older messages of a radio are not added.
+  static const String wipedSetting = 'history_wiped_ms';
+
   /// A message that reached the phone this much later than the radio had it moves to the radio's time.
   static const int _lateMs = 60000;
 
@@ -66,13 +72,30 @@ class ChatHistoryBook implements RadioHistoryBook {
 
   int? _store;
   int _high = 0;
+
+  /// What the record [_high] says; empty when nothing was read yet.
+  String _mark = '';
+  static const String _noMark = '?'; // it did not arrive whole
   bool _first = true;
+
+  /// Channel records passed over because the channel is not known here: channel tag, first record.
+  final Map<String, int> _missed = {};
+
+  /// The tags of [_missed] being read again now.
+  final Set<String> _again = {};
+
+  /// Per conversation: messages up to this row were offered to the radio, which has them or did not want them.
+  final Map<String, int> _offered = {};
+
+  /// The number the radio's history got when it took messages from this phone.
+  int? _ownStore;
   final Set<int> _pending = {};
   final Map<String, int> _readSent = {};
 
   /// Read marks already sent on this link, so one the radio does not take is not sent for ever.
   final Map<String, int> _sentNow = {};
   final Map<String, String> _tagOf = {};
+  late final int _wipedMs = int.tryParse(store.db.setting(wipedSetting) ?? '') ?? 0;
 
   int _lastSec = 0, _lastMs = 0, _lastId = 0;
   int? _lastFiled;
@@ -82,14 +105,25 @@ class ChatHistoryBook implements RadioHistoryBook {
     if (raw == null) return;
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
-      _store = j['store'] as int;
+      _offered.addAll((j['offered'] as Map? ?? const {}).cast<String, int>());
+      _ownStore = j['own'] as int?;
+      // A place saved by an app before 1.0.26 (138) has no fingerprint, and may have passed records over: read all again.
+      // Unless there is not one message here: then the person erased them, and they stay away.
+      _mark = j['mark'] as String? ?? '';
+      if (_mark.isEmpty && _msgs.newestOf(radioId, 1).isEmpty) _mark = _noMark;
+      if (_mark.isEmpty) return;
+      _store = j['store'] as int?;
       _high = j['high'] as int;
+      _missed.addAll((j['missed'] as Map? ?? const {}).cast<String, int>());
       _first = j['first'] as bool;
       _pending.addAll((j['pending'] as List).cast<int>());
       _readSent.addAll((j['read'] as Map).cast<String, int>());
     } catch (_) {
       _store = null; // unreadable: read the history again, messages already here are recognised
       _high = 0;
+      _mark = '';
+      _missed.clear();
+      _offered.clear();
       _first = true;
       _pending.clear();
       _readSent.clear();
@@ -99,13 +133,36 @@ class ChatHistoryBook implements RadioHistoryBook {
   MessageRepository get _msgs => store.messages;
 
   void _save() => store.db.putSetting('$settingPrefix$radioId',
-      jsonEncode({'store': _store, 'high': _high, 'first': _first, 'pending': _pending.toList()..sort(), 'read': _readSent}));
+      jsonEncode({
+        'store': _store, 'high': _high, 'mark': _mark, 'first': _first, 'pending': _pending.toList()..sort(), 'read': _readSent, //
+        'missed': _missed, 'offered': _offered, 'own': _ownStore,
+      }));
+
+  static String _markOf(HistRecord r) => '${r.kind.code}/${r.keyHex}/${r.senderTs}/${sha256.convert(utf8.encode(r.text)).toString().substring(0, 12)}';
 
   @override
   int? get storeId => _store;
 
   @override
-  int get nextId => _pending.fold(_store == null ? 0 : _high + 1, (a, b) => b < a ? b : a);
+  int get lastId => _store == null ? 0 : _high;
+
+  @override
+  Future<int> place() async {
+    if (lastId == 0) return 0;
+    final known = _missed.isEmpty ? const <String, Channel>{} : await _channelsByTag();
+    _again
+      ..clear()
+      ..addAll(_missed.keys.where(known.containsKey));
+    return [_high + 1, ..._pending, for (final t in _again) _missed[t]!].reduce((a, b) => b < a ? b : a);
+  }
+
+  @override
+  bool sameHistory(List<HistRecord> records, HistDone d) {
+    if (d.newestId < _high) return false;
+    if (_mark == _noMark || d.oldestId > _high) return true; // so long ago that the radio no longer has it
+    final r = records.firstOrNull;
+    return r != null && r.id == _high && _markOf(r) == _mark;
+  }
 
   @override
   void newStore(int storeId) {
@@ -113,10 +170,14 @@ class ChatHistoryBook implements RadioHistoryBook {
     store.db.transaction(() {
       _store = storeId;
       _high = 0;
+      _mark = _noMark;
       _first = true;
       _pending.clear();
       _readSent.clear();
       _sentNow.clear();
+      _missed.clear();
+      _again.clear();
+      if (storeId != _ownStore) _offered.clear(); // not ours: the radio may have lost everything
       _msgs.forgetHistoryIds(radioId);
       _save();
     });
@@ -124,8 +185,11 @@ class ChatHistoryBook implements RadioHistoryBook {
 
   @override
   void caughtUp() {
-    if (!_first || store.db.isClosed) return;
+    if (store.db.isClosed || (!_first && _again.isEmpty)) return;
     _first = false;
+    _again
+      ..forEach(_missed.remove)
+      ..clear();
     _save();
   }
 
@@ -161,7 +225,12 @@ class ChatHistoryBook implements RadioHistoryBook {
       for (final r in records) {
         _apply(r, byTag);
       }
-      if (lastId > _high) _high = lastId;
+      if (lastId > _high) {
+        _high = lastId;
+        _mark = _noMark;
+      }
+      final top = records.where((r) => r.id == _high).firstOrNull;
+      if (top != null) _mark = _markOf(top);
       for (final c in _touched) {
         _msgs.rebuildConversation(c);
       }
@@ -186,7 +255,12 @@ class ChatHistoryBook implements RadioHistoryBook {
     if (!r.keyKnown || r.text.isEmpty) return;
     if (r.kind.channel) {
       final ch = byTag[r.channelTag];
-      if (ch == null || ch.isSystem) return;
+      if (ch == null) {
+        final had = _missed[r.channelTag];
+        if (!r.deleted && (had == null || r.id < had)) _missed[r.channelTag] = r.id;
+        return;
+      }
+      if (ch.isSystem) return;
       r.kind.outgoing ? _outgoing(r, at, ch.convKey, ConvKind.channel, ch) : _incoming(r, at, ch.convKey, ConvKind.channel, ch, null);
       return;
     }
@@ -197,6 +271,9 @@ class ChatHistoryBook implements RadioHistoryBook {
     final kind = room ? ConvKind.room : ConvKind.dm;
     r.kind.outgoing ? _outgoing(r, at, conv, kind, null) : _incoming(r, at, conv, kind, null, contact);
   }
+
+  /// Not read before, or passed over then for want of its channel.
+  bool _new(HistRecord r) => r.ts * 1000 >= _wipedMs && (r.id > _high || (r.kind.channel && _again.contains(r.channelTag)));
 
   /// The radio's time for [r] in unix ms on the phone's clock; null when it cannot be trusted. Records of the same second
   /// stay in the radio's order.
@@ -257,7 +334,7 @@ class ChatHistoryBook implements RadioHistoryBook {
       }
       return;
     }
-    if (r.deleted || r.id <= _high) return; // removed on the phone since
+    if (r.deleted || !_new(r)) return; // removed on the phone since
     var name = r.senderName;
     if (kind != ConvKind.dm && utf8.encode(name).length >= 20) name = _msgs.longerSenderName(conv, name) ?? name;
     final tsSender = r.senderTs != 0 ? r.senderTs : (at ?? now) ~/ 1000;
@@ -336,7 +413,7 @@ class ChatHistoryBook implements RadioHistoryBook {
       _retime(row, at);
       _status(row, r, kind, now);
       row = _msgs.get(row.id);
-    } else if (!r.deleted && r.id > _high) {
+    } else if (!r.deleted && _new(r)) {
       final self = hooks.selfName() ?? r.senderName;
       if (ch != null && hooks.keptOutOfChat(_tapEvent(ch, self, r.text, r.senderTs, now))) return;
       final filed = at ?? _guessMs(r);
@@ -444,6 +521,74 @@ class ChatHistoryBook implements RadioHistoryBook {
       }));
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ messages for the radio
+
+  /// As many as a radio keeps.
+  static const int offerMax = 300;
+
+  @override
+  Future<HistOffer> offer() async {
+    if (store.db.isClosed) return HistOffer(const [], (_) {});
+    final top = _msgs.lastSeq();
+    final keys = <String, Uint8List?>{};
+    final out = <HistRecord>[];
+    for (final m in _msgs.newestOf(radioId, offerMax).reversed) {
+      if (m.historyId != null || m.seq <= (_offered[m.convKey] ?? 0)) continue;
+      final status = _statusFor(m);
+      final text = utf8.encode(m.text);
+      if (status == null || m.txtType != 0 || text.isEmpty || text.length > histTextMax || m.tsLocalMs <= 0) continue;
+      if (!keys.containsKey(m.convKey)) {
+        final k = await _offerKey(m.convKey);
+        if (store.db.isClosed) return HistOffer(const [], (_) {});
+        keys[m.convKey] = k == null ? null : Uint8List.fromList(k);
+      }
+      final key = keys[m.convKey];
+      if (key == null) continue;
+      out.add(HistRecord(
+        id: 0,
+        kind: switch (m.convKind) {
+          ConvKind.channel => m.isOutgoing ? HistKind.channelOut : HistKind.channelIn,
+          ConvKind.room => m.isOutgoing ? HistKind.dmOut : HistKind.roomIn,
+          _ => m.isOutgoing ? HistKind.dmOut : HistKind.dmIn,
+        },
+        status: status,
+        flags: (m.isOutgoing ? HistFlag.viaApp : 0) | (m.isOutgoing || m.read ? HistFlag.read : 0),
+        snr: m.snr ?? 0,
+        hops: m.pathLen,
+        key: key,
+        ts: m.tsLocalMs ~/ 1000 + radioClockAheadSecs,
+        senderTs: m.tsSender,
+        senderName: m.isOutgoing ? '' : m.senderName ?? '',
+        text: m.text,
+      ));
+    }
+    return HistOffer(out, (ack) {
+      if (store.db.isClosed) return;
+      for (final e in keys.entries) {
+        if (e.value != null) _offered[e.key] = top;
+      }
+      if (ack.added > 0) _ownStore = ack.storeId;
+      _save();
+    });
+  }
+
+  /// Null: still on its way, or never went out.
+  static int? _statusFor(ChatMessage m) => switch (m.state) {
+        MessageState.received => 0,
+        MessageState.acked => HistStatus.delivered,
+        MessageState.heard => HistStatus.heard,
+        MessageState.sent when m.convKind == ConvKind.channel => HistStatus.sentFlood,
+        MessageState.failed when m.failReason == FailReason.noAck => HistStatus.failed,
+        _ => null,
+      };
+
+  /// Null: not for the radio. A wardrive channel, or somebody who is not in the contacts (the radio could not name them).
+  Future<List<int>?> _offerKey(String conv) async {
+    if (ConvKey.kindOf(conv) != ConvKind.channel && store.contacts.byPrefix(radioId, ConvKey.body(conv)) == null) return null;
+    if (ConvKey.kindOf(conv) == ConvKind.channel && (store.channels.getById(int.parse(ConvKey.body(conv)))?.isSystem ?? true)) return null;
+    return _keyFor(conv);
   }
 
   Future<List<int>?> _keyFor(String conv) async {

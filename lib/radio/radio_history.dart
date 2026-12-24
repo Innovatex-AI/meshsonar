@@ -9,10 +9,12 @@
 //   * a page with a lost frame is asked for again, in smaller pages; a page with no answer is tried again later;
 //   * nothing is sent while the normal sync runs or a direct message waits for its confirmation ([quiet]);
 //   * MSG_READ after a chat is read on the phone, and at connect for chats read while disconnected.
+//   * once everything is read, the messages the radio does not have are given to it (MSG_PUT, firmware 2.4.3+).
 // The place is saved by [RadioHistoryBook] with the records themselves, so a dropped link goes on where it stopped.
 // Pure Dart: no Flutter imports.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'meshsonar_fw.dart';
@@ -20,23 +22,42 @@ import 'meshsonar_fw.dart';
 abstract final class HistCmd {
   static const int get = 0xF0;
   static const int read = 0xF1;
+
+  /// A message of the phone for the radio (firmware 2.4.3+), and what to do with the ones sent so far.
+  static const int put = 0xF2;
+  static const int putCtl = 0xF3;
+}
+
+abstract final class HistPutOp {
+  static const int begin = 0;
+  static const int check = 1;
+  static const int merge = 2;
 }
 
 abstract final class HistPush {
   static const int rec = 0xF8;
   static const int done = 0xF9;
   static const int changed = 0xFA;
-  static bool isHistory(int code) => code >= rec && code <= changed;
+  static const int putAck = 0xFB;
+  static bool isHistory(int code) => code >= rec && code <= putAck;
 }
 
 /// The first MeshSonar Firmware version with the history commands.
 const (int, int, int) historyMinFw = (2, 4, 0);
 
+/// The first version that takes messages from the phone.
+const (int, int, int) historyPutMinFw = (2, 4, 3);
+
 /// True when the radio on this link serves its chat history.
-bool servesHistory(MeshSonarFw? fw) {
+bool servesHistory(MeshSonarFw? fw) => _atLeast(fw, historyMinFw);
+
+/// True when the radio on this link also takes the messages it does not have.
+bool takesHistory(MeshSonarFw? fw) => _atLeast(fw, historyPutMinFw);
+
+bool _atLeast(MeshSonarFw? fw, (int, int, int) min) {
   if (fw == null) return false;
   final (a, b, c) = fw.msVersionParts;
-  final (x, y, z) = historyMinFw;
+  final (x, y, z) = min;
   if (a != x) return a > x;
   if (b != y) return b > y;
   return c >= z;
@@ -167,8 +188,8 @@ class HistRecPart {
   });
 }
 
-HistRecPart? decodeHistRec(Uint8List f) {
-  if (f.length < histRecHeader || f[0] != HistPush.rec) return null;
+HistRecPart? decodeHistRec(Uint8List f, {int code = HistPush.rec}) {
+  if (f.length < histRecHeader || f[0] != code) return null;
   final b = ByteData.sublistView(f);
   final parts = f[25];
   if (parts == 0 || f[24] >= parts) return null;
@@ -220,8 +241,69 @@ HistDone? decodeHistDone(Uint8List f) {
   return (b.getUint32(1, Endian.little), b.getUint32(5, Endian.little));
 }
 
-/// The radio's side of the codec: [r] as MSG_REC frames (the simulated radio and tests).
-List<Uint8List> encodeHistRec(HistRecord r) {
+/// What the radio answers to MSG_PUT_CTL.
+class HistPutAck {
+  final int op;
+
+  /// False: not possible right now, ask again later.
+  final bool ok;
+
+  /// Whole records held for the merge, and how many of them were really added (op merge).
+  final int staged, added;
+
+  /// How many messages the radio keeps.
+  final int room;
+  final int storeId, newestId;
+  const HistPutAck({required this.op, required this.ok, this.staged = 0, this.added = 0, this.room = 0, required this.storeId, this.newestId = 0});
+}
+
+HistPutAck? decodeHistPutAck(Uint8List f) {
+  if (f.length < 17 || f[0] != HistPush.putAck) return null;
+  final b = ByteData.sublistView(f);
+  return HistPutAck(
+    op: f[1],
+    ok: f[2] != 0,
+    staged: b.getUint16(3, Endian.little),
+    added: b.getUint16(5, Endian.little),
+    room: b.getUint16(7, Endian.little),
+    storeId: b.getUint32(9, Endian.little),
+    newestId: b.getUint32(13, Endian.little),
+  );
+}
+
+Uint8List encodeHistPutAck(HistPutAck a) {
+  final f = Uint8List(17);
+  ByteData.sublistView(f)
+    ..setUint8(0, HistPush.putAck)
+    ..setUint8(1, a.op)
+    ..setUint8(2, a.ok ? 1 : 0)
+    ..setUint16(3, a.staged, Endian.little)
+    ..setUint16(5, a.added, Endian.little)
+    ..setUint16(7, a.room, Endian.little)
+    ..setUint32(9, a.storeId, Endian.little)
+    ..setUint32(13, a.newestId, Endian.little);
+  return f;
+}
+
+Uint8List encodeHistPutCtl(int op) => Uint8List.fromList([HistCmd.putCtl, op]);
+
+/// The longest text the radio keeps whole.
+const int histTextMax = 163;
+
+/// [r] as MSG_PUT frames; the record has no id yet. The name is cut on a character to what the radio keeps.
+List<Uint8List> encodeHistPut(HistRecord r) {
+  var name = r.senderName;
+  while (utf8.encode(name).length > 23) {
+    name = String.fromCharCodes(name.runes.take(name.runes.length - 1));
+  }
+  return encodeHistRec(
+      HistRecord(
+          id: 0, kind: r.kind, status: r.status, flags: r.flags, snr: r.snr, hops: r.hops, key: r.key, ts: r.ts, senderTs: r.senderTs, senderName: name, text: r.text),
+      code: HistCmd.put);
+}
+
+/// [r] as MSG_REC frames (the radio's side: the simulated radio and tests), or as MSG_PUT with that [code].
+List<Uint8List> encodeHistRec(HistRecord r, {int code = HistPush.rec}) {
   final name = utf8.encode(r.senderName);
   final payload = Uint8List.fromList([name.length, ...name, ...utf8.encode(r.text)]);
   final parts = payload.isEmpty ? 1 : (payload.length + histPartMax - 1) ~/ histPartMax;
@@ -231,7 +313,7 @@ List<Uint8List> encodeHistRec(HistRecord r) {
         final chunk = payload.sublist(i * histPartMax, ((i + 1) * histPartMax).clamp(0, payload.length));
         final f = Uint8List(histRecHeader + chunk.length);
         ByteData.sublistView(f)
-          ..setUint8(0, HistPush.rec)
+          ..setUint8(0, code)
           ..setUint32(1, r.id, Endian.little)
           ..setUint8(5, r.kind.code)
           ..setUint8(6, r.status)
@@ -334,8 +416,15 @@ abstract interface class RadioHistoryBook {
   /// The history file the saved place belongs to; null = this radio was never read.
   int? get storeId;
 
-  /// The first record to ask for: after the last one applied, or the oldest message still being sent.
-  int get nextId;
+  /// The last record applied; 0 = none.
+  int get lastId;
+
+  /// The first record to ask for: after the last one applied, or an older one that has to be read again.
+  Future<int> place();
+
+  /// The answer to a request for the record [lastId]. False: the radio's history is not the one the place belongs to, although its
+  /// number says so (its memory was put back to an earlier copy).
+  bool sameHistory(List<HistRecord> records, HistDone d);
 
   /// The radio's history file is a new one: its ids started again.
   void newStore(int storeId);
@@ -348,6 +437,16 @@ abstract interface class RadioHistoryBook {
 
   /// Read marks the radio does not have yet.
   Future<List<HistReadMark>> readMarks();
+
+  /// The messages the radio does not have, oldest first. Asked for after the whole history was read.
+  Future<HistOffer> offer();
+}
+
+/// Messages for the radio; [taken] is called with its answer once it has them.
+class HistOffer {
+  final List<HistRecord> records;
+  final void Function(HistPutAck ack) taken;
+  const HistOffer(this.records, this.taken);
 }
 
 /// One MSG_READ to send; [onSent] is called once it went out.
@@ -366,6 +465,9 @@ class RadioHistorySync {
   final RadioHistoryBook book;
   final void Function(String line)? log;
 
+  /// The radio takes messages (MSG_PUT).
+  final bool takes;
+
   /// Records asked for at a time.
   final int pageSize;
   final Duration pageTimeout;
@@ -377,6 +479,9 @@ class RadioHistorySync {
   /// Wait before trying again after the radio did not answer.
   final Duration retryAfter;
 
+  /// A link that never gets quiet does not hold the history back for longer than this.
+  final Duration quietAtMost;
+
   RadioHistorySync({
     required Stream<Uint8List> pushes,
     required this.send,
@@ -384,11 +489,13 @@ class RadioHistorySync {
     required this.quiet,
     required this.book,
     this.log,
+    this.takes = false,
     this.pageSize = 8,
     this.pageTimeout = const Duration(seconds: 6),
     this.settle = const Duration(milliseconds: 1200),
     this.quietCheck = const Duration(milliseconds: 250),
     this.retryAfter = const Duration(seconds: 30),
+    this.quietAtMost = const Duration(seconds: 60),
   }) {
     _sub = pushes.listen(_onPush, onError: (Object _) {});
   }
@@ -402,6 +509,13 @@ class RadioHistorySync {
   Timer? _timer;
   HistPageReader? _page;
   Completer<HistDone>? _done;
+  Completer<HistPutAck>? _ack;
+  bool _verified = false;
+  bool _offerDue = false;
+  int _offerTries = 0;
+
+  /// Messages the radio took from this phone on this link.
+  int given = 0;
 
   /// Records applied on this link, for tests and the log.
   int applied = 0;
@@ -416,8 +530,22 @@ class RadioHistorySync {
   void start() {
     if (_started || _disposed) return;
     _started = true;
-    _ask(book.nextId, Duration.zero);
+    _offerDue = takes;
+    _again = true;
+    _arm(Duration.zero);
   }
+
+  /// The channels were read (again): records that waited for one are read now.
+  void channelsRead() {
+    if (_disposed || !_started) return;
+    _offerDue = takes;
+    _offerTries = 0;
+    _again = true;
+    _arm(Duration.zero);
+  }
+
+  /// Read from the book's own place.
+  bool _again = false;
 
   /// A chat was read on the phone: tell the radio.
   void readOnPhone() {
@@ -451,6 +579,10 @@ class RadioHistorySync {
       case HistPush.changed:
         final c = decodeHistChanged(f);
         if (c != null && _started) _ask(c.$1, settle);
+      case HistPush.putAck:
+        final a = decodeHistPutAck(f);
+        final c = _ack;
+        if (a != null && c != null && !c.isCompleted) c.complete(a);
     }
   }
 
@@ -459,9 +591,10 @@ class RadioHistorySync {
     _running = true;
     var ok = true;
     try {
-      while (_live && ok && (_want != null || (_readsDue && synced))) {
-        if (_want != null) ok = await _pull();
+      while (_live && ok && (_want != null || _again || (synced && (_readsDue || _offerDue)))) {
+        if (_want != null || _again) ok = await _pull();
         if (ok && _live) await _sendReads();
+        if (ok && _live && _want == null && !_again && _offerDue) ok = await _give();
       }
     } catch (e) {
       ok = false;
@@ -470,22 +603,40 @@ class RadioHistorySync {
       _running = false;
     }
     if (!ok && _live) {
-      _want ??= book.nextId;
+      if (_want == null && !(synced && _offerDue)) _again = true;
       _arm(retryAfter);
     }
   }
 
   Future<bool> _whenQuiet() async {
-    while (_live && !quiet()) {
+    var waited = Duration.zero;
+    while (_live && !quiet() && waited < quietAtMost) {
       await Future<void>.delayed(quietCheck);
+      waited += quietCheck;
     }
     return _live;
   }
 
   /// Reads from [_want] to the newest record. False when the radio stopped answering; the place is then kept.
   Future<bool> _pull() async {
-    var from = _want!;
+    if (!_verified) {
+      _again = true;
+      if (book.lastId > 0) {
+        final r = await _readPage(book.lastId, max: 1);
+        if (r == null) return false;
+        final other = r.$2.storeId != book.storeId;
+        if (other || !book.sameHistory(r.$1, r.$2)) {
+          log?.call(other ? 'history: the radio started a new history, reading all of it' : 'history: the place kept here does not fit the radio, reading all of it');
+          book.newStore(r.$2.storeId);
+        }
+      }
+      _verified = true;
+    }
+    var from = _want ?? await book.place();
+    if (_again) from = math.min(from, await book.place());
     _want = null;
+    _again = false;
+    final before = applied;
     while (true) {
       final r = await _readPage(from);
       if (r == null) {
@@ -508,6 +659,7 @@ class RadioHistorySync {
       from = d.lastId + 1;
     }
     book.caughtUp();
+    if (!synced || applied != before) log?.call('history: ${applied - before} records read, up to date');
     synced = true;
     _readsDue = true;
     return true;
@@ -515,8 +667,8 @@ class RadioHistorySync {
 
   /// One page. Asked for again when a frame was lost, each time smaller; a single record that never arrives whole is
   /// stepped over. Null when the radio does not answer.
-  Future<(List<HistRecord>, HistDone)?> _readPage(int from) async {
-    final sizes = [pageSize, pageSize, 3, 1, 1, 1];
+  Future<(List<HistRecord>, HistDone)?> _readPage(int from, {int? max}) async {
+    final sizes = [max ?? pageSize, max ?? pageSize, max ?? 3, 1, 1, 1];
     for (var i = 0; i < sizes.length; i++) {
       if (!await _whenQuiet()) return null;
       final page = _page = HistPageReader(from);
@@ -537,6 +689,68 @@ class RadioHistorySync {
     return null;
   }
 
+  // ------------------------------------------------------------------ the phone's messages for the radio
+
+  /// Messages sent before the radio is asked how many arrived. Its Bluetooth queue holds 11 full frames.
+  static const int _putBatch = 8;
+
+  Future<HistPutAck?> _ctl(int op) async {
+    final c = _ack = Completer<HistPutAck>();
+    c.future.ignore();
+    try {
+      await send(encodeHistPutCtl(op));
+      final a = await c.future.timeout(pageTimeout);
+      return a.op == op ? a : null;
+    } on TimeoutException {
+      return null;
+    } finally {
+      _ack = null;
+    }
+  }
+
+  /// Gives the radio the messages it does not have. False: try again later.
+  Future<bool> _give() async {
+    final o = await book.offer();
+    if (o.records.isEmpty) {
+      _offerDue = false;
+      return true;
+    }
+    if (++_offerTries > 4) {
+      log?.call('history: the radio did not take ${o.records.length} messages, tried again on the next connect');
+      _offerDue = false;
+      return true;
+    }
+    if (!await _whenQuiet()) return false;
+    if ((await _ctl(HistPutOp.begin))?.ok != true) return false;
+    final batch = _offerTries == 1 ? _putBatch : 2; // frames were lost: slower
+    var sent = 0;
+    while (sent < o.records.length) {
+      if (!await _whenQuiet()) return false;
+      final to = sent + batch < o.records.length ? sent + batch : o.records.length;
+      var frames = 0;
+      for (; sent < to && frames < batch; sent++) {
+        for (final f in encodeHistPut(o.records[sent])) {
+          await send(f);
+          frames++;
+        }
+      }
+      final a = await _ctl(HistPutOp.check);
+      if (a == null || !a.ok || a.staged != sent) {
+        log?.call('history: the radio has ${a?.staged ?? 'no answer for'} of $sent messages, trying again');
+        return false;
+      }
+    }
+    if (_want != null) return true; // something changed on the radio meanwhile: read it first, then start over
+    final a = await _ctl(HistPutOp.merge);
+    if (a == null || !a.ok) return false;
+    _offerDue = false;
+    given += a.added;
+    o.taken(a);
+    log?.call('history: gave the radio ${o.records.length} messages, ${a.added} were new to it');
+    if (a.added > 0) _again = true; // every record has a new number now
+    return true;
+  }
+
   Future<void> _sendReads() async {
     if (!_readsDue || !synced) return;
     _readsDue = false;
@@ -553,5 +767,7 @@ class RadioHistorySync {
     unawaited(_sub?.cancel());
     final c = _done;
     if (c != null && !c.isCompleted) c.completeError(StateError('link closed'));
+    final a = _ack;
+    if (a != null && !a.isCompleted) a.completeError(StateError('link closed'));
   }
 }
