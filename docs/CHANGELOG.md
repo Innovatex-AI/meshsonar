@@ -6,6 +6,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased]
 
 - **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors). Filters used to sit at the end of one long list. Nothing was removed.
+- **Routes show repeater names, not IDs.** Messages, packets, pings, traces, drives and the path tools all name each repeater on the way. When two could fit you see both ("Scooter or Ridge"). The short ID stays only where nobody knows the name, in the ID tools, and in Copy route.
+- **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.
+- **Find route** for a repeater: the app looks for repeaters near you and suggests a route by name. With no suggestion it can ask everyone nearby once, and your radio learns the way. If nobody answers, the route you had is put back.
+- **Check your repeaters from one page.** My repeaters has **Check all**: your radio asks each repeater you claimed for its battery and uptime, one at a time, and every row shows the answer and when. **Check once a day** does it for you while the app is open and your radio is connected, using the route your radio has saved, at any distance. It is off until you turn it on, and it never floods. A repeater with no saved route is asked only when you tap.
+- **My repeaters uses the same words as the website:** Active (heard in the last 48 hours), Quiet (2 to 14 days) and Not heard lately. The car's list too.
 
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 

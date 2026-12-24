@@ -18,7 +18,6 @@ import 'ping_detail_sheet.dart';
 import 'repeater_detail_sheet.dart';
 import 'repeater_widgets.dart';
 import 'widgets.dart';
-import '../radio/path_tools.dart' show meshId;
 
 void openPingLog(BuildContext context, {String? sessionId}) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PingLogScreen(sessionId: sessionId)));
@@ -312,9 +311,9 @@ class _RepChip extends StatelessWidget {
             child: Text(name,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurface)),
           ),
-        if (name != null) const SizedBox(width: 5),
+        if (name == null)
         Text(
-          meshId(match.id) + (match.ambiguous ? '?' : ''),
+          match.label,
           style: TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.w600, color: t.colorScheme.onSurfaceVariant),
         ),
       ]),

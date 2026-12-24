@@ -48,7 +48,10 @@ class RepeaterDashboardScreen extends StatefulWidget {
 
   /// Forgets the radio's saved route (CMD_RESET_PATH), so the next request floods and the radio learns a new route from the answer.
   final Future<void> Function()? resetRoute;
-  const RepeaterDashboardScreen({super.key, required this.controller, required this.keyHex, this.ownsController = true, this.routeLine, this.readRoute, this.resetRoute});
+
+  /// Opens the Route screen (Find route, Set route); null without chat.
+  final Future<void> Function(BuildContext context)? openRoute;
+  const RepeaterDashboardScreen({super.key, required this.controller, required this.keyHex, this.ownsController = true, this.routeLine, this.readRoute, this.resetRoute, this.openRoute});
 
   /// How long a login is kept after leaving with "Stay logged in" on.
   static Duration stayFor = const Duration(minutes: 10);
@@ -237,6 +240,14 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                         : 'Your radio sends straight along this route. Reset it if the repeater stops answering; the next request floods and a new route is learned.', // copy-ok: repeater admin route choice, as in the official MeshCore app
                     rows: [
                       GroupRow(rowKey: const Key('route-row'), valueKey: const Key('v-route'), title: 'Saved route', value: _route ?? 'None'),
+                      if (widget.openRoute != null)
+                        GroupRow(
+                            rowKey: const Key('route-open'),
+                            title: 'Find or set route',
+                            onTap: () async {
+                              await widget.openRoute!(context);
+                              await _rereadRoute();
+                            }),
                       if (_route != null && widget.resetRoute != null) GroupRow(rowKey: const Key('route-reset'), title: 'Reset route', action: true, onTap: _confirmResetRoute),
                     ],
                   ),

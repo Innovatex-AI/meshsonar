@@ -49,7 +49,8 @@ abstract interface class ContactRadioPort {
   Future<Contact?> fetch(String publicKey);
 
   /// ADD_UPDATE_CONTACT with [contact] exactly as given. Callers pass either the radio's own copy with the flags changed
-  /// (an edit) or a new contact with no route (ContactManager); never the phone's copy of a route. Throws [ContactTableFull].
+  /// (an edit), with the route the person just set (ContactManager.setRoute), or a new contact with no route; never the phone's
+  /// copy of a route. Throws [ContactTableFull].
   Future<void> upload(Contact contact);
 
   /// REMOVE_CONTACT; false when the radio did not have it.

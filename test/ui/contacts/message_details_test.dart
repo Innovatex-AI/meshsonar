@@ -187,7 +187,7 @@ void main() {
     }
     rig.store.messages.insert(msg('in3', out: false, state: MessageState.received, snr: 3, pathLen: 1, hashes: 'a1'));
     await open(tester, 'in3');
-    expect(find.textContaining('2 possible'), findsWidgets);
+    expect(find.textContaining(RegExp('Ridge or Hill|Hill or Ridge')), findsWidgets);
     expect(find.byKey(const Key('details-likely-route')), findsOneWidget);
     await tester.tap(find.byKey(const Key('details-likely-route')));
     await tester.pumpAndSettle();

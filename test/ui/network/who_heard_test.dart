@@ -43,18 +43,18 @@ void main() {
     final steps = copyRoute(copy('c1', ob2, 1, pathId: 'p1', path: const ['aa', 'bb', '5e', '7c']), paths: [path], origin: const PacketNode(key: 'k', name: 'Kestrel-07'));
     expect([for (final s in steps) s.text], [
       'Kestrel-07',
-      'Hilltop RPT (aa)',
-      'North Tower (likely, 80%)',
-      '5e · one of 3 repeaters',
-      '7c · unknown repeater',
+      'Hilltop RPT',
+      'Likely North Tower (80%)',
+      'East A, East B or 1 more',
+      'Unknown repeater',
       'INNO-OB-2',
     ]);
     expect([for (final s in steps) s.kind], [RouteStepKind.sender, RouteStepKind.known, RouteStepKind.likely, RouteStepKind.shared, RouteStepKind.unknown, RouteStepKind.observer]);
-    // No resolved path for the copy: every code, each "not named"; a long route is never cut to "after N hops".
+    // No resolved path for the copy: every hop as an unknown repeater; a long route is never cut to "after N hops".
     final raw = copyRoute(copy('c9', ob3, 2, pathId: 'raw:1:x', path: [for (var i = 0; i < 12; i++) 'c$i']));
     expect(raw.length, 14);
-    expect(raw[1].text, 'c0 · not named');
-    expect(raw[12].text, 'c11 · not named');
+    expect(raw[1].text, 'Unknown repeater');
+    expect(raw[12].text, 'Unknown repeater');
     expect(raw.first.text, 'Sender');
     expect(raw.where((s) => s.unsure), hasLength(12));
   });
@@ -99,7 +99,7 @@ void main() {
     expect(fetched, ['ob2'], reason: 'copies past the first 50 are fetched for that observer');
     expect(find.textContaining('heard 6 times'), findsOneWidget, reason: 'the fetched copies join the loaded ones');
     expect(find.byKey(const ValueKey('packet-obs-route-c1')), findsOneWidget);
-    expect(find.text('North Tower (likely, 80%)'), findsOneWidget);
+    expect(find.text('Likely North Tower (80%)'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('packet-obs-replay-c1')));
     expect(replayed, ['c1']);
     await t.tap(find.byKey(const ValueKey('packet-obs-inspect-c1')));

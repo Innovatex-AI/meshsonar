@@ -353,13 +353,13 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             key: Key('trace-hop-${h.index}'),
             baseUrl: widget.baseUrl,
             regionSlug: widget.regionSlug,
-            leading: '${h.index + 1}  ${h.prefix}',
+            leading: '${h.index + 1}',
             node: h.node,
             missing: h.confidence == HopConfidence.ambiguous ? 'Unclear which repeater' : 'Unknown repeater',
             detail: h.index >= v.completed
                 ? 'Not reached'
                 : h.node == null && h.confidence == HopConfidence.ambiguous
-                    ? 'Several share this ID'
+                    ? 'Several repeaters fit'
                     : HopConfidenceBadge.label(h.confidence),
             trailing: SnrBar(h.snrDb),
           ),
@@ -483,12 +483,12 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             key: Key('trace-hop-$i'),
             baseUrl: '',
             regionSlug: null,
-            leading: '${i + 1}  ${r.hops[i].hashHex}',
+            leading: '${i + 1}',
             node: null,
             missing: r.hops[i].stop.name,
             detail: [
               if (r.hops[i].distanceKm != null) distanceText(context, r.hops[i].distanceKm!),
-              if (r.hops[i].ambiguous) 'another node shares this hash',
+              if (r.hops[i].ambiguous) 'another repeater also fits',
             ].join(' · ').nullIfEmpty,
             trailing: SnrBar(r.hops[i].snrDb),
           ),

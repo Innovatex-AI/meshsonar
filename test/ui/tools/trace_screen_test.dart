@@ -114,7 +114,7 @@ void main() {
 
     expect(find.text('Trace complete'), findsOneWidget);
     expect(find.byKey(const Key('trace-result-hop-0')), findsOneWidget);
-    expect(find.textContaining('heard at'), findsWidgets);
+    expect(find.textContaining('Heard at'), findsWidgets);
     expect(find.byKey(const Key('trace-final')), findsOneWidget);
     expect(find.textContaining('Heard back at'), findsOneWidget);
     expect(find.textContaining('from the previous point'), findsOneWidget, reason: 'distance from the phone to the repeater');
@@ -126,7 +126,7 @@ void main() {
     expect(find.textContaining('Wait'), findsWidgets);
 
     final sem = tester.ensureSemantics();
-    expect(find.bySemanticsLabel(RegExp('^Hop 1, ${r.name}, hash .*Heard it at')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Hop 1, ${r.name}\\. Heard it at')), findsOneWidget);
     sem.dispose();
 
     await tester.pumpWidget(const SizedBox());

@@ -53,12 +53,12 @@ void main() {
       expect((ridge.name, ridge.source, ridge.ambiguous), ('Ridge', HopSource.radio, false));
       expect(r.resolve('b2').ambiguous, isTrue);
       expect(r.resolve('b2').candidates, ['Hill', 'Hollow']);
-      expect(r.resolve('b2').label, '?b2');
+      expect(r.resolve('b2').label, 'Hill or Hollow');
       final tower = r.resolve('d4');
       expect((tower.name, tower.source, tower.lat), ('Tower', HopSource.roster, 39.9));
-      expect(r.resolve('e5').description, '?e5 (2 possible: East A, East B)');
+      expect(r.resolve('e5').description, 'East A or East B');
       expect(r.resolve('c3').known, isFalse, reason: 'only repeaters and rooms name a hop');
-      expect(r.resolve('ff').description, '?ff (unknown repeater)');
+      expect(r.resolve('ff').description, 'Unknown repeater');
     });
   });
 

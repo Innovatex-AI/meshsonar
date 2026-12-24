@@ -64,7 +64,7 @@ class HopChain extends StatelessWidget {
           child: Text(text, style: AppType.footnote.copyWith(color: warn ? c.warning : (unknown ? c.textMuted : (link ? c.accent : c.textPrimary)), fontWeight: link ? FontWeight.w600 : null)),
         );
     Widget hopChip(int i, HopNode n) {
-      final text = n.ambiguous ? '${n.label} · ${n.candidates.length} possible' : n.label;
+      final text = n.label;
       final open = onHop != null && (canOpen?.call(n) ?? (n.known && !n.ambiguous));
       if (!open) return ExcludeSemantics(child: chip(text, hop: true, warn: n.ambiguous, unknown: !n.known));
       return Semantics(

@@ -47,14 +47,6 @@ String? channelThreadLine(Channel? ch) {
   return r == null || r.trim().isEmpty ? null : r.trim();
 }
 
-/// Names a hop hash: the repeater contact whose public key starts with [hashHex], or `?a1` when none or several match.
-String hopName(String hashHex, Iterable<Contact> repeaters) {
-  final h = hashHex.toLowerCase();
-  final hits = [for (final r in repeaters) if (r.type == ContactType.repeater && r.publicKey.toLowerCase().startsWith(h)) r];
-  if (hits.length == 1) return hits.first.displayName;
-  return '?$h';
-}
-
 /// True when more than one known repeater shares [hashHex] (the radio cannot tell them apart).
 bool hashCollides(String hashHex, Iterable<Contact> repeaters) =>
     repeaters.where((r) => r.type == ContactType.repeater && r.publicKey.toLowerCase().startsWith(hashHex.toLowerCase())).length > 1;

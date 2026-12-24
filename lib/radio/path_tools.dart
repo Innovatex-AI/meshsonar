@@ -106,6 +106,9 @@ class PathRoute {
   int get hashCode => Object.hash(hashSize, text);
 }
 
+/// The first [n] bytes of a hex key: its hash in a route.
+Uint8List decodeHexPrefix(String key, int n) => _fromHex(key.substring(0, n * 2));
+
 /// Decodes a packed length byte and its path bytes. Null when the byte means "no route", is invalid or the bytes are short.
 PathRoute? decodePath(int pathLen, List<int> path) {
   if (pathLen == pathUnknownByte || !isValidPathLen(pathLen)) return null;

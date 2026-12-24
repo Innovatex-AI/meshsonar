@@ -32,7 +32,7 @@ void openDriveDetail(BuildContext context, String sessionId) {
 String repeaterIdText(String id) => meshId(id);
 
 /// A repeater's name, or its short id in upper case.
-String repeaterNameOrId(AppState s, String id) => s.repeaterName(id) ?? repeaterIdText(id);
+String repeaterNameOrId(AppState s, String id) => s.repeaterName(id) ?? s.lookup.resolve(id).label;
 
 class DriveDetailScreen extends StatefulWidget {
   final String sessionId;
@@ -417,7 +417,7 @@ class _Repeaters extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text([
-                  if (s.repeaterName(r.repeater) != null) repeaterIdText(r.repeater),
+                  if (s.repeaterName(r.repeater) == null) repeaterIdText(r.repeater),
                   if (r.bestSnr != null) 'best ${signalWords(r.bestSnr)}',
                 ].join(' · ')),
                 const SizedBox(height: 4),

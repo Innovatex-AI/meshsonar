@@ -45,7 +45,7 @@ import 'shell_controller.dart';
 import '../../platform/push_channel.dart';
 import '../../core/v1/insights_api.dart' show insightsApiFactory;
 import '../../platform/car_messaging.dart';
-import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor, myRepeatersRanked, ownerStatusOf, ownerStatusWord;
+import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, myRepeaterAlertsFor, myRepeatersRanked, repeaterChecksFor, ownerStatusOf, ownerStatusWord;
 import '../network/network_context.dart' show myNodesOf;
 import '../network/nodes/node_ui.dart' show readableName;
 import '../my_repeaters/my_repeaters_screen.dart' show hubUrlOf;
@@ -112,6 +112,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       final app = AppScope.maybeOf(context);
       if (app == null) return;
+      repeaterChecksFor(app).start(); // the once-a-day status check, when it is on
       final alerts = myRepeaterAlertsFor(app);
       await alerts.load();
       if (alerts.enabled) unawaited(alerts.sync());
@@ -272,14 +273,14 @@ class _HomeShellState extends State<HomeShell> {
     if (keys.isEmpty) return const [];
     final api = insightsApiFactory(hubUrlOf(context));
     try {
-      final rows = myRepeatersRanked((await api.repeatersByKeys(keys)).where((r) => r.role == 'repeater' || r.role == 'room'));
+      final rows = myRepeatersRanked((await api.repeatersByKeys(keys)).where((r) => r.role == 'repeater' || r.role == 'room'), DateTime.now());
       return [
         for (final r in rows)
           {
             'key': r.key,
             'name': readableName(r.label),
-            'word': ownerStatusWord(ownerStatusOf(r.status)),
-            'status': ownerStatusOf(r.status).name,
+            'word': ownerStatusWord(ownerStatusOf(r, DateTime.now())),
+            'status': ownerStatusOf(r, DateTime.now()).name,
             'lastTsMs': r.lastHeardAt?.millisecondsSinceEpoch,
             'role': r.role,
           },

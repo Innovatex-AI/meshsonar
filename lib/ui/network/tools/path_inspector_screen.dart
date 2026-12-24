@@ -15,6 +15,7 @@ import '../../map/still/still_nodes.dart';
 import '../analytics/in_place_header.dart';
 import 'tool_common.dart';
 import 'tool_path_spec.dart';
+import '../../../core/hop_words.dart';
 
 class PathInspectorScreen extends StatefulWidget {
   final String baseUrl;
@@ -271,7 +272,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
   Widget _candidate(BuildContext context, PathCandidate c) {
     final t = Theme.of(context);
     final open = _open == c.rank;
-    final names = c.hops.map((h) => h.node?.label ?? h.prefix).join(' → ');
+    final names = c.hops.map((h) => h.node?.label ?? unknownHop).join(' → ');
     final facts = ['${(c.score * 100).round()}% match', if (c.totalKm != null) distanceText(context, c.totalKm!)].join(' · ');
     return ToolCard(
       key: Key('path-candidate-${c.rank}'),
@@ -312,9 +313,9 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
               key: Key('path-candidate-${c.rank}-hop-$i'),
               baseUrl: widget.baseUrl,
               regionSlug: widget.regionSlug,
-              leading: c.hops[i].prefix,
+              leading: '${i + 1}',
               node: c.hops[i].node,
-              missing: 'No known repeater',
+              missing: unknownHop,
               detail: c.hops[i].hopScore == null ? null : '${(c.hops[i].hopScore! * 100).round()}% sure',
             ),
         if (open) const SizedBox(height: Gap.xs),

@@ -76,7 +76,7 @@ class ProfileRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: Hit.minAndroid),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s + 2),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           if (value == null && valueWidget == null)
             Expanded(child: Text(label, style: AppType.body.copyWith(color: destructive ? c.danger : c.textPrimary)))
           else ...[

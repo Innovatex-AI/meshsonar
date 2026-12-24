@@ -407,7 +407,6 @@ class NodePageBody extends StatelessWidget {
               if (n.avgSnr != null) snrText(n.avgSnr),
               if (n.distanceKm != null) distanceText(context, n.distanceKm!),
               if (n.kinds.isNotEmpty) n.kinds.join(', '),
-              if (n.node == null && n.candidates.isNotEmpty) 'could be ${n.candidates.map((c) => c.label).join(' or ')}',
             ].join(' · ')),
             trailing: HopConfidenceBadge(hopConfidenceOf(n.confidence)),
             onTap: n.node == null ? null : () => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: n.node!.key),
@@ -417,25 +416,20 @@ class NodePageBody extends StatelessWidget {
 
   Widget _paths(BuildContext context, NodePage p) {
     final t = Theme.of(context);
-    String hop(PacketHop h) => switch (h.confidence) {
-          // A name only when the hash matches exactly one node; every other hop is its hash, as MeshCore apps show paths.
-          HopConfidence.unique => h.node?.label ?? h.prefix,
-          _ => '${h.prefix}?',
-        };
     return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Routes packets took through this node · tap one for a sample packet', children: [
       NodeMoreList(id: 'paths', children: [
       for (final r in p.paths!)
         AppListTile(
           contentPadding: EdgeInsets.zero,
           trailing: r.sampleHash == null ? null : const Icon(Icons.chevron_right),
-          title: Text(r.hops.map(hop).join(' › '), maxLines: 3, overflow: TextOverflow.ellipsis),
+          title: Text(r.hops.map((h) => h.words).join(' › '), maxLines: 3, overflow: TextOverflow.ellipsis),
           subtitle: Text(['${r.count} ${r.count == 1 ? 'packet' : 'packets'}', if (r.lastAt != null) 'last ${relativeTime(r.lastAt)}'].join(' · ')),
           onTap: r.sampleHash == null
               ? null
               : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: baseUrl, regionSlug: regionSlug, hash: r.sampleHash!))),
         ),
       ]),
-      Text('A hop is named only when its hash matches one node for sure; "?" marks a hash more than one node could own.', style: t.textTheme.bodySmall),
+      Text('"Likely" and "or" mean more than one repeater fits that hop.', style: t.textTheme.bodySmall),
     ]);
   }
 
