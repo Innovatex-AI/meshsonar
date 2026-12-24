@@ -220,8 +220,13 @@ class AlertsRuntime with WidgetsBindingObserver {
       unawaited(reconnect?.onDropped());
       // In the background: Settings > Notifications > Radio disconnected (a person releasing it does that on screen).
       unawaited(coordinator.linkLost(_lastRadioName));
+      // The standing notification must not go on saying "Connected". With auto-connect off nothing brings the radio back.
+      if (backgroundLink.running) {
+        unawaited(prefs.autoConnect == AutoConnectMode.off && !(_app?.driving ?? false) ? backgroundLink.stop() : backgroundLink.lost());
+      }
     } else {
       _lastRadioName = _app?.selfInfo?.name;
+      if (backgroundLink.running) unawaited(backgroundLink.start(radioName: _lastRadioName ?? 'your radio'));
     }
     // Connected by any path (build 77, round 5 R1): the strip's "Could not reach" goes away.
     if (c) reconnect?.radioConnected();
@@ -251,6 +256,7 @@ class AlertsRuntime with WidgetsBindingObserver {
     unawaited(_inbound?.cancel());
     _inbound = null;
     if (s == null) return;
+    queue.capacity = RadioQueueWatch.sizeOf(s.selfInfo?.firmware);
     s.onQueueDrained = (n) {
       log.add('drain', '$n message frame${n == 1 ? '' : 's'} taken from the radio queue');
       queue.onDrained(n);
