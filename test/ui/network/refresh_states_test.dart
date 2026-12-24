@@ -11,7 +11,6 @@ import 'package:meshsonar/core/v1/nodes_api.dart';
 import 'package:meshsonar/core/v1/packets_api.dart' show PacketsApi;
 import 'package:meshsonar/ui/network/network_context.dart';
 import 'package:meshsonar/ui/network/nodes/nodes_section.dart';
-import 'package:meshsonar/ui/network/nodes/observers_directory.dart';
 import 'package:meshsonar/ui/network/packets/packet_list_view.dart';
 import 'package:meshsonar/ui/theme.dart';
 
