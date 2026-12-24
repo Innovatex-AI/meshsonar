@@ -99,12 +99,15 @@ String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: fa
 /// Rows told apart only by a number are one kind of row.
 String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
 
+/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id.
+String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
+
 /// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
 String _rowOf(String id) {
   final known = _rows.firstMatch(id)?.group(0);
   if (known != null) return known;
-  final ends = RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
-  if (ends != null) return ends;
+  final kind = _idRow(id);
+  if (kind != null) return kind;
   return id.startsWith('~Ask ') ? '~Ask ' : _numbered(id);
 }
 
@@ -428,6 +431,9 @@ class _Crawler {
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
+    // A live list has moved on and that packet is gone: the row now in its place is the same control.
+    final kind = _idRow(id);
+    if (i == null && kind != null) i = _items(t).where((x) => _idRow(x.id) == kind).firstOrNull;
     // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or 8 seconds.
     final since = Stopwatch()..start();
     for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < 8 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
