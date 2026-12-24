@@ -56,7 +56,7 @@ final _opens = RegExp(r'scan (a )?qr|^import|choose (a )?(file|photo)|delete my 
 /// The answer that goes ahead, and the order: what empties the most comes last.
 final _yes = RegExp(r'^(yes|ok|delete|clear|remove|reset|reboot|restart|erase|forget|disconnect|stop|leave|wipe|continue|show)', caseSensitive: false);
 int _harm(String l) => RegExp(r'my account|remove (this )?.*key|remove key', caseSensitive: false).hasMatch(l)
-    ? 4
+    ? (RegExp('account', caseSensitive: false).hasMatch(l) ? 5 : 4)
     : RegExp(r'factory|erase|on this phone|all drives|on the server', caseSensitive: false).hasMatch(l)
         ? 3
         : RegExp(r'intro|disconnect|forget|reboot', caseSensitive: false).hasMatch(l)
@@ -634,13 +634,14 @@ class _Crawler {
         outside.clear();
         final face = _face(t), name0 = _screenName(t);
         final said = <String>[];
-        var depth0 = _routeDepth(t);
         taps++;
         await t.tapAt(i.center);
         await pumpFor(t, const Duration(milliseconds: 1200));
         final opened = _screenName(t);
         // Its question, answered yes; a word to type is typed.
-        for (var n = 0; l.ask && n < 3 && _routeDepth(t) > depth0; n++) {
+        var last = name0;
+        for (var n = 0; l.ask && n < 3 && _screenName(t) != name0 && _screenName(t) != last; n++) {
+          last = _screenName(t);
           await shot(t, 'crawl-${_root.replaceAll(':', '-')}-ask-${(++shots).toString().padLeft(3, '0')}');
           said.addAll(_words().take(12));
           final typed = find.byType(EditableText).hitTestable();
@@ -654,7 +655,6 @@ class _Crawler {
           }
           final yes = _items(t).where((y) => _yes.hasMatch(y.label)).lastOrNull;
           if (yes == null) break;
-          depth0 = _routeDepth(t) - 1;
           said.add('PRESSED ${yes.label}');
           await t.tapAt(yes.center);
           await pumpFor(t, const Duration(milliseconds: 2500));
@@ -733,6 +733,7 @@ void main() {
         if (f.evaluate().isNotEmpty) await t.tap(f.first);
         await pumpFor(t, const Duration(milliseconds: 300));
       }
+      if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.ensureKey();
       if (!state.connected) {
         await state.connectSimulator(meshSonar: meshSonar);
         await pumpFor(t, const Duration(seconds: 3));
