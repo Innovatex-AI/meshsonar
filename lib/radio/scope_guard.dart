@@ -4,7 +4,8 @@
 // A scoped chat channel and an unscoped ping channel therefore never leak into each other.
 //
 //   [0x36][0][key x16]  per-connection override = this region        (firmware v8+)
-//   [0x36][0]           clear the override: the radio's default scope applies
+//   [0x36][0]           clear the override: the radio's default scope applies. Also sent on every connect, at drive stop
+//                       and before a planned disconnect, because the override outlives the link.
 //   [0x36][1]           send unscoped even if a default scope is set  (ver 12+, comment at MyMesh.cpp:1984)
 //
 // Support is learned, not assumed: DEVICE_INFO's firmware code gates the key form (8) and the unscoped form (12); an ERR
@@ -42,7 +43,14 @@ class ScopeGuard {
 
   bool get supported => !_disabled && (firmwareVerCode == null || firmwareVerCode! >= scopeKeyMinFirmware);
 
-  /// A new link: the radio may have been rebooted (the override is RAM only) or serve another app in between.
+  /// Nothing is known about what the radio holds: the next [commandFor] sends its command whatever it wants.
+  void unknown() {
+    _applied = null;
+    _dirty = true;
+  }
+
+  /// A new link: the radio may have been rebooted (the override is RAM only) or serve another app in between. The link
+  /// clears the override right after this (MeshCoreCompanionLink.clearFloodScope).
   void reset() {
     _applied = null;
     _dirty = false;

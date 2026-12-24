@@ -232,9 +232,11 @@ void main() {
 
     test('scope is set right before a scoped flood and cleared before the next ping, in order on the wire', () async {
       final key = Uint8List.fromList(List.generate(16, (i) => i));
+      expect(radio.floodScopeLog, [null], reason: 'cleared on connect: an override of another app outlives its link');
+      radio.floodScopeLog.clear();
       await session.sendChannelMessage(0, 'regional', scope: FloodScope.key(key));
       expect(radio.floodScopeLog, [toHex(key)]);
-      final scopeAt = radio.sentFrames.indexWhere((f) => f[0] == Cmd.setFloodScopeKey);
+      final scopeAt = radio.sentFrames.lastIndexWhere((f) => f[0] == Cmd.setFloodScopeKey);
       expect(radio.sentFrames[scopeAt + 1][0], Cmd.sendChannelTxtMsg, reason: 'same queue slot: scope, then the send');
       // a ping (the engine's call, no scope given) must not inherit it
       final link = session.link as MeshCoreCompanionLink;
@@ -242,6 +244,64 @@ void main() {
       expect(radio.floodScopeLog, [toHex(key), null]);
       await link.sendChannelText(0, 'MS:ping2');
       expect(radio.floodScopeLog, hasLength(2), reason: 'cleared once, not before every ping');
+    });
+  });
+
+  group('nothing goes to the wrong channel, nothing is posted twice', () {
+    final mine = Uint8List.fromList(List.filled(16, 0x5a));
+    MeshCoreCompanionLink link() => session.link as MeshCoreCompanionLink;
+
+    test('the slot is checked by key right before the send; a moved channel is found', () async {
+      await link().setChannel(3, 'Family', mine);
+      final r = await session.sendChannelMessage(0, 'hello', secret16: mine); // the phone still thinks slot 0, which is Public
+      expect(r.isAccepted, isTrue);
+      expect(radio.sentChannel.single.slot, 3);
+    });
+
+    test('a channel that is gone from the radio: nothing is sent', () async {
+      final r = await session.sendChannelMessage(0, 'private words', secret16: mine);
+      expect(r.failure, SendFailure.noSuchChannel);
+      expect(radio.sentFrames.where((f) => f[0] == Cmd.sendChannelTxtMsg), isEmpty);
+    });
+
+    test('no answer while the slot is checked is "busy" (nothing sent), not "may have been sent"', () async {
+      radio.responsive = false;
+      final r = await session.sendChannelMessage(0, 'hello', secret16: publicChannelSecret);
+      expect(r.failure, SendFailure.radioBusy);
+      expect(radio.sentFrames.where((f) => f[0] == Cmd.sendChannelTxtMsg), isEmpty);
+    });
+
+    test('the link drops after the send was written: it may be on the air, so not "not connected"', () async {
+      radio.responsive = false;
+      final f = session.sendChannelMessage(0, 'hello');
+      await until(() => radio.sentFrames.any((x) => x[0] == Cmd.sendChannelTxtMsg));
+      radio.simulateDisconnect();
+      expect((await f).status, SendStatus.queued);
+    });
+
+    test('the region override is cleared before a planned disconnect', () async {
+      await session.sendChannelMessage(0, 'regional', scope: FloodScope.key(mine));
+      await session.release();
+      expect(radio.floodScopeLog.last, isNull);
+      expect(session.isConnected, isFalse);
+    });
+
+    test('ensureChannel tells before and after it adds, and only the untouched channel is taken off again', () async {
+      final log = <String>[];
+      link()
+        ..onChannelAdding = ((n, k) async => log.add('adding $n'))
+        ..onChannelAdded = ((s, n, k) => log.add('added $s'));
+      final key = hashtagChannelSecret('#wardriving');
+      final slot = await link().ensureChannel('#wardriving');
+      expect(log, ['adding #wardriving', 'added $slot']);
+      await link().ensureChannel('#wardriving');
+      expect(log, hasLength(2), reason: 'found, not added');
+      await link().setChannel(slot, '#Wardriving mine', key);
+      expect(await link().removeChannelIf('#wardriving', key), isNull);
+      await link().setChannel(slot, '#wardriving', key);
+      expect(await link().removeChannelIf('#wardriving', key), slot);
+      expect((await link().getChannel(slot))!.isEmpty, isTrue);
+      expect((await link().getChannel(0))!.name, 'Public');
     });
   });
 

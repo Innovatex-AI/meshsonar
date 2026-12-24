@@ -24,8 +24,11 @@ import 'room_sessions.dart';
 
 /// The sink ChatService sends through. It exists before any radio does: messages sent offline wait in the outbox and go
 /// when a session binds. Swapping the adapter is the only thing a reconnect changes.
-class SwitchableSink implements OutboundMessageSink, DeliveryRadioControl {
+class SwitchableSink implements OutboundMessageSink, DeliveryRadioControl, RadioBoundSink {
   RadioSessionChatAdapter? adapter;
+
+  @override
+  String? get connectedRadioId => adapter?.connectedRadioId;
 
   @override
   Future<bool> resetPath({required String radioId, required String contactPublicKey}) {

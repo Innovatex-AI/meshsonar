@@ -652,7 +652,7 @@ class ChatService {
       if (c == null) throw ArgumentError('unknown contact');
     } else {
       final ch = store.channels.getById(int.parse(ConvKey.body(convKey)));
-      if (ch == null) throw ArgumentError('unknown channel');
+      if (ch == null || ch.radioId != radioId) throw ArgumentError('unknown channel');
       if (ch.isSystem) throw ArgumentError('the system channel is not a chat');
     }
     final now = nowMs();

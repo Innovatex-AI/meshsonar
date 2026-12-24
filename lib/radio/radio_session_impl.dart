@@ -233,7 +233,7 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
   }
 
   @override
-  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user}) async {
+  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user, Uint8List? secret16}) async {
     final mc = _mc;
     if (mc == null || !mc.isConnected) return const SendResult.failed(SendFailure.notConnected, detail: 'the radio is not connected');
     final bytes = utf8.encode(text).length;
@@ -247,7 +247,7 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
     var retried = false;
     while (true) {
       try {
-        final f = await mc.sendChannelFrame(channelIndex, text, priority: priority, scope: scope);
+        final f = await mc.sendChannelFrame(channelIndex, text, priority: priority, scope: scope, secret16: secret16);
         final ts = mc.lastAttemptTimestamp;
         if (f is OkFrame || f is SentFrame) return SendResult.accepted(ts);
         // The firmware answers NOT_FOUND for a bad slot AND for a full packet pool (MyMesh.cpp 1190-1195): for a slot that
@@ -257,11 +257,28 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
           await Future<void>.delayed(const Duration(milliseconds: 300));
           continue;
         }
+        // The slot was read a moment ago and holds this channel, so NOT_FOUND can only be the full packet pool: nothing sent.
+        if (f is ErrFrame && f.code == ErrCode.notFound && secret16 != null) {
+          return SendResult.failed(SendFailure.radioBusy, detail: 'the radio has no free packet (busy)', timestamp: ts);
+        }
         return _failureOf(f, ts: ts, channel: true);
+      } on ChannelNotOnRadio catch (e) {
+        return SendResult.failed(SendFailure.noSuchChannel, detail: '$e');
+      } on ChannelSendNotMade catch (e) {
+        return SendResult.failed(SendFailure.radioBusy, detail: e.message);
+      } on CompanionException catch (e) {
+        return SendResult.failed(SendFailure.radioError, detail: e.message);
+      } on FrameTooLongForLink catch (e) {
+        return SendResult.failed(SendFailure.tooLong, detail: 'the Bluetooth link carries ${e.maxBytes} bytes per write; this message needs ${e.frameBytes}');
       } on TimeoutException {
         return SendResult.queued(mc.lastAttemptTimestamp, detail: 'the radio did not confirm; it may still send');
+      } on LinkLostBeforeReply {
+        return SendResult.queued(mc.lastAttemptTimestamp, detail: 'the link dropped before the radio confirmed; it may have been sent');
       } on StateError {
         return const SendResult.failed(SendFailure.notConnected, detail: 'the radio disconnected');
+      } catch (e) {
+        // The write itself failed. Said as it is: a silent second try could post it twice.
+        return SendResult.failed(SendFailure.radioError, detail: 'the message could not be handed to the radio (${e.runtimeType})');
       }
     }
   }
@@ -516,6 +533,14 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
   }
 
   // ---------------------------------------------------------------- end
+
+  /// A planned disconnect: puts the radio's region override back first, then closes. Never waits long for it.
+  Future<void> release() async {
+    try {
+      await _mc?.clearFloodScope().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    await close();
+  }
 
   @override
   Future<void> close() async {

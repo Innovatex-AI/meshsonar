@@ -182,7 +182,9 @@ class RadioBusy extends OutboundFailure {
 /// The radio did not answer the send command in time (its reply was lost or late). The packet MAY have gone out: the try
 /// counts as made, and its confirmation is still matched (the phone computes the confirmation code itself).
 class RadioNoAnswer extends OutboundFailure {
-  const RadioNoAnswer([super.message = 'no answer from the radio']);
+  /// The timestamp a channel post carried, when the session stamped its own.
+  final int? timestamp;
+  const RadioNoAnswer([super.message = 'no answer from the radio', this.timestamp]);
 }
 
 /// The radio refused for a reason that will not change (bad arguments, too long).
@@ -227,6 +229,13 @@ abstract interface class OutboundMessageSink {
   /// echo recognition and receivers' dedupe agree). [priority] is the radio command queue class ([CommandPriority]): a
   /// message the person typed goes at user priority; MeshTrack's silent sends at ping priority. Throws an [OutboundFailure].
   Future<int> sendChannel({required String radioId, required int slot, required String text, required int timestamp, int priority = CommandPriority.user});
+}
+
+/// A sink that knows which radio it sends through (a plain test double need not). A message goes only through the radio it
+/// was written for; the others wait until theirs is back.
+abstract interface class RadioBoundSink {
+  /// Public key of the connected radio, 64 hex; null without one.
+  String? get connectedRadioId;
 }
 
 /// The two radio commands besides the send itself that delivery uses (build 77). A sink that also implements this lets the

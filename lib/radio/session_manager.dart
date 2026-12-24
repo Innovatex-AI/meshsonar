@@ -168,7 +168,7 @@ class RadioSessionManager {
     _setState(LinkState.disconnected);
     if (s != null) {
       try {
-        await s.close();
+        await s.release();
       } catch (_) {}
     }
   }
@@ -181,7 +181,7 @@ class RadioSessionManager {
     _setState(LinkState.handedOver);
     if (s != null) {
       try {
-        await s.close();
+        await s.release();
       } catch (_) {}
     }
   }

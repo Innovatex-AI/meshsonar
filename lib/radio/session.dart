@@ -118,7 +118,10 @@ abstract class RadioSession implements ClaimRadio {
   /// [scope] is set on the radio right before the flood is queued; null leaves scope alone. A channel send has no ACK in
   /// the protocol: [SendStatus.accepted] means the radio will transmit it, nothing more. [priority] is the command queue
   /// class: user (default) for a typed message; MeshTrack's silent sends pass [CommandPriority.ping].
-  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user});
+  /// [secret16] = the key of the channel the text is for: the slot is checked right before the send and the message goes to
+  /// that channel or nowhere. [SendStatus.queued] means the radio did not confirm: the post may be on the air, so it must not
+  /// be sent again by itself.
+  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user, Uint8List? secret16});
 
   /// Sends a direct message to the contact [publicKeyHex] (64 hex chars; the radio must have the contact, see
   /// [addOrUpdateContact]). The result carries the ack tag; a [SendConfirmedEvent] with that tag on [events] means

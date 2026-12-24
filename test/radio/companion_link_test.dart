@@ -38,6 +38,7 @@ void main() {
     expect(radio.sentFrames.take(3).map((f) => f[0]).toList(), [Cmd.deviceQuery, Cmd.appStart, Cmd.setDeviceTime],
         reason: 'the order of the official clients (meshcore.js onConnected)');
     expect(radio.sentFrames.first, [Cmd.deviceQuery, 3]);
+    expect(radio.sentFrames[3], [Cmd.setFloodScopeKey, 0], reason: 'a region another app or session left on the radio is cleared');
     expect(link.radioClockAheadSecs, 0, reason: 'the radio took the phone time');
   });
 
@@ -55,6 +56,12 @@ void main() {
     expect(await link.ensureChannel('#wardriving'), 1);
     expect(radio.sentFrames.where((f) => f[0] == Cmd.setChannel).length, before, reason: 'no second write');
     expect(await link.ensureChannel('Public'), 0);
+  });
+
+  test('an old firmware (code 7) is not sent the region command', () async {
+    radio.firmwareVerCode = 7;
+    await link.start();
+    expect(radio.sentFrames.where((f) => f[0] == Cmd.setFloodScopeKey), isEmpty);
   });
 
   test('ensureChannel: unknown private channel name → clear error', () async {

@@ -137,6 +137,9 @@ class Outbox {
 
   DeliveryRadioControl? get _control => sink is DeliveryRadioControl ? sink as DeliveryRadioControl : null;
 
+  /// The radio messages can go through now; null = none, or a sink that does not say.
+  String? get _radioNow => sink is RadioBoundSink ? (sink as RadioBoundSink).connectedRadioId : null;
+
   void _say(String text, {String? id}) => log?.addChat(text, messageId: id);
 
   /// Call once at startup (before the first [tick]). A message left in `sending` by a crash may or may not have reached the
@@ -146,6 +149,14 @@ class Outbox {
     var n = 0;
     store.db.transaction(() {
       for (final m in store.messages.byState([MessageState.sending])) {
+        if (m.convKind == ConvKind.channel) {
+          // A post has no confirmation and the radio stamps each one anew, so sending it again could show it twice. It
+          // stays as sent; Resend is there when nobody repeated it.
+          store.messages.update(m.id, state: MessageState.sent, route: Route.flood);
+          store.outbox.remove(m.id);
+          n++;
+          continue;
+        }
         store.outbox.closeOpenAttempts(m.id, TryOutcome.interrupted);
         store.messages.update(m.id, state: m.attempt > 1 ? MessageState.retrying : MessageState.queued, attempt: m.attempt > 0 ? m.attempt - 1 : 0);
         store.outbox.reschedule(m.id, nowMs());
@@ -199,7 +210,7 @@ class Outbox {
     return true;
   }
 
-  int? get nextDueMs => store.outbox.nextDueMs();
+  int? get nextDueMs => store.outbox.nextDueMs(radioId: _radioNow);
   int get pending => store.outbox.count();
 
   /// Where [messageId] is in its tries ("try n of m") and every try with its route and outcome as the radio reported them.
@@ -227,7 +238,7 @@ class Outbox {
     try {
       var guard = 0;
       while (guard++ < 200) {
-        final due = store.outbox.due(nowMs(), limit: 1);
+        final due = store.outbox.due(nowMs(), limit: 1, radioId: _radioNow);
         if (due.isEmpty) break;
         final gap = _lastSendMs + policy.minGapMs - nowMs();
         if (gap > 0 && _lastSendMs != 0) {
@@ -506,7 +517,7 @@ class Outbox {
     }
     final id = int.tryParse(ConvKey.body(m.convKey));
     final ch = id == null ? null : store.channels.getById(id);
-    final slot = ch?.slot;
+    final slot = ch?.radioId == m.radioId ? ch?.slot : null; // never another radio's channel
     if (slot == null) {
       _fail(m, FailReason.unknownChannel);
       return;
@@ -516,7 +527,16 @@ class Outbox {
     notify(ChatEvent.updated(m.convKey, m.id));
     _lastSendMs = now;
     try {
-      final usedTs = await sink.sendChannel(radioId: m.radioId, slot: slot, text: m.text, timestamp: m.tsSender);
+      int usedTs;
+      try {
+        usedTs = await sink.sendChannel(radioId: m.radioId, slot: slot, text: m.text, timestamp: m.tsSender);
+      } on RadioNoAnswer catch (err) {
+        // The radio answers OK or ERR to a post. With no answer it may be on the air already, and a second send would be a
+        // second post for everyone: it counts as sent, and a heard copy confirms it.
+        usedTs = err.timestamp ?? m.tsSender;
+        if (store.messages.get(m.id) == null) return;
+        _say('channel post: the radio did not answer; it may have gone out, not sent again', id: m.id);
+      }
       if (usedTs != m.tsSender) store.messages.retimestamp(m.id, usedTs, dedupeKeyFor(m.convKey, usedTs, m.text));
       // repeats_heard is the count of message_repeats rows (ChatService._applyCopy); a resend keeps the copies heard so far.
       store.messages.update(m.id, state: MessageState.sent, route: Route.flood);
@@ -535,7 +555,7 @@ class Outbox {
       _fail(m, FailReason.radioRejected);
       return;
     } catch (_) {
-      // Busy, no answer, or an unknown error: ask again a few times, then give up. A channel message has one try.
+      // Busy (nothing was sent) or an unknown error: ask again a few times, then give up. A channel message has one try.
       if (_settledMeanwhile(m.id)) return;
       final n = e.busyRetries + 1;
       if (n > policy.maxBusyRetries) {

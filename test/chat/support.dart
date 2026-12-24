@@ -31,7 +31,11 @@ class SentDirect {
 /// A sink that behaves like a radio as far as delivery cares: it decides direct or flood from ITS route ([hasRoute]),
 /// forgets the route on reset path, and reports what it did. It also records every reset and every contact add, in order
 /// with the sends ([log]).
-class FakeSink implements OutboundMessageSink, DeliveryRadioControl {
+class FakeSink implements OutboundMessageSink, DeliveryRadioControl, RadioBoundSink {
+  /// The radio connected now; null = a sink that does not say (every message may go).
+  @override
+  String? connectedRadioId;
+
   bool connected = true;
   Object? failNext; // an OutboundFailure to throw once
   int nextAck = 1000;
