@@ -97,4 +97,10 @@ void main() {
     expect(periods.last, const Duration(seconds: 15));
     c.stop();
   });
+
+  test('a knob put back is the preset again, not Custom', () {
+    final changed = PowerSettings.saver.tweak((s) => s.copyWith(mapFps: 60));
+    expect(changed.mode, BatteryMode.custom);
+    expect(changed.tweak((s) => s.copyWith(mapFps: 30)).mode, BatteryMode.saver);
+  });
 }

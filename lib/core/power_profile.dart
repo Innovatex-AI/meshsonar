@@ -151,8 +151,16 @@ class PowerSettings {
         followLowPower: followLowPower ?? this.followLowPower,
       );
 
-  /// Changes one knob: the mode becomes Custom.
-  PowerSettings tweak(PowerSettings Function(PowerSettings s) f) => f(this).copyWith(mode: BatteryMode.custom);
+  /// Changes one knob: the mode becomes Custom, or the preset the values now match (a knob put back).
+  PowerSettings tweak(PowerSettings Function(PowerSettings s) f) {
+    final next = f(this).copyWith(mode: BatteryMode.custom);
+    final values = '${next.toJson()}';
+    for (final m in const [BatteryMode.maxData, BatteryMode.balanced, BatteryMode.saver]) {
+      final p = preset(m, followLowPower: next.followLowPower);
+      if ('${p.copyWith(mode: BatteryMode.custom).toJson()}' == values) return p;
+    }
+    return next;
+  }
 
   Map<String, dynamic> toJson() => {
         'mode': mode.name,

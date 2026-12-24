@@ -1,6 +1,7 @@
 // "What changed" in plain words. The server's stored sentence speaks of transmissions, distinct paths and UTC hours; the
 // numbers behind it come along as evidence, so the app says the same thing shorter and on the person's own clock. An
 // event of a kind this file does not know, or without its numbers, keeps the server's words.
+import '../../radio/path_tools.dart' show meshId;
 import '../time_format.dart';
 import 'network_api.dart' show PulseEvent;
 
@@ -32,8 +33,11 @@ import 'network_api.dart' show PulseEvent;
       );
     case 'observer_deaf':
       if (hour == null || seen == null || usual == null) break;
+      final key = v['observer'];
+      final name = e.subjects.isEmpty ? null : e.subjects.first.name?.trim();
+      final who = name != null && name.isNotEmpty ? name : (key is String && key.isNotEmpty ? 'Observer ${meshId(key)}' : null);
       return (
-        title: e.title,
+        title: who == null ? e.title : e.title.replaceFirst(RegExp(r'^An observer\b'), who),
         detail: 'In the hour from ${timeOrShortDateTime(hour, now: now)} it heard ${_group(seen)} ${seen == 1 ? 'packet' : 'packets'}. '
             'Usual: ${_group(usual)}. The rest of the region was normal, so check its antenna, power and connection.',
       );

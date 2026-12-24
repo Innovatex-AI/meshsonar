@@ -141,6 +141,9 @@ class PulseEvent {
   final List<({String key, String? name, String role})> subjects;
   final Uri? webLink;
 
+  /// Where it happened ("Twin Cities, MN"). A list of every region has to say so.
+  final String? regionName;
+
   /// The numbers behind [detail] ([pulseWords] says them in plain words).
   final Map<String, Object?> evidence;
   const PulseEvent({
@@ -154,6 +157,7 @@ class PulseEvent {
     this.endedAt,
     this.subjects = const [],
     this.webLink,
+    this.regionName,
     this.evidence = const {},
   });
 
@@ -180,6 +184,7 @@ class PulseEvent {
               (key: n['key'] as String, name: n['name'] is String ? n['name'] as String : null, role: n['role'] is String ? n['role'] as String : 'unknown')
       ],
       webLink: links['web'] is String ? Uri.tryParse(links['web'] as String) : null,
+      regionName: j['region'] is Map && (j['region'] as Map)['name'] is String ? (j['region'] as Map)['name'] as String : null,
       evidence: {if (j['evidence'] is Map) for (final x in (j['evidence'] as Map).entries) '${x.key}': x.value},
     );
   }

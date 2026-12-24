@@ -244,7 +244,7 @@ final statsKnob = PowerKnob<int>(
 
 String knobLabel<T>(PowerKnob<T> k, PowerSettings s) => k.labelOf(s);
 
-/// Applies one knob change: the mode becomes Custom (unless the value did not change).
+/// Applies one knob change: the mode becomes Custom unless the value did not change or matches a preset again.
 Future<void> setKnob<T>(PowerKnob<T> k, T v) async {
   final now = PowerProfile.chosen;
   if (k.read(now) == v) return;
