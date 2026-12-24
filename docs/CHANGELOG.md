@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 140] — Shorter screens
+
+Nothing was taken away: rare rows and long explanations moved behind a closed line on the same page.
+
+- **Shorter pages** for the map's Layers sheet, Map guide, Drive report, Radio settings, the MeshSonar radio pages, My radios, claiming, planner, packet filter, packet page, Advanced ping and battery settings, How it works and Method.
+- **What MeshSonar shares** opens as one line for each kind of data. Tap a line for the full text, which is unchanged.
+- A test holds each of these pages to its new size (`countPage` in `test/support/page_count.dart`), so they do not grow back.
+- For developers: the walk that taps every control now also presses delete, reset and disconnect, on made-up accounts and radios only, and `scripts/walk_phone.sh` runs it on a simulator or an emulator.
+
 ## [1.0.26+139] — 2026-12-24 — Location can be allowed again
 
 - **iPhone: the app asks for location again when the phone has dropped its answer.** An iPhone can forget that you allowed location. The app then said "Location is off" and opened Settings, where there is no Location switch, and Start drive stayed gray. It now asks again when you open it.
