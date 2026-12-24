@@ -29,6 +29,17 @@ import 'chat/network_radio.dart' show AppNetworkRadio;
 import 'claims/claim_radio_screen.dart';
 import 'radio/radio_page.dart';
 
+/// Closes the page [context] is on, also when something opened over it meanwhile (the antenna question comes up the moment the
+/// radio is there): a plain pop would close that instead and leave this page.
+void closeOwnPage(BuildContext context) {
+  final route = ModalRoute.of(context);
+  if (route == null || route.isCurrent) {
+    Navigator.of(context).pop();
+  } else if (route.isActive) {
+    Navigator.of(context).removeRoute(route);
+  }
+}
+
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
   @override
@@ -179,7 +190,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
         : await s.connect(d, kind);
     if (!mounted) return;
     setState(() => _connectingId = null);
-    if (ok) Navigator.of(context).pop();
+    if (ok) closeOwnPage(context);
   }
 
   /// Asks for the radio's address on the local network, then connects over TCP. The radio is saved like any other, so

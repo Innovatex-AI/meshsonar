@@ -12,6 +12,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Android's Back button closes the legend, the layers or a tapped repeater** before it leaves the map.
 - Telemetry: a long contact list folds to the one you picked, so the Ask button is on screen. Trace says when your contacts were read again.
 - **My reports** opens on a phone that is not set up yet (it was blank). Alerts per conversation lists every channel.
+- Connecting a radio for the first time: the antenna question stays up while the connect page closes, and is asked once.
 - Small maps inside a page no longer stop the page from scrolling, and the trace map names its repeaters.
 - While you place a privacy zone, the map key no longer covers the circle.
 
