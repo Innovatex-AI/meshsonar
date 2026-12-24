@@ -356,7 +356,7 @@ class _Crawler {
   }
 
   /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
-  Future<_Item?> _undo(List<(String, double)> changers, _Todo x) async {
+  Future<_Item?> _undo(List<(String, double)> changers, _Todo x, List<(String, double)> path) async {
     final screen = _screenName(t);
     for (var n = 0; n < 2; n++) {
       await t.binding.handlePopRoute();
@@ -365,7 +365,8 @@ class _Crawler {
       final i = await _find(x.item.id, x.scroll);
       if (i != null) return i;
     }
-    if (_screenName(t) != screen) return null;
+    // The way back left the page: in again, and through its choices.
+    if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
     for (final (id, at) in changers.take(16)) {
       if (!await _step(id, at) || _screenName(t) != screen) continue;
       final i = await _find(x.item.id, x.scroll);
@@ -441,7 +442,7 @@ class _Crawler {
         for (final b in x.before) {
           ok = ok && await _step(b, 0);
         }
-        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x) : null;
+        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x, path) : null;
       }
       if (i == null) {
         _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
