@@ -42,7 +42,7 @@ Future<void> main(List<String> args) async {
 
 void _serve(HistoryRadio radio, Socket socket, Uint8List friend, {required bool live}) {
   final link = radio.connect();
-  link.incoming.listen((f) => socket.add([0x3E, f.length & 0xFF, f.length >> 8, ...f]));
+  link.incoming.listen((f) => _answer(socket, f));
   var asked = 0;
   final watch = Timer.periodic(const Duration(milliseconds: 200), (_) {
     for (; asked < radio.asked.length; asked++) {
@@ -61,6 +61,20 @@ void _serve(HistoryRadio radio, Socket socket, Uint8List friend, {required bool 
       if (frame.isEmpty) continue;
       if (frame[0] == Cmd.sendTxtMsg) print('SENT direct ${utf8.decode(frame.sublist(13), allowMalformed: true)}');
       if (frame[0] == Cmd.sendChannelTxtMsg) print('SENT channel ${utf8.decode(frame.sublist(7), allowMalformed: true)}');
+      // What a drive asks of the radio: its channel, the flood scope, and pings that look for repeaters.
+      if (frame[0] == Cmd.setChannel && frame.length >= 50) {
+        final end = frame.indexOf(0, 2);
+        final name = utf8.decode(frame.sublist(2, end < 0 || end > 34 ? 34 : end), allowMalformed: true);
+        radio.channels[frame[1]] = (name, Uint8List.fromList(frame.sublist(34, 50)));
+        print('CHANNEL ${frame[1]} set');
+        _answer(socket, encodeOk());
+        continue;
+      }
+      if (const {Cmd.setFloodScopeKey, Cmd.sendControlData, Cmd.setPathHashMode, Cmd.setOtherParams}.contains(frame[0])) {
+        print('COMMAND ${frame[0]}');
+        _answer(socket, encodeOk());
+        continue;
+      }
       unawaited(link.send(frame));
     }
   }, onError: (Object _) {}, onDone: () {
@@ -70,3 +84,5 @@ void _serve(HistoryRadio radio, Socket socket, Uint8List friend, {required bool 
     socket.destroy();
   });
 }
+
+void _answer(Socket socket, Uint8List f) => socket.add([0x3E, f.length & 0xFF, f.length >> 8, ...f]);
