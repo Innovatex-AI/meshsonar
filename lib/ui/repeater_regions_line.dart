@@ -26,7 +26,7 @@ class RepeaterRegionsLine extends StatefulWidget {
 
   const RepeaterRegionsLine({super.key, required this.repeaterKey, this.fetch, this.now});
 
-  static const String noRegionNote = 'It carries no region scopes. Owners can add one with region put <name> and region save (firmware 1.10+).';
+  static const String noRegionNote = 'It is not set to any region. Its owner can add one with "region put <name>", then "region save" (firmware 1.10 or newer).';
   static const String notCheckedNote = 'Drivers\u2019 apps ask repeaters they pass.';
 
   @override

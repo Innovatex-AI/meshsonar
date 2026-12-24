@@ -263,7 +263,7 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('unit-pressure', 'display', 'Air pressure', 'Barometer readings: hPa, inHg or mmHg.',
       page: 'units', was: 'Units & display', keywords: ['pressure', 'barometer', 'hpa', 'inhg', 'mmhg', 'millibar', 'mbar', 'units']),
   SettingsEntry('colour-palette', 'display', 'Color palette',
-      'The colors for signal strength on every map and chart.',
+      'Signal strength colors on every map and chart. Standard or Color-blind safe.',
       was: 'Units & display', keywords: ['colour', 'color', 'colorblind', 'color blind', 'colour blind', 'deuteranopia', 'protanopia', 'tritanopia', 'contrast', 'accessibility', 'palette', 'theme', 'red green']),
   SettingsEntry('ui-haptics', 'display', 'Haptics',
       'Small taps when you toggle a switch, pick from a list, send a message or something succeeds or fails.',

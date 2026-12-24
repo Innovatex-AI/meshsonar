@@ -73,7 +73,7 @@ void main() {
     testWidgets('Live: packet colours and route lines in the same panel; no drive-only extras', (t) async {
       await t.pumpWidget(_app(const LegendCard(asPanel: true, on: {kRosterLayerId}, page: MapLegendPage.live)));
       expect(find.byKey(const Key('legend-section-live')), findsOneWidget);
-      expect(find.text('Packet colours'), findsOneWidget);
+      expect(find.text('Packet colors'), findsOneWidget);
       for (final type in [4, 5, 2, 3, 1, 9, 8, 0]) {
         expect(find.byKey(Key('legend-packet-$type')), findsOneWidget);
       }

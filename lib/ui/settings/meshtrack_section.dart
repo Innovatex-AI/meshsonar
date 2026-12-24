@@ -22,7 +22,7 @@ const List<SettingsEntry> meshTrackSettingsEntries = [
       page: 'meshtrack', was: 'MeshTrack', keywords: ['meshtrack', 'track', 'tracking', 'friends', 'group', 'family', 'share', 'share location', 'location', 'position', 'where', 'invite', 'join', 'new group', 'qr', 'map', 'crew'],
       available: meshTrackAvailable),
   SettingsEntry('meshtrack-position', 'privacy', 'Position friends see',
-      'Exact sends where you are to within a few steps. Approximate sends only the neighbourhood.',
+      'Exact sends where you are to within a few steps. Approximate sends only the neighborhood.',
       page: 'meshtrack', was: 'MeshTrack', keywords: ['meshtrack', 'exact', 'approximate', 'rough', 'privacy', 'location', 'friends'], available: meshTrackAvailable),
   SettingsEntry('meshtrack-rate', 'privacy', 'Update rate',
       'Smart sends more often at speed and on turns and nothing while parked. Low traffic sends half as often.',

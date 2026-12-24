@@ -1934,7 +1934,6 @@ class _CoverageMapState extends State<CoverageMap> {
   /// A tap on an estimated repeater: what it is and how sure the position is (never presented as a real position).
   void _showEstimate(RepeaterEstimate e) {
     if (!mounted) return;
-    final d = ActiveMapDefinition.current;
     final name = e.name?.trim().isNotEmpty == true ? e.name!.trim() : 'Repeater ${e.key.substring(0, e.key.length < 4 ? e.key.length : 4)}';
     _showHitPanel(
       title: name,
@@ -1946,11 +1945,9 @@ class _CoverageMapState extends State<CoverageMap> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Estimated position, approximate', style: Theme.of(ctx).textTheme.titleSmall),
+            Text('This ${e.role == 'room' ? 'room server' : 'repeater'} has not shared its position. It is placed from the repeaters around it, so the real spot can be some distance away.', style: Theme.of(ctx).textTheme.bodyMedium),
             const SizedBox(height: 8),
-            Text('This ${e.role == 'room' ? 'room server' : 'repeater'} has not shared a position. MeshSonar placed it from the repeaters around it that have one; the real spot can be some distance away.', style: Theme.of(ctx).textTheme.bodyMedium),
-            const SizedBox(height: 8),
-            Text('${e.confidenceText(d)} (${e.anchors} ${e.anchors == 1 ? 'neighbour' : 'neighbours'}${e.spreadKm == null ? '' : ', up to ${AppScope.unitsOf(ctx).distance(approx: true, e.spreadKm! * 1000)} apart'}).', key: const Key('estimated-confidence'), style: Theme.of(ctx).textTheme.bodyMedium),
+            Text('${e.confidenceText}, from ${e.anchors} ${e.anchors == 1 ? 'neighbor' : 'neighbors'}${e.spreadKm == null ? '' : ' up to ${AppScope.unitsOf(ctx).distance(approx: true, e.spreadKm! * 1000)} apart'}.', key: const Key('estimated-confidence'), style: Theme.of(ctx).textTheme.bodyMedium),
           ],
         ),
        ),
@@ -2650,7 +2647,7 @@ class _CoverageMapState extends State<CoverageMap> {
       _tipTimer = Timer(const Duration(seconds: 8), () => _tipDone(id));
     }
     final text = switch (id) {
-      'cell' => 'Tap a coloured cell to see how it was measured',
+      'cell' => 'Tap a colored cell to see how it was measured',
       'repeater' => 'Tap a repeater to see its details',
       _ => "Press and hold the map to see what's here",
     };

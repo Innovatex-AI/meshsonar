@@ -153,7 +153,9 @@ class RegionPresetTile extends StatelessWidget {
     // The zeros go only after a point: 250 kHz stays 250, 62.500 becomes 62.5.
     String fmt(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
     final Widget body;
-    if (!loaded) {
+    if (region == null && s.regionIndex.isNotEmpty) {
+      body = Text('Choose a region on the map to see its preset.', style: muted);
+    } else if (!loaded) {
       body = Text('The region preset has not loaded yet.', style: muted);
     } else if (preset == null) {
       body = Column(

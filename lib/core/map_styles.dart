@@ -77,7 +77,7 @@ enum BaseMapStyle {
   /// Topo with the app theme ([appDark]).
   bool isDark({required bool appDark}) => isSatellite || (darkLook ?? appDark);
 
-  /// The picker thumbnail (360 x 168 px, a real render of the style over downtown Columbus): Road is the light and the dark
+  /// The picker thumbnail (238 x 176 px, a real render of the style, with no place names): Road is the light and the dark
   /// map split on the diagonal (it follows the theme), Topo is its light or dark palette with the app theme.
   String thumbnailAsset({required bool appDark}) => switch (this) {
     BaseMapStyle.chart => '$thumbnailFolder/road.png',

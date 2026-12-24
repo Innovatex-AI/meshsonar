@@ -993,7 +993,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final n = _nearestMemo(idx, f);
       if (n != null) return n;
     }
-    return byCode(_settings.regionLast) ?? byCode(defaultRegionCode) ?? idx.first;
+    final last = byCode(_settings.regionLast);
+    if (last != null) return last;
+    // Never located, nothing picked: no region is guessed (it used to be Columbus for everyone, with its radio preset). The map
+    // says "Choose region". A server with one region has nothing to choose.
+    return idx.length == 1 ? idx.single : null;
   }
 
   // At 559 regions `viewingRegion` runs on every notification (each GPS fix, each state change): its lookups are
@@ -1049,8 +1053,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get siteConfigIsForViewing {
     final sc = _siteConfig, v = viewingRegion;
     if (sc == null) return false;
-    if (v == null || !isSameServer(_settings.serverUrl, defaultServerUrl)) return true;
-    return sc.region.slug == v.slug;
+    if (!isSameServer(_settings.serverUrl, defaultServerUrl)) return true;
+    // The hub's own answer names one region (Columbus): with none viewed it is nobody's preset.
+    return v != null && sc.region.slug == v.slug;
   }
 
   /// The viewed region's radio preset, with its provenance from the catalogue; null when none is on file (see
@@ -1358,8 +1363,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         viewing: viewingRegion,
         viewingIsManual: viewingIsManual,
         viewingRemembered: _settings.regionLast != null,
-        // A fresh install with no GPS opens on the default region (Columbus), not the hub.
-        viewingIsDefault: viewingRegion?.code == defaultRegionCode,
         index: regionIndex,
         now: services.clock(),
       );

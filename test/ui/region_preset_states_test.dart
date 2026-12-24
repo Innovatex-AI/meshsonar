@@ -113,7 +113,7 @@ void main() {
       expect(presetProvenanceText(const RadioPreset(name: 'a', freqMhz: 1, bwKhz: 1, sf: 7, cr: 5)), isNull);
       expect(presetProvenanceText(const RadioPreset(name: 'a', freqMhz: 1, bwKhz: 1, sf: 7, cr: 5, basis: 'published')), 'Published in the MeshCore preset list.');
       expect(presetProvenanceText(const RadioPreset(name: 'a', freqMhz: 1, bwKhz: 1, sf: 7, cr: 5, basis: 'community-observed', note: '398 of 500 observers')),
-          'Observed from the community radios on the open analyzers. 398 of 500 observers');
+          'Seen on this region\'s own radios. 398 of 500 observers');
     });
   });
 
@@ -129,7 +129,7 @@ void main() {
       expect(find.byKey(const Key('no-preset-reason')), findsOneWidget);
       expect(find.text('Kazakhstan has no published LoRa preset; any frequency would be a guess.'), findsOneWidget);
       expect(find.text('Evidence: https://example.org/kz'), findsOneWidget);
-      expect(find.textContaining('does not guess one'), findsOneWidget);
+      expect(find.textContaining('Ask your local mesh group'), findsOneWidget);
       expect(find.textContaining('910.525'), findsNothing, reason: 'never the US preset');
       expect(find.byKey(const Key('radio-region-compare')), findsNothing);
     });

@@ -194,7 +194,7 @@ class _ReportsPanelState extends State<ReportsPanel> {
                     what: 'Packets per ${d.activityBucket}', labelOf: (i) => _bucketLabel(trend[i].at, d.activityBucket)),
               ),
               const SizedBox(height: Gap.xs),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, spacing: Gap.s, children: [
                 _Muted(_bucketLabel(trend.first.at, d.activityBucket)),
                 _Muted('${_n(trend.fold<int>(0, (a, b) => a + b.n))} total'),
                 _Muted(_bucketLabel(trend.last.at, d.activityBucket)),
@@ -215,8 +215,15 @@ class _ReportsPanelState extends State<ReportsPanel> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(_eventIcon(e.type), size: 18),
                     const SizedBox(width: Gap.s),
-                    Expanded(child: Text(e.detail)),
-                    if (e.at != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: _Muted(_ago(e.at!, now))),
+                    // The age sits beside the text, or under it at large text sizes, where the two did not fit in one row.
+                    if (MediaQuery.textScalerOf(context).scale(1) > 1.5)
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(e.detail), if (e.at != null) _Muted(_ago(e.at!, now))]),
+                      )
+                    else ...[
+                      Expanded(child: Text(e.detail)),
+                      if (e.at != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: _Muted(_ago(e.at!, now))),
+                    ],
                   ]),
                 ),
               if (d.events.length > 8) _Muted('and ${d.events.length - 8} more'),
@@ -296,7 +303,7 @@ class _SourcesSection extends StatelessWidget {
       title: 'Sources',
       status: data.status,
       child: data.sources.isEmpty
-          ? const _Muted('No outside data sources are configured for this region. Figures above come from MeshSonar observers only.',
+          ? const _Muted('Only MeshSonar observers report on this region.',
               key: Key('sources-empty'))
           : Column(key: const Key('sources-list'), crossAxisAlignment: CrossAxisAlignment.start, children: [
               const _Muted('Other services that report nodes in this region.'),
@@ -317,9 +324,9 @@ class _SourceTile extends StatelessWidget {
     final t = Theme.of(context);
     final warn = <String>[
       if (!s.enabled) 'Disabled',
-      if (s.neverSucceeded && s.enabled) 'No successful pull yet, so the counts are not real',
-      if (s.stale && !s.neverSucceeded) 'Stale: last good data ${_ago(s.lastOkAt!, now)}',
-      if (s.prototypeOnly) 'Prototype only: verify with the operator before public release',
+      if (s.neverSucceeded && s.enabled) 'No data received yet',
+      if (s.stale && !s.neverSucceeded) 'Out of date: last data ${_ago(s.lastOkAt!, now)}',
+      if (s.prototypeOnly) 'Trial source: its numbers may be wrong',
     ];
     return Padding(
       key: ValueKey('source-${s.name}'),
@@ -327,7 +334,8 @@ class _SourceTile extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(s.name, style: t.textTheme.titleSmall)),
-          _Chip(s.kindLabel),
+          const SizedBox(width: Gap.s),
+          Flexible(child: Align(alignment: Alignment.centerRight, child: _Chip(s.kindLabel))),
         ]),
         const SizedBox(height: Gap.xs),
         Text(
@@ -447,7 +455,7 @@ class _Line extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: Gap.xs),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: _Muted(label)),
-          Flexible(child: Text(value, textAlign: TextAlign.end)),
+          Expanded(child: Text(value, textAlign: TextAlign.end)),
         ]),
       );
 }

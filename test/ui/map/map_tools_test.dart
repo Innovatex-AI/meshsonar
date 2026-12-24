@@ -43,7 +43,7 @@ class _Sound implements PingSoundPlayer {
   Future<void> play({required bool heard}) async => played.add(heard);
 }
 
-/// The filter drawer opens from the Map layers sheet ("Filter pings and cells").
+/// The filter drawer opens from the Map layers sheet ("Filters").
 Future<void> openFilter(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('drive-map-layers')));
   await settleLive(tester);
@@ -172,11 +172,11 @@ void main() {
 
       await openFilter(tester);
       expect(find.byKey(const Key('map-filter-sheet')), findsOneWidget);
-      expect(find.text('Showing 2 of 2 of your pings, 0 of 0 network cells.'), findsOneWidget);
+      expect(find.text('Showing 2 of 2 of your pings.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('filter-heard-heard')));
       await settleLive(tester);
-      expect(find.text('Showing 1 of 2 of your pings, 0 of 0 network cells.'), findsOneWidget);
+      expect(find.text('Showing 1 of 2 of your pings.'), findsOneWidget);
 
       await closeSheets(tester);
       expect(find.byKey(const ValueKey('map-ping-hit')), findsOneWidget);
@@ -192,7 +192,7 @@ void main() {
       await openFilter(tester);
       await tester.tap(find.byKey(const Key('filter-reset')));
       await settleLive(tester);
-      expect(find.text('Showing 2 of 2 of your pings, 0 of 0 network cells.'), findsOneWidget);
+      expect(find.text('Showing 2 of 2 of your pings.'), findsOneWidget);
       await closeSheets(tester);
       expect(find.byKey(const ValueKey('map-ping-miss')), findsOneWidget);
       await stop(tester, h);
@@ -212,8 +212,8 @@ void main() {
       expect(items, containsAll(<String?>[null, 'a1', 'b2']));
       await tester.tap(find.byWidgetPredicate((w) => w is DropdownMenuItem<String?> && w.value == 'a1').last);
       await settleLive(tester);
-      expect(find.text('Showing 1 of 2 of your pings, 0 of 0 network cells.'), findsOneWidget);
-      expect(find.textContaining('Network cells are hidden while one is picked'), findsOneWidget);
+      expect(find.text('Showing 1 of 2 of your pings.'), findsOneWidget);
+      expect(find.textContaining('Coverage is hidden while a repeater is picked'), findsOneWidget);
       await stop(tester, h);
     });
   });

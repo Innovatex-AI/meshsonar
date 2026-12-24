@@ -140,17 +140,15 @@ void main() {
       expect(find.byKey(const Key('layers-group-filters'), skipOffstage: false), findsNothing, reason: 'the Plan map has no pings or timeline to filter');
       expect(find.byKey(const Key('layers-filter'), skipOffstage: false), findsNothing);
       // Never hidden: one line, open for each reason.
-      expect(find.byKey(const Key('layer-live'), skipOffstage: false), findsNothing, reason: 'closed');
+      expect(find.byKey(const Key('layer-hexes'), skipOffstage: false), findsNothing, reason: 'closed');
       await openNotHere(t);
-      for (final id in ['layer-live', 'layer-path']) {
-        final sw = t.widget<Switch>(find.byKey(Key(id), skipOffstage: false));
-        expect(sw.onChanged, isNull, reason: id);
-      }
-      expect(find.textContaining('not drawn in the app yet', skipOffstage: false), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const Key('layer-hexes'), skipOffstage: false)).onChanged, isNull);
       expect(find.byKey(const Key('layer-hexes-status'), skipOffstage: false), findsOneWidget);
       expect(find.text('Your drive is shown on the Drive map.', skipOffstage: false), findsWidgets);
       // Names is under Repeaters (the switch key is unchanged).
       expect(t.getTopLeft(find.byKey(const Key('layer-labels'), skipOffstage: false)).dy, greaterThan(t.getTopLeft(find.byKey(const Key('layers-group-repeaters'), skipOffstage: false)).dy));
+      await t.tap(find.byKey(const Key('layers-appearance-toggle')));
+      await t.pumpAndSettle();
       expect(t.getTopLeft(find.byKey(const Key('layer-borders'), skipOffstage: false)).dy, greaterThan(t.getTopLeft(find.byKey(const Key('layers-group-appearance'), skipOffstage: false)).dy));
       // A shared layer switches and the choice is remembered under the page.
       expect(model.layerState.isOn(kRosterLayerId), isTrue);
@@ -177,30 +175,26 @@ void main() {
       expect(model.baseStyle, BaseMapStyle.dark);
     });
 
-    testWidgets('Drive: the same order with My drive and Filters (with its count); Live and Path are in "Not on this map"', (t) async {
+    testWidgets('Drive: the same order with My drive, and one Filters line (with its count)', (t) async {
       ActiveMapDefinition.debugSet(_minor7());
       final h = Harness();
       await h.state.init();
       final model = DriveMapModel(h.state, prefs: _prefs());
       addTearDown(model.dispose);
       await open(t, model, h);
-      const present = ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance', 'filters'];
+      const present = ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance'];
       final y = [for (final g in present) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy];
       expect([...y]..sort(), y);
       final mine = t.getTopLeft(find.byKey(const Key('layers-group-drive'), skipOffstage: false)).dy;
       expect(t.getTopLeft(find.byKey(const Key('layer-hexes'), skipOffstage: false)).dy, greaterThan(mine));
       expect(t.getTopLeft(find.byKey(const Key('layer-pings'), skipOffstage: false)).dy, greaterThan(mine));
-      await openNotHere(t);
-      for (final id in ['layer-live', 'layer-path']) {
-        final sw = t.widget<Switch>(find.byKey(Key(id), skipOffstage: false));
-        expect(sw.onChanged, isNull, reason: id);
-      }
-      expect(find.text('FILTERS', skipOffstage: false), findsOneWidget, reason: 'no filter set: no count');
+      expect(find.text('Filters'), findsOneWidget);
+      expect(find.textContaining('active'), findsNothing, reason: 'no filter set: no count');
       model.filter = const MapFilter(ownOnly: true);
-      model.coverageQuery = const CoverageQuery(since: CoverageSince.week);
+      model.setTimeWindow(CoverageSince.week);
       await t.pumpAndSettle();
-      expect(find.text('FILTERS · 2', skipOffstage: false), findsOneWidget);
-      expect(find.byKey(const Key('layers-filter'), skipOffstage: false), findsOneWidget);
+      expect(find.text('2 active'), findsOneWidget, reason: 'the time counts once, for pings and coverage');
+      expect(model.filter.age.days, 7, reason: 'my pings follow the one Time choice');
       // Build 77: Road (was Chart) and Light are both offered.
       expect(find.byKey(const Key('base-map-street'), skipOffstage: false), findsOneWidget);
       expect(find.text('Road', skipOffstage: false), findsOneWidget);
@@ -224,7 +218,7 @@ void main() {
         expect(find.byKey(Key('layers-group-$g'), skipOffstage: false), findsNothing, reason: 'build 77: the app\'s own sections, not the definition groups');
       }
       expect(find.byKey(const Key('layer-live'), skipOffstage: false), findsNothing);
-      expect(find.text('FILTERS', skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const Key('layers-filter')), findsOneWidget);
     });
   });
 }
