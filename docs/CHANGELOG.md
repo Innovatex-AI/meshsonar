@@ -130,7 +130,7 @@ Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO 
 ## [1.0.18+119] — 2026-12-14 — Regions everywhere, new Discord invite
 
 - **Every part of the USA is in a region.** The server added 15 regions that mirror the IATA codes MeshCore observers already use (FDY Findlay, DFI Defiance, DHN Dothan, CYS Cheyenne, BFF Scottsbluff, COD Cody, GUC Aspen, EFW Ames, FAM Farmington, MUL Albany GA, HNL Honolulu, ANC Anchorage, ELI Bethel, GAL Utqiagvik, KKB Kodiak) and gave the rest of the uncovered land to the nearest region (meshcore-insights migration 0207). When the phone is outside every region it knows, the app now asks for the region list again every 10 minutes, so a new region shows while you drive instead of after a relaunch.
-- About and Help link the new MeshSonar Discord invite (discord.gg/XN3uJvnfW), the same one as the website.
+- About and Help link the new MeshSonar Discord invite, the same one as the website.
 
 ## [1.0.18+118] — 2026-12-14 — One phone, one account; Set up MeshSonar
 
