@@ -60,6 +60,22 @@ abstract interface class DeliveryLink {
   int get strayFrames;
 }
 
+/// The radio's own chat history (radio_history.dart). Apart from [RadioSession] for the same reason as [DeliveryLink].
+abstract interface class HistoryLink {
+  /// The radio on this link serves its history (MeshSonar Firmware 2.4.0 or newer).
+  bool get hasMessageHistory;
+
+  /// Pushes of this link as received; the history frames are among them.
+  Stream<Uint8List> get historyPushes;
+  Future<void> sendHistory(Uint8List frame);
+
+  /// Completes when the first message sync of this link has emptied the radio's queue.
+  Future<void> get firstDrainDone;
+
+  /// No message sync is running and no direct message waits for its confirmation.
+  bool get quietForHistory;
+}
+
 abstract class RadioSession implements ClaimRadio {
   /// This session's current link state (a session object lives as long as one link; the manager hands out a new session
   /// after a reconnect, see [RadioSessionManager.sessions]).

@@ -114,6 +114,14 @@ class MessageSync {
   /// When this link was opened (the sync is made with it). See [InboundMessage.linkUpAt].
   final DateTime linkUpAt;
 
+  /// False until the radio has said "no more messages" once on this link: every message handed over before that waited on
+  /// the radio (or arrived behind ones that did). See [InboundMessage.backlog].
+  bool get caughtUp => _caughtUp.isCompleted;
+  final Completer<void> _caughtUp = Completer<void>();
+
+  /// Completes when the first sync of this link has emptied the radio's queue. Never completes on a link that drops first.
+  Future<void> get firstDrainDone => _caughtUp.future;
+
   MessageSync(this.source, {DateTime Function()? clock, this.maxPerDrain = 512, this.pollInterval})
       : _clock = clock ?? DateTime.now,
         linkUpAt = (clock ?? DateTime.now)() {
@@ -226,7 +234,11 @@ class MessageSync {
           break;
         }
         final f = await source.syncNextMessage();
-        if (!await _handle(f)) break; // NO_MORE_MESSAGES, an error, or anything else
+        if (!await _handle(f)) {
+          // NO_MORE_MESSAGES, an error, or anything else
+          if (f is NoMoreMessagesFrame && _late.isEmpty && !_flushingLate && !caughtUp) _caughtUp.complete();
+          break;
+        }
         _runFrames++;
       }
     } catch (_) {
@@ -328,6 +340,7 @@ class MessageSync {
       hashSize: facts?.hashSize ?? (f.pathLen == 0xFF ? null : (f.pathLen >> 6) + 1),
       airMs: _air(facts),
       linkUpAt: linkUpAt,
+      backlog: !caughtUp,
     );
   }
 
@@ -351,6 +364,7 @@ class MessageSync {
         hashSize: facts?.hashSize ?? (f.pathLen == 0xFF ? null : (f.pathLen >> 6) + 1),
         airMs: _air(facts),
         linkUpAt: linkUpAt,
+        backlog: !caughtUp,
       );
   }
 

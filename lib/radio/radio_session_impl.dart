@@ -15,10 +15,12 @@ import 'companion_link.dart';
 import 'crypto.dart' show fromHex, sha256, toHex;
 import 'inbound.dart';
 import 'link_log.dart';
+import 'meshsonar_fw.dart';
 import 'ping_gate.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
 import 'radio_health.dart';
+import 'radio_history.dart' show servesHistory;
 import 'repeater_radio.dart';
 import 'session.dart';
 import 'tools/link_tools_radio.dart';
@@ -27,7 +29,7 @@ import 'tools/telemetry_history.dart' show TelemetryHistory;
 import 'tools/trace_tool.dart' show TraceStore;
 import 'tx_arbiter.dart';
 
-class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio, RadioStatsSource {
+class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, RepeaterAdminRadio, RadioStatsSource {
   /// The link this session owns.
   final CompanionLink link;
   final DateTime Function() _clock;
@@ -138,6 +140,29 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
 
   @override
   int get strayFrames => _mc?.strayFrames ?? 0;
+
+  // ---------------------------------------------------------------- HistoryLink
+
+  @override
+  bool get hasMessageHistory {
+    final di = _mc?.deviceInfo;
+    return di != null && servesHistory(MeshSonarFw.tryParse(di));
+  }
+
+  @override
+  Stream<Uint8List> get historyPushes => _mc?.rawPushes ?? const Stream.empty();
+
+  @override
+  Future<void> sendHistory(Uint8List frame) => _need().sendNoReply(frame);
+
+  @override
+  Future<void> get firstDrainDone => _mc?.sync.firstDrainDone ?? Completer<void>().future;
+
+  @override
+  bool get quietForHistory {
+    final mc = _mc;
+    return mc != null && !mc.sync.draining && !mc.awaitingConfirmation;
+  }
 
   // ---------------------------------------------------------------- inbound
 
