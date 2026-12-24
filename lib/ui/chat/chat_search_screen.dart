@@ -5,6 +5,7 @@ import '../../app/chat_controller.dart';
 import '../../chat/chat_copy.dart';
 import '../../chat/models.dart';
 import '../design/app_symbols.dart';
+import '../design/app_widgets.dart' show appBarField;
 import '../widgets.dart' show EmptyState;
 import 'conversation_screen.dart';
 import 'message_format.dart';
@@ -53,7 +54,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
           controller: _q,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(hintText: 'Search all messages', border: InputBorder.none),
+          decoration: appBarField('Search all messages'),
           onChanged: _run,
         ),
         actions: [

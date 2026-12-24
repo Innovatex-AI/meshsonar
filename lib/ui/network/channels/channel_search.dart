@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/v1/channels_api.dart';
+import '../../design/app_widgets.dart' show appBarField;
 import '../../region/region_common.dart' show RegionOfflineEmpty;
 import '../../theme.dart';
 import 'channel_reader.dart';
@@ -158,7 +159,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
             unawaited(_run(v));
           },
           autocorrect: false,
-          decoration: InputDecoration(hintText: 'Search $where', border: InputBorder.none, counterText: ''),
+          decoration: appBarField('Search $where'),
         ),
         actions: [
           if (_text.text.isNotEmpty)
@@ -206,7 +207,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
           actions: [if (e is! V1NotLive) FilledButton(key: const Key('channel-search-retry'), onPressed: () => _run(_q), child: const Text('Try again'))]);
     }
     if (_q.length < messageSearchMinChars) {
-      return _hint('Type $messageSearchMinChars or more letters. The search covers readable channel messages from the last 30 days.', const Key('channel-search-hint'));
+      return _hint('Type $messageSearchMinChars or more letters. Searches the last 30 days of ${widget.channelId == null ? 'every channel we can read' : 'this channel'}.', const Key('channel-search-hint'));
     }
     if (_rows.isEmpty) {
       return _hint('No messages match "$_q" in the last 30 days.${widget.channelId == null ? '' : ' Only this channel was searched.'}', const Key('channel-search-empty'), actions: [

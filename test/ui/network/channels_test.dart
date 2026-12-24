@@ -571,6 +571,9 @@ void main() {
       await t.pumpWidget(app(const ChannelSearchScreen(baseUrl: base, regionSlug: 'cmh', debounce: Duration(milliseconds: 10))));
       await settle(t);
       expect(find.byKey(const Key('channel-search-hint')), findsOneWidget);
+      // On the app bar itself: no box or focus ring that runs into the edge of the screen.
+      final look = t.widget<InputDecorator>(find.descendant(of: find.byKey(const Key('channel-search-field')), matching: find.byType(InputDecorator))).decoration;
+      expect((look.filled, look.focusedBorder, look.enabledBorder), (false, InputBorder.none, InputBorder.none));
       await t.enterText(find.byKey(const Key('channel-search-field')), 't');
       await settle(t);
       expect(s.at('/v1/messages/search'), isEmpty);
