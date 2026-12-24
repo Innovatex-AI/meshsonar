@@ -841,12 +841,13 @@ class DeviceSettingsTool with ToolChanges {
           }
         }
       }
+      String n(int count, String thing) => '$count $thing${count == 1 ? '' : 's'}';
       final parts = <String>[
         if (report.identityReplaced) 'identity replaced',
-        '${report.channels} channels',
-        '${report.contacts} contacts',
-        if (report.channelsFull > 0) '${report.channelsFull} channels did not fit',
-        if (report.contactsTableFull > 0) '${report.contactsTableFull} contacts did not fit',
+        n(report.channels, 'channel'),
+        n(report.contacts, 'contact'),
+        if (report.channelsFull > 0) '${n(report.channelsFull, 'channel')} did not fit',
+        if (report.contactsTableFull > 0) '${n(report.contactsTableFull, 'contact')} did not fit',
         if (report.failed > 0) '${report.failed} could not be written',
       ];
       final tail = report.needsReboot ? ' Reboot the radio now so it uses the restored identity.' : '';

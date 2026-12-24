@@ -459,7 +459,7 @@ void main() {
       final res = await t.restoreBackup(data);
       expect(r.channelList.single.name, 'Mine');
       expect(res.report.channelsFull, 1);
-      expect(res.result.message, contains('1 channels did not fit'));
+      expect(res.result.message, contains('1 channel did not fit'));
     });
 
     test('a chat backup or junk is not a radio backup', () async {
