@@ -23,7 +23,7 @@ class DiscoverScreen extends StatelessWidget {
   Widget build(BuildContext context) => ToolPage(
         id: 'discover',
         title: 'Discover nearby nodes',
-        about: 'Discover nearby finds the repeaters, rooms and sensors in direct range of your radio and measures the signal both ways.',
+        about: 'Finds the repeaters in direct range of your radio and measures the signal both ways.',
         builder: (context, host, tools) => _DiscoverBody(key: ValueKey(identityHashCode(tools)), host: host, tools: tools, contact: contact),
       );
 }
@@ -172,9 +172,9 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
       DiscoverStatus.cooldown => [NoteCard(m ?? 'Wait a little before the next scan.', key: const Key('discover-cooldown'), title: 'Waiting for the next scan')],
       DiscoverStatus.refused || DiscoverStatus.notConnected => [NoteCard(m ?? 'The scan did not go out.', key: const Key('discover-problem'), kind: NoteKind.problem, title: 'Scan failed')],
       DiscoverStatus.done when _d.results.isEmpty => [
-          NoteCard('${m ?? 'Nothing answered.'} Move to a spot with a clearer view, or scan again in a minute.', key: const Key('discover-empty'), kind: NoteKind.info, title: 'Nothing answered'),
+          NoteCard(m ?? 'No repeater in direct range answered.', key: const Key('discover-empty'), kind: NoteKind.info, title: 'Nothing answered'),
         ],
-      DiscoverStatus.idle => [Text('No scan yet. Tap Scan now: one tiny packet goes out and whatever hears it answers.', key: const Key('discover-idle'), style: Theme.of(context).textTheme.bodyMedium)],
+      DiscoverStatus.idle => [const SizedBox.shrink(key: Key('discover-idle'))],
       _ => const [],
     };
   }

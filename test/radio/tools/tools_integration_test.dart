@@ -71,7 +71,7 @@ void main() {
       final res = await trace.run([TraceStop(name: 'Ghost', keyHex: 'aa' * 32)], hashSize: 1);
       expect(res.status, TraceStatus.silent);
       expect(res.detail, contains('No answer'));
-      expect(res.detail, contains('may not exist'));
+      expect(res.detail, contains('off or out of range'));
       expect(res.estTimeoutMs, greaterThan(0));
       expect(res.hops, isEmpty);
     });
@@ -85,8 +85,24 @@ void main() {
       expect(again.status, TraceStatus.tooSoon);
       expect(trace.cooldown(), isNotNull);
       expect((await trace.run(const [])).status, TraceStatus.invalid);
-      expect((await trace.run(List.filled(9, stopOf(r)))).status, TraceStatus.invalid);
+      expect((await trace.run(List.filled(maxTracePathHops + 1, stopOf(r)))).status, TraceStatus.invalid);
       expect(rig.radio.sentFrames.where((f) => f[0] == ToolCmd.sendTracePath).length, n);
+    });
+
+    test('there and back: out through each repeater and home the same way, told apart in the result', () async {
+      final r = rig.nearest;
+      final stop = stopOf(r);
+      final other = TraceStop(name: 'B', keyHex: 'bb' * 32), far = TraceStop(name: 'C', keyHex: 'cc' * 32);
+      expect(thereAndBack([stop]), [stop], reason: 'one hop is there and back already');
+      expect(thereAndBack([stop, other, far]).map((s) => s.name), [r.name, 'B', 'C', 'B', r.name]);
+      TraceResult res(List<TraceStop> stops, List<double> snr) => TraceResult(id: '1', at: DateTime(2026), status: TraceStatus.ok, hashSize: 1, hops: [
+            for (var i = 0; i < stops.length; i++) TraceHopResult(stop: stops[i], hashHex: 'aa', snrDb: snr[i], distanceKm: 1),
+          ]);
+      final rt = res(thereAndBack([stop, other]), [5, 3, 1]);
+      expect((rt.outCount, rt.cameBackSameWay, rt.totalKm), (2, true, 2.0));
+      expect(res([stop, other], [1, 2]).cameBackSameWay, isFalse);
+      final cmp = compareTraces(rt, res(thereAndBack([stop, other]), [5, 3, 4]));
+      expect(cmp.deltas, [0, 0, 3], reason: 'the second pass of a repeater is compared with its own second pass');
     });
 
     test('saved traces keep, survive JSON, and compare hop by hop', () async {
@@ -217,7 +233,7 @@ void main() {
       final d = DiscoverTool(FakeToolsRadio(), testArbiter(), listenFor: const Duration(milliseconds: 20));
       expect(await d.scan(), isEmpty);
       expect(d.status, DiscoverStatus.done);
-      expect(d.message, contains('Nothing answered'));
+      expect(d.message, contains('in direct range answered'));
     });
 
     test('old firmware: ERR unsupported becomes a sentence', () async {

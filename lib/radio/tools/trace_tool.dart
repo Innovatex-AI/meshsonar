@@ -1,10 +1,11 @@
 // Trace Path: send CMD_SEND_TRACE_PATH along a hand-built chain of repeaters and report each hop's SNR.
 //
 // What the radio does (MyMesh.cpp 1813-1832, 855-890; VERIFIED on hardware, research doc 2026-11-01 section B):
-//  - The chain is a list of the first N bytes of each node's public key (N = 1, 2 or 4). The packet is DIRECT-routed along
+//  - The chain is a list of the first N bytes of each node's public key (N = 1 or 2). The packet is DIRECT-routed along
 //    exactly that list; each node on it appends the SNR it heard the packet at.
 //  - The answer (PUSH_CODE_TRACE_DATA) comes back to this radio only when it HEARS the last hop retransmit. So the last
-//    node must be one this radio can hear directly.
+//    node must be one this radio can hear directly. For anything further away the path comes back the way it went
+//    (A, B, C, B, A: [thereAndBack]); the firmware lets a trace pass the same node twice (Packet.cpp calculatePacketHash).
 //  - A hop that does not exist, or is out of range, gives NO push at all: silence is the failure signal. The SENT reply
 //    carries est_timeout_ms (2.5-3.8 s measured); the tool waits that long plus two seconds, then calls it "no answer".
 //  - 1-byte hashes can match more than one repeater. The tool flags a hop whose hash another known node shares.
@@ -19,6 +20,7 @@ import '../../core/heard.dart' show haversineM;
 import '../command_queue.dart';
 import '../crypto.dart';
 import '../inbound.dart';
+import '../path_tools.dart' show unnamedLabel;
 import '../protocol.dart';
 import '../tx_arbiter.dart';
 import 'tool_frames.dart';
@@ -34,10 +36,10 @@ class TraceStop {
   const TraceStop({required this.name, required this.keyHex, this.type = AdvType.repeater, this.lat, this.lon});
 
   bool get hasPosition => lat != null && lon != null;
-  String hashHex(int hashSize) => keyHex.substring(0, hashSize * 2);
+  String hashHex(int hashSize) => keyHex.substring(0, math.min(hashSize * 2, keyHex.length));
 
   static TraceStop fromContact(RadioContact c) =>
-      TraceStop(name: c.name.isEmpty ? 'Node ${c.publicKeyHex.substring(0, 8)}' : c.name, keyHex: c.publicKeyHex, type: c.type, lat: c.lat, lon: c.lon);
+      TraceStop(name: c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name, keyHex: c.publicKeyHex, type: c.type, lat: c.lat, lon: c.lon);
 
   Map<String, dynamic> toJson() => {'name': name, 'key': keyHex, 'type': type, 'lat': lat, 'lon': lon};
   static TraceStop fromJson(Map<String, dynamic> j) => TraceStop(
@@ -47,6 +49,10 @@ class TraceStop {
       lat: (j['lat'] as num?)?.toDouble(),
       lon: (j['lon'] as num?)?.toDouble());
 }
+
+/// The path out along [stops] and home through the same nodes: A, B, C becomes A, B, C, B, A.
+List<TraceStop> thereAndBack(List<TraceStop> stops) =>
+    stops.length < 2 ? List.of(stops) : [...stops, ...stops.reversed.skip(1)];
 
 /// A hop whose hash another known node also has, so the hop may not be the node the person picked.
 class AmbiguousHop {
@@ -66,7 +72,7 @@ List<AmbiguousHop> findAmbiguousHops(List<TraceStop> stops, int hashSize, Iterab
         if (c.publicKeyHex != stops[i].keyHex &&
             (c.type == AdvType.repeater || c.type == AdvType.room) &&
             c.publicKeyHex.startsWith(h))
-          c.name.isEmpty ? c.publicKeyHex.substring(0, 8) : c.name,
+          c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name,
     ];
     if (others.isNotEmpty) out.add(AmbiguousHop(i, stops[i], others));
   }
@@ -146,14 +152,29 @@ class TraceResult {
   bool get ok => status == TraceStatus.ok;
   List<TraceStop> get stops => [for (final h in hops) h.stop];
 
-  /// Sum of the hop distances that are known, km. Null when none is known.
+  /// How many of [hops] lead out. The rest are the way back through the same nodes ([thereAndBack]).
+  int get outCount {
+    final n = hops.length;
+    if (n < 3 || n.isEven) return n;
+    for (var i = 0; i < n ~/ 2; i++) {
+      if (hops[i].stop.keyHex != hops[n - 1 - i].stop.keyHex) return n;
+    }
+    return n ~/ 2 + 1;
+  }
+
+  bool get cameBackSameWay => outCount < hops.length;
+
+  /// The hops on the way out (all of them for a one-way trace).
+  List<TraceHopResult> get outHops => hops.sublist(0, outCount);
+
+  /// Sum of the hop distances on the way out that are known, km. Null when none is known.
   double? get totalKm {
-    final known = [for (final h in hops) if (h.distanceKm != null) h.distanceKm!];
+    final known = [for (final h in outHops) if (h.distanceKm != null) h.distanceKm!];
     return known.isEmpty ? null : known.fold<double>(0, (a, b) => a + b);
   }
 
   /// Some hops have no position, so [totalKm] covers only part of the chain.
-  bool get distancePartial => hops.any((h) => h.distanceKm == null) && totalKm != null;
+  bool get distancePartial => outHops.any((h) => h.distanceKm == null) && totalKm != null;
 
   bool get hasAmbiguousHop => hops.any((h) => h.ambiguous);
 
@@ -281,8 +302,12 @@ class TraceComparison {
 TraceComparison compareTraces(TraceResult a, TraceResult b) {
   // Rows by node, in b's order, so a chain with one hop added still lines up.
   final rows = <({String name, double? snrA, double? snrB})>[];
+  // A node passed twice (out and back) is matched pass by pass.
+  final passes = <String, int>{};
   for (final h in b.hops) {
-    final match = a.hops.where((x) => x.stop.keyHex == h.stop.keyHex).firstOrNull;
+    final pass = passes[h.stop.keyHex] ?? 0;
+    passes[h.stop.keyHex] = pass + 1;
+    final match = a.hops.where((x) => x.stop.keyHex == h.stop.keyHex).skip(pass).firstOrNull;
     rows.add((name: h.stop.name, snrA: match?.snrDb, snrB: h.snrDb));
   }
   return TraceComparison(a, b, rows, a.finalSnrDb, b.finalSnrDb);
@@ -298,7 +323,7 @@ class TraceTool with ToolChanges {
   /// Shortest gap between two traces from this app.
   final Duration minGap;
 
-  /// The wait for the answer is the radio's est_timeout plus [waitSlack], at least [minWait], at most 20 s. Tests shorten them.
+  /// The wait for the answer is the radio's est_timeout plus [waitSlack], at least [minWait], at most [maxWait]. Tests shorten them.
   final Duration waitSlack;
   final Duration minWait;
   final Duration maxWait;
@@ -311,7 +336,7 @@ class TraceTool with ToolChanges {
       this.minGap = const Duration(seconds: 4),
       this.waitSlack = const Duration(seconds: 2),
       this.minWait = const Duration(seconds: 4),
-      this.maxWait = const Duration(seconds: 20)})
+      this.maxWait = const Duration(seconds: 60)})
       : _clock = clock ?? DateTime.now,
         _rng = rng ?? math.Random.secure(),
         store = store ?? TraceStore();
@@ -335,7 +360,7 @@ class TraceTool with ToolChanges {
     return p == null ? 300 : p.airtimeMs(bytes);
   }
 
-  /// Runs the trace. Never throws: every outcome is a [TraceResult].
+  /// Runs the trace over [stops] exactly as given (see [thereAndBack]). Never throws: every outcome is a [TraceResult].
   Future<TraceResult> run(List<TraceStop> stops, {int hashSize = 2, ({double lat, double lon})? origin, Iterable<RadioContact> known = const []}) async {
     final now = _clock();
     final id = now.microsecondsSinceEpoch.toString();
@@ -344,8 +369,8 @@ class TraceTool with ToolChanges {
 
     if (!radio.isConnected) return _done(fail(TraceStatus.notConnected, 'No radio is connected.'));
     if (stops.isEmpty) return _done(fail(TraceStatus.invalid, 'Pick at least one repeater for the path.'));
-    if (stops.length > maxTraceHops) return _done(fail(TraceStatus.invalid, 'A path can have at most $maxTraceHops hops.'));
-    if (!traceHashSizes.contains(hashSize)) return _done(fail(TraceStatus.invalid, 'Path hash size must be 1 or 2 bytes for a trace.'));
+    if (stops.length > maxTracePathHops) return _done(fail(TraceStatus.invalid, 'This route is too long to trace.'));
+    if (!traceHashSizes.contains(hashSize)) return _done(fail(TraceStatus.invalid, 'A trace uses 1 or 2 byte path hashes.'));
     if (_running) return fail(TraceStatus.tooSoon, 'A trace is already running.');
     final wait = cooldown();
     if (wait != null) return fail(TraceStatus.tooSoon, 'Wait ${wait.inSeconds + 1} s before the next trace.');
@@ -375,13 +400,14 @@ class TraceTool with ToolChanges {
       final wait = Duration(milliseconds: (reply.estTimeoutMs + waitSlack.inMilliseconds).clamp(minWait.inMilliseconds, maxWait.inMilliseconds));
       final data = await waiter.wait(wait);
       sw.stop();
+      if (data == null && !radio.isConnected) return _done(fail(TraceStatus.notConnected, 'The radio disconnected before an answer came.'));
       if (data == null) {
         return _done(TraceResult(
             id: id,
             at: now,
             status: TraceStatus.silent,
-            detail: 'No answer in ${(wait.inMilliseconds / 1000).toStringAsFixed(0)} s. A hop on the path may not exist or may be out of range, '
-                'or the last hop is not one this radio can hear directly.',
+            detail: 'No answer in ${(wait.inMilliseconds / 1000).toStringAsFixed(0)} s. A repeater on the path may be off or out of range, '
+                'or your radio cannot hear the last one.',
             hashSize: hashSize,
             estTimeoutMs: reply.estTimeoutMs,
             elapsed: sw.elapsed,

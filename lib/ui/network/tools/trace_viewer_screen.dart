@@ -269,7 +269,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
       if (recent != null && recent.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
-          child: Text('No traces were heard here in the last 7 days. Send one with Send a trace (Tools, With your radio), or paste a trace ID above.',
+          child: Text('No traces were heard here in the last 7 days. Send one with Trace path on the Tools tab.',
               key: const Key('trace-recent-none'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         ),
       if (recent != null)
@@ -494,7 +494,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
           ),
       ],
       const SizedBox(height: Gap.l),
-      Text('This is your radio\'s own answer. Once an observer hears the trace, the network\'s copy is in Tools, Trace viewer.', style: dim),
+      Text('This is what your radio heard. If an observer heard the trace too, it is in Network explorer, Tools, Trace viewer.', style: dim),
     ];
   }
 }
