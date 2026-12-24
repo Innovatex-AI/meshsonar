@@ -127,8 +127,28 @@ class AlertCoordinator extends ChangeNotifier {
     _inited = true;
     await notifications.init(onTap: _onTap, onReply: _onReply, onRetry: _onRetry, onMarkRead: markReadOutside);
     await refreshPermission();
-    final launch = await notifications.launchPayload();
-    if (launch != null) pendingOpen.value = launch;
+    final launch = await notifications.launchDetails();
+    if (launch == null) return;
+    if (launch.reply != null) {
+      _launchReply = (launch.payload, launch.reply!);
+      _keepLaunchReply();
+    }
+    pendingOpen.value = launch.payload;
+  }
+
+  /// A reply typed into a notification while the app was closed: there is no radio link yet to send it over, so it becomes the
+  /// chat's draft, and a notification says so.
+  (String, String)? _launchReply;
+
+  void _keepLaunchReply() {
+    final r = _launchReply, c = _chat;
+    if (r == null || c == null) return;
+    _launchReply = null;
+    replyFailures++;
+    try {
+      c.saveDraft(r.$1, r.$2);
+    } catch (_) {}
+    unawaited(_sayNotSent(r.$1, 'Radio not connected.'));
   }
 
   void _onTap(String payload) => pendingOpen.value = payload;
@@ -153,18 +173,22 @@ class AlertCoordinator extends ChangeNotifier {
   }
 
   Future<void> _replyNotSent(String convKey, OutsideSend r) async {
-    final chat = _chat;
     if (_foreground) {
       pendingOpen.value = convKey; // in the app: open the chat, where the draft is
       return;
     }
+    await _sayNotSent(convKey, r.message);
+  }
+
+  Future<void> _sayNotSent(String convKey, String why) async {
+    final chat = _chat;
     if (_permission != NotificationPermission.granted) return;
     try {
       await notifications.show(AlertNotification(
         id: failedNotificationIdFor(convKey),
         threadId: convKey,
         title: 'Message not sent',
-        body: '${r.message} Your reply is saved in ${chat?.conversation(convKey)?.title ?? 'the chat'}.',
+        body: '$why Your reply is saved in ${chat?.conversation(convKey)?.title ?? 'the chat'}.',
         payload: convKey,
         silent: !_soundNow,
         vibrate: _vibrateNow,
@@ -229,6 +253,7 @@ class AlertCoordinator extends ChangeNotifier {
     unawaited(_fullSub?.cancel());
     _chat = chat;
     _sub = chat.events.listen(_onEvent);
+    _keepLaunchReply();
     _wasFull = chat.contacts.radioListFull;
     _fullSub = chat.contacts.states.listen((s) {
       final full = s.tableFull;
@@ -378,7 +403,8 @@ class AlertCoordinator extends ChangeNotifier {
     if (_foreground) {
       if (_visibleConversation == m.convKey) return; // already looking at it
       if (backlog && !_backlogBanners.add(m.convKey)) return;
-      final body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(m.text)}' : _clip(m.text);
+      final text = reactionReadable(m.text) ?? m.text;
+      final body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(text)}' : _clip(text);
       bannersShown++;
       if (!_banners.isClosed) _banners.add(InAppBanner(m.convKey, title, body));
       return;

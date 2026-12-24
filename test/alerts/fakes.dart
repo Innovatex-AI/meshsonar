@@ -12,6 +12,7 @@ class FakeLocalNotifications implements LocalNotifications {
   int initCalls = 0;
   bool settingsOpened = false;
   String? launch;
+  String? launchReply;
   void Function(String payload)? onTap;
   void Function(String payload, String text)? onReply;
   void Function(String payload)? onRetry;
@@ -29,7 +30,7 @@ class FakeLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<String?> launchPayload() async => launch;
+  Future<({String payload, String? reply})?> launchDetails() async => launch == null ? null : (payload: launch!, reply: launchReply);
 
   /// Like the real plugin on iOS: it reports granted or "not determined", never "denied".
   @override

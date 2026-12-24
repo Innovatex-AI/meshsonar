@@ -405,6 +405,42 @@ class ChatMessage {
     this.onRadio = false,
   });
 
+  /// The same message shown with other words (a reaction read out); never saved.
+  ChatMessage shownAs(String text) => ChatMessage(
+        text: text,
+        id: id,
+        seq: seq,
+        radioId: radioId,
+        convKind: convKind,
+        convKey: convKey,
+        direction: direction,
+        senderName: senderName,
+        senderPrefix: senderPrefix,
+        tsSender: tsSender,
+        tsLocalMs: tsLocalMs,
+        snr: snr,
+        pathLen: pathLen,
+        route: route,
+        state: state,
+        attempt: attempt,
+        expectedAck: expectedAck,
+        ackMs: ackMs,
+        repeatsHeard: repeatsHeard,
+        failReason: failReason,
+        dedupeKey: dedupeKey,
+        read: read,
+        txtType: txtType,
+        rssi: rssi,
+        pathHashes: pathHashes,
+        hashSize: hashSize,
+        airMs: airMs,
+        sentPath: sentPath,
+        sentHashSize: sentHashSize,
+        historyId: historyId,
+        filed: filed,
+        onRadio: onRadio,
+      );
+
   /// The hop hashes as separate hex strings (`a1`, `b2c3`...), empty when unknown.
   List<String> get hopHashes => splitHops(pathHashes, hashSize);
 

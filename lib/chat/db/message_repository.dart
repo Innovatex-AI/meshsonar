@@ -296,6 +296,11 @@ ON CONFLICT(conv_key) DO UPDATE SET
   void setHistoryId(String id, int historyId) => db.raw.execute('UPDATE messages SET history_id = ? WHERE id = ?', [historyId, id]);
 
   /// Moves a message to another time. The caller rebuilds the conversation row.
+  /// The newest message that came in over a live link to [radioId] (rooms aside: they send old posts), unix ms.
+  int? lastLiveMs(String radioId) => db.raw.select(
+      'SELECT MAX(ts_local_ms) AS t FROM messages WHERE radio_id = ? AND direction = ? AND filed = ? AND conv_kind != ?',
+      [radioId, _dir(Direction.incoming), FiledTime.phone.index, ConvKind.room.name]).first['t'] as int?;
+
   void setFiledTime(String id, int tsLocalMs, FiledTime filed) =>
       db.raw.execute('UPDATE messages SET ts_local_ms = ?, filed = ? WHERE id = ?', [tsLocalMs, filed.index, id]);
 

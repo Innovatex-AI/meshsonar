@@ -138,11 +138,14 @@ class PluginLocalNotifications implements LocalNotifications {
   }
 
   @override
-  Future<String?> launchPayload() async {
+  Future<({String payload, String? reply})?> launchDetails() async {
     final d = await _p.getNotificationAppLaunchDetails();
     if (d == null || !d.didNotificationLaunchApp) return null;
-    final p = d.notificationResponse?.payload;
-    return (p == null || p.isEmpty) ? null : p;
+    final r = d.notificationResponse;
+    final p = r?.payload;
+    if (r == null || p == null || p.isEmpty) return null;
+    final text = r.actionId == _replyAction ? r.input?.trim() : null;
+    return (payload: p, reply: text == null || text.isEmpty ? null : text);
   }
 
   @override

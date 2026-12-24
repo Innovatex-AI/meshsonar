@@ -88,7 +88,8 @@ abstract class LocalNotifications {
   Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead});
 
   /// Payload of the notification that launched the app from killed, or null. Read once at start.
-  Future<String?> launchPayload();
+  /// [reply]: text typed into the notification's Reply, which then started the app.
+  Future<({String payload, String? reply})?> launchDetails();
 
   /// Current state, without asking.
   Future<NotificationPermission> permission();
@@ -131,7 +132,7 @@ class UnavailableLocalNotifications implements LocalNotifications {
   @override
   Future<void> init({required void Function(String payload) onTap, void Function(String payload, String text)? onReply, void Function(String payload)? onRetry, void Function(String payload)? onMarkRead}) async {}
   @override
-  Future<String?> launchPayload() async => null;
+  Future<({String payload, String? reply})?> launchDetails() async => null;
   @override
   Future<NotificationPermission> permission() async => NotificationPermission.restricted;
   @override

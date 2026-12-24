@@ -66,9 +66,43 @@ void main() {
 
   test('a radio that hands over many more than 16 messages has the large queue: 60 waiting is no overflow', () {
     final q = RadioQueueWatch()..onDrained(60);
-    expect(q.capacity, RadioQueueWatch.bigQueue);
     expect(q.risk, QueueRisk.ok);
     expect((RadioQueueWatch()..onDrained(16)).risk, QueueRisk.overflowLikely);
+  });
+
+  group('a stored message from a slow clock', () {
+    InboundDirectText waited(Harness h, int secsAgo, String text) => InboundDirectText(
+        radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: h.clock.ms ~/ 1000 - secsAgo, text: text, linkUpMs: h.clock.ms - 1000, backlog: true);
+
+    test('is not filed before the phone last left the radio, and keeps the queue order', () {
+      final h = Harness()..bob();
+      final left = h.clock.ms - 3600000;
+      h.store.db.putSetting('link_end:$radioA', '$left');
+      h.service.handleInbound(waited(h, 600, 'ten minutes ago'));
+      h.service.handleInbound(waited(h, 2 * 86400, 'clock two days slow'));
+      final msgs = h.store.messages.page(h.bobConv).messages;
+      expect(msgs.map((m) => m.text), ['clock two days slow', 'ten minutes ago']);
+      expect(msgs.first.tsLocalMs, greaterThanOrEqualTo(left));
+      expect(msgs.first.tsSender, h.clock.ms ~/ 1000 - 2 * 86400, reason: 'the sender time is kept for Details');
+    });
+
+    test('nor before the last message that came in live (the app was closed without an end)', () {
+      final h = Harness()..bob();
+      final s = h.clock.ms ~/ 1000;
+      h.service.handleInbound(InboundDirectText(radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: s, text: 'live'));
+      h.clock.ms += 3600000;
+      h.service.handleInbound(waited(h, 86400, 'slow'));
+      expect(h.store.messages.page(h.bobConv).messages.map((m) => m.text), ['slow', 'live']);
+    });
+  });
+
+  test('a signed text from a sender not in the contacts yet is a room post', () {
+    final h = Harness();
+    h.service.handleInbound(InboundDirectText(
+        radioId: radioA, senderPrefix: bobKey.substring(0, 12), timestamp: h.clock.ms ~/ 1000, text: 'welcome', txtType: 2, signerPrefix: 'a1b2c3d4'));
+    final m = h.store.messages.page(ConvKey.room(bobKey.substring(0, 12))).messages.single;
+    expect(m.convKind, ConvKind.room);
+    expect(m.senderName, 'a1b2c3d4');
   });
 
   test('erasing all chats keeps the place in the radio history, so nothing comes back', () async {

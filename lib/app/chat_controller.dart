@@ -214,10 +214,9 @@ class ChatController extends ChangeNotifier {
     );
     _adapter = adapter;
     sink.adapter = adapter;
-    // A radio this phone has never read the channels of (a new phone, a reinstall): its waiting messages stay on it until the
-    // channel list is here, or they would land in nameless channels, #wardriving pings among them.
-    final newRadio = id != null && store.channels.list(id).isEmpty;
-    adapter.bind(service, holdMessages: newRadio);
+    // The waiting messages stay on the radio until its channels have been read: they name a channel by its slot, and another
+    // app may have moved the slots since the last time (on a new phone nothing is known about them at all).
+    adapter.bind(service, holdMessages: id != null);
     _linkSub = session.linkStates.listen((s) {
       if (s != r.LinkState.connected) {
         rooms.onSession(null, null);
@@ -225,7 +224,7 @@ class ChatController extends ChangeNotifier {
       }
     });
     if (id != null) await admin.syncFromRadio(id);
-    if (newRadio) adapter.takeMessages();
+    adapter.takeMessages();
     adapter.startHistory();
     service.notifyRadioReady();
     // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
@@ -243,6 +242,7 @@ class ChatController extends ChangeNotifier {
     final a = _adapter;
     _adapter = null;
     sink.adapter = null;
+    if (_session != null && _radioId != null) service.linkEnded(_radioId!);
     _session = null;
     _arbiter = null;
     if (a != null) {

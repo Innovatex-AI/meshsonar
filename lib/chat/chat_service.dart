@@ -403,7 +403,7 @@ class ChatService {
       direction: Direction.incoming,
       senderName: name,
       tsSender: e.timestamp,
-      tsLocalMs: _fileMs(e.timestamp, now, e.linkUpMs, backlog: e.backlog),
+      tsLocalMs: _fileMs(e.radioId, e.timestamp, now, e.linkUpMs, backlog: e.backlog),
       filed: waited ? FiledTime.waited : FiledTime.phone,
       text: body,
       snr: e.snr,
@@ -434,7 +434,8 @@ class ChatService {
     final prefix = e.senderPrefix.toLowerCase();
     if (prefix.length != 12 || !isHex(prefix)) return;
     final contact = store.contacts.byPrefix(e.radioId, prefix);
-    final isRoom = contact?.type == ContactType.room;
+    // Only a room server sends signed text (type 2): a room also before its contact has been read from the radio.
+    final isRoom = contact?.type == ContactType.room || (contact == null && e.txtType == 2);
     final convKey = isRoom ? ConvKey.room(prefix) : ConvKey.dm(prefix);
     String? author = contact?.displayName;
     if (isRoom && e.signerPrefix != null) {
@@ -453,7 +454,7 @@ class ChatService {
       senderName: author,
       senderPrefix: prefix,
       tsSender: e.timestamp,
-      tsLocalMs: _fileMs(e.timestamp, now, e.linkUpMs, backlog: e.backlog, room: isRoom),
+      tsLocalMs: _fileMs(e.radioId, e.timestamp, now, e.linkUpMs, backlog: e.backlog, room: isRoom),
       filed: waited ? FiledTime.waited : FiledTime.phone,
       text: raw,
       snr: e.snr,
@@ -481,29 +482,52 @@ class ChatService {
   ///    sender time, as MeshCore One does (SyncCoordinator.correctTimestampIfNeeded);
   ///  * when that clock is clearly wrong (message_time.dart: more than 5 minutes ahead or 6 months behind), right after the
   ///    message before it in the queue ([afterMs]), or at link-up when it is the first;
+  ///  * never before [floorMs], when the phone was last with this radio (a sender clock hours or days slow);
   ///  * a sender time still ahead of the phone: at link-up. A message that waited is never filed later than now;
   ///  * a message that arrived while the link was up keeps the phone's time, whatever the sender's clock says. A room is the
   ///    exception ([room]): after a login it sends old posts, which are filed under their post time.
   /// On a radio with its own history the radio's receive time replaces all this (radio_history_book.dart).
-  static int receivedAtMs(int senderSecs, int nowMs, {int? linkUpMs, bool backlog = true, bool room = false, int? afterMs}) {
+  static int receivedAtMs(int senderSecs, int nowMs, {int? linkUpMs, bool backlog = true, bool room = false, int? afterMs, int? floorMs}) {
     if (linkUpMs == null) return nowMs;
     final t = correctedSenderTime(senderSecs, nowMs);
     if (!backlog) return room && !t.adjusted && t.ms < linkUpMs ? t.ms : nowMs;
     if (t.adjusted) return min(afterMs ?? linkUpMs, nowMs);
+    // It cannot have arrived before the phone left the radio: a sender clock that is hours or days slow.
+    if (floorMs != null && t.ms < floorMs) return min(max(floorMs, afterMs ?? 0), nowMs);
     return t.ms <= nowMs ? t.ms : min(linkUpMs, nowMs);
   }
 
   /// The link whose waiting messages are being filed, and the time the last of them got.
   int? _waitedLink;
   int? _waitedMs;
+  int? _waitedFloor;
 
-  int _fileMs(int senderSecs, int now, int? linkUpMs, {required bool backlog, bool room = false}) {
+  /// When this phone was last with [radioId]: the end of the last link, or the last message that came in over one (the app
+  /// may have been closed without an end). What waits on the radio arrived after that.
+  int? _lastLive(String radioId) {
+    final ended = int.tryParse(store.db.setting('$_linkEndSetting$radioId') ?? '');
+    final heard = store.messages.lastLiveMs(radioId);
+    if (ended == null || heard == null) return ended ?? heard;
+    return max(ended, heard);
+  }
+
+  static const String _linkEndSetting = 'link_end:';
+
+  /// The link to [radioId] ended now.
+  void linkEnded(String radioId) {
+    try {
+      store.db.putSetting('$_linkEndSetting$radioId', '${nowMs()}');
+    } catch (_) {} // the store is closing
+  }
+
+  int _fileMs(String radioId, int senderSecs, int now, int? linkUpMs, {required bool backlog, bool room = false}) {
     if (linkUpMs == null) return now;
     if (linkUpMs != _waitedLink) {
       _waitedLink = linkUpMs;
       _waitedMs = null;
+      _waitedFloor = _lastLive(radioId);
     }
-    final ms = receivedAtMs(senderSecs, now, linkUpMs: linkUpMs, backlog: backlog, room: room, afterMs: _waitedMs);
+    final ms = receivedAtMs(senderSecs, now, linkUpMs: linkUpMs, backlog: backlog, room: room, afterMs: _waitedMs, floorMs: room ? null : _waitedFloor);
     if (backlog) _waitedMs = ms;
     return ms;
   }

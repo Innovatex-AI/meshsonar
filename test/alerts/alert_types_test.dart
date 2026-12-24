@@ -102,6 +102,31 @@ void main() {
     expect(r.n.shown, isEmpty);
   });
 
+  test('a reply that started the closed app becomes the draft, and says it was not sent', () async {
+    final r = Rig();
+    r.h.bob();
+    r.n
+      ..launch = r.h.bobConv
+      ..launchReply = 'on my way';
+    await r.start();
+    await settle();
+    expect(r.h.store.drafts.load(r.h.bobConv), 'on my way');
+    expect(r.n.shown.single.title, 'Message not sent');
+    expect(r.c.pendingOpen.value, r.h.bobConv);
+  });
+
+  test('a reaction reads as words in the in-app banner', () async {
+    final r = Rig();
+    r.h.bob();
+    await r.start();
+    r.c.setForeground(true);
+    final seen = <String>[];
+    r.c.banners.listen((b) => seen.add(b.body));
+    r.h.service.handleInbound(dm(100, '👍\nzd3bpqv3'));
+    await settle();
+    expect(seen.single, 'Reacted 👍');
+  });
+
   test('Sound and Vibrate work one without the other, and quiet hours hold both back', () async {
     Future<AlertNotification> alert({required bool sound, required bool vibrate, bool quiet = false}) async {
       final r = Rig();

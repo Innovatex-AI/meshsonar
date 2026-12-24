@@ -325,6 +325,26 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     }
   }
 
+  /// After a delete or an Undo: the same stretch of the chat again, without what is gone.
+  void _reloadInPlace() {
+    final here = _msgs.where((m) => c.store.messages.get(m.id) != null).toList();
+    if (here.isEmpty) return _reloadNewest();
+    try {
+      final centre = _newerCount > 0 && _newerCount <= _msgs.length ? _msgs[_newerCount - 1] : null;
+      final gone = _msgs.length - here.length;
+      final r = c.service.pageAround(widget.convKey, here.first.id, before: here.length + (gone == 0 ? 1 : 0), after: _hasNewer ? 0 : _pageSize);
+      if (r == null) return _reloadNewest();
+      _msgs = List.of(r.page.messages);
+      _next = r.page.next;
+      // The list grows both ways from this row: keep it, or the nearest one left, so nothing on screen moves.
+      if (centre != null) _newerCount = _msgs.where((m) => m.tsLocalMs > centre.tsLocalMs || (m.tsLocalMs == centre.tsLocalMs && m.seq >= centre.seq)).length;
+      _bubbles.clear();
+      _regroup();
+    } catch (e) {
+      _error = e;
+    }
+  }
+
   void _onBlocked() {
     if (mounted) setState(_regroup);
   }
@@ -403,7 +423,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       case ChatEventKind.messageAdded:
         if (e.convKey == widget.convKey && e.message != null) _onAdded(e.message!);
       case ChatEventKind.historyDeleted:
-        if (e.convKey == widget.convKey || e.convKey == null) setState(_reloadNewest);
+        if (e.convKey == widget.convKey || e.convKey == null) setState(_reloadInPlace);
       case ChatEventKind.conversationChanged:
       case ChatEventKind.systemChanged:
       case ChatEventKind.nodeDiscovered:
