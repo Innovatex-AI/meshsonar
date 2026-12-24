@@ -77,7 +77,8 @@ class HopChain extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final scale = MediaQuery.textScalerOf(context).scale(1.0);
-    final horizontal = horizontalFits(nodes.length, scale);
+    // a long word ('OH.fra.park') would break in the middle in a narrow column
+    final horizontal = horizontalFits(nodes.length, scale) && nodes.every((n) => n.label.split(' ').every((w) => w.length <= 9));
     return Semantics(
       container: true,
       label: semanticsLabel ?? describeHopChain(nodes),

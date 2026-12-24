@@ -109,7 +109,7 @@ void main() {
               asked.add(k);
               return CheckOutcome.answered;
             }));
-    expect(find.text('No known way from the 1 repeater in range.'), findsOneWidget);
+    expect(find.text('One repeater is in range, but no known route leads on to Maya.'), findsOneWidget);
     expect(asked, isEmpty);
     await t.tap(find.byKey(const Key('route-find-ask')));
     await t.pumpAndSettle();

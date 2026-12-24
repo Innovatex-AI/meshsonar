@@ -122,7 +122,7 @@ class _FindSheetState extends State<_FindSheet> {
     final text = switch (_step) {
       _Step.listening => 'Asking which repeaters are in range. Takes about 15 seconds.',
       _Step.found => _hops.isEmpty ? '$_name is in range of your radio.' : 'From the repeaters in range now, over links the network has seen in the last 14 days.',
-      _Step.none => _heard == 0 ? 'No repeater in range answered.' : 'No known way from the $_heard ${_heard == 1 ? 'repeater' : 'repeaters'} in range.',
+      _Step.none => _heard == 0 ? 'No repeater in range answered.' : _heard == 1 ? 'One repeater is in range, but no known route leads on to $_name.' : '$_heard repeaters are in range, but no known route leads on to $_name.',
       _Step.asking => 'Asking everyone nearby. $_name answers if the request reaches it.',
       _Step.learned => '$_name answered, and your radio learned the route.',
       _Step.silent => widget.contact.hasPath ? '$_name did not answer. Your saved route is unchanged.' : '$_name did not answer.',
