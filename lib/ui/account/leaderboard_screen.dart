@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/region_stats_api.dart';
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
+import '../settings/privacy_profile_rows.dart' show profileRowsAvailable;
 import '../design/adaptive_tiles.dart';
 import '../region/stats_panel.dart' show LeaderboardView, regionStatsApiFactory;
 import '../settings_screen.dart' show openSettingsTarget;
@@ -177,18 +178,20 @@ class _JoinLeaderboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    // The switch is on a page that needs this phone set up; before that, the way there is the account card.
+    final ready = profileRowsAvailable(AppScope.of(context));
     return Padding(
       padding: const EdgeInsets.only(top: Gap.m),
       child: Column(children: [
         FilledButton.tonalIcon(
           key: const Key('leaderboard-join'),
           style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: () => openSettingsTarget(Navigator.of(context), 'profile-leaderboard'),
+          onPressed: () => openSettingsTarget(Navigator.of(context), ready ? 'profile-leaderboard' : 'driver-key'),
           icon: const Icon(Icons.emoji_events_outlined),
           label: const Text('Join the leaderboard'),
         ),
         const SizedBox(height: Gap.xs),
-        Text('It needs this phone to be set up, and it shows your callsign and your distance.',
+        Text(ready ? 'It shows your callsign and your distance.' : 'Set this phone up first. The list shows your callsign and your distance.',
             key: const Key('leaderboard-join-note'), textAlign: TextAlign.center, style: t.textTheme.bodySmall),
       ]),
     );

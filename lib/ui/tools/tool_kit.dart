@@ -498,7 +498,7 @@ class ToolMap extends StatelessWidget {
             center: pts.first,
             zoom: 13,
             fit: fit,
-            interaction: MapPreviewInteraction.pan,
+            interaction: MapPreviewInteraction.zoom,
             tiles: tilesEnabled,
             coverage: kPreviewCoverage,
             overlays: [

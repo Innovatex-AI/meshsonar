@@ -128,4 +128,11 @@ void main() {
     expect(s.search('düsseldorf').isNotEmpty, isTrue);
     expect(s.search('dusseldorf').length, s.search('DÜSSELDORF').length);
   });
+
+  test('homeRegionsFirst: the US and Canada first, each part in the order given', () {
+    final index = [r('ITA', 'Itacoatiara, BR'), r('SEA', 'Seattle, WA'), r('YYC', 'Calgary, AB')];
+    expect(homeRegionsFirst(['ita', 'sea', 'yyc'], (s) => s, const []), ['ita', 'sea', 'yyc'], reason: 'no list yet: as given');
+    final known = [for (final (e, c) in [(index[0], 'BR'), (index[1], 'US'), (index[2], 'CA')]) RegionIndexEntry(code: e.code, slug: e.slug, name: e.name, url: e.url, countryCode: c, countryReported: true)];
+    expect(homeRegionsFirst(['ita', 'sea', 'yyc'], (s) => s, known), ['sea', 'yyc', 'ita']);
+  });
 }

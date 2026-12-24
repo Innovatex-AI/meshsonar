@@ -411,3 +411,14 @@ List<CountryGroup> groupByCountry(List<RegionIndexEntry> regions) {
   });
   return out;
 }
+
+/// [rows] of a list for all regions: the United States and Canada first, each part in the order given (the website's rule).
+List<T> homeRegionsFirst<T>(List<T> rows, String Function(T) slugOf, List<RegionIndexEntry> index) {
+  final home = {
+    for (final r in index)
+      if (const ['US', 'CA'].contains(countryCodeOf(r)?.toUpperCase())) r.slug.toLowerCase()
+  };
+  if (home.isEmpty) return rows;
+  bool isHome(T r) => home.contains(slugOf(r).toLowerCase());
+  return [...rows.where(isHome), ...rows.where((r) => !isHome(r))];
+}

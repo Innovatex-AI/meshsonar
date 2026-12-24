@@ -67,6 +67,7 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
                     PolylineLayer(polylines: [
                       if (_picked.length > 1) Polyline(points: [for (final c in _picked) LatLng(c.lat!, c.lon!)], strokeWidth: 3, color: cs.primary),
                     ]),
+                    _PinNames(widget.contacts),
                     MarkerLayer(markers: [
                       for (final c in widget.contacts)
                         Marker(
@@ -128,5 +129,31 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
         ),
       ]),
     );
+  }
+}
+
+/// The repeaters' names under their pins, as many as fit without touching; zooming in shows the rest.
+class _PinNames extends StatelessWidget {
+  final List<RadioContact> contacts;
+  const _PinNames(this.contacts);
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = MapCamera.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final style = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurface, shadows: [for (final o in const [Offset(1, 1), Offset(-1, 1), Offset(1, -1), Offset(-1, -1)]) Shadow(color: cs.surface, offset: o, blurRadius: 1)]);
+    final pins = [for (final c in contacts) (c, cam.latLngToScreenOffset(LatLng(c.lat!, c.lon!)))];
+    final taken = [for (final (_, o) in pins) Rect.fromCircle(center: o, radius: 14)];
+    final names = <Widget>[];
+    for (final (c, at) in pins) {
+      if (c.name.isEmpty || !(Offset.zero & cam.nonRotatedSize).inflate(40).contains(at)) continue;
+      final tp = TextPainter(text: TextSpan(text: c.name, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1, ellipsis: '…')..layout(maxWidth: 140);
+      final box = Rect.fromLTWH(at.dx - tp.width / 2, at.dy + 16, tp.width, tp.height);
+      tp.dispose();
+      if (taken.any(box.overlaps)) continue;
+      taken.add(box);
+      names.add(Positioned.fromRect(rect: box.inflate(1), child: ExcludeSemantics(child: Text(c.name, key: Key('trace-map-name-${c.publicKeyHex.substring(0, 8)}'), style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center))));
+    }
+    return IgnorePointer(child: Stack(children: names));
   }
 }

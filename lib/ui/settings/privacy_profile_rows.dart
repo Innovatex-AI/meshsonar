@@ -76,7 +76,13 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final c = _c;
-    if (c == null || !profileRowsAvailable(s)) return const SizedBox.shrink();
+    if (c == null || !profileRowsAvailable(s)) {
+      return Padding(
+        key: const Key('profile-unavailable'),
+        padding: const EdgeInsets.all(16),
+        child: Text(s.hasKey ? 'This server has no public profiles.' : 'Set this phone up first, in Settings › Account.', style: Theme.of(context).textTheme.bodyMedium),
+      );
+    }
     final t = Theme.of(context);
     final leaderboardNeedsAccount = !c.leaderboardAvailable;
     String? status;

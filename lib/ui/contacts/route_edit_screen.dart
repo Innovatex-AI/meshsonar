@@ -246,7 +246,8 @@ class _RouteEditScreenState extends State<RouteEditScreen> {
                   for (final s in list.take(_shown))
                     ProfileRow(
                       key: Key('route-stop-${s.key}'),
-                      label: s.name,
+                      // Two repeaters with one name: the short ID tells them apart.
+                      label: list.any((o) => o.key != s.key && o.name == s.name) ? '${s.name} (${meshId(s.key)})' : s.name,
                       value: linked.contains(s.key) ? 'Hears ${last!.name}' : _distance(context, s, last ?? widget.here),
                       onTap: () => _change(() {
                         _hops.add(s);

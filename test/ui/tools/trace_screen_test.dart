@@ -147,6 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('trace-map-screen')), findsOneWidget);
     expect(find.byKey(Key('trace-map-pin-${cs[2].publicKeyHex.substring(0, 8)}')), findsNothing, reason: 'no position, not on the map');
+    expect((find.text('Hill').evaluate().length, find.text('Tower').evaluate().length), (1, 1), reason: 'each pin says whose it is');
     await tester.tap(find.byKey(Key('trace-map-pin-${cs[1].publicKeyHex.substring(0, 8)}')));
     await tester.pump();
     await tester.tap(find.byKey(Key('trace-map-pin-${cs[0].publicKeyHex.substring(0, 8)}')));

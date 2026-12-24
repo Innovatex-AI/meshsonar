@@ -67,7 +67,7 @@ class StillPlaceMap extends StatelessWidget {
             page: page,
             center: at,
             zoom: 13,
-            interaction: MapPreviewInteraction.pan,
+            interaction: MapPreviewInteraction.zoom,
             tiles: stillMapTiles(tiles),
             repeaters: _without(repeaters),
             observers: _without(observers),

@@ -59,7 +59,7 @@ class StillPathMap extends StatelessWidget {
     this.underlays = const [],
     this.overlays = const [],
     this.extraPoints = const [],
-    this.interaction = MapPreviewInteraction.pan,
+    this.interaction = MapPreviewInteraction.zoom,
     this.repeaters,
     this.observers,
   });

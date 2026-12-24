@@ -24,6 +24,7 @@ import '../../core/region_cache.dart' show asOfLabel;
 import '../../core/region_lookup.dart';
 import '../../core/v1/busy_regions_api.dart';
 import '../../core/v1/network_api.dart';
+import '../../core/region_search.dart' show homeRegionsFirst;
 import '../app.dart';
 import '../design/app_haptics.dart';
 import '../region/analyze_panel.dart';
@@ -504,7 +505,7 @@ class _BusiestRegionsState extends State<BusiestRegions> {
                       style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                 ),
               ),
-            for (final r in read.data)
+            for (final r in homeRegionsFirst(read.data, (r) => r.slug, AppScope.maybeOf(context)?.regionIndex ?? const []))
               AppListTile(
                 key: Key('busy-region-${r.slug}'),
                 title: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis),
