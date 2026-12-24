@@ -83,6 +83,7 @@ import '../radio/session_manager.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
 import '../core/wardrive_api.dart';
 import '../radio/repeater_probe.dart';
+import '../radio/crypto.dart' show regionKey16;
 import '../radio/inbound.dart' show FloodScope;
 import '../radio/wardrive_engine.dart' show DefaultWardriveEngine, floodScopeWords;
 import 'gps_monitor.dart';
@@ -2835,7 +2836,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final r = wardriveRulesHere;
     engine.transmitHold = () => wardriveRulesHere.forcedMode == ForcedMode.listen ? 'This region asks for listen only: nothing is sent' : null;
     final scope = r.floodScope;
-    engine.floodScope = scope == null ? null : FloodScope.key(hashtagSecret16(scope));
+    engine.floodScope = scope == null ? null : FloodScope.key(regionKey16(scope));
     if (scope != null) engine.floodScopeLabel = floodScopeWords(scope);
     final c = _checkin;
     final fresh = c != null && _checkinAt != null && services.clock().difference(_checkinAt!) <= c.validFor + const Duration(seconds: 60);

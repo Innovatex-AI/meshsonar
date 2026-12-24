@@ -29,8 +29,8 @@ import '../../radio/inbound.dart' show ContactPolicy;
 import '../../radio/tools/device_settings.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../../radio/tools/radio_tools.dart';
-import '../../radio/tools/tool_frames.dart' show RadioParamLimits, repeatAllowedAt;
-import '../../chat/channel_secret.dart' show hashtagSecret16;
+import '../../radio/tools/tool_frames.dart' show RadioParamLimits;
+import '../../radio/crypto.dart' show regionKey16;
 import '../../core/antenna_profile.dart';
 import '../../core/units.dart' show Units;
 import '../antenna_sheet.dart' show antennaMountInfo;
@@ -304,8 +304,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       if (_antHeightValue == null) return 'Enter the antenna height above ground (0 to ${_units.heightNumber(AntennaProfile.maxHeightM)} ${_units.heightUnit}).';
       if (!_draft.antGainUnknown && _antGainValue == null) return 'Enter the antenna gain (-10 to 20 dBi), or turn on Don\u2019t know.';
     }
-    if (_draft.repeat && setup.hasRepeatMode && _draft.params != null && !repeatAllowedAt(_draft.params!.freqKhz)) {
-      return 'Repeat mode only works on 433.000, 869.495 or 918.000 MHz.';
+    if (_draft.repeat && setup.hasRepeatMode && _draft.params != null && !setup.canRepeatAt(_draft.params!.freqKhz)) {
+      return 'Repeat mode only works on ${setup.repeatFreqLabel}.';
     }
     return null;
   }
@@ -397,7 +397,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_txChanged) await step('TX power', () async => (await setup.setTxPower(_draft.tx)).ok);
     if (_paramsChanged || _repeatChanged) {
       final what = _paramsChanged && _repeatChanged ? 'frequency and repeat mode' : (_paramsChanged ? 'frequency' : 'repeat mode');
-      await step(what, () async => (await setup.applyRadioParams(_draft.params!, repeat: setup.hasRepeatMode ? _draft.repeat : null)).ok);
+      await step(what, () async => (await (_paramsChanged ? setup.applyRadioParams(_draft.params!, repeat: _repeatChanged ? _draft.repeat : null) : setup.setRepeat(_draft.repeat))).ok);
     }
     // Read everything back: the page shows the radio's word, not ours.
     await d.read();
@@ -534,7 +534,6 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 ]),
                 InsetGroup(
                     header: 'Network',
-                    footer: d.available(DeviceFeature.pathHashMode) ? 'Changing the path hash size erases the radio\'s contacts and restarts it.' : null,
                     rows: [
                       if (d.available(DeviceFeature.pathHashMode))
                         InsetRow(
@@ -759,7 +758,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           AppSwitchTile(
             key: const Key('row-repeat'),
             title: 'Repeat mode',
-            subtitle: 'Your radio also passes on packets for others, off-grid. Only on 433.000, 869.495 or 918.000 MHz.',
+            subtitle: 'Your radio also passes on packets for others, off-grid. Only on ${setup.repeatFreqLabel}.',
             value: _draft.repeat,
             onChanged: _saving ? null : (v) => setState(() => _draft.repeat = v),
             switchKey: const Key('row-repeat-switch'),
@@ -949,7 +948,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_driveBlocks('changing the default region')) return;
     final name = await showDefaultScopeSheet(context, current: current);
     if (name == null) return;
-    await _write(() => d.setDefaultScope(name.isEmpty ? null : name, name.isEmpty ? null : hashtagSecret16(name)));
+    await _write(() => d.setDefaultScope(name.isEmpty ? null : name, name.isEmpty ? null : regionKey16(name)));
   }
 
   Future<void> _pin() async {

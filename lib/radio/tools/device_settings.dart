@@ -20,7 +20,7 @@ import '../../chat/backup.dart';
 import '../../chat/backup_crypto.dart';
 import '../caps.dart';
 import '../command_queue.dart';
-import '../inbound.dart' show ContactPolicy, RadioChannel;
+import '../inbound.dart' show ContactPolicy, RadioChannel, RadioContact;
 import '../protocol.dart';
 import 'radio_setup.dart' show RadioConfig;
 import 'tool_state.dart';
@@ -134,6 +134,16 @@ class DeviceSnapshot {
   final DefaultFloodScopeFrame? defaultScope;
   const DeviceSnapshot({required this.config, this.info, this.battery, this.policy, this.customVars, this.defaultScope});
 
+  /// This snapshot with the parts that were read again; everything else is kept.
+  DeviceSnapshot copyWith({RadioConfig? config, DeviceInfoFrame? info, BattAndStorageFrame? battery, ContactPolicy? policy}) => DeviceSnapshot(
+        config: config ?? this.config,
+        info: info ?? this.info,
+        battery: battery ?? this.battery,
+        policy: policy ?? this.policy,
+        customVars: customVars,
+        defaultScope: defaultScope,
+      );
+
   /// The board has a GPS the companion firmware can switch (ENV_INCLUDE_GPS boards report "gps").
   bool get hasGps => customVars?.containsKey('gps') ?? false;
   bool get gpsOn => customVars?['gps'] == '1';
@@ -200,6 +210,7 @@ String? blockedCliReason(String line) {
   if (t.isEmpty) return 'Type a command.';
   bool starts(String w) => t == w || t.startsWith('$w ');
   if (t.contains('prv.key')) return 'The identity key is never shown in the console. Use Export backup.';
+  if (starts('get wifi.pwd')) return 'The Wi-Fi password is never shown in the console.';
   if (starts('reboot') || starts('clkreboot')) return 'Use Reboot radio, which asks first.';
   if (starts('erase') || starts('factory') || starts('format')) return 'Use Factory reset, which shows what is lost and asks you to type RESET.';
   if (starts('start') && t.contains('ota')) return 'Updating firmware happens at flasher.meshcore.io, not here.';
@@ -214,6 +225,9 @@ class RestoreReport {
   int channels = 0;
   int contacts = 0;
   int contactsTableFull = 0;
+
+  /// Channels that found no free slot.
+  int channelsFull = 0;
   int failed = 0;
   bool get needsReboot => identityReplaced;
 }
@@ -366,7 +380,7 @@ class DeviceSettingsTool with ToolChanges {
     final b = await _readBattery();
     final s = _snapshot;
     if (b != null && s != null) {
-      _snapshot = DeviceSnapshot(config: s.config, info: s.info, battery: b, policy: s.policy);
+      _snapshot = s.copyWith(battery: b);
       notifyChanged();
     }
     return b;
@@ -378,10 +392,10 @@ class DeviceSettingsTool with ToolChanges {
       final si = await radio.readSelfInfo();
       if (si == null) return null;
       final f = await radio.send(encodeGetAutoAddConfig(), priority: CommandPriority.admin);
-      if (f is AutoAddConfigFrame) return _policyOf(si.manualAdd != 0, f.config, f.maxHops, true);
+      if (f is AutoAddConfigFrame) return _policyOf(si.asksBeforeAdding, f.config, f.maxHops, true);
       if (deviceErrorOf(f) == DeviceErrorKind.unsupported) {
         _unavailable[DeviceFeature.autoAdd] = 'This radio\'s firmware cannot choose which node types it adds by itself.';
-        return ContactPolicy(askBeforeAdding: si.manualAdd & 1 != 0, autoAddSupported: false);
+        return ContactPolicy(askBeforeAdding: si.asksBeforeAdding, autoAddSupported: false);
       }
       return null;
     } on TimeoutException {
@@ -446,11 +460,13 @@ class DeviceSettingsTool with ToolChanges {
 
   // ------------------------------------------------------------ SET_OTHER_PARAMS (flags, telemetry sharing)
 
-  /// Writes the four SET_OTHER_PARAMS fields from a FRESH SELF_INFO with [change] applied, reads back, compares.
+  /// Writes the four SET_OTHER_PARAMS fields from a FRESH SELF_INFO with [change] applied, reads back, compares. [restore]
+  /// puts only this setting back to what the first frame held, on top of what the radio holds at that later moment: the
+  /// undo must not drag the other three back with it.
   Future<DeviceResult> _setOther({
     required String what,
     required ({int manual, int tel, int policy, int acks}) Function(SelfInfoFrame fresh) change,
-    required bool Function(SelfInfoFrame after, ({int manual, int tel, int policy, int acks}) want) verify,
+    required ({int manual, int tel, int policy, int acks}) Function(SelfInfoFrame fresh, SelfInfoFrame before) restore,
     bool allowUndo = true,
   }) =>
       _exclusive(() async {
@@ -463,22 +479,14 @@ class DeviceSettingsTool with ToolChanges {
         if (k != null) return DeviceResult.fail(deviceErrorText(k, what: what), k);
         final after = await radio.readSelfInfo();
         if (after == null) return const DeviceResult.ok('The radio accepted the change but did not report back, so it could not be checked.', verified: false);
-        _snapshot = _snapshot == null
-            ? null
-            : DeviceSnapshot(config: RadioConfig.fromFrame(after), info: _snapshot!.info, battery: _snapshot!.battery, policy: _snapshot!.policy);
-        if (!verify(after, want)) {
+        _snapshot = _snapshot?.copyWith(config: RadioConfig.fromFrame(after));
+        if (after.manualAdd != want.manual || after.telemetryModes != want.tel || after.advertLocPolicy != want.policy || after.multiAcks != want.acks) {
           notifyChanged();
           return DeviceResult.fail('The radio accepted the change, but it reads back differently. Check $what before relying on it.', DeviceErrorKind.unexpected);
         }
         if (allowUndo) {
-          final prev = (manual: fresh.manualAdd, tel: fresh.telemetryModes, policy: fresh.advertLocPolicy, acks: fresh.multiAcks);
           _undoLabel = what;
-          _undo = () => _setOther(
-                what: what,
-                change: (_) => prev,
-                verify: (a, w) => a.manualAdd == w.manual && a.telemetryModes == w.tel && a.advertLocPolicy == w.policy && a.multiAcks == w.acks,
-                allowUndo: false,
-              );
+          _undo = () => _setOther(what: what, change: (now) => restore(now, fresh), restore: restore, allowUndo: false);
         }
         return DeviceResult.ok('Saved: the radio reports the new $what.');
       });
@@ -488,7 +496,7 @@ class DeviceSettingsTool with ToolChanges {
     return _setOther(
       what: 'telemetry sharing',
       change: (f) => (manual: f.manualAdd, tel: m.byte, policy: f.advertLocPolicy, acks: f.multiAcks),
-      verify: (a, w) => a.telemetryModes == w.tel && a.manualAdd == w.manual && a.advertLocPolicy == w.policy && a.multiAcks == w.acks,
+      restore: (f, was) => (manual: f.manualAdd, tel: was.telemetryModes, policy: f.advertLocPolicy, acks: f.multiAcks),
     );
   }
 
@@ -496,37 +504,51 @@ class DeviceSettingsTool with ToolChanges {
   Future<DeviceResult> setMultiAcks(bool on) => _setOther(
         what: 'extra acknowledgements',
         change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: f.advertLocPolicy, acks: on ? 1 : 0),
-        verify: (a, w) => a.multiAcks == w.acks && a.telemetryModes == w.tel && a.manualAdd == w.manual && a.advertLocPolicy == w.policy,
+        restore: (f, was) => (manual: f.manualAdd, tel: f.telemetryModes, policy: f.advertLocPolicy, acks: was.multiAcks),
       );
 
   /// "Add new contacts myself": manual_add bit 0 (the other bits are kept).
   Future<DeviceResult> setAskBeforeAdding(bool on) => _setOther(
         what: 'contact adding',
         change: (f) => (manual: on ? (f.manualAdd | 1) : (f.manualAdd & ~1), tel: f.telemetryModes, policy: f.advertLocPolicy, acks: f.multiAcks),
-        verify: (a, w) => a.manualAdd == w.manual && a.telemetryModes == w.tel && a.advertLocPolicy == w.policy && a.multiAcks == w.acks,
+        restore: (f, was) => (manual: (f.manualAdd & ~1) | (was.manualAdd & 1), tel: f.telemetryModes, policy: f.advertLocPolicy, acks: f.multiAcks),
       );
 
-  /// "Share location in adverts": 0 = no, 1 = yes.
+  /// "Share location in adverts": 0 = no, 1 = yes. A radio already sharing another way (policy 2) keeps its own policy.
   Future<DeviceResult> setShareLocation(bool on) => _setOther(
         what: 'location sharing in announces',
-        change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: on ? 1 : 0, acks: f.multiAcks),
-        verify: (a, w) => a.advertLocPolicy == w.policy && a.telemetryModes == w.tel && a.manualAdd == w.manual && a.multiAcks == w.acks,
+        change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: on ? (f.advertLocPolicy == 0 ? 1 : f.advertLocPolicy) : 0, acks: f.multiAcks),
+        restore: (f, was) => (manual: f.manualAdd, tel: f.telemetryModes, policy: was.advertLocPolicy, acks: f.multiAcks),
       );
 
   // ------------------------------------------------------------ auto-add
 
-  /// Writes the per-type auto-add switches, overwrite-oldest and max hops, then reads the config back.
+  static int _cfgOf(ContactPolicy p) =>
+      (p.overwriteOldest ? AutoAddFlags.overwriteOldest : 0) |
+      (p.autoAddChat ? AutoAddFlags.chat : 0) |
+      (p.autoAddRepeaters ? AutoAddFlags.repeater : 0) |
+      (p.autoAddRooms ? AutoAddFlags.room : 0) |
+      (p.autoAddSensors ? AutoAddFlags.sensor : 0);
+
+  /// Writes the per-type auto-add switches, overwrite-oldest and max hops, then reads the config back. The radio is read
+  /// first and only what [p] changes from the page's copy is changed; bits this app does not know are kept.
   Future<DeviceResult> setAutoAdd(ContactPolicy p) {
     if (!available(DeviceFeature.autoAdd)) return Future.value(DeviceResult.fail(deviceErrorText(DeviceErrorKind.unsupported, what: 'choosing node types'), DeviceErrorKind.unsupported));
     if (p.maxHops < 0 || p.maxHops > 64) return Future.value(DeviceResult.fail('Max hops is 0 to 64.', DeviceErrorKind.invalid));
     return _exclusive(() async {
-      final before = _snapshot?.policy;
-      final cfg = (p.overwriteOldest ? AutoAddFlags.overwriteOldest : 0) |
-          (p.autoAddChat ? AutoAddFlags.chat : 0) |
-          (p.autoAddRepeaters ? AutoAddFlags.repeater : 0) |
-          (p.autoAddRooms ? AutoAddFlags.room : 0) |
-          (p.autoAddSensors ? AutoAddFlags.sensor : 0);
-      final s = await _send(encodeSetAutoAddConfig(cfg, maxHops: p.maxHops));
+      final r = await _send(encodeGetAutoAddConfig());
+      if (r.failure != null) return r.failure!;
+      final now = r.frame;
+      if (now is! AutoAddConfigFrame) {
+        final k = deviceErrorOf(now!) ?? DeviceErrorKind.unexpected;
+        if (k == DeviceErrorKind.unsupported) _markUnavailable(DeviceFeature.autoAdd, 'This radio\'s firmware cannot choose which node types it adds by itself.');
+        return DeviceResult.fail(deviceErrorText(k, what: 'choosing node types'), k);
+      }
+      final shown = _snapshot?.policy;
+      final changed = shown == null ? _cfgOf(p) ^ (now.config & 0x1F) : _cfgOf(p) ^ _cfgOf(shown);
+      final cfg = (now.config & ~changed) | (_cfgOf(p) & changed);
+      final hops = shown == null || p.maxHops != shown.maxHops ? p.maxHops : now.maxHops;
+      final s = await _send(encodeSetAutoAddConfig(cfg, maxHops: hops));
       if (s.failure != null) return s.failure!;
       final k = deviceErrorOf(s.frame!);
       if (k != null) {
@@ -536,15 +558,16 @@ class DeviceSettingsTool with ToolChanges {
       final g = await _send(encodeGetAutoAddConfig());
       final f = g.frame;
       if (f is! AutoAddConfigFrame) return const DeviceResult.ok('The radio accepted the change but did not report back, so it could not be checked.', verified: false);
-      final ok = f.config == cfg && f.maxHops == p.maxHops;
+      final ok = f.config == cfg && f.maxHops == hops;
       final s0 = _snapshot;
       if (s0 != null) {
-        _snapshot = DeviceSnapshot(config: s0.config, info: s0.info, battery: s0.battery, policy: _policyOf(s0.config.manualAdd, f.config, f.maxHops, true));
+        _snapshot = s0.copyWith(policy: _policyOf(s0.config.manualAdd, f.config, f.maxHops, true));
       }
       if (!ok) return DeviceResult.fail('The radio accepted the change, but it reads back differently.', DeviceErrorKind.unexpected);
-      if (before != null) {
+      if (shown != null) {
         _undoLabel = 'node types';
-        _undo = () => setAutoAdd(before.copyWith(askBeforeAdding: before.askBeforeAdding)).then((r) {
+        final was = _policyOf(shown.askBeforeAdding, now.config, now.maxHops, true);
+        _undo = () => setAutoAdd(was).then((r) {
               _undo = null;
               _undoLabel = null;
               return r;
@@ -576,7 +599,7 @@ class DeviceSettingsTool with ToolChanges {
         return const DeviceResult.ok('The radio accepted the change but did not report back, so it could not be checked.', verified: false);
       }
       final s0 = _snapshot;
-      if (s0 != null) _snapshot = DeviceSnapshot(config: s0.config, info: info, battery: s0.battery, policy: s0.policy);
+      if (s0 != null) _snapshot = s0.copyWith(info: info);
       if (info.pathHashMode != bytes - 1) {
         notifyChanged();
         return DeviceResult.fail('The radio accepted the change, but it reads back as ${info.pathHashMode! + 1} bytes.', DeviceErrorKind.unexpected);
@@ -608,10 +631,10 @@ class DeviceSettingsTool with ToolChanges {
       final info = await _readInfo();
       final bp = info?.blePin;
       if (bp == null) {
-        return const DeviceResult.ok('The radio accepted the new PIN but did not report back, so it could not be checked. It applies the next time you pair.', verified: false);
+        return const DeviceResult.ok('The radio accepted the new PIN but did not report back, so it could not be checked. Reboot the radio to use it.', verified: false);
       }
       if (bp != value) return DeviceResult.fail('The radio accepted the PIN, but it reads back differently. Try again.', DeviceErrorKind.unexpected);
-      return const DeviceResult.ok('Saved: the radio holds the new PIN. It applies the next time you pair.');
+      return const DeviceResult.ok('Saved. Reboot the radio to use the new PIN.');
     });
   }
 
@@ -622,7 +645,7 @@ class DeviceSettingsTool with ToolChanges {
         if (s.failure != null) return s.failure!;
         final k = deviceErrorOf(s.frame!);
         if (k != null) return DeviceResult.fail(deviceErrorText(k, what: 'a Bluetooth PIN'), k);
-        return const DeviceResult.ok('Saved: the radio picks a random PIN each time it starts and shows it on its screen.');
+        return const DeviceResult.ok('Saved. From the next start the radio picks a random PIN and shows it on its screen.');
       });
 
   // ------------------------------------------------------------ reboot / factory reset
@@ -738,6 +761,10 @@ class DeviceSettingsTool with ToolChanges {
 
   /// Writes [data] to the radio: channels, contacts and, only when [replaceIdentity] and [typed] is exactly REPLACE, the
   /// identity key. A radio without key import reports it and the rest still restores.
+  ///
+  /// Nothing already on the radio is overwritten: a channel goes to its old slot only when that slot is free (else the first
+  /// free one), and a contact the radio already has keeps the radio's newer route, position and time. So the radio is read
+  /// first, and when it cannot be read nothing is written.
   Future<({DeviceResult result, RestoreReport report})> restoreBackup(RadioBackupData data, {bool replaceIdentity = false, String typed = ''}) async {
     final report = RestoreReport();
     if (replaceIdentity) {
@@ -750,6 +777,14 @@ class DeviceSettingsTool with ToolChanges {
     }
     return _exclusive(() async {
       String? note;
+      final List<RadioChannel> slots;
+      final Map<String, RadioContact> have;
+      try {
+        slots = List.of(await radio.channels());
+        have = {for (final c in await radio.contacts()) c.publicKeyHex.toLowerCase(): c};
+      } catch (_) {
+        return (result: DeviceResult.fail('Could not read the radio first. Nothing was changed.', DeviceErrorKind.noAnswer), report: report);
+      }
       if (replaceIdentity) {
         final s = await _send(encodeImportPrivateKey(data.identityKey!));
         if (s.failure != null) return (result: s.failure!, report: report);
@@ -765,20 +800,38 @@ class DeviceSettingsTool with ToolChanges {
       }
       for (final ch in data.channels) {
         if (ch.isEmpty) continue;
-        final s = await _send(encodeSetChannel(ch.index, ch.name, ch.secret));
+        if (slots.any((c) => !c.isEmpty && _sameBytes(c.secret, ch.secret))) {
+          report.channels++; // already on the radio
+          continue;
+        }
+        var at = slots.indexWhere((c) => c.index == ch.index && c.isEmpty);
+        if (at < 0) at = slots.indexWhere((c) => c.isEmpty);
+        if (at < 0) {
+          report.channelsFull++;
+          continue;
+        }
+        final slot = slots[at].index;
+        final s = await _send(encodeSetChannel(slot, ch.name, ch.secret));
         if (s.failure != null) {
           report.failed++;
           continue;
         }
         if (deviceErrorOf(s.frame!) == null) {
+          slots[at] = RadioChannel(slot, ch.name, ch.secret);
           report.channels++;
         } else {
           report.failed++;
         }
       }
       for (final c in data.contacts) {
+        final there = have[c.publicKeyHex.toLowerCase()];
+        final write = there == null ? c : _mergeContact(there, c);
+        if (write == null) {
+          report.contacts++; // already on the radio
+          continue;
+        }
         try {
-          await radio.addContact(c);
+          await radio.addContact(write);
           report.contacts++;
         } catch (e) {
           if (e.toString().contains('full')) {
@@ -788,11 +841,13 @@ class DeviceSettingsTool with ToolChanges {
           }
         }
       }
+      String n(int count, String thing) => '$count $thing${count == 1 ? '' : 's'}';
       final parts = <String>[
         if (report.identityReplaced) 'identity replaced',
-        '${report.channels} channels',
-        '${report.contacts} contacts',
-        if (report.contactsTableFull > 0) '${report.contactsTableFull} contacts did not fit',
+        n(report.channels, 'channel'),
+        n(report.contacts, 'contact'),
+        if (report.channelsFull > 0) '${n(report.channelsFull, 'channel')} did not fit',
+        if (report.contactsTableFull > 0) '${n(report.contactsTableFull, 'contact')} did not fit',
         if (report.failed > 0) '${report.failed} could not be written',
       ];
       final tail = report.needsReboot ? ' Reboot the radio now so it uses the restored identity.' : '';
@@ -801,6 +856,34 @@ class DeviceSettingsTool with ToolChanges {
         report: report,
       );
     });
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// The radio's copy [there] with what only the backup [saved] has: the favourite and telemetry flags when the radio has
+  /// none, and a route when the radio has none. Null = nothing to add.
+  static RadioContact? _mergeContact(RadioContact there, RadioContact saved) {
+    final flags = there.flags == 0 ? saved.flags : there.flags;
+    final takeRoute = there.outPathLen == 0xFF && saved.outPathLen != 0xFF;
+    if (flags == there.flags && !takeRoute) return null;
+    return RadioContact(
+      publicKeyHex: there.publicKeyHex,
+      type: there.type,
+      flags: flags,
+      outPathLen: takeRoute ? saved.outPathLen : there.outPathLen,
+      outPath: takeRoute ? saved.outPath : there.outPath,
+      name: there.name,
+      lastAdvert: there.lastAdvert,
+      lat: there.lat,
+      lon: there.lon,
+      lastMod: there.lastMod,
+    );
   }
 
   // ------------------------------------------------------------ console

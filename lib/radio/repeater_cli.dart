@@ -54,6 +54,7 @@ final RegExp _observerKey = RegExp(
 /// Keys whose reply is a secret (never shown, never logged).
 bool isSecretKey(String key) =>
     key == 'guest.password' ||
+    key == 'ro.password' ||
     key == 'password' ||
     key == 'prv.key' ||
     key == 'bridge.secret' ||

@@ -3,6 +3,12 @@ import 'package:meshsonar/radio/repeater_cli.dart';
 import 'package:meshsonar/radio/repeater_settings.dart';
 
 void main() {
+  test('v1.19 read-only password: never read, never shown', () {
+    expect(classifyCommand('get ro.password').kind, CliKind.blocked);
+    expect(redactCommand('set ro.password hunter2'), 'set ro.password ••••');
+    expect(redactReply('get ro.password', '> hunter2'), '••••');
+  });
+
   group('classifyCommand: exact strings only', () {
     CliKind k(String c) => classifyCommand(c).kind;
 

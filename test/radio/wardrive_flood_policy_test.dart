@@ -381,6 +381,7 @@ void main() {
       await d.engine.pingNow();
       expect(d.radio.sentFrames.where((f) => f[0] == 0x36 && f.length == 18), isNotEmpty, reason: 'SET_FLOOD_SCOPE_KEY with the region key before the send');
       await d.engine.stop();
+      expect(d.radio.sentFrames.lastWhere((f) => f[0] == 0x36), [0x36, 0], reason: 'the end of the drive takes the region off the radio again');
     }, timeout: const Timeout(Duration(minutes: 3)));
   });
 }

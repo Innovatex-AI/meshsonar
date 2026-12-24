@@ -274,7 +274,7 @@ class _PinSheetState extends State<_PinSheet> {
       title: 'Bluetooth PIN',
       primaryAction: _primary('Set PIN', random ? () => Navigator.pop(context, '0') : (problem == null ? () => Navigator.pop(context, a.text) : null), key: const Key('pin-save')),
       children: [
-        _help(context, 'The 6 digits your phone asks for when it pairs with this radio. The new PIN applies the next time you pair.'),
+        _help(context, 'The 6 digits your phone asks for when it pairs with this radio.'),
         _choice(context, key: const Key('pin-type-fixed'), label: 'A PIN I choose', selected: !random, onTap: () => setState(() => random = false)),
         _choice(context,
             key: const Key('pin-type-random'),
@@ -289,7 +289,7 @@ class _PinSheetState extends State<_PinSheet> {
         if (a.text.isNotEmpty && b.text.isNotEmpty && problem != null) _help(context, problem, key: const Key('pin-problem'), warn: true),
         if (weak != null) _help(context, weak, key: const Key('pin-weak')),
         ],
-        _help(context, 'After you change it, forget this radio in $_bluetoothSettings, then pair again with the new PIN.'),
+        _help(context, 'Then reboot the radio, forget it in $_bluetoothSettings and pair again.'),
       ],
     );
   }

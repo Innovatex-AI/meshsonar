@@ -210,7 +210,24 @@ void main() {
       expect(fake.added.single.name, 'Hill repeater');
       expect(fake.added.single.type, AdvType.repeater);
       expect(fake.added.single.outPathLen, 0xFF);
+      expect(fake.added.single.lastAdvert, 0, reason: 'the radio ignores adverts not newer than this: a node with a slow clock must still update');
       expect(d.results.last.inContacts, isTrue);
+    });
+
+    test('adding a node the radio already has writes nothing, so its favourite and route stay', () async {
+      var type = 2;
+      final fake = FakeToolsRadio();
+      fake.onSend = (f) => f[0] == Cmd.getContactByKey
+          ? ContactFrame(publicKey: Uint8List.fromList(f.sublist(1)), type: type, flags: 1, outPathLen: 1, outPath: Uint8List.fromList([9]), name: 'Hill', lastAdvert: 5)
+          : const OkFrame();
+      final d = DiscoverTool(fake, testArbiter());
+      final n = DiscoveredNode(keyHex: 'ab' * 32, nodeType: 2, snrHeardDb: 1, snrTheyHeardDb: 1, rssiDbm: -90, at: DateTime(2026));
+      expect(await d.addToContacts(n), isNull);
+      expect(fake.added, isEmpty);
+      expect(fake.sent.single.frame, encodeGetContactByKey(List.filled(32, 0xab)));
+      type = 0; // the radio's temporary entry from an anonymous request is not a saved contact
+      expect(await d.addToContacts(n), isNull);
+      expect(fake.added.single.publicKeyHex, 'ab' * 32);
     });
 
     test('nothing answers: a plain message, not an error', () async {
@@ -538,7 +555,8 @@ void main() {
 
     test('a radio that says OK but reads back different is reported, never "saved"', () async {
       final fake = FakeToolsRadio()
-        ..selfInfo = SelfInfoFrame(advType: 1, txPowerDbm: 22, maxTxPowerDbm: 22, publicKey: Uint8List(32), advLat: 0, advLon: 0, freqKhz: 910525, bwHz: 62500, sf: 7, cr: 5, name: 'R');
+        ..selfInfo = SelfInfoFrame(advType: 1, txPowerDbm: 22, maxTxPowerDbm: 22, publicKey: Uint8List(32), advLat: 0, advLon: 0, freqKhz: 910525, bwHz: 62500, sf: 7, cr: 5, name: 'R')
+        ..onSend = (f) => f[0] == Cmd.deviceQuery ? DeviceInfoFrame(firmwareVerCode: 14, clientRepeat: 0) : const OkFrame();
       final s = RadioSetupTool(fake);
       await s.read();
       final r = await s.applyRadioParams(const RadioParams(915800, 250000, 10, 5));
@@ -566,11 +584,13 @@ void main() {
       final ping = link.sendChannelFrame(1, 'MS:aaaaaaaaaa', priority: CommandPriority.ping);
       final msg = session.sendChannelMessage(0, 'hello');
       await Future.wait<Object?>([stats, disc, ping, msg]);
-      final codes = rig.radio.sentFrames.skip(mark).map((f) => f[0]).toList();
+      // the first flood of a link clears a leftover region right before it, in the same queue slot
+      final frames = rig.radio.sentFrames.skip(mark).where((f) => f[0] != Cmd.setFloodScopeKey).toList();
+      final codes = frames.map((f) => f[0]).toList();
       expect(codes.first, Cmd.sendChannelTxtMsg, reason: 'the user message first');
       expect(codes[1], Cmd.sendChannelTxtMsg, reason: 'then the ping');
       expect(codes.sublist(2), containsAll([Cmd.getStats, Cmd.sendControlData]));
-      final firstMsgText = String.fromCharCodes(rig.radio.sentFrames.skip(mark).first.sublist(7));
+      final firstMsgText = String.fromCharCodes(frames.first.sublist(7));
       expect(firstMsgText, 'hello');
     });
 

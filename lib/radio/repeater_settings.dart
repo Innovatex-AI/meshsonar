@@ -452,7 +452,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     consequence: (c, n) =>
         'Saves new radio parameters${c == null ? '' : ' (now $c)'} -> $n. They apply after the repeater reboots. From then on this repeater only hears radios on $n; every radio that should still talk to it, including yours, must be changed to match. A wrong value takes the repeater off the air and it can only be fixed on site.',
   ),
-  _intSetting('tx', 'TX power', SettingGroup.radio, 1, 30,
+  _intSetting('tx', 'TX power', SettingGroup.radio, -9, 30,
       unit: 'dBm',
       maxFor: (l) => l.maxTxDbm,
       help: 'Transmit power. Check your local rules: the legal limit is often lower than the radio can do.',

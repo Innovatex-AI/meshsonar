@@ -31,6 +31,7 @@ import 'inbound.dart' show FloodScope;
 import 'packet.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
+import 'scope_guard.dart' show encodeSetFloodScope;
 
 /// What every MeshSonar ping starts with on the channel.
 const String pingPrefix = 'MS:';
@@ -1634,7 +1635,21 @@ class DefaultWardriveEngine implements WardriveEngine {
     await _overhearSub?.cancel();
     _overhearSub = null;
     _collector = null;
+    await _clearDriveScope();
     _stopping = false;
     _setStatus(EngineState.idle, 'Stopped');
+  }
+
+  /// The region the drive put on the radio stays in its memory until it reboots, for whatever app sends next. Taken off
+  /// here; the guard is reset first, so a message queued at the same moment sets its own region again.
+  Future<void> _clearDriveScope() async {
+    final lk = link;
+    if (floodScope == null || lk is! MeshCoreCompanionLink || !lk.isConnected || !lk.scopeGuard.supported) return;
+    lk.scopeGuard.reset();
+    try {
+      await lk.sendToolCommand(encodeSetFloodScope(FloodScope.radioDefault));
+    } catch (_) {
+      // the link dropped: the first send of the next one clears it
+    }
   }
 }
