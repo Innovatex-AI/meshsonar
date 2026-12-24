@@ -10,6 +10,7 @@ import '../app.dart';
 import 'claim_repeater_screen.dart' show claimOutcomeTitle;
 import 'claim_widgets.dart';
 import '../design/adaptive_tiles.dart';
+import '../design/app_surfaces.dart' show showAppToast;
 
 class ClaimRadioScreen extends StatefulWidget {
   const ClaimRadioScreen({super.key});
@@ -148,6 +149,9 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
     }
     return PopScope(
       canPop: !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _busy) showAppToast(context, 'A claim is running. Press Cancel first.');
+      },
       child: Scaffold(
         appBar: AppBar(title: const Text('Claim my radio')),
         body: SafeArea(child: ListView(key: const Key('claim-radio-screen'), padding: const EdgeInsets.all(Gap.l), children: body)),
