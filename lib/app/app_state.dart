@@ -479,12 +479,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return key;
   }
 
-  Future<DriverDevices> loadDriverDevices() => client.driverDevices(_requireKey());
+  Future<DriverDevices> loadDriverDevices() async => client.driverDevices(_requireKey());
 
   /// The key itself from the server's sealed copy (`kind` driver or mm). Not stored anywhere; the caller shows it for 30 s.
-  Future<RevealedKey> revealKeyOnServer(String kind, String id) => client.revealKey(_requireKey(), kind: kind, id: id);
+  Future<RevealedKey> revealKeyOnServer(String kind, String id) async => client.revealKey(_requireKey(), kind: kind, id: id);
 
-  Future<ServerDriveDetail> loadServerDrive(String sessionId) => client.driverDrive(_requireKey(), sessionId);
+  Future<ServerDriveDetail> loadServerDrive(String sessionId) async => client.driverDrive(_requireKey(), sessionId);
 
   Future<void> updateServerDrive(String sessionId, {String? label, bool clearLabel = false, bool? hidden}) async {
     // Hidden: a confirmation still waiting keeps nothing; the server drops the drive's positions by drive_ref (section 8.7).
@@ -499,7 +499,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     await clearDriverSummaryCache();
   }
 
-  Future<List<ReportRow>> loadServerReports() => client.driverReports(_requireKey());
+  Future<List<ReportRow>> loadServerReports() async => client.driverReports(_requireKey());
 
   /// Downloads everything the server holds for this account and opens the share sheet with it. Returns the file.
   Future<File> exportAccountData() async {
@@ -1162,6 +1162,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // The hub's own answer names one region (Columbus): with none viewed it is nobody's preset.
     return v != null && sc.region.slug == v.slug;
   }
+
+  /// The viewed region's preset is not known yet: its site config has not arrived (no signal, or just switched).
+  bool get viewingPresetUnknown => viewingRegion != null && !siteConfigIsForViewing;
 
   /// The viewed region's radio preset, with its provenance from the catalogue; null when none is on file (see
   /// [viewingPresetNone]) or while the site config is not the viewed region's yet. Never another region's, never a default.

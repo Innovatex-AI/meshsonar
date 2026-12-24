@@ -276,6 +276,8 @@ IconData categoryIcon(String coreId) => switch (coreId) {
   _ => Icons.podcasts,
 };
 
+String _bullets(List<String> lines) => [for (final l in lines) '•  $l'].join('\n');
+
 /// Turning on "Share with MeshSonar" (the master switch) asks first: that sheet is the data-collection disclosure. Every
 /// other category turns on at once and a toast says exactly what is shared, with Undo. Turning it off takes effect at once
 /// (collection stops, the unsent queue is deleted); with a driver key, so something may have been sent, the person is also
@@ -287,7 +289,7 @@ Future<void> setDataCategory(BuildContext context, AppState s, DataCategory c, b
         context,
         dialogKey: '${c.id}-on-dialog',
         title: 'Turn on: ${c.title}?',
-        body: AppScope.unitsOf(context).prose('Shared: ${c.shared.join('; ')}.\n\nNever shared: ${c.neverShared.join('; ')}.\n\n${c.destinationNow(s)}'),
+        body: AppScope.unitsOf(context).prose('${c.summary}\n\nShared\n${_bullets(c.shared)}\n\nNever shared\n${_bullets(c.neverShared)}\n\n${c.destinationNow(s)}'),
         confirmLabel: c.keepLabel,
       );
       if (!ok) return;

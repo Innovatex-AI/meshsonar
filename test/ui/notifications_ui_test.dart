@@ -304,6 +304,21 @@ void main() {
       expect(h.service.conversation(h.bobConv)!.mutedUntilMs, isNull);
     });
 
+    testWidgetsT('a channel nobody has written in yet is listed too, and can be muted', (tester) async {
+      final s = await install(tester);
+      final h = chat.Harness();
+      final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+      s.coordinator.attachChat(h.service);
+      await tester.pumpWidget(MaterialApp(home: ConversationAlertsScreen(s.runtime)));
+      expect(find.text('Ohio'), findsOneWidget);
+      await tester.tap(find.byKey(Key('notif-conv-menu-${ch.convKey}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mute'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ohio'), findsOneWidget);
+      expect(h.service.conversation(ch.convKey)!.notifyMode, NotifyMode.muted);
+    });
+
     testWidgetsT('without a chat service it says so', (tester) async {
       final s = await install(tester);
       await tester.pumpWidget(MaterialApp(home: ConversationAlertsScreen(s.runtime)));

@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byKey(const Key('telemetry-toggle')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('telemetry-on-dialog')), findsOneWidget);
-    expect(find.textContaining('Never shared: Direct messages and private channels'), findsOneWidget);
+    expect(find.textContaining('Never shared\n•  Direct messages and private channels'), findsOneWidget);
     await tester.tap(find.byKey(const Key('telemetry-on-dialog-cancel')));
     await tester.pumpAndSettle();
     expect(h.state.settings.telemetryEnabled, isFalse, reason: 'nothing changes without the confirmation');

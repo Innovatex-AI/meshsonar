@@ -206,9 +206,9 @@ class SettingsEntry {
 
   bool isAvailable(AppState s) => (available?.call(s) ?? true) && (page == null || settingsPage(page!).isAvailable(s));
 
-  /// "Driving > Battery details": where the row is, for a search result.
+  /// "Driving › Advanced battery settings": where the row is, for a search result.
   String get where =>
-      elsewhere ?? (page == null ? sectionInfo(section).title : '${sectionInfo(section).title} > ${settingsPage(page!).title}');
+      elsewhere ?? (page == null ? sectionInfo(section).title : '${sectionInfo(section).title} › ${settingsPage(page!).title}');
 }
 
 bool _isAndroid(AppState s) => defaultTargetPlatform == TargetPlatform.android;
