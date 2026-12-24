@@ -1132,7 +1132,7 @@ the answers are push frames on `rawPushes`):
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE0 | BK_INFO | u8 version: the app sends 2 (journal + live records, firmware 0.4+); firmware 0.3 and older ignore the byte |
+| 0xE0 | BK_INFO | u8 version: the app sends 3 (journal + live records, each with its own region; firmware after 2.4.0). Firmware 0.4 to 2.4 answers 2, 0.3 and older ignore the byte |
 | 0xE1 | BK_GET | u32 from_seq, u8 max_records (the app asks for 20) |
 | 0xE2 | BK_ACK | u8 n, n x (u32 first_seq, u32 last_seq): inclusive ranges published AND acked by the broker (QoS 1 PUBACK) |
 | 0xE3 | WEB_OPEN | u16 minutes (the app sends 10) |
@@ -1141,9 +1141,9 @@ Radio to app:
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region (0.3+), u8 protocol version (0.4+: 2). 18, 21 or 22 bytes; shorter = version 1 |
+| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region (0.3+), u8 protocol version (0.4+: 2, after 2.4.0: 3). 18, 21 or 22 bytes; shorter = version 1 |
 | 0xEE | LIVE_REC | v2 only: BK_REC's layout, pushed once per packet as it is heard; the record stays in the radio's backlog until acked |
-| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part |
+| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part. Version 3 sets bit 7 of kind and puts 3 x ASCII region before the raw part: publish under that region |
 | 0xEA | BK_DONE | u32 last_seq_sent, u32 remaining |
 | 0xEB | WEB_INFO | u8 on, u32 ipv4 (first octet in the low byte), u16 port, u16 minutes_left |
 

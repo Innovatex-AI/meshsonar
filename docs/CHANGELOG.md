@@ -5,6 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **A MeshSonar radio's packets from a trip reach the right region.** The phone now also takes what the radio logged in other regions and files each packet where it was heard. Before, those waited for the radio to join Wi-Fi and were lost after about 7 days. Needs the V4 firmware after 2.4.0.
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
