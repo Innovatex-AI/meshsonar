@@ -6,6 +6,12 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased]
 
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
+- **Messages from while your phone was away show at the right time and in the right order**, with any MeshCore radio. A message from a sender whose clock is wrong now goes right after the one that reached the radio before it, instead of at the reconnect time. An open chat puts them in their place instead of at the bottom.
+- **With MeshSonar Firmware 2.4.0 or later, the phone and the radio keep the same chats.** The app uses the time each message reached the radio, adds messages you typed on the radio and messages another app already took, shows when a message typed on the radio is delivered, and passes on what you have read, both ways. On a new phone the chats still on the radio come back.
+- **Reconnecting after a while makes one sound**, not one for every waiting message.
+- **iPhone: the app keeps waiting for your radio in the background**, so it can reconnect when the radio is back in range without being opened.
+- After reinstalling the app, #wardriving pings waiting on the radio no longer show up as a chat.
+- The "waiting-message queue was full" warning no longer shows for radios that hold 256 messages.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
 

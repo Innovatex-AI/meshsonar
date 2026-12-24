@@ -47,7 +47,10 @@ builds an alert from a message its radio handed over; no server, no remote push,
 * **After the app was closed:** the auto-connect radio (the starred one under [Saved radios](#saved-radios)) is reconnected within
   about a second of a start or of coming back to the front, with a strip "Reconnecting to <radio>…" and a Reconnect button if it gave
   up after about two minutes (1, 3, 6, 10, 15, 20, 30, 30 s). With Always it then keeps trying once a minute until the radio answers,
-  so a radio that comes back into range later is reconnected and the messages it stored meanwhile are pulled at once. **Settings > Radio > Auto-connect** decides when: **Always** (default, at
+  so a radio that comes back into range later is reconnected and the messages it stored meanwhile are pulled at once. They show at
+  the time they were sent (with MeshSonar Firmware 2.4.0+: the time they reached the radio, along with messages typed on the radio,
+  messages another app took, and what was read; [PROTOCOL.md](PROTOCOL.md) section 19) and make one sound together. On iPhone a try made in the
+  background stays open until the radio is back. **Settings > Radio > Auto-connect** decides when: **Always** (default, at
   launch and on every return to the front), **At launch only** (the launch retries run; a return to the front does nothing) or **Off**
   (never by itself; tap a radio to connect). Switching to Off stops a running try and clears a "Could not reach" line, so the strip
   never nags. The Reconnect button always works (you asked). Disconnecting or handing the radio to another app on purpose holds

@@ -458,21 +458,29 @@ over. A message with the same conversation, sender timestamp and text as one alr
 message id; a retried DM arrives again as a new frame). A `MSG_WAITING` that arrives while a drain is finishing starts one
 more round.
 
+**Time and order of messages that waited (2026-12-24, any MeshCore radio).** The queue is in arrival order and has no receive
+time. Everything handed over before the first `NO_MORE_MESSAGES` of a link waited on the radio (`InboundMessage.backlog`) and is
+filed by `ChatService.receivedAtMs`: at the sender's time; when that clock is clearly wrong (`message_time.dart`), right after the
+message before it in the queue, or at link-up when it is the first; a sender time still in the future goes to link-up. A message
+that arrives after that is filed at the phone's time whatever the sender's clock says, except old posts a room sends after a
+login, which keep their post time. On a phone that has not read this radio's channels yet, the queue is left alone until the
+channel list is here. A radio that serves its history replaces these times with its own (section 19).
+
 **Queue depth and alerts (wave 2C).** The radio does not report how many messages wait (no command, no field), so depth is only
 known after the fact: `MessageSync.onDrained(n)` / `lastDrainFrames` count the message frames one drain took (messages, contact
 text, undecodable contact messages, channel datagrams). `RadioQueueWatch` warns from 12 of 16 (75%) and says "may have been dropped"
-from 16, because eviction (oldest channel message, or the new DM) is silent. `DeviceLimits.assumedOfflineQueue` is the capacity used (16).
+from 16, because eviction (oldest channel message, or the new DM) is silent. `DeviceLimits.assumedOfflineQueue` is the capacity used (16) until one drain takes more than 24: then the radio has MeshCore's other size, 256.
 `PUSH_MSG_WAITING` is one byte through the lossy BLE queue, so a background wake can be missed; the next drain (connect, return to the
 front, 5 s poll while connected) is the recovery. What iOS does with the BLE link in the background is spike S1, not protocol:
 `docs/BACKGROUND_BLE_SPIKE.md`.
 
 **Deleting messages (1.0.10).** The companion protocol has no command to list, count or delete messages stored on the radio
-(checked against docs.meshcore.io/companion_protocol and the firmware: only `SYNC_NEXT_MESSAGE`). Stock firmware removes each
+(checked against docs.meshcore.io/companion_protocol and the firmware: only `SYNC_NEXT_MESSAGE`; MeshSonar Firmware 2.4.0 adds a read-only list, section 19). Stock firmware removes each
 message from its RAM queue as it hands it out; MeshSonar firmware 2.1.2 (`MSInbox`) removes it when the same link asks for the
 next one, and hands it out again after a drop. Either way a message is on the radio only until the app has stored it, so a
 delete in the app is a phone-side delete. The repeat paths (inbox re-send, a sender's DM retry with the same timestamp, a late
 channel copy) are why the app remembers deleted (radio, dedupe key) pairs for 30 days (`MessageRepository.insertInbound`). One
-radio, one collector: a message collected by one app is not offered to another app later, in MeshCore and here alike.
+radio, one collector: a message collected by one app is not offered to another app later; only the history of section 19 has it.
 
 ### 6.4 Chat frames (Nov 2026)
 
@@ -1214,3 +1222,35 @@ What the app downloads (every file checked against size and SHA-256 before it is
 
 The radio page shows the two ways side by side: "Over Bluetooth (uses this phone's internet)" (this) and "Over Wi-Fi"
 (WEB_OPEN, unchanged).
+
+## 19. Message history of a MeshSonar radio (`lib/radio/radio_history.dart`, `lib/chat/radio_history_book.dart`)
+
+MeshSonar Firmware 2.4.0 and later (`servesHistory`, from DEVICE_INFO `...-ms<ver>`). The frames are described in the firmware
+repository, `docs/message-history.md`: `MSG_GET` 0xF0 and `MSG_READ` 0xF1 from the app, `MSG_REC` 0xF8, `MSG_DONE` 0xF9 and
+`MSG_CHANGED` 0xFA from the radio. Sent with `sendNoReply`, answered as pushes on `rawPushes`. The normal queue (6.3) is read
+first and is unchanged, so every other radio works as before.
+
+`RadioHistorySync`, one per link (`RadioSessionChatAdapter.startHistory`):
+
+- starts when the first drain of the link has finished and the channel slots were read; sends nothing while a drain runs or a
+  direct message waits for its confirmation;
+- `MSG_GET` from the saved place, 8 records a page, until `more` = 0. `sent` in `MSG_DONE` tells how many records the page had: when
+  one was lost the page is asked for again, later in smaller pages. No answer in 6 s: asked again, then after 30 s;
+- `MSG_CHANGED`: reads again from that record, 1.2 s later, so several become one request;
+- another `store_id`: the radio's history file is new, so it is read from the start;
+- `MSG_READ` 1.2 s after a chat was read on the phone, and at connect for chats read while disconnected.
+
+`ChatHistoryBook` puts the records into the chat store. The place (`radio_history:<radio key>` in the chat settings) is saved in the
+same transaction as the messages. The place goes back to the oldest direct message typed on the radio that is not delivered or
+failed yet.
+
+| Record | What happens |
+|---|---|
+| Received, already on the phone (same chat, sender time and text) | Moves to the radio's receive time when it waited on the radio, or reached the phone more than a minute later. Not when flag bit 3 (clock not trusted) is set. |
+| Received, not on the phone | Added, once. Alerts like any waiting message, unless it was read on the radio or is over a day old. Never added: a message deleted on the phone, #wardriving, MeshTrack's own messages, a channel whose key the phone does not have (`key` holds a hash of it). From a blocked sender: added as read, no alert. |
+| Sent by this phone | Matched; its time never changes. A confirmation the phone missed counts. |
+| Sent by another app through this radio | Added as your own message. |
+| Typed on the radio | Added as your own message (`on_radio`). The radio sends and retries it: it never enters the outbox. |
+
+The first time a radio's history is read (new phone, reinstall) nothing alerts, and only the last 24 hours can be unread. Chat
+database v9 adds `messages.history_id`, `filed` (0 phone time, 1 waited on the radio, 2 the radio's time) and `on_radio`.
