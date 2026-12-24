@@ -53,7 +53,8 @@ Map<String, double?> lastPingEchoes(DrivePing? p) {
 }
 
 /// The pins for the car's map, at most [limit], as maps for the platform channel:
-/// {key, name, lat, lon, status (ok|weak|quiet|heard|none), word, lastTsMs?, mine, km}.
+/// {key, name, lat, lon, status (ok|weak|quiet|heard|none), word, lastTsMs?, mine, km, away?}; [distance] writes 'away' in the
+/// app's own units.
 ///
 /// [mineStatus] is My repeaters: key -> {status, word, lastTsMs} (from the hub; may be empty when it did not load).
 /// [heard] is [heardOnDrive] of this drive's pings (a key or a whole-byte prefix of one).
@@ -65,6 +66,8 @@ List<Map<String, Object?>> nearestCarRepeaters({
   Map<String, Map<String, Object?>> mineStatus = const {},
   Map<String, int> heard = const {},
   Map<String, double?> lastPing = const {},
+  bool driving = true,
+  String Function(double metres)? distance,
   int limit = carMapMaxPins,
 }) {
   final rows = <({RepeaterRef r, double km, bool mine})>[];
@@ -116,7 +119,8 @@ List<Map<String, Object?>> nearestCarRepeaters({
           last = h;
         } else {
           status = 'none';
-          word = x.mine ? 'Yours' : 'Not heard on this drive';
+          // The pin already says "Yours" for the person's own ('mine'); no drive running = nothing to say about being heard.
+          word = x.mine || !driving ? '' : 'Not heard on this drive';
         }
         return <String, Object?>{
           'key': k,
@@ -129,6 +133,7 @@ List<Map<String, Object?>> nearestCarRepeaters({
           'mine': x.mine,
           'room': x.r.isRoom,
           'km': double.parse(x.km.toStringAsFixed(2)),
+          if (distance != null) 'away': distance(x.km * 1000),
           'lastPing': lp != null,
           if (lp?.snr != null) 'snr': double.parse(lp!.snr!.toStringAsFixed(1)),
         };

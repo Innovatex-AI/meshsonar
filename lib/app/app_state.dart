@@ -246,9 +246,39 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   /// Routes one incoming link: an app action (Siri, the widget, a Live Activity tap), a plan link to [planInbox], a
   /// Network route to [networkInbox]; anything else is ignored.
-  bool offerLink(Uri u) => _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u);
+  bool offerLink(Uri u) => _meshLink(u) || _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u) || _siteLink(u);
 
-  /// What an app action asked the shell for: 'chat', 'drive', 'open:SCREEN', 'announce:wide' or 'announce:near', 'zoom:LEVELS'; the
+  /// A meshsonar.com page the phone sent here that no screen of the app shows: opened as the web page it is, not dropped.
+  bool _siteLink(Uri u) {
+    if (u.scheme != 'https' || !(u.host == 'meshsonar.com' || u.host.endsWith('.meshsonar.com'))) return false;
+    tabRequest.value = 'web:$u';
+    return true;
+  }
+
+  /// `meshcore://contact/add…` and `meshcore://channel/add…` from another app: the shell asks, then adds it.
+  bool _meshLink(Uri u) {
+    if (u.scheme != 'meshcore') return false;
+    tabRequest.value = 'mesh:$u';
+    return true;
+  }
+
+  DateTime? _startDriveAsked;
+
+  /// Start drive was asked for (Siri, the car, the widget) before the radio is connected, as when that opened the app: the
+  /// drive starts if the radio connects within a minute. Returns what to tell the person.
+  String startDriveWhenConnected() {
+    _startDriveAsked = services.clock();
+    return 'Connect your radio. The drive starts when it is connected.';
+  }
+
+  void _startDriveIfAsked() {
+    final at = _startDriveAsked;
+    _startDriveAsked = null;
+    if (at == null || driving || services.clock().difference(at).abs() > const Duration(minutes: 1)) return;
+    unawaited(startDrive());
+  }
+
+  /// What an app action asked the shell for: 'chat', 'drive', 'mesh:LINK', 'web:URL', 'open:SCREEN', 'announce:wide' or 'announce:near', 'zoom:LEVELS'; the
   /// shell takes it ([takeTabRequest]).
   final ValueNotifier<String?> tabRequest = ValueNotifier<String?>(null);
 
@@ -273,11 +303,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           if (driving) {
             _say('A drive is already running.');
           } else if (!connected) {
-            _say('Connect your radio, then press Start drive.');
+            _say(startDriveWhenConnected());
           } else {
             unawaited(startDrive());
           }
         } else if (path == 'stop') {
+          _startDriveAsked = null;
           if (driving) unawaited(stopDrive());
         } else if (path == 'ping') {
           if (driving) {
@@ -2589,6 +2620,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       onRadioConnected?.call(device, kind, info);
       _observerOnConnected();
       _startRadioBattery();
+      _startDriveIfAsked();
       return true;
     } catch (e) {
       if (gen != _connectGen) return false; // cancelled: no error to show
@@ -2969,12 +3001,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         lastHeard: _actLastPing == null ? null : !_actLastPing!.heardNothing,
       );
 
+  @visibleForTesting
+  void debugActivityUpdate() => _activityUpdate();
+
   /// Sends the numbers to the Live Activity when they changed: at once after a ping, else at most every 10 s.
   void _activityUpdate({bool now = false}) {
     if (!driving || _actShown == null) return; // not started yet, or already ended
     final st = _activityState();
-    if (st == _actShown) return;
     final t = services.clock();
+    // Unchanged (parked): still sent every 5 minutes, or the iPhone marks the activity as out of date after 15.
+    if (st == _actShown && _actShownAt != null && t.difference(_actShownAt!) < const Duration(minutes: 5)) return;
     if (!now && _actShownAt != null && t.difference(_actShownAt!) < const Duration(seconds: 10)) return;
     _actShown = st;
     _actShownAt = t;

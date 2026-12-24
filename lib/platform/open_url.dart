@@ -11,6 +11,16 @@ Future<bool> openExternalUrl(Uri url) async {
   }
 }
 
+/// Shows a web page in a browser page over the app. For our own site's links: handed to the system they would open this app
+/// again.
+Future<bool> openInAppBrowser(Uri url) async {
+  try {
+    return await launchUrl(url, mode: LaunchMode.inAppBrowserView);
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Opens this app's page in the phone's Settings app (where Bluetooth and Location permission are switched back on).
 Future<bool> openAppSettingsPage() async {
   try {
