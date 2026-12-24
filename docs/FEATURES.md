@@ -61,7 +61,8 @@ builds an alert from a message its radio handed over; no server, no remote push,
 * **What is NOT claimed:** delivery while MeshSonar is in the background or closed. Whether iOS keeps the link is the open spike S1
   (`docs/BACKGROUND_BLE_SPIKE.md`); experiments (wake keeper, other Bluetooth engine) sit in Settings > Diagnostics > Background Bluetooth
   test with a log that survives the app being closed.
-* **Android:** foreground service of type connectedDevice with a quiet "Connected to <radio>" notification while a radio is connected.
+* **Android:** foreground service of type connectedDevice with a quiet "Connected to <radio>" notification while a radio is connected; it says so
+  when the radio drops, and ends with the app. Each sound and vibrate combination has its own notification channel.
   Written but not compiled (no Android toolchain on the build Mac).
 
 ## App shell: five tabs

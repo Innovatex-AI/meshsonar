@@ -514,7 +514,21 @@ fifth try on, `maxDmTextBytesFor`). A channel send answers only OK, never an ack
 (1190-1195): for a slot that exists the session retries once after 300 ms, then reports `noSuchChannel`. A command that gets no
 answer within 5 s is reported as `queued` ("may still send"), never as failed. The flood scope (`ScopeGuard`) is set inside the
 same queue slot, right before the send; a ping that follows a scoped chat message first clears the override, so a scope can
-not leak into the wardrive channel (the override is global radio state, 491-525).
+not leak into the wardrive channel (the override is global radio state, 491-525). The override outlives the link (RAM only, not
+reset by APP_START), so `[54][0]` also goes out on every connect to firmware code 8 or later, at drive stop and before a planned
+disconnect.
+
+A channel post is tied to the channel's key, not its slot number: `GET_CHANNEL` runs in the same queue slot right before the send,
+the channel's new slot is used when it moved, and nothing is sent when it is gone. A post without an answer may be on the air; it
+is shown as sent and never sent again by itself, because every send carries a new timestamp and would be a second post.
+
+**What the app adds for itself comes off again** (`radio_leftovers.dart`, file `radio_leftovers.json`, written before the radio is
+changed). The wardrive channel a drive added is removed at drive stop, after the waiting messages were read; a repeater check on
+firmware code 12 or older adds a nameless contact and removes it (code 13+ needs none, a full list is never touched). What a crash
+left is removed at the next connect to that radio. A channel that was renamed, or that the person joined, stays.
+
+`CHANNEL_DATA_RECV` (27) shares the message queue. The queue has no peek and no way to put a packet back, so it is read past to
+reach the messages behind it; its type and size are logged, its content is not used.
 
 ## 7. Known discrepancies and choices
 
@@ -586,7 +600,7 @@ else.
 
 A channel's `region_scope` (from a `meshcore://channel/add?...&region_scope=` link or the Region row of channel info) is sent
 with every flood of that channel through `ScopeGuard` (`SET_FLOOD_SCOPE_KEY` right before the send, cleared before the next ping).
-The 16-byte key is derived from the region name like a hashtag key: `sha256("#" + lower-case name)[0..16]`. **Assumption, not yet
+The 16-byte key is derived from the region name like a hashtag key: `sha256("#" + name)[0..16]`, with the name exactly as typed (firmware `getAutoKeyFor`). **Assumption, not yet
 verified on a real radio against a region configured on a repeater**; no scope is set by default (whole mesh).
 
 ## 11. Contacts: management frames, auto-add and the phone-is-master sync (M2, Nov 2026)
@@ -1013,7 +1027,8 @@ official app had this bug twice (v1.11.0 "adding contacts manually would set pat
 
 - **Edit** (favourite on or off): `GET_CONTACT_BY_KEY` first, then `ADD_UPDATE_CONTACT` with THAT copy and only bit 0 of
   the flags byte changed. Route, last-advert time, position, name, type and the other flag bits go back as the radio holds
-  them. If the flag already agrees nothing is written.
+  them. If the flag already agrees nothing is written. The radio's flag wins over the phone's, except for a change made here
+  that has not been written yet.
 - **Add** (by hand, link, scan, "New nodes nearby", "Add to radio", or a send the radio answered "not a contact" to):
   `GET_CONTACT_BY_KEY` first; when the radio has it, its copy is taken and nothing is written; otherwise it is written with
   `out_path_len` 0xFF (unknown), never 0 (direct) and never the phone's copy of a route. `last_advert` is the advert's own

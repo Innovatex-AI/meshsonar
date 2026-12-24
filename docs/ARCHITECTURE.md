@@ -539,6 +539,7 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `radio/message_sync.dart` | radio | `MessageSync`: persist-first idempotent drain of the offline queue, polling fallback. |
 | `radio/radio_history.dart` | radio | Codec of the radio's message history (MeshSonar Firmware 2.4.0+) and `RadioHistorySync`: reads it after the first drain of each link, tolerates lost frames and drops, sends read marks. |
 | `radio/scope_guard.dart` | radio | `ScopeGuard`, `encodeSetFloodScope`. |
+| `radio/radio_leftovers.dart` | radio | `RadioLeftovers`: what the app added to a radio for itself, written down until it is off again. |
 | `radio/airtime.dart` | radio | `loraAirtimeMs`, `groupTextPacketBytes`, `directTextPacketBytes`. |
 | `radio/inbound.dart` | radio | `InboundMessage`, `SendResult`, `FloodScope`, `RadioContact`, `ContactListing`, `RadioChannel`, `DeviceLimits`, `RadioEvent` subclasses. |
 | `radio/ping_gate.dart` | radio | `PingGate`, `PingDecision`, `PingSkipReason`, `PingSkippedException`, `AlwaysGoPingGate`. |

@@ -11,7 +11,20 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Reconnecting after a while makes one sound**, not one for every waiting message.
 - **iPhone: the app keeps waiting for your radio in the background**, so it can reconnect when the radio is back in range without being opened.
 - After reinstalling the app, #wardriving pings waiting on the radio no longer show up as a chat.
-- The "waiting-message queue was full" warning no longer shows for radios that hold 256 messages.
+- The "waiting-message queue was full" warning only shows when the count matches a full queue.
+- **Your radio stays as you left it for other apps.** A waiting message only goes out through the radio, and to the channel, it was written for. Restoring a backup never replaces a channel that is on the radio. Renaming or deleting a channel checks that it is still in its place. A favourite set in another app stays.
+- **A drive cleans up after itself.** If the drive added #wardriving to your radio, it is taken off when the drive ends, or at the next connect if the app was closed. If you joined the channel yourself, it stays.
+- A region set for one channel no longer sticks to your other messages after a reconnect, or in another app.
+- Region names keep their capital letters, so they match what the repeaters use.
+- A channel message is not sent again when only the radio's answer was lost.
+- **With two radios, a person's chat shows in the list and the badge on both.**
+- A stored message from someone whose radio clock is days slow no longer hides far up in the chat.
+- Deleting an old message keeps your place in the chat.
+- Reactions show as words in banners, and when the message they belong to is not loaded.
+- **iPhone:** a reply typed on a notification while the app was closed is kept as a draft, and a notification says it was not sent.
+- **Android:** quiet hours, Sound and Vibrate do what they say. The standing notification says when the radio is not connected, and goes away with the app.
+- MeshSonar radios: the PIN choice 000000 is called Default PIN.
+- Packets stored on a MeshSonar radio are filed under the region the radio heard them in.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
 
