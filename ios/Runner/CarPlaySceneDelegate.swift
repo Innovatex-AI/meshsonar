@@ -9,8 +9,8 @@ import UIKit
 /// `com.apple.developer.carplay-driving-task` on 8 Dec 2026 and an app holds one CarPlay category, so the messaging tabs of
 /// builds 101-102 are gone from the car screen; Siri messaging keeps working, MessageIntents.swift). Build 104 tabs, most
 /// important first (a car that allows fewer drops the last): Map (with a Layers button: repeaters near you, my repeaters,
-/// spots to drive), Drive here (coverage gaps, Directions hands off to Apple Maps), Drive (with the radio), Conditions
-/// (the radio outlook where you are), My repeaters. Build 103's tabs:
+/// spots to drive), Drive here (coverage gaps, Directions hands off to Apple Maps), Drive (with the radio), Propagation
+/// (the radio outlook where you are), Repeaters (my repeaters). What they hold:
 ///
 ///  * Map: Apple's map with the 12 repeaters that matter near the car as coloured pins (the person's own first when close,
 ///    then the nearest; green OK or heard a ping of this drive, yellow Weak, red Quiet, grey not heard). A pin's card shows
@@ -266,6 +266,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         selected = pins.firstIndex(where: { ($0.userInfo as? String) == key }) ?? NSNotFound
       }
       self.pinsSetAt = Date()
+      map.title = pins.isEmpty ? self.emptyMapTitle(located: args["lat"] != nil) : Self.layerTitle(self.layer)
       map.setPointsOfInterest(pins, selectedIndex: selected)
     }
   }
@@ -281,6 +282,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     case "mine": return "My repeaters"
     case "spots": return "Spots to drive"
     default: return "Repeaters near you"
+    }
+  }
+
+  /// This template has no empty screen of its own, so the title says why there are no pins.
+  private func emptyMapTitle(located: Bool) -> String {
+    if Self.asleep { return Self.openTitle }
+    if !located { return locationOff ? "Location is off for MeshSonar" : "Waiting for your location" }
+    switch layer {
+    case "mine": return "No repeaters of yours yet"
+    case "spots": return "No spots to drive nearby"
+    default: return "No repeaters nearby"
     }
   }
 
