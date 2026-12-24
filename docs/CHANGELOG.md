@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [1.0.26+137] — 2026-12-24 — The same words, colors and maps as the website
 
 - **One name for each thing, the same as on the website:** packet types (Channel message, Direct message, Announce), ages ("3 d ago"), menu paths (Settings › Account), and the Analytics pages and their order (Signal, Links, Repeaters, Shared IDs, Find a free ID).
 - **One signal scale everywhere:** Edge, Weak, Fair, Good, Excellent, the same bands as the coverage map for your region's spreading factor. Drives, messages, packets, neighbors and traces used to have cut-offs of their own.
