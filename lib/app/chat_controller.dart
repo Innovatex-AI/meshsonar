@@ -191,6 +191,9 @@ class ChatController extends ChangeNotifier {
     if (s != null && s.isConnected) await s.logout(key);
   }
 
+  /// How often a failed read of the radio's channels is tried on connect.
+  static const int _channelTries = 3;
+
   /// Call when the radio session changes (connect, reconnect: a new session object; null: dropped). Safe to call often.
   Future<void> onSession(r.RadioSession? session, {TxArbiter? arbiter}) async {
     if (identical(session, _session)) return;
@@ -223,9 +226,14 @@ class ChatController extends ChangeNotifier {
         _changed();
       }
     });
-    if (id != null) await admin.syncFromRadio(id);
+    var channelsRead = id == null;
+    for (var i = 0; !channelsRead && i < _channelTries && identical(_session, session) && session.isConnected; i++) {
+      channelsRead = await admin.syncFromRadio(id!);
+    }
     adapter.takeMessages();
-    adapter.startHistory();
+    // Not without the channels: a channel message in the radio's history whose channel is unknown would be passed over for
+    // good. It stays on the radio for the next connect or refresh.
+    if (channelsRead) adapter.startHistory();
     service.notifyRadioReady();
     // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
     if (identical(_session, session)) rooms.onSession(session, id);
@@ -284,7 +292,7 @@ class ChatController extends ChangeNotifier {
     try {
       await s.syncMessagesNow();
     } catch (_) {}
-    if (id != null) await admin.syncFromRadio(id);
+    if (id != null && await admin.syncFromRadio(id) && identical(_session, s)) _adapter?.startHistory();
     unawaited(_adapter?.syncContacts());
     _changed();
   }

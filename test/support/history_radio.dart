@@ -32,6 +32,9 @@ class HistoryRadio {
   /// The link drops after this many more MSG_REC frames.
   int? dropAfterRecs;
 
+  /// This many GET_CHANNEL commands are answered with an error.
+  int failChannelReads = 0;
+
   /// MSG_GET is not answered while true.
   bool deaf = false;
   HistoryLinkSim? link;
@@ -143,6 +146,10 @@ class HistoryLinkSim implements ByteTransport {
         }
         _emit(encodeEndOfContacts(5));
       case Cmd.getChannel:
+        if (r.failChannelReads > 0) {
+          r.failChannelReads--;
+          return _emit(encodeErr(ErrCode.badState));
+        }
         final c = r.channels[f[1]];
         _emit(f[1] >= 4 ? encodeErr(ErrCode.notFound) : encodeChannelInfo(f[1], c?.$1 ?? '', c?.$2 ?? Uint8List(16)));
       case Cmd.syncNextMessage:
