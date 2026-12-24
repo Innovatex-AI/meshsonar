@@ -5,7 +5,7 @@
 //   Coverage:    Drives (history and reports), Planner (the Plan tab), Propagation Lab
 //   Radio tools: Trace path, Discover nearby nodes, Discover regions, Announce, Rx log, Noise floor, Telemetry (the
 //                official MeshCore names; this is the ONE list of them), Wardrive channel
-//   Community:   MeshTrack, Leaderboard, Set up a repeater observer
+//   Community:   MeshTrack, Leaderboard, Run an observer
 //
 // The Planner and the Network explorer are full-screen tabs of their own (AppTab.plan, AppTab.network); while one shows,
 // the bar marks Tools and tapping Tools comes back here. Requests for a Tools item from anywhere go through

@@ -189,8 +189,8 @@ void main() {
     expect(retired.hasMatch(copy), isFalse, reason: retired.firstMatch(copy)?.group(0));
   });
 
-  test('the observer guide, More and Settings use one name each: Set up a repeater observer, Observer, My radios', () {
-    expect(observerJoinTitle, 'Set up a repeater observer');
+  test('the observer guide, More and Settings use one name each: Run an observer, Observer, My radios', () {
+    expect(observerJoinTitle, 'Run an observer');
     expect(observerJoinIntro, contains('Settings › '));
     // Build 71: More keeps the guide's row (titled by observerJoinTitle itself); the Observer and Claimed radios rows moved
     // into Settings, so those two names are checked where they live now: the Settings sections.

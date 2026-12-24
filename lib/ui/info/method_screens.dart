@@ -46,10 +46,10 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
         'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
-    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools › Set up a repeater observer shows how.',
+    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools › Run an observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
-    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colors. Set them once in Map › Layers › Appearance.',
+    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colors. Set them once in Map › Layers › Style.',
     <String>[
       'Links by SNR › Backbone only keeps the busiest links, the ones that carry half of everything heard.',
       'Long-press the map for What\'s here: the nearest repeaters and how far they are.',
@@ -58,7 +58,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Check your repeaters', [
     'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
         'The website and the V4 show the same check-up in the same words.',
-    'On the website, Analytics › Yours › My Messages answers "Did my message get out?" for the channel messages you sent.',
+    'On the website, Analytics › My Messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
     'Tools › Planner draws a link over real terrain and predicts the signal at each end. Tools › Propagation Lab says whether tonight carries farther than normal air, '
@@ -73,7 +73,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Go deeper', [
     <String>[
       'Method (Settings › Help & about › Help › Method): every threshold behind the map, the check-up and the forecasts.',
-      'meshsonar.com/how-we-ping: the airtime limit and the formula.',
+      'meshsonar.com/method: the airtime limit and the formula.',
     ],
   ], fold: true),
 ];

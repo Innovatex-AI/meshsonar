@@ -104,11 +104,12 @@ bool _claim(String screen) {
 }
 
 /// What an earlier run of this walk already worked (CRAWL_RESUME: a file). A walk the graphics driver of a container ends goes on after
-/// the item it died on: "T" is written before a tap, "O" once it opened a page (that one is tapped again, to reach the page).
+/// the item it died on: "T" is written before a tap, "O" when it goes on into the page that opened (tapped again, to reach
+/// the page), "W" when that page is done.
 final File? _resume = Platform.environment['CRAWL_RESUME'] == null ? null : File(Platform.environment['CRAWL_RESUME']!);
 final Set<String> _before = () {
   final lines = _resume != null && _resume!.existsSync() ? _resume!.readAsLinesSync() : const <String>[];
-  final opened = {for (final l in lines) if (l.startsWith('O ')) l.substring(2)};
+  final opened = {for (final l in lines) if (l.startsWith('O ')) l.substring(2)}..removeAll({for (final l in lines) if (l.startsWith('W ')) l.substring(2)});
   return {for (final l in lines) if (l.startsWith('T ')) l.substring(2)}..removeAll(opened);
 }();
 void _note(String kind, String key) => _resume?.writeAsStringSync('$kind $key\n', mode: FileMode.append, flush: true);
@@ -488,10 +489,11 @@ class _Crawler {
                           ? 'painted'
                           : 'nothing';
       _say('ITEM ${jsonEncode({...where, 'result': result, 'detail': err.isNotEmpty ? err.join(' / ') : outside.isNotEmpty ? outside.join(' ') : moved ? '${away ? '${ShellController.active?.tab.name} tab: ' : ''}$name1' : ''})}');
-      if (moved) _note('O', key);
       if (moved) {
         if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
+          _note('O', key);
           await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
+          _note('W', key);
         }
         await _go(path);
         return;
@@ -539,7 +541,7 @@ void main() {
     for (final c in ['plugins.flutter.io/url_launcher', 'plugins.flutter.io/url_launcher_linux', 'dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
-        return true;
+        return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
       });
     }
     await app.main();
@@ -590,7 +592,7 @@ void main() {
         if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
         if (_root == 'map:layers') {
           final open = find.byKey(const Key('drive-map-layers')).hitTestable();
-          if (open.evaluate().isNotEmpty) await t.tap(open);
+          if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty && open.evaluate().isNotEmpty) await t.tap(open);
           await pumpFor(t, const Duration(milliseconds: 900));
         } else if (parts.length > 1) {
           final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));

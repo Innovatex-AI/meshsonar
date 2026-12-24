@@ -548,7 +548,7 @@ class _NodePickerState extends State<_NodePicker> {
             title: Text(p.name),
             subtitle: Text([
               if (p.mine) 'Claimed',
-              p.room ? 'Room' : 'Repeater',
+              p.room ? 'Room server' : 'Repeater',
               if (p.km != null) units.distance(p.km! * 1000),
             ].join(' · ')),
             trailing: inPlan.contains(p.key)

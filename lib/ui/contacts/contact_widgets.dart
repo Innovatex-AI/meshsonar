@@ -10,7 +10,7 @@ import '../design/tokens.dart';
 String contactTypeLabel(ContactType t) => switch (t) {
       ContactType.companion => 'Person',
       ContactType.repeater => 'Repeater',
-      ContactType.room => 'Room',
+      ContactType.room => 'Room server',
       ContactType.sensor => 'Sensor',
     };
 

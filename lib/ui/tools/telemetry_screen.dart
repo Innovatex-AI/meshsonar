@@ -21,7 +21,7 @@ import '../../radio/path_tools.dart' show meshId, unnamedLabel;
 /// "45.0 °C" or "113.0 °F".
 String formatTemperature(double celsius, {required bool imperial}) => formatTemperatureC(celsius, imperial: imperial);
 
-String _typeWord(int t) => switch (t) { AdvType.chat => 'Chat', AdvType.repeater => 'Repeater', AdvType.room => 'Room', AdvType.sensor => 'Sensor', _ => 'Node' };
+String _typeWord(int t) => switch (t) { AdvType.chat => 'Companion', AdvType.repeater => 'Repeater', AdvType.room => 'Room server', AdvType.sensor => 'Sensor', _ => 'Node' };
 
 /// Repeaters, rooms and sensors first (they answer), then chat contacts; by name inside each group.
 List<RadioContact> telemetryContactOrder(Iterable<RadioContact> all) {
@@ -369,7 +369,7 @@ class _ResultCard extends StatelessWidget {
       TelemetryStatus.refused => (NoteKind.info, 'The radio refused'),
       TelemetryStatus.notConnected => (NoteKind.problem, 'No radio'),
       TelemetryStatus.tooSoon => (NoteKind.info, 'Please wait a moment'),
-      TelemetryStatus.cancelled => (NoteKind.info, 'Cancelled'),
+      TelemetryStatus.cancelled => (NoteKind.info, 'Canceled'),
     };
     if (!r.ok) {
       final detail = r.status == TelemetryStatus.noContact ? '${r.detail ?? ''} Discover nearby nodes can find and add it.' : (r.detail ?? '');

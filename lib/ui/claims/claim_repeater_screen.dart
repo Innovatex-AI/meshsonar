@@ -20,7 +20,7 @@ import '../../radio/path_tools.dart' show meshId, unnamedLabel;
 String claimOutcomeTitle(ClaimOutcome o) => switch (o) {
       ClaimOutcome.verified => 'The repeater is yours',
       ClaimOutcome.alreadyYours => 'Already yours',
-      ClaimOutcome.cancelled => 'Cancelled',
+      ClaimOutcome.cancelled => 'Canceled',
       ClaimOutcome.noRadio => 'Connect your radio',
       ClaimOutcome.radioLost => 'The radio disconnected',
       ClaimOutcome.notAdmin => 'Not the admin password',

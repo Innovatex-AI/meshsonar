@@ -210,13 +210,13 @@ class TelemetryTool with ToolChanges {
     final now = _clock();
     final who = c.name.isEmpty ? c.publicKeyHex.substring(0, 8) : c.name;
     if (cancel != null && cancel.isCancelled) {
-      return TelemetryResult(TelemetryStatus.cancelled, who, now, keyHex: c.publicKeyHex, detail: 'Cancelled.');
+      return TelemetryResult(TelemetryStatus.cancelled, who, now, keyHex: c.publicKeyHex, detail: 'Canceled.');
     }
     return switch (res) {
       RemoteDone<TelemetryResult>(:final value) => value,
       RemoteNoReplyResult<TelemetryResult>() => out ?? TelemetryResult(TelemetryStatus.silent, who, now, keyHex: c.publicKeyHex, detail: '$who did not answer.'),
       RemoteDroppedResult<TelemetryResult>() => TelemetryResult(TelemetryStatus.tooSoon, who, now, keyHex: c.publicKeyHex, detail: 'The radio is busy with another request.'),
-      RemoteCancelledResult<TelemetryResult>() => TelemetryResult(TelemetryStatus.tooSoon, who, now, keyHex: c.publicKeyHex, detail: 'Cancelled.'),
+      RemoteCancelledResult<TelemetryResult>() => TelemetryResult(TelemetryStatus.tooSoon, who, now, keyHex: c.publicKeyHex, detail: 'Canceled.'),
       RemoteRefusedResult<TelemetryResult>() => TelemetryResult(TelemetryStatus.refused, who, now, keyHex: c.publicKeyHex, detail: 'The request was refused.'),
       RemoteFailedResult<TelemetryResult>() => TelemetryResult(TelemetryStatus.refused, who, now, keyHex: c.publicKeyHex, detail: 'The request failed.'),
     };
@@ -257,14 +257,14 @@ class TelemetryTool with ToolChanges {
     final now = _clock();
     final who = c.name.isEmpty ? c.publicKeyHex.substring(0, 8) : c.name;
     TelemetryResult fail(TelemetryStatus s, String d) => TelemetryResult(s, who, now, keyHex: c.publicKeyHex, detail: d);
-    if (cancel != null && cancel.isCancelled) return fail(TelemetryStatus.cancelled, 'Cancelled.');
+    if (cancel != null && cancel.isCancelled) return fail(TelemetryStatus.cancelled, 'Canceled.');
     if (!radio.isConnected) return fail(TelemetryStatus.notConnected, 'No radio is connected.');
     if (user) {
       // A person's tap is never refused for the tool's spacing: it waits out the cooldown (and a request already
       // running) and then goes, a few seconds later. Cancel and a lost radio still end it at once.
       if (!await _waitTurn(cancel)) {
         return (cancel != null && cancel.isCancelled)
-            ? fail(TelemetryStatus.cancelled, 'Cancelled.')
+            ? fail(TelemetryStatus.cancelled, 'Canceled.')
             : fail(TelemetryStatus.notConnected, 'No radio is connected.');
       }
     }
@@ -303,7 +303,7 @@ class TelemetryTool with ToolChanges {
       final wait = waitFor?.call(reply) ??
           Duration(milliseconds: (reply.estTimeoutMs + waitSlack.inMilliseconds).clamp(minWait.inMilliseconds, maxWait.inMilliseconds));
       final f = await waiter.wait(wait);
-      if (cancel != null && cancel.isCancelled) return fail(TelemetryStatus.cancelled, 'Cancelled.');
+      if (cancel != null && cancel.isCancelled) return fail(TelemetryStatus.cancelled, 'Canceled.');
       if (f == null) {
         return fail(TelemetryStatus.silent, '$who did not answer in ${wait.inSeconds} s. It may be out of range or asleep.');
       }

@@ -471,12 +471,12 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
   }
 
-  /// "Claim this radio" (it then shows on your account and the site), "On your account" once claimed, or nothing where a
+  /// "Claim my radio" (it then shows on your account and the site), "On your account" once claimed, or nothing where a
   /// claim can't be made yet (phone still setting up, server without claims, the Simulator).
   String? _claimLabel(AppState s) {
     final me = s.selfInfo;
     if (me == null || s.radioKind == RadioKind.simulator || !s.hasKey || !s.keyApproved || s.uploadSiteConfig?.nodeClaims != true) return null;
-    return s.claims.owns(me.publicKey) ? 'On your account' : 'Claim this radio';
+    return s.claims.owns(me.publicKey) ? 'On your account' : 'Claim my radio';
   }
 
   @override

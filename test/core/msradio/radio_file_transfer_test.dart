@@ -272,7 +272,7 @@ void main() {
       await fx.cancel();
       final res = await f;
       expect(res.ok, isFalse);
-      expect(res.message, 'Cancelled.');
+      expect(res.message, 'Canceled.');
       expect(r.cmds, contains(FxCmd.abort));
       expect(fx.last.phase, FxPhase.cancelled);
     });

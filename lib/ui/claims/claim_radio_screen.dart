@@ -94,7 +94,7 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
           key: const Key('claim-radio-start'),
           style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
           icon: const Icon(Icons.verified_user_outlined),
-          label: const Text('Claim this radio'),
+          label: const Text('Claim my radio'),
           onPressed: connected ? _start : null,
         ),
         if (!connected)

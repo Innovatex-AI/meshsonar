@@ -492,7 +492,7 @@ const List<SettingsEntry> settingsEntries = [
       'What every color and symbol on the maps means.',
       was: 'About', keywords: ['legend', 'colour legend', 'color legend', 'colours', 'colors', 'key', 'hexagon', 'snr', 'grey', 'no reply', 'link lines', 'help', 'info'],
       elsewhere: 'Help & about › Help'),
-  SettingsEntry('terms-of-service-link', 'about-section', 'Terms of service', 'Use of MeshSonar, photos and chat, reports. On the website.',
+  SettingsEntry('terms-of-service-link', 'about-section', 'Terms of service', 'The rules for using MeshSonar. On the website.',
       was: 'Privacy & data sharing', keywords: ['terms', 'tos', 'legal', 'rules', 'conditions'],
       elsewhere: 'Help & about › Help'),
   // Build 77: one name, one place. The Settings row is gone; search still finds it and opens Help.

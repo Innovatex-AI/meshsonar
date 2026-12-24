@@ -2,7 +2,7 @@
 // the tab and the tab bar and mini drive bar stay in view. Its root is the Settings list itself (settings_screen.dart).
 //
 // Build 83 (overhaul pass 1): the More list is gone. What it held now lives where a MeshCore companion keeps it:
-//   Drives, Leaderboard, Observers, Set up a repeater observer and the radio tools -> the Tools tab (tools_tab.dart)
+//   Drives, Leaderboard, Observers, Run an observer and the radio tools -> the Tools tab (tools_tab.dart)
 //   the radio's repeaters, rooms and sensors (More > Radio) -> Contacts > Nodes
 //   Set up my radio, Device settings, the MeshSonar radio -> Settings > Radio
 //   Help and About -> Settings > Help & about
