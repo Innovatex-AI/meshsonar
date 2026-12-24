@@ -13,9 +13,9 @@ import 'tool_kit.dart';
 
 /// The words for the radio's sticky error-flag bitmask (src/Dispatcher.h), empty when none is set.
 List<String> noiseErrorWords(int? flags) => [
-      if (flags != null && flags & RadioErrFlag.queueFull != 0) 'The send queue filled up at some point since boot.',
-      if (flags != null && flags & RadioErrFlag.cadTimeout != 0) 'Channel-activity detection timed out: the channel was busy for a long time.',
-      if (flags != null && flags & RadioErrFlag.startRxTimeout != 0) 'The receiver failed to start in time.',
+      if (flags != null && flags & RadioErrFlag.queueFull != 0) 'The send queue filled up.',
+      if (flags != null && flags & RadioErrFlag.cadTimeout != 0) 'The channel was busy so long that the radio gave up waiting for a gap.',
+      if (flags != null && flags & RadioErrFlag.startRxTimeout != 0) 'The receiver was slow to start.',
     ];
 
 class NoiseScreen extends StatefulWidget {
@@ -47,7 +47,7 @@ class _NoiseScreenState extends State<NoiseScreen> {
     return ToolPage(
       id: 'noise',
       title: 'Noise floor',
-      about: 'Noise floor shows how quiet the channel is at your radio, live, and whether something nearby is interfering.',
+      about: 'Shows how quiet the channel is at your radio, and whether something nearby is interfering.',
       builder: (context, host, tools) {
         _attach(tools);
         return ToolListener(
@@ -107,8 +107,6 @@ class _NoiseBody extends StatelessWidget {
               onSelected: (_) => n.setInterval(Duration(seconds: s)),
             ),
         ]),
-        Text('Only while this screen is open. A reading costs a few bytes on Bluetooth and nothing on air.',
-            key: const Key('noise-sampling-note'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         const ToolHeading('Radio health'),
         _counters(context, n),
         const ToolHeading('MeshSonar’s own airtime'),
@@ -237,14 +235,14 @@ class _NoiseBody extends StatelessWidget {
         );
     return Column(key: const Key('noise-counters'), crossAxisAlignment: CrossAxisAlignment.start, children: [
       row('Waiting to send', c.queueLen == null ? 'not read yet' : '${c.queueLen} packet${c.queueLen == 1 ? '' : 's'}'),
-      row('Received with errors since it started', c.recvErrors == null ? 'not read yet' : '${c.recvErrors} packet${c.recvErrors == 1 ? '' : 's'}'),
-      row('Time sending, since the first reading here', secs(air.txSecs)),
-      row('Time receiving, since the first reading here', secs(air.rxSecs)),
+      row('Damaged packets since it started', c.recvErrors == null ? 'not read yet' : '${c.recvErrors} packet${c.recvErrors == 1 ? '' : 's'}'),
+      row('Sending, while this page was open', secs(air.txSecs)),
+      row('Receiving, while this page was open', secs(air.rxSecs)),
       const SizedBox(height: Gap.s),
       if (flags.isEmpty)
-        const NoteCard('No radio error flags are set.', key: Key('noise-flags-none'), kind: NoteKind.good)
+        const NoteCard('No radio errors.', key: Key('noise-flags-none'), kind: NoteKind.good)
       else
-        NoteCard(flags.join(' '), key: const Key('noise-flags'), kind: NoteKind.info, title: 'Error flags (stay set until the radio restarts)'),
+        NoteCard(flags.join(' '), key: const Key('noise-flags'), kind: NoteKind.info, title: 'Radio errors since it started'),
     ]);
   }
 
@@ -263,9 +261,6 @@ class _NoiseBody extends StatelessWidget {
           LinearProgressIndicator(value: o.fractionOfCap.clamp(0.0, 1.0), minHeight: 8, borderRadius: BorderRadius.circular(4)),
         ]),
       ),
-      const SizedBox(height: Gap.xs),
-      Text('The limit is 1% of an hour: a cautious default for an unknown region, not legal advice.',
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       const SizedBox(height: Gap.s),
       Text('Pings in the last 10 minutes: ${fmtAir(o.pingsLast10MinMs)} on air. ${o.pingsSent} ping${o.pingsSent == 1 ? '' : 's'} sent and ${o.userSends} message${o.userSends == 1 ? '' : 's'} sent this session.',
           style: t.textTheme.bodyMedium),

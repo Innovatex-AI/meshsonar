@@ -22,7 +22,7 @@ class RxLogScreen extends StatelessWidget {
   Widget build(BuildContext context) => ToolPage(
         id: 'rx-log',
         title: 'Rx log',
-        about: 'The Rx log lists every packet your radio hears, live: who it is from, how it travelled and how strong it was.',
+        about: 'Lists every packet your radio hears, live.',
         builder: (context, host, tools) => _RxLogBody(host: host, tools: tools),
       );
 }
@@ -150,12 +150,12 @@ class _RxLogBodyState extends State<_RxLogBody> {
       if (_log.paused)
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
-          child: NoteCard('Paused: ${_log.missedWhilePaused} ${_log.missedWhilePaused == 1 ? 'packet' : 'packets'} not listed. They are still counted.',
+          child: NoteCard('Paused. ${_log.missedWhilePaused} ${_log.missedWhilePaused == 1 ? 'packet' : 'packets'} heard since, counted but not listed.',
               key: const Key('rxlog-paused'), kind: NoteKind.info),
         ),
       const SizedBox(height: Gap.m),
       Text(
-        '${_log.total} heard, ${_log.length} kept${_log.invalid > 0 ? ', ${_log.invalid} not valid packets' : ''}',
+        '${_log.total} heard${_log.length == _log.total ? '' : ', last ${_log.length} listed'}${_log.invalid > 0 ? ', ${_log.invalid} damaged' : ''}',
         key: const Key('rxlog-totals'),
         style: t.textTheme.titleSmall,
       ),
@@ -173,7 +173,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
           child: Row(children: [
-            Expanded(child: Text('Filter on: ${entries.length} shown of ${_log.length} kept', key: const Key('rxlog-filter-note'), style: t.textTheme.bodyMedium)),
+            Expanded(child: Text('Showing ${entries.length} of ${_log.length}', key: const Key('rxlog-filter-note'), style: t.textTheme.bodyMedium)),
             TextButton(
               key: const Key('rxlog-filter-clear'),
               style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
@@ -186,8 +186,8 @@ class _RxLogBodyState extends State<_RxLogBody> {
       if (entries.isEmpty)
         NoteCard(
             _log.length > 0
-                ? 'None of the ${_log.length} packets kept match the filter. Clear the filter to see them.'
-                : 'A quiet mesh can stay silent for minutes. Your own radio’s sends and replies appear here too.',
+                ? 'None of the ${_log.length} packets match the filter.'
+                : 'A quiet mesh can stay silent for minutes.',
             key: const Key('rxlog-empty'),
             title: _log.length > 0 ? 'Nothing matches' : 'Nothing heard yet'),
     ];
@@ -291,19 +291,11 @@ class _RxLogBodyState extends State<_RxLogBody> {
   }
 }
 
-String _routeWords(RxLogEntry e) {
-  final p = e.packet;
-  if (p == null) return 'not a valid packet';
-  final r = routeName(p.routeType);
-  final hops = p.hopCount == 0 ? 'direct' : '${p.hopCount} ${p.hopCount == 1 ? 'hop' : 'hops'}, ${p.pathHashSize}-byte path hashes';
-  return '$r, $hops';
-}
-
 String? _scopeWords(RxLogEntry e, List<String> names) {
   final p = e.packet;
   if (p == null || !p.hasTransportCodes) return null;
   final r = checkScope(p, names);
-  return r.verdict == ScopeVerdict.inScope ? r.label : 'scoped, not to a region you are viewing';
+  return r.label;
 }
 
 class _RxRow extends StatelessWidget {
@@ -322,8 +314,7 @@ class _RxRow extends StatelessWidget {
       '${e.length} bytes',
     ].join(', ');
     final lines = <String>[
-      _routeWords(e),
-      if (e.pathHex.isNotEmpty) 'Path ${e.pathHex.join(' > ')}',
+      '${e.routeWords}${e.pathHex.isEmpty ? '' : ': ${e.pathHex.join(' > ')}'}',
       signal,
       ?scope,
     ];
@@ -369,13 +360,13 @@ class _RxRow extends StatelessWidget {
           ('Route', routeName(p.routeType)),
           ('Packet type', payloadTypeName(p.payloadType)),
           ('Version', '${p.payloadVersion}'),
-          ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
-          ('Hops', '${p.hopCount}'),
-          ('Path', p.path.isEmpty ? 'none (heard directly)' : e.pathHex.join(' > ')),
+          if (!e.isTrace) ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
+          ('Hops', e.routeWords.split(', ').last),
+          if (e.pathHex.isNotEmpty) ('Path', e.pathHex.join(' > ')),
           if (p.hasTransportCodes) ('Transport codes', '${_hex16(p.transportCode1)} ${_hex16(p.transportCode2)}'),
-          ?(_scopeWords(e, host.scopeNames) == null ? null : ('Region scope', _scopeWords(e, host.scopeNames)!)),
+          ?(_scopeWords(e, host.scopeNames) == null ? null : ('Region', _scopeWords(e, host.scopeNames)!.replaceFirst('Region ', ''))),
           if (e.isGroup) ('Channel hash byte', e.channelHashHex ?? 'none'),
-          if (e.isGroup) ('Channel', e.knownChannel == null ? 'another channel (not one you have joined)' : 'known channel: ${e.knownChannel}'),
+          if (e.isGroup) ('Channel', e.knownChannel == null ? 'one you have not joined' : e.knownChannel!),
           if (e.channelText != null) ('Message', e.channelText!),
         ],
         ('SNR', fmtSnr(e.snrDb)),
@@ -388,11 +379,6 @@ class _RxRow extends StatelessWidget {
           if (a.hasPosition) ('Announce position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
         ],
       ]),
-      if (e.isGroup)
-        const Padding(
-          padding: EdgeInsets.only(top: Gap.s),
-          child: Text('Message text is never shown here.'),
-        ),
     ]);
   }
 

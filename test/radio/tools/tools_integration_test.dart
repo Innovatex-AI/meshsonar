@@ -270,7 +270,7 @@ void main() {
       expect(rig.tools.arbiter.snapshot().totalMsInCapWindow - before, closeTo(a.estimateAirtimeMs(), 1));
     });
 
-    test('hearing: name, type, position, path, SNR, first/last seen, scope "in scope: #cmh", contact flag from the push', () async {
+    test('hearing: name, type, position, path, SNR, first/last seen, "Region #cmh", contact flag from the push', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh']..start();
       rig.radio.injectAdvertHeard('Hill Top', type: AdvType.repeater, lat: 40.1, lon: -82.9, pathHashes: [0xaa], scope: '#cmh', snrDb: 5.5);
       await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -286,18 +286,18 @@ void main() {
       expect(h.snrDb, 7.0);
       expect(h.bestSnrDb, 7.0);
       expect(h.count, 2);
-      expect(h.scope.label, 'in scope: #cmh');
+      expect(h.scope.label, 'Region #cmh');
       expect(h.inContacts, isTrue, reason: 'the radio added it (NEW_ADVERT) and pushed ADVERT for the repeat');
       expect(h.lastSeen.isAfter(h.firstSeen) || h.lastSeen == h.firstSeen, isTrue);
       a.scopeNames = ['#other'];
-      expect(a.heard.single.scope.label, 'scoped to another region');
+      expect(a.heard.single.scope.label, 'Another region');
       await a.dispose();
     });
 
-    test('an unscoped announce says unscoped; non-announces are ignored', () async {
+    test('an unscoped announce says No region; non-announces are ignored', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh'];
       a.hear(advertZeroHop, snrDb: -2.5, rssiDbm: -122);
-      expect(a.heard.single.scope.label, 'unscoped');
+      expect(a.heard.single.scope.label, 'No region');
       expect(a.heard.single.name, repeaterName);
       a.hear(Uint8List.fromList([0x15, 0x00, 1, 2, 3]));
       expect(a.count, 1);
