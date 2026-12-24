@@ -1080,7 +1080,7 @@ class PlannerScreenState extends State<PlannerScreen> {
     return Row(children: [
       Expanded(
         child: Text(
-          n == 0 ? saved : '$n ${n == 1 ? 'spot' : 'spots'} · $saved',
+          n == 0 ? saved : '$n ${n == 1 ? 'spot' : 'spots'}${c.plan.isFull ? ', the most a plan holds' : ''} · $saved',
           key: const Key('plan-name'),
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),

@@ -5,7 +5,7 @@
 // Small screen order (build 71): the first screen answers what, when, who heard it and how far: header facts, the
 // message, then "Who heard it" grouped by observer (who_heard.dart; the first [packetObserversShown] observers, the
 // rest behind "Show all"; each copy shows its whole route and "Replay on map"). The long parts (every
-// hop of every path, the byte inspector) sit behind tappable headers, closed until asked for ([expandSections] opens
+// hop of every path, the byte inspector, "More about this packet" with the decoded fields and the sources) sit behind tappable headers, closed until asked for ([expandSections] opens
 // them from the start, for "Packet decoder" where the bytes are the point).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -208,12 +208,9 @@ class PacketDetailBody extends StatelessWidget {
         if (d.anomaly != null) PacketNote(d.anomaly!, icon: Icons.warning_amber_rounded),
         for (final m in d.missing) PacketNote(m, key: ValueKey('packet-missing-$m')),
         if (d.message != null) _message(context, d.message!),
-        if (d.observations.isNotEmpty || d.observationsExpired || d.observationCount > 0) _observations(context),
-        if (fields.decoded.isNotEmpty) ...[
-          const PacketSectionTitle('Decoded'),
-          ..._decodedRows(context, fields),
-        ],
+        if (_showsWhoHeard) _observations(context),
         if (d.paths.isNotEmpty || d.type == 9) _paths(context),
+        _more(context, fields),
         PacketFold(
           id: 'bytes',
           title: 'Raw bytes',
@@ -241,47 +238,24 @@ class PacketDetailBody extends StatelessWidget {
               const PacketNote('No bytes to show for this packet from this source.', key: Key('packet-no-bytes')),
           ],
         ),
-        if (sources.isNotEmpty) _attribution(context),
       ],
     );
   }
 
+  bool get _showsWhoHeard => d.observations.isNotEmpty || d.observationsExpired || d.observationCount > 0;
+
   Widget _header(BuildContext context) {
     final t = Theme.of(context);
     final now = clock().toUtc();
-    final srcNames = [for (final s in d.src) sources[s]?.name ?? s];
-    final sourceText = switch (d.source) {
-      PacketSource.myRadio => 'Your radio',
-      PacketSource.pasted => 'Pasted, decoded on this phone',
-      PacketSource.serverDecode => 'Pasted, decoded by the MeshSonar server',
-      _ => srcNames.isEmpty ? 'MeshSonar' : srcNames.join(', '),
-    };
-    // What people look for first stays in view; the rest (size, route kind, hop code size, source, scope) is one tap away.
+    // What people look for first stays in view; the rest is one tap away ([_more]). The title names a group's channel and the
+    // "Who heard it" heading counts the observers, so neither is said again here.
     final facts = <(String, String)>[
       if (d.firstSeen != null) ('Heard', '${tf.relativeTime(d.firstSeen, now: now)} · ${tf.shortDateTime(d.firstSeen, seconds: true)}'),
       ('Hops', d.type == 9 ? '${(d.decodedFields['hopsCompleted'] ?? d.hops)} completed' : (d.hops == 0 ? 'none (heard direct)' : '${d.hops}')),
-      if (d.source == PacketSource.v1 || d.source == PacketSource.legacy) ('Heard by', '${d.observerCount} observer${d.observerCount == 1 ? '' : 's'}'),
+      if (!_showsWhoHeard && (d.source == PacketSource.v1 || d.source == PacketSource.legacy)) ('Heard by', '${d.observerCount} observer${d.observerCount == 1 ? '' : 's'}'),
       if (d.localSnr != null) ('Signal here', snrText(d.localSnr)),
-      if (d.channel != null) ('Channel', d.channel!.label),
+      if (d.channel != null && !_titleNamesChannel) ('Channel', d.channel!.label),
     ];
-    final more = <(String, String)>[
-      ('Kind', packetTypeLabel(d.typeName)),
-      ('Sent as', packetRouteLabel(d.route)),
-      if (d.size != null) ('Size', '${d.size} bytes'),
-      if (d.hashSize != null && d.hashSize! > 0) ('Path hash size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}'),
-      ('Source', sourceText),
-      if (d.scope != null) ('Region tag', d.scope!.label),
-      // The one-byte channel ID tells two private channels apart and nothing else: it lives here, not in the title.
-      if (_channelId != null) ('Channel ID', _channelId!),
-      if (_groupMac != null) ('MAC', _groupMac!),
-    ];
-    Widget fact((String, String) f) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 120, child: Text(f.$1, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-            Expanded(child: Text(f.$2, style: t.textTheme.bodyMedium)),
-          ]),
-        );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(_title(), key: const Key('packet-detail-title'), style: t.textTheme.titleLarge),
       const SizedBox(height: Gap.xs),
@@ -302,28 +276,68 @@ class PacketDetailBody extends StatelessWidget {
           },
         ),
       ]),
-      for (final f in facts) fact(f),
-      PacketFold(
-        id: 'facts',
-        title: 'More about this packet',
-        subtitle: [packetTypeLabel(d.typeName), packetRouteLabel(d.route), if (d.size != null) '${d.size} bytes'].join(' · '),
-        initiallyExpanded: expandSections,
-        children: [
-          for (final f in more) KeyedSubtree(key: ValueKey('packet-more-${f.$1}'), child: fact(f)),
-          if (d.scope != null && links.onScopeAudit != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('packet-scope-audit'),
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: Gap.s)),
-                icon: const Icon(Icons.hub_outlined, size: 18),
-                label: const Text('Who passes this on'),
-                onPressed: () => links.onScopeAudit!(d.scope!),
-              ),
-            ),
-        ],
-      ),
+      for (final f in facts) _fact(context, f),
     ]);
+  }
+
+  Widget _fact(BuildContext context, (String, String) f) {
+    final t = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 120, child: Text(f.$1, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+        Expanded(child: Text(f.$2, style: t.textTheme.bodyMedium)),
+      ]),
+    );
+  }
+
+  /// "More about this packet": size, route kind, hop code size, scope, the decoded fields and the sources, one fold.
+  Widget _more(BuildContext context, PacketDetail fields) {
+    final used = [for (final s in d.src) ?sources[s]];
+    final srcNames = [for (final s in d.src) sources[s]?.name ?? s];
+    final sourceText = switch (d.source) {
+      PacketSource.myRadio => 'Your radio',
+      PacketSource.pasted => 'Pasted, decoded on this phone',
+      PacketSource.serverDecode => 'Pasted, decoded by the MeshSonar server',
+      _ => srcNames.isEmpty ? 'MeshSonar' : srcNames.join(', '),
+    };
+    final more = <(String, String)>[
+      ('Kind', packetTypeLabel(d.typeName)),
+      ('Sent as', packetRouteLabel(d.route)),
+      if (d.size != null) ('Size', '${d.size} bytes'),
+      if (d.hashSize != null && d.hashSize! > 0) ('Path hash size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}'),
+      // Named with their credit at the end when they are known.
+      if (used.length < d.src.length || used.isEmpty) ('Source', sourceText),
+      if (d.scope != null) ('Region tag', d.scope!.label),
+      // The one-byte channel ID tells two private channels apart and nothing else: it lives here, not in the title.
+      if (_channelId != null) ('Channel ID', _channelId!),
+      if (_groupMac != null) ('MAC', _groupMac!),
+    ];
+    return PacketFold(
+      id: 'facts',
+      title: 'More about this packet',
+      subtitle: [packetTypeLabel(d.typeName), packetRouteLabel(d.route), if (d.size != null) '${d.size} bytes'].join(' · '),
+      initiallyExpanded: expandSections,
+      children: [
+        for (final f in more) KeyedSubtree(key: ValueKey('packet-more-${f.$1}'), child: _fact(context, f)),
+        if (d.scope != null && links.onScopeAudit != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('packet-scope-audit'),
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: Gap.s)),
+              icon: const Icon(Icons.hub_outlined, size: 18),
+              label: const Text('Who passes this on'),
+              onPressed: () => links.onScopeAudit!(d.scope!),
+            ),
+          ),
+        if (fields.decoded.isNotEmpty) ...[
+          const PacketSectionTitle('Decoded'),
+          ..._decodedRows(context, fields),
+        ],
+        if (used.isNotEmpty) _attribution(context, used),
+      ],
+    );
   }
 
   /// The one-byte ID of the packet's channel: the private channel's own, else the decoded field.
@@ -340,6 +354,9 @@ class PacketDetailBody extends StatelessWidget {
     final v = src.decodedKind == 'group' ? src.decodedFields['mac'] : null;
     return v is String && v.isNotEmpty ? v : null;
   }
+
+  /// The title says "on Public" / "on a private channel" (a group packet with no named sender).
+  bool get _titleNamesChannel => d.origin?.name == null && d.channel != null && (d.typeName == 'GRP_TXT' || d.typeName == 'GRP_DATA');
 
   String _title() {
     final t = packetTypeLabel(d.typeName);
@@ -358,12 +375,12 @@ class PacketDetailBody extends StatelessWidget {
       padding: const EdgeInsets.all(Gap.m),
       decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(Corners.card)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(m.channel.label, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary)),
+        if (!_titleNamesChannel) Text(m.channel.label, style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary)),
         if (m.sender != null) Text('Says it is ${m.sender}', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         const SizedBox(height: Gap.xs),
         Text(m.hidden || m.text == null ? 'This message is hidden.' : m.text!, style: t.textTheme.bodyLarge),
         const SizedBox(height: Gap.xs),
-        Text('Anyone with the channel key can write any name: the sender is not verified.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        Text('Anyone can write any name: the sender is not verified.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ]),
     );
   }
@@ -434,18 +451,7 @@ class PacketDetailBody extends StatelessWidget {
       default:
         rows.addAll([for (final e in f.entries) if (e.value != null) (e.key, byteValueText(e.value))]);
     }
-    final t = Theme.of(context);
-    return [
-      for (final r in rows)
-        Padding(
-          key: ValueKey('decoded-${r.$1}'),
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 120, child: Text(r.$1, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-            Expanded(child: Text(r.$2, style: t.textTheme.bodyMedium)),
-          ]),
-        ),
-    ];
+    return [for (final r in rows) KeyedSubtree(key: ValueKey('decoded-${r.$1}'), child: _fact(context, r))];
   }
 
   Widget _paths(BuildContext context) {
@@ -455,6 +461,7 @@ class PacketDetailBody extends StatelessWidget {
         for (final h in p.hops)
           if (h.position != null) LatLng(h.position!.lat, h.position!.lon)
     ];
+    final map = _pathMap(context);
     final longest = d.paths.fold<int>(0, (m, p) => p.hops.length > m ? p.hops.length : m);
     final named = d.paths.fold<int>(0, (m, p) => m + p.hops.where((h) => h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely).length);
     final total = d.paths.fold<int>(0, (m, p) => m + p.hops.length);
@@ -484,7 +491,7 @@ class PacketDetailBody extends StatelessWidget {
             onPressed: links.onTraceViewer,
           ),
         ),
-      ..._pathMap(context),
+      ...map,
       const SizedBox(height: Gap.s),
       if (onShowOnMap != null)
         OutlinedButton.icon(
@@ -507,12 +514,9 @@ class PacketDetailBody extends StatelessWidget {
             shell?.openDrive();
           },
         ),
-      Text(
-        onShowOnMap != null
-            ? 'Solid: known for sure. Dashed: likely.'
-            : (positions.isNotEmpty
-                ? 'The network has no copy of this packet, so its path cannot be drawn.'
-                : 'The network has no copy of this packet, so its path cannot be drawn.'),
+      // The small map above carries its own key.
+      if (onShowOnMap == null || map.isEmpty) Text(
+        onShowOnMap != null ? 'Solid: known for sure. Dashed: likely.' : 'The network has no copy of this packet, so its path cannot be drawn.',
         key: const Key('packet-map-note'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
@@ -627,10 +631,8 @@ class PacketDetailBody extends StatelessWidget {
         onSharedId: links.onSharedId,
       );
 
-  Widget _attribution(BuildContext context) {
+  Widget _attribution(BuildContext context, List<V1Source> used) {
     final t = Theme.of(context);
-    final used = [for (final s in d.src) ?sources[s]];
-    if (used.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const PacketSectionTitle('Sources'),
       for (final s in used) Text('${s.name}: ${s.attribution.isEmpty ? s.url : s.attribution}', style: t.textTheme.bodySmall),
