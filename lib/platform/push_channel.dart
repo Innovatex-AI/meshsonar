@@ -1,4 +1,4 @@
-// Apple push for My repeaters alerts (app 1.0). Native side: ios/Runner/PushChannel.swift on channel "app.meshsonar/push".
+// Apple push for My repeaters alerts (app 1.0). Native side: PushChannel in ios/Runner/AppDelegate.swift on channel "app.meshsonar/push".
 //   register   -> {token: hex, env: "production" | "sandbox"} or null (permission refused, no network, not iOS)
 //   status     -> "authorized" | "denied" | "notDetermined" | "provisional"
 //   takeLaunchTap -> {key, event} of an alert tapped while the app was closed (once), else null
@@ -34,12 +34,24 @@ class PushChannel {
       _ch.setMethodCallHandler((call) async {
         if (call.method == 'tap') {
           final t = _tapOf(call.arguments);
-          if (t != null) _taps.add(t);
+          if (t != null && _fresh(t)) _taps.add(t);
         }
         return null;
       });
     }
     return _taps.stream;
+  }
+
+  PushTap? _lastTap;
+  DateTime? _lastTapAt;
+
+  /// The tap that opens a closed app can arrive twice, once by "tap" and once by [takeLaunchTap]: the page opens once.
+  bool _fresh(PushTap t) {
+    final now = DateTime.now(), at = _lastTapAt;
+    final again = t == _lastTap && at != null && now.difference(at).abs() < const Duration(seconds: 10);
+    _lastTap = t;
+    _lastTapAt = now;
+    return !again;
   }
 
   static PushTap? _tapOf(Object? a) {
@@ -80,7 +92,8 @@ class PushChannel {
   Future<PushTap?> takeLaunchTap() async {
     if (!supported) return null;
     try {
-      return _tapOf(await _ch.invokeMethod<Object?>('takeLaunchTap'));
+      final t = _tapOf(await _ch.invokeMethod<Object?>('takeLaunchTap'));
+      return t != null && _fresh(t) ? t : null;
     } on PlatformException {
       return null;
     } on MissingPluginException {
