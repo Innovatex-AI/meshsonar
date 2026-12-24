@@ -472,7 +472,7 @@ void main() {
     testWidgets('says what a report does, sends {reason, note} once and shows the receipt', (t) async {
       await openReport(t);
       expect(find.byKey(const Key('report-explainer')), findsOneWidget);
-      expect(find.textContaining('you do not need an account'), findsOneWidget);
+      expect(find.textContaining('you need no account'), findsOneWidget);
       await t.tap(find.byKey(const Key('report-reason-harassment')));
       await t.enterText(find.byKey(const Key('report-note')), 'rude');
       await t.ensureVisible(find.byKey(const Key('report-send')));

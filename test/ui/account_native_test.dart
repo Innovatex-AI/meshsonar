@@ -202,6 +202,19 @@ void main() {
     expect(find.byKey(const Key('devices-profile-website')), findsNothing);
   });
 
+  testWidgets('devices: a phone that is not set up can be set up right there', (tester) async {
+    final h = await open(tester);
+    await h.state.forgetKey();
+    push(tester, const DevicesScreen());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('devices-nokey')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('devices-setup')));
+    await tester.pumpAndSettle();
+    expect(h.state.hasKey, isTrue);
+    expect(find.byKey(const Key('devices-nokey')), findsNothing);
+    expect(find.byKey(const Key('devices-this-phone')), findsOneWidget);
+  });
+
   testWidgets('devices: a failed list says so with a full-size Try again that loads it', (tester) async {
     final h = await open(tester);
     h.ac.devicesError = const CmatException('network error: down');
