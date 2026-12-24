@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import '../../core/network_request.dart';
 
 import '../../core/region_cache.dart' show asOfLabel;
+import '../../core/v1/pulse_words.dart' show pulseWords;
 import '../../core/v1/network_api.dart';
 import '../design/app_surfaces.dart' show AppAction, showAppActionSheet, showAppSheet;
 import '../design/app_symbols.dart';
@@ -362,13 +363,13 @@ class _PulseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final link = pulseLinkOf(e);
+    final link = pulseLinkOf(e), words = pulseWords(e);
     final when = e.endedAt != null && showState ? 'Ended ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Since ${relativeTime(e.startedAt)}' : null);
     return AppListTile(
       key: ValueKey('pulse-item-${e.id}'),
       contentPadding: EdgeInsets.zero,
-      title: Text(e.title),
-      subtitle: Text([if (e.detail.isNotEmpty) e.detail, ?when].join('\n')),
+      title: Text(words.title),
+      subtitle: Text([if (words.detail.isNotEmpty) words.detail, ?when].join('\n')),
       trailing: link == null ? null : const Icon(Icons.chevron_right),
       onTap: link == null
           ? null

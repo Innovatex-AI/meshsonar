@@ -17,6 +17,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - "Open the map" on a repeater's, node's or observer's page opens the map (it did nothing), and "Nodes it hears" moves to the list.
 - Every Paste button says so when the clipboard is empty.
 - Analytics uses the website's names (Noise and airtime); Roles is part of Node counts, as on the website.
+- "What changed" says what happened in plain words and on your own clock. Antenna height choices are round numbers in meters too.
 - Small maps inside a page no longer stop the page from scrolling, and the trace map names its repeaters.
 - While you place a privacy zone, the map key no longer covers the circle.
 - **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.

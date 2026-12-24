@@ -15,6 +15,12 @@ import '../../../core/plan_contract.dart' show PlanSweep, PlanSweepRow, PlanVerd
 import '../../../core/units.dart' show Units, feetToMetres;
 import '../plan_modes.dart' show verdictColour, dbWords;
 
+/// A height on a chip or in a line of its own: whole feet, or meters rounded to what a person would set (4.88 is 5).
+String reachHeightText(Units u, int ft) {
+  final m = feetToMetres(ft);
+  return u.height(u.heightImperial ? m : (m < 3 ? (m * 2).round() / 2 : m.roundToDouble()));
+}
+
 
 /// The verdict words My spot uses (the website's Clear / Good day / Blocked).
 String reachVerdictWords(PlanVerdict v) => switch (v) {
@@ -25,7 +31,7 @@ String reachVerdictWords(PlanVerdict v) => switch (v) {
 
 /// The one sentence under the chart's title.
 String sweepWords(PlanSweep s, Units units) {
-  String h(int ft) => units.height(feetToMetres(ft));
+  String h(int ft) => reachHeightText(units, ft);
   if (s.clearAtFt != null) return 'Clear from ${h(s.clearAtFt!)}.';
   if (s.workableAtFt != null) return 'Works on a good day from ${h(s.workableAtFt!)}; not clear even at ${h(s.rows.last.ft)}.';
   return 'Not reachable even at ${h(s.rows.last.ft)}.';
@@ -80,7 +86,7 @@ class HeightChart extends StatelessWidget {
     );
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final pick = onPick;
-    String rowWords(PlanSweepRow r) => '${units.height(feetToMetres(r.ft))}: ${dbWords(r.marginDb, signed: true)} (${reachVerdictWords(r.verdict)})';
+    String rowWords(PlanSweepRow r) => '${reachHeightText(units, r.ft)}: ${dbWords(r.marginDb, signed: true)} (${reachVerdictWords(r.verdict)})';
     void step(int by) {
       if (pick == null) return;
       final i = ((nowI ?? 0) + by).clamp(0, sweep.rows.length - 1);
