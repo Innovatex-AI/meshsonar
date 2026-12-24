@@ -442,6 +442,8 @@ const List<SettingsEntry> settingsEntries = [
       page: 'alert-types', was: 'Notifications', keywords: ['disconnect', 'bluetooth', 'link lost', 'connection', 'radio']),
   SettingsEntry('notif-contacts-full', 'notifications', 'Contact list full', 'Alert when your radio has no room for a new contact.',
       page: 'alert-types', was: 'Notifications', keywords: ['contacts full', 'full', 'no room', 'contact list', 'limit']),
+  SettingsEntry('notif-radio-battery', 'notifications', 'Radio battery low', 'Alert when the battery of the connected radio is low.',
+      page: 'alert-types', was: 'Notifications', keywords: ['battery', 'low', 'charge', 'radio', 'power']),
   SettingsEntry('notif-sound', 'notifications', 'Sound', 'Play the system sound with an alert.',
       was: 'Notifications', keywords: ['notification sound', 'silent', 'beep', 'ding'], available: _appHasSoundAndQuiet),
   SettingsEntry('notif-vibrate', 'notifications', 'Vibrate', 'Vibrate with an alert (Android).',

@@ -17,6 +17,7 @@ import '../radio/radio_api.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
 import '../radio/tcp_transport.dart';
 import '../platform/open_url.dart' show openAppSettingsPage;
+import 'alerts/background_limit_notice.dart' show BackgroundLimitCard;
 import 'app.dart';
 import 'design/app_surfaces.dart';
 import 'saved_radios_screen.dart';
@@ -225,6 +226,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
           children: [
             if (s.connected) _ConnectedCard(state: s),
+            const BackgroundLimitCard(),
             if (s.connectError != null) ...[
               ErrorBanner(s.connectError!),
               // The usual cause, right under the failure (it was a grey footnote at the very bottom of the page).

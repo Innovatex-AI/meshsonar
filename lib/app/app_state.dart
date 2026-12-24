@@ -2498,6 +2498,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void Function(RadioDevice device, RadioKind kind, SelfInfo info)? onRadioConnected;
   void Function()? onRadioReleased;
 
+  /// Every answered battery read of the connected radio, in millivolts (0 = the board cannot tell).
+  void Function(int millivolts)? onRadioBattery;
+
   int _connectGen = 0;
 
   /// The companion radio's battery in millivolts, for the map's radio pill (Andy 2026-12-20). Null = not known yet, no radio, or
@@ -2530,7 +2533,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     try {
       final b = await session.batteryAndStorage().timeout(const Duration(seconds: 5));
       final mv = b?.batteryMv;
-      if (connected) radioBatteryMv.value = mv == null || mv <= 0 ? null : mv;
+      if (connected) {
+        radioBatteryMv.value = mv == null || mv <= 0 ? null : mv;
+        if (mv != null) onRadioBattery?.call(mv);
+      }
     } catch (_) {
       // No answer this time: the pill keeps the last reading.
     } finally {

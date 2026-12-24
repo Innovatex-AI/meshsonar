@@ -618,7 +618,8 @@ class OutsideSend {
 enum NoticeKind {
   newNode('tab:contacts'),
   contactsFull('tab:contacts'),
-  disconnected('tab:radio');
+  disconnected('tab:radio'),
+  radioBattery('tab:radio');
 
   final String payload;
   const NoticeKind(this.payload);

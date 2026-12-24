@@ -137,6 +137,7 @@ List<Widget> alertTypeRows(BuildContext context) => [
                     row('notif-new-nodes', Icons.radar, 'A node you have never heard before announces itself. Off by default: a busy mesh has many.', p.newNodes, p.setNewNodes),
                     row('notif-disconnected', Icons.bluetooth_disabled, 'The radio drops while the app is in the background.', p.disconnected, p.setDisconnected),
                     row('notif-contacts-full', Icons.group_off_outlined, 'Your radio has no room for a new contact.', p.contactsFull, p.setContactsFull),
+                    row('notif-radio-battery', Icons.battery_alert_outlined, 'Your radio is at 20% or less.', p.radioBattery, p.setRadioBattery),
                   ]);
                 },
               ),
