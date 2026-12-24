@@ -225,7 +225,7 @@ class RepeaterAlertsJob : JobService() {
             val tap = PendingIntent.getActivity(context, slot, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val text = a.getString("body")
             val note = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_stat_repeater)
+                .setSmallIcon(R.drawable.ic_stat_meshsonar)
                 .setContentTitle(a.getString("title"))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))

@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Fingerprint or face before a saved repeater password is used (lib/platform/biometric_gate.dart) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- My repeaters alerts: the check for alerts goes on after the phone restarts (RepeaterAlerts.kt) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -51,6 +53,50 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- app_links hands links to Dart (lib/app/wiring.dart), not Flutter's own router. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- meshsonar://plan#<code> from the site's "Open in MeshSonar", and the app's own actions (AppState._actionLink). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="meshsonar" />
+            </intent-filter>
+            <!-- meshsonar.com pages the app has a screen for: the same list as the iPhone's, in the site's
+                 .well-known/apple-app-site-association route. Android checks the site's .well-known/assetlinks.json first.
+                 /observers/ takes only an observer (a 64-character key, or an outside id with a colon), not the site's set-up page. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="meshsonar.com" />
+                <data android:host="*.meshsonar.com" />
+                <data android:path="/share/plan" />
+                <data android:path="/now" />
+                <data android:path="/live" />
+                <data android:path="/map" />
+                <data android:path="/pulse" />
+                <data android:path="/packets" />
+                <data android:path="/nodes" />
+                <data android:path="/repeaters" />
+                <data android:path="/observers" />
+                <data android:path="/channels" />
+                <data android:path="/analytics" />
+                <data android:path="/insights" />
+                <data android:path="/tools" />
+                <data android:path="/regions" />
+                <data android:path="/status" />
+                <data android:path="/scope-audit" />
+                <data android:pathPrefix="/packets/" />
+                <data android:pathPrefix="/nodes/" />
+                <data android:pathPrefix="/repeaters/" />
+                <data android:pathPrefix="/channels/" />
+                <data android:pathPrefix="/analytics/" />
+                <data android:pathPrefix="/tools/" />
+                <data android:pathPattern="/observers/................................................................" />
+                <data android:pathPattern="/observers/.*:.*" />
             </intent-filter>
         </activity>
         <!-- The service flutter_local_notifications starts for the radio connection. Type connectedDevice (a Bluetooth

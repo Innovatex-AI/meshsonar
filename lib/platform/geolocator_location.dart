@@ -74,6 +74,7 @@ class GeolocatorLocationSource implements LocationSource {
                   notificationText: 'Location is used to place each ping on the map.',
                   enableWakeLock: true,
                   setOngoing: true,
+                  notificationIcon: AndroidResource(name: 'ic_stat_meshsonar', defType: 'drawable'),
                 )
               : null,
         );

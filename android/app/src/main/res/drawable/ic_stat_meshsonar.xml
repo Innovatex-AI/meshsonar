@@ -1,4 +1,4 @@
-<!-- Status bar icon of a repeater alert: a mast with waves. Android uses only its shape. -->
+<!-- Status bar icon of every MeshSonar notification: a mast with waves. Android uses only its shape. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

@@ -359,6 +359,7 @@ class NetworkRequest {
       case 'observers':
         if (id == null) return make(NetworkSection.observers);
         if (id == 'compare') return make(NetworkSection.tools, tool: 'compare');
+        if (id == 'setup' || id == 'join') return null; // the website's own set-up pages
         // Outside observer ids carry a colon; first-party ids are 64-hex keys (either case accepted, contract 13.5).
         final o = _nodeKey.hasMatch(id.toLowerCase()) ? id.toLowerCase() : id;
         return _observer.hasMatch(o) ? make(NetworkSection.observers, observer: o) : null;

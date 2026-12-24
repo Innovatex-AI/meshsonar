@@ -11,7 +11,10 @@ struct MeshSonarWidgetBundle: WidgetBundle {
   }
 }
 
-private let teal = Color(red: 0.0, green: 0.60, blue: 0.62)
+// The app's dark palette (lib/ui/theme.dart): signal orange on graphite.
+private let accent = Color(red: 1.0, green: 0.478, blue: 0.0)
+private let graphite = Color(red: 0.039, green: 0.055, blue: 0.075)
+private let graphiteRaised = Color(red: 0.110, green: 0.137, blue: 0.176)
 
 // MARK: - Live Activity
 
@@ -26,7 +29,7 @@ struct DriveLiveActivity: Widget {
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Label("\(context.state.heard)/\(context.state.pings)", systemImage: "dot.radiowaves.left.and.right")
-            .font(.headline).foregroundStyle(teal)
+            .font(.headline).foregroundStyle(accent)
         }
         DynamicIslandExpandedRegion(.trailing) {
           Text(context.attributes.startedAt, style: .timer).font(.headline).monospacedDigit().multilineTextAlignment(.trailing)
@@ -54,7 +57,7 @@ struct DriveLiveActivity: Widget {
 
 private func dotColor(_ heard: Bool?) -> Color {
   switch heard {
-  case .some(true): return teal
+  case .some(true): return accent
   case .some(false): return .gray
   case .none: return .white
   }
@@ -82,7 +85,7 @@ struct LockScreenDriveView: View {
 
   private func stat(_ value: String, _ label: String) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(value).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(teal)
+      Text(value).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(accent)
       Text(label).font(.caption).foregroundStyle(.white.opacity(0.7))
     }
   }
@@ -104,7 +107,7 @@ struct QuickActionsWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "MeshSonarQuickActions", provider: QuickActionsProvider()) { _ in
       QuickActionsView()
-        .containerBackground(for: .widget) { LinearGradient(colors: [teal, Color(red: 0, green: 0.25, blue: 0.3)], startPoint: .top, endPoint: .bottom) }
+        .containerBackground(for: .widget) { graphite }
     }
     .configurationDisplayName("MeshSonar")
     .description("Start a drive or open your chats in one tap.")
@@ -124,28 +127,28 @@ struct QuickActionsView: View {
       .widgetURL(URL(string: "meshsonar://drive/start"))
     case .systemMedium:
       HStack(spacing: 12) {
-        button("Start drive", "car.fill", "meshsonar://drive/start")
+        button("Start drive", "car.fill", "meshsonar://drive/start", main: true)
         button("Chats", "bubble.left.and.bubble.right.fill", "meshsonar://chats")
       }
     default:
       VStack(spacing: 10) {
-        button("Start drive", "car.fill", "meshsonar://drive/start")
+        button("Start drive", "car.fill", "meshsonar://drive/start", main: true)
         button("Chats", "bubble.left.and.bubble.right.fill", "meshsonar://chats")
       }
     }
   }
 
-  private func button(_ title: String, _ symbol: String, _ url: String) -> some View {
+  private func button(_ title: String, _ symbol: String, _ url: String, main: Bool = false) -> some View {
     Link(destination: URL(string: url)!) {
       HStack {
         Image(systemName: symbol)
         Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         Spacer(minLength: 0)
       }
-      .foregroundStyle(.white)
+      .foregroundStyle(main ? graphite : .white)
       .padding(10)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+      .background(main ? accent : graphiteRaised, in: RoundedRectangle(cornerRadius: 12))
     }
   }
 }

@@ -104,7 +104,7 @@ void main() {
     final none = _Rig();
     await none.start(radio: false);
     final res = await none.car.handle('send', {'key': none.h.bobConv, 'text': 'hi'}) as Map;
-    expect(res, {'ok': false, 'error': 'no radio', 'message': 'No radio connected on the iPhone.'});
+    expect(res, {'ok': false, 'error': 'no radio', 'message': 'No radio is connected to your phone.'});
   });
 
   test('find reaches contacts with no conversation yet', () async {

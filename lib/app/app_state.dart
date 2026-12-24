@@ -346,11 +346,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           if (driving) {
             _say('A drive is already running.');
           } else if (!connected) {
-            _say('Connect your radio, then press Start drive.');
+            _startOnConnect();
           } else {
             unawaited(startDrive());
           }
         } else if (path == 'stop') {
+          _startWait?.cancel();
           if (driving) unawaited(stopDrive());
         } else if (path == 'ping') {
           if (driving) {
@@ -375,6 +376,18 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         return true;
     }
     return false;
+  }
+
+  /// How long "Start drive" from Siri or the widget waits for the radio: the app may have been closed a moment ago, and its radio
+  /// connects by itself.
+  @visibleForTesting
+  static Duration startOnConnectWait = const Duration(seconds: 60);
+  Timer? _startWait;
+
+  void _startOnConnect() {
+    _say('The drive starts when your radio connects.');
+    _startWait?.cancel();
+    _startWait = Timer(startOnConnectWait, () => _say('No radio connected. Connect it, then press Start drive.'));
   }
 
   void _listenForLinks() {
@@ -2679,6 +2692,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_tidyRadio());
       _observerOnConnected();
       _startRadioBattery();
+      if (_startWait?.isActive ?? false) {
+        _startWait!.cancel();
+        if (!driving) unawaited(startDrive());
+      }
       return true;
     } catch (e) {
       if (gen != _connectGen) return false; // cancelled: no error to show
@@ -4973,6 +4990,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @override
   void dispose() {
     _radioBatteryTimer?.cancel();
+    _startWait?.cancel();
     _radioProof?.dismiss(); // an unanswered "Is that you?" stops waiting
     removeListener(_meshTrackSync);
     ChatWiring.controller.removeListener(_meshTrackChat);

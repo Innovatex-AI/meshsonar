@@ -34,13 +34,12 @@ void main() {
     expect(h.state.offerLink(Uri.parse('meshsonar://drive/start')), isTrue);
     await pumpEventQueue();
     expect(h.state.driving, isFalse, reason: 'no radio yet');
-    expect(h.state.pendingNotice, contains('Connect your radio'));
+    expect(h.state.pendingNotice, contains('when your radio connects'));
     expect(h.state.takeTabRequest(), 'drive');
 
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
-    h.state.offerLink(Uri.parse('meshsonar://drive/start'));
     await pumpEventQueue();
-    expect(h.state.driving, isTrue);
+    expect(h.state.driving, isTrue, reason: 'asked for before the radio was there');
     expect(act.calls.first, 'start');
     expect(act.last!.pings, 0);
 
@@ -48,6 +47,19 @@ void main() {
     await pumpEventQueue(times: 50);
     expect(h.state.driving, isFalse);
     expect(act.calls.last, 'end');
+  });
+
+  test('drive/start with no radio gives up after a while and says so; a radio connected later starts nothing', () async {
+    AppState.startOnConnectWait = const Duration(milliseconds: 20);
+    addTearDown(() => AppState.startOnConnectWait = const Duration(seconds: 60));
+    final h = Harness();
+    await h.state.init();
+    h.state.offerLink(Uri.parse('meshsonar://drive/start'));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(h.state.pendingNotice, contains('No radio connected'));
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await pumpEventQueue();
+    expect(h.state.driving, isFalse);
   });
 
   test('chats link asks for the Chats tab; unrelated links are left alone', () async {
