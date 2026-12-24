@@ -42,6 +42,20 @@ void main() {
     expect(r.display, 'Driver 3');
   });
 
+  test('requestKey sends test only when the phone is a test device', () async {
+    final bodies = <Object?>[];
+    final c = HttpCmatClient(Uri.parse('https://x.org'), client: MockClient((req) async {
+      bodies.add(jsonDecode(req.body));
+      return jsonRes({'driverId': 'd1', 'key': 'ms_secret', 'status': 'approved', 'display': 'Driver 3'}, 201);
+    }));
+    await c.requestKey(name: 'MeshSonar driver', test: 'simulator');
+    await c.requestKey(name: 'MeshSonar driver');
+    expect(bodies, [
+      {'name': 'MeshSonar driver', 'test': 'simulator'},
+      {'name': 'MeshSonar driver'},
+    ]);
+  });
+
   test('requestKey 429 → CmatException with server error and status', () async {
     final c = HttpCmatClient(Uri.parse('https://x.org'),
         client: MockClient((_) async => jsonRes({'error': 'too many requests are waiting'}, 429)));

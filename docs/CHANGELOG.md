@@ -7,6 +7,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
 - The Apple Watch app is gone, so the iPhone download is smaller. Alerts still reach your watch the way any iPhone notification does.
+- Simulators, Google's test-lab phones and development builds say so when they sign up, so they are left out of the install counts. A real phone sends nothing new.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
 
