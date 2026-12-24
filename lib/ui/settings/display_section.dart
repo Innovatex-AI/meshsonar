@@ -266,7 +266,7 @@ class ClockTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(pref == ClockPreference.auto ? 'Auto follows your phone. Showing $now.' : 'Showing $now everywhere.', key: const Key('clock-showing')),
+          child: Text(pref == ClockPreference.auto ? 'Auto follows your phone. Times look like $now.' : 'Times look like $now.', key: const Key('clock-showing')),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),
