@@ -373,9 +373,13 @@ Future<void> _offerLocalDelete(BuildContext context, AppState s, DataCategory c,
       key: Key('${c.id}-local-dialog'),
       controller: controller,
       title: '${c.title} is off',
-
-      primaryAction: FilledButton(key: Key('${c.id}-local-delete'), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-      secondaryAction: TextButton(key: Key('${c.id}-local-keep'), onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+      primaryAction: FilledButton(key: Key('${c.id}-local-keep'), onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+      secondaryAction: TextButton(
+        key: Key('${c.id}-local-delete'),
+        style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
+        onPressed: () => Navigator.pop(ctx, true),
+        child: const Text('Delete'),
+      ),
       children: [
         Text(
           '$lead${c.offEffectNow(s, uploadedBefore: uploadedBefore)}\n\nDelete removes the ${c.erasedNoun} '

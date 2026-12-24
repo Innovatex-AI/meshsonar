@@ -18,6 +18,7 @@ Nothing was taken away: rare rows and long explanations moved behind a closed li
 - **One count of repeaters heard** in the drive report, the drive's page and Your progress. A repeater heard under a short and a long ID was counted twice on the drive's page.
 - **Unusual right now** names the observer and, on All regions, the region.
 - Battery: putting a changed setting back returns to the mode you had instead of staying Custom.
+- Switching off a kind of drive data now offers **Keep** as the main button; Delete is the red one under it.
 - My radios says why when setting up the phone does not work.
 - **What's here and Nearby repeaters** name the repeaters you see on the map. On most phones both said there were none, because they read a list that is only filled when the launch sync has failed.
 - Radio settings, auto-add: the distance reads "Any distance" or "Up to 2 repeaters (max hops 3)".
