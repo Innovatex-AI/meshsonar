@@ -228,7 +228,7 @@ void main() {
       expect(find.byKey(const Key('progress-server-retry')), findsNothing);
     });
 
-    for (final (word, text) in [('rejected', 'was rejected'), ('revoked', 'was revoked'), ('banned', 'is banned')]) {
+    for (final (word, text) in [('rejected', 'was rejected'), ('revoked', 'was removed'), ('banned', 'is banned')]) {
       testWidgets('403 $word in words', (tester) async {
         await open(tester, script: () async => throw CmatException('no', status: 403, serverStatus: word));
         expect(find.byKey(const Key('progress-server-error-403')), findsOneWidget);

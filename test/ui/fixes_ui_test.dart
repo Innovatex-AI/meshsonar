@@ -119,7 +119,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('rename-d1')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('sent to the server on the next upload'),
+        find.textContaining('Leave empty to use the date'),
         findsOneWidget,
       );
       await tester.enterText(
