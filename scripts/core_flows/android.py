@@ -283,6 +283,8 @@ for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     if kind != "update":
         adb("uninstall", APP)
     install(apk)
+    if kind == "old":
+        print("old version installed", flush=True)
     adb("emu", "geo", "fix", "-83.0007", "39.9612")
     start()
     if kind != "update":
@@ -294,4 +296,10 @@ for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     flow(kind, "messages", lambda: messages(kind, kind == "new"))
     if kind != "old":
         flow(kind, "drive", lambda: drive(kind))
+# The phone took the location answer back (Android does that to apps that were not used for months).
+for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+    adb("shell", "pm", "revoke", APP, f"android.permission.{perm}")
+start()
+flow("dropped", "location", location)
+flow("dropped", "drive", lambda: drive("dropped"))
 adb("shell", "am", "force-stop", APP)

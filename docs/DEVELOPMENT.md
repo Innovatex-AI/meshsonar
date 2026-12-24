@@ -284,7 +284,7 @@ ahead of time. Each phone runs twice: a new install, and an update from the last
 | connect | a radio connects over the network (`tool/standin_radio.dart`, the real companion protocol, nothing on the air) |
 | messages | the radio's waiting messages and a live one are in the chats, and a message typed on the phone reaches the radio |
 | drive | Start drive starts, runs 20 seconds with GPS, and stops |
-| location dropped (iPhone) | the phone forgot its location answer: the app asks again by itself, and Start drive works |
+| location dropped | the phone forgot its location answer: the app can ask again (on the iPhone by itself), and Start drive works |
 
 A pass writes `~/MeshSonar/core-flows/<version>/<ios|android>/PASSED.txt` with the Git ids of `lib`, `ios`, `android`, `assets`
 and `pubspec.lock`. The gate compares them, so any code change after the run needs a new run. The pictures are in the same folder:

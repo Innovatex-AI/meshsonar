@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The core flows, run on the app itself before every upload: the map loads, the location question comes and works, a radio connects,
 # messages go both ways, and a drive starts, runs and stops. Once as a new install and once as an update from the version people have.
-# On the iPhone also with the location answer dropped by the phone (what broke 138). scripts/upload_gate.sh refuses an upload
+# Then once more with the location answer dropped by the phone (what broke 138). scripts/upload_gate.sh refuses an upload
 # without a pass for exactly this code.
 #
 #   scripts/core_flows.sh ios     NEW.app OLD.app      (simulator builds of this code and of the last shipped version)
@@ -48,7 +48,7 @@ if [ "$PLATFORM" = ios ]; then
 else
   RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD" & A=$!
   radio; wait $A
-  WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive"
+  WANT="new:map new:location new:connect new:messages new:drive update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive"
 fi
 BAD=
 for w in $WANT; do grep -q "^FLOW ${w%%:*} ${w#*:} PASS" "$OUT/result.txt" || BAD="$BAD $w"; done
