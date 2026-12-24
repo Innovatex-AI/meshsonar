@@ -459,6 +459,9 @@ class _Crawler {
     return true;
   }
 
+  /// Items not found again, one after the other: after three, each further one gets seconds instead of a minute.
+  int _lostRun = 0;
+
   /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
   Future<_Item?> _undo(List<(String, double)> changers, _Todo x, List<(String, double)> path) async {
     final screen = _screenName(t);
@@ -467,14 +470,14 @@ class _Crawler {
       await t.binding.handlePopRoute();
       await pumpFor(t, const Duration(milliseconds: 500));
       if (_screenName(t) != screen) break;
-      final i = await _find(x.item.id, x.scroll);
+      final i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i != null) return i;
     }
     // The way back left the page: in again, and through its choices.
     if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
     final since = Stopwatch()..start(); // one lost item must not hold up the walk
     for (final (id, at) in changers.take(16).toList()) {
-      if (since.elapsed.inSeconds > 45) return null;
+      if (since.elapsed.inSeconds > (_lostRun < 3 ? 45 : 10)) return null;
       if (!await _step(id, at, seconds: 2) || _screenName(t) != screen) continue;
       final i = await _find(x.item.id, x.scroll, seconds: 2);
       if (i == null) continue;
@@ -555,14 +558,15 @@ class _Crawler {
       }
       final key = '$screen|${x.item.id}';
       if (_before.contains(key)) return;
-      var i = await _find(x.item.id, x.scroll);
+      var i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
         for (final b in x.before) {
           ok = ok && await _step(b, 0);
         }
-        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x, path) : null;
+        i = ok ? await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2) ?? await _undo(changers, x, path) : null;
       }
+      _lostRun = i == null ? _lostRun + 1 : 0;
       if (i == null && _lateOn) {
         later.add(_Late(_root, screen, x, path, trail, false));
         return;
