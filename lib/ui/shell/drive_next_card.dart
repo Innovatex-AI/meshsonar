@@ -1,5 +1,5 @@
 // Plan tab, Where to drive (the Planner's fourth mode): measured-coverage gaps near the phone, from the network coverage
-// the app already holds (lib/core/drive_next.dart). A list with distance and direction and "Navigate" into Apple Maps;
+// the app already holds (lib/core/drive_next.dart). A list with distance and direction and "Navigate" into the phone's maps app;
 // tapping a row shows the place on the Planner's big map (build 77, round 4 P-V3: the panel's own small map and its title
 // are gone, the big map already draws the same places). Every state says what to do: no location, loading, failed,
 // nothing to find.
@@ -29,11 +29,11 @@ Color _noReply(BuildContext context) =>
 
 // ---------------------------------------------------------------------------------------------------- targets on the Drive map (J4)
 
-/// Apple Maps directions to [lat], [lon] (the one hand-off every "Navigate" uses); false, with a toast, when Maps could not
+/// Directions in the phone's maps app to [lat], [lon] (the one hand-off every "Navigate" uses); false, with a toast, when Maps could not
 /// open.
 Future<bool> navigateToPoint(BuildContext context, double lat, double lon, {required String label}) async {
   final s = AppScope.read(context);
-  final ok = await s.services.openUrl(appleMapsDirections(lat, lon, label: 'MeshSonar: $label'));
+  final ok = await s.services.openUrl(drivingDirections(lat, lon, label: 'MeshSonar: $label'));
   if (!ok && context.mounted) showAppToast(context, 'Could not open Maps.', kind: AppToastKind.error);
   return ok;
 }

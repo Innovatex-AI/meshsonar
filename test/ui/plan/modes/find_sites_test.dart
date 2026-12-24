@@ -269,8 +269,8 @@ void main() {
       await tapIn(tester, find.descendant(of: find.byKey(Key('site-nav-${sites[1].id}')), matching: find.byKey(const Key('drive-target-navigate'))));
       await settle(tester);
       final u = h.openedUrls.last;
-      expect(u.host, 'maps.apple.com');
-      expect(u.queryParameters['daddr'], '${sites[1].at.lat.toStringAsFixed(6)},${sites[1].at.lon.toStringAsFixed(6)}');
+      expect(u.host, 'www.google.com');
+      expect(u.queryParameters['destination'], '${sites[1].at.lat.toStringAsFixed(6)},${sites[1].at.lon.toStringAsFixed(6)}');
       await tapIn(tester, find.byKey(const Key('sites-drive-map')));
       await settle(tester);
       final req = MainMapFocus.notifier.value;

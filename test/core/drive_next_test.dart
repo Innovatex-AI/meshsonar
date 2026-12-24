@@ -2,6 +2,7 @@
 // part needs libh3 (macOS: brew install h3) and is skipped without it.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:h3_ffi/h3_ffi.dart';
 import 'package:meshsonar/core/api.dart';
@@ -56,11 +57,19 @@ void main() {
     expect(bearingDegrees(0, 0, -1, 0), closeTo(180, 0.01));
   });
 
-  test('Apple Maps link asks for driving directions to the point', () {
-    final u = appleMapsDirections(39.96, -83.0, label: 'x');
-    expect(u.host, 'maps.apple.com');
-    expect(u.queryParameters['daddr'], '39.960000,-83.000000');
-    expect(u.queryParameters['dirflg'], 'd');
+  test('directions open the phone\'s own maps app', () {
+    final a = drivingDirections(39.96, -83.0, label: 'x', apple: true);
+    expect(a.host, 'maps.apple.com');
+    expect(a.queryParameters['daddr'], '39.960000,-83.000000');
+    expect(a.queryParameters['dirflg'], 'd');
+    expect(a.queryParameters['q'], 'x');
+    final g = drivingDirections(39.96, -83.0, label: 'x', apple: false);
+    expect('$g', 'https://www.google.com/maps/dir/?api=1&destination=39.960000%2C-83.000000&travelmode=driving');
+    for (final (p, host) in [(TargetPlatform.iOS, 'maps.apple.com'), (TargetPlatform.android, 'www.google.com')]) {
+      debugDefaultTargetPlatformOverride = p;
+      expect(drivingDirections(39.96, -83.0).host, host);
+    }
+    debugDefaultTargetPlatformOverride = null;
   });
 
   final h3 = _load();

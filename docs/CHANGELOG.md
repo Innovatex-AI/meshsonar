@@ -9,6 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **One signal scale everywhere:** Edge, Weak, Fair, Good, Excellent, the same bands as the coverage map for your region's spreading factor. Drives, messages, packets, neighbors and traces used to have cut-offs of their own.
 - **The map starts with today's colors and names**, also with no internet. Place names are readable over satellite pictures.
 - **Announces and Trace name the repeaters on a path.** They showed short IDs.
+- **Navigate opens the maps app on Android.** It opened a web page.
 - **Android's Back button closes the legend, the layers or a tapped repeater** before it leaves the map.
 - Telemetry: a long contact list folds to the one you picked, so the Ask button is on screen. Trace says when your contacts were read again.
 - **My reports** opens on a phone that is not set up yet (it was blank). Alerts per conversation lists every channel.
