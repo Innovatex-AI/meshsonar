@@ -10,6 +10,8 @@ class ReadOnlyHttp extends HttpOverrides {
   HttpClient createHttpClient(SecurityContext? context) => _ReadOnlyClient(super.createHttpClient(context), refused);
 }
 
+final _asks = RegExp(r'^/api/cmh/plan-(reach|link|verify|suggest)$');
+
 class _ReadOnlyClient implements HttpClient {
   final HttpClient _in;
   final List<String> _refused;
@@ -17,7 +19,8 @@ class _ReadOnlyClient implements HttpClient {
 
   Future<HttpClientRequest> _open(String method, Uri url) {
     final m = method.toUpperCase();
-    if (m == 'GET' || m == 'HEAD') return _in.openUrl(method, url);
+    // The planner's questions are POSTs that only work out an answer; nobody's data changes.
+    if (m == 'GET' || m == 'HEAD' || (m == 'POST' && _asks.hasMatch(url.path))) return _in.openUrl(method, url);
     _refused.add('$m ${url.path}');
     throw const SocketException('This walk only reads');
   }
