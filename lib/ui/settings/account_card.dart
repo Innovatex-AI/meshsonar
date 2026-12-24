@@ -13,12 +13,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
-import '../../core/api.dart' show DriverKeyStatus;
+import '../../app/messages.dart' show friendlyError;
+import '../../core/api.dart' show CmatException, DriverKeyStatus;
 import '../../core/driver_account.dart' show DriverDevices;
 import '../app.dart';
 import '../design/app_surfaces.dart' show showAppToast, AppToastKind;
 import '../widgets.dart';
 import 'account_section.dart' show KeyStatusBadge;
+import 'confirm_sheet.dart';
 
 /// The website's name as people know it: "meshsonar.com" for any MeshSonar host (cmh.meshsonar.com, api.meshsonar.com),
 /// else the server's own host (a test or self-hosted server).
@@ -52,11 +54,18 @@ String accountStatusLine(AppState s) {
   return switch (st.keyStatus) {
     DriverKeyStatus.approved => st.display == null ? 'Ready: drives upload by themselves' : 'Ready: drives upload as ${st.display}',
     DriverKeyStatus.pending => 'Waiting for the server to confirm this phone. You can drive now; drives upload when it does.',
-    DriverKeyStatus.rejected || DriverKeyStatus.revoked =>
-      'This phone was removed from uploading. Open Advanced to set it up again.',
-    _ => 'The server does not know this phone. Open Advanced to set it up again.',
+    DriverKeyStatus.rejected || DriverKeyStatus.revoked => 'This phone was removed, so its drives do not upload. They stay on this phone.',
+    _ => 'The server does not know this phone, so its drives do not upload. They stay on this phone.',
   };
 }
+
+/// The server refuses this phone's key (removed on the website, turned down, or not known): only a new key helps.
+bool phoneKeyDead(AppState s) =>
+    s.hasKey &&
+    switch (s.settings.keyStatus) {
+      DriverKeyStatus.rejected || DriverKeyStatus.revoked || DriverKeyStatus.unknown => true,
+      _ => false,
+    };
 
 class AccountCard extends StatefulWidget {
   const AccountCard({super.key});
@@ -98,6 +107,55 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) unawaited(_check());
   }
 
+  bool _renewing = false;
+  String? _renewError;
+
+  /// A dead key: asks the server once more (it may be fine again), then makes a new one. Offline changes nothing.
+  Future<void> _renew() async {
+    final s = AppScope.read(context);
+    final key = s.settings.driverKey;
+    if (key == null || _renewing) return;
+    final ok = await showConfirmSheet(
+      context,
+      sheetKey: const Key('account-renew-sheet'),
+      title: 'Set up this phone again?',
+      body: 'It gets a new upload key. Drives already uploaded stay under the old one. If this phone was linked to your '
+          'account, link it again afterward.',
+      confirmLabel: 'Set up again',
+      confirmKey: const Key('account-renew-confirm'),
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _renewing = true;
+      _renewError = null;
+    });
+    String? problem;
+    try {
+      var alive = false;
+      try {
+        final st = (await s.client.status(key)).status;
+        alive = st == DriverKeyStatus.approved || st == DriverKeyStatus.pending;
+      } on CmatException catch (e) {
+        if (e.status != 401) rethrow; // offline or a server error: keep what is here
+      }
+      if (alive) {
+        await s.refreshKeyStatus();
+      } else if (s.settings.driverKey == key) {
+        await s.forgetKey();
+        await s.requestKey(name: AppState.autoKeyName); // a failure shows as keyError with "Set up this phone now"
+      }
+    } catch (e) {
+      problem = friendlyError(e, action: 'Setting up this phone');
+    }
+    if (!mounted) return;
+    setState(() {
+      _renewing = false;
+      _renewError = problem;
+      _link = null;
+    });
+    unawaited(_check());
+  }
+
   Future<void> _check() async {
     final s = AppScope.read(context);
     if (!s.hasKey || _checking) return;
@@ -133,7 +191,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
           ],
           Expanded(child: Text(accountStatusLine(s), key: const Key('account-status'), style: t.textTheme.bodyMedium)),
         ]),
-        if (!s.hasKey && !s.keyBusy) ...[
+        if (!s.hasKey && !s.keyBusy && !_renewing) ...[
           const SizedBox(height: 8),
           if (s.keyError != null) ErrorBanner(s.keyError!),
           FilledButton.icon(
@@ -144,7 +202,19 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
             label: const Text('Set up this phone now'),
           ),
         ],
-        if (s.hasKey) ...[
+        if (phoneKeyDead(s) || _renewing) ...[
+          const SizedBox(height: 10),
+          if (_renewError != null) ErrorBanner(_renewError!, key: const Key('account-renew-error')),
+          FilledButton.icon(
+            key: const Key('account-renew'),
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: _renewing || s.keyBusy ? null : _renew,
+            icon: _renewing
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+            label: Text(_renewing ? 'Setting up…' : 'Set up this phone again'),
+          ),
+        ] else if (s.hasKey) ...[
           const SizedBox(height: 14),
           Divider(height: 1, color: t.colorScheme.outlineVariant.withValues(alpha: 0.5)),
           const SizedBox(height: 12),
@@ -154,7 +224,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
             Row(children: [
               Icon(Icons.check_circle, size: 18, color: MeshSonarColors.of(context).snrStrong),
               const SizedBox(width: 6),
-              Expanded(child: Text('Linked. This phone’s drives show on the website.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
+              Expanded(child: Text('Linked. This phone\'s drives show on the website.', key: const Key('account-linked'), style: t.textTheme.bodyMedium)),
             ]),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -186,8 +256,8 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
   }
 }
 
-/// "Link to my account": one email field. Saves the email on this phone, then opens the website's My phones page, which
-/// links the phone by itself once the person is signed in with that email. Checks again when the person comes back.
+/// "Link to my account": opens the website with a code from this phone's key; whoever signs in there takes the phone. Checks
+/// again when the person comes back.
 class LinkAccountScreen extends StatefulWidget {
   final String? driverId;
   const LinkAccountScreen({super.key, this.driverId});

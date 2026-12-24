@@ -256,8 +256,8 @@ void main() {
         expect(err.status, e.key);
         expect(err.message, isNotEmpty);
       }
-      expect((await failWith(reply(401, {'error': 'x'}))).message, contains('driver key'));
-      expect((await failWith(reply(403, {'error': 'x'}))).message, contains('not approved'));
+      expect((await failWith(reply(401, {'error': 'x'}))).message, contains('not set up'));
+      expect((await failWith(reply(403, {'error': 'x'}))).message, contains('does not take photos'));
       expect((await failWith(reply(413, {'error': 'x'}))).message, contains('too large'));
       expect((await failWith(reply(415, {'error': 'x'}))).message, contains('not a photo'));
       expect((await failWith(reply(503, {'error': 'photos_disabled'}))).message, contains('switched off'));

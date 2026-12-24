@@ -176,7 +176,7 @@ void main() {
     await h.state.stopDrive();
     await settle(tester);
     expect(h.store.pingsBySession.values.single.length, 1);
-    expect(h.state.lastSyncMessage, contains('hasn\'t accepted'));
+    expect(h.state.lastSyncMessage, contains('hasn\'t confirmed this phone'));
     await drain(tester);
   });
 
@@ -212,7 +212,7 @@ void main() {
     await settle(tester);
     expect(h.state.unsavedCount, 1);
     await openDrivePanel(tester);
-    expect(find.textContaining('not yet saved'), findsOneWidget);
+    expect(find.textContaining('not saved yet'), findsOneWidget);
     h.store.failAppend = false;
     h.engines.single.emit(silentPing('p2'));
     await settle(tester);

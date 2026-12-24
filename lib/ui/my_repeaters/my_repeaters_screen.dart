@@ -265,17 +265,23 @@ class _Summary extends StatelessWidget {
         ? '$quiet ${quiet == 1 ? 'repeater' : 'repeaters'} not heard lately'
         : weak > 0
             ? '$weak ${weak == 1 ? 'repeater is' : 'repeaters are'} quiet'
-            : 'All ${rows.length} ${rows.length == 1 ? 'repeater is' : 'repeaters are'} active';
+            : ok == 0
+                ? 'No data yet'
+                : rows.length == 1
+                    ? 'Your repeater is active'
+                    : ok == rows.length
+                        ? 'All $ok repeaters are active'
+                        : '$ok of ${rows.length} repeaters are active';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(header: true, child: Text(head, key: const Key('my-repeaters-head'), style: t.textTheme.titleLarge)),
       const SizedBox(height: Gap.s),
-      Row(children: [
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok)),
         const SizedBox(width: Gap.s),
         Expanded(child: _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak)),
         const SizedBox(width: Gap.s),
         Expanded(child: _Figure(id: 'quiet', label: ownerStatusWord(OwnerStatus.quiet), value: quiet, status: OwnerStatus.quiet)),
-      ]),
+      ])),
     ]);
   }
 }
@@ -305,7 +311,7 @@ class _Figure extends StatelessWidget {
           Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Flexible(child: Text(label, style: t.textTheme.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Flexible(child: Text(label, style: t.textTheme.labelMedium)),
           ]),
         ]),
       ),
@@ -356,7 +362,7 @@ class MyRepeaterTile extends StatelessWidget {
     final figures = dotJoin([
       if (r.relays24h != null) '${groupInt(r.relays24h!)} relayed in 24 h',
       if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
-      if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'station' : 'stations'}',
+      if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
       if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
     ]);
@@ -416,7 +422,7 @@ class _Empty extends StatelessWidget {
       const SizedBox(height: Gap.s),
       Text(
         'Claim a repeater you run, or star any repeater on its page. It shows up here with whether it is on air, what it relays, '
-        'who hears it and its neighbours. Turn on alerts and your phone tells you when one goes quiet.',
+        'who hears it and its neighbors. Turn on alerts and your phone tells you when one goes quiet.',
         style: t.textTheme.bodyMedium,
         textAlign: TextAlign.center,
       ),
@@ -550,10 +556,10 @@ class AlertsCard extends StatelessWidget {
         const SizedBox(height: Gap.xs),
         Text(
           on
-              ? 'MeshSonar watches them from every listening station, day and night, and tells you when one has been silent for '
+              ? 'MeshSonar watches them from every observer, day and night, and tells you when one has been silent for '
                   '${quietWords(a.quietMin)}, and again when it is back. A repeater that is usually heard less often gets a longer wait. '
                   'You also hear when a battery reading is low.'
-              : 'MeshSonar watches them from every listening station, day and night, even with the app closed.',
+              : 'MeshSonar watches them from every observer, day and night, even with the app closed.',
           style: muted,
         ),
         if (a.error != null)
@@ -567,7 +573,7 @@ class AlertsCard extends StatelessWidget {
             FilledButton(
               key: const Key('my-repeaters-alerts-on'),
               onPressed: a.busy || !a.supported ? null : () => _turnOn(context),
-              child: Text(a.supported ? 'Turn on alerts' : 'iPhone only for now'),
+              child: Text(a.supported ? 'Turn on alerts' : 'Not on this device'),
             )
           else ...[
             OutlinedButton(key: const Key('my-repeaters-alerts-change'), onPressed: () => showQuietTimeSheet(context, a), child: Text('After ${quietWords(a.quietMin)}')),

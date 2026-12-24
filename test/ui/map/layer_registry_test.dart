@@ -194,19 +194,19 @@ void main() {
       final off = layerStatus('predicted', const MapLayerInputs(coverageV2: true, tilesOffline: true));
       expect(off.availability, LayerAvailability.failed);
       expect(off.canRetry, isTrue);
-      expect(layerStatus('predicted', const MapLayerInputs(coverageV2: true, coverageFiltered: true)).detail, 'Hidden while looking back: the estimate is for today');
-      expect(layerStatus('predicted', const MapLayerInputs(coverageV2: true)).detail, 'Estimated from nearby measured cells');
+      expect(layerStatus('predicted', const MapLayerInputs(coverageV2: true, coverageFiltered: true)).detail, kHiddenByFilter);
+      expect(layerStatus('predicted', const MapLayerInputs(coverageV2: true)).detail, isNull);
     });
 
     test('observers: no region, none with a position, some', () {
       expect(layerStatus('observers', const MapLayerInputs()).detail, 'Pick a region to see its observers');
       expect(
         layerStatus('observers', const MapLayerInputs(regionName: 'CMH', observersState: MapFeedState.ready)).detail,
-        'No observers with a public position in CMH',
+        'None in CMH share their position',
       );
       expect(
         layerStatus('observers', const MapLayerInputs(regionName: 'CMH', observersState: MapFeedState.ready, observersWithPosition: 3)).detail,
-        '3 observers with a public position',
+        '3 on the map',
       );
     });
 

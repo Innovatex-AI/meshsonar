@@ -3,9 +3,10 @@
 //
 // Wire contract (server: meshcore-insights migration 0194, src/server/platform/repeater-watch.server.ts, rules in
 // src/lib/platform/repeater-watch.ts, docs/PLATFORM_CONTRACT.md "Repeater watch"; capability `repeaterWatch`):
-//   PUT    /api/cmh/repeater-watch {token, env, quietMin, enabled, repeaters:[{key, label}]} -> {device, repeaters:[WatchedRepeater]}
+//   PUT    /api/cmh/repeater-watch {token, platform?, env, quietMin, enabled, repeaters:[{key, label}]} -> {device, repeaters:[WatchedRepeater]}
 //   DELETE /api/cmh/repeater-watch {token} -> {removed}
-// Both with `x-driver-key`. The list is the whole list every time (at most 50).
+//   POST   /api/cmh/repeater-watch {token, after} -> {alerts} (Android, from RepeaterAlerts.kt, no key)
+// PUT and DELETE with `x-driver-key`. The list is the whole list every time (at most 50).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -95,7 +96,7 @@ class RepeaterWatchApi {
   final Duration timeout;
   RepeaterWatchApi(this.baseUrl, {http.Client? client, this.timeout = const Duration(seconds: 20)}) : _http = client ?? http.Client();
 
-  Uri get _endpoint {
+  Uri get endpoint {
     var path = baseUrl.path;
     while (path.endsWith('/')) {
       path = path.substring(0, path.length - 1);
@@ -104,7 +105,7 @@ class RepeaterWatchApi {
   }
 
   Future<Map<String, dynamic>> _send(String method, String driverKey, Object body) async {
-    final req = http.Request(method, _endpoint)
+    final req = http.Request(method, endpoint)
       ..headers['accept'] = 'application/json'
       ..headers['content-type'] = 'application/json'
       ..headers['x-driver-key'] = driverKey
@@ -124,24 +125,27 @@ class RepeaterWatchApi {
       j = jsonDecode(res.body);
     } catch (_) {}
     if (res.statusCode != 200) {
-      final msg = j is Map && j['error'] is String ? j['error'] as String : 'The server answered ${res.statusCode}.';
+      final msg = j is Map && j['error'] is String ? j['error'] as String : 'The server could not answer. Try again in a moment.';
       throw RepeaterWatchException(res.statusCode == 404 ? 'This server does not have repeater alerts yet.' : msg, status: res.statusCode);
     }
     if (j is! Map<String, dynamic>) throw const RepeaterWatchException('The server sent an unreadable answer.');
     return j;
   }
 
-  /// Sends the phone's whole list. [env] is "sandbox" for debug builds, else "production".
+  /// Sends the phone's whole list. [env] is "sandbox" for debug builds on iPhone, else "production". [android]: this phone fetches
+  /// its alerts itself.
   Future<WatchAnswer> put({
     required String driverKey,
     required String token,
     required String env,
+    bool android = false,
     required int quietMin,
     required bool enabled,
     required List<({String key, String? label})> repeaters,
   }) async {
     final j = await _send('PUT', driverKey, {
       'token': token,
+      if (android) 'platform': 'android',
       'env': env,
       'quietMin': quietMin,
       'enabled': enabled,

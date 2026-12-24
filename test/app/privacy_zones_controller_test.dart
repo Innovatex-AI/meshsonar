@@ -142,13 +142,13 @@ void main() {
     expect(c.zones, [home]);
   });
 
-  test('401 says the key is not recognised', () async {
+  test('401 says the server does not know this phone', () async {
     client.error = const CmatException('x-driver-key required', status: 401);
     await c.load();
     await c.setZones([home]);
     await c.sync();
     expect(c.status, ZoneSyncStatus.rejected);
-    expect(c.error, contains('driver key'));
+    expect(c.error, contains('does not know this phone'));
   });
 
   test('limits and normalisation apply on the way in: 10 zones, 4 decimals, wrapped longitude', () async {

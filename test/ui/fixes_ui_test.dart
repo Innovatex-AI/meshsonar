@@ -119,7 +119,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('rename-d1')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('sent to the server on the next upload'),
+        find.textContaining('Leave empty to use the date'),
         findsOneWidget,
       );
       await tester.enterText(
@@ -203,7 +203,7 @@ void main() {
       await enterUrl('https://other.example');
       expect(find.byKey(const Key('server-change-dialog')), findsOneWidget);
       expect(
-        find.textContaining('only works on the server that issued it'),
+        find.textContaining('only works on its own server'),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('server-change-cancel')));

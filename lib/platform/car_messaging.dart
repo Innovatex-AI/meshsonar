@@ -13,9 +13,11 @@
 //   unread {key?, limit?}        -> [{id, key, conversation, kind, sender, text, tsMs}], oldest first
 //   send {key, text}             -> {ok: bool, error?: String}
 //   markRead {keys: [String]}    -> null
-//   status {}                    -> {connected, radio?, driving, pings, heard} (the car's Radio tab, Siri's drive status)
+//   status {}                    -> {connected, radio?, driving, pings, heard, ready} (the car's Drive tab, Siri's drive status);
+//                                   ready = the shell is up, so action, map, gaps, conditions and speak answer
 //   contacts {limit?}            -> people and rooms to message (no channels), with or without messages, newest first then
 //                                   by name: the car's Contacts tab
+//   (action and speak answer {starting: true} while the app is still starting: the caller asks again.)
 //   action {name}                -> {ok, message}: the car's Radio tab buttons: announce_near, announce_wide, drive_start,
 //                                   drive_stop, ping, connect (set by the shell, [action])
 //   repeaters {}                 -> [{key, name, word, status, lastTsMs, role}] worst first: the car's Repeaters tab (My
@@ -74,6 +76,11 @@ class CarMessaging {
   /// Rows the car gets at most (a CarPlay list shows about a dozen without scrolling).
   static const maxConversations = 24;
 
+  static CarMessaging? _live;
+
+  /// The shell has set its handlers ([action], [map], ...): tells the car screen to load now instead of at its next refresh.
+  static void shellReady() => _live?._schedulePush();
+
   final AlertCoordinator alerts;
   final MethodChannel _channel;
   StreamSubscription<void>? _sub;
@@ -86,6 +93,7 @@ class CarMessaging {
         _clock = clock ?? DateTime.now;
 
   void start() {
+    _live = this;
     _channel.setMethodCallHandler((call) => handle(call.method, call.arguments));
     _sub ??= alerts.conversationsChanged.listen((_) => _schedulePush());
     alerts.addListener(_onAlerts);
@@ -102,6 +110,7 @@ class CarMessaging {
   }
 
   void stop() {
+    if (identical(_live, this)) _live = null;
     alerts.removeListener(_onAlerts);
     _channel.setMethodCallHandler(null);
     unawaited(_sub?.cancel());
@@ -146,7 +155,8 @@ class CarMessaging {
         // 'message': words Siri says as they are ("Too long ... by 12 bytes. Say it shorter.").
         return r.ok ? {'ok': true, 'id': r.messageId} : {'ok': false, 'error': r.error, 'message': r.message};
       case 'status':
-        return status?.call() ?? const {'connected': false, 'driving': false, 'pings': 0, 'heard': 0};
+        // 'ready': the shell answers the car's other tabs too ([shellReady]).
+        return {...status?.call() ?? const {'connected': false, 'driving': false, 'pings': 0, 'heard': 0}, 'ready': action != null};
       case 'contacts':
         final limit = args['limit'] is int ? args['limit'] as int : maxConversations;
         final rows = _targets().where((c) => c.kind != ConvKind.channel).toList()
@@ -158,7 +168,7 @@ class CarMessaging {
       case 'action':
         final name = args['name'];
         final a = action;
-        if (name is! String || a == null) return {'ok': false, 'message': 'MeshSonar is still starting. Try again in a moment.'};
+        if (name is! String || a == null) return {'ok': false, 'starting': true, 'message': 'MeshSonar is still starting. Try again in a moment.'};
         final r = await a(name);
         return {'ok': r.ok, 'message': r.message};
       case 'repeaters':
@@ -183,7 +193,7 @@ class CarMessaging {
         final f = speak;
         final what = args['what'];
         double? n(Object? v) => v is num ? v.toDouble() : null;
-        if (f == null || what is! String) return const {'ok': false, 'text': 'MeshSonar is still starting. Try again in a moment.'};
+        if (f == null || what is! String) return const {'ok': false, 'starting': true, 'text': 'MeshSonar is still starting. Try again in a moment.'};
         return await f(what, n(args['lat']), n(args['lon']));
       case 'conditions':
         final f = conditions;

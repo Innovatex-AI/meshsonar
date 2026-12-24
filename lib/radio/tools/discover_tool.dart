@@ -16,6 +16,7 @@ import '../../core/heard.dart' show haversineM;
 import '../command_queue.dart';
 import '../crypto.dart';
 import '../inbound.dart';
+import '../path_tools.dart' show unnamedLabel;
 import '../protocol.dart';
 import '../tx_arbiter.dart';
 import 'tool_frames.dart';
@@ -86,7 +87,7 @@ class DiscoveredNode {
   /// The weaker direction decides whether the link works.
   double get weakestSnrDb => math.min(snrHeardDb, snrTheyHeardDb);
 
-  String get displayName => knownName ?? '${typeName(nodeType)} $shortKey';
+  String get displayName => knownName ?? unnamedLabel(keyHex, typeName(nodeType));
 
   static String typeName(int t) => switch (t) { 1 => 'Chat', 2 => 'Repeater', 3 => 'Room', 4 => 'Sensor', _ => 'Node' };
 
@@ -173,8 +174,8 @@ class DiscoverTool with ToolChanges {
     return null;
   }
 
-  /// Sends one discovery request and collects answers for [listenFor]. Returns the results of this scan. Never throws.
-  Future<List<DiscoveredNode>> scan({Iterable<int> types = const [AdvType.repeater, AdvType.room, AdvType.sensor], bool fullKeys = true}) async {
+  /// Sends one discovery request and collects answers for [listen] ([listenFor] when not given). Returns the results of this scan. Never throws.
+  Future<List<DiscoveredNode>> scan({Iterable<int> types = const [AdvType.repeater, AdvType.room, AdvType.sensor], bool fullKeys = true, Duration? listen}) async {
     if (_status == DiscoverStatus.scanning) return _results;
     if (!radio.isConnected) {
       _status = DiscoverStatus.notConnected;
@@ -231,11 +232,17 @@ class DiscoverTool with ToolChanges {
         return _results;
       }
       arbiter.recordTx(TxPriority.discovery, estimateAirtimeMs());
-      await Future<void>.delayed(listenFor);
+      await Future<void>.delayed(listen ?? listenFor);
+      if (!radio.isConnected) {
+        _results = _sorted(found.values);
+        _status = DiscoverStatus.notConnected;
+        _message = 'The radio disconnected during the scan.';
+        return _results;
+      }
       _results = _sorted(found.values);
       _status = DiscoverStatus.done;
       _message = _results.isEmpty
-          ? 'Nothing answered. That is normal on a quiet mesh: replies are sometimes lost. Try again after the cooldown, or move to higher ground.'
+          ? 'No repeater, room or sensor in direct range answered. Answers sometimes get lost, so try once more, or from higher ground.'
           : null;
       return _results;
     } finally {
@@ -248,17 +255,26 @@ class DiscoverTool with ToolChanges {
       v.toList()..sort((a, b) => b.weakestSnrDb.compareTo(a.weakestSnrDb));
 
   /// Adds a discovered node to the radio's contacts (ADD_UPDATE_CONTACT, path unknown so the first message floods). Needs the
-  /// full key. Returns an error text, or null on success.
+  /// full key. A contact the radio already has is left as it is: writing it again would drop its favourite and route. The
+  /// last-advert time stays 0, because the radio ignores adverts older than it: with the phone's time there, a node whose
+  /// clock is behind would never update. Returns an error text, or null on success.
   Future<String?> addToContacts(DiscoveredNode n, {String? name}) async {
     if (!n.hasFullKey) return 'Only the start of this node’s key came back, so it cannot be added. Scan again.';
     if (!radio.isConnected) return 'No radio is connected.';
     try {
+      final there = await radio.send(encodeGetContactByKey(fromHex(n.keyHex)), priority: CommandPriority.admin);
+      // type 0 = the radio's own temporary entry from an earlier request, not a saved contact
+      if (there is ContactFrame && there.type != 0) {
+        final known = there.name.isEmpty ? n.displayName : there.name;
+        _results = [for (final r in _results) r.keyHex == n.keyHex ? r.copyWith(inContacts: true, knownName: known) : r];
+        notifyChanged();
+        return null;
+      }
       await radio.addContact(RadioContact(
           publicKeyHex: n.keyHex,
           type: n.nodeType,
           outPath: Uint8List(0),
-          name: (name ?? n.displayName).trim().isEmpty ? n.displayName : (name ?? n.displayName).trim(),
-          lastAdvert: _clock().toUtc().millisecondsSinceEpoch ~/ 1000));
+          name: (name ?? n.displayName).trim().isEmpty ? n.displayName : (name ?? n.displayName).trim()));
     } catch (e) {
       return 'The radio did not accept the contact (its contact list may be full).';
     }

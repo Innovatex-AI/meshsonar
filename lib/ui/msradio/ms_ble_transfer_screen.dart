@@ -382,8 +382,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     final children = <Widget>[
       MsBBlock(
         child: Text(
-          'This phone downloads the file over its own internet and sends it to the radio over Bluetooth. Keep the app open '
-          'and the radio near the phone until it says Done. If it stops, start it again: it carries on where it stopped.',
+          'This phone downloads the file and sends it over Bluetooth. Keep the app open and the radio near until it says Done. If it stops, start it again and it carries on.',
           style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
       ),
@@ -401,7 +400,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       },
       child: Scaffold(
         key: const Key('ms-ble-transfer'),
-        appBar: AppBar(title: const Text('Over Bluetooth')),
+        appBar: AppBar(title: const Text('Send over Bluetooth')),
         body: SafeArea(
           child: ListView(
             key: const Key('ms-ble-transfer-list'),

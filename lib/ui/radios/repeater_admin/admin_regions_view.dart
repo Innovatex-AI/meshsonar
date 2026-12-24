@@ -59,7 +59,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
                       title: 'Default region',
                       icon: Icons.flag_outlined,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        KeyValueRow('Used for this repeater\'s own adverts', r.defaultScope ?? 'none (unscoped)', valueKey: const Key('v-default-region')),
+                        KeyValueRow('Used for its own announces', r.defaultScope ?? 'none (unscoped)', valueKey: const Key('v-default-region')),
                         if (r.home != null) KeyValueRow('Home region', r.home!),
                       ]),
                     ),
@@ -121,7 +121,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
   Future<void> _setDefault(BuildContext context, String name) async {
     final ok = await confirmAction(context,
         title: 'Make $name the default region?',
-        body: 'This repeater\'s own flood announces will carry the $name scope, and the setting is saved at once. Only change this if the other repeaters around you use the same scope.',
+        body: 'Its own announces will use $name. Only change this if the repeaters around you use it too.',
         confirmLabel: 'Make default',
         confirmKey: const Key('default-confirm'));
     if (!ok || !context.mounted) return;
@@ -141,7 +141,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
     if (!allow && n.name == '*') {
       final t = await typedConfirm(context,
           title: 'Stop ALL flooding?',
-          body: 'This repeater would stop passing on floods for every region, including un-scoped ones. Nearly everything that reaches the mesh through it stops.',
+          body: 'This repeater would pass on nearly nothing, in any region.',
           phrase: 'DENY ALL',
           confirmLabel: 'Stop flooding');
       if (t == null || !context.mounted) return;
@@ -149,7 +149,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
     } else {
       final ok = await confirmAction(context,
           title: allow ? 'Allow flooding for ${n.name}?' : 'Stop flooding for ${n.name}?',
-          body: allow ? 'This repeater will pass on floods for ${n.name} again. The change is saved and read back.' : 'This repeater will stop passing on floods for ${n.name}. The change is saved and read back, and you can turn it back on.',
+          body: allow ? 'This repeater will pass on messages for ${n.name}.' : 'This repeater will stop passing on messages for ${n.name}. You can turn it back on.',
           confirmLabel: allow ? 'Allow' : 'Stop',
           danger: !allow,
           confirmKey: const Key('flood-confirm'));

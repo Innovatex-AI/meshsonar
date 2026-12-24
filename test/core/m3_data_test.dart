@@ -149,8 +149,8 @@ void main() {
       final a = EstimatesAnswer.fromJson(answer)!.estimates;
       expect(a.map((e) => e.opacity(_def)), [0.8, 0.4, 0.6]);
       expect(a[0].opacity(_def), greaterThan(a[1].opacity(_def)));
-      expect(a[0].confidenceText(_def), contains('3 or more located neighbours'));
-      expect(a[1].confidenceText(_def), contains('1 located neighbour'));
+      expect(a[0].confidenceText, 'Good estimate');
+      expect(a[1].confidenceText, 'Rough guess');
     });
 
     test('only estimates whose repeater still has no position in the roster are drawn', () {

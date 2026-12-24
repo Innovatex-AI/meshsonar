@@ -193,10 +193,9 @@ class DistanceSection extends StatelessWidget {
       id: 'distance',
       title: 'Signal by distance to the repeater',
       summary: summary,
-      caption: 'Direct replies only (1 hop, or a neighbour reply) from repeaters with a known position. Bars start at '
-          '${base.round()} dB; taller is a stronger signal, and each bar has the colour of its signal. Same distance bands '
-          'as the website\'s repeater reach.',
-      table: ChartTable(head: const ['Distance', 'Readings', 'Repeaters', 'Mean SNR (dB)', 'Best SNR (dB)'], rows: [
+      caption: 'Direct replies only (1 hop, or a nearby repeater\'s reply to a check) from repeaters with a known position. Bars start at '
+          '${base.round()} dB; taller is stronger.',
+      table: ChartTable(head: const ['Distance', 'Readings', 'Repeaters', 'Average SNR (dB)', 'Best SNR (dB)'], rows: [
         for (final b in bands)
           [
             distanceBandLabel(b, u),
@@ -208,7 +207,7 @@ class DistanceSection extends StatelessWidget {
       ]),
       chart: BarChart(
         labels: [for (final b in bands) shortLabel(b, u)],
-        series: [BarSeries(name: 'Mean SNR', values: [for (final b in bands) b.meanSnr], color: MeshSonarColors.of(context).snrMid)],
+        series: [BarSeries(name: 'Average SNR', values: [for (final b in bands) b.meanSnr], color: MeshSonarColors.of(context).snrMid)],
         colorOf: (_, v) => MeshSonarColors.of(context).forPing(heard: true, snr: v),
         base: base,
         yLabel: 'SNR dB',

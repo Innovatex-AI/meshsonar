@@ -37,6 +37,9 @@ class FakeAdminRepeater {
   String board;
   String adminPassword;
   String guestPassword;
+
+  /// MeshCore 1.19: '' = no read-only logins, and where announces take their position from. Null = older firmware.
+  String? roPassword, advertLoc;
   bool inRange = true;
   bool poweredOff = false;
   bool isObserver = false;
@@ -460,6 +463,8 @@ class FakeAdminRepeater {
     if (k.startsWith('flood.advert.interval')) return '> ${prefs['flood.advert.interval']}';
     if (k.startsWith('advert.interval')) return '> ${prefs['advert.interval']}';
     if (k.startsWith('guest.password')) return '> $guestPassword'; // in clear: a firmware quirk
+    if (k.startsWith('ro.password') && roPassword != null) return '> $roPassword';
+    if (k.startsWith('advert.loc') && advertLoc != null) return '> $advertLoc';
     if (k.startsWith('name')) return '> $name';
     if (k.startsWith('repeat')) return '> ${prefs['repeat']}';
     if (k.startsWith('lat')) return '> ${_ftoa(double.parse(prefs['lat']!))}';
@@ -498,6 +503,18 @@ class FakeAdminRepeater {
     }
     if (config.startsWith('guest.password ')) {
       guestPassword = config.substring(15);
+      return 'OK';
+    }
+    if (roPassword != null && (config == 'ro.password' || config.startsWith('ro.password '))) {
+      final pw = config.length > 11 ? config.substring(12) : '';
+      if (pw.isNotEmpty && (pw == adminPassword || pw == guestPassword)) return 'Error, must differ from admin and guest passwords';
+      roPassword = pw;
+      return 'OK';
+    }
+    if (advertLoc != null && config.startsWith('advert.loc ')) {
+      final v = config.substring(11);
+      if (!const ['none', 'share', 'prefs'].contains(v)) return 'Error, invalid policy';
+      advertLoc = v;
       return 'OK';
     }
     if (config.startsWith('prv.key ')) return 'Error, bad key';

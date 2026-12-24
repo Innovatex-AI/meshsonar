@@ -15,6 +15,8 @@ import 'design/app_symbols.dart';
 import 'map/share_map_health.dart';
 import 'charts/heard_strip.dart';
 import 'drive_detail_screen.dart';
+import 'drive/drive_counts.dart';
+import 'drive/first_drive_guide.dart';
 import 'drive_stats.dart';
 import 'onboarding/ui_prefs.dart';
 import 'report/drive_report_screen.dart';
@@ -136,54 +138,31 @@ class UploadBadge extends StatelessWidget {
       UploadBadgeKind.phoneOnly => (Icons.smartphone, c.onSurfaceVariant),
     };
     const style = TextStyle(fontWeight: FontWeight.w600, fontSize: 14);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 18, color: color),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(uploadBadgeText(kind, summary),
-            key: ValueKey('unsynced-${summary.session.id}'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(color: color)),
-      ),
-      if (held > 0 && kind != UploadBadgeKind.empty) ...[
-        const SizedBox(width: 4),
+    return Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 6),
         Flexible(
-          child: Tooltip(
-            message: 'These pings are inside one of your privacy zones. They are in your own drive log and stats on this '
-                'phone, and are never uploaded.',
-            child: Text('· $held kept on this phone (privacy zone)',
-                key: ValueKey('zone-held-${summary.session.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style.copyWith(color: c.outline)),
-          ),
+          child: Text(uploadBadgeText(kind, summary),
+              key: ValueKey('unsynced-${summary.session.id}'), style: style.copyWith(color: color)),
         ),
-      ],
-      if (rejected > 0 && kind != UploadBadgeKind.empty) ...[
-        const SizedBox(width: 4),
-        Flexible(
-          child: Tooltip(
-            message: 'The server refused these pings (for example, bad GPS). They stay on this phone and in exports '
-                'but are not sent again.',
-            child: Text('· $rejected rejected',
-                key: ValueKey('rejected-${summary.session.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style.copyWith(color: c.error)),
-          ),
+      ]),
+      if (held > 0 && kind != UploadBadgeKind.empty)
+        Tooltip(
+          triggerMode: TooltipTriggerMode.tap,
+          message: 'Inside one of your privacy zones. Kept on this phone, never uploaded.',
+          child: Text('· $held kept on this phone (privacy zone)',
+              key: ValueKey('zone-held-${summary.session.id}'), style: style.copyWith(color: c.outline)),
         ),
-      ],
-      if (kind == UploadBadgeKind.failed) ...[
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text('· Upload failed',
-              key: ValueKey('sync-failed-${summary.session.id}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style.copyWith(color: color)),
+      if (rejected > 0 && kind != UploadBadgeKind.empty)
+        Tooltip(
+          triggerMode: TooltipTriggerMode.tap,
+          message: 'The server refused these pings, for example for a bad GPS fix. They stay on this phone and are not sent again.',
+          child: Text('· $rejected rejected',
+              key: ValueKey('rejected-${summary.session.id}'), style: style.copyWith(color: c.error)),
         ),
-      ],
+      if (kind == UploadBadgeKind.failed)
+        Text('· Upload failed', key: ValueKey('sync-failed-${summary.session.id}'), style: style.copyWith(color: color)),
     ]);
   }
 }
@@ -205,7 +184,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     final list = s.sessions.where((x) => !_hidden.contains(x.session.id)).toList();
     final unsyncedTotal = list.fold<int>(0, (a, x) => a + x.unsyncedCount);
     final namesPending = list.where((x) => x.unsyncedCount == 0 && x.sessionResendPending).length;
-    final pingTotal = list.fold<int>(0, (a, x) => a + x.pingCount);
+    final pingTotal = list.fold<int>(0, (a, x) => a + x.txCount); // sent, as on the cards
     return Scaffold(
       appBar: AppBar(
         title: const Text('Drives'),
@@ -247,19 +226,28 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     child: EmptyState(
                       icon: Icons.directions_car,
                       title: 'No drives yet',
-                      body: 'Your drives are saved on this phone and listed here.',
+                      body: 'Press Start drive on the map. Each drive is saved here.',
                       // The next step is a button (build 76; it was the sentence "Start a drive on the Drive tab").
-                      action: FilledButton.icon(
-                        key: const Key('drives-empty-start'),
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                        onPressed: () {
-                          final shell = ShellScope.maybeRead(context);
-                          Navigator.of(context).popUntil((r) => r.isFirst);
-                          shell?.select(AppTab.drive);
-                        },
-                        icon: const Icon(Icons.directions_car_rounded),
-                        label: const Text('Go to Drive'),
-                      ),
+                      action: Column(mainAxisSize: MainAxisSize.min, children: [
+                        FilledButton.icon(
+                          key: const Key('drives-empty-start'),
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: () {
+                            final shell = ShellScope.maybeRead(context);
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                            shell?.select(AppTab.drive);
+                          },
+                          icon: const Icon(Icons.map_outlined),
+                          label: const Text('Open the map'),
+                        ),
+                        const SizedBox(height: Gap.s),
+                        TextButton(
+                          key: const Key('drives-empty-guide'),
+                          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: () => showFirstDriveGuide(context, s),
+                          child: const Text('How a drive works'),
+                        ),
+                      ]),
                     ),
                   ),
                 for (final x in list)
@@ -311,6 +299,7 @@ class _Overview extends StatelessWidget {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final waiting = unsynced > 0 || namesPending > 0;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
     final String line;
     if (!waiting) {
       line = 'Everything is uploaded.';
@@ -348,10 +337,16 @@ class _Overview extends StatelessWidget {
       elevation: 0,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$drives drive${drives == 1 ? '' : 's'} · $pings pings',
+        // Large text: the button goes under the words instead of squeezing them to one letter a line.
+        child: Flex(
+            direction: large ? Axis.vertical : Axis.horizontal,
+            mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
+            crossAxisAlignment: large ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+          Flexible(
+            fit: large ? FlexFit.loose : FlexFit.tight,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$drives drive${drives == 1 ? '' : 's'} · $pings ping${pings == 1 ? '' : 's'}',
                   style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: c.onPrimaryContainer)),
               const SizedBox(height: 2),
               Text(line,
@@ -359,7 +354,7 @@ class _Overview extends StatelessWidget {
                   style: t.textTheme.bodyMedium?.copyWith(color: c.onPrimaryContainer.withValues(alpha: 0.8))),
             ]),
           ),
-          if (button != null) ...[const SizedBox(width: 8), button],
+          if (button != null) ...[const SizedBox(width: 8, height: 8), button],
         ]),
       ),
     );
@@ -382,6 +377,7 @@ class _SessionCard extends StatelessWidget {
     // tx-aware guard (DriveStats.heardPercent does the same): an all-rx (discovery/listen-only) drive has no tx pings
     // at all, so "0% heard" would misread as a failed drive, not a successful listen session.
     final pct = summary.txCount == 0 ? null : (100 * summary.heardCount / summary.txCount).round();
+    final sent = summary.txCount;
     final syncing = s.isSyncing(id) || s.isSyncing('*');
     final label = driveLabel(s, id, ses.label);
     final cache = driveStatsCache(s);
@@ -442,11 +438,11 @@ class _SessionCard extends StatelessWidget {
                 Wrap(spacing: 18, runSpacing: 6, children: [
                   _Fact(Icons.timer_outlined, formatDuration(st?.duration), key: ValueKey('duration-$id')),
                   _Fact(Icons.route, st == null ? '—' : s.units.distance(st.distanceM), key: ValueKey('distance-$id')),
-                  _Fact(Icons.podcasts, '${summary.pingCount} pings'),
-                  _Fact(Icons.cell_tower, pct == null ? 'Heard —' : 'Heard $pct%', strong: true),
+                  if (summary.pingCount > 0) _Fact(Icons.podcasts, sent == 0 ? packetsHeard(summary.pingCount) : '$sent ping${sent == 1 ? '' : 's'}'),
+                  if (pct != null) _Fact(Icons.cell_tower, 'Heard $pct%', strong: true),
                 ]),
-                const SizedBox(height: 10),
-                Padding(
+                if (summary.pingCount > 0) const SizedBox(height: 10),
+                if (summary.pingCount > 0) Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: HeardStrip(
                     key: ValueKey('strip-$id'),
@@ -456,8 +452,12 @@ class _SessionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(child: Align(alignment: Alignment.centerLeft, child: UploadBadge(summary: summary))),
+                // The upload state and the buttons share a line when they fit; the state is never cut off.
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  UploadBadge(summary: summary),
+                  Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   if (syncing)
                     const Padding(
                       padding: EdgeInsets.all(12),
@@ -482,7 +482,9 @@ class _SessionCard extends StatelessWidget {
                       icon: const Icon(Icons.insights, size: 20),
                       label: const Text('Report'),
                     ),
-                ]),
+                  ]),
+                  ]),
+                ),
               ]);
             },
           ),
@@ -630,9 +632,8 @@ Future<bool> confirmDeleteDrive(BuildContext context, SessionSummary x) async {
     context,
     title: 'Delete this drive?',
     message: unsynced > 0
-        ? '$unsynced of ${x.pingCount} pings have NOT been uploaded and will be lost. '
-            'Share or upload them first if you want to keep them.'
-        : 'This removes the drive from this phone. Pings already uploaded stay on the server.',
+        ? '$unsynced of ${x.pingCount} pings are not uploaded yet and will be lost.'
+        : x.pingCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
     confirmLabel: 'Delete',
     destructive: true,
     confirmKey: const Key('confirm-delete'),
@@ -673,7 +674,7 @@ class _RenameSheetState extends State<_RenameSheet> {
             onSubmitted: (v) => Navigator.pop(context, v),
           ),
           const SizedBox(height: 8),
-          Text('Saved with the drive and sent to the server on the next upload. Leave empty to use the date.',
+          Text('Leave empty to use the date.',
               style: Theme.of(context).textTheme.bodySmall),
         ],
       );

@@ -267,7 +267,7 @@ class RegionStatsApi {
     } catch (_) {
       throw const RegionStatsException('Could not reach the server. Check your connection.', offline: true);
     }
-    if (res.statusCode != 200) throw RegionStatsException('The server answered ${res.statusCode}.', status: res.statusCode);
+    if (res.statusCode != 200) throw RegionStatsException('The server could not answer. Try again in a moment.', status: res.statusCode);
     try {
       final b = jsonDecode(utf8.decode(res.bodyBytes));
       if (b is Map<String, dynamic>) return (b, offlineAsOfOf(res));

@@ -26,20 +26,20 @@ import '../design/adaptive_tiles.dart';
 String msSectionTitle(MsSection s) => switch (s) {
       MsSection.pairing => 'Pairing',
       MsSection.overview => 'Overview',
-      MsSection.sharing => 'Sharing and wardrive',
-      MsSection.log => 'Log and backlog',
+      MsSection.sharing => 'Sharing',
+      MsSection.log => 'Radio log',
       MsSection.mapPack => 'Map pack',
       MsSection.firmware => 'Firmware',
-      MsSection.screenSounds => 'Radio screen and sounds',
+      MsSection.screenSounds => 'Screen and sounds',
       MsSection.owner => 'Owner link',
-      MsSection.pairedApps => 'Apps paired with this radio',
+      MsSection.pairedApps => 'Paired apps',
     };
 
 String _sectionSubtitle(MsSection s) => switch (s) {
-      MsSection.pairing => 'Let this app control the radio over Wi-Fi',
-      MsSection.overview => 'Battery, clock, Wi-Fi, uplink',
-      MsSection.sharing => 'Logging, sharing with MeshSonar, GPS points',
-      MsSection.log => 'What the radio logged and has still to send',
+      MsSection.pairing => 'Use the radio\'s settings below over Wi-Fi',
+      MsSection.overview => 'Battery, clock, Wi-Fi, versions',
+      MsSection.sharing => 'What the radio logs, and what it sends to MeshSonar',
+      MsSection.log => 'What the radio heard, and what is still to send',
       MsSection.mapPack => 'Offline map on the radio',
       MsSection.firmware => 'Updates over Wi-Fi',
       MsSection.screenSounds => 'Name, brightness, sounds, lock',
@@ -170,7 +170,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
             ),
             ?_handoffTile(context, c),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio || st.step == MsLinkStep.finding) MsNotReady(c),
-            InsetGroup(header: 'Sections', rows: rows),
+            InsetGroup(rows: rows),
           ]);
         },
       ),
@@ -183,12 +183,12 @@ Widget? _handoffTile(BuildContext context, MsRadioController c) {
   return p == null ? null : MsHandoffTile(puller: p, controller: c);
 }
 
-/// "Hand-off: N waiting, last sent X ago" for a status (pure, for tests).
+/// What the radio heard and sends through this phone: "3 packets waiting, last sent 4 min ago" (pure, for tests).
 String handoffLine(RadioHandoffStatus s, DateTime now) {
-  if (s.shareMode == null) return 'Hand-off: waiting for the radio';
+  if (s.shareMode == null) return 'Upload through this phone: waiting for the radio';
   final last = s.lastSentAt == null ? 'nothing sent yet' : 'last sent ${relativeDuration(now.difference(s.lastSentAt!))}';
-  final off = s.handsOff ? '' : ' (the radio is not set to hand off)';
-  return 'Hand-off: ${s.waiting} waiting, $last$off';
+  final off = s.handsOff ? '' : '. Off on the radio';
+  return 'Upload through this phone: ${s.waiting} waiting, $last$off';
 }
 
 /// The radio's hand-off status and the two ways to move files: "Over Bluetooth (uses this phone's internet)" (map pack,
@@ -243,7 +243,7 @@ class _MsHandoffTileState extends State<MsHandoffTile> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(handoffLine(st, widget.clock()), key: const Key('ms-handoff-line'), style: t.textTheme.bodyMedium),
             const SizedBox(height: Gap.m),
-            Text('Map pack, firmware update and radio log', style: t.textTheme.titleSmall),
+            Text('Send a map pack or firmware, save the log', style: t.textTheme.titleSmall),
             const SizedBox(height: Gap.s),
             Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
               if (widget.controller != null)
@@ -252,13 +252,13 @@ class _MsHandoffTileState extends State<MsHandoffTile> {
                   onPressed: () => msOpen(
                       context, MsBleTransferScreen(puller: widget.puller, fw: widget.controller!.fw, controller: widget.controller)),
                   icon: const Icon(Icons.bluetooth_rounded),
-                  label: const Text('Over Bluetooth (uses this phone\'s internet)'),
+                  label: const Text('Over Bluetooth'),
                 ),
               OutlinedButton.icon(
                 key: const Key('ms-handoff-web'),
                 onPressed: _opening ? null : _openWeb,
                 icon: const Icon(Icons.wifi_rounded),
-                label: Text(_opening ? 'Opening...' : 'Over Wi-Fi'),
+                label: Text(_opening ? 'Opening…' : 'Over Wi-Fi'),
               ),
             ]),
             if (web != null && web.on) ...[

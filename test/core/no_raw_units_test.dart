@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 const List<String> allowedLines = [
   // Metric branch of the unit-aware antenna help text (the imperial branch sits beside it).
   'Roughly: about 1 m in a hand',
-  'Enter 0 to 300 metres',
+  'Enter 0 to 300 meters',
   'about 3 ft in a hand',
   // Metric branch of the range-ring switch label (the imperial text sits beside it).
   '1 km and 2 km around you',

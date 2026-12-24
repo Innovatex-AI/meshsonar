@@ -20,6 +20,8 @@ import '../../shell/shell_controller.dart' show ShellController;
 import '../../theme.dart';
 import '../../widgets.dart' show EmptyState;
 import '../network_context.dart';
+import '../../design/app_surfaces.dart' show showAppToast;
+import '../keep_loaded.dart' show refreshFailedText;
 import '../nodes/node_routes.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine, readableName;
 import '../packets/packet_ui.dart' show dotJoin, snrText;
@@ -60,6 +62,11 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
     unawaited(_load());
   }
 
+  Future<void> _retry() {
+    setState(() => _state = _Load.loading);
+    return _load();
+  }
+
   Future<void> _load() async {
     final g = ++_gen;
     final api = insightsApiFactory(widget.baseUrl);
@@ -75,6 +82,8 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
       if (mounted && g == _gen) setState(() => _state = _Load.notLive);
     } on V1Error catch (e) {
       if (!mounted || g != _gen) return;
+      // A failed refresh leaves the figures that are there and says so.
+      if (_state == _Load.ready) return showAppToast(context, refreshFailedText(e));
       setState(() {
         _state = e.offline ? _Load.offline : _Load.failed;
         _error = e.message;
@@ -105,7 +114,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
           key: const Key('my-repeaters-empty'),
           icon: Icons.star_border,
           title: 'No repeaters of yours yet',
-          body: 'Star a repeater with the star on its page, or claim your own radio, and it shows up here with its status and traffic.',
+          body: 'Star a repeater on its page, or claim your own, and it shows up here.',
           action: OutlinedButton(key: const Key('my-repeaters-find'), onPressed: _openNodes, child: const Text('Find a repeater in Nodes')),
         ),
       ]);
@@ -114,7 +123,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
       case _Load.loading:
         return const Center(child: CircularProgressIndicator(key: Key('my-repeaters-loading')));
       case _Load.offline:
-        return SingleChildScrollView(child: RegionOfflineEmpty(what: 'your repeaters', onRetry: _load));
+        return SingleChildScrollView(child: RegionOfflineEmpty(what: 'your repeaters', onRetry: _retry));
       case _Load.notLive:
       case _Load.failed:
         return Center(
@@ -124,7 +133,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
               Text(_state == _Load.notLive ? 'These figures are not available for this region yet.' : (_error ?? 'Your repeaters did not load.'),
                   key: const Key('my-repeaters-error'), textAlign: TextAlign.center),
               const SizedBox(height: Gap.m),
-              FilledButton(key: const Key('my-repeaters-retry'), onPressed: _load, child: const Text('Try again')),
+              FilledButton(key: const Key('my-repeaters-retry'), onPressed: _retry, child: const Text('Try again')),
             ]),
           ),
         );
@@ -174,7 +183,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
               if (relays != null) _Figure(id: 'relays', label: 'Relayed in 24 h', value: groupInt(relays)),
             ]),
             const SizedBox(height: Gap.m),
-            Text('Worst first. Tap one for its page.', style: muted),
+            Text('Worst first', style: muted),
             for (final r in rows) _RepeaterTile(row: r, onTap: () => openNetworkNode(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, nodeKey: r.key)),
           ],
           if (notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.m), child: Text('${notes.join('; ')}.', key: const Key('my-repeaters-note'), style: muted)),

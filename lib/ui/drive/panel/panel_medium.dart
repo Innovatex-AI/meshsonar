@@ -18,6 +18,7 @@ import '../../drive_stats.dart' show formatDuration;
 import '../../theme.dart';
 import '../../widgets.dart';
 import '../drive_controls.dart';
+import '../drive_counts.dart';
 import '../drive_live_stats.dart';
 import '../ping_settings_sheet.dart';
 import 'panel_meshtrack.dart';
@@ -56,6 +57,7 @@ class MediumContent {
     required AppState state,
     required DriveLiveStats liveStats,
     required GeoFix? fix,
+    String Function(String id)? nameOf,
     List<NearbyRepeater> nearby = const [],
     ValueChanged<String>? onPickNearby,
     VoidCallback? onWhereToDrive,
@@ -65,10 +67,9 @@ class MediumContent {
     final t = Theme.of(context);
     final c = AppColors.fromTheme(t);
     final driving = s.driving;
-    final pct = s.heardPercent;
     final session = s.currentSession;
     final elapsed = session == null ? null : s.services.clock().toUtc().difference(session.startedAt);
-    final last = s.recentPings.isEmpty ? null : s.recentPings.first;
+    final last = newestDrivePing(s);
     final lastSnr = last == null ? null : bestSnr(last);
     final acc = fix?.accuracyM;
     final ready = liveStats.historyLoaded;
@@ -106,7 +107,7 @@ class MediumContent {
         heardRows.add(SizedBox(
           height: 44,
           child: Row(children: [
-            Expanded(child: Text(s.repeaterLabel(e.repeater), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+            Expanded(child: Text((nameOf ?? s.repeaterLabel)(e.repeater), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
             Text(e.snrDb == null ? '' : '${e.snrDb! > 0 ? '+' : ''}${e.snrDb!.toStringAsFixed(1)} dB', style: numberStyle(context, size: 14, weight: FontWeight.w500)),
           ]),
         ));
@@ -116,7 +117,7 @@ class MediumContent {
     return [
       if (driving) ...[
         Text(
-          s.pingCount == 0 ? 'No pings yet' : '${s.heardCount} of ${s.pingCount} pings heard${pct == null ? '' : ' ($pct%)'}',
+          driveRatioLine(s),
           key: const Key('medium-ratio'),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),

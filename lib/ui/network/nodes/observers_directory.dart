@@ -11,10 +11,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../network_context.dart';
-import '../packets/packet_ui.dart' show WebTwinLine, dotJoin, plainServerText;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show dotJoin, plainServerText;
 import 'node_routes.dart';
 import 'node_ui.dart';
 import '../../design/adaptive_tiles.dart';
@@ -56,12 +57,12 @@ class ObserversDirectoryView extends StatefulWidget {
   State<ObserversDirectoryView> createState() => _ObserversDirectoryViewState();
 }
 
-class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
-  late Future<ObserverListPage> _f = _fetch();
+class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with KeepLoaded<ObserversDirectoryView, ObserverListPage> {
   ObserverChip _chip = ObserverChip.all;
 
   /// Every observer of the region: the first page, then the rest while the server says there is more.
-  Future<ObserverListPage> _fetch() async {
+  @override
+  Future<ObserverListPage> fetchPage() async {
     final api = nodesApiFactory(widget.baseUrl);
     try {
       final first = await api.observers();
@@ -82,16 +83,6 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
     } finally {
       api.close();
     }
-  }
-
-  Future<void> _reload() async {
-    final f = _fetch();
-    setState(() {
-      _f = f;
-    });
-    try {
-      await f;
-    } catch (_) {}
   }
 
   Widget _chips(BuildContext context, List<ObserverRow> all) => SingleChildScrollView(
@@ -117,7 +108,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
     final t = Theme.of(context);
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     return FutureBuilder<ObserverListPage>(
-      future: _f,
+      future: page,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return Center(
@@ -131,14 +122,14 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
         }
         if (snap.hasError) {
           final e = snap.error;
-          if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'the observers', onRetry: _reload));
+          if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'the observers', onRetry: reload));
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(Gap.xl),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(e is V1Error ? e.message : 'The observers did not load.', key: const Key('observers-error'), textAlign: TextAlign.center),
                 const SizedBox(height: Gap.m),
-                FilledButton(key: const Key('observers-retry'), onPressed: _reload, child: const Text('Try again')),
+                FilledButton(key: const Key('observers-retry'), onPressed: reload, child: const Text('Try again')),
               ]),
             ),
           );
@@ -149,22 +140,22 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
           final all = p.rows;
           final rows = favouritesFirst(observersInListOrder(all.where(_chip.matches)), fav);
           return RefreshIndicator(
-            onRefresh: _reload,
+            onRefresh: reload,
             child: ListView(
               key: const Key('observers-list'),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                if (p.offlineAsOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: p.offlineAsOf!, onRetry: _reload)),
+                if (p.offlineAsOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: p.offlineAsOf!, onRetry: reload)),
                 if (p.source == NetworkReadSource.legacy)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-                    child: Text('A simpler list for this region: airtime and clock figures are not available here yet.', key: const Key('observers-legacy-note'), style: muted),
+                    child: Text('Airtime and clock figures are not available for this region yet.', key: const Key('observers-legacy-note'), style: muted),
                   ),
                 if (all.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
                     child: Text(
-                        '${all.where((r) => r.status == 'online').length} of ${all.length} online. Observers are listening stations that report what they hear; tap one for its details.',
+                        '${all.where((r) => r.status == 'online').length} of ${all.length} online. Observers are radios that listen and report what they hear.',
                         key: const Key('observers-intro'),
                         style: muted),
                   ),
@@ -179,7 +170,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
                       Text((p.status != null && p.status!.state.name != 'ready' ? plainServerText(p.status!.reason) : null) ?? 'No observer hears this region yet.',
                           key: const Key('observers-empty'), textAlign: TextAlign.center),
                       const SizedBox(height: Gap.m),
-                      OutlinedButton(key: const Key('observers-empty-retry'), onPressed: _reload, child: const Text('Check again')),
+                      OutlinedButton(key: const Key('observers-empty-retry'), onPressed: reload, child: const Text('Check again')),
                     ]),
                   )
                 else if (rows.isEmpty)
@@ -192,10 +183,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> {
                     ]),
                   ),
                 for (final r in rows) _ObserverTile(row: r, fav: fav(r), onTap: () => openNetworkObserver(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, observerId: r.id)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.m),
-                  child: WebTwinLine(Uri(scheme: 'https', host: '${widget.regionSlug}.meshsonar.com', path: '/observers')),
-                ),
+                const SizedBox(height: Gap.xl),
               ],
             ),
           );
@@ -224,7 +212,7 @@ class _ObserverTile extends StatelessWidget {
       r.lastSeen == null ? 'no report yet' : 'seen ${relativeTime(r.lastSeen)}',
     ]);
     final figures = dotJoin([
-      if (r.packets1h != null) '${r.packets1h} packet${r.packets1h == 1 ? '' : 's'} last hour',
+      if (r.packets1h != null) '${groupInt(r.packets1h!)} packet${r.packets1h == 1 ? '' : 's'} last hour',
       if (r.nodesHeard24h != null) '${r.nodesHeard24h} node${r.nodesHeard24h == 1 ? '' : 's'} in 24 h',
       if (r.noiseReading != null) 'noise ${r.noiseReading!.round()} dBm',
     ]);
@@ -237,7 +225,7 @@ class _ObserverTile extends StatelessWidget {
         if (fav) ...[
           const SizedBox(width: Gap.xs),
           // A favourite is a choice, not a warning: the accent, never amber.
-          Icon(Icons.star, size: 16, color: t.colorScheme.primary, semanticLabel: 'Favourite'),
+          Icon(Icons.star, size: 16, color: t.colorScheme.primary, semanticLabel: 'Favorite'),
         ],
       ]),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

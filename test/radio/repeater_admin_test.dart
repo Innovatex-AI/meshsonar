@@ -35,6 +35,11 @@ Future<Rig> rig({String password = 'secret', AdminLimits limits = const AdminLim
 }
 
 void main() {
+  test('region tree: the home region is marked ^ on air, and that mark is not part of its name', () {
+    final t = parseRegionTree('* F\n cmh^ F\n  dub^\n ohio');
+    expect([for (final n in t) (n.name, n.depth, n.floodAllowed)], [('*', 0, true), ('cmh', 1, true), ('dub', 2, false), ('ohio', 1, false)]);
+  });
+
   group('login', () {
     test('admin login works and a wrong password is plain silence', () async {
       final r = await rig(login: false);
@@ -255,7 +260,7 @@ void main() {
       final plan = await r.session.plan(r.def('name'), 'Hilltop 2');
       expect(plan.current, 'INNO-OB-2');
       expect(plan.next, 'Hilltop 2');
-      expect(plan.consequence, contains('Hilltop 2'));
+      expect(plan.consequence, contains('show the new name'));
       expect(r.rep.name, 'INNO-OB-2', reason: 'planning changes nothing');
       final done = await r.session.apply(plan, Confirmation.yes);
       expect(done.outcome, ApplyOutcome.verified);
@@ -345,7 +350,7 @@ void main() {
         ('lat', '91'),
         ('lat', 'abc'),
         ('lon', '-181'),
-        ('tx', '0'),
+        ('tx', '-10'),
         ('tx', '29'),
         ('flood.max', '65'),
         ('flood.advert.interval', '2'),
@@ -467,6 +472,40 @@ void main() {
       expect(r.rep.guestPassword, 'hunter22');
       final everything = [...r.session.log.map((e) => e.toString()), r.session.toString(), r.session.debugState().toString(), done.replyText ?? '', plan.consequence, plan.toString()].join('\n');
       expect(everything, isNot(contains('hunter22')));
+      await r.close();
+    });
+
+    test('read-only password (MeshCore 1.19): set, cleared, refused when it is the guest one, never shown; older firmware has none', () async {
+      final r = await rig();
+      expect(await r.session.hasReadOnlyPassword(), isNull, reason: 'firmware before 1.19');
+      r.rep.roPassword = '';
+      expect(await r.session.hasReadOnlyPassword(), isFalse);
+      final def = r.def('ro.password');
+      final set = await r.session.apply(await r.session.plan(def, 'lookonly1'), Confirmation.yes);
+      expect(set.outcome, ApplyOutcome.verified);
+      expect(set.readBack, isNull);
+      expect(r.rep.roPassword, 'lookonly1');
+      expect(await r.session.hasReadOnlyPassword(), isTrue);
+      final same = await r.session.apply(await r.session.plan(def, r.rep.guestPassword), Confirmation.yes);
+      expect(same.outcome, ApplyOutcome.rejected);
+      expect(r.rep.roPassword, 'lookonly1');
+      final off = await r.session.apply(await r.session.plan(def, ''), Confirmation.yes);
+      expect(off.outcome, ApplyOutcome.verified);
+      expect(r.rep.received, contains('set ro.password'));
+      expect(r.rep.roPassword, '');
+      expect(r.session.log.map((e) => e.toString()).join(), isNot(contains('lookonly1')));
+      await r.close();
+    });
+
+    test('position in announces (MeshCore 1.19): read, changed, read back', () async {
+      final r = await rig();
+      final def = r.def('advert.loc');
+      expect((await r.session.readSetting(def)).state, ReadState.unsupported);
+      r.rep.advertLoc = 'prefs';
+      final done = await r.session.apply(await r.session.plan(def, 'none'), Confirmation.yes);
+      expect(done.outcome, ApplyOutcome.verified);
+      expect(r.rep.advertLoc, 'none');
+      expect(def.display('prefs'), 'Set position');
       await r.close();
     });
 

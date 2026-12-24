@@ -67,7 +67,7 @@ class MyRepeaterOwnerCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.settings_remote_outlined),
                   title: const Text('Manage it over your radio'),
-                  subtitle: Text('Log in for its battery, settings, neighbours and restart', style: muted),
+                  subtitle: Text('Log in for its battery, settings, neighbors and restart', style: muted),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => openRepeaterAdmin(context, keyHex: nodeKey, name: name, isRoom: role == 'room'),
                 ),

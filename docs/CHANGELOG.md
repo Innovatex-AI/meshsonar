@@ -5,13 +5,40 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
-- **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors). Filters used to sit at the end of one long list. Nothing was removed.
+## [1.0.26+136] — 2026-12-24 — Channels load over Wi-Fi, and your repeaters by name
+
+- **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.
+- **Android: MeshSonar links open the app**: a shared plan, a repeater, a packet, and the other pages the app has a screen for. On iPhone, links to Live, Pulse, Analytics, Tools, Regions, Status and the repeater list now open the app too.
+- **Android:** the fingerprint or face lock on saved repeater passwords works. Find sites looks up an address or postal code. Notifications show MeshSonar's own icon instead of a white square.
+- **Repeaters on MeshCore 1.19:** set, change or turn off the read-only password, and choose which position the repeater announces.
+- **"Start drive" from Siri or the widget works when the app was closed.** It waits up to a minute for your radio.
+- iPhone widget, Lock Screen drive and launch screens are orange on graphite, like the rest of the app.
+- **Trace and Ping work for repeaters behind other repeaters.** Discover regions follows MeshCore's rules and says why a repeater did not answer.
+- **The app no longer assumes you are in Columbus.** Pick a region, or let GPS find it. Until then the map shows every region. The region list starts with the United States and Canada.
+- **Map filters filter the coverage too** and a chip on the map clears them. Coverage growth shows how the map filled in.
+- **Your radio stays as you left it:** ending a drive takes its region off the radio, a repeater check leaves your contacts alone, and a change on the Radio page never undoes what another app set.
+- **Connecting a radio** says why it failed, and a tap on a radio beats auto-connect. New alert when your radio's battery is low.
+- **Android:** a notice when the phone's battery settings may drop your radio, with a button to the right page. The app follows Battery Saver. The drive notification shows pings, repeaters heard and distance. Long-press the icon for Start drive and Chats. Android Auto reads out new messages with message text hidden too.
+- **CarPlay** follows the car, shows one sheet at a time, and says to open MeshSonar on the iPhone when the app is closed. Siri waits for a ping's answer and says what happened.
+- **Repeater admin:** testing a wrong password no longer signs you out, and a new admin password is remembered.
+- **Contacts:** a full radio can be cleared even when everyone on it is a favorite, removing several people has Undo, and QR codes that hold only a key work.
+- **Planner:** My spot uses the antenna and power saved for your radio, and answers come first with rare settings folded away.
+- **Network:** pages keep what is on screen when a refresh fails, My nodes finds every node you starred, and analytics pages have plain names.
+- **Tools** is grouped: Network, Coverage, Radio tools, Community.
+- **Settings and setup are shorter.** A removed or unknown phone has one button to set it up again; your drives stay on the phone. Help has a "What's wrong?" page.
+- **Links from other apps** (contacts, channels, announces) ask before they do anything.
+- Screens hold together at the largest text sizes, and the wording is plain American English throughout.
+- **Propagation Lab** shows the next 12 hours first, with a button for the rest. Big numbers have commas on every page, and Contacts says how many of your contacts are on the radio.
+- Average SNR has one name on every page, the same as on the website.
+- Removed: 13 source files no screen used, among them the old region Analysis and Reports pages.
 - **Routes show repeater names, not IDs.** Messages, packets, pings, traces, drives and the path tools all name each repeater on the way. When two could fit you see both ("Scooter or Ridge"). The short ID stays only where nobody knows the name, in the ID tools, and in Copy route.
 - **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.
 - **Find route** for a repeater: the app looks for repeaters near you and suggests a route by name. With no suggestion it can ask everyone nearby once, and your radio learns the way. If nobody answers, the route you had is put back.
 - **Check your repeaters from one page.** My repeaters has **Check all**: your radio asks each repeater you claimed for its battery and uptime, one at a time, and every row shows the answer and when. **Check once a day** does it for you while the app is open and your radio is connected, using the route your radio has saved, at any distance. It is off until you turn it on, and it never floods. A repeater with no saved route is asked only when you tap.
+- My repeaters says in one line how your repeaters are doing ("2 of 3 repeaters are active"), and no label is cut off.
 - **My repeaters uses the same words as the website:** Active (heard in the last 48 hours), Quiet (2 to 14 days) and Not heard lately. The car's list too.
 - **Over Wi-Fi, channels and their messages load again on a MeshSonar radio.** The radio's answer to another command was taken for its channel list, so the app showed no channels from the radio. If the channels cannot be read, the app tries again, and the radio's history waits until they are there.
+- **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors).
 
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 

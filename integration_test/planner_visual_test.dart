@@ -466,7 +466,7 @@ void main() {
           if (MainMapFocus.overlay.isActive) {
             _ok('J4 sites on the Drive map (${MainMapFocus.overlay.drawnNodes.length} drawn)');
           } else {
-            _fail('J4: the Drive map overlay is empty after Show all on the Drive map');
+            _fail('J4: the Drive map overlay is empty after Show all on the map');
           }
           await shot(t, 'planner-18-drive-map-sites');
         }
@@ -488,7 +488,7 @@ void main() {
         if (MainMapFocus.overlay.isActive) {
           _ok('J5 targets on the Drive map');
         } else {
-          _fail('J5: Show on the Drive map left the Drive map without targets');
+          _fail('J5: Show on the map left the Drive map without targets');
         }
         await shot(t, 'planner-20-drive-map-targets');
       } else {

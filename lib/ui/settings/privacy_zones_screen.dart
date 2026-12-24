@@ -720,13 +720,13 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
     final scope = c.state.scope;
     final (IconData icon, String text) = switch (c.status) {
       ZoneSyncStatus.unsupported => (Icons.info_outline, 'This server does not support privacy zones yet. Nothing is hidden by zones until it does.'),
-      ZoneSyncStatus.waitingForKey => (Icons.cloud_off_outlined, 'Saved on this phone. They are sent as soon as this phone has a driver key.'),
+      ZoneSyncStatus.waitingForKey => (Icons.cloud_off_outlined, 'Saved on this phone. They are sent once this phone is set up.'),
       ZoneSyncStatus.offline => (Icons.cloud_off_outlined, 'Saved on this phone. They are sent when the server can be reached.'),
       ZoneSyncStatus.rejected => (Icons.error_outline, c.error ?? 'The server did not accept the zones. Check them and try again.'),
       ZoneSyncStatus.syncing => (Icons.sync, 'Sending…'),
       ZoneSyncStatus.synced => (
           Icons.cloud_done_outlined,
-          scope == ZoneScope.account ? 'Saved. Shared with every driver key of your account.' : 'Saved. These apply to this driver key.',
+          scope == ZoneScope.account ? 'Saved. Shared with every phone on your account.' : 'Saved. These apply to this phone.',
         ),
       ZoneSyncStatus.idle => (Icons.cloud_outlined, c.zones.isEmpty ? 'Zones you add are saved on this phone and sent to the server.' : 'Saved on this phone.'),
     };

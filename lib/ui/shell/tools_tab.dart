@@ -1,10 +1,11 @@
 // The Tools tab (build 83, overhaul pass 1): everything you DO with MeshSonar besides chatting and the map, in one list
 // with its own Navigator (the tab bar and mini drive bar stay in view, as on the Settings tab).
 //
-//   Coverage:    Drives (history and reports), Planner (the Plan tab), Network explorer (the Network tab), Conditions
-//   Radio tools: Trace path, Discover nearby nodes, Announce, Rx log, Noise floor, Telemetry (the official MeshCore names;
-//                this is the ONE list of them, app overhaul)
-//   Community:   Observers (when the server offers radio proof), Leaderboard, Set up a repeater observer
+//   Network:     Network explorer (the Network tab), My repeaters, My observers (when the server offers radio proof)
+//   Coverage:    Drives (history and reports), Planner (the Plan tab), Propagation Lab
+//   Radio tools: Trace path, Discover nearby nodes, Discover regions, Announce, Rx log, Noise floor, Telemetry (the
+//                official MeshCore names; this is the ONE list of them), Wardrive channel
+//   Community:   MeshTrack, Leaderboard, Set up a repeater observer
 //
 // The Planner and the Network explorer are full-screen tabs of their own (AppTab.plan, AppTab.network); while one shows,
 // the bar marks Tools and tapping Tools comes back here. Requests for a Tools item from anywhere go through
@@ -131,7 +132,6 @@ class ToolsList extends StatelessWidget {
     final s = AppScope.of(context);
     final t = Theme.of(context);
     final shell = ShellScope.maybeRead(context);
-    final radio = s.connected ? null : 'Needs your radio';
     Widget header(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
           child: Semantics(header: true, child: Text(text, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),
@@ -141,7 +141,7 @@ class ToolsList extends StatelessWidget {
           minVerticalPadding: Gap.s,
           leading: Icon(icon),
           title: Text(title),
-          subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(subtitle),
           trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         );
@@ -153,33 +153,40 @@ class ToolsList extends StatelessWidget {
         child: ListView(
           key: const Key('tools-list'),
           children: [
-            header('Your network'),
+            header('Network'),
+            row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
+                () => shell?.select(AppTab.network)),
             row('my-repeaters', Icons.cell_tower, 'My repeaters', 'Are your repeaters on air? Alerts when one goes quiet',
                 () => MyRepeatersScreen.open(context)),
+            if (s.radioProofCapable) item(MoreItem.observers, Icons.sensors, 'My observers', 'Your observers and radios'),
             header('Coverage'),
             item(MoreItem.drives, Icons.list_alt, 'Drives', uploadSetupNote(s) ?? 'Your saved drives and reports'),
             row('planner', Icons.architecture, 'Planner', 'Links, line of sight, coverage, where to drive next',
                 () => shell?.select(AppTab.plan)),
-            row('network', Icons.public, 'Network explorer', 'Live packets, nodes, observers and analytics',
-                () => shell?.select(AppTab.network)),
-            item(MoreItem.conditions, Icons.waves, 'Propagation Lab', 'Will radio reach further tonight? Tropo and ducting outlook'),
+            item(MoreItem.conditions, Icons.waves, 'Propagation Lab', 'Will radio reach further tonight?'),
+            header('Radio tools'),
+            // Said once for the whole group, so each row can keep saying what it does.
+            if (!s.connected)
+              Padding(
+                key: const Key('tools-needs-radio'),
+                padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs),
+                child: Text('Connect your radio to use these.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              ),
+            item(MoreItem.trace, Icons.route, 'Trace path', 'Signal at every hop of a route'),
+            item(MoreItem.discover, Icons.radar, 'Discover nearby nodes', 'Repeaters your radio can reach directly'),
+            item(MoreItem.regions, Icons.travel_explore, 'Discover regions', 'Which regions the repeaters around you serve'),
+            item(MoreItem.adverts, Icons.campaign_outlined, 'Announce', 'Announce your radio, see who announced'),
+            item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', 'Every packet your radio hears'),
+            item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', 'Interference and airtime'),
+            item(MoreItem.telemetry, Icons.thermostat_outlined, 'Telemetry', 'Battery and sensors of any node'),
+            // The wardrive channel's traffic moved here from Chats (messaging plan r2, R10): it is not a chat.
+            row('wardrive-traffic', Icons.podcasts, 'Wardrive channel', 'Pings your radio hears from other drivers', () => openWardriveTraffic(context)),
+            header('Community'),
             // MeshTrack moved here from Chats (messaging plan r2, R9): friends on the map, their groups.
             if (MeshTrackUi.of(context) case final mt?)
               row('meshtrack', Icons.people_alt_outlined, mtChatCardTitle, mtChatCardLine(mt.service.state), () => showGroupSheet(context)),
-            header('Radio tools'),
-            item(MoreItem.trace, Icons.route, 'Trace path', radio ?? 'Signal at every hop of a route'),
-            item(MoreItem.discover, Icons.radar, 'Discover nearby nodes', radio ?? 'Repeaters and rooms that hear you directly'),
-            item(MoreItem.regions, Icons.travel_explore, 'Discover regions', radio ?? 'Which regions the repeaters around you serve'),
-            item(MoreItem.adverts, Icons.campaign_outlined, 'Announce', radio ?? 'Announce your radio, see who announced'),
-            item(MoreItem.rxLog, Icons.receipt_long_outlined, 'Rx log', radio ?? 'Every packet your radio hears'),
-            item(MoreItem.noiseFloor, Icons.graphic_eq, 'Noise floor', radio ?? 'Interference and airtime'),
-            item(MoreItem.telemetry, Icons.thermostat_outlined, 'Telemetry', radio ?? 'Battery and sensors of any node'),
-            // The wardrive channel's traffic moved here from Chats (messaging plan r2, R10): it is not a chat.
-            row('wardrive-traffic', Icons.podcasts, 'Wardrive channel', 'What other drivers\' pings put on the wardrive channel', () => openWardriveTraffic(context)),
-            header('Community'),
-            if (s.radioProofCapable) item(MoreItem.observers, Icons.cell_tower, 'My observers', 'Your observers and radios'),
             item(MoreItem.leaderboard, Icons.emoji_events_outlined, 'Leaderboard', 'Top drivers, here or everywhere'),
-            item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Make your repeater report in. Free'),
+            item(MoreItem.observerJoin, Icons.visibility_outlined, observerJoinTitle, 'Send what your repeater hears to the map'),
             const SizedBox(height: Gap.xl),
           ],
         ),

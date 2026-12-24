@@ -3,8 +3,10 @@
 //  * Android: a foreground service of type connectedDevice with a quiet, ongoing notification ("Connected to <radio>").
 //    Android allows BLE in a foreground service without the 10-second limit iOS has. Implemented with
 //    flutter_local_notifications' service support (no custom Kotlin service); declared in AndroidManifest.xml.
-//    NOT compiled or run on this Mac: the Android toolchain is not installed and Android work is on hold. It is written
-//    to compile in principle and kept behind this interface.
+//    - NOT sticky: a sticky service is restarted by Android with a null intent after the process dies, and the plugin's
+//      service reads that intent without a check, so the app would crash. A restarted service would hold no radio anyway.
+//    - The app can start it only while it is on screen (Android 12+), so it stays up while the app tries to get a dropped
+//      radio back; [update] changes what the notification says.
 //  * iOS: nothing to start. Background behaviour comes from the `bluetooth-central` mode and, experimentally, the wake
 //    keeper (lib/platform/ios_wake_keeper.dart). See docs/BACKGROUND_BLE_SPIKE.md.
 import 'dart:io' show Platform;
@@ -13,15 +15,19 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'local_notifications.dart';
 
+/// What the ongoing notification says.
+String backgroundLinkText(String radioName, {required bool connected}) => connected ? 'Connected to $radioName' : 'Looking for $radioName';
+
 abstract class BackgroundLinkService {
   /// True when the platform has such a service.
   bool get supported;
 
-  /// Starts it, or puts [radioName] in the notification when it is already running.
+  /// Starts it, or shows the new radio's name when it already runs. Never throws: Android refuses a start from the
+  /// background, and the caller tries again when the app is on screen.
   Future<void> start({required String radioName});
 
-  /// The radio is gone for now: the notification says so. No-op when not running.
-  Future<void> lost();
+  /// The link dropped or came back while the service runs: change the words. Nothing when it does not run.
+  Future<void> update({required String radioName, required bool connected});
   Future<void> stop();
   bool get running;
 }
@@ -35,7 +41,7 @@ class NoBackgroundLinkService implements BackgroundLinkService {
   @override
   Future<void> start({required String radioName}) async {}
   @override
-  Future<void> lost() async {}
+  Future<void> update({required String radioName, required bool connected}) async {}
   @override
   Future<void> stop() async {}
 }
@@ -50,25 +56,6 @@ class AndroidBackgroundLinkService implements BackgroundLinkService {
   @override
   bool get running => _running;
 
-  @override
-  Future<void> start({required String radioName}) async {
-    if (!supported) return;
-    final body = 'Connected to $radioName. Messages from your radio can alert you.';
-    if (_running) return _say(body);
-    final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    if (android == null) return;
-    await android.startForegroundService(
-      id: foregroundServiceNotificationId,
-      title: 'MeshSonar',
-      body: body,
-      notificationDetails: _details,
-      // Not sticky: a service Android restarts by itself has no app behind it and no radio.
-      startType: AndroidServiceStartType.startNotSticky,
-      foregroundServiceTypes: {AndroidServiceForegroundType.foregroundServiceTypeConnectedDevice},
-    );
-    _running = true;
-  }
-
   static const _details = AndroidNotificationDetails(
     'connection',
     'Radio connection',
@@ -76,24 +63,52 @@ class AndroidBackgroundLinkService implements BackgroundLinkService {
     importance: Importance.low,
     priority: Priority.low,
     ongoing: true,
+    onlyAlertOnce: true,
     playSound: false,
     enableVibration: false,
   );
 
-  /// Same id as the service's notification, so Android replaces its text.
-  Future<void> _say(String body) => _p.show(
-      id: foregroundServiceNotificationId, title: 'MeshSonar', body: body, notificationDetails: const NotificationDetails(android: _details));
+  @override
+  Future<void> start({required String radioName}) async {
+    if (!supported) return;
+    if (_running) return update(radioName: radioName, connected: true);
+    final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return;
+    _running = true; // a second call meanwhile must not start it twice
+    try {
+      await android.startForegroundService(
+        id: foregroundServiceNotificationId,
+        title: 'MeshSonar',
+        body: backgroundLinkText(radioName, connected: true),
+        notificationDetails: _details,
+        startType: AndroidServiceStartType.startNotSticky,
+        foregroundServiceTypes: {AndroidServiceForegroundType.foregroundServiceTypeConnectedDevice},
+      );
+    } catch (_) {
+      _running = false;
+    }
+  }
 
   @override
-  Future<void> lost() async {
-    if (_running) await _say('Radio not connected. Trying to reconnect.');
+  Future<void> update({required String radioName, required bool connected}) async {
+    if (!_running) return;
+    try {
+      // The same notification id: Android changes the service's own notification in place.
+      await _p.show(
+        id: foregroundServiceNotificationId,
+        title: 'MeshSonar',
+        body: backgroundLinkText(radioName, connected: connected),
+        notificationDetails: const NotificationDetails(android: _details),
+      );
+    } catch (_) {}
   }
 
   @override
   Future<void> stop() async {
     if (!_running) return;
-    final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await android?.stopForegroundService();
     _running = false;
+    try {
+      await _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.stopForegroundService();
+    } catch (_) {}
   }
 }

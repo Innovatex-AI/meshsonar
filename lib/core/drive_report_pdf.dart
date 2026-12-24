@@ -145,7 +145,7 @@ ReportDoc driveReportPdf(
     final means = [for (final b in bands) b.meanSnr!];
     final base = means.reduce((a, b) => a < b ? a : b).floorToDouble() - 5;
     blocks.add(PdfBars(
-      title: 'Signal by distance to the repeater (mean SNR, dB)',
+      title: 'Signal by distance to the repeater (average SNR, dB)',
       summary: [for (final b in bands) '${distanceBandLabel(b, u)}: mean ${_db(b.meanSnr!)} dB from ${b.n}.'].join(' '),
       labels: [for (final b in bands) distanceBandLabel(b, u)],
       values: [for (final b in bands) b.meanSnr],
@@ -197,7 +197,7 @@ ReportDoc driveReportPdf(
     ))
     ..add(PdfTable(
       title: 'Grid cells (${r.cells.length})',
-      head: const ['Cell centre', 'Pings', 'Heard %', 'Best SNR (dB)', 'New'],
+      head: const ['Cell center', 'Pings', 'Heard %', 'Best SNR (dB)', 'New'],
       numeric: const {1, 2, 3},
       rows: [
         for (final c in r.cells)
@@ -209,14 +209,14 @@ ReportDoc driveReportPdf(
             c.isNew ? 'new' : '',
           ],
       ],
-      note: 'Cells are the website\'s coverage grid (0.002° by 0.0025°, about ${u.shortLength(220)} by ${u.shortLength(210)}).',
+      note: 'A cell is about ${u.shortLength(220)} by ${u.shortLength(210)}. The cells on the map are smaller.',
     ));
 
   return ReportDoc(
     title: 'MeshSonar drive report: $title',
     subtitle: [
       'Started ${utcStamp(r.session.startedAt)}. Times in this report are UTC.',
-      'Units: ${u.description}. Contains where you drove (grid cells).',
+      'Units: ${u.description}. Contains where you drove.',
       if (weather.isNotEmpty) openMeteoCredit,
     ],
     blocks: blocks,

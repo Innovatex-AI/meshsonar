@@ -43,7 +43,7 @@ class PaletteSwitch extends StatelessWidget {
     final cur = s?.settings.colourPalette ?? MeshSonarColors.of(context).palette;
     final defs = ActiveMapDefinition.current.paletteDefs;
     return Semantics(
-      label: 'Colour palette',
+      label: 'Color palette',
       child: CupertinoSlidingSegmentedControl<String>(
         key: Key(keyPrefix),
         groupValue: cur.id,
@@ -338,7 +338,7 @@ class _LegendCardState extends State<LegendCard> {
                   if (widget.local && def.filter('time').note != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text(def.filter('time').note!, style: dim)),
                   if (visible.isEmpty && widget.page != MapLegendPage.live)
                     Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('No layer is switched on. Open Layers to pick some.', style: dim)),
-                  Padding(padding: const EdgeInsets.only(top: Gap.m, bottom: 4), child: Text('Colours', style: t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600))),
+                  Padding(padding: const EdgeInsets.only(top: Gap.m, bottom: 4), child: Text('Colors', style: t.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600))),
                   const PaletteSwitch(),
                 ],
               ),

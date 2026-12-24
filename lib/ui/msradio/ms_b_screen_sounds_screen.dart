@@ -330,7 +330,7 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => MsBPage(c: widget.c, id: 'screen', title: 'Radio screen and sounds', onRefresh: _load, builder: _rows);
+  Widget build(BuildContext context) => MsBPage(c: widget.c, id: 'screen', title: 'Screen and sounds', onRefresh: _load, builder: _rows);
 }
 
 class _PinSheet extends StatefulWidget {

@@ -1,12 +1,10 @@
-// First-run intro: four short pages, skippable, shown once. Build 76: the radio page is second (one tap to Connect),
-// every page is two short sentences, and the tabs page is a list. The status bar is light on the dark intro in both
-// themes. Build 83 (overhaul pass 1): the "What MeshSonar collects" page with its switches is gone; the last page says in
-// one sentence what a drive shares and where to turn it off (Settings > Sharing & privacy keeps every switch).
+// First-run intro: two short pages, skippable, shown once. The first says what the app does and, in one sentence, what a
+// drive shares and where to turn that off (it is counted as disclosed however the intro is left, so it must be on the page
+// everybody sees). The second connects the radio. The status bar is light on the dark intro in both themes.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/build_flags.dart';
-import '../shell/shell_controller.dart' show AppTab;
 import 'illustrations.dart';
 
 /// What the person chose on the last pages, so the app can take them there.
@@ -26,7 +24,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
-  static const int _count = 4;
+  static const int _count = 2;
 
   @override
   void dispose() {
@@ -85,22 +83,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     controller: _pages,
                     onPageChanged: (i) => setState(() => _page = i),
                     children: [
-                      _Page(
-                        key: const Key('onboarding-page-1'),
-                        art: const SonarIllustration(),
+                      const _Page(
+                        key: Key('onboarding-page-1'),
+                        art: SonarIllustration(),
                         title: 'Your mesh, in one app',
-                        body: 'Chat, contacts and radio tools for your MeshCore radio. Drive with it, and MeshSonar maps '
-                            'where your mesh reaches.',
+                        body: 'Chat, contacts and tools for your MeshCore radio. No account needed.',
+                        note: 'Drives you record go on the shared coverage map with their GPS track, and your radio helps the '
+                            'live map. Turn either off in Settings > Sharing & privacy.',
                       ),
-                      // Second, not third (build 76): one tap from the first page to a connected radio.
                       _Page(
                         key: const Key('onboarding-page-2'),
                         art: const RadioLinkIllustration(),
                         title: 'Connect your radio',
-                        body: widget.replay
-                            ? 'MeshSonar talks to your radio over Bluetooth. Connect it from the Chats or Map tab.'
-                            : 'Turn your radio on and keep it close. Your phone asks to use Bluetooth: tap Allow. If the radio '
-                                'asks for a PIN, it shows on its screen (no screen: 123456). Wi-Fi radios connect from the same page.',
+                        body: 'Turn it on and keep it close. If your phone asks for a PIN, it is on the radio\u2019s screen (no screen: 123456).',
                         actions: widget.replay
                             ? const []
                             : [
@@ -129,21 +124,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                         ],
                       ),
-                      const _Page(
-                        key: Key('onboarding-page-tabs'),
-                        art: SizedBox.shrink(),
-                        artHeight: 0,
-                        title: 'Find your way around',
-                        body: '',
-                        below: _TabsList(),
-                      ),
-                      const _Page(
-                        key: Key('onboarding-page-3'),
-                        art: KeyCloudIllustration(),
-                        title: 'Nothing to sign up for',
-                        body: 'No account, no password. Drives you record upload to the shared coverage map with their GPS '
-                            'track, and your radio helps the live map. Turn either off in Settings > Sharing & privacy.',
-                      ),
                     ],
                   ),
                 ),
@@ -169,7 +149,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: Align(
                         alignment: Alignment.centerRight,
-                        child: FilledButton(
+                        // The radio page has its own buttons: a third way on would only compete with them.
+                        child: _page == _count - 1 && !widget.replay ? const SizedBox(height: 52) : FilledButton(
                         key: const Key('onboarding-next'),
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.white,
@@ -177,8 +158,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           minimumSize: const Size(140, 52),
                         ),
                         onPressed: _next,
-                        // "Next" on page 2 too (it said "Later", which read as leaving; Skip is there for that).
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(_page == _count - 1 ? 'Get started' : 'Next')),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(_page == _count - 1 ? 'Done' : 'Next')),
                       ))),
                     ],
                   ),
@@ -193,59 +173,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// What each tab on the bar is for: its icon, its name and one short line (build 76: a list that reads at a glance,
-/// in place of an icon strip over a centred paragraph).
-class _TabsList extends StatelessWidget {
-  const _TabsList();
-
-  static String _what(AppTab t) => switch (t) {
-        AppTab.chat => 'Messages and channels through your radio',
-        AppTab.contacts => 'People, repeaters and rooms',
-        AppTab.drive => 'Coverage, and recording a drive',
-        AppTab.tools => 'Drives, the planner, radio tools',
-        AppTab.more => 'Your radio and the app',
-        AppTab.network || AppTab.plan => '',
-      };
-
-  @override
-  Widget build(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final t in AppTab.barTabs)
-            MergeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Row(children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(14)),
-                    child: IconTheme(data: const IconThemeData(color: Brand.glow, size: 24), child: t.iconWidget(selected: true)),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.label, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
-                      Text(_what(t), style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 15)),
-                    ]),
-                  ),
-                ]),
-              ),
-            ),
-        ],
-      );
-}
-
 class _Page extends StatelessWidget {
   final Widget art;
   final String title;
   final String body;
   final List<Widget> actions;
 
-  /// Shown under the title in place of a paragraph (the tab list).
-  final Widget? below;
-  final double artHeight;
-  const _Page({super.key, required this.art, required this.title, required this.body, this.actions = const [], this.below, this.artHeight = 210});
+  /// A second, quieter paragraph.
+  final String? note;
+  const _Page({super.key, required this.art, required this.title, required this.body, this.actions = const [], this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -261,19 +197,17 @@ class _Page extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (artHeight > 0) ...[
-                    SizedBox(height: artHeight, child: ExcludeSemantics(child: Center(child: art))),
-                    const SizedBox(height: 28),
-                  ],
+                  SizedBox(height: 210, child: ExcludeSemantics(child: Center(child: art))),
+                  const SizedBox(height: 28),
                   Text(title,
                       textAlign: TextAlign.center,
                       style: t.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3)),
                   const SizedBox(height: 14),
-                  if (body.isNotEmpty)
-                    Text(body,
-                        textAlign: TextAlign.center,
-                        style: t.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.82), height: 1.45)),
-                  ?below,
+                  Text(body, textAlign: TextAlign.center, style: t.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.82), height: 1.45)),
+                  if (note != null) ...[
+                    const SizedBox(height: 20),
+                    Text(note!, textAlign: TextAlign.center, style: t.textTheme.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.7), height: 1.4)),
+                  ],
                   if (actions.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     // Full width (to 360): a thumb reaches them at either edge.

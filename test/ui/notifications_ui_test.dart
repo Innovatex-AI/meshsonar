@@ -81,7 +81,7 @@ void main() {
       useTallScreen(tester);
       final s = await install(tester);
       await openNotifications(tester, Harness());
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
       expect(find.textContaining('You will not get messages while your radio is not connected'), findsNothing, reason: 'only once allowed');
       await tester.ensureVisible(find.byKey(const Key('notif-allow')));
       await tester.tap(find.byKey(const Key('notif-allow')));
@@ -105,7 +105,7 @@ void main() {
       await tester.tap(find.byKey(const Key('alerts-preprompt-no')));
       await tester.pumpAndSettle();
       expect(s.fake.requests, 0);
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
     });
 
     testWidgetsT('denied: honest text and a button to the system settings', (tester) async {
@@ -140,13 +140,14 @@ void main() {
       useTallScreen(tester);
       final s = await install(tester);
       await openNotifications(tester, Harness());
-      expect(find.text('Not allowed yet'), findsOneWidget);
+      expect(find.text('Notifications are not on yet'), findsOneWidget);
       for (final k in ['notif-sound', 'notif-previews', 'notif-quiet']) {
         await showSetting(tester, k);
         final tile = tester.widget<SwitchListTile>(find.byKey(Key(k)));
         expect(tile.onChanged, isNull, reason: '$k does nothing yet, so it does not look live');
         expect(find.descendant(of: find.byKey(Key(k)), matching: find.text(allowNotificationsFirst)), findsOneWidget, reason: k);
       }
+      await showSetting(tester, 'notif-enabled');
       expect(tester.widget<SwitchListTile>(find.byKey(const Key('notif-enabled'))).onChanged, isNotNull, reason: 'the master switch stays live');
       s.fake.state = NotificationPermission.granted;
       await s.coordinator.refreshPermission();
@@ -167,7 +168,9 @@ void main() {
       await openNotifications(tester, h);
       expect(find.byKey(const Key('notif-sound')), findsNothing);
       expect(find.byKey(const Key('notif-quiet')), findsNothing);
+      await showSetting(tester, 'notif-previews');
       expect(find.byKey(const Key('notif-previews')), findsOneWidget);
+      expect(find.byKey(const Key('notif-sound')), findsNothing);
       expect(searchSettings('quiet hours', state: h.state).map((e) => e.id), isNot(contains('notif-quiet')));
       expect(searchSettings('sound', state: h.state).map((e) => e.id), isNot(contains('notif-sound')));
       debugDefaultTargetPlatformOverride = null;

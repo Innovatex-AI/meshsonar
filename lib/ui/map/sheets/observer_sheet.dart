@@ -77,7 +77,7 @@ class ObserverSheet extends StatelessWidget {
         children: [
           Expanded(child: Text(label, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
           const SizedBox(width: Gap.s),
-          Flexible(
+          Expanded(
             child: Text(value, key: key, textAlign: TextAlign.end, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
           ),
         ],
@@ -122,7 +122,7 @@ class ObserverSheet extends StatelessWidget {
             if (o.batteryMv != null) stat('Battery', '${(o.batteryMv! / 1000).toStringAsFixed(2)} V'),
             stat(
               'Distance from you',
-              distance == null ? 'No position fix' : units.distance(distance, approx: true),
+              distance == null ? 'No GPS fix' : units.distance(distance, approx: true),
               key: const Key('observer-sheet-distance'),
             ),
             const SizedBox(height: Gap.s),

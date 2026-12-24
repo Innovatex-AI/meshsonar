@@ -158,11 +158,11 @@ void main() {
     h.state.gpsHealth.value = const GpsHealth(GpsHealthKind.waiting, 'Waiting for GPS');
     expect(stripFor(h.state, h.state.gpsHealth.value), isNull);
     h.state.gpsHealth.value = const GpsHealth(GpsHealthKind.weak, 'GPS weak', accuracyM: 47);
-    expect(stripFor(h.state, h.state.gpsHealth.value)!.text, 'GPS signal weak (+/-47 m)');
+    expect(stripFor(h.state, h.state.gpsHealth.value)!.text, 'GPS signal weak (±47 m)');
     h.state.gpsHealth.value = const GpsHealth(GpsHealthKind.noFix, 'No GPS');
     final lost = stripFor(h.state, h.state.gpsHealth.value)!;
     expect(lost.kind, StripKind.gpsLost);
-    expect(lost.text, 'GPS lost - pings paused');
+    expect(lost.text, 'GPS lost, pings paused');
     h.state.gpsHealth.value = const GpsHealth(GpsHealthKind.approximate, 'Precise off', action: GpsHealthAction.openAppSettings);
     expect(stripFor(h.state, h.state.gpsHealth.value)!.actionLabel, 'Open Settings');
     await h.state.stopDrive();

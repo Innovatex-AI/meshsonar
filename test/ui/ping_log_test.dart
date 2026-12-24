@@ -167,7 +167,7 @@ void main() {
       await open(tester);
       await tester.tap(find.byKey(const ValueKey('log-ping-p3')));
       await tester.pumpAndSettle();
-      expect(find.text('Neighbour exchange'), findsOneWidget);
+      expect(find.text('Nearby check'), findsOneWidget);
       expect(find.text('we heard it +3.3 dB · it heard us +1.5 dB'), findsOneWidget);
     });
 

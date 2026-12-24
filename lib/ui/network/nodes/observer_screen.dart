@@ -22,13 +22,14 @@ import '../../charts/time_line_chart.dart';
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
 import '../../map/still/still_nodes.dart' show stillRepeatersOf;
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../shell/shell_controller.dart' show ShellController;
 import '../../theme.dart';
 import '../network_context.dart';
 import '../analytics/site_page_view.dart';
 import '../network_share.dart';
-import '../packets/packet_ui.dart' show WebTwinLine, snrText;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show snrText;
 import 'node_routes.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
 import 'node_ui.dart';
@@ -42,10 +43,10 @@ class NetworkObserverScreen extends StatefulWidget {
   State<NetworkObserverScreen> createState() => _NetworkObserverScreenState();
 }
 
-class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
-  late Future<ObserverPage> _f = _fetch();
+class _NetworkObserverScreenState extends State<NetworkObserverScreen> with KeepLoaded<NetworkObserverScreen, ObserverPage> {
 
-  Future<ObserverPage> _fetch() async {
+  @override
+  Future<ObserverPage> fetchPage() async {
     final api = nodesApiFactory(widget.baseUrl);
     try {
       return await api.observer(widget.observerId);
@@ -54,19 +55,9 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
     }
   }
 
-  Future<void> _reload() async {
-    final f = _fetch();
-    setState(() {
-      _f = f;
-    });
-    try {
-      await f;
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<ObserverPage>(
-        future: _f,
+        future: page,
         builder: (context, snap) {
           final p = snap.data;
           final id = widget.observerId;
@@ -74,7 +65,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
           return Scaffold(
             key: const Key('network-observer-screen'),
             appBar: AppBar(
-              title: Text(name, key: const Key('observer-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(p == null ? name : 'Observer', key: const Key('observer-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
                 FavouriteStar(kind: FavouriteKind.observer, id: id, name: p?.detail.row.name, region: widget.regionSlug),
                 NetworkShareButton(request: NetworkRequest.observer(id, region: widget.regionSlug), subject: '$name on MeshSonar'),
@@ -82,7 +73,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: _reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug)),
+              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug)),
               _ => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
@@ -96,7 +87,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
       );
 
   Widget _error(BuildContext context, Object? e) {
-    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this observer', onRetry: _reload));
+    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this observer', onRetry: reload));
     final notFound = e is V1Error && e.notFound;
     return Center(
       child: Padding(
@@ -105,7 +96,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> {
           Text(notFound ? 'This observer is not in this region. It may report to another region.' : (e is V1Error ? e.message : 'The observer did not load.'),
               key: const Key('observer-error'), textAlign: TextAlign.center),
           const SizedBox(height: Gap.m),
-          if (!notFound) FilledButton(key: const Key('observer-retry'), onPressed: _reload, child: const Text('Try again')),
+          if (!notFound) FilledButton(key: const Key('observer-retry'), onPressed: reload, child: const Text('Try again')),
           if (notFound) FilledButton(key: const Key('observer-error-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Go back')),
         ]),
       ),
@@ -169,9 +160,9 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     // Each line only when the server sent its number (an older server, a phone or an outside feed sends fewer).
     final stats = <Widget>[
-      if (r.packets1h != null) KvRow('Packets last hour', '${r.packets1h}', valueKey: const Key('observer-stat-packets1h')),
-      if (r.packets24h != null) KvRow('Packets in 24 h', '${r.packets24h}', valueKey: const Key('observer-stat-packets24h')),
-      if (r.nodesHeard24h != null) KvRow('Nodes heard in 24 h', '${r.nodesHeard24h}', valueKey: const Key('observer-stat-nodes24h')),
+      if (r.packets1h != null) KvRow('Packets last hour', groupInt(r.packets1h!), valueKey: const Key('observer-stat-packets1h')),
+      if (r.packets24h != null) KvRow('Packets in 24 h', groupInt(r.packets24h!), valueKey: const Key('observer-stat-packets24h')),
+      if (r.nodesHeard24h != null) KvRow('Nodes heard in 24 h', groupInt(r.nodesHeard24h!), valueKey: const Key('observer-stat-nodes24h')),
       if (r.noiseReading != null) KvRow('Noise now', '${r.noiseReading!.round()} dBm', valueKey: const Key('observer-stat-noise')),
       if (r.batteryMv != null) KvRow('Battery', voltsText(r.batteryMv!)),
       KvRow('Last report', r.lastSeen == null ? 'None yet' : relativeTime(r.lastSeen), valueKey: const Key('observer-stat-last')),
@@ -185,20 +176,18 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
       PageLink(
           id: 'observer-packets',
           label: 'Packets it heard',
-          detail: 'The Packets list, filtered to this observer',
           onTap: () => _openSection(NetworkRequest(section: NetworkSection.packets, observerId: r.id, region: regionSlug))),
-      if (d.topNodes.isNotEmpty) PageLink(id: 'observer-nodes', label: 'Nodes it hears', detail: 'The nodes it heard most, further down', icon: Icons.arrow_downward, onTap: _showHeardMost),
+      if (d.topNodes.isNotEmpty) PageLink(id: 'observer-nodes', label: 'Nodes it hears', icon: Icons.arrow_downward, onTap: _showHeardMost),
       PageLink(
           id: 'observer-compare',
           label: 'Compare with another observer',
           detail: 'What both hear, and what only one does',
           onTap: () => _pushSite(sitePathOfTool('compare', 'a=${Uri.encodeQueryComponent(r.id)}'), 'Compare observers')),
       PageLink(
-          id: 'observer-rf-health', label: 'Noise and airtime at every observer', detail: 'Analytics: RF Health', onTap: () => _pushSite('/analytics/rf-health', 'RF Health')),
+          id: 'observer-rf-health', label: 'Noise and airtime at every observer', onTap: () => _openSection(NetworkRequest.analytics('rf-health', region: regionSlug))),
       PageLink(
           id: 'observer-live',
           label: 'Show on the live map',
-          detail: 'Live, showing what this observer hears',
           onTap: () => _openSection(NetworkRequest(section: NetworkSection.live, observerId: r.id, region: regionSlug))),
     ];
     final hardware = <Widget>[
@@ -277,7 +266,6 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
         const SizedBox(height: Gap.m),
         if (page.source == NetworkReadSource.legacy)
           Text('Some parts (airtime per hour, restarts, the nodes it hears directly) are not available for this region yet.', key: const Key('observer-legacy-note'), style: muted),
-        WebTwinLine(Uri(scheme: 'https', host: '$regionSlug.meshsonar.com', path: '/observers/${Uri.encodeComponent(r.id)}')),
       ],
     );
   }
@@ -312,6 +300,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     final pk = [for (final s in m.samples) if (s.packetsRx != null) (s.at, s.packetsRx!.toDouble())];
     final bt = [for (final s in m.samples) if (s.batteryMv != null) (s.at, s.batteryMv! / 1000)];
     String v(double? x, [int dp = 1]) => x == null ? '—' : x.toStringAsFixed(dp);
+    if (nf.isEmpty && tx.isEmpty && rx.isEmpty && pk.isEmpty && bt.isEmpty) return const [];
     return [
       NodeSection(id: 'observer-metrics', title: 'Last 24 hours', children: [
         if (nf.isNotEmpty)

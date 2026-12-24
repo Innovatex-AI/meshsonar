@@ -359,7 +359,7 @@ class DriveReport {
     }
     b
       ..writeln('$txPings pings, ${heardPercent == null ? '—' : '$heardPercent%'} heard')
-      ..writeln('$gridsMapped grid cells mapped ($gridsWithCoverage with coverage, $newGrids new)')
+      ..writeln('$gridsMapped cells mapped ($gridsWithCoverage with coverage, $newGrids new)')
       ..writeln('${repeaters.length} repeaters heard (${newRepeaters.length} new)');
     if (battery != null) b.writeln(battery);
     if (bestSnr != null) b.writeln('Best signal: ${signalWord(bestSnr!)} (${db(bestSnr!)} dB)');

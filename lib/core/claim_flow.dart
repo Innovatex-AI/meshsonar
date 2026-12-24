@@ -334,9 +334,9 @@ String claimServerMessage(CmatException e) {
   }
   switch (e.status) {
       case 401:
-        return 'The server does not know this phone\'s driver key.';
+        return 'The server does not know this phone. See Settings > Account.';
       case 403:
-        return 'The server will not take claims from this key yet.';
+        return 'The server will not take claims from this phone yet.';
       case 409:
         return 'The server could not start that claim. ${e.message}';
       case 410:
@@ -370,7 +370,7 @@ class OwnRadioClaimFlow extends _FlowBase {
       if (!radio.isConnected || key == null || !isPublicKeyHex(key)) {
         return _finish(_FlowBase._failed(state, ClaimOutcome.noRadio, 'Connect your radio first. This claims the radio that is connected.'));
       }
-      _emit(const ClaimFlowState(step: ClaimStep.starting, message: 'Asking the server for a challenge…'));
+      _emit(const ClaimFlowState(step: ClaimStep.starting, message: 'Asking the server…'));
       final ClaimChallenge ch;
       try {
         ch = await _cancellable(client.claimStart(driverKey, key, ClaimKind.sign));
@@ -380,7 +380,7 @@ class OwnRadioClaimFlow extends _FlowBase {
       } on CmatException catch (e) {
         return _finish(_FlowBase._failed(state, _refusal(e), _FlowBase.serverMessage(e), status: e.status));
       }
-      _emit(ClaimFlowState(step: ClaimStep.signing, message: 'Your radio is signing the challenge…', expiresAt: ch.expiresAt));
+      _emit(ClaimFlowState(step: ClaimStep.signing, message: 'Your radio is signing…', expiresAt: ch.expiresAt));
       final Uint8List sig;
       try {
         sig = await _cancellable(radio.sign(ch.message!));
@@ -394,7 +394,7 @@ class OwnRadioClaimFlow extends _FlowBase {
                     ? 'This radio\'s firmware cannot sign. Update it, then try again.'
                     : 'The radio could not sign (${e.message}).'));
       }
-      _emit(ClaimFlowState(step: ClaimStep.completing, message: 'Checking the signature with the server…', expiresAt: ch.expiresAt));
+      _emit(ClaimFlowState(step: ClaimStep.completing, message: 'Checking the signature…', expiresAt: ch.expiresAt));
       try {
         final claim = await _cancellable(client.claimComplete(driverKey, ch.id, toHex(sig)));
         _finish(ClaimFlowState(step: ClaimStep.done, outcome: ClaimOutcome.verified, claim: claim, message: '${claim.label} is yours.'));
@@ -403,9 +403,9 @@ class OwnRadioClaimFlow extends _FlowBase {
         _finish(_FlowBase._failed(state, o, _FlowBase.serverMessage(e), status: e.status));
       }
     } on _Cancelled {
-      _finish(_FlowBase._failed(state, ClaimOutcome.cancelled, 'Cancelled. Nothing was changed.'));
+      _finish(_FlowBase._failed(state, ClaimOutcome.cancelled, 'Canceled. Nothing was changed.'));
     } catch (e) {
-      _finish(_FlowBase._failed(state, ClaimOutcome.serverUnavailable, 'Something went wrong ($e). Nothing was changed.'));
+      _finish(_FlowBase._failed(state, ClaimOutcome.serverUnavailable, 'Something went wrong. Nothing was changed. Try again.'));
     }
   }
 }
@@ -538,9 +538,9 @@ class RepeaterClaimFlow extends _FlowBase {
       }
       _end(ClaimOutcome.verified, 'The repeater is yours. Nothing on it was changed.', claim: claim);
     } on _Cancelled {
-      _end(ClaimOutcome.cancelled, 'Cancelled. Nothing was changed.');
+      _end(ClaimOutcome.cancelled, 'Canceled. Nothing was changed.');
     } catch (e) {
-      _end(ClaimOutcome.serverUnavailable, 'Something went wrong ($e). Nothing on the repeater was changed.');
+      _end(ClaimOutcome.serverUnavailable, 'Something went wrong. Nothing on the repeater was changed. Try again.');
     } finally {
       if (loggedIn) {
         try {
@@ -573,7 +573,7 @@ class RepeaterClaimFlow extends _FlowBase {
           _restore == RestoreState.confirmed ? 'The repeater\'s name is back to normal.' : 'The name could not be confirmed. Type the commands below.');
     } on _Cancelled {
       _restore = RestoreState.failed;
-      _end(ClaimOutcome.cancelled, 'Cancelled. The repeater\'s name still needs to be put back.');
+      _end(ClaimOutcome.cancelled, 'Canceled. The repeater\'s name still needs to be put back.');
     } finally {
       try {
         await radio.logout(key);

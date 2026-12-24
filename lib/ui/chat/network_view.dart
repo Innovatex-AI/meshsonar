@@ -322,7 +322,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
               ),
             ])
           else
-            CupertinoButton.tinted(
+            CupertinoButton.filled(
               key: const Key('network-empty-connect'),
               minimumSize: const Size(Hit.min, Hit.min),
               onPressed: widget.onConnect,

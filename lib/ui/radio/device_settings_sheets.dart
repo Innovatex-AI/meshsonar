@@ -106,8 +106,7 @@ class _TelemetrySheetState extends State<_TelemetrySheet> {
         title: 'Who can request my telemetry',
         primaryAction: _primary('Save', m == widget.current ? null : () => Navigator.pop(context, m), key: const Key('tel-save')),
         children: [
-          _help(context, 'Telemetry is what your radio reports when another node asks: battery and board basics, its position, and sensor readings. '
-              'Your radio answers only the way you set here.'),
+          _help(context, 'What your radio sends when another node asks for its battery, position or sensor readings.'),
           _group('base', 'Battery and basics', m.base, (v) => setState(() => m = m.copyWith(base: v))),
           _group('loc', 'Position', m.location, (v) => setState(() => m = m.copyWith(location: v))),
           _group('env', 'Sensors', m.env, (v) => setState(() => m = m.copyWith(env: v))),
@@ -145,8 +144,8 @@ class _PathHashSheetState extends State<_PathHashSheet> {
       title: 'Path hash size',
       primaryAction: _primary('Apply', v == null || v == widget.current ? null : () => Navigator.pop(context, v), key: const Key('hash-apply')),
       children: [
-        _help(context, 'How many bytes of each repeater\'s identity your radio writes into the routes it builds.'),
-        _help(context, 'Repeaters older than firmware 1.14 silently drop packets with 2 or 3 byte hashes. Change this only when the repeaters around you were updated.', warn: true, key: const Key('hash-warning')),
+        _help(context, 'How many bytes of a repeater\'s ID each hop uses in a route.'),
+        _help(context, 'Repeaters on firmware older than 1.14 drop packets with 2 or 3 byte hashes. Change this only if the repeaters around you are up to date.', warn: true, key: const Key('hash-warning')),
         for (final n in [1, 2, 3]) _choice(context, key: Key('hash-$n'), label: '$n byte${n > 1 ? 's' : ''}', sub: subs[n], selected: v == n, onTap: () => setState(() => v = n)),
       ],
     );
@@ -199,7 +198,7 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
           ? [
               _help(context, 'These apply to nodes your radio adds by itself.'),
               _sw('aa-overwrite', 'Replace the oldest when full', p.overwriteOldest, (v) => setState(() => p = p.copyWith(overwriteOldest: v)),
-                  sub: 'When the contact list is full, the oldest contact that is not a favourite makes room.'),
+                  sub: 'When the contact list is full, the oldest contact that is not a favorite is replaced.'),
               const SizedBox(height: Gap.m),
               Text('Only add nodes that are', style: Theme.of(context).textTheme.titleMedium),
               Text('Max hops ${p.maxHops.clamp(0, 63)}: ${hopsLabel(p.maxHops.clamp(0, 63))}', key: const Key('aa-hops-value')),
@@ -276,7 +275,7 @@ class _PinSheetState extends State<_PinSheet> {
       title: 'Bluetooth PIN',
       primaryAction: _primary('Set PIN', random ? () => Navigator.pop(context, '0') : (problem == null ? () => Navigator.pop(context, a.text) : null), key: const Key('pin-save')),
       children: [
-        _help(context, 'The 6 digits your phone asks for when it pairs with this radio. The new PIN applies the next time you pair.'),
+        _help(context, 'The 6 digits your phone asks for when it pairs with this radio.'),
         _choice(context, key: const Key('pin-type-fixed'), label: 'A PIN I choose', selected: !random, onTap: () => setState(() => random = false)),
         _choice(context,
             key: const Key('pin-type-random'),
@@ -291,7 +290,7 @@ class _PinSheetState extends State<_PinSheet> {
         if (a.text.isNotEmpty && b.text.isNotEmpty && problem != null) _help(context, problem, key: const Key('pin-problem'), warn: true),
         if (weak != null) _help(context, weak, key: const Key('pin-weak')),
         ],
-        _help(context, 'After you change it, forget this radio in $_bluetoothSettings, then pair again with the new PIN.'),
+        _help(context, 'Then reboot the radio, forget it in $_bluetoothSettings and pair again.'),
       ],
     );
   }
@@ -385,8 +384,8 @@ class _ExportSheetState extends State<_ExportSheet> {
       children: [
         _help(context, disabled
             ? 'Saves your contacts and channels. This radio\'s firmware does not allow exporting its identity key, so the key is not in the file.'
-            : 'Saves your radio\'s identity key, its contacts and its channels in one file. The identity key is what makes this radio YOU on the mesh.', key: const Key('backup-explain')),
-        _help(context, 'The file is encrypted with the passphrase below and nothing is uploaded. Without the passphrase it cannot be opened, and MeshSonar cannot recover it for you.'),
+            : 'Saves your radio\'s identity key, its contacts and its channels in one file. Anyone with the identity key can act as this radio.', key: const Key('backup-explain')),
+        _help(context, 'The file is encrypted and nothing is uploaded. Without the passphrase nobody can open it, not even MeshSonar.'),
         if (file == null) ...[
           field('backup-pass-a', 'Passphrase', a),
           field('backup-pass-b', 'Passphrase again', b),
@@ -517,7 +516,7 @@ class _ImportSheetState extends State<_ImportSheet> {
             ),
           if (replace) ...[
             const SizedBox(height: Gap.m),
-            _help(context, 'This radio will stop being the radio it is now. Its public key changes to the backup\'s, anyone who knows the old key can no longer reach it, and the old identity is gone unless you exported it first. Reboot after restoring.', warn: true, key: const Key('import-replace-warning')),
+            _help(context, 'This radio\'s public key changes to the one in the backup. People who have the old key can no longer reach it. Export a backup first if you want to keep it. Reboot after restoring.', warn: true, key: const Key('import-replace-warning')),
             TextField(key: const Key('import-typed'), controller: typed, decoration: InputDecoration(labelText: 'Type ${TypedConfirm.replaceIdentity} to confirm'), onChanged: (_) => setState(() {})),
           ],
         ],
@@ -558,7 +557,7 @@ class _ResetSheetState extends State<_ResetSheet> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final lost = <String>[
-      'Its identity key. The radio gets a NEW public key, so it becomes a different node on the mesh.',
+      'Its identity key. The radio gets a new public key, so others see it as a new node.',
       'Its name, "${widget.radioName}", and every radio setting.',
       widget.contacts == null ? 'Every contact stored on it.' : 'All ${widget.contacts} contacts stored on it.',
       'Every channel, including the Public channel setup.',
@@ -628,7 +627,7 @@ class _ScopeSheetState extends State<_ScopeSheet> {
       title: 'Default region',
       primaryAction: _primary('Set region', ok && n != widget.current ? () => Navigator.pop(context, n) : null, key: const Key('scope-save')),
       children: [
-        _help(context, 'Every flood your radio sends is scoped to this region, unless an app picks another one. Repeaters set up for that region pass it on; others may not.'),
+        _help(context, 'Messages your radio floods stay in this region. Repeaters that are not set up for it may not pass them on.'),
         Padding(
           padding: const EdgeInsets.only(bottom: Gap.m),
           child: TextField(

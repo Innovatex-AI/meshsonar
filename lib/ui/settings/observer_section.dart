@@ -50,27 +50,27 @@ const List<SettingsEntry> observerSettingsEntries = [
       page: 'observer', was: 'Observer', keywords: ['mqtt', 'feed', 'feeds', 'broker', 'preset', 'letsmesh', 'meshmapper', 'custom', 'other sites', 'observer', 'iata']),
 ];
 
-const String observerHelp = 'This phone is an observer: it shares the public packets its radio hears, never private messages.';
+const String observerHelp = 'This phone is an observer: it shares the public packets your radio hears, never private messages.';
 
 /// What an MQTT feed gets, in plain words (shown above the feeds and on "What MeshSonar shares").
 const String mqttFeedsHelp =
-    'An MQTT feed sends the public packets your radio hears to another MeshCore site you choose. Never your position, '
-    'your name or private messages. Feeds run only while Share with MeshSonar is on; each starts off.';
+    'An MQTT feed sends the same public packets to another MeshCore site. Never your position, your name or private '
+    'messages. Feeds need Share with MeshSonar on, and each starts off.';
 
 /// One line on what the observer is doing now, in plain words (More > Observer and the status row).
 String observerStatusLine(AppState s) {
   if (!s.settings.telemetryEnabled) {
-    return 'Off. Turn on "Share with MeshSonar" in Settings > Sharing & privacy to share again.';
+    return 'Off. Turn on "Share with MeshSonar" in Settings > Sharing & privacy.';
   }
-  if (s.radioSharesItself) return 'Your MeshSonar radio shares its packets with MeshSonar itself, so this phone does not send them again.';
+  if (s.radioSharesItself) return 'Your radio shares its packets itself, so this phone does not send them again.';
   if (s.observerSharing) {
     return s.connected
-        ? 'On: sharing the public packets your radio hears while the app is open.'
+        ? 'On: sharing the public packets your radio hears.'
         : 'On: starts when your radio is connected.';
   }
-  if (s.connected && s.radioKind == RadioKind.simulator) return 'The simulator is connected: nothing is shared from it.';
+  if (s.connected && s.radioKind == RadioKind.simulator) return 'The simulator is connected, so nothing is shared.';
   if (!s.keyApproved) return 'On: starts once the server confirms this phone.';
-  return 'On: starts after you have seen what MeshSonar shares (the sheet shown on first launch).';
+  return 'On: starts after the first-launch setup.';
 }
 
 /// The Observer row on the first level: the state in a few words.
@@ -416,23 +416,6 @@ class _MqttFeedsBlockState extends State<MqttFeedsBlock> {
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
           child: Text(mqttFeedsHelp, key: const Key('mqtt-feeds-help'), style: t.textTheme.bodySmall),
         ),
-        if (slots.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
-            child: MergeSemantics(
-              child: Row(key: const Key('mqtt-feeds-empty'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: AppSymbolIcon(AppSymbols.tray, size: 18, color: t.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(width: Gap.s),
-                Expanded(
-                  child: Text('No MQTT feeds yet. They are for other sites; MeshSonar\'s own sharing is the Share with MeshSonar switch.',
-                      style: t.textTheme.bodyMedium),
-                ),
-              ]),
-            ),
-          ),
         for (final slot in slots)
           MqttSlotTile(
             key: Key('mqtt-slot-${slot.id}'),
@@ -448,7 +431,7 @@ class _MqttFeedsBlockState extends State<MqttFeedsBlock> {
           title: const Text('Add a feed'),
           subtitle: full
               ? const SettingsWhyNot('All 10 feeds are in use. Delete one to add another.')
-              : const Text('Pick a site from the list, or add your own broker.'),
+              : const Text('Pick a site, or enter your own server.'),
           enabled: !full,
           onTap: full ? null : _add,
         ),
@@ -655,7 +638,7 @@ class _PresetPickerState extends State<_PresetPicker> {
       secondaryAction: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
       children: [
         Text(
-          'A preset says the site exists, not that its operator wants phone observers. Every feed starts off.',
+          'Ask the site before you feed it. Every feed starts off.',
           style: t.textTheme.bodySmall,
         ),
         const SizedBox(height: Gap.s),
@@ -676,7 +659,7 @@ class _PresetPickerState extends State<_PresetPicker> {
           contentPadding: EdgeInsets.zero,
           leading: AppSymbolIcon(AppSymbols.gear),
           title: const Text('Custom feed'),
-          subtitle: const Text('Your own broker: host, port, sign-in.'),
+          subtitle: const Text('Your own server: host, port, sign-in.'),
           onTap: () => Navigator.of(context).pop(const MqttPresetPick.custom()),
         ),
         body,
@@ -971,7 +954,7 @@ class _SlotSheetState extends State<_SlotSheet> {
             key: const Key('mqtt-field-enabled'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Feed on'),
-            subtitle: const Text('Sends while the app is running, your radio is connected and Share with MeshSonar is on.'),
+            subtitle: const Text('Sends while your radio is connected and Share with MeshSonar is on.'),
             value: _enabled,
             onChanged: (v) => setState(() => _enabled = v),
           ),
@@ -996,8 +979,8 @@ class _SlotSheetState extends State<_SlotSheet> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Secure connection (TLS)'),
               subtitle: Text(_tls
-                  ? 'wss: encrypted, the broker\'s certificate is checked.'
-                  : 'Off sends everything unencrypted. Only for a broker on your own network.'),
+                  ? 'Encrypted.'
+                  : 'Not encrypted. Only for a server on your own network.'),
               value: _tls,
               onChanged: (v) => setState(() => _tls = v),
             ),
@@ -1028,9 +1011,9 @@ class _SlotSheetState extends State<_SlotSheet> {
             const SizedBox(height: Gap.xs),
             Text(
               switch (_auth) {
-                MqttAuth.jwt => 'Your radio signs a login token with its own key. No password, nothing secret leaves the radio.',
-                MqttAuth.password => 'The password is kept in $secureStoreName, never in the app\'s settings file.',
-                MqttAuth.none => 'No login: only for a broker that accepts anyone.',
+                MqttAuth.jwt => 'Your radio signs in with its own key. No password needed.',
+                MqttAuth.password => 'The password is kept in $secureStoreName.',
+                MqttAuth.none => 'For a server that accepts anyone.',
               },
               style: t.textTheme.bodySmall,
             ),
@@ -1053,7 +1036,7 @@ class _SlotSheetState extends State<_SlotSheet> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: Gap.xs),
-            child: Text('Test connects once and sends only a status message, never a packet.', style: t.textTheme.bodySmall),
+            child: Text('Connects once and sends a status message, no packets.', style: t.textTheme.bodySmall),
           ),
           if (test != null)
             Padding(

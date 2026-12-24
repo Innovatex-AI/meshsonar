@@ -40,12 +40,12 @@ String reachBandLabel(ReachBandRow b, Units u) {
 ({String text, bool retry}) reachFailureText(Object error) {
   if (error is CmatException) {
     return switch (error.status) {
-      401 => (text: 'The server doesn\'t recognise this phone, so the network-wide numbers can\'t load. Check Settings › Account.', retry: true),
+      401 => (text: 'The server does not recognize this phone, so the network-wide numbers can\'t load. Check Settings › Account.', retry: true),
       403 => (text: 'The server hasn\'t confirmed this phone yet, so the network-wide numbers can\'t load.', retry: true),
-      429 => (text: 'The server asked for a pause (too many requests). Try again in a minute.', retry: true),
-      404 => (text: 'The server has no reach figures for this repeater.', retry: false),
+      429 => (text: 'Too many requests. Try again in a minute.', retry: true),
+      404 => (text: 'No numbers for this repeater yet.', retry: false),
       null => (text: 'No connection, and nothing is saved for this repeater yet. Retry when you are online.', retry: true),
-      final c => (text: 'The server answered with an error ($c), so there are no network-wide numbers to show.', retry: true),
+      final c => (text: 'The server had a problem ($c). Try again.', retry: true),
     };
   }
   return (text: 'Couldn\'t load where MeshSonar drives heard this repeater.', retry: true);
@@ -89,7 +89,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
     final header = <Widget>[
       Semantics(header: true, child: Text('Where MeshSonar drives heard this repeater', style: t.textTheme.titleMedium)),
       Text(
-        'From every MeshSonar driver\'s public drives. Not the same as "Your drives", which counts only this phone.',
+        'From every driver\'s public drives, not only yours.',
         style: muted,
       ),
       const SizedBox(height: Gap.s),
@@ -191,7 +191,7 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
         const SizedBox(height: Gap.xs),
         Text(
           '${r.cells.length} cell${r.cells.length == 1 ? '' : 's'} where drives heard it (about ${u.shortLength(cellH)} by '
-          '${u.shortLength(cellW)} each, never raw tracks), coloured by the best SNR there.',
+          '${u.shortLength(cellW)} each, never raw tracks), colored by the best SNR there.',
           key: const Key('reach-map-caption'),
           style: muted,
         ),
@@ -200,8 +200,8 @@ class _RepeaterReachSectionState extends State<RepeaterReachSection> {
       if (r.snrByDistance.isEmpty)
         Text(
           widget.lat == null || widget.lon == null
-              ? 'No signal-by-distance chart: this repeater\'s position is not known, and the distances are measured from it.'
-              : 'No signal-by-distance chart yet: it needs this repeater heard by public drives.',
+              ? 'No signal-by-distance chart: this repeater\'s position is not known.'
+              : 'No signal-by-distance chart yet: no public drive has heard it.',
           key: const Key('reach-no-bands'),
           style: muted,
         )
@@ -243,7 +243,7 @@ class _ReachMap extends StatelessWidget {
     ];
     return Semantics(
       container: true,
-      label: 'Map of ${reach.cells.length} grid cells where MeshSonar drivers heard this repeater.',
+      label: 'Map of ${reach.cells.length} cells where MeshSonar drivers heard this repeater.',
       excludeSemantics: true,
       child: ClipRRect(
         key: const Key('reach-map'),

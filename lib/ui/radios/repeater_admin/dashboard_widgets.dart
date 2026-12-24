@@ -21,15 +21,6 @@ String groupedInt(int n) {
 /// "Updated just now" / "Updated 3 min ago" (lib/core/time_format.dart relativeTime).
 String updatedText(DateTime? at, DateTime now) => at == null ? 'Not updated yet' : 'Updated ${tf.relativeTime(at, now: now)}';
 
-/// The big number's uptime: "12 d", "5 h", "7 min".
-String shortUptime(int secs) {
-  final d = secs ~/ 86400, h = secs ~/ 3600, m = secs ~/ 60;
-  if (d > 0) return '$d d';
-  if (h > 0) return '$h h';
-  if (m > 0) return '$m min';
-  return '$secs s';
-}
-
 /// An inset-grouped section: small caps header above, rounded block of rows, optional footer below.
 class InsetGroup extends StatelessWidget {
   final String? header;

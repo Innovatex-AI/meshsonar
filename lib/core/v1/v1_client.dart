@@ -151,6 +151,19 @@ class V1Envelope<T> {
   bool get offline => offlineAsOf != null;
 }
 
+bool _busyOrDown(int status) => status == 429 || status >= 500;
+
+/// An HTTP status as a sentence for people: too many requests, a server problem, or a request it did not take.
+String serverErrorText(int status, {int? retryAfter}) {
+  if (status == 429) {
+    final s = retryAfter;
+    final wait = s == null || s <= 0 ? 'in a minute' : (s < 90 ? 'in $s s' : 'in ${(s / 60).ceil()} min');
+    return 'Too many requests just now. Try again $wait.';
+  }
+  if (status >= 500) return 'The server has a problem right now. Try again in a minute.';
+  return 'The server did not accept this request.';
+}
+
 /// A `/v1` error answer, or a network failure ([offline]). [code] is the contract's stable machine code
 /// (`bad_param`, `not_found`, `rate_limited`, `query_timeout`, ...); [message] is a plain sentence for people.
 class V1Error implements Exception {
@@ -173,14 +186,14 @@ class V1Error implements Exception {
     if (body is! Map || body['error'] is! Map) return null;
     final e = body['error'] as Map;
     if (e['code'] is! String) return null;
-    final header = int.tryParse(headers['retry-after'] ?? '');
+    final wait = e['retryAfter'] is num ? (e['retryAfter'] as num).toInt() : int.tryParse(headers['retry-after'] ?? '');
     return V1Error(
       status: status,
       code: e['code'] as String,
-      message: e['message'] is String ? e['message'] as String : 'The server answered $status.',
+      message: (_busyOrDown(status) && e['code'] != 'query_timeout') || e['message'] is! String ? serverErrorText(status, retryAfter: wait) : e['message'] as String,
       param: e['param'] is String ? e['param'] as String : null,
       at: e['at'] is num ? (e['at'] as num).toInt() : null,
-      retryAfter: e['retryAfter'] is num ? (e['retryAfter'] as num).toInt() : header,
+      retryAfter: wait,
       requestId: e['requestId'] is String ? e['requestId'] as String : null,
     );
   }
@@ -326,7 +339,7 @@ class V1Client {
       throw V1Error(
         status: res.statusCode,
         code: res.statusCode == 429 ? 'rate_limited' : 'http_${res.statusCode}',
-        message: 'The server answered ${res.statusCode}.',
+        message: serverErrorText(res.statusCode, retryAfter: int.tryParse(res.headers['retry-after'] ?? '')),
         retryAfter: int.tryParse(res.headers['retry-after'] ?? ''),
       );
     }
@@ -378,7 +391,7 @@ class V1Client {
     throw V1Error(
       status: res.statusCode,
       code: res.statusCode == 429 ? 'rate_limited' : 'http_${res.statusCode}',
-      message: legacy ?? 'The server answered ${res.statusCode}.',
+      message: legacy == null || _busyOrDown(res.statusCode) ? serverErrorText(res.statusCode, retryAfter: int.tryParse(res.headers['retry-after'] ?? '')) : legacy,
       retryAfter: int.tryParse(res.headers['retry-after'] ?? ''),
     );
   }

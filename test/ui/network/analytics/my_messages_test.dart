@@ -91,7 +91,7 @@ void main() {
     await t.pumpWidget(wrap(const MyMessagesPanel(baseUrl: base, regionSlug: 'cmh', initialName: '')));
     await t.pumpAndSettle();
     expect(seen, isEmpty);
-    expect(find.text('How it works'), findsOneWidget);
+    expect(find.textContaining('Shows which observers heard your channel messages'), findsOneWidget);
     await t.enterText(find.byKey(const Key('my-messages-name')), 'Andy Base');
     await t.tap(find.byKey(const Key('my-messages-check')));
     await t.pumpAndSettle();

@@ -260,7 +260,7 @@ void main() {
       await t.pumpAndSettle();
       expect(seen.where((u) => u.path == '/v1/status'), hasLength(1), reason: 'one call');
       expect(t.widget<Text>(find.byKey(const Key('status-overall'))).data, 'Partly working');
-      expect(find.text('MeshSonar listening stations'), findsOneWidget, reason: 'named by the app on an older server');
+      expect(find.text('MeshSonar observers'), findsOneWidget, reason: 'named by the app on an older server');
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-first_party_mqtt'))).data, contains('1,200 packets in the last hour'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('last hour not counted yet'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('not heard yet'));
@@ -289,7 +289,7 @@ void main() {
       serve((r) async => fail ? json({'error': {'code': 'internal', 'message': 'boom', 'requestId': 'r-1'}}, 500) : json(status()));
       await t.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.dark), home: const StatusScreen(baseUrl: base)));
       await t.pumpAndSettle();
-      expect(t.widget<Text>(find.byKey(const Key('status-error'))).data, "Can't reach MeshSonar.");
+      expect(t.widget<Text>(find.byKey(const Key('status-error'))).data, 'The server has a problem right now. Try again in a minute.');
       expect(find.textContaining('r-1'), findsNothing, reason: 'no request id on screen');
       fail = false;
       await t.tap(find.byKey(const Key('status-retry')));

@@ -165,9 +165,8 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
   List<Widget> _serverBody(BuildContext context) {
     final asked = _asked, trace = _trace;
     return [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: TextField(
+      ToolInputRow(
+        field: TextField(
             key: const Key('trace-hash'),
             controller: _text,
             autocorrect: false,
@@ -177,7 +176,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             style: const TextStyle(fontFamily: 'monospace'),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: 'Trace ID (its packet hash)',
+              labelText: 'Trace ID',
               hintText: '16 hex characters',
               border: const OutlineInputBorder(),
               errorText: _inputError,
@@ -193,15 +192,13 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
                   : null,
             ),
           ),
-        ),
-        const SizedBox(width: Gap.s),
-        FilledButton(
+        button: FilledButton(
           key: const Key('trace-view'),
           style: FilledButton.styleFrom(minimumSize: const Size(64, 56)),
           onPressed: _loading ? null : () => _open(_text.text),
           child: const Text('View'),
         ),
-      ]),
+      ),
       if (asked == null) ..._recentList(context),
       if (asked != null) ...[
         const SizedBox(height: Gap.s),
@@ -215,15 +212,15 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             label: const Text('All recent traces'),
           ),
         ),
-        if (_loading) const Padding(padding: EdgeInsets.only(top: Gap.xl), child: SizedBox(height: 160, child: AppLoadingView(label: 'Loading the trace'))),
+        if (_loading) Padding(padding: const EdgeInsets.only(top: Gap.xl), child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160), child: const AppLoadingView(label: 'Loading the trace'))),
         if (_missing)
           Padding(
             padding: const EdgeInsets.only(top: Gap.l),
             child: AppEmptyView(
               key: const Key('trace-missing'),
               symbol: AppSymbols.exclamationCircle,
-              title: 'No server copy of this trace yet',
-              message: 'No observer has reported a TRACE with this hash. A trace shows up here once an observer hears it; try again in a minute.',
+              title: 'Nobody has reported this trace yet',
+              message: 'It shows up here once an observer hears it. Try again in a minute.',
               actionLabel: 'Try again',
               onAction: () => _open(asked),
             ),
@@ -261,7 +258,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
         ),
       ]),
       if (recent != null && recent.isNotEmpty) Text('Tap one to see how far it got.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-      if (recent == null && _recentError == null) const SizedBox(height: 140, child: AppLoadingView(label: 'Loading recent traces')),
+      if (recent == null && _recentError == null) ConstrainedBox(constraints: const BoxConstraints(minHeight: 140), child: const AppLoadingView(label: 'Loading recent traces')),
       if (_recentError != null) ...[
         ToolErrorLine(_recentError!, key: const Key('trace-recent-error')),
         Align(alignment: Alignment.centerLeft, child: TextButton(style: TextButton.styleFrom(minimumSize: const Size(44, 44)), onPressed: _loadRecent, child: const Text('Try again'))),
@@ -269,7 +266,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
       if (recent != null && recent.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
-          child: Text('No traces were heard here in the last 7 days. Send one with Send a trace (Tools, With your radio), or paste a trace ID above.',
+          child: Text('No traces were heard here in the last 7 days. Send one with Trace path on the Tools tab.',
               key: const Key('trace-recent-none'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         ),
       if (recent != null)
@@ -494,7 +491,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
           ),
       ],
       const SizedBox(height: Gap.l),
-      Text('This is your radio\'s own answer. Once an observer hears the trace, the network\'s copy is in Tools, Trace viewer.', style: dim),
+      Text('This is what your radio heard. If an observer heard the trace too, it is in Network explorer, Tools, Trace viewer.', style: dim),
     ];
   }
 }

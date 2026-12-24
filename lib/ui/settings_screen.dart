@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import 'app.dart';
+import 'map/legend_sheet.dart' show showMapLegend;
 import 'settings/display_section.dart' show UnitsTile;
 import 'settings/settings_index.dart';
 import 'settings/settings_kit.dart';
@@ -115,14 +116,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     openSettingsPage(context, e.page!, highlight: e.id);
   }
 
-  /// A row that moved out of Settings (build 77): its search result opens the place it lives now. Only "Show the intro
-  /// again" (More > Help) today.
+  /// A row that is not in Settings: its search result opens it. The map legend and the terms open at once; the rest is in
+  /// Help.
   void _openElsewhere(SettingsEntry e) {
     setState(() {
       _search.clear();
       _query = '';
     });
     FocusManager.instance.primaryFocus?.unfocus();
+    if (e.id == 'map-legend') {
+      showMapLegend(context);
+      return;
+    }
+    if (e.id == 'terms-of-service-link') {
+      AppScope.read(context).openWebPage('/terms');
+      return;
+    }
     final shell = ShellScope.maybeRead(context);
     if (shell != null) {
       shell.openMore(MoreItem.help);

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/model.dart';
+import 'package:meshsonar/core/region_lookup.dart' show RegionIndexEntry;
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/settings/settings_index.dart';
 
@@ -15,10 +16,21 @@ import 'settings_test_kit.dart';
 const _preset = RadioPreset(name: 'MeshCore US Recommended', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5);
 const _region = RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com');
 
-Future<Harness> openSettings(WidgetTester tester, {SiteConfig? siteConfig}) async {
+const _cmh = RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus, US', url: 'https://cmh.meshsonar.com', bbox: [-83.5, 39.75, -82.45, 40.65]);
+const _day = RegionIndexEntry(code: 'DAY', slug: 'day', name: 'Dayton, US', url: 'https://day.meshsonar.com', bbox: [-84.5, 39.5, -83.6, 40.2]);
+
+/// [regions]: a preset is shown only for the region being viewed, so the server lists one (Columbus) unless told otherwise.
+Future<Harness> openSettings(WidgetTester tester, {SiteConfig? siteConfig, List<RegionIndexEntry> regions = const [_cmh], bool located = true}) async {
   useTallScreen(tester);
   final h = Harness();
-  if (siteConfig != null) h.client.siteConfigResult = siteConfig;
+  if (!located) {
+    h.location.currentFix = () => null;
+    h.lastKnownStore = null;
+  }
+  if (siteConfig != null) {
+    h.client.siteConfigResult = siteConfig;
+    h.client.regionsIndexResult = regions;
+  }
   await h.pumpApp(tester);
   await tester.pumpAndSettle(); // let init()'s unawaited refreshSiteConfig() resolve
   await openSettingsTab(tester);
@@ -64,6 +76,14 @@ void main() {
     expect(find.text('Connect your radio to compare.'), findsOneWidget);
     expect(find.byKey(const Key('radio-region-compare')), findsOneWidget);
     expect(find.textContaining('MeshCore US Recommended'), findsOneWidget);
+  });
+
+  testWidgets('no region picked and no GPS: asks for a region, never shows Columbus\' preset as yours', (tester) async {
+    final h = await openSettings(tester, siteConfig: const SiteConfig(region: _region, radioPreset: _preset), regions: const [_cmh, _day], located: false);
+    expect(h.state.viewingRegion, isNull);
+    await openRadioScreen(tester);
+    expect(find.text('Choose a region on the map to see its preset.'), findsOneWidget);
+    expect(find.textContaining('MeshCore US Recommended'), findsNothing);
   });
 
   testWidgets('state (d): a preset with a radio connected: My radio\'s settings compares them', (tester) async {

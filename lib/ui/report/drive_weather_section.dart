@@ -131,19 +131,16 @@ class _DriveWeatherSectionState extends State<DriveWeatherSection> {
 String weatherGateText(DriveWeatherGate gate) => switch (gate) {
       DriveWeatherGate.ok => '',
       DriveWeatherGate.switchedOff =>
-        'Weather is off, so nothing is looked up for this drive. Turn it on under Settings > Sharing & privacy > What is shared; '
-            'it then applies to recent drives on the next upload.',
+        'Weather is off. Turn it on in Settings > Sharing & privacy > What is shared; recent drives get it on the next upload.',
       DriveWeatherGate.noApprovedKey =>
-        'Weather is added by the server after a drive uploads, which needs an approved driver key. Request or check '
-            'your key in Settings.',
+        'Weather is added after a drive uploads, and this phone cannot upload yet. Check Settings > Account.',
       DriveWeatherGate.serverDoesNot =>
-        'The server this drive goes to does not add weather, so there is none for this drive.',
+        'This server does not add weather to drives.',
     };
 
 /// A drive with nothing confirmed by the server yet.
-const String weatherNotUploadedText = 'Weather is added after the drive uploads. The server waits until the drive '
-    'has been quiet for 2 hours, then checks every 30 minutes, so expect it within about 2 to 3 hours of the end of '
-    'the drive. This drive has not uploaded yet (it uploads when you have signal).';
+const String weatherNotUploadedText = 'This drive has not uploaded yet. Weather is added 2 to 3 hours after the drive has '
+    'ended and uploaded.';
 
 class _Frame extends StatelessWidget {
   final Widget child;
@@ -192,25 +189,24 @@ class _Frame extends StatelessWidget {
     return switch (error.status) {
       404 => (
         text:
-            'The server doesn\'t know this drive. It may have been removed from the server, or it has not '
-            'finished uploading.',
+            'The server doesn\'t know this drive. It was removed there, or has not finished uploading.',
         retry: false,
       ),
       429 => (
-        text: 'The server asked for a pause (too many requests). Try again in a minute.',
+        text: 'The server asked for a pause. Try again in a minute.',
         retry: true,
       ),
       401 || 403 => (
-        text: 'The server did not accept your driver key, so weather can\'t be loaded. Check the key in Settings.',
+        text: 'The server did not accept this phone, so weather can\'t be loaded. Check Settings > Account.',
         retry: true,
       ),
       null => (
-        text: 'Couldn\'t reach the server, so there is no weather to show. You may be offline.',
+        text: 'Couldn\'t reach the server. Try again when you have signal.',
         retry: true,
       ),
       final c => (
         text:
-            'The server answered with an error ($c), so there is no weather to show.',
+            'The server had a problem ($c). Try again later.',
         retry: true,
       ),
     };
@@ -269,17 +265,14 @@ class _WeatherBody extends StatelessWidget {
     final parts = <Widget>[];
     final String? note = switch (env.status) {
       DriveEnvStatus.disabled =>
-        'The server is not looking up weather for this drive: the weather choice was off, or it was not sent when '
-            'this drive uploaded. If Weather is on in Settings, the choice is sent again with the next upload.',
+        'Weather was off when this drive uploaded. If it is on now in Settings, this drive gets it on the next upload.',
       DriveEnvStatus.unavailable =>
-        'No weather for this drive. Either nothing was publicly visible to look up (the start and end of a drive are '
-            'trimmed for privacy, so a short drive can end up with nothing) or the drive is older than 60 days.',
+        'No weather for this drive. It is older than 60 days, or too short: the start and end are hidden for privacy '
+            'and nothing was left to look up.',
       DriveEnvStatus.pending =>
         snaps.isEmpty
-            ? 'Added after upload: not looked up yet. The server waits until the drive has been quiet for 2 hours, then '
-                  'checks every 30 minutes, so expect it within about 2 to 3 hours of the end of the drive.'
-            : 'Only part of this drive has been looked up so far. The server checks every 30 minutes after a drive has '
-                  'been quiet for 2 hours, so more hours may follow.',
+            ? 'Not here yet. Weather is added 2 to 3 hours after the end of the drive.'
+            : 'Only part of this drive has weather so far. More hours may follow.',
       DriveEnvStatus.ready =>
         snaps.isEmpty
             ? 'The server has no weather hours for this drive.'
@@ -344,8 +337,7 @@ class _WeatherBody extends StatelessWidget {
 
     out.add(
       Text(
-        'Looked up by the server for a cell of about ${u.about(5000)} around where you drove: a model value, not a measurement '
-        'at your position. One value per hour. ${timesCaption()}',
+        'Hourly weather model values for the area (about ${u.about(5000)}), not measured by your radio. ${timesCaption()}',
         style: t.textTheme.bodySmall,
       ),
     );
@@ -448,7 +440,7 @@ class _WeatherBody extends StatelessWidget {
               '${temps.length} hour${temps.length == 1 ? '' : 's'}, temperature from ${u.temperature(sum.tempMinC!)} to '
               '${u.temperature(sum.tempMaxC!)}; first ${u.temperature(temps.first.$2)}, last ${u.temperature(temps.last.$2)}.'
               '${sum.dewPointMinC == null ? '' : ' Dew point from ${u.temperature(sum.dewPointMinC!)} to ${u.temperature(sum.dewPointMaxC!)}.'}',
-          caption: 'Air temperature and dew point ${u.heightImperial ? 'six feet' : 'two metres'} above ground, model value for about a ${u.about(5000)} cell. Hourly.',
+          caption: 'Air temperature and dew point ${u.heightImperial ? 'six feet' : 'two meters'} above ground, model value for about a ${u.about(5000)} cell. Hourly.',
           startWithTable: temps.length < _minLine,
           table: ChartTable(
             head: ['Time', 'Temperature', 'Dew point'],
@@ -508,7 +500,7 @@ class _WeatherBody extends StatelessWidget {
           summary:
               '${winds.length} hour${winds.length == 1 ? '' : 's'}, average ${u.speed(sum.windMeanMs!)}, highest '
               '${u.speed(sum.windMaxMs!)}${sum.windMeanDirDeg == null ? '' : ', mostly from ${compassPoint(sum.windMeanDirDeg!)}'}.',
-          caption: 'Wind ten metres above ground, model value. The direction is where the wind comes from.',
+          caption: 'Wind ${u.heightImperial ? '33 feet' : 'ten meters'} above ground, model value. The direction is where the wind comes from.',
           startWithTable: winds.length < _minLine,
           table: ChartTable(
             head: ['Time', 'Wind'],

@@ -18,8 +18,8 @@ Widget pingFeedbackRows(BuildContext context) {
         AppSwitchListTile(
           key: const Key('ping-haptics'),
           secondary: const Icon(Icons.vibration),
-          title: const Text('Tap when a ping finishes'),
-          subtitle: const Text('Light when heard, firmer when not.'),
+          title: const Text('Vibrate on each ping'),
+          subtitle: const Text('Light when heard, firm when not.'),
           value: st.pingHaptics,
           onChanged: (v) => s.updateSettings(st.copyWith(pingHaptics: v)),
         ),
@@ -27,7 +27,7 @@ Widget pingFeedbackRows(BuildContext context) {
           key: const Key('ping-sound'),
           secondary: const Icon(Icons.volume_up_outlined),
           title: const Text('Ping sound'),
-          subtitle: const Text('A click when heard, another tone when not. Follows the ring/silent switch.'),
+          subtitle: const Text('One tone when heard, another when not.'),
           value: st.pingSound,
           onChanged: (v) {
             s.updateSettings(st.copyWith(pingSound: v));

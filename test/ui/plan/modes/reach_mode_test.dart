@@ -8,6 +8,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/app/app_state.dart' show RadioKind;
+import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/plan/plan_model.dart';
 import 'package:meshsonar/core/units.dart' show Units;
@@ -84,6 +86,25 @@ void main() {
     expect(ov.targets.map((t) => t.id), contains('reach-me'));
     expect(ov.plan.links.map((l) => l.verdict.name).toList(), ['likely', 'marginal', 'unlikely']);
     expect(st.controller!.nodes, isEmpty);
+    await drain(tester);
+  });
+
+  testWidgets('the antenna saved for the radio is what My spot asks with: its height, gain and the radio\'s power', (tester) async {
+    phone(tester, h: 1400);
+    final h = Harness();
+    h.client.planReachResult = _reach('plan-reach.response');
+    h.settings.saved = const Settings().copyWith(antennaProfiles: {
+      'abcdef0123': AntennaProfile(mount: AntennaMount.fixedMast, gainDbi: 5.8, heightM: 9, updatedAt: DateTime.utc(2026, 10, 16)),
+    });
+    await openPlanner(tester, h);
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await settle(tester);
+    await tapIn(tester, find.byKey(const Key('planner-mode-reach')));
+    await settle(tester);
+    final ask = h.client.planReachAsks.single.toJson();
+    expect(ask['txDbm'], h.state.selfInfo!.radio.txDbm);
+    expect(ask['gainDbi'], 5.8);
+    expect(ask['heightM'], closeTo(9, 0.2));
     await drain(tester);
   });
 

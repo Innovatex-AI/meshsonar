@@ -56,7 +56,7 @@ import '../core/startup_location.dart';
 import '../core/report_body.dart';
 import '../core/server_url.dart';
 import '../core/sync_service.dart' show DefaultSyncService;
-import '../chat/channel_secret.dart' show hashtagSecret16, publicChannelSecret16;
+import '../chat/channel_secret.dart' show hashtagSecret16, publicChannelSecret16, regionSecret16;
 import '../core/drive_end.dart';
 import '../core/observer_status.dart';
 import '../core/hex_cells.dart' show hexCellOf, hexId, loadHexEngine;
@@ -101,6 +101,7 @@ import 'region_answer_uploader.dart';
 import 'repeater_readings.dart';
 import 'context_upload_hook.dart';
 import 'drive_context_hook.dart';
+import 'connect_errors.dart';
 import 'messages.dart';
 import 'network_inbox.dart';
 import 'plan_inbox.dart';
@@ -319,9 +320,39 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   /// Routes one incoming link: an app action (Siri, the widget, a Live Activity tap), a plan link to [planInbox], a
   /// Network route to [networkInbox]; anything else is ignored.
-  bool offerLink(Uri u) => _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u);
+  bool offerLink(Uri u) => _meshLink(u) || _actionLink(u) || planInbox.offer(u) || networkInbox.offer(u) || _siteLink(u);
 
-  /// What an app action asked the shell for: 'chat', 'drive', 'open:SCREEN', 'announce:wide' or 'announce:near', 'zoom:LEVELS'; the
+  /// A meshsonar.com page the phone sent here that no screen of the app shows: opened as the web page it is, not dropped.
+  bool _siteLink(Uri u) {
+    if (u.scheme != 'https' || !(u.host == 'meshsonar.com' || u.host.endsWith('.meshsonar.com'))) return false;
+    tabRequest.value = 'web:$u';
+    return true;
+  }
+
+  /// `meshcore://contact/add…` and `meshcore://channel/add…` from another app: the shell asks, then adds it.
+  bool _meshLink(Uri u) {
+    if (u.scheme != 'meshcore') return false;
+    tabRequest.value = 'mesh:$u';
+    return true;
+  }
+
+  DateTime? _startDriveAsked;
+
+  /// Start drive was asked for (Siri, the car, the widget) before the radio is connected, as when that opened the app: the
+  /// drive starts if the radio connects within a minute. Returns what to tell the person.
+  String startDriveWhenConnected() {
+    _startDriveAsked = services.clock();
+    return 'Connect your radio. The drive starts when it is connected.';
+  }
+
+  void _startDriveIfAsked() {
+    final at = _startDriveAsked;
+    _startDriveAsked = null;
+    if (at == null || driving || services.clock().difference(at).abs() > const Duration(minutes: 1)) return;
+    unawaited(startDrive());
+  }
+
+  /// What an app action asked the shell for: 'chat', 'drive', 'mesh:LINK', 'web:URL', 'open:SCREEN', 'announce:wide' or 'announce:near', 'zoom:LEVELS'; the
   /// shell takes it ([takeTabRequest]).
   final ValueNotifier<String?> tabRequest = ValueNotifier<String?>(null);
 
@@ -346,11 +377,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           if (driving) {
             _say('A drive is already running.');
           } else if (!connected) {
-            _say('Connect your radio, then press Start drive.');
+            _say(startDriveWhenConnected());
           } else {
             unawaited(startDrive());
           }
         } else if (path == 'stop') {
+          _startDriveAsked = null;
           if (driving) unawaited(stopDrive());
         } else if (path == 'ping') {
           if (driving) {
@@ -967,6 +999,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// answers.
   PublicCoverage? get networkCoverage => _networkCoverage;
 
+  /// No coverage, and an answer still on its way is ignored. The hub answers with Columbus when no region is named, and the map
+  /// would open there: with [noRegionYet] nothing is drawn.
+  void _dropCoverage() {
+    _coverageSeq++;
+    _networkCoverage = null;
+    _coverageMeta = null;
+    _coverageLoading = _coverageFailed = false;
+  }
+
   /// Fetches [networkCoverage] once. A failure never clears cells already on screen — stale coverage is still
   /// useful for "where hasn't this been driven", so it's kept rather than blanked on a network hiccup; failures
   /// are logged quietly, same as [refreshSiteConfig]. Called unawaited at startup and again whenever the server
@@ -976,6 +1017,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (query != null) _coverageQuery = query;
     final q = _coverageQuery;
     final seq = ++_coverageSeq;
+    if (noRegionYet) {
+      final had = _networkCoverage != null || _coverageLoading;
+      _dropCoverage();
+      if (had) notifyListeners();
+      return;
+    }
     // The meta carries the data version the tiles are keyed by: re-read it with every coverage refresh so new drives show.
     if (coverageV2) unawaited(refreshCoverageMeta());
     _coverageLoading = true;
@@ -1046,7 +1093,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final n = _nearestMemo(idx, f);
       if (n != null) return n;
     }
-    return byCode(_settings.regionLast) ?? byCode(defaultRegionCode) ?? idx.first;
+    final last = byCode(_settings.regionLast);
+    if (last != null) return last;
+    // Never located, nothing picked: no region is guessed (it used to be Columbus for everyone, with its radio preset). The map
+    // says "Choose region". A server with one region has nothing to choose.
+    return idx.length == 1 ? idx.single : null;
   }
 
   // At 559 regions `viewingRegion` runs on every notification (each GPS fix, each state change): its lookups are
@@ -1093,17 +1144,21 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _catalog = c;
       notifyListeners();
     } catch (e) {
-      _logError('Fetching the region catalogue failed', e);
+      _logError('Fetching the region list failed', e);
     }
   }
+
+  /// On the MeshSonar hub, which has many regions, with none known: never located and none picked.
+  bool get noRegionYet => regionIndex.length > 1 && viewingRegion == null && isSameServer(_settings.serverUrl, defaultServerUrl);
 
   /// True when [siteConfig] belongs to the viewed region. On the MeshSonar hub it is fetched per region, so for a moment
   /// after a switch it is still the previous region's: nothing about a preset may be shown from it then.
   bool get siteConfigIsForViewing {
     final sc = _siteConfig, v = viewingRegion;
     if (sc == null) return false;
-    if (v == null || !isSameServer(_settings.serverUrl, defaultServerUrl)) return true;
-    return sc.region.slug == v.slug;
+    if (!isSameServer(_settings.serverUrl, defaultServerUrl)) return true;
+    // The hub's own answer names one region (Columbus): with none viewed it is nobody's preset.
+    return v != null && sc.region.slug == v.slug;
   }
 
   /// The viewed region's radio preset, with its provenance from the catalogue; null when none is on file (see
@@ -1166,6 +1221,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   String? _viewCode;
   void _syncViewing() {
     final v = viewingRegion;
+    // The first launch asks before the region list is here.
+    if (v == null && (_networkCoverage != null || _coverageLoading) && noRegionYet) _dropCoverage();
     if (v?.code == _viewCode) return;
     _viewCode = v?.code;
     _refreshSyncedNames();
@@ -1411,8 +1468,6 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         viewing: viewingRegion,
         viewingIsManual: viewingIsManual,
         viewingRemembered: _settings.regionLast != null,
-        // A fresh install with no GPS opens on the default region (Columbus), not the hub.
-        viewingIsDefault: viewingRegion?.code == defaultRegionCode,
         index: regionIndex,
         now: services.clock(),
       );
@@ -1721,6 +1776,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     unawaited(refreshLocationAccess());
     unawaited(ensureKey());
     unawaited(syncPrivacyZonesIfPending());
+    if (_unsaved.isNotEmpty) unawaited(retryUnsaved());
     unawaited(_retryPendingUploads());
     unawaited(syncRepeaterLists(SyncTrigger.resume));
     unawaited(_refreshRegionIndexIfDue());
@@ -1975,6 +2031,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get connecting => _connecting;
   String? _connectError;
   String? get connectError => _connectError;
+
+  /// What kind of failure [connectError] is, for the advice under it.
+  ConnectProblem get connectProblem => _connectProblem;
+  ConnectProblem _connectProblem = ConnectProblem.noAnswer;
   bool get connected => _link != null && _link!.isConnected;
 
   String get connectionLabel {
@@ -2586,6 +2646,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void Function(RadioDevice device, RadioKind kind, SelfInfo info)? onRadioConnected;
   void Function()? onRadioReleased;
 
+  /// Every answered battery read of the connected radio, in millivolts (0 = the board cannot tell).
+  void Function(int millivolts)? onRadioBattery;
+
   int _connectGen = 0;
 
   /// The companion radio's battery in millivolts, for the map's radio pill (Andy 2026-12-20). Null = not known yet, no radio, or
@@ -2618,7 +2681,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     try {
       final b = await session.batteryAndStorage().timeout(const Duration(seconds: 5));
       final mv = b?.batteryMv;
-      if (connected) radioBatteryMv.value = mv == null || mv <= 0 ? null : mv;
+      if (connected) {
+        radioBatteryMv.value = mv == null || mv <= 0 ? null : mv;
+        if (mv != null) onRadioBattery?.call(mv);
+      }
     } catch (_) {
       // No answer this time: the pill keeps the last reading.
     } finally {
@@ -2679,6 +2745,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(_tidyRadio());
       _observerOnConnected();
       _startRadioBattery();
+      _startDriveIfAsked();
       return true;
     } catch (e) {
       if (gen != _connectGen) return false; // cancelled: no error to show
@@ -2686,9 +2753,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _selfInfo = null;
       _device = null;
       _radioKind = RadioKind.none;
-      _connectError = e is TimeoutException
-          ? 'The radio didn\'t answer. Make sure it\'s on, nearby, and not connected to another app.'
-          : 'Couldn\'t connect to ${device.name}. ${friendlyError(e, action: 'Connecting')}';
+      final why = describeConnectFailure(e, device, android: defaultTargetPlatform == TargetPlatform.android);
+      _connectError = why.text;
+      _connectProblem = why.problem;
       _logError('Connecting failed', e);
       notifyListeners();
       return false;
@@ -2918,7 +2985,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final r = wardriveRulesHere;
     engine.transmitHold = () => wardriveRulesHere.forcedMode == ForcedMode.listen ? 'This region asks for listen only: nothing is sent' : null;
     final scope = r.floodScope;
-    engine.floodScope = scope == null ? null : FloodScope.key(hashtagSecret16(scope));
+    engine.floodScope = scope == null ? null : FloodScope.key(regionSecret16(scope));
     if (scope != null) engine.floodScopeLabel = floodScopeWords(scope);
     final c = _checkin;
     final fresh = c != null && _checkinAt != null && services.clock().difference(_checkinAt!) <= c.validFor + const Duration(seconds: 60);
@@ -3064,12 +3131,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         lastHeard: _actLastPing == null ? null : !_actLastPing!.heardNothing,
       );
 
+  @visibleForTesting
+  void debugActivityUpdate() => _activityUpdate();
+
   /// Sends the numbers to the Live Activity when they changed: at once after a ping, else at most every 10 s.
   void _activityUpdate({bool now = false}) {
     if (!driving || _actShown == null) return; // not started yet, or already ended
     final st = _activityState();
-    if (st == _actShown) return;
     final t = services.clock();
+    // Unchanged (parked): still sent every 5 minutes, or the iPhone marks the activity as out of date after 15.
+    if (st == _actShown && _actShownAt != null && t.difference(_actShownAt!) < const Duration(minutes: 5)) return;
     if (!now && _actShownAt != null && t.difference(_actShownAt!) < const Duration(seconds: 10)) return;
     _actShown = st;
     _actShownAt = t;
@@ -3286,7 +3357,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   final Set<String> _seenPingIds = {};
-  final List<DrivePing> _unsaved = [];
+  // With the drive each belongs to: a later drive must never receive them.
+  final List<(String, DrivePing)> _unsaved = [];
   int get unsavedCount => _unsaved.length;
   Future<void> _writeChain = Future.value();
   StreamSubscription<DrivePing>? _pingSub;
@@ -3598,7 +3670,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _session = null;
       _mt?.driveStopped();
       _logError('Starting the drive failed', e);
-      _say('Couldn\'t start the drive. ${friendlyError(e, action: 'Starting')}');
+      _say(friendlyError(e, action: 'Starting the drive'));
     } finally {
       _busy = false;
       _driveStarting = false;
@@ -3659,36 +3731,39 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void _enqueueWrite(String sessionId, DrivePing ping) {
     _writeChain = _writeChain.then((_) async {
       // Retry anything that failed earlier first, in order.
-      final pending = [..._unsaved, ping];
-      _unsaved.clear();
-      for (var i = 0; i < pending.length; i++) {
-        try {
-          await services.store.appendPing(sessionId, pending[i]);
-          if (_session?.id == sessionId) unawaited(_ctx?.onPingSaved(pending[i])); // context only after the ping is saved
-        } catch (e) {
-          _unsaved.addAll(pending.sublist(i));
-          _say('Couldn\'t save a ping to this device; will retry. ${friendlyError(e, action: 'Saving')}');
-          return;
-        }
-      }
+      final again = _unsaved.isNotEmpty;
+      _unsaved.add((sessionId, ping));
+      final e = await _writeUnsaved();
+      if (e != null && !again) _say(friendlyError(e, action: 'Saving a ping')); // once; the Map's strip counts what waits
     });
   }
 
-  Future<void> _flushWrites() async {
-    await _writeChain;
-    final sid = _session?.id;
-    if (_unsaved.isNotEmpty && sid != null) {
-      final pending = List.of(_unsaved);
-      _unsaved.clear();
-      for (var i = 0; i < pending.length; i++) {
-        try {
-          await services.store.appendPing(sid, pending[i]);
-        } catch (e) {
-          _unsaved.addAll(pending.sublist(i));
-          break;
-        }
+  /// Writes the pings that wait, oldest first, each to its own drive. Returns the error when the phone still refuses.
+  Future<Object?> _writeUnsaved() async {
+    while (_unsaved.isNotEmpty) {
+      final (id, ping) = _unsaved.first;
+      try {
+        await services.store.appendPing(id, ping);
+      } catch (e) {
+        return e;
       }
+      _unsaved.remove((id, ping)); // not removeAt(0): the drive may have been deleted meanwhile
+      if (_session?.id == id) unawaited(_ctx?.onPingSaved(ping)); // context only after the ping is saved
     }
+    return null;
+  }
+
+  /// Tries again to write the pings the phone refused (storage full); each goes to the drive it belongs to.
+  Future<void> retryUnsaved() async {
+    await _flushWrites();
+    await refreshSessions();
+  }
+
+  Future<void> _flushWrites() async {
+    final had = _unsaved.isNotEmpty;
+    _writeChain = _writeChain.then((_) => _writeUnsaved()).then((_) {});
+    await _writeChain;
+    if (had) notifyListeners();
   }
 
   Future<DrivePing?> pingNow() async {
@@ -3698,6 +3773,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     }
     if (_pinging) return null;
+    if (_reconnecting || !connected) {
+      _say('No ping sent: the radio is not connected. Pings go on when it is back.');
+      return null;
+    }
     _pinging = true;
     notifyListeners();
     try {
@@ -3779,7 +3858,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         _say(friendlyError(e, action: 'Closing the drive'));
       }
       if (_unsaved.isNotEmpty) {
-        _say('${_unsaved.length} ping(s) couldn\'t be saved to this device. Export the drive before closing the app.');
+        _say('${_unsaved.length} ping${_unsaved.length == 1 ? '' : 's'} not saved yet. Check your phone\'s free storage and keep the app open.');
       }
       _lastSession = session.copyWith(endedAt: services.clock().toUtc());
       _lastFinishedSessionId = session.id;
@@ -3803,7 +3882,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       await syncSession(session.id, quietIfNothing: true);
       unawaited(flushDriveEnds()); // goes once it is due and the drive is up (section 8.7)
     } else if (_settings.autoSync && hasKey && !keyApproved) {
-      _say('Drive saved. It will upload once your driver key is ready.');
+      _say('Drive saved. It will upload once this phone is set up.');
     } else {
       _say('Drive saved on this phone.');
     }
@@ -3999,12 +4078,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!hasKey) {
       unawaited(ensureKey()); // normally already done at launch; this catches a phone that was offline then
       _say(_settings.autoKey
-          ? 'Setting up your driver key. Your drives are saved on this phone; tap Upload again in a moment.'
-          : 'This phone has no driver key. Create one in Settings before uploading. Your drives are saved on this phone.');
+          ? 'Setting up this phone. Your drives are saved on this phone; tap Upload again in a moment.'
+          : 'This phone is not set up yet. See Settings > Account. Your drives are saved on this phone.');
       return false;
     }
     if (_settings.keyStatus != DriverKeyStatus.approved) {
-      _say('The server hasn\'t accepted your driver key yet. Drives upload once it does; tap Refresh in Settings.');
+      _say('The server hasn\'t confirmed this phone yet. Drives upload once it does.');
       return false;
     }
     return true;
@@ -4072,7 +4151,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final parts = <String>['Uploaded ${r.stored} new ping${r.stored == 1 ? '' : 's'}'];
     if (r.duplicate > 0) parts.add('${r.duplicate} already on the server');
     if (r.rejected > 0) parts.add('${r.rejected} rejected');
-    parts.addAll(contextReportParts(r));
+    parts.addAll(contextRefusedParts(r));
     _lastSyncMessage = '${parts.join(', ')}.';
     if (quietIfNothing && r.stored == 0 && r.duplicate == 0 && r.rejected == 0 && !r.hasContextActivity) {
       _say('Drive saved. Nothing new to upload.');
@@ -4173,6 +4252,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     } catch (_) {}
     try {
       await services.store.deleteSession(sessionId);
+      _unsaved.removeWhere((x) => x.$1 == sessionId);
       if (_lastFinishedSessionId == sessionId) _lastFinishedSessionId = null;
       if (_lastSession?.id == sessionId) {
         _lastSession = null;
@@ -4586,7 +4666,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     } on CmatException catch (e) {
       if (e.status == 404) return 'This server can\'t link phones from the app yet.';
-      if (e.status == 401) return 'This phone\'s key isn\'t working any more. Check Settings › Account.';
+      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings > Account.';
       return friendlyError(e, action: 'Linking');
     }
   }
@@ -4657,7 +4737,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // Keys never contain whitespace; a paste from a wrapped page or an email can carry a line break mid-key.
     final key = raw.replaceAll(RegExp(r'\s+'), '');
     if (key.isEmpty) {
-      _keyError = 'Paste your driver key (from the website or another phone).';
+      _keyError = 'Paste your key (from the website or another phone).';
       notifyListeners();
       return false;
     }
@@ -4685,7 +4765,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return true;
     } catch (e) {
       _keyError = (e is CmatException && e.status == 401)
-          ? "This server doesn't recognise that key. Check you copied all of it, and that it came from ${webPage('/me/devices')}."
+          ? "This server doesn't recognize that key. Check you copied all of it, and that it came from ${webPage('/me/devices')}."
           : friendlyError(e, action: 'Checking the key');
       return false;
     } finally {
@@ -4773,7 +4853,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!quiet) unawaited(refreshDirectory(force: true)); // a manual refresh also refetches the public node map
     final key = _settings.driverKey;
     if (key == null || key.isEmpty) {
-      if (!quiet) _say('Create a driver key first, in Settings.');
+      if (!quiet) _say('Set up this phone first, in Settings > Account.');
       return;
     }
     try {
@@ -4872,7 +4952,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<ProblemReportOutcome> sendProblemReport(ProblemReport report, {ReportForm? form}) async {
     final key = _settings.driverKey;
     if (!canReport || key == null) {
-      return const ProblemReportOutcome(sent: false, message: 'Reports are sent with your driver key. Check it in Settings.');
+      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings > Account.');
     }
     if (report.tooLarge) return const ProblemReportOutcome(sent: false, message: 'The report is too large.');
     final draft = ProblemReportDraft(report: report, form: form ?? ReportForm.fromBody(report.body));

@@ -1,6 +1,6 @@
 // Find sites, "This view" (release 0.38 A10, plan §4.4, flow C): goal chips rank the view through plan-suggest, numbered
 // pins with reasons and the stage-1 estimate, Verify top 5 (plan-verify once per site, one at a time), Add to plan,
-// Navigate (Apple Maps), Show on the Drive map, and every state. The server answers are the meshcore-insights fixtures
+// Navigate (Apple Maps), Show on the map, and every state. The server answers are the meshcore-insights fixtures
 // (find_sites_fixtures.dart) and test/fixtures/plan_server/plan-verify.site.response.json.
 import 'dart:convert';
 import 'dart:io';
@@ -245,7 +245,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('Add to plan, tap a pin to add it, Navigate hands off to Apple Maps, Show on the Drive map', (tester) async {
+    testWidgets('Add to plan, tap a pin to add it, Navigate hands off to Apple Maps, Show on the map', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       h.client.planSuggestResult = suggestFixture();
@@ -280,11 +280,11 @@ void main() {
         expect(req.targets.map((t) => t.label), [for (var i = 1; i <= 10; i++) '#$i']);
       }
       expect(MainMapFocus.overlay.targets.map((t) => t.label), contains('#1'));
-      expect(find.text('Show all on the Drive map'), findsNothing, reason: 'the Drive tab is showing now');
+      expect(find.text('Show all on the map'), findsNothing, reason: 'the Drive tab is showing now');
       await drain(tester);
     });
 
-    testWidgets('each result has Navigate and Show on the Drive map (one pin)', (tester) async {
+    testWidgets('each result has Navigate and Show on the map (one pin)', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       h.client.planSuggestResult = suggestFixture();
@@ -391,7 +391,7 @@ void main() {
       await settle(tester);
       final handle = tester.ensureSemantics();
       expect(find.bySemanticsLabel('Add pin #1 to the plan'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(Key('site-nav-${suggestFixture().sites.first.id}')), matching: find.text('Show on the Drive map')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(Key('site-nav-${suggestFixture().sites.first.id}')), matching: find.text('Show on the map')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Pin #1\b')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Directions to pin #1\b')), findsOneWidget);
       expect(tester.getSemantics(find.text('Goal')).flagsCollection.isHeader, isTrue);

@@ -48,7 +48,7 @@ void main() {
     expect(d.layerDefs.first.id, 'borders');
     expect(d.layerDef('network')!.defaultOn, isFalse);
     expect(d.layerDef('drive')!.panelOnly, isTrue);
-    expect(d.paletteDefs.map((p) => p.name), ['Standard', 'Colour-blind safe']);
+    expect(d.paletteDefs.map((p) => p.name), ['Standard', 'Color-blind safe']);
     expect(d.signal('standard', dark: false).bands, hasLength(7));
     expect(d.signal('nope', dark: true).bands, d.signal('standard', dark: true).bands, reason: 'unknown palette -> the first');
     expect(d.signal('colour_blind', dark: false).link.dash, isNotNull);

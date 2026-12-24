@@ -14,14 +14,14 @@ import '../design/adaptive_tiles.dart';
 const String myRadiosHelp = 'Your repeaters, observers and companion radios. Claiming one lets you set its name and hide its position; every radio is counted either way.';
 
 /// Said once on the page when the phone has no driver key (build 77, round 5 S8: each of the three rows said it).
-const String claimsNeedKey = 'This phone is still setting up. Claiming works once it is ready.';
+const String claimsNeedKey = 'Set this phone up first, at the top of this page. Then you can claim.';
 
 String? _whyNot(BuildContext context, {bool needsRadio = false}) {
   final s = AppScope.of(context);
-  if (!s.hasKey) return 'This phone is still setting up (Settings › Account).';
+  if (!s.hasKey) return 'Set this phone up first, at the top of this page.';
   if (s.uploadSiteConfig?.nodeClaims != true) return 'This server does not offer radio claims yet.';
-  if (!s.keyApproved) return 'Waiting for the server to confirm this phone (Settings › Account).';
-  if (needsRadio && !s.connected) return 'Connect your radio first (Settings › Radio).';
+  if (!s.keyApproved) return 'Waiting for the server to confirm this phone.';
+  if (needsRadio && !s.connected) return 'Connect your radio first.';
   return null;
 }
 

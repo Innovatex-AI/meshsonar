@@ -54,9 +54,9 @@ class ChannelMessageTile extends StatelessWidget {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Flexible(child: Text(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelLarge?.copyWith(color: c.primary))),
-                    const SizedBox(width: Gap.s),
+                  // Wraps: at large text the time goes under the name instead of pushing it off the row.
+                  Wrap(spacing: Gap.s, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(sender, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelLarge?.copyWith(color: c.primary)),
                     Text(messageTimeText(context, m.firstSeen, now: now), style: muted),
                   ]),
                   if (showChannel && (m.channelName ?? m.channelId).isNotEmpty) Text('in ${m.channelName ?? m.channelId}', style: muted),
@@ -118,7 +118,7 @@ Future<void> showMessageActions(BuildContext context, {required ChannelMessage m
       if (m.bestSnr != null) 'best signal ${snrText(m.bestSnr)}',
     ].join(' · '),
     actions: [
-      const AppAction('How it travelled (packet)', 'packet', key: Key('channel-msg-open-packet')),
+      const AppAction('How it traveled', 'packet', key: Key('channel-msg-open-packet')),
       if (onOpenChannel != null) AppAction('Open ${m.channelName ?? 'channel'}', 'channel', key: const Key('channel-msg-open-channel')),
       if (!m.hidden && m.text != null) const AppAction('Copy text', 'copy', key: Key('channel-msg-copy')),
       if (!m.hidden) const AppAction('Report this message', 'report', destructive: true, key: Key('channel-msg-report')),

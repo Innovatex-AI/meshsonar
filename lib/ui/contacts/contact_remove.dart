@@ -27,17 +27,18 @@ Future<bool> removeContactFlow(BuildContext context, ContactsController controll
   final manager = controller.manager;
   final deleted = choice == 2;
   if (deleted) controller.chat.deleteHistory(conv);
-  unawaited(manager.remove(c.publicKey));
+  final removing = manager.remove(c.publicKey);
+  unawaited(removing);
   showAppToast(
     context,
     deleted ? '${c.displayName} and the conversation were removed.' : '${c.displayName} was removed.',
     actionLabel: deleted ? null : 'Undo',
-    onAction: deleted ? null : () => unawaited(restoreContact(manager, c)),
+    onAction: deleted ? null : () => unawaited(removing.then((_) => restoreContact(manager, c))),
   );
   return true;
 }
 
-/// Undo of a remove: the contact comes back with its name, notes, favourite and last position (the conversation was kept).
+/// Undo of a remove (after the radio has finished it, so the late removal cannot take the contact off again): the contact comes back with its name, notes, favourite and last position (the conversation was kept).
 Future<void> restoreContact(ContactManager m, Contact s) async {
   await m.addByKey(s.publicKey, name: s.name, type: s.type);
   final cur = m.store.contacts.get(s.radioId, s.publicKey);

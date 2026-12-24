@@ -171,7 +171,7 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
     } on V1Error catch (e) {
       if (!mounted || gen != _gen) return;
       setState(() {
-        _error = e.rateLimited ? 'Too many searches just now. Try again in a minute.' : e.message;
+        _error = e.rateLimited ? 'Too many searches just now. Try again ${e.retryAfter == null || e.retryAfter! <= 0 ? 'in a minute' : 'in ${e.retryAfter} s'}.' : e.message;
         _read = SearchRead(query: q, hits: localSearch(q, _local), local: true, localReason: 'error');
       });
     } finally {
@@ -209,7 +209,7 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
         ? null
         : switch (r.localReason) {
             'offline' => 'You are offline. These are results saved on this phone.',
-            'error' => 'The server did not answer. These are results saved on this phone.',
+            'error' => r.hits.isEmpty ? null : 'These are results saved on this phone.',
             _ => 'Results saved on this phone.',
           };
     final where = widget.region?.name;
@@ -275,7 +275,8 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
                   child: const Text('Try again')),
             ]),
           ),
-        if (r != null && r.hits.isEmpty)
+        // A search that failed found nothing out, so it does not say that nothing matches.
+        if (r != null && r.hits.isEmpty && _error == null)
           Padding(
             key: const Key('network-search-empty'),
             padding: const EdgeInsets.only(top: 24),

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MeshSonar launch screen: brand background (same colour as the app icon). -->
+<!-- MeshSonar launch screen: the app's own graphite. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ic_launcher_background" />
+    <item android:drawable="@color/launch_background" />
 </layer-list>

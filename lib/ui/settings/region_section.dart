@@ -52,7 +52,7 @@ class RegionPickTile extends StatelessWidget {
       leading: const Icon(Icons.map_outlined),
       title: const Text('Region'),
       subtitle: Text(v == null
-          ? 'Loading the region list…'
+          ? (s.regionIndex.isEmpty ? 'Loading the region list…' : 'None picked yet')
           : '${v.name} (${v.code}) · ${s.viewingIsManual ? 'picked by you' : 'follows your location'}'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => showRegionSwitcher(context),

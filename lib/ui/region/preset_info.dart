@@ -8,7 +8,7 @@ import '../../core/api.dart';
 String? presetProvenanceText(RadioPreset p) {
   final basis = switch (p.basis) {
     'published' => 'Published in the MeshCore preset list',
-    'community-observed' => 'Observed from the community radios on the open analyzers',
+    'community-observed' => 'Seen on this region\'s own radios',
     final String b => b,
     null => null,
   };
@@ -39,7 +39,7 @@ class NoPresetNote extends StatelessWidget {
         ] else
           Text('The server has not said why.', key: const Key('no-preset-no-reason'), style: style),
         const SizedBox(height: 4),
-        Text('MeshSonar does not guess one and does not show another region\'s in its place. Ask your local mesh community which settings they use.',
+        Text('Ask your local mesh group which settings they use.',
             style: style),
       ],
     );

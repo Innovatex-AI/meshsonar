@@ -48,6 +48,9 @@ String? settingsPageOfKey(String key) {
     ('ping-preview', 'driving-advanced'),
     ('wardrive-counters', 'driving-advanced'),
     ('listen-window', 'driving-advanced'),
+    ('interval', 'driving-advanced'), // ping timing is under Advanced ping settings
+    ('min-distance', 'driving-advanced'),
+    ('flood-every', 'driving-advanced'),
     // Build 77
     ('heard-hold', 'driving-advanced'),
     ('channel', 'driving-advanced'),

@@ -1,0 +1,50 @@
+// "N of M pings heard" counts sent pings on both sides: a drive also records packets it only overheard, and those used to
+// be in M but not in the percentage. Overheard packets also gave the "ping heard" tap and sound.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/app/app_state.dart';
+import 'package:meshsonar/core/model.dart';
+import 'package:meshsonar/ui/drive/drive_counts.dart';
+
+import '../fakes.dart';
+
+void main() {
+  testWidgets('overheard packets are not counted as pings, in the panel, the mini bar and the finished row', (tester) async {
+    useTallScreen(tester);
+    final h = Harness();
+    await h.pumpApp(tester);
+    await openDriveTab(tester);
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    await settleLive(tester);
+    DrivePing p(String id, PingKind k, List<Echo> e) => DrivePing(id: id, ts: h.clockNow, lat: 40, lon: -83, kind: k, echoes: e);
+    h.state.debugOnPing(p('a', PingKind.tx, const [Echo(repeater: 'aa', snrDb: 5, hops: 1)]));
+    h.state.debugOnPing(p('b', PingKind.tx, const []));
+    for (var i = 0; i < 6; i++) {
+      h.state.debugOnPing(p('rx$i', PingKind.rx, const [Echo(repeater: 'bb', snrDb: 1, hops: 1)]));
+    }
+    await settleLive(tester);
+    expect(driveRatioLine(h.state), '1 of 2 pings heard (50%)');
+    expect(newestDrivePing(h.state)?.id, 'b', reason: 'the newest ping, not the newest packet');
+    await openDrivePanel(tester);
+    expect(tester.widget<Text>(find.byKey(const Key('medium-ratio'))).data, '1 of 2 pings heard (50%)');
+    await h.state.stopDrive();
+    await settleLive(tester);
+    expect(driveCountsLine(h.state), '2 pings, 1 heard');
+  });
+
+  testWidgets('a listen-only drive counts packets', (tester) async {
+    final h = Harness();
+    h.settings.saved = h.settings.saved.copyWith(discoveryMode: true);
+    await h.pumpApp(tester);
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    await settleLive(tester);
+    expect(driveRatioLine(h.state), 'No pings yet');
+    h.state.debugOnPing(DrivePing(id: 'r', ts: h.clockNow, lat: 40, lon: -83, kind: PingKind.rx, echoes: const [Echo(repeater: 'bb', hops: 1)]));
+    expect(driveRatioLine(h.state), '1 packet heard');
+    expect(newestDrivePing(h.state)?.id, 'r');
+    await h.state.stopDrive();
+    await settleLive(tester);
+  });
+}

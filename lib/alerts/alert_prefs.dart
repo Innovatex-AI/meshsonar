@@ -86,6 +86,9 @@ class AlertPrefs extends ChangeNotifier {
   bool _newNodes = false;
   bool _disconnected = true;
   bool _contactsFull = true;
+  bool _radioBattery = true;
+  List<String> _lowBatteryRadios = const [];
+  bool _limitNoticeClosed = false;
 
   /// True where the phone itself decides the alert sound and quiet hours (iPhone: per-app Sounds and Focus). Then Settings
   /// shows no Sound or Quiet hours rows, [sound] is true and [quiet] is off. Tests pass it; the app passes
@@ -122,6 +125,15 @@ class AlertPrefs extends ChangeNotifier {
   /// The radio refused a new contact because its contact list is full.
   bool get contactsFull => _contactsFull;
 
+  /// The connected radio's own battery is low (lib/alerts/radio_battery_watch.dart).
+  bool get radioBattery => _radioBattery;
+
+  /// Radios already announced as low in this discharge (public keys). Not a choice: kept so a restart does not repeat it.
+  List<String> get lowBatteryRadios => _lowBatteryRadios;
+
+  /// Android: the person closed the "Keep your radio connected" notice.
+  bool get limitNoticeClosed => _limitNoticeClosed;
+
   /// We showed the system prompt once. On iOS this is the only way to tell "denied" from "never asked".
   bool get asked => _asked;
 
@@ -157,6 +169,10 @@ class AlertPrefs extends ChangeNotifier {
       _newNodes = j['newNodes'] == true;
       _disconnected = j['disconnected'] != false;
       _contactsFull = j['contactsFull'] != false;
+      _radioBattery = j['radioBattery'] != false;
+      final low = j['lowBatteryRadios'];
+      _lowBatteryRadios = low is List ? [for (final k in low) if (k is String) k] : const [];
+      _limitNoticeClosed = j['limitNoticeClosed'] == true;
       notifyListeners();
     } catch (_) {
       // a damaged file costs the choices, never the app: defaults apply
@@ -187,6 +203,9 @@ class AlertPrefs extends ChangeNotifier {
             'newNodes': _newNodes,
             'disconnected': _disconnected,
             'contactsFull': _contactsFull,
+            'radioBattery': _radioBattery,
+            if (_lowBatteryRadios.isNotEmpty) 'lowBatteryRadios': _lowBatteryRadios,
+            if (_limitNoticeClosed) 'limitNoticeClosed': true,
           }),
           flush: true);
       await tmp.rename(f.path);
@@ -265,6 +284,21 @@ class AlertPrefs extends ChangeNotifier {
 
   Future<void> setContactsFull(bool v) async {
     _contactsFull = v;
+    await _save();
+  }
+
+  Future<void> setRadioBattery(bool v) async {
+    _radioBattery = v;
+    await _save();
+  }
+
+  Future<void> setLowBatteryRadios(List<String> keys) async {
+    _lowBatteryRadios = List.unmodifiable(keys);
+    await _save();
+  }
+
+  Future<void> closeLimitNotice() async {
+    _limitNoticeClosed = true;
     await _save();
   }
 

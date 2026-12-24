@@ -134,7 +134,7 @@ void main() {
   });
 
   group('trace ping (repeater, room, sensor)', () {
-    test('the saved route plus the node go out as one trace; zero-hop sends only the node', () async {
+    test('the saved route, the node and the same route home go out as one trace; zero-hop sends only the node', () async {
       final r = FakeToolsRadio();
       final sent = <Uint8List>[];
       r.onSend = (f) {
@@ -144,7 +144,7 @@ void main() {
       final t = toolFor(r);
       final withRoute = await t.trace(keyHex: key, name: 'Hill', route: PathRoute.fromHex(['a1', 'b2']));
       expect(withRoute.kind, PingMethod.trace);
-      expect(sent.last.sublist(10), [0xa1, 0xb2, 0xab]);
+      expect(sent.last.sublist(10), [0xa1, 0xb2, 0xab, 0xb2, 0xa1], reason: 'ending at the node would need this radio to hear it directly');
       expect(sent.last[9], 0, reason: '1-byte hashes');
       final zero = await t.trace(keyHex: key, name: 'Hill', route: PathRoute.fromHex(['a1']), directOnly: true, hashSize: 2);
       expect(zero.kind, PingMethod.zeroHop);

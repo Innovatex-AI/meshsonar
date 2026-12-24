@@ -15,6 +15,7 @@ import '../../radio/radio_api.dart';
 import '../../app/app_state.dart';
 import '../app.dart';
 import '../drive/drive_controls.dart' show LiveDot, confirmAndStopDrive;
+import '../drive/drive_counts.dart';
 import '../drive/radio_link_status.dart';
 import '../drive/drive_clock.dart';
 import '../widgets.dart' show bestSnr;
@@ -47,9 +48,9 @@ class MiniBarSummary {
 MiniBarSummary miniBarSummary(AppState s, {Units? units}) {
   final u = units ?? s.units;
   final st = s.status;
-  final n = s.pingCount;
+  final n = s.txPingCount;
   final counts = s.settings.discoveryMode
-      ? '${s.heardCount} heard'
+      ? packetsHeard(s.pingCount)
       : '$n ${n == 1 ? 'ping' : 'pings'} · ${s.heardCount} heard';
   String waiting;
   // The same state in fewer words for the bar's second line; null = the same words as [waiting].
@@ -86,7 +87,7 @@ MiniBarSummary miniBarSummary(AppState s, {Units? units}) {
       waiting = 'Ping due';
     }
   }
-  final last = s.recentPings.isEmpty ? null : s.recentPings.first;
+  final last = newestDrivePing(s);
   String? snr;
   double? v;
   var measured = false;

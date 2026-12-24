@@ -310,7 +310,7 @@ class RegionOverviewApi {
         final b = jsonDecode(res.body);
         if (b is Map && b['error'] is String) msg = b['error'] as String;
       } catch (_) {}
-      throw RegionApiException(msg ?? 'The server answered ${res.statusCode}.');
+      throw RegionApiException(msg ?? 'The server could not answer. Try again in a moment.');
     }
     try {
       final b = jsonDecode(utf8.decode(res.bodyBytes));

@@ -90,6 +90,8 @@ void main() {
     await shot(tester, '02-footprint-on-map-medium');
     await sheet(tester, -600);
     await shot(tester, '03-site-stats-full');
+      await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
+      await settle(tester);
     await scrollTo(tester, const Key('coverage-min-snr'));
     await shot(tester, '04-layer-controls');
     tester.widget<Slider>(find.byKey(const Key('coverage-min-snr-slider'))).onChangeEnd!(10); // +5 dB
@@ -119,10 +121,14 @@ void main() {
     await sheet(tester, -600);
     await scrollTo(tester, const Key('coverage-union'));
     await shot(tester, '07-union-card');
+      await tapIn(tester, find.byKey(const Key('coverage-spot-fold')));
+      await settle(tester);
     await tapIn(tester, find.byKey(const Key('coverage-spot-centre')));
     await settle(tester);
     await scrollTo(tester, const Key('coverage-spot-result'));
     await shot(tester, '08-spot-check');
+      await tapIn(tester, find.byKey(const Key('coverage-matrix-fold')));
+      await settle(tester);
     await tapIn(tester, find.byKey(const Key('coverage-matrix-run')));
     await settle(tester);
     await scrollTo(tester, const Key('coverage-classes'));
@@ -174,6 +180,8 @@ void main() {
     await tapIn(tester, find.byKey(const Key('coverage-run')));
     await sheet(tester, -600);
     await shot(tester, '14-ax3-site-card');
+      await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
+      await settle(tester);
     await scrollTo(tester, const Key('coverage-min-snr'));
     await shot(tester, '15-ax3-layer-controls');
     await drain(tester);

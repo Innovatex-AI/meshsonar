@@ -3,7 +3,7 @@
 //
 // The server gets the whole list each time: every repeater shown in My repeaters (starred or claimed) except the muted ones,
 // with the owner's name for the alert text. Turning alerts off deletes this phone's token and list on the server.
-// iPhone only for now (Apple push); Android says so on screen.
+// iPhone: Apple push. Android: the phone fetches its alerts itself (lib/platform/push_channel.dart).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -23,6 +23,12 @@ class MyRepeaterAlerts extends ChangeNotifier {
   final RepeaterWatchApi Function(Uri base) apiFactory;
   final bool Function() pushSupported;
 
+  /// Android: this phone fetches its alerts itself. [watch] starts it (null stops it) once the server has the list.
+  final bool Function() fetches;
+  final Future<void> Function(Uri? url) watch;
+  /// The phone's notification permission word ([PushChannel.status]): tells "refused" from "Apple did not answer".
+  final Future<String> Function() pushStatus;
+
   /// Gets a driver key when the phone has none yet (AppState.ensureKey); true when there is one.
   final Future<bool> Function() ensureKey;
 
@@ -33,10 +39,16 @@ class MyRepeaterAlerts extends ChangeNotifier {
     Future<PushToken?> Function()? registerPush,
     RepeaterWatchApi Function(Uri base)? apiFactory,
     bool Function()? pushSupported,
+    bool Function()? fetches,
+    Future<void> Function(Uri? url)? watch,
+    Future<String> Function()? pushStatus,
     Future<bool> Function()? ensureKey,
   })  : registerPush = registerPush ?? PushChannel.instance.register,
         apiFactory = apiFactory ?? ((b) => RepeaterWatchApi(b)),
         pushSupported = pushSupported ?? (() => PushChannel.instance.supported),
+        fetches = fetches ?? (() => PushChannel.instance.fetches),
+        watch = watch ?? PushChannel.instance.watch,
+        pushStatus = pushStatus ?? PushChannel.instance.status,
         ensureKey = ensureKey ?? (() async => true);
 
   bool _loaded = false;
@@ -138,7 +150,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
     await setList([..._list, (key: k, label: e.label)]);
   }
 
-  /// Turns alerts on (asks iOS for permission and a push token, then sends the list) or off (the server forgets this phone).
+  /// Turns alerts on (asks for permission and this phone's token, then sends the list) or off (the server forgets this phone).
   /// Returns false with [error] set when it could not.
   Future<bool> setEnabled(bool on) async {
     await load();
@@ -148,12 +160,13 @@ class MyRepeaterAlerts extends ChangeNotifier {
       _watched = const {};
       notifyListeners();
       await _save();
+      await watch(null);
       final key = driverKey(), tok = _token;
       if (key != null && key.isNotEmpty && tok != null) {
         final api = apiFactory(baseUrl());
         try {
           await api.remove(driverKey: key, token: tok);
-        } catch (_) {/* the server drops a token Apple calls gone anyway */} finally {
+        } catch (_) {/* the server drops a phone that is gone anyway */} finally {
           api.close();
         }
       }
@@ -186,7 +199,7 @@ class MyRepeaterAlerts extends ChangeNotifier {
   /// Sends the list to the server (registering for push first when needed). True when the server has it.
   Future<bool> sync() async {
     if (!supported) {
-      _error = 'Repeater alerts need the iPhone app for now.';
+      _error = 'Repeater alerts need the iPhone or Android app.';
       notifyListeners();
       return false;
     }
@@ -204,14 +217,18 @@ class MyRepeaterAlerts extends ChangeNotifier {
     try {
       final t = await registerPush();
       if (t == null) {
-        _error = 'Notifications are off for MeshSonar. Turn them on in the iPhone Settings app, then try again.';
+        final st = await pushStatus();
+        _error = st == 'authorized' || st == 'provisional'
+            ? 'This phone could not register for alerts. Check the connection and try again.'
+            : 'Notifications are off for MeshSonar. Turn them on in the phone\'s settings, then try again.';
         return false;
       }
       _token = t.token;
       _env = t.env;
-      final a = await api.put(driverKey: key, token: t.token, env: t.env, quietMin: _quietMin, enabled: true, repeaters: _sendList);
+      final a = await api.put(driverKey: key, token: t.token, env: t.env, android: fetches(), quietMin: _quietMin, enabled: true, repeaters: _sendList);
       _watched = {for (final r in a.repeaters) r.key: r};
       _syncedAt = DateTime.now().toUtc();
+      await watch(api.endpoint);
       return true;
     } on RepeaterWatchException catch (e) {
       _error = e.message;

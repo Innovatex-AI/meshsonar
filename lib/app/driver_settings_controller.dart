@@ -197,7 +197,7 @@ class DriverSettingsController extends ChangeNotifier {
         return _set(SettingsSyncStatus.idle);
       }
       if (s == 400 || s == 401 || s == 403) {
-        error = s == 401 ? 'The server does not recognise this driver key.' : e.message;
+        error = s == 401 ? 'The server does not recognize this phone.' : e.message;
         if (s == 400) {
           _pending.removeWhere((f, v) => sent.containsKey(f) && sent[f] == v); // would be refused forever
           await _save();

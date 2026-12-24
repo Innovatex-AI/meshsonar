@@ -110,7 +110,7 @@ void main() {
         expect(s.availability, LayerAvailability.unsupported, reason: id);
         expect(s.detail, 'Not drawn on the Plan map.', reason: id);
       }
-      expect(m.statusOf('hexes').detail, 'Your drive is shown on the Drive map.');
+      expect(m.statusOf('hexes').detail, 'Your drive is shown on the map.');
       expect(m.statusOf(kRosterLayerId).availability, isNot(LayerAvailability.unsupported));
       expect(m.statusOf(kLabelsLayerId).availability, LayerAvailability.ready);
     });
@@ -138,17 +138,12 @@ void main() {
       const present = ['repeaters', 'more'];
       final y = [for (final g in present) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy];
       expect([...y]..sort(), y, reason: 'Repeaters, More (no coverage this server gives, no observers on the Plan map)');
-      expect(find.byKey(const Key('layers-filter'), skipOffstage: false), findsNothing);
       // Never hidden: one line, open for each reason.
-      expect(find.byKey(const Key('layer-live'), skipOffstage: false), findsNothing, reason: 'closed');
+      expect(find.byKey(const Key('layer-hexes'), skipOffstage: false), findsNothing, reason: 'closed');
       await openNotHere(t);
-      for (final id in ['layer-live', 'layer-path']) {
-        final sw = t.widget<Switch>(find.byKey(Key(id), skipOffstage: false));
-        expect(sw.onChanged, isNull, reason: id);
-      }
-      expect(find.textContaining('not drawn in the app yet', skipOffstage: false), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const Key('layer-hexes'), skipOffstage: false)).onChanged, isNull);
       expect(find.byKey(const Key('layer-hexes-status'), skipOffstage: false), findsOneWidget);
-      expect(find.text('Your drive is shown on the Drive map.', skipOffstage: false), findsWidgets);
+      expect(find.text('Your drive is shown on the map.', skipOffstage: false), findsWidgets);
       // Names is under Repeaters (the switch key is unchanged).
       expect(t.getTopLeft(find.byKey(const Key('layer-labels'), skipOffstage: false)).dy, greaterThan(t.getTopLeft(find.byKey(const Key('layers-group-repeaters'), skipOffstage: false)).dy));
       expect(t.getTopLeft(find.byKey(const Key('layer-borders'), skipOffstage: false)).dy, greaterThan(t.getTopLeft(find.byKey(const Key('layers-group-more'), skipOffstage: false)).dy));
@@ -183,7 +178,7 @@ void main() {
       expect(model.baseStyle, BaseMapStyle.dark);
     });
 
-    testWidgets('Drive: the same order with My drive; the Filters tab carries its count; Live and Path are in "Not on this map"', (t) async {
+    testWidgets('Drive: the same order with My drive; the Filters tab carries its count', (t) async {
       ActiveMapDefinition.debugSet(_minor7());
       final h = Harness();
       await h.state.init();
@@ -196,18 +191,14 @@ void main() {
       final mine = t.getTopLeft(find.byKey(const Key('layers-group-drive'), skipOffstage: false)).dy;
       expect(t.getTopLeft(find.byKey(const Key('layer-hexes'), skipOffstage: false)).dy, greaterThan(mine));
       expect(t.getTopLeft(find.byKey(const Key('layer-pings'), skipOffstage: false)).dy, greaterThan(mine));
-      await openNotHere(t);
-      for (final id in ['layer-live', 'layer-path']) {
-        final sw = t.widget<Switch>(find.byKey(Key(id), skipOffstage: false));
-        expect(sw.onChanged, isNull, reason: id);
-      }
       expect(find.text('Filters'), findsOneWidget, reason: 'no filter set: no count');
       model.filter = const MapFilter(ownOnly: true);
-      model.coverageQuery = const CoverageQuery(since: CoverageSince.week);
+      model.setTimeWindow(CoverageSince.week);
       await t.pumpAndSettle();
-      expect(find.text('Filters · 2'), findsOneWidget);
+      expect(find.text('Filters · 2'), findsOneWidget, reason: 'the time counts once, for pings and coverage');
+      expect(model.filter.age.days, 7, reason: 'my pings follow the one Time choice');
       await openLayersTab(t, 'filters');
-      expect(find.byKey(const Key('layers-filter'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const Key('map-filters'), skipOffstage: false), findsOneWidget);
       // Build 77: Road (was Chart) and Light are both offered.
       await openLayersTab(t, 'style');
       expect(find.byKey(const Key('base-map-street'), skipOffstage: false), findsOneWidget);

@@ -80,7 +80,7 @@ class CellSheet extends StatelessWidget {
           // Flexible with a gap, as the repeater sheet's rows (build 77 AX fix): at the largest text sizes a long value wraps
           // instead of running off the right edge.
           const SizedBox(width: Gap.s),
-          Flexible(
+          Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,

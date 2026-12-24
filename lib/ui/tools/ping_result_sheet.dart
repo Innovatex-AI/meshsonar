@@ -36,8 +36,11 @@ String pingHeadline(PingResult r) => switch (r.status) {
       PingStatus.invalid => 'Nothing to send',
     };
 
-/// The sentence under the headline for a failure.
-String pingFailureBody(PingResult r) => switch (r.status) {
+/// The sentence under the headline for a failure. [type]: a room or sensor answers a ping only when its owner has it repeat
+/// messages (MeshCore's `disable_fwd`, on by default for both), so silence from one proves little.
+String pingFailureBody(PingResult r, {ContactType? type}) => switch (r.status) {
+      PingStatus.noReply when r.kind != PingMethod.discovery && (type == ContactType.room || type == ContactType.sensor) =>
+        'Out of range, or it does not answer pings: a ${type == ContactType.room ? 'room' : 'sensor'} answers only when it also repeats messages.',
       PingStatus.noReply => 'Not heard. Out of range, route out of date, or the radio is busy.',
       PingStatus.unsupported => 'This radio\'s firmware cannot search for a route. Update the radio\'s firmware to use Ping.',
       PingStatus.notConnected => 'Your radio is not connected. Connect it from the Chats or Map tab, then ping again.',
@@ -214,7 +217,7 @@ class _PingResultBodyState extends State<PingResultBody> {
     final route = r?.outRoute;
     final children = <Widget>[];
     if (_running) {
-      final est = _person || _forceDiscovery ? 'up to 45 s' : 'up to 12 s';
+      final est = _person || _forceDiscovery ? 'up to 45 s' : 'up to a minute on a long route';
       children.addAll([
         const SizedBox(height: Gap.l),
         const Center(child: CupertinoActivityIndicator(radius: 14)),
@@ -234,7 +237,7 @@ class _PingResultBodyState extends State<PingResultBody> {
             liveRegion: true,
             child: Text(pingHeadline(r), key: const Key('ping-headline'), textAlign: TextAlign.center, style: AppType.num(28).copyWith(color: r.ok ? c.textPrimary : c.warning)),
           ),
-          if (!r.ok) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(pingFailureBody(r), key: const Key('ping-failure'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted))),
+          if (!r.ok) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(pingFailureBody(r, type: _c.type), key: const Key('ping-failure'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted))),
         ]),
       ));
       if (r.ok) {

@@ -24,7 +24,7 @@ const List<SettingsEntry> privacyProfileEntries = [
       'Public pages say "anonymous" instead of your callsign. Your drives still count toward coverage.',
       page: 'profile', was: 'Privacy & data sharing', keywords: ['anonymous', 'hide my name', 'private', 'callsign', 'drives'], available: profileRowsAvailable),
   SettingsEntry('profile-leaderboard', 'driver', 'List me on the leaderboard',
-      'Shows your callsign with your distance, drives and squares covered. Off by default.',
+      'Shows your callsign with your distance, drives and cells covered. Off by default.',
       page: 'profile', was: 'Privacy & data sharing', keywords: ['leaderboard', 'rank', 'ranking', 'opt in', 'public', 'stats'], available: profileRowsAvailable),
 ];
 
@@ -81,7 +81,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
     final leaderboardNeedsAccount = !c.leaderboardAvailable;
     String? status;
     if (c.hasPending) {
-      status = c.status == SettingsSyncStatus.waitingForKey ? 'Saved on this phone. Sent as soon as there is a driver key.' : 'Saved on this phone. Sent when the server can be reached.';
+      status = c.status == SettingsSyncStatus.waitingForKey ? 'Saved on this phone. Sent once this phone is set up.' : 'Saved on this phone. Sent when the server can be reached.';
     } else if (c.status == SettingsSyncStatus.rejected && c.error != null) {
       status = c.error;
     }

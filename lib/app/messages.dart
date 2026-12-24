@@ -8,9 +8,9 @@ String friendlyError(Object e, {String action = 'That'}) {
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return 'The server doesn\'t recognise this driver key. Create a new one in Settings.';
+        return 'The server doesn\'t know this phone. Set it up again in Settings > Account.';
       case 403:
-        return 'The server hasn\'t accepted your driver key yet. Your pings are saved on this phone; check the key in Settings.';
+        return 'The server hasn\'t confirmed this phone yet. Your pings are saved here; check Settings > Account.';
       case 413:
         return 'The server said the upload was too large. Your pings are saved; try again.';
       case 429:
@@ -57,8 +57,8 @@ String friendlyReportError(Object e) {
   return switch (e.status) {
     // 503 is the server's "problem reports are turned off"; other 5xx are outages.
     404 || 503 => 'This server doesn\'t accept problem reports.',
-    401 => 'The server doesn\'t recognise this driver key. $saved',
-    403 => 'This driver key can\'t send reports (rejected or revoked). $saved',
+    401 => 'The server doesn\'t know this phone. $saved',
+    403 => 'This phone was removed, so it can\'t send reports. $saved',
     429 => 'Too many reports in the last hour. Try again later. $saved',
     413 => 'The report is too large.',
     null || >= 500 => reportNotSentMessage,
@@ -70,13 +70,13 @@ String friendlyReportError(Object e) {
 String friendlySyncError(String error) {
   final l = error.toLowerCase();
   if (l.contains('no driver key')) {
-    return 'This phone has no driver key, so nothing uploads yet. Create one in Settings. Pings are kept on this phone.';
+    return 'This phone is not set up yet, so nothing uploads. See Settings > Account. Pings are kept on this phone.';
   }
   if (l.contains('403') || l.contains('not approved') || l.contains('forbidden')) {
-    return 'Upload refused: the server hasn\'t accepted your driver key. Pings are kept on this phone.';
+    return 'Upload refused: the server hasn\'t confirmed this phone. Pings are kept on this phone.';
   }
   if (l.contains('401') || l.contains('not recognised') || l.contains('not recognized')) {
-    return 'Upload refused: the server doesn\'t know this driver key. Pings are kept on this phone.';
+    return 'Upload refused: the server doesn\'t know this phone. Pings are kept on this phone.';
   }
   if (l.contains('429') || l.contains('slow down')) {
     return 'The server asked MeshSonar to slow down. Pings are kept on this phone and will upload shortly.';

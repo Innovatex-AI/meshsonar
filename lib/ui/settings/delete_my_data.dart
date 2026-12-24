@@ -19,20 +19,19 @@ import 'settings_kit.dart';
 
 /// What the screen tells a person before they press anything.
 const String deleteMyDataLead =
-    'This deletes what MeshSonar collected alongside your driving: the drive context (air '
-    'pressure, altitude and direction, phone and radio readings, phone and app details, the weather lookup for your '
-    'drives) and the observer packets this phone shared (with the positions they were shared with). Your drives themselves (where each ping was sent and what '
-    'it heard) are not touched here: delete a drive from its own screen. Collection continues as the switches in '
-    'Sharing & privacy say; turn a switch off to stop it.';
+    'Collected data is the readings saved with your drives (air pressure, altitude and direction, phone and radio '
+    'readings, phone and app details, weather) and the observer packets this phone shared, with their positions. Your '
+    'drives and their pings are not touched: delete a drive from its own screen. New data is collected until you turn '
+    'the switches off in Sharing & privacy.';
 
 /// Account deletion (App Store guideline 5.1.1(v)) from inside the app: `DELETE driver-delete` removes this driver key and
 /// everything tied to it on the server. A website account linked to the key (if you made one) is separate and is deleted
 /// from the website. An older server without the endpoint keeps the website hand-off.
 const String deleteAccountText =
-    'Delete my account removes your driver key and every drive, ping, weather lookup, observer '
-    'packet, observer position and problem report the server holds for it. It cannot be undone. A website account you may have linked to '
-    'the key is separate: delete that one on the website. Drives on this phone stay unless you tick the box. '
-    'You can make a new key afterwards.';
+    'Delete my account removes this phone\'s key and every drive, ping, weather lookup, observer packet, observer '
+    'position and problem report the server holds for it. It cannot be undone. A website account you linked is '
+    'separate: delete that one on the website. Drives on this phone stay unless you tick the box. You can set up this '
+    'phone again later.';
 
 /// What the person is told before "Download my data".
 const String exportText =
@@ -46,8 +45,8 @@ const String exportText =
 const String deleteMyDataShort = 'Download or delete what MeshSonar holds about you.';
 const String exportShort = 'One file with everything the server holds for you. Do this first if you want a copy.';
 const String deleteServerShort = 'Sensor readings, phone details and observer packets. Your drives stay.';
-const String deleteLocalShort = 'The same readings saved with the drives on this phone. Your drives stay.';
-const String deleteAccountShort = 'Removes your driver key and everything the server holds for it. This is permanent.';
+const String deleteLocalShort = 'The same readings on this phone. Your drives stay.';
+const String deleteAccountShort = 'Removes this phone\'s key and everything the server holds for it. This is permanent.';
 
 class DeleteMyDataScreen extends StatefulWidget {
   const DeleteMyDataScreen({super.key});
@@ -118,7 +117,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
             child: const Text('Cancel'),
           ),
           children: [
-            const Text('This deletes your driver key and all your drives, pings and reports on the server. It cannot be undone.'),
+            const Text('This deletes this phone\'s key and all your drives, pings and reports on the server. It cannot be undone.'),
             // Nothing on the phone: no box to think about.
             if (onPhone > 0)
               CheckboxListTile(
@@ -143,7 +142,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     try {
       final c = await s.deleteAccountOnServer(alsoOnPhone: alsoPhone);
       msg = c == null
-          ? 'The server no longer knew this key, so there was nothing left to delete. This phone forgot it.'
+          ? 'The server no longer knew this phone, so there was nothing left to delete.'
           : 'Deleted: ${c.sessions} drive${c.sessions == 1 ? '' : 's'}, ${c.pings} pings, ${c.reports} report${c.reports == 1 ? '' : 's'}. This phone forgot the key.';
     } catch (e) {
       msg = '${friendlyError(e, action: 'Deleting the account')} Nothing was changed.';
@@ -178,11 +177,11 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
       _serverBusy = false;
       _serverFailed = !r.context.done;
       _serverResult = [
-        'Drive context: ${r.context.message}',
+        'Drive readings: ${r.context.message}',
         if (s.hasKey)
           headers != null
-              ? 'Packet headers: the server erased $headers.'
-              : 'Packet headers: could not reach the server. The erase is remembered and sent again by itself.',
+              ? 'Observer packets: the server erased $headers.'
+              : 'Observer packets: could not reach the server. It is retried by itself.',
       ];
     });
   }
@@ -191,7 +190,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     final ok = await confirmSettingsChange(
       context,
       dialogKey: 'delete-local-dialog',
-      title: 'Delete the context saved on this phone?',
+      title: 'Delete the readings saved on this phone?',
       body:
           'Removes the sensor readings and phone details saved with every drive on this phone. The drives stay. '
           '${s.meshTrack != null ? 'MeshTrack forgets your friends\' last positions and your group list; the channels stay in Chats. ' : ''}'
@@ -208,7 +207,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
       _localBusy = false;
       final drives = n == 0
           ? 'Nothing of it was saved on this phone.'
-          : 'Deleted the saved context from $n drive${n == 1 ? '' : 's'} on this phone.';
+          : 'Deleted the readings from $n drive${n == 1 ? '' : 's'} on this phone.';
       _localResult = groups == 0 ? drives : '$drives MeshTrack forgot $groups group${groups == 1 ? '' : 's'} and your friends\' last positions.';
     });
   }
@@ -253,7 +252,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     final ok = await confirmSettingsChange(
       context,
       dialogKey: 'delete-key-dialog',
-      title: 'Remove the driver key from this phone?',
+      title: 'Remove this phone\'s key?',
       body:
           'This phone forgets the key and stops uploading. Your account stays on the server. Save the key somewhere '
           'first if you want to use it again: the app keeps no copy.',
@@ -262,7 +261,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     );
     if (!ok || !mounted) return;
     await s.forgetKey();
-    if (mounted) showAppToast(context, 'Driver key removed from this phone.');
+    if (mounted) showAppToast(context, 'Key removed from this phone.');
   }
 
   @override
@@ -276,7 +275,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
 
     final caps = s.uploadSiteConfig;
     final String? serverWhyNot = !s.hasKey
-        ? 'This phone has no driver key, so there is nothing of yours on the server to delete.'
+        ? 'This phone has no key, so there is nothing of yours on the server to delete.'
         : (caps != null && !caps.driveContextErase)
         ? '$serverCannotEraseText Observer packets can still be erased with "Erase shared observer packets" in Settings > Sharing & privacy.'
         : null;
@@ -349,7 +348,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  s.hasKey ? 'Not available yet: the server has not confirmed your driver key.' : 'Needs a driver key. Add one in Settings > Account.',
+                  s.hasKey ? 'Not available yet: the server has not confirmed this phone.' : 'This phone is not set up yet. See Settings > Account.',
                   key: const Key('export-whynot'),
                 ),
               ),
@@ -379,10 +378,10 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
               style: tall,
               onPressed: _localBusy ? null : () => _deleteLocal(s),
               icon: _localBusy ? spinner : const Icon(Icons.phone_android_outlined),
-              label: Text(_localBusy ? 'Deleting…' : 'Delete context saved on this phone'),
+              label: Text(_localBusy ? 'Deleting…' : 'Delete readings on this phone'),
             ),
             if (_localResult != null) result(const Key('delete-local-result'), [_localResult!]),
-            head('Your drives and driver key on this phone'),
+            head('Drives and key on this phone'),
             OutlinedButton.icon(
               key: const Key('delete-all-drives'),
               style: tall,
@@ -398,7 +397,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
                 style: tall,
                 onPressed: () => _removeKey(s),
                 icon: const Icon(Icons.key_off_outlined),
-                label: const Text('Remove the driver key from this phone'),
+                label: const Text('Remove this phone\'s key'),
               ),
             ],
             // The one that cannot be taken back is last, alone, and red.

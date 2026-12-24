@@ -1,6 +1,6 @@
 // MeshSonar — open-source MeshCore companion and coverage app. GPL-3.0-or-later; see LICENSE and THIRD_PARTY_NOTICES.md.
-import 'platform/drive_live_activity.dart' show ChannelDriveActivity;
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
@@ -11,6 +11,7 @@ import 'app/chat_wiring.dart';
 import 'app/map_definition_wiring.dart';
 import 'app/removed_map_packs.dart';
 import 'app/wiring.dart';
+import 'platform/drive_live_activity.dart';
 import 'platform/map_prefs_store.dart' show openSharedMapPrefs;
 import 'ui/app.dart';
 
@@ -22,7 +23,7 @@ Future<void> main() async {
     final services = await buildRealServices();
     // The map's remembered choices (layers, follow options) are read before the first frame so the Drive map never flashes defaults.
     await openSharedMapPrefs();
-    final state = AppState(services)..driveActivity = ChannelDriveActivity();
+    final state = AppState(services)..driveActivity = Platform.isAndroid ? NotificationDriveActivity() : ChannelDriveActivity();
     AlertsRuntime? alerts;
     try {
       // Notifications, the link's lifecycle log and reconnect-on-launch. Never prompts at launch. A failure here must not

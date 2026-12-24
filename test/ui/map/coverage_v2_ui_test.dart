@@ -14,6 +14,8 @@ import 'package:h3_ffi/h3_ffi.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/colour_palette.dart';
+import 'package:meshsonar/core/map_filter.dart';
+import 'package:meshsonar/ui/map/layers/registry.dart' show kHiddenByFilter;
 import 'package:meshsonar/core/coverage_query.dart';
 import 'package:meshsonar/core/coverage_v2.dart';
 import 'package:meshsonar/core/hex_cells.dart' show HexCell, HexPoint;
@@ -224,8 +226,14 @@ void main() {
       m.coverageQuery = m.coverageQuery.copyWith(since: CoverageSince.week);
       expect(m.coverageFiltered, isTrue);
       expect(m.drawTiles, isFalse);
-      expect(m.statusOf('predicted').detail, 'Hidden while looking back: the estimate is for today');
+      expect(m.statusOf('predicted').detail, kHiddenByFilter);
       m.coverageQuery = const CoverageQuery();
+      expect(m.drawTiles, isTrue);
+      // Tiles cannot follow the ping filters: "My pings only" used to leave everyone's coverage on the map.
+      m.filter = const MapFilter(ownOnly: true);
+      expect(m.drawTiles, isFalse);
+      expect(m.visibleNetworkCells, isEmpty);
+      m.clearFilters();
       expect(m.drawTiles, isTrue);
       h.state.coverageTiles.networkFailures = 3;
       expect(m.drawTiles, isFalse, reason: 'offline: the saved cells draw instead');

@@ -39,12 +39,12 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('empty: honest words, airtime note, the hint-not-proof line is not shown without announces', (tester) async {
+  testWidgets('empty: honest words, airtime note, nothing listed yet', (tester) async {
     final (_, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     expect(find.byKey(const Key('adverts-empty')), findsOneWidget);
     expect(find.text('Nothing heard yet'), findsOneWidget);
-    expect(find.textContaining('On a quiet mesh this can take minutes'), findsOneWidget);
+    expect(find.textContaining('when it next announces itself'), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
     expect(find.textContaining('uses about'), findsOneWidget);
     expect(find.byKey(const Key('adverts-send-local')), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('heard announces: scope chips, path, position and distance, clock skew, details, scope sheet, clear', (tester) async {
+  testWidgets('heard announces: region, path, position and distance, clock skew, details, clear', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     final nowSecs = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -84,11 +84,10 @@ void main() {
     });
 
     expect(find.textContaining('2 nodes heard since'), findsOneWidget);
-    expect(find.textContaining('A heard announce is a hint, not proof of who sent it.'), findsOneWidget);
     final hill = shortKeyOf('Hill Top'), plain = shortKeyOf('Plain Node');
     await scrollTo(tester, find.byKey(Key('adverts-row-$hill')));
-    expect(find.descendant(of: find.byKey(Key('adverts-scope-$hill')), matching: find.text('Region: in scope: #cmh')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(Key('adverts-scope-$plain')), matching: find.text('Region: unscoped')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.text('Region #cmh')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(Key('adverts-row-$plain')), matching: find.textContaining('Region')), findsNothing, reason: 'said in the details');
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('via aa > bb')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$plain')), matching: find.textContaining('· Direct')), findsOneWidget);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('from you')), findsOneWidget);
@@ -98,13 +97,6 @@ void main() {
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('Its clock')), findsNothing);
     expect(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.textContaining('+5.5 dB, strong')), findsOneWidget);
 
-    await tester.tap(find.byKey(Key('adverts-scope-$hill')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('adverts-scope-sheet')), findsOneWidget);
-    expect(find.textContaining('cannot be turned back into a name'), findsOneWidget);
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-
     await tester.tap(find.descendant(of: find.byKey(Key('adverts-row-$hill')), matching: find.byType(InkWell)).first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('adverts-detail')), findsOneWidget);
@@ -112,6 +104,7 @@ void main() {
     expect(find.textContaining('Scoped flood'), findsWidgets);
     expect(find.text('40.13000, -82.93000'), findsOneWidget, reason: 'the coordinates moved from the row to the details');
     expect(find.text('Distance:'), findsOneWidget);
+    expect(find.text('Region:'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
 

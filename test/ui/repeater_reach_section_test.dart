@@ -87,7 +87,7 @@ void main() {
   testWidgets('full answer: network-wide label, tiles in metric, map, caption, band chart with its table', (tester) async {
     final h = await show(tester);
     expect(find.text('Where MeshSonar drives heard this repeater'), findsOneWidget);
-    expect(find.textContaining('Not the same as "Your drives"'), findsOneWidget);
+    expect(find.textContaining('not only yours'), findsOneWidget);
     expect(find.byKey(const Key('reach-map')), findsOneWidget);
     expect(find.text('5'), findsWidgets); // heard pings
     expect(find.text('3.2 km'), findsOneWidget);
@@ -140,10 +140,10 @@ void main() {
 
   testWidgets('errors in words: 401, 403, 429, 500, no connection; Retry asks again and succeeds', (tester) async {
     final cases = <int?, String>{
-      401: "doesn't recognise this phone",
+      401: "does not recognize this phone",
       403: "hasn't confirmed this phone",
-      429: 'asked for a pause',
-      500: 'error (500)',
+      429: 'Too many requests',
+      500: 'problem (500)',
       null: 'No connection',
     };
     for (final e in cases.entries) {

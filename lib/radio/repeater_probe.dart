@@ -53,21 +53,22 @@ class RepeaterProbe {
     final key = fromHex(keyHex);
     final have = await link.sendToolCommand(encodeGetContactByKey(key));
     var added = false;
-    if (have is ContactFrame) {
+    if (have is ContactFrame && have.type != 0) {
       if (have.outPathLen != 0) return null; // a multi-hop or unknown route: not zero hop
+    } else if (have is ContactFrame || (have is ErrFrame && have.code == ErrCode.notFound && (link.firmwareVerCode ?? 0) >= noContactNeeded)) {
+      // Not a saved contact (type 0 is the radio's own temporary entry from an earlier request): ask it directly.
     } else if (have is ErrFrame && have.code == ErrCode.notFound) {
-      if ((link.firmwareVerCode ?? 0) < noContactNeeded) {
-        if (!await _room()) return null;
-        leftovers.contactAdding(radio, keyHex);
-        added = true;
-        Frame? add;
-        try {
-          add = await link.sendToolCommand(encodeAddUpdateContact(key, type: 2 /* repeater */, name: '', outPathLen: 0));
-        } catch (_) {} // no answer: it may be there
-        if (add is! OkFrame) {
-          await _remove(key, keyHex);
-          return null;
-        }
+      // Firmware before code 13 needs a contact for this.
+      if (!await _room()) return null;
+      leftovers.contactAdding(radio, keyHex);
+      added = true;
+      Frame? add;
+      try {
+        add = await link.sendToolCommand(encodeAddUpdateContact(key, type: 2 /* repeater */, name: '', outPathLen: 0));
+      } catch (_) {} // no answer: it may be there
+      if (add is! OkFrame) {
+        await _remove(key, keyHex);
+        return null;
       }
     } else {
       return null;
