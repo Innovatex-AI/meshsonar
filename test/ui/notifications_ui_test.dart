@@ -612,7 +612,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.tap(find.byKey(const Key('ble-clear')));
       await tester.pump();
-      expect(find.byKey(const Key('ble-line')), findsNothing);
+      expect(find.byKey(const Key('ble-line-0')), findsNothing);
       // Build 76: an empty log says how to start it, and there is nothing left to clear.
       expect(find.byKey(const Key('ble-empty')), findsOneWidget);
       expect(tester.widget<OutlinedButton>(find.byKey(const Key('ble-clear'))).onPressed, isNull);
