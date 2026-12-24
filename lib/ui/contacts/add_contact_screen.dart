@@ -32,12 +32,12 @@ class _AddContactScreenState extends State<AddContactScreen> {
   final _name = TextEditingController();
   String? _error;
   bool _busy = false;
-  // The link field is on the screen from the start: it used to need a tap on the tile first.
-  bool _showPaste = true;
 
   ContactManager get _m => widget.controller.manager;
 
-  bool get _bareKey => RegExp(r'^[0-9a-fA-F\s]{64,}$').hasMatch(_text.text.trim()) && !_text.text.trim().toLowerCase().startsWith('meshcore');
+  /// A bare public key (64 hex characters, spaces allowed) instead of a link.
+  static bool _isKey(String s) => RegExp(r'^[0-9a-fA-F\s]{64,}$').hasMatch(s.trim());
+  bool get _bareKey => _isKey(_text.text);
 
   @override
   void dispose() {
@@ -85,13 +85,12 @@ class _AddContactScreenState extends State<AddContactScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => QrScanScreen(
         scannerBuilder: widget.scannerBuilder,
-        onPaste: () => setState(() => _showPaste = true),
+        accept: (c) => c.toLowerCase().startsWith('meshcore://') || _isKey(c),
+        onPaste: _paste,
         onCode: (code) {
-          setState(() {
-            _text.text = code;
-            _showPaste = true;
-          });
-          _submit(code);
+          setState(() => _text.text = code);
+          // A bare key has no name: leave it in the field so a name can be typed before adding.
+          if (!_isKey(code)) _submit(code);
         },
       ),
     ));
@@ -192,11 +191,11 @@ class _AddContactScreenState extends State<AddContactScreen> {
           padding: const EdgeInsets.all(Gap.l),
           children: [
             _tile(const Key('add-scan'), Icons.qr_code_scanner_rounded, 'Scan a QR code', 'Point the camera at their code.', _scan),
-            _tile(const Key('add-paste-tile'), Icons.content_paste_rounded, 'Paste a link or key', 'A meshcore:// link, or their public key.', () => setState(() => _showPaste = true)),
-            if (_showPaste)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Gap.s),
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: Gap.m),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('Or paste a link or key', key: const Key('add-paste-title'), style: t.textTheme.titleMedium),
+                  const SizedBox(height: Gap.s),
                   TextField(
                     key: const Key('add-text'),
                     controller: _text,
@@ -232,7 +231,6 @@ class _AddContactScreenState extends State<AddContactScreen> {
                   ]),
                 ]),
               ),
-            if (!_showPaste && _error != null) Padding(padding: const EdgeInsets.all(Gap.s), child: Text(_error!, style: TextStyle(color: t.colorScheme.error))),
             _tile(const Key('add-mine'), Icons.qr_code_2_rounded, 'Show my QR code', 'Let someone scan it to add you.', _showMine),
           ],
         ),

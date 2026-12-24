@@ -2,6 +2,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
+import '../../chat/contact_manager.dart';
 import '../design/app_surfaces.dart';
 import '../theme.dart';
 import 'contacts_controller.dart';
@@ -23,6 +24,7 @@ class _RadioListSheetState extends State<RadioListSheet> {
   final Set<String> _picked = {};
   bool _busy = false;
   String? _error;
+  bool _showKept = false;
 
   Future<void> _remove() async {
     setState(() {
@@ -30,12 +32,15 @@ class _RadioListSheetState extends State<RadioListSheet> {
       _error = null;
     });
     try {
+      final asked = _picked.length;
       final n = await widget.controller.manager.removeFromRadio(_picked);
-      _picked.clear();
-      if (mounted) {
-        setState(() => _busy = false);
-        showAppToast(context, '$n taken off your radio. They are still on this phone.');
-      }
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _picked.clear();
+        if (n < asked) _error = '${asked - n} of $asked could not be taken off: the radio did not answer. Try again.';
+      });
+      if (n > 0) showAppToast(context, '$n taken off your radio. They are still on this phone.');
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -54,7 +59,17 @@ class _RadioListSheetState extends State<RadioListSheet> {
       listenable: widget.controller,
       builder: (context, _) {
         final s = m.state;
-        final cands = m.connected ? m.cleanupSuggestions() : const [];
+        final cands = m.connected ? m.cleanupSuggestions(limit: 1000) : const <CleanupCandidate>[];
+        // Favorites and people with a conversation are never suggested, but a full radio may hold nobody else: they can be
+        // picked too, under their own heading.
+        final suggested = {for (final c in cands) c.contact.publicKey};
+        final id = m.radioId;
+        final kept = [
+          if (m.connected && id != null)
+            for (final c in widget.controller.chat.store.contacts.list(id))
+              if (c.onRadio && !suggested.contains(c.publicKey)) c,
+        ];
+        final showKept = _showKept || cands.isEmpty;
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
           child: Column(
@@ -76,10 +91,10 @@ class _RadioListSheetState extends State<RadioListSheet> {
               const SizedBox(height: Gap.m),
               if (!m.connected)
                 Text('Connect your radio to change what is on it.', key: const Key('radio-list-offline'), style: t.textTheme.bodyLarge)
-              else if (cands.isEmpty)
-                Text('Nothing to take off. Favourites and people you have talked to stay.', key: const Key('radio-list-none'), style: t.textTheme.bodyLarge)
+              else if (cands.isEmpty && kept.isEmpty)
+                Text('Nobody is on your radio yet.', key: const Key('radio-list-none'), style: t.textTheme.bodyLarge)
               else ...[
-                Row(children: [
+                if (cands.isNotEmpty) Row(children: [
                   Expanded(child: Text('Safe to take off', style: t.textTheme.titleSmall)),
                   // One tap for the whole list: ticking twenty strangers one by one was the slow part.
                   if (cands.length > 1)
@@ -90,13 +105,13 @@ class _RadioListSheetState extends State<RadioListSheet> {
                       onPressed: _busy
                           ? null
                           : () => setState(() {
-                                if (_picked.length == cands.length) {
-                                  _picked.clear();
+                                if (_picked.containsAll(suggested)) {
+                                  _picked.removeAll(suggested);
                                 } else {
-                                  _picked.addAll([for (final c in cands) c.contact.publicKey as String]);
+                                  _picked.addAll(suggested);
                                 }
                               }),
-                      child: Text(_picked.length == cands.length ? 'Select none' : 'Select all'),
+                      child: Text(_picked.containsAll(suggested) ? 'Select none' : 'Select all'),
                     ),
                 ]),
                 for (final c in cands)
@@ -109,6 +124,29 @@ class _RadioListSheetState extends State<RadioListSheet> {
                     title: Text(c.contact.displayName),
                     subtitle: Text(c.reason),
                   ),
+                if (kept.isNotEmpty) ...[
+                  const SizedBox(height: Gap.s),
+                  if (showKept) Text('Favorites and people you talked to', style: t.textTheme.titleSmall)
+                  else
+                    CupertinoButton(
+                      key: const Key('radio-list-show-kept'),
+                      minimumSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => setState(() => _showKept = true),
+                      child: Text('Show favorites and people you talked to (${kept.length})'),
+                    ),
+                  if (showKept)
+                    for (final c in kept)
+                      CheckboxListTile(
+                        key: Key('kept-${c.publicKey.substring(0, 8)}'),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _picked.contains(c.publicKey),
+                        onChanged: _busy ? null : (v) => setState(() => v == true ? _picked.add(c.publicKey) : _picked.remove(c.publicKey)),
+                        title: Text(c.displayName),
+                        subtitle: Text(c.favourite ? 'Favorite' : 'You have a conversation'),
+                      ),
+                ],
                 if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text(_error!, style: TextStyle(color: t.colorScheme.error))),
                 const SizedBox(height: Gap.m),
                 FilledButton(

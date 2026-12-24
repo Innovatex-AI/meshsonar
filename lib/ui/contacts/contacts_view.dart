@@ -127,12 +127,18 @@ class _ContactsViewState extends State<ContactsView> {
       cancelKey: const Key('remove-picked-cancel'),
     );
     if (choice != 1 || !mounted) return;
-    final keys = List.of(_picked);
+    final gone = [for (final k in _picked) ?_c.contact(k)];
     _endSelect();
-    for (final k in keys) {
-      await _m.remove(k);
+    for (final c in gone) {
+      await _m.remove(c.publicKey);
     }
-    if (mounted) showAppToast(context, '$n ${n == 1 ? 'contact' : 'contacts'} removed.');
+    if (!mounted) return;
+    final m = _m;
+    showAppToast(context, '$n ${n == 1 ? 'contact' : 'contacts'} removed.', actionLabel: 'Undo', onAction: () async {
+      for (final c in gone) {
+        await restoreContact(m, c);
+      }
+    });
   }
 
   Widget _selectBar(BuildContext context) {
@@ -162,7 +168,7 @@ class _ContactsViewState extends State<ContactsView> {
             minimumSize: const Size(Hit.min, Hit.min),
             padding: EdgeInsets.zero,
             onPressed: _favouritePicked,
-            child: Text(fav ? 'Favourite' : 'Unfavourite'),
+            child: Text(fav ? 'Favorite' : 'Unfavorite'),
           ),
           CupertinoButton(
             key: const Key('contacts-select-remove'),
@@ -212,7 +218,7 @@ class _ContactsViewState extends State<ContactsView> {
             else if (groups.isEmpty)
               SliverFillRemaining(hasScrollBody: false, child: _noMatch(context, q))
             else ...[
-              if (groups.favourites.isNotEmpty) _section('Favourites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
+              if (groups.favourites.isNotEmpty) _section('Favorites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
               for (final g in groups.letters) _section(g.letter, Key('title-letter-${g.letter}'), g.rows, now),
             ],
             if (people > 0 && !groups.isEmpty) SliverToBoxAdapter(child: _foot(context)),
@@ -369,7 +375,7 @@ class _ContactsViewState extends State<ContactsView> {
         onMessage: !_selecting && canMessage && (c.type == ContactType.companion || c.type == ContactType.room) && !c.blocked ? () => _message(c) : null, actions: {
       const CustomSemanticsAction(label: 'Select'): () => _toggle(c),
       if (canMessage) const CustomSemanticsAction(label: 'Message'): () => _message(c),
-      CustomSemanticsAction(label: c.favourite ? 'Remove from favourites' : 'Add to favourites'): () => _favourite(c),
+      CustomSemanticsAction(label: c.favourite ? 'Remove from favorites' : 'Add to favorites'): () => _favourite(c),
       const CustomSemanticsAction(label: 'Ping'): () => unawaited(_ping(c)),
       const CustomSemanticsAction(label: 'Remove'): () => unawaited(_remove(c)),
     });
@@ -383,7 +389,7 @@ class _ContactsViewState extends State<ContactsView> {
           key: Key('swipe-favourite-${c.publicKey.substring(0, 8)}'),
           color: col.warning,
           symbol: c.favourite ? AppSymbols.star : AppSymbols.starFill,
-          label: c.favourite ? 'Unfavourite' : 'Favourite',
+          label: c.favourite ? 'Unfavorite' : 'Favorite',
           onTap: () => _favourite(c),
         ),
       ]),

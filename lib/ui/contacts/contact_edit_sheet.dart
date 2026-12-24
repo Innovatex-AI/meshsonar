@@ -185,7 +185,7 @@ class _ContactEditSheetState extends State<ContactEditSheet> {
                 ),
                 ProfileGroup(rows: [_field(const Key('edit-notes'), _notes, 'Notes', lines: 4)], footer: 'Notes stay on this phone.'),
                 ProfileGroup(rows: [
-                  AppSwitchTile(switchKey: const Key('edit-favourite'), title: 'Favourite', subtitle: 'Listed first in Contacts.', value: _favourite, onChanged: (v) => setState(() => _favourite = v)),
+                  AppSwitchTile(switchKey: const Key('edit-favourite'), title: 'Favorite', subtitle: 'Listed first in Contacts.', value: _favourite, onChanged: (v) => setState(() => _favourite = v)),
                   AppSwitchTile(
                     switchKey: const Key('edit-keep-on-radio'),
                     title: 'Keep on my radio',

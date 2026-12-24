@@ -8,7 +8,7 @@ lib/ui/chat/chat_search_screen.dart|ListTile(|1
 lib/ui/chat/chat_search_screen.dart|TextField(|1
 lib/ui/contacts/add_contact_screen.dart|Card(|1
 lib/ui/contacts/add_contact_screen.dart|FilledButton|2
-lib/ui/contacts/add_contact_screen.dart|Icons.|6
+lib/ui/contacts/add_contact_screen.dart|Icons.|5
 lib/ui/contacts/add_contact_screen.dart|InkWell(|1
 lib/ui/contacts/add_contact_screen.dart|TextField(|2
 lib/ui/contacts/contacts_settings_sheet.dart|ListTile(|1

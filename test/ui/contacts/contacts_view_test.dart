@@ -6,6 +6,7 @@ import 'package:meshsonar/ui/contacts/contacts_settings_sheet.dart' show radioCo
 import 'package:meshsonar/chat/contact_port.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
+import 'package:meshsonar/ui/contacts/radio_list_sheet.dart';
 
 import '../../chat/contact_support.dart';
 import '../../chat/support.dart';
@@ -137,6 +138,26 @@ void main() {
       Navigator.of(tester.element(find.byKey(const Key('radio-list-sheet')))).pop();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('banner-full')), findsNothing);
+    });
+
+    testWidgetsT('(f2) radio full of favorites: they can still be picked and taken off', (tester) async {
+      setScreen(tester);
+      final rig = ContactsRig();
+      addTearDown(rig.dispose);
+      await rig.withContacts(3);
+      for (var i = 1; i <= 3; i++) {
+        rig.chat.contacts.setFavourite(keyN(i), true);
+      }
+      await tester.pumpWidget(hostApp(Builder(builder: (c) => TextButton(onPressed: () => showRadioListSheet(c, rig.controller), child: const Text('open')))));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('radio-list-none')), findsNothing);
+      await tester.tap(find.byKey(Key('kept-${k(2)}')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('radio-list-remove')));
+      await tester.pumpAndSettle();
+      expect(rig.port.table.length, 2);
+      expect(rig.store.contacts.count(radioA), 3);
     });
 
     testWidgetsT('(g) foot: "N of M on your radio · Manage" opens the radio list; Manage contacts opens settings', (tester) async {
