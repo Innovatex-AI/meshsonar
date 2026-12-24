@@ -51,7 +51,7 @@ void main() {
     await scrollSettingsUntil(tester, find.byKey(const Key('key-badge')), step: -100);
     await tester.pumpAndSettle();
     expect(find.text('Ready to upload'), findsOneWidget);
-    expect(find.text('Driver key: ••••9876'), findsOneWidget);
+    expect(find.text('Key: ••••9876'), findsOneWidget);
     expect(find.textContaining('websiteKey'), findsNothing, reason: 'the full key is never shown');
     expect(h.client.requestCalls, 0);
   });

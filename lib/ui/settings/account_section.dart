@@ -360,7 +360,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
               child: _revealKey
                   ? SelectableText(st.driverKey ?? '',
                       key: const Key('revealed-key'), style: t.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'))
-                  : Text('Driver key: ${s.maskedKey}', key: const Key('masked-key'), style: t.textTheme.bodyMedium),
+                  : Text('Key: ${s.maskedKey}', key: const Key('masked-key'), style: t.textTheme.bodyMedium),
             ),
             IconButton(
               key: const Key('key-reveal'),
