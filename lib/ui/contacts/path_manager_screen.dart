@@ -173,7 +173,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
             onTap: c.hasPath ? () => _reset(c) : null,
             value: c.hasPath ? null : 'No route saved',
           ),
-        ], footer: 'Your radio learns the route from replies and keeps it up to date, as in the official MeshCore app.'),
+        ], footer: 'Your radio learns the route from replies and keeps it up to date.'),
         ProfileGroup(rows: [
           ProfileRow(
             key: const Key('route-advanced'),
