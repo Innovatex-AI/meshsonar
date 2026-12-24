@@ -131,10 +131,10 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
           'The repeater\'s clock is ${_dur(a)} ${skew > 0 ? 'ahead of' : 'behind'} your phone. Observers and the server reject announces and reports with a clock that far off.',
           fix: skew < 0
               ? 'Tap "Sync clock". It sets the clock forward to your radio\'s time.'
-              : 'A repeater never sets its clock backwards. It needs its clock reset on site, then "Sync clock".'));
+              : 'Tap "Sync clock". A repeater never sets its clock backwards by itself, so it offers a restart that sets it right.'));
     } else if (a > 60) {
       out.add(HealthFinding('clock', Severity.warn, 'Clock is off', 'The repeater\'s clock is ${_dur(a)} ${skew > 0 ? 'ahead of' : 'behind'} your phone.',
-          fix: skew < 0 ? 'Tap "Sync clock".' : 'It cannot be set back from here; it is small enough to leave.'));
+          fix: skew < 0 ? 'Tap "Sync clock".' : 'Small enough to leave. "Sync clock" can set it back with a restart.'));
     } else {
       out.add(HealthFinding('clock', Severity.ok, 'Clock is right', 'Within ${a <= 2 ? 'a couple of seconds' : '$a seconds'} of your phone.'));
     }

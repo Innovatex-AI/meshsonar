@@ -578,6 +578,15 @@ void main() {
       final res2 = await ahead.session.syncClock(Confirmation.yes);
       expect(res2.ok, isFalse);
       expect(res2.message, contains('never sets its clock backwards'));
+      expect(identical(res2, RepeaterAdminSession.clockIsAhead), isTrue, reason: 'the page offers the way out on this answer');
+      // The way out: a restart that clears the clock, then the sync. It needs the typed word like every restart.
+      await expectLater(ahead.session.setClockBack(Confirmation.yes), throwsA(isA<AdminException>()));
+      expect(ahead.rep.rebootCount, 0);
+      final res3 = await ahead.session.setClockBack(const Confirmation(acknowledged: true, typed: 'REBOOT'));
+      expect(res3.ok, isTrue, reason: res3.message);
+      expect(ahead.rep.rebootCount, 1);
+      expect(ahead.rep.received.where((c) => c == 'clkreboot' || c == 'clock sync'), ['clock sync', 'clkreboot', 'clock sync']);
+      expect(ahead.rep.clockOffsetSecs.abs(), lessThan(5));
       await ahead.close();
     });
 
