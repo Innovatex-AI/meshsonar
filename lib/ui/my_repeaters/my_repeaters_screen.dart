@@ -487,37 +487,36 @@ class ChecksCard extends StatelessWidget {
         : c.checking != null
             ? 'Asking ${nameOf(c.checking!)} (${c.done + 1} of ${c.total})'
             : 'Asks ${n == 1 ? 'your claimed repeater' : 'your $n claimed repeaters'} for battery and uptime.';
-    return Container(
+    return Material(
       key: const Key('my-repeaters-checks'),
-      padding: const EdgeInsets.all(Gap.m),
-      decoration: BoxDecoration(
-        color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(Corners.card),
-        border: Border.all(color: t.colorScheme.outlineVariant),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Status check', style: t.textTheme.titleMedium),
-              Semantics(liveRegion: true, child: Text(line, key: const Key('my-repeaters-check-line'), style: muted)),
-            ]),
+      color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.card), side: BorderSide(color: t.colorScheme.outlineVariant)),
+      child: Padding(
+        padding: const EdgeInsets.all(Gap.m),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Status check', style: t.textTheme.titleMedium),
+                Semantics(liveRegion: true, child: Text(line, key: const Key('my-repeaters-check-line'), style: muted)),
+              ]),
+            ),
+            const SizedBox(width: Gap.s),
+            if (c.running)
+              OutlinedButton(key: const Key('my-repeaters-check-stop'), onPressed: c.stop, child: const Text('Stop'))
+            else
+              FilledButton(key: const Key('my-repeaters-check-all'), onPressed: c.ready ? () => unawaited(c.checkAll()) : null, child: const Text('Check all')),
+          ]),
+          AppSwitchListTile(
+            key: const Key('my-repeaters-check-daily'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Check once a day'),
+            subtitle: Text('While the app is open and your radio is connected. Uses the route your radio has saved for each one.', style: muted),
+            value: c.daily,
+            onChanged: (on) => unawaited(c.setDaily(on)),
           ),
-          const SizedBox(width: Gap.s),
-          if (c.running)
-            OutlinedButton(key: const Key('my-repeaters-check-stop'), onPressed: c.stop, child: const Text('Stop'))
-          else
-            FilledButton(key: const Key('my-repeaters-check-all'), onPressed: c.ready ? () => unawaited(c.checkAll()) : null, child: const Text('Check all')),
         ]),
-        AppSwitchListTile(
-          key: const Key('my-repeaters-check-daily'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Check once a day'),
-          subtitle: Text('While the app is open and your radio is connected. Only repeaters your radio reaches directly.', style: muted),
-          value: c.daily,
-          onChanged: (on) => unawaited(c.setDaily(on)),
-        ),
-      ]),
+      ),
     );
   }
 }
