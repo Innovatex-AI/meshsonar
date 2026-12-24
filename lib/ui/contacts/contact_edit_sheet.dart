@@ -163,7 +163,17 @@ class _ContactEditSheetState extends State<ContactEditSheet> {
                   onPressed: _cancel,
                   child: Text('Cancel', style: AppType.body.copyWith(color: c.accent)),
                 ),
-                Expanded(child: Semantics(header: true, child: Text('Edit contact', textAlign: TextAlign.center, style: AppType.headline.copyWith(color: c.textPrimary)))),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    label: 'Edit contact',
+                    excludeSemantics: true,
+                    // No room for it between the two buttons at the largest text sizes; it stays for screen readers.
+                    child: MediaQuery.textScalerOf(context).scale(10) > 18
+                        ? const SizedBox(height: 1)
+                        : FittedBox(fit: BoxFit.scaleDown, child: Text('Edit contact', maxLines: 1, style: AppType.headline.copyWith(color: c.textPrimary))),
+                  ),
+                ),
                 CupertinoButton(
                   key: const Key('edit-done'),
                   minimumSize: const Size(Hit.minAndroid, Hit.minAndroid),

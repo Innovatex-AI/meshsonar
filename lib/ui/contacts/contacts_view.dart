@@ -4,6 +4,7 @@
 //
 // Swipe: leading Message and Favourite, trailing Ping and Remove (action sheet). Tap = the Contact profile, always.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -243,7 +244,8 @@ class _ContactsViewState extends State<ContactsView> {
   Widget _searchField(int people) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
         child: SizedBox(
-          height: Hit.min,
+          // Grows with the text size, so the words in the field are never cut off.
+          height: math.max(Hit.min, MediaQuery.textScalerOf(context).scale(17) * 1.3 + 16),
           child: CupertinoSearchTextField(
           key: const Key('contacts-search'),
           controller: _search,
@@ -287,7 +289,7 @@ class _ContactsViewState extends State<ContactsView> {
         // Decision D1 (build 77): the app never takes a contact off the radio to make room. It says the list is full and
         // opens the radio's own list, where the person chooses what goes.
         text: '$radioContactListFullText${s.radioCount != null && s.capacity != null ? ' (${s.radioCount} of ${s.capacity})' : ''}. '
-            'Nobody new can be added, and a message to someone who is not on it cannot be sent, until you remove a contact from the radio.',
+            'To add or message someone new, take a contact off the radio first.',
         actions: [_CardButton(const Key('banner-free'), 'Manage radio contacts', () => showRadioListSheet(context, _c))],
       );
     } else if (_m.shouldOfferAskFirst) {

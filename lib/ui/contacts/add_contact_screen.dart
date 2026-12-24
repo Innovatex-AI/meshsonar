@@ -211,24 +211,25 @@ class _AddContactScreenState extends State<AddContactScreen> {
                     TextField(key: const Key('add-name'), controller: _name, decoration: const InputDecoration(labelText: 'Name (optional)', border: OutlineInputBorder())),
                   ],
                   const SizedBox(height: Gap.s),
-                  Row(children: [
-                    OutlinedButton.icon(
+                  Builder(builder: (context) {
+                    final paste = OutlinedButton.icon(
                       key: const Key('add-clipboard'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
                       icon: const Icon(Icons.paste_rounded),
                       label: const Text('Paste'),
                       onPressed: _paste,
-                    ),
-                    const SizedBox(width: Gap.s),
-                    Expanded(
-                      child: FilledButton(
-                        key: const Key('add-submit'),
-                        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                        onPressed: _busy || _text.text.trim().isEmpty ? null : () => _submit(_text.text),
-                        child: Text(_busy ? 'Adding…' : 'Add contact'),
-                      ),
-                    ),
-                  ]),
+                    );
+                    final add = FilledButton(
+                      key: const Key('add-submit'),
+                      style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                      onPressed: _busy || _text.text.trim().isEmpty ? null : () => _submit(_text.text),
+                      child: Text(_busy ? 'Adding…' : 'Add contact'),
+                    );
+                    if (MediaQuery.textScalerOf(context).scale(10) > 15) {
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [paste, const SizedBox(height: Gap.s), add]);
+                    }
+                    return Row(children: [paste, const SizedBox(width: Gap.s), Expanded(child: add)]);
+                  }),
                 ]),
               ),
             _tile(const Key('add-mine'), Icons.qr_code_2_rounded, 'Show my QR code', 'Let someone scan it to add you.', _showMine),
