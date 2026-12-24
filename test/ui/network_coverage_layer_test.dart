@@ -115,7 +115,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const Key('drive-map-layers')));
     await settleShort(tester);
-    // The Filters section is on the sheet's main page (the website's Layers panel): scroll it into view.
+    // The options are on the sheet's Filters tab (the website's Layers panel has the same).
+    await openLayersTab(tester, 'filters');
     await tester.ensureVisible(find.byKey(const Key('cov-source-meshmapper')));
     await settleShort(tester);
     await tester.tap(find.byKey(const Key('cov-source-meshmapper')));

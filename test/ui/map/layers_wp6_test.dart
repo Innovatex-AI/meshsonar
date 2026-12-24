@@ -22,6 +22,7 @@ import 'package:meshsonar/ui/map/layers/map_layer.dart';
 import 'package:meshsonar/ui/map/layers/registry.dart';
 import 'package:meshsonar/ui/map/legend_sheet.dart';
 import 'package:meshsonar/ui/map/map_layers.dart';
+import '../../support/huge_screen.dart';
 
 import '../fakes.dart';
 
@@ -243,10 +244,10 @@ void main() {
       return model;
     }
 
-    testWidgets('build 77 plain-word sections: Map style, Signal coverage, My drive, Repeaters, People, Appearance, Filters; rows and names from the definition', (t) async {
+    testWidgets('plain-word sections on the Layers tab: Signal coverage, My drive, Repeaters, People, More; rows and names from the definition', (t) async {
       await openSheet(t);
       final ys = [
-        for (final g in ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance', 'filters']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
+        for (final g in ['coverage', 'drive', 'repeaters', 'people', 'more']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];
       expect([...ys]..sort(), ys);
       final rows = [
@@ -266,7 +267,7 @@ void main() {
       expect(find.textContaining('Range rings'), findsNothing);
     });
 
-    testWidgets('iPad-sized anchored sheet: a finger drag on the list scrolls it to the Palette', (t) async {
+    testWidgets('iPad-sized anchored sheet: a finger drag on the list scrolls it to the last row', (t) async {
       t.view.physicalSize = const Size(834, 1210);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -289,12 +290,12 @@ void main() {
       ));
       await t.pumpAndSettle();
       final list = find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first;
-      expect(find.byKey(const Key('layers-palette')), findsNothing);
-      for (var i = 0; i < 20 && find.byKey(const Key('layers-palette')).evaluate().isEmpty; i++) {
+      expect(find.byKey(const Key('layers-reset')), findsNothing);
+      for (var i = 0; i < 20 && find.byKey(const Key('layers-reset')).evaluate().isEmpty; i++) {
         await t.drag(list, const Offset(0, -250));
         await t.pumpAndSettle();
       }
-      expect(find.byKey(const Key('layers-palette')), findsOneWidget, reason: 'every row is reachable by scrolling');
+      expect(find.byKey(const Key('layers-reset')), findsOneWidget, reason: 'every row is reachable by scrolling');
     });
 
     testWidgets('defaults: This drive and Ping dots on', (t) async {
@@ -345,8 +346,10 @@ void main() {
       expect(find.text('not heard'), findsWidgets);
     });
 
-    testWidgets('Filters on the main page (website names): Measured in, growth slider, Drives from; no colour by or detail', (t) async {
+    testWidgets('Filters tab (website names): Measured in, growth slider, Drives from; no colour by or detail', (t) async {
       final m = await openSheet(t);
+      expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsNothing);
+      await openLayersTab(t, 'filters');
       expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsOneWidget);
       expect(find.text('Measured in', skipOffstage: false), findsOneWidget);
       expect(find.text('Drives from', skipOffstage: false), findsOneWidget);
@@ -365,6 +368,7 @@ void main() {
       await t.tap(find.byKey(const Key('cov-source-meshmapper')));
       await t.pump();
       expect(m.coverageQuery.source, CoverageSource.meshmapper);
+      await openLayersTab(t, 'style');
       expect(find.byKey(const Key('layers-palette'), skipOffstage: false), findsOneWidget, reason: 'the palette chooser');
     });
 
@@ -384,6 +388,7 @@ void main() {
 
     testWidgets('the base map picker replaces the cycler: five tiles (Topo and Satellite from the definition), a tap selects', (t) async {
       final m = await openSheet(t);
+      await openLayersTab(t, 'style');
       for (final id in ['chart', 'street', 'dark', 'topo', 'satellite']) {
         expect(find.byKey(Key('base-map-$id')), findsOneWidget);
       }

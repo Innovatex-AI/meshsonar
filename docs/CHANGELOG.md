@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **The map's Layers panel has three tabs: Layers, Filters, Style**, in the same order as the website. Layers is what is drawn, Filters is which of it, Style is how it looks (map style, icons, names, colors). Filters used to sit at the end of one long list. Nothing was removed.
+
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 
 - **A MeshSonar radio's packets from a trip reach the right region.** The phone now also takes what the radio logged in other regions and files each packet where it was heard. Before, those waited for the radio to join Wi-Fi and were lost after about 7 days. Needs the V4 firmware after 2.4.0.

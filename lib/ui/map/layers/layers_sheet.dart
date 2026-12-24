@@ -135,8 +135,12 @@ class MapLayersSheet extends StatefulWidget {
   State<MapLayersSheet> createState() => _MapLayersSheetState();
 }
 
+/// The tabs of the Layers sheet, in the website's order: what is drawn, which of it, how it looks.
+enum LayersTab { layers, filters, style }
+
 class _MapLayersSheetState extends State<MapLayersSheet> {
   MapLayersModel get model => widget.model;
+  LayersTab _tab = LayersTab.layers;
 
   @override
   Widget build(BuildContext context) {
@@ -156,9 +160,10 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
   /// Every switch row the definition offers this app (flattened), and the rows it lists that the app cannot draw.
   List<SheetRow> _allRows() => [for (final (_, rows) in sheetRows()) ...rows];
 
-  /// The Layers sheet in plain words (build 77, Round 1 N1): Map style / Signal coverage (Measured first) / My drive / Repeaters
-  /// (one switch, "This region / Everywhere") / People and listeners / Appearance / Filters, then More. Hints stay visible with
-  /// the layer on or off, and what this map cannot draw is one "Not on this map" line at the bottom. No function is removed.
+  /// Three tabs, the website's (Andy, Dec 24 2026: one order everywhere). Layers: Signal coverage (Measured first) / My drive /
+  /// Repeaters (one switch, "This region / Everywhere") / People and listeners, then More. Filters: only on a map with
+  /// pings or a timeline to filter. Style: map style, sizes, icons, names, colours. Hints stay visible with the layer on or off,
+  /// and what this map cannot draw is one "Not on this map" line at the end of Layers. No function is removed.
   List<Widget> _mainPage(BuildContext context) {
     final st = model.layerState;
     final m = model;
@@ -187,16 +192,26 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     final repeaterRows = _repeaterRows(context, st, ids, notHere, drive);
     final people = rowsOf([kFriendsLayerId, 'observers', 'phones']);
     final appearance = rowsOf(['borders']);
+    final tab = drive == null && _tab == LayersTab.filters ? LayersTab.layers : _tab;
     return [
       if (!widget.inPanel) _Header(title: 'Layers', trailing: _TextAction(key: const Key('layers-done'), label: 'Done', onTap: widget.onDone)),
+      _Tabs(
+        selected: tab,
+        labels: {
+          LayersTab.layers: 'Layers',
+          if (drive != null) LayersTab.filters: filterCount == 0 ? 'Filters' : 'Filters · $filterCount',
+          LayersTab.style: 'Style',
+        },
+        onPick: (v) => setState(() => _tab = v),
+      ),
       Flexible(
         child: ListView(
+          key: ValueKey('layers-page-${tab.name}'), // each tab starts at its top
           controller: widget.scroll,
           shrinkWrap: true,
           padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
           children: [
-            _SectionLabel(title('style', 'Map style'), key: const Key('layers-group-base')),
-            _BaseMapPicker(model: model),
+            if (tab == LayersTab.layers) ...[
             if (coverage.isNotEmpty || backup.isNotEmpty) ...[
               section('coverage', 'Signal coverage', hintFallback: 'Where a radio can reach a repeater.'),
               ...coverage,
@@ -205,26 +220,8 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
             if (mine.isNotEmpty) ...[section('drive', 'My drive', hintFallback: 'What you measured yourself.'), ...mine],
             if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters', hintFallback: 'The radios that pass messages on.'), ...repeaterRows],
             if (people.isNotEmpty) ...[section('people', 'People and listeners', hintFallback: 'Listening stations, phones and your friends.'), ...people],
-            section('appearance', 'Appearance', hintFallback: 'Sizes, colours and outlines.'),
+            const _SectionLabel('More', key: Key('layers-group-more')),
             ...appearance,
-            const _SubLabel('Icons and names', key: Key('layers-icons-names')),
-            const MapLookControls(),
-            const ColourByControl(),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-              child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
-            ),
-            if (drive != null) ...[
-              _SectionLabel(filterCount == 0 ? title('filters', 'Filters') : '${title('filters', 'Filters')} · $filterCount', key: const Key('layers-group-filters'), hint: hint('filters', 'Show only part of the data.')),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: CoverageOptionsBody(model: drive)),
-              _NavRow(
-                key: const Key('layers-filter'),
-                title: 'Filter pings and cells',
-                trailing: model.filter.activeCount == 0 ? null : '${model.filter.activeCount} active',
-                onTap: () => showMapFilterSheet(context, drive),
-              ),
-            ],
-            const _SectionLabel('More'),
             _NavRow(
               key: const Key('layers-credits'),
               title: 'Map credits',
@@ -252,6 +249,29 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
                   for (final r in inactive) _InactiveRow(row: r),
                 ],
               ),
+            ],
+            if (tab == LayersTab.filters && drive != null) ...[
+              const SizedBox(height: Gap.m),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: CoverageOptionsBody(model: drive)),
+              _NavRow(
+                key: const Key('layers-filter'),
+                title: 'Filter pings and cells',
+                trailing: model.filter.activeCount == 0 ? null : '${model.filter.activeCount} active',
+                onTap: () => showMapFilterSheet(context, drive),
+              ),
+            ],
+            if (tab == LayersTab.style) ...[
+              _SectionLabel(title('style', 'Map style'), key: const Key('layers-group-base')),
+              _BaseMapPicker(model: model),
+              section('appearance', 'Appearance', hintFallback: 'Sizes and colors.'),
+              const _SubLabel('Icons and names', key: Key('layers-icons-names')),
+              const MapLookControls(),
+              const ColourByControl(),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+                child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
+              ),
+            ],
           ],
         ),
       ),
@@ -583,6 +603,50 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 96),
           Expanded(child: Semantics(header: true, child: Text(title, style: t.textTheme.titleMedium, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis))),
           SizedBox(width: 96, child: Align(alignment: Alignment.centerRight, child: trailing)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tabs extends StatelessWidget {
+  final LayersTab selected;
+  final Map<LayersTab, String> labels;
+  final ValueChanged<LayersTab> onPick;
+  const _Tabs({required this.selected, required this.labels, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.colorScheme.outlineVariant))),
+      child: Row(
+        children: [
+          for (final MapEntry(key: tab, value: label) in labels.entries)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: tab == selected,
+                label: label,
+                excludeSemantics: true,
+                onTap: () => onPick(tab),
+                child: InkWell(
+                  key: Key('layers-tab-${tab.name}'),
+                  onTap: () => onPick(tab),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: Hit.min),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(width: 2, color: tab == selected ? t.colorScheme.primary : Colors.transparent))),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.textTheme.labelLarge?.copyWith(color: tab == selected ? t.colorScheme.onSurface : t.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

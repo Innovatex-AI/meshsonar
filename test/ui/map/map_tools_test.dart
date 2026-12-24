@@ -25,6 +25,7 @@ import 'package:meshsonar/ui/map/map_layers.dart' show PingColorMode;
 import 'package:meshsonar/ui/ping_cue.dart';
 import 'package:meshsonar/ui/region/stats_panel.dart' show regionStatsApiFactory;
 import 'package:meshsonar/ui/theme.dart';
+import '../../support/huge_screen.dart';
 
 import '../fakes.dart';
 import '../settings_controls_test.dart' show openSettings, show;
@@ -47,6 +48,7 @@ class _Sound implements PingSoundPlayer {
 Future<void> openFilter(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('drive-map-layers')));
   await settleLive(tester);
+  await openLayersTab(tester, 'filters');
   final list = find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first;
   await tester.scrollUntilVisible(find.byKey(const Key('layers-filter')), 200, scrollable: list);
   await settleLive(tester);
@@ -183,6 +185,7 @@ void main() {
       expect(find.byKey(const ValueKey('map-ping-miss')), findsNothing);
       await tester.tap(find.byKey(const Key('drive-map-layers')));
       await settleLive(tester);
+      await openLayersTab(tester, 'filters');
       await tester.scrollUntilVisible(find.byKey(const Key('layers-filter')), 200,
           scrollable: find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first);
       expect(find.descendant(of: find.byKey(const Key('layers-filter')), matching: find.text('1 active')), findsOneWidget,
