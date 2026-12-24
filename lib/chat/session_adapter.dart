@@ -76,12 +76,14 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   }
 
   /// Reads the radio's own history on a radio that has one (MeshSonar Firmware 2.4.0+), once the first message sync of this
-  /// link has finished. Call after the channel slots were read: channel messages are matched by the channel's key.
-  void startHistory() {
+  /// link has finished. Call again whenever the channel slots were read: channel messages are matched by the channel's key,
+  /// and those of a channel not known before are read then.
+  void startHistory({Duration retryAfter = const Duration(seconds: 30)}) {
+    if (_history != null) return _history!.channelsRead();
     final chat = _chat;
     final id = radioId;
     final s = session;
-    if (chat == null || id == null || _disposed || _history != null || s is! r.HistoryLink) return;
+    if (chat == null || id == null || _disposed || s is! r.HistoryLink) return;
     final link = s as r.HistoryLink;
     if (!link.hasMessageHistory) return;
     final h = _history = RadioHistorySync(
@@ -91,10 +93,15 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
       quiet: () => link.quietForHistory,
       book: chat.historyBook(id),
       log: chat.log.addChat,
+      takes: link.takesMessageHistory,
+      retryAfter: retryAfter,
     );
     chat.onReadOnPhone = h.readOnPhone;
-    unawaited(link.firstDrainDone.then((_) => h.start()));
+    // A first message sync that never ends must not keep the history away.
+    unawaited(link.firstDrainDone.timeout(firstSyncAtMost, onTimeout: () {}).then((_) => h.start()));
   }
+
+  static const Duration firstSyncAtMost = Duration(seconds: 45);
 
   /// The history sync of this link, for tests; null on a radio without one.
   RadioHistorySync? get history => _history;

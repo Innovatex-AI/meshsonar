@@ -312,6 +312,12 @@ ON CONFLICT(conv_key) DO UPDATE SET
   /// Marks one message read. The caller rebuilds the conversation row.
   void setRead(String id) => db.raw.execute('UPDATE messages SET read = 1 WHERE id = ?', [id]);
 
+  /// The newest [limit] messages of [radioId], newest first.
+  List<ChatMessage> newestOf(String radioId, int limit) => _where('radio_id = ? ORDER BY ts_local_ms DESC, seq DESC LIMIT ?', [radioId, limit]);
+
+  /// The number of the last row written.
+  int lastSeq() => db.raw.select('SELECT max(seq) AS n FROM messages').first['n'] as int? ?? 0;
+
   /// The radio started a new history: its record ids mean nothing any more.
   void forgetHistoryIds(String radioId) => db.raw.execute('UPDATE messages SET history_id = NULL WHERE radio_id = ? AND history_id IS NOT NULL', [radioId]);
 

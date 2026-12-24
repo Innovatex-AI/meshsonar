@@ -65,6 +65,9 @@ abstract interface class HistoryLink {
   /// The radio on this link serves its history (MeshSonar Firmware 2.4.0 or newer).
   bool get hasMessageHistory;
 
+  /// It also takes the messages it does not have (2.4.3 or newer).
+  bool get takesMessageHistory;
+
   /// Pushes of this link as received; the history frames are among them.
   Stream<Uint8List> get historyPushes;
   Future<void> sendHistory(Uint8List frame);

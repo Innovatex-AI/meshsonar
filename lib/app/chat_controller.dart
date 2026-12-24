@@ -231,19 +231,40 @@ class ChatController extends ChangeNotifier {
       channelsRead = await admin.syncFromRadio(id!);
     }
     adapter.takeMessages();
-    // Not without the channels: a channel message in the radio's history whose channel is unknown would be passed over for
-    // good. It stays on the radio for the next connect or refresh.
-    if (channelsRead) adapter.startHistory();
+    // Direct messages do not need the channels. The messages of a channel not known yet are read once it is.
+    adapter.startHistory(retryAfter: historyRetryAfter);
+    if (!channelsRead && identical(_session, session) && session.isConnected) _retryChannels(session, id!);
     service.notifyRadioReady();
     // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
     if (identical(_session, session)) rooms.onSession(session, id);
     _changed();
   }
 
+  Timer? _channelRetry;
+
+  /// The channels could not be read on connect: tried again until they are.
+  void _retryChannels(r.RadioSession session, String id) {
+    _channelRetry?.cancel();
+    _channelRetry = Timer(channelRetryEvery, () async {
+      if (!identical(_session, session) || !session.isConnected) return;
+      final ok = await admin.syncFromRadio(id);
+      if (!identical(_session, session)) return;
+      if (!ok) return _retryChannels(session, id);
+      _adapter?.startHistory();
+      _changed();
+    });
+  }
+
+  @visibleForTesting
+  Duration historyRetryAfter = const Duration(seconds: 30);
+  @visibleForTesting
+  Duration channelRetryEvery = const Duration(seconds: 15);
+
   /// The history sync of the radio connected now, for tests and the log; null on a radio without one.
   RadioHistorySync? get history => _adapter?.history;
 
   Future<void> _unbind() async {
+    _channelRetry?.cancel();
     // Not awaited: cancelling a stream subscription never completes under fake async (same reason as RadioSessionImpl.close).
     unawaited(_linkSub?.cancel());
     _linkSub = null;

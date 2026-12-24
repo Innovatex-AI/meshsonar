@@ -20,7 +20,7 @@ import 'ping_gate.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
 import 'radio_health.dart';
-import 'radio_history.dart' show servesHistory;
+import 'radio_history.dart' show HistCmd, servesHistory, takesHistory;
 import 'repeater_radio.dart';
 import 'session.dart';
 import 'tools/link_tools_radio.dart';
@@ -150,10 +150,16 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
   }
 
   @override
+  bool get takesMessageHistory {
+    final di = _mc?.deviceInfo;
+    return di != null && takesHistory(MeshSonarFw.tryParse(di));
+  }
+
+  @override
   Stream<Uint8List> get historyPushes => _mc?.rawPushes ?? const Stream.empty();
 
   @override
-  Future<void> sendHistory(Uint8List frame) => _need().sendNoReply(frame);
+  Future<void> sendHistory(Uint8List frame) => _need().sendNoReply(frame, log: frame[0] != HistCmd.put);
 
   @override
   Future<void> get firstDrainDone => _mc?.sync.firstDrainDone ?? Completer<void>().future;

@@ -17,7 +17,19 @@ class Book implements RadioHistoryBook {
   int caught = 0;
   List<HistReadMark> marks = [];
   @override
-  int get nextId => storeId == null ? 0 : high + 1;
+  int get lastId => storeId == null ? 0 : high;
+  @override
+  Future<int> place() async => storeId == null ? 0 : high + 1;
+  bool same = true;
+  @override
+  bool sameHistory(List<HistRecord> records, HistDone d) => same;
+  List<HistRecord> toGive = [];
+  final List<HistPutAck> taken = [];
+  @override
+  Future<HistOffer> offer() async => HistOffer(toGive, (a) {
+        taken.add(a);
+        toGive = [];
+      });
   @override
   void newStore(int id) {
     storeId = id;
@@ -216,8 +228,9 @@ void main() {
         ..high = 15;
       s.start();
       await wait();
-      expect(froms(0), 16);
-      expect(froms(1), 0);
+      expect(froms(0), 15, reason: 'the last record it has');
+      expect(froms(1), 1);
+      expect(froms(2), greaterThan(1));
       expect(book.got, records);
       expect((book.storeId, book.stores), (1, 1));
     });
