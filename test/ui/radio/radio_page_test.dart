@@ -8,6 +8,7 @@ import 'package:meshsonar/radio/tools/radio_tools.dart';
 import 'package:meshsonar/radio/tools/tool_frames.dart' show ToolCmd;
 import 'package:meshsonar/ui/design/app_surfaces.dart' show AppSheetScaffold, dismissAppToast;
 import 'package:meshsonar/core/radio_presets.dart';
+import 'package:meshsonar/ui/radio/inset_list.dart';
 import 'package:meshsonar/ui/radio/radio_page.dart';
 
 import '../../support/device_radio_fake.dart';
@@ -423,4 +424,10 @@ void batteryTypeTests() {
       await done(tester);
     });
   }
+
+  testWidgets('a row narrower than its group starts at the left edge like the others', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: InsetGroup(rows: [InsetRow(title: 'Wide', value: 'Yes'), SizedBox(key: Key('narrow'), width: 80, height: 40)]))));
+    expect(tester.getTopLeft(find.byKey(const Key('narrow'))).dx, tester.getTopLeft(find.byType(InsetRow)).dx);
+  });
 }
