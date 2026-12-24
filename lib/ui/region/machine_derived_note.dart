@@ -19,8 +19,7 @@ class MachineDerivedNote extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            // Build 76: one short line (it was a three-line paragraph under the header on a phone).
-            'Approximate border: $regionName was outlined automatically and not reviewed yet.',
+            '$regionName: the border is approximate.',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),

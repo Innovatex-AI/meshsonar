@@ -141,7 +141,7 @@ class ToolsList extends StatelessWidget {
           minVerticalPadding: Gap.s,
           leading: Icon(icon),
           title: Text(title),
-          subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(subtitle),
           trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         );

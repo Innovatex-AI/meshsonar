@@ -145,7 +145,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
                   child: Text(
                     _countText(shown.length, placed, all.length, hint: !largeAccessibilityText(context)),
                     key: const Key('contacts-map-count'),
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
