@@ -18,6 +18,8 @@ import 'package:meshsonar/main.dart' as app;
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
 
+// ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'chat_harness.dart' show closeAntennaSheet;
 import 'read_only_http.dart';
 import 'screens.dart';
@@ -301,6 +303,23 @@ class _Todo {
   _Todo(this.item, this.scroll, this.before);
 }
 
+/// Notes the links that would open the phone's browser or mail, so the app under test stays in front.
+class _Links extends UrlLauncherPlatform {
+  final List<String> opened;
+  _Links(this.opened);
+  @override
+  get linkDelegate => null;
+  @override
+  Future<bool> canLaunch(String url) async => true;
+  @override
+  Future<bool> supportsMode(PreferredLaunchMode mode) async => true;
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add('launch $url');
+    return true;
+  }
+}
+
 class _Crawler {
   final WidgetTester t;
   final Future<void> Function() home;
@@ -339,10 +358,10 @@ class _Crawler {
         final was = p.pixels;
         p.jumpTo((was + p.viewportDimension * 0.7).clamp(0, p.maxScrollExtent));
         await pumpFor(t, const Duration(milliseconds: 250));
-        if (!p.hasPixels || (p.pixels - was).abs() < 1) break;
+        if (_list() != p || !p.hasPixels || (p.pixels - was).abs() < 1) break;
         take(p.pixels);
       }
-      if (p.hasPixels) p.jumpTo(0);
+      if (_list() == p && p.hasPixels) p.jumpTo(0);
       await pumpFor(t, const Duration(milliseconds: 200));
     }
     return out;
@@ -352,17 +371,19 @@ class _Crawler {
     _Item? hit() => _items(t).where((i) => i.id == id).firstOrNull;
     var i = hit();
     if (i != null) return i;
-    final p = _list();
+    // The list is asked for again after every wait: a page can drop it meanwhile (a log cleared a moment ago).
+    var p = _list();
     if (p == null || !p.hasPixels) return null;
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
     // The list grew or shrank since: look through all of it.
-    for (var at = 0.0; i == null && p.hasPixels; at += p.viewportDimension * 0.6) {
+    for (var at = 0.0; i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
+      if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
       i = hit();
-      if (at >= p.maxScrollExtent || p.viewportDimension < 1) break;
+      if (at.isInfinite) break;
     }
     return i;
   }
@@ -555,7 +576,8 @@ void main() {
   testWidgets('crawl ${_roots.join(' ')}', (t) async {
     final refused = <String>[], outside = <String>[], errors = <Object>[];
     HttpOverrides.global = ReadOnlyHttp(refused);
-    for (final c in ['plugins.flutter.io/url_launcher', 'plugins.flutter.io/url_launcher_linux', 'dev.fluttercommunity.plus/share']) {
+    UrlLauncherPlatform.instance = _Links(outside);
+    for (final c in ['dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
         return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
@@ -642,6 +664,11 @@ void main() {
             started = true;
           } else if (parts.length > 2) {
             final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
+            // A phone with no position starts on All regions, which has no live map, packets or nodes: pick one.
+            if (!await waitFor(t, strip, timeout: const Duration(seconds: 8))) {
+              ShellController.active!.openNetwork(NetworkRequest.section(NetworkSection.byName(parts[2])!, region: 'cmh'));
+              await waitFor(t, strip);
+            }
             await t.ensureVisible(strip);
             await pumpFor(t, const Duration(milliseconds: 300));
             await t.tap(strip);
