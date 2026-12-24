@@ -145,7 +145,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     await _guard(() async {
       final v = res.trim();
       String? scope;
-      if (v.isNotEmpty) scope = ChannelAdmin.normaliseHashtag(v).substring(1);
+      if (v.isNotEmpty) scope = ChannelAdmin.checkRegionName(v);
       await c.admin.edit(ch, regionScope: scope);
       await _loadKey();
     });
