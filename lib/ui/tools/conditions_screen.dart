@@ -18,6 +18,7 @@ import '../../core/startup_location.dart' show MapStartKind;
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/adaptive_tiles.dart';
+import '../design/app_surfaces.dart' show showAppToast;
 import '../map/look_marker.dart';
 import '../map/map_preview.dart';
 import '../widgets.dart' show StatStrip, StatTile;
@@ -81,7 +82,14 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     final rs = await Future.wait([api.fetch(spot.lat, spot.lon), api.fetchIndex()]);
     if (!mounted) return;
     setState(() {
-      _res = rs[0] as RegionFetch<Conditions>;
+      final fresh = rs[0] as RegionFetch<Conditions>;
+      // A failed refresh leaves the forecast that is there and says so.
+      if (fresh.data == null && _res?.data != null) {
+        _loading = false;
+        showAppToast(context, 'Could not refresh. ${fresh.error ?? 'Try again in a moment.'}');
+        return;
+      }
+      _res = fresh;
       // The map is extra: without the index the page still shows the numbers.
       _index = (rs[1] as RegionFetch<ConditionsIndex>).data;
       _loading = false;
@@ -132,7 +140,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
           if (best != null && best.outlook > (cur?.outlook ?? 0))
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-              child: Text('Best ahead: ${hourOutlook(best).word.toLowerCase()} around ${tf.hourLabel(best.t.toLocal())}.', style: t.textTheme.bodyMedium),
+              child: Text('Best ahead: ${hourOutlook(best).word.toLowerCase()} ${_dayHour(best.t, now, sentence: true)}.', style: t.textTheme.bodyMedium),
             ),
           if (_index != null && _api != null && _index!.drawable.isNotEmpty) ...[
             _heading('Map'),
@@ -140,7 +148,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
           ],
           if (ahead.isNotEmpty) ...[
             _heading('Next hours'),
-            for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band),
+            for (var i = 0; i < ahead.length; i++) _HourRow(key: Key('conditions-hour-$i'), hour: ahead[i], band: band, now: now),
           ],
         ],
       _LabTab.links => [
@@ -265,7 +273,7 @@ class _Figures extends StatelessWidget {
             valueKey: const Key('conditions-fig-horizon'),
           ),
           StatTile(
-            label: peak == null ? 'Best in 48 h' : 'Best in 48 h, ${tf.hourLabel(peak.t.toLocal())}',
+            label: peak == null ? 'Best in 48 h' : 'Best in 48 h, ${_dayHour(peak.t, now)}',
             value: peak == null ? '—' : '${peak.outlook}/10',
             valueKey: const Key('conditions-fig-best'),
           ),
@@ -294,14 +302,28 @@ class _BalloonSection extends StatefulWidget {
 }
 
 class _BalloonSectionState extends State<_BalloonSection> {
-  static final Map<String, Future<RegionFetch<Sonde>>> _cache = {};
+  static final Map<String, (DateTime, Future<RegionFetch<Sonde>>)> _cache = {};
   Future<RegionFetch<Sonde>>? _f;
 
   @override
   void initState() {
     super.initState();
     final api = widget.api, at = widget.at;
-    if (api != null && at != null) _f = _cache.putIfAbsent('${at.lat.toStringAsFixed(1)},${at.lon.toStringAsFixed(1)}', () => api.fetchSonde(at.lat, at.lon));
+    if (api == null || at == null) return;
+    final key = '${at.lat.toStringAsFixed(1)},${at.lon.toStringAsFixed(1)}';
+    final kept = _cache[key];
+    // Balloons go up twice a day: an hour old is fresh. A read that failed is not kept.
+    if (kept != null && DateTime.now().difference(kept.$1) < const Duration(hours: 1)) {
+      _f = kept.$2;
+      return;
+    }
+    final f = _f = api.fetchSonde(at.lat, at.lon);
+    _cache[key] = (DateTime.now(), f);
+    f.then((r) {
+      if (r.data == null && !r.notFound && identical(_cache[key]?.$2, f)) _cache.remove(key);
+    }, onError: (_) {
+      _cache.remove(key);
+    });
   }
 
   ConditionsHour? _modelAt(DateTime valid) {
@@ -371,7 +393,7 @@ class _BalloonSectionState extends State<_BalloonSection> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
             child: Text('A duct is a layer where the air bends radio back toward the ground. One thick and strong enough traps 915 MHz and carries it far past the horizon. '
-                'Data: NOAA radiosondes via the Iowa Environmental Mesonet, launched twice a day (6 AM and 6 PM Central).',
+                'Data: NOAA radiosondes via the Iowa Environmental Mesonet, launched twice a day.',
                 style: t.textTheme.bodySmall),
           ),
         ]);
@@ -425,7 +447,8 @@ class _NowCard extends StatelessWidget {
 class _HourRow extends StatelessWidget {
   final ConditionsHour hour;
   final String band;
-  const _HourRow({super.key, required this.hour, required this.band});
+  final DateTime now;
+  const _HourRow({super.key, required this.hour, required this.band, required this.now});
 
   @override
   Widget build(BuildContext context) {
@@ -439,11 +462,11 @@ class _HourRow extends StatelessWidget {
     // At the largest text an hour is one or two lines: the time and the word, plus "Duct" when there is one.
     if (largeAccessibilityText(context)) {
       return AppListTile(
-        title: Text('${tf.hourLabel(hour.t.toLocal())}: ${o.word}${duct ? '. Duct' : ''}'),
+        title: Text('${_dayHour(hour.t, now)}: ${o.word}${duct ? '. Duct' : ''}'),
       );
     }
     return AppListTile(
-      title: Text('${tf.hourLabel(hour.t.toLocal())}  ${o.word}'),
+      title: Text('${_dayHour(hour.t, now)}  ${o.word}'),
       subtitle: Text(parts.join(', ')),
       trailing: SizedBox(width: 56, child: _Meter(value: hour.outlook, color: _toneColor(context, o.tone))),
     );
@@ -462,6 +485,17 @@ class _Meter extends StatelessWidget {
           child: LinearProgressIndicator(value: value / 10, minHeight: 6, color: color, backgroundColor: color.withValues(alpha: 0.18)),
         ),
       );
+}
+
+/// An hour that may be on another day: "6 PM" today, "Tomorrow 6 PM", then "Sat 6 PM".
+String _dayHour(DateTime t, DateTime now, {bool sentence = false}) {
+  final a = tf.wallClock(t), b = tf.wallClock(now);
+  final days = DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(b.year, b.month, b.day)).inDays;
+  final hour = tf.hourLabel(t);
+  if (days == 0) return sentence ? 'around $hour' : hour;
+  if (days == 1) return sentence ? 'tomorrow around $hour' : 'Tomorrow $hour';
+  final day = const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][a.weekday - 1];
+  return sentence ? '$day around $hour' : '$day $hour';
 }
 
 String _signed(int v) => v > 0 ? '+$v' : '$v';

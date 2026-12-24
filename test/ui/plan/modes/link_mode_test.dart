@@ -47,13 +47,20 @@ void main() {
       expect(find.text('Works (Estimate)'), findsOneWidget);
       expect(find.byKey(const Key('link-disagree')), findsOneWidget, reason: 'model margin -126 dB says Unlikely; 41 packets say it works');
       expect(find.textContaining('41 packets heard'), findsOneWidget);
-      expect(find.text('Measured mean SNR'), findsOneWidget, reason: 'the figure is under The numbers');
+      await tapIn(tester, find.byKey(const Key('link-details')));
+      await settle(tester);
+      expect(find.text('Measured mean SNR'), findsOneWidget, reason: 'the figure is under Details');
       expect(find.textContaining('mean SNR 2.5 dB'), findsNothing);
       expect(find.byKey(const Key('link-confidence')), findsOneWidget);
       expect(find.textContaining('Confidence: Measured'), findsOneWidget);
       expect(find.byKey(const Key('link-profile')), findsOneWidget);
-      expect(find.byKey(const Key('link-ridge')), findsOneWidget);
+      // A link that works is not told to raise an antenna over the hill in the same breath (Dec 24 2026).
+      expect(find.byKey(const Key('link-ridge')), findsNothing);
+      expect(find.text('What to change'), findsNothing);
+      expect(find.byKey(const Key('link-raise')), findsNothing);
+      expect(find.byKey(const Key('link-raise-apply')), findsNothing);
       expect(find.byKey(const Key('link-relay-find')), findsNothing, reason: 'a link that works needs no relay');
+      expect(find.byKey(const Key('link-run')), findsNothing, reason: 'the answer is up to date: nothing to press');
       expect(find.byKey(const Key('link-snap-a')), findsNothing, reason: 'existing repeaters are not moved');
       // The pair is drawn by its verdict and the ridge is flagged on the map at the server's point.
       expect(st.overlayForTest.plan.links.single.verdict.name, 'likely');
@@ -74,6 +81,8 @@ void main() {
 
       expect(find.text('Works (Estimate)'), findsOneWidget);
       expect(find.byKey(const Key('link-disagree')), findsNothing, reason: 'the drive model and the 41 packets agree');
+      await tapIn(tester, find.byKey(const Key('link-details')));
+      await settle(tester);
       expect(find.textContaining('from drive data'), findsWidgets);
       expect(find.byKey(const Key('link-profile-margin')), findsOneWidget);
       expect(find.text('Older terrain-only model (not used for the verdict)'), findsOneWidget);
@@ -91,6 +100,8 @@ void main() {
       c.addNode(name: 'Hill site', lat: 37.1, lon: -80.2, heightM: 10);
       final b = c.addNode(name: 'Walker', lat: 37.12, lon: -80.14, role: PlanNodeRole.handheld);
       await settle(tester);
+      await tapIn(tester, find.byKey(const Key('link-advanced')));
+      await settle(tester);
       await tapIn(tester, find.byKey(const Key('link-dir-down')));
       await settle(tester);
       expect(tester.state<LinkModeBodyState>(find.byType(LinkModeBody)).direction, PlanDirection.down);
@@ -98,17 +109,20 @@ void main() {
       expect(h.client.planLinkAsks.last.toJson(), _fixture('plan-link.estimate.request'));
 
       expect(find.text('Unlikely (Estimate)'), findsOneWidget);
-      expect(find.byKey(const Key('link-raise')), findsOneWidget);
-      expect(find.textContaining(RegExp(r'^Raise Walker .+ to clear (the hill|the ground in between)\.$')), findsOneWidget,
-          reason: 'B is the lower antenna, the raise goes there; plain words (round 4 P-U4)');
-      expect(find.textContaining('Fresnel zone.'), findsNothing, reason: 'the 60 % figure is under The numbers');
-      expect(find.byKey(const Key('link-margin')), findsOneWidget, reason: 'the link margin is under The numbers');
+      // 188 m of mast is not advice (Dec 24 2026): a relay is.
+      expect(find.byKey(const Key('link-raise')), findsNothing);
+      expect(find.byKey(const Key('link-raise-apply')), findsNothing);
+      expect(find.byKey(const Key('link-raise-relay')), findsOneWidget);
+      expect(find.textContaining('Fresnel zone.'), findsNothing, reason: 'the 60 % figure is under Details');
+      await tapIn(tester, find.byKey(const Key('link-details')));
+      await settle(tester);
+      expect(find.byKey(const Key('link-margin')), findsOneWidget, reason: 'the link margin is under Details');
       // Site parity (meshsonar.com/plan, Dec 2026): delivery chance = Phi(margin / 8 dB); line of sight in the site's words.
       expect(find.byKey(const Key('link-chance')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const Key('link-chance')), matching: find.textContaining(RegExp(r'^(under 1%|over 99%|\d{1,2}%)$'))), findsOneWidget);
       expect(find.descendant(of: find.byKey(const Key('link-los')), matching: find.textContaining(RegExp(r'^(Clear|\d+% open|Blocked \d+%)$'))), findsOneWidget);
       expect(find.textContaining(RegExp(r'-\d+ ?%')), findsNothing, reason: 'never a negative percent');
-      expect(tester.getTopLeft(find.byKey(const Key('link-raise'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('link-margin'))).dy),
+      expect(tester.getTopLeft(find.byKey(const Key('link-raise-relay'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('link-margin'))).dy),
           reason: 'advice before the figures');
       // Link no longer repeats the radio and tree settings (they live in Radio and trees).
       for (final gone in const ['link-radio', 'link-canopy', 'link-clutter']) {
@@ -128,11 +142,18 @@ void main() {
       expect(h.client.planLinkAsks.last.hbM, 3);
       expect(c.plan.receiverM, 3);
 
-      // One tap applies the raise (one undo step).
+      // A raise somebody can build: one tap applies it (one undo step).
+      final j = _fixture('plan-link.estimate.profile.response');
+      (j['tightest'] as Map)['raiseM'] = 12;
+      h.client.planLinkResult = PlanLinkResult.parse(j);
+      c.setReceiverM(2);
+      await settle(tester);
+      expect(find.textContaining(RegExp(r'^Raise Walker .+ to clear (the hill|the ground in between)\.$')), findsOneWidget,
+          reason: 'B is the lower antenna, the raise goes there; plain words (round 4 P-U4)');
       await tapIn(tester, find.byKey(const Key('link-raise-apply')));
       await settle(tester);
-      expect(c.plan.node(b.id)!.heightM, 3 + 188);
-      expect(h.client.planLinkAsks.last.hbM, 191);
+      expect(c.plan.node(b.id)!.heightM, 2 + 12);
+      expect(h.client.planLinkAsks.last.hbM, 14);
       c.undo();
       await settle(tester);
       expect(c.plan.node(b.id)!.heightM, isNull);
@@ -282,6 +303,8 @@ void main() {
       c.addNode(name: 'A', lat: 40.10, lon: -82.90);
       c.addNode(name: 'B', lat: 40.15, lon: -82.80);
       await settle(tester);
+      await tapIn(tester, find.byKey(const Key('link-details')));
+      await settle(tester);
       expect(find.textContaining(RegExp(r'^Drive data near A: 2 drive cells within .+; near B: no drives within .+ \(unobserved, estimate\)\.$')), findsOneWidget);
       await drain(tester);
     });
@@ -293,6 +316,8 @@ void main() {
       final st = await openPlanner(tester, h);
       st.controller!.addNode(name: 'A', lat: 37.1, lon: -80.2, heightM: 10);
       st.controller!.addNode(name: 'B', lat: 37.12, lon: -80.14, heightM: 1.5);
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('link-details')));
       await settle(tester);
       await tapIn(tester, find.byKey(const Key('link-glossary')));
       await settle(tester);
@@ -321,6 +346,10 @@ void main() {
         await settle(tester);
         await tapIn(tester, find.byKey(const Key('link-relay-find')));
         await settle(tester);
+      await tapIn(tester, find.byKey(const Key('link-advanced')));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('link-details')));
+      await settle(tester);
         await tester.ensureVisible(find.byKey(const Key('link-receiver')));
         await settle(tester);
         expect(tester.takeException(), isNull, reason: 'link mode at ${scale}x');

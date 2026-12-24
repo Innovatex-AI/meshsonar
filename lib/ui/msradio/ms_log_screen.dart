@@ -36,7 +36,7 @@ class MsLogScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         key: const Key('ms-log-screen'),
-        appBar: AppBar(title: const Text('Log and backlog')),
+        appBar: AppBar(title: const Text('Radio log')),
         body: MsLive<MsLog>(
           c: c,
           every: const Duration(seconds: 5),
@@ -111,10 +111,10 @@ class _LogBodyState extends State<_LogBody> {
     final total = hourly.fold<int>(0, (a, b) => a + b);
     return MsBody(listKey: const Key('ms-log-list'), children: [
       if (widget.live.refreshError != null) MsBanner('Not updated: ${widget.live.refreshError}'),
-      InsetGroup(header: 'Backlog', rows: [
+      InsetGroup(header: 'Waiting to send', rows: [
         MsValueRow('Waiting to upload', msCount(l?.pending)),
-        MsValueRow('Sent from backlog', msCount(l?.backlogSent)),
-        MsValueRow('Oldest waiting', l?.backlogMaxS == null || (l?.pending ?? 0) == 0 ? '—' : msDuration(l!.backlogMaxS)),
+        MsValueRow('Sent later', msCount(l?.backlogSent)),
+        MsValueRow('Oldest waiting', l?.pending == 0 ? 'None' : msDuration(l?.backlogMaxS)),
         MsValueRow('Dropped', msCount(l?.dropped)),
       ]),
       InsetGroup(header: 'Log', rows: [
@@ -154,8 +154,7 @@ class _LogBodyState extends State<_LogBody> {
           key: const Key('ms-log-map'),
           icon: Icons.map_outlined,
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MsLogMapScreen(widget.c, which: _which)))),
-      const MsNote('The log stays on the radio and on this phone. This app never uploads it: what the radio shared, it sent '
-          'to MeshSonar itself.'),
+      const MsNote('The saved log stays on this phone. It is not uploaded.'),
     ]);
   }
 }
@@ -246,7 +245,7 @@ class _MsLogMapScreenState extends State<MsLogMapScreen> {
             '${_loading ? ', still reading the log…' : (_hasMore ? ' so far.' : '.')}'),
         if (_hasMore && !_loading)
           MsButton('Load more', key: const Key('ms-log-map-more'), icon: Icons.expand_more_rounded, onPressed: _more),
-        const MsNote('These records come from the radio\'s own log and stay on this phone. They are not uploaded.'),
+        const MsNote('These points stay on this phone. They are not uploaded.'),
       ]),
     );
   }

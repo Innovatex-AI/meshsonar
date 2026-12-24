@@ -31,6 +31,7 @@ import 'inbound.dart' show FloodScope;
 import 'packet.dart';
 import 'protocol.dart';
 import 'radio_api.dart';
+import 'scope_guard.dart' show encodeSetFloodScope;
 
 /// What every MeshSonar ping starts with on the channel.
 const String pingPrefix = 'MS:';
@@ -481,7 +482,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     secret ??= wellKnownChannelSecret(_config.channel);
     if (secret == null) {
       // Without the key we can't tell our echoes apart, and every ping would look like "heard nothing".
-      throw StateError('Cannot recognise echoes on ${_config.channel}: channel key unknown');
+      throw StateError('Cannot recognize echoes on ${_config.channel}: channel key unknown');
     }
     _channelIndex = idx;
     _secret = secret;
@@ -647,10 +648,24 @@ class DefaultWardriveEngine implements WardriveEngine {
     );
   }
 
+  /// The automatic pings have asked for a usable fix for [noGpsHintAfter] and got none: where the car is now is not known.
+  /// (A listen-only or manual drive does not ask, so it cannot tell.)
+  bool get _positionLost {
+    final since = _noFixSinceMono;
+    return !_config.listenOnly && _config.intervalSec > 0 && since != null && _mono() - since >= noGpsHintAfter;
+  }
+
   /// Emits one rx-kind [DrivePing] per repeater heard since the last flush, then resets the window. Called at
   /// [passiveFlushInterval] elapsed, [passiveFlushDistanceM] moved, or when listen-only stops (so a partial batch
   /// is never silently lost).
   void _flushPassive() {
+    if (_positionLost) {
+      // A tunnel or Location switched off: these packets would be put on the map at the last known spot, maybe miles back.
+      _passiveBest.clear();
+      _passiveOrigin = null;
+      _passiveFlushDeadline = _clock().add(passiveFlushInterval);
+      return;
+    }
     final fix = _lastFix;
     final origin = _passiveOrigin ?? (fix == null ? null : (lat: fix.lat, lon: fix.lon));
     if (_passiveBest.isNotEmpty && origin != null) {
@@ -1634,7 +1649,21 @@ class DefaultWardriveEngine implements WardriveEngine {
     await _overhearSub?.cancel();
     _overhearSub = null;
     _collector = null;
+    await _clearDriveScope();
     _stopping = false;
     _setStatus(EngineState.idle, 'Stopped');
+  }
+
+  /// The region the drive put on the radio stays in its memory until it reboots, for whatever app sends next. Taken off
+  /// here; the guard is reset first, so a message queued at the same moment sets its own region again.
+  Future<void> _clearDriveScope() async {
+    final lk = link;
+    if (floodScope == null || lk is! MeshCoreCompanionLink || !lk.isConnected || !lk.scopeGuard.supported) return;
+    lk.scopeGuard.reset();
+    try {
+      await lk.sendToolCommand(encodeSetFloodScope(FloodScope.radioDefault));
+    } catch (_) {
+      // the link dropped: the first send of the next one clears it
+    }
   }
 }

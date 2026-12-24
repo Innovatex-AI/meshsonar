@@ -41,14 +41,14 @@ class ToolEntry {
 const List<ToolEntry> toolEntries = [
   ToolEntry('path', 'Path inspector', 'See which repeaters a packet went through', ToolGroup.network, aliases: ['path-inspector']),
   ToolEntry('trace', 'Trace viewer', 'How far a trace got and the signal at each repeater', ToolGroup.network, aliases: ['trace-viewer']),
-  ToolEntry('prefix', 'Prefix Tool', 'Find an unused ID for a new repeater', ToolGroup.network, aliases: ['prefix-tool']),
+  ToolEntry('prefix', 'Prefix tool', 'Find an unused ID for a new repeater', ToolGroup.network, aliases: ['prefix-tool']),
   ToolEntry('decode', 'Packet decoder', 'Paste a packet and read what is in it', ToolGroup.network),
   ToolEntry('status', 'Status', 'Is the network data arriving and up to date', ToolGroup.network),
-  ToolEntry('scope-audit', 'Scope audit', 'Which repeaters pass on which regions', ToolGroup.site),
+  ToolEntry('scope-audit', 'Region check', 'Which repeaters pass on which regions', ToolGroup.site),
   ToolEntry('compare', 'Compare observers', 'What two observers both hear, and what only one does', ToolGroup.site, aliases: ['observers-compare']),
-  ToolEntry('definition', 'Region definition', 'Which regions cover a spot on the map', ToolGroup.site, aliases: ['region', 'region-def']),
+  ToolEntry('definition', 'Regions at a spot', 'Which regions cover a spot on the map', ToolGroup.site, aliases: ['region', 'region-def']),
   ToolEntry('radio-trace', 'Trace path', 'Signal at every hop of a route', ToolGroup.radio, aliases: ['trace-path', 'send-trace']),
-  ToolEntry('discover', 'Discover nearby nodes', 'Repeaters and rooms that hear you directly', ToolGroup.radio),
+  ToolEntry('discover', 'Discover nearby nodes', 'Repeaters your radio can reach directly', ToolGroup.radio),
   ToolEntry('adverts', 'Announce', 'Announce your radio, see who announced', ToolGroup.radio),
   ToolEntry('rx-log', 'Rx log', 'Every packet your radio hears', ToolGroup.radio, aliases: ['rxlog', 'rx_log']),
   ToolEntry('noise', 'Noise floor', 'Interference and airtime', ToolGroup.radio, aliases: ['noise-floor']),
@@ -251,7 +251,7 @@ class _ToolsSectionState extends State<ToolsSection> {
         else ...[
           // The radio tools are one list, on the Tools tab (app overhaul): not repeated here. Their ids still open them.
           InsetGroup(header: 'Look things up', rows: _rows(ToolGroup.network)),
-          InsetGroup(header: 'More tools', footer: 'Web pages that open inside the app. They need an internet connection.', rows: _rows(ToolGroup.site)),
+          InsetGroup(header: 'More tools', rows: _rows(ToolGroup.site)),
         ],
       ],
     );

@@ -20,6 +20,14 @@ void main() {
     expect(g.commandFor(FloodScope.radioDefault), isNull);
   });
 
+  test('a new link clears once whatever a dropped link, a killed app or another app left on the radio', () {
+    final g = ScopeGuard(firmwareVerCode: 14)..reset();
+    final step = g.commandFor(null)!;
+    expect(step.cmd, [Cmd.setFloodScopeKey, 0]);
+    g.applied(step.target);
+    expect(g.commandFor(null), isNull);
+  });
+
   test('chat on a scoped channel sets the scope; the next ping clears it so it cannot leak', () {
     final g = ScopeGuard(firmwareVerCode: 14);
     final step = g.commandFor(FloodScope.key(key))!;
@@ -50,11 +58,11 @@ void main() {
     expect(g.commandFor(FloodScope.unscoped)!.cmd, [Cmd.setFloodScopeKey, 0]);
   });
 
-  test('disable stops all commands; reset forgets what was applied', () {
+  test('disable stops all commands; reset forgets what was applied but not that it may still be there', () {
     final g = ScopeGuard(firmwareVerCode: 14);
     g.applied(g.commandFor(FloodScope.key(key))!.target);
     g.reset();
-    expect(g.commandFor(null), isNull);
+    expect(g.commandFor(null)!.cmd, [Cmd.setFloodScopeKey, 0]);
     g.disable();
     expect(g.commandFor(FloodScope.key(key)), isNull);
   });

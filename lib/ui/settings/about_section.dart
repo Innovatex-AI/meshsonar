@@ -1,12 +1,10 @@
-// Settings > About: Help (how it works, the intro, report a problem, privacy policy; build 83), version and licences,
-// the map legend and the terms.
+// Settings > Help & about: Help (what's wrong, how it works, the map legend, report a problem, the policies) and About
+// (version, licenses). The map legend and the terms are in Help only; a search for them opens them (settings_screen.dart).
 import 'package:flutter/material.dart';
 
 import '../about_screen.dart';
 import '../app.dart';
-import '../map/legend_sheet.dart' show showMapLegend;
 import '../shell/more_help_screen.dart';
-import 'privacy_section.dart' show termsOfServiceRow;
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -20,7 +18,7 @@ List<Widget> aboutSectionRows(BuildContext context) {
         key: const Key('help'),
         leading: const Icon(Icons.help_outline),
         title: Text(settingsEntry('help').title),
-        subtitle: const Text('How it works, map legend, report a problem.'),
+        subtitle: const Text('What went wrong, how it works, report a problem.'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () {
           final shell = ShellScope.maybeRead(context);
@@ -43,17 +41,5 @@ List<Widget> aboutSectionRows(BuildContext context) {
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
       ),
     ),
-    SettingsAnchor(
-      id: 'map-legend',
-      child: AppListTile(
-        key: const Key('map-legend'),
-        leading: const Icon(Icons.legend_toggle_rounded),
-        title: Text(settingsEntry('map-legend').title),
-        subtitle: const Text('What the colours and symbols on the maps mean.'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => showMapLegend(context),
-      ),
-    ),
-    termsOfServiceRow(context),
   ];
 }

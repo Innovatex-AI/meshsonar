@@ -27,6 +27,7 @@ import '../analytics/site_page_view.dart';
 import '../tools/path_inspector_screen.dart';
 import '../tools/prefix_tool_screen.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
+import '../keep_loaded.dart' show refreshFailedText;
 import '../tools/trace_viewer_screen.dart';
 import 'packet_detail_body.dart';
 
@@ -102,6 +103,8 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         _error = e;
         _loading = false;
       });
+      // A failed refresh leaves the packet that is there and says so.
+      if (_read != null) showAppToast(context, refreshFailedText(e));
     }
   }
 
@@ -141,7 +144,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
             PathInspectorScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialHops: o.path.join(' '), initialObserver: o.observer.id), '/tools/path'),
         onSharedId: (prefix) => _push(PrefixToolScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialPrefix: prefix), '/tools/prefix'),
         onTraceViewer: d.type == 9 ? () => _push(TraceViewerScreen(baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, initialHash: d.hash), '/tools/trace') : null,
-        onScopeAudit: (scope) => _push(SitePageView(baseUrl: widget.baseUrl, path: sitePathOfTool('scope-audit', scopeAuditArg(scope)), title: 'Scope audit'), '/tools/scope-audit'),
+        onScopeAudit: (scope) => _push(SitePageView(baseUrl: widget.baseUrl, path: sitePathOfTool('scope-audit', scopeAuditArg(scope)), title: 'Region check'), '/tools/scope-audit'),
       );
 
   NetworkRequest get _request => NetworkRequest.packet(widget.hash, region: widget.regionSlug);
@@ -181,7 +184,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
 
   Widget _body(BuildContext context) {
     final clock = widget.clock ?? DateTime.now;
-    final web = _request.toWebUri();
     final heardByRadio = _radio.isEmpty
         ? null
         : (snr: _radio.first.entry.snrDb, rssi: _radio.first.entry.rssiDbm, at: _radio.first.entry.at);
@@ -191,7 +193,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         expandSections: widget.expandSections,
         d: widget.local!,
         clock: clock,
-        web: web,
         cross: PacketCrossSource(
           networkObservers: net?.detail.observerCount,
           onOpenNetwork: net == null
@@ -214,7 +215,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
             ...mine.missing,
           ]),
           clock: clock,
-          web: web,
           onRetry: _load,
         );
       }
@@ -245,7 +245,6 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         onLoadMoreObservations: _more,
         loadingMore: _loadingMore,
         onRetry: _load,
-        web: web,
         clock: clock,
         regionSlug: widget.regionSlug,
         onShowOnMap: () => showPacketOnLiveMap(context, hash: r.detail.hash, regionSlug: widget.regionSlug, at: r.detail.firstSeen),

@@ -122,7 +122,7 @@ class RepeaterSheet extends StatelessWidget {
             child: Text(label, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(width: Gap.s),
-          Flexible(
+          Expanded(
             child: Text(
               value,
               key: key,
@@ -180,7 +180,7 @@ class RepeaterSheet extends StatelessWidget {
             stat(seenVerb, seenText(p.lastSeen, now), key: const Key('repeater-sheet-seen')),
             stat(
               'Distance from you',
-              distance == null ? 'No position fix' : units.distance(distance),
+              distance == null ? 'No GPS fix' : units.distance(distance),
               key: const Key('repeater-sheet-distance'),
             ),
             if (r != null) ...[
@@ -188,7 +188,7 @@ class RepeaterSheet extends StatelessWidget {
               if (r.snrMeanDb != null) stat('Mean SNR (24 h)', '${formatSnrShort(r.snrMeanDb!)} dB'),
               if (r.signalGrade != null) stat('Signal grade', r.signalGrade!),
               if (r.adverts24h != null) stat('Announces (24 h)', '${r.adverts24h}'),
-              if (r.neighbours != null) stat('Neighbours', '${r.neighbours}'),
+              if (r.neighbours != null) stat('Neighbors', '${r.neighbours}'),
               stat('Short ID', r.hashPrefix.toUpperCase() + (r.ambiguous ? ' (shared)' : '')),
             ],
             const SizedBox(height: Gap.s),

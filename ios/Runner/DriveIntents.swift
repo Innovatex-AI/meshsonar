@@ -20,14 +20,29 @@ private func openLink(_ s: String) async {
 }
 
 /// Calls Dart, first waiting up to [wait] seconds for the Flutter engine (it starts with the app the intent opened).
-private func ask(_ method: String, _ args: [String: Any] = [:], wait: TimeInterval = 8) async -> Any? {
+/// Asks again, within [wait], while there is no answer or Dart says the app is still starting. [timeout] is for one answer: a ping listens for repeaters
+/// for up to 15 seconds.
+private func ask(_ method: String, _ args: [String: Any] = [:], wait: TimeInterval = 8, timeout: TimeInterval = 8) async -> Any? {
   let deadline = Date().addingTimeInterval(wait)
   while !(await MainActor.run { MessagingChannel.shared.isReady }) && Date() < deadline {
     try? await Task.sleep(nanoseconds: 250_000_000)
   }
-  return await withCheckedContinuation { (c: CheckedContinuation<Any?, Never>) in
-    MessagingChannel.shared.call(method, args) { c.resume(returning: $0) }
+  while true {
+    let r = await withCheckedContinuation { (c: CheckedContinuation<Any?, Never>) in
+      MessagingChannel.shared.call(method, args, timeout: timeout) { c.resume(returning: $0) }
+    }
+    let starting = r == nil || (r as? [String: Any])?["starting"] as? Bool == true
+    guard starting, Date() < deadline else { return r }
+    try? await Task.sleep(nanoseconds: 500_000_000)
   }
+}
+
+private let notAnswering = "MeshSonar isn't answering yet. Try again in a moment."
+
+/// Presses one of the app's buttons (the same ones as on the car screen) and returns its answer in words.
+private func act(_ name: String) async -> String {
+  let r = await ask("action", ["name": name], timeout: 18) as? [String: Any]
+  return r?["message"] as? String ?? notAnswering
 }
 
 // MARK: Drive
@@ -36,9 +51,10 @@ struct StartDriveIntent: AppIntent {
   static var title: LocalizedStringResource = "Start drive"
   static var description = IntentDescription("Starts a coverage drive with your connected radio.")
   static var openAppWhenRun = true
-  func perform() async throws -> some IntentResult {
-    await openLink("meshsonar://drive/start")
-    return .result()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    await openLink("meshsonar://drive")
+    let said = await act("drive_start")
+    return .result(dialog: IntentDialog(stringLiteral: said))
   }
 }
 
@@ -49,7 +65,7 @@ private func speak(_ what: String, near: Bool = false) async -> [String: Any] {
     args["lat"] = c.latitude
     args["lon"] = c.longitude
   }
-  return await ask("speak", args, wait: 10) as? [String: Any] ?? ["ok": false, "text": "MeshSonar isn't answering yet. Try again in a moment."]
+  return await ask("speak", args, timeout: 18) as? [String: Any] ?? ["ok": false, "text": notAnswering]
 }
 
 /// Stops the drive and says what it did: "Drive saved. 42 minutes, 118 pings, 61 percent heard by a repeater."
@@ -119,7 +135,7 @@ struct DriveStatusIntent: AppIntent {
   static var openAppWhenRun = true
   func perform() async throws -> some IntentResult & ProvidesDialog {
     guard let s = await ask("status") as? [String: Any] else {
-      return .result(dialog: "MeshSonar isn't answering yet. Try again in a moment.")
+      return .result(dialog: IntentDialog(stringLiteral: notAnswering))
     }
     let connected = s["connected"] as? Bool ?? false
     let driving = s["driving"] as? Bool ?? false
@@ -144,9 +160,9 @@ struct AnnounceIntent: AppIntent {
   @Parameter(title: "Through repeaters", description: "Send it wider, through repeaters, instead of only to radios nearby.", default: false)
   var wide: Bool
 
-  func perform() async throws -> some IntentResult {
-    await openLink("meshsonar://radio/announce?wide=\(wide ? 1 : 0)")
-    return .result()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let said = await act(wide ? "announce_wide" : "announce_near")
+    return .result(dialog: IntentDialog(stringLiteral: said))
   }
 }
 
@@ -158,7 +174,8 @@ struct CheckMessagesIntent: AppIntent {
   static var openAppWhenRun = true
   func perform() async throws -> some IntentResult & ProvidesDialog {
     await openLink("meshsonar://chats")
-    let unread = CarMessage.list(await ask("unread", ["limit": 5]))
+    guard let answer = await ask("unread", ["limit": 50]) else { return .result(dialog: IntentDialog(stringLiteral: notAnswering)) }
+    let unread = CarMessage.list(answer)
     if unread.isEmpty { return .result(dialog: "No new messages.") }
     let lines = unread.prefix(3).map { m in
       m.kind == "dm" ? "\(m.sender) says: \(m.text)" : "In \(m.conversation), \(m.sender) says: \(m.text)"
@@ -181,7 +198,8 @@ struct SendMeshMessageIntent: AppIntent {
   var message: String
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let found = CarConversation.list(await ask("find", ["name": to]))
+    guard let answer = await ask("find", ["name": to]) else { return .result(dialog: IntentDialog(stringLiteral: notAnswering)) }
+    let found = CarConversation.list(answer)
     guard let first = found.first else {
       return .result(dialog: "I couldn't find \(to) in your MeshSonar chats.")
     }

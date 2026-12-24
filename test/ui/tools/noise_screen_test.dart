@@ -70,10 +70,9 @@ void main() {
     expect(find.text('Quiet'), findsOneWidget);
     expect(find.byKey(const Key('noise-tiles')), findsOneWidget);
     expect(find.textContaining('Noise floor looks healthy'), findsOneWidget);
-    expect(find.byKey(const Key('noise-sampling-note')), findsOneWidget);
     expect(find.byKey(const Key('noise-flags-none')), findsOneWidget);
     expect(find.text('Waiting to send'), findsOneWidget);
-    // Build 76: the verdict comes first, the "read every" control and its note after the readings.
+    // Build 76: the verdict comes first, the "read every" control after the readings.
     expect(tester.getTopLeft(find.byKey(const Key('noise-verdict'))).dy, lessThan(tester.getTopLeft(find.byKey(const Key('noise-interval'))).dy));
     await leave(tester);
   });
@@ -142,8 +141,8 @@ void main() {
     await sample(tester, tools);
     expect(find.byKey(const Key('noise-flags')), findsOneWidget);
     expect(find.textContaining('send queue filled up'), findsOneWidget);
-    expect(find.textContaining('timed out'), findsOneWidget);
-    expect(find.text('Received with errors since it started'), findsOneWidget);
+    expect(find.textContaining('gave up waiting for a gap'), findsOneWidget);
+    expect(find.text('Damaged packets since it started'), findsOneWidget);
     expect(find.text('3 packets'), findsOneWidget);
     expect(find.text('1 packet'), findsOneWidget, reason: 'waiting to send');
     expect(noiseErrorWords(0), isEmpty);
@@ -163,14 +162,13 @@ void main() {
     expect(tools.noise.running, isFalse);
   });
 
-  testWidgets('own airtime card: numbers from the ledger and the honest 1% note', (tester) async {
+  testWidgets('own airtime card: numbers from the ledger', (tester) async {
     final (_, tools, host) = scripted(() => -110);
     tools.arbiter.admitUserSend(300);
     await pumpTool(tester, const NoiseScreen(), host);
     tall(tester);
     await sample(tester, tools);
     expect(find.text('0.3 s of 36 s used in the last hour (0.8%)'), findsOneWidget);
-    expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('1 message sent this session'), findsOneWidget);
     await leave(tester);
   });

@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app/app_state.dart';
 import '../chat/chat_service.dart';
+import '../platform/background_limits.dart';
 import '../platform/background_link_service.dart';
 import '../platform/car_messaging.dart';
 import '../platform/ios_wake_keeper.dart';
@@ -29,6 +30,7 @@ import 'alert_coordinator.dart';
 import 'alert_prefs.dart';
 import 'ble_lifecycle_log.dart';
 import 'launch_reconnect.dart';
+import 'radio_battery_watch.dart';
 import 'radio_queue_watch.dart';
 import 'saved_radios_store.dart';
 
@@ -49,6 +51,22 @@ class AlertsRuntime with WidgetsBindingObserver {
   final IosWakeKeeper keeper;
   final BackgroundLinkService backgroundLink;
 
+  /// Android: the phone may put the app to sleep and drop the radio (the "Keep your radio connected" notice).
+  final BackgroundLimits limits = BackgroundLimits();
+
+  /// One notice per discharge when the connected radio's own battery is low.
+  late final RadioBatteryWatch battery = RadioBatteryWatch(
+    notified: () => prefs.lowBatteryRadios,
+    setNotified: prefs.setLowBatteryRadios,
+    alert: (name, percent, mv) =>
+        prefs.radioBattery ? coordinator.notice(NoticeKind.radioBattery, 'Radio battery low', '$name is at about $percent% (${(mv / 1000).toStringAsFixed(2)} V).') : Future.value(),
+  );
+  Timer? _batteryTimer;
+
+  /// How often the battery is read while a radio is connected, also with nothing on screen that reads it. Null: only when
+  /// something else reads it (tests).
+  final Duration? batteryEvery;
+
   /// Set by [bindApp].
   LaunchReconnect? reconnect;
 
@@ -60,6 +78,7 @@ class AlertsRuntime with WidgetsBindingObserver {
     required this.savedRadios,
     this.keeper = const NoWakeKeeper(),
     this.backgroundLink = const NoBackgroundLinkService(),
+    this.batteryEvery,
   });
 
   AppState? _app;
@@ -107,6 +126,7 @@ class AlertsRuntime with WidgetsBindingObserver {
       ),
       keeper: Platform.isIOS ? MethodChannelIosWakeKeeper() : const NoWakeKeeper(),
       backgroundLink: Platform.isAndroid ? AndroidBackgroundLinkService() : const NoBackgroundLinkService(),
+      batteryEvery: const Duration(minutes: 10),
     );
     await rt.savedRadios.load();
     await rt.start();
@@ -147,6 +167,7 @@ class AlertsRuntime with WidgetsBindingObserver {
       log.add('keeper', l);
     }
     if (report.lines.isNotEmpty) await keeper.clearReport();
+    unawaited(limits.refresh());
   }
 
   void bindChat(ChatService chat) => coordinator.attachChat(chat);
@@ -157,7 +178,12 @@ class AlertsRuntime with WidgetsBindingObserver {
     log.setForeground(fg);
     coordinator.setForeground(fg);
     log.add('lifecycle', state.name);
-    if (fg) unawaited(reconnect?.onForeground());
+    if (!fg) return;
+    unawaited(reconnect?.onForeground());
+    unawaited(limits.refresh()); // back from the phone's battery settings
+    // Android refuses to start the service from the background: a radio that connected there gets it now.
+    final app = _app;
+    if (app != null && app.connected && !backgroundLink.running) _keepAlive(app.radioKind, app.selfInfo?.name);
   }
 
   /// Connects the pieces to the app. Call once after `state.init()` started.
@@ -191,6 +217,7 @@ class AlertsRuntime with WidgetsBindingObserver {
         };
     app.onRadioConnected = _onConnected;
     app.onRadioReleased = _onReleased;
+    app.onRadioBattery = _onBattery;
     app.addListener(_onApp);
     _sessions = app.radioSessions.sessions.listen(_onSession);
     _links = app.radioSessions.linkStates.listen((s) => log.add('link', s.name));
@@ -220,19 +247,49 @@ class AlertsRuntime with WidgetsBindingObserver {
       unawaited(reconnect?.onDropped());
       // In the background: Settings > Notifications > Radio disconnected (a person releasing it does that on screen).
       unawaited(coordinator.linkLost(_lastRadioName));
-      // The standing notification must not go on saying "Connected". With auto-connect off nothing brings the radio back.
-      if (backgroundLink.running) {
-        unawaited(prefs.autoConnect == AutoConnectMode.off && !(_app?.driving ?? false) ? backgroundLink.stop() : backgroundLink.lost());
+      _batteryTimer?.cancel();
+      battery.disconnected();
+      // The service stays up only while something is trying to get the radio back.
+      if (prefs.autoConnect.onForeground || (_app?.driving ?? false)) {
+        unawaited(backgroundLink.update(radioName: _lastRadioName ?? 'your radio', connected: false));
+      } else {
+        unawaited(backgroundLink.stop());
       }
     } else {
       _lastRadioName = _app?.selfInfo?.name;
-      if (backgroundLink.running) unawaited(backgroundLink.start(radioName: _lastRadioName ?? 'your radio'));
+      unawaited(backgroundLink.update(radioName: _lastRadioName ?? 'your radio', connected: true)); // a mid-drive reconnect
+      _batteryTimer?.cancel();
+      final every = batteryEvery;
+      if (every != null) _batteryTimer = Timer.periodic(every, (_) => unawaited(_app?.readRadioBattery()));
     }
     // Connected by any path (build 77, round 5 R1): the strip's "Could not reach" goes away.
     if (c) reconnect?.radioConnected();
   }
 
+  /// The Android service that keeps the link alive in the background; the simulator needs none.
+  void _keepAlive(RadioKind kind, String? name) {
+    if (!backgroundLink.supported) return;
+    if (kind == RadioKind.bluetooth) {
+      unawaited(backgroundLink.start(radioName: name ?? 'your radio'));
+    } else if (backgroundLink.running) {
+      unawaited(backgroundLink.stop());
+    }
+  }
+
+  void _onBattery(int mv) {
+    final app = _app, me = app?.selfInfo;
+    if (app == null || me == null || app.radioKind != RadioKind.bluetooth) return;
+    if (battery.reading(radioKey: me.publicKey.toLowerCase(), name: me.name, mv: mv)) {
+      // The first low reading can be the dip while the radio transmits: ask once more before saying anything.
+      _batteryConfirm?.cancel();
+      _batteryConfirm = Timer(const Duration(minutes: 1), () => unawaited(_app?.readRadioBattery()));
+    }
+  }
+
+  Timer? _batteryConfirm;
+
   void _onConnected(RadioDevice device, RadioKind kind, SelfInfo info) {
+    _keepAlive(kind, info.name);
     if (kind != RadioKind.bluetooth) return;
     log.add('connect', 'connected to "${info.name}"');
     String? model;
@@ -241,7 +298,6 @@ class AlertsRuntime with WidgetsBindingObserver {
     } catch (_) {}
     unawaited(savedRadios.recordConnect(id: device.id, name: info.name, publicKeyHex: info.publicKey, model: model));
     if (prefs.iosWakeKeeper) unawaited(keeper.arm(device.id));
-    if (prefs.enabled && backgroundLink.supported) unawaited(backgroundLink.start(radioName: info.name));
   }
 
   void _onReleased() {
@@ -269,6 +325,9 @@ class AlertsRuntime with WidgetsBindingObserver {
   Future<void> setAutoConnect(AutoConnectMode m) async {
     await prefs.setAutoConnect(m);
     reconnect?.modeChanged();
+    // Nothing looks for a dropped radio any more: no "Looking for" notification either.
+    final app = _app;
+    if (m == AutoConnectMode.off && app != null && !app.connected && !app.driving) unawaited(backgroundLink.stop());
     log.add('reconnect', 'auto-connect set to ${m.label}');
   }
 
@@ -293,7 +352,10 @@ class AlertsRuntime with WidgetsBindingObserver {
     _app
       ?..removeListener(_onApp)
       ..onRadioConnected = null
-      ..onRadioReleased = null;
+      ..onRadioReleased = null
+      ..onRadioBattery = null;
+    _batteryTimer?.cancel();
+    _batteryConfirm?.cancel();
     unawaited(_sessions?.cancel());
     unawaited(_links?.cancel());
     unawaited(_inbound?.cancel());

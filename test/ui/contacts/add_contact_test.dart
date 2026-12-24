@@ -42,9 +42,8 @@ Future<ContactsRig> pumpAdd(WidgetTester tester,
 }
 
 Future<void> openPaste(WidgetTester tester) async {
-  await tester.ensureVisible(find.byKey(const Key('add-paste-tile')));
-  await tester.pump();
-  await tester.tap(find.byKey(const Key('add-paste-tile')));
+  // The field is always on the screen.
+  await tester.ensureVisible(find.byKey(const Key('add-text')));
   await tester.pump();
 }
 
@@ -228,7 +227,7 @@ void main() {
       final h = tester.ensureSemantics();
       await pumpAdd(tester);
       expect(find.bySemanticsLabel(RegExp('Scan a QR code')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Paste a link or key')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('paste a link or key')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Show my QR code')), findsOneWidget);
       h.dispose();
     });

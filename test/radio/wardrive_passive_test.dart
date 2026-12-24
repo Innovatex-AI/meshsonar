@@ -333,4 +333,42 @@ void main() {
     expect(r.pings, hasLength(1), reason: 'the passive pipeline is still the one running');
     await r.engine.stop();
   });
+
+  test('with GPS lost on a normal drive, overheard packets are not put at the last known spot', () async {
+    final r = Rig();
+    r.engine.mappedHere = (_, _) => true; // this radio cannot check, so the drive only listens
+    await r.start(listenOnly: false);
+    r.gps.emit();
+    await r.settle();
+    r.link.heard(ambientGrpTxt([0xA1]), snrDb: 5);
+    await r.settle();
+    await r.advance(const Duration(seconds: 31));
+    await r.waitPings(1);
+    expect(r.pings, hasLength(1), reason: 'control: with GPS it is recorded');
+
+    r.gps.hasFix = false;
+    for (var i = 0; i < 12; i++) {
+      await r.advance(const Duration(seconds: 6));
+    }
+    r.pings.clear();
+    r.link.heard(ambientGrpTxt([0xB2], ts: 1001), snrDb: 5);
+    await r.settle();
+    for (var i = 0; i < 6; i++) {
+      await r.advance(const Duration(seconds: 6));
+    }
+    expect(r.pings, isEmpty);
+
+    r.gps
+      ..hasFix = true
+      ..north = 3000;
+    r.gps.emit();
+    await r.advance(const Duration(seconds: 6));
+    r.link.heard(ambientGrpTxt([0xC3], ts: 1002), snrDb: 5);
+    await r.settle();
+    await r.advance(const Duration(seconds: 31));
+    await r.waitPings(1);
+    expect(r.pings.map((p) => p.echoes.single.repeater), ['c3']);
+    expect(r.pings.single.lat, closeTo(r.gps.fix.lat, 1e-6), reason: 'at the new place');
+    await r.engine.stop();
+  });
 }

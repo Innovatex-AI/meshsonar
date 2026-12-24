@@ -6,7 +6,7 @@ enum ColourPalette {
   standard('standard', 'Standard'),
 
   /// Safe for deuteranopia, protanopia and tritanopia: blue to yellow to orange, never red against green.
-  colourBlind('colour_blind', 'Colour-blind safe');
+  colourBlind('colour_blind', 'Color-blind safe');
 
   /// The value stored in settings.json and used by the website (`?palette=`).
   final String id;

@@ -8,6 +8,7 @@ import 'package:meshsonar/radio/tools/radio_tools.dart';
 import 'package:meshsonar/radio/tools/tool_frames.dart' show ToolCmd;
 import 'package:meshsonar/ui/design/app_surfaces.dart' show AppSheetScaffold, dismissAppToast;
 import 'package:meshsonar/core/radio_presets.dart';
+import 'package:meshsonar/ui/radio/inset_list.dart';
 import 'package:meshsonar/ui/radio/radio_page.dart';
 
 import '../../support/device_radio_fake.dart';
@@ -52,6 +53,14 @@ Future<void> open(WidgetTester tester, Rig r, {Device device = Device.iphone}) a
   await wait(tester);
 }
 
+/// Unfolds Advanced at the end of the page.
+Future<void> advanced(WidgetTester tester) async {
+  final row = find.byKey(const Key('row-advanced'));
+  await tester.ensureVisible(row);
+  await tester.tap(row);
+  await tester.pump();
+}
+
 /// Real time for a chain of radio commands (write, read-back) to finish.
 Future<void> wait(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
@@ -73,13 +82,18 @@ Future<void> done(WidgetTester t) async {
 
 void main() {
   batteryTypeTests();
-  testWidgets('one page in the official order: public info, radio settings, contacts, privacy, network, security, device info', (tester) async {
+  testWidgets('one page in the official order: public info, radio settings, contacts, security, device info, then Advanced folded', (tester) async {
     final r = rig();
     await open(tester, r);
+    for (final folded in ['row-repeat', 'row-hash', 'row-console', 'row-telemetry']) {
+      expect(find.byKey(Key(folded)), findsNothing, reason: '$folded is under Advanced');
+    }
+    await advanced(tester);
     const order = [
-      'setup-name-field', 'setup-lat-field', 'row-location', 'row-gps', 'row-frequency', 'row-tx', 'row-antenna', 'row-repeat', //
-      'row-autoadd-all', 'row-hops', 'row-contact-count', 'row-telemetry', 'row-hash', 'row-default-scope', 'row-pin', 'row-export', 'row-import', //
-      'row-firmware', 'row-battery', 'row-channel-count', 'row-public-key', 'row-view-telemetry', 'row-console', 'row-reboot', 'row-reset',
+      'setup-name-field', 'setup-lat-field', 'row-location', 'row-gps', 'row-frequency', 'row-tx', 'row-antenna', //
+      'row-autoadd-all', 'row-contact-count', 'row-pin', 'row-export', 'row-import', 'row-battery', 'row-firmware', 'row-public-key', //
+      'row-advanced', 'row-repeat', 'row-hops', 'row-telemetry', 'row-hash', 'row-default-scope', 'row-channel-count', 'row-view-telemetry', 'row-console', //
+      'row-reboot', 'row-reset',
     ];
     var last = -1.0;
     for (final k in order) {
@@ -104,6 +118,7 @@ void main() {
       ..fwCode = 8
       ..fwVersion = 'v1.17.1';
     await open(tester, r);
+    await advanced(tester);
     expect(find.byKey(const Key('row-hash')), findsNothing);
     expect(find.byKey(const Key('row-console')), findsNothing);
     expect(find.byKey(const Key('row-repeat')), findsNothing);
@@ -164,6 +179,7 @@ void main() {
   testWidgets('frequency: chosen in a sheet, then the loud confirm on Save; repeat mode rides along and is kept', (tester) async {
     final r = rig();
     await open(tester, r);
+    await advanced(tester);
     await tester.tap(find.byKey(const Key('row-frequency')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('setup-choice-community')));
@@ -195,6 +211,7 @@ void main() {
   testWidgets('repeat mode off the allowed frequencies cannot be saved', (tester) async {
     final r = rig();
     await open(tester, r);
+    await advanced(tester);
     await tester.tap(find.byKey(const Key('row-repeat-switch')));
     await tester.pump();
     expect(find.byKey(const Key('radio-save-problem')), findsOneWidget);
@@ -302,6 +319,7 @@ void main() {
   testWidgets('console runs a line and refuses a blocked one', (tester) async {
     final r = rig();
     await open(tester, r);
+    await advanced(tester);
     await tester.tap(find.byKey(const Key('row-console')));
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(find.byKey(const Key('console-send'))).onPressed, isNull, reason: 'Send is off while the box is empty');
@@ -406,4 +424,10 @@ void batteryTypeTests() {
       await done(tester);
     });
   }
+
+  testWidgets('a row narrower than its group starts at the left edge like the others', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: InsetGroup(rows: [InsetRow(title: 'Wide', value: 'Yes'), SizedBox(key: Key('narrow'), width: 80, height: 40)]))));
+    expect(tester.getTopLeft(find.byKey(const Key('narrow'))).dx, tester.getTopLeft(find.byType(InsetRow)).dx);
+  });
 }

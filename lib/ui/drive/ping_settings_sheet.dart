@@ -1,14 +1,13 @@
-// The Drive tab's Pings row: says what the drive is doing ("Check 30 s · flood 30 s / 15 m") and opens Settings > Driving, where the
+// The Drive tab's Pings row: says what the drive is doing ("Check 30 s · flood 30 s / 15 m") and opens Settings > Driving > Advanced ping settings, where the
 // interval, distance and listen window live (one home). Changes there save at once and reach a running drive.
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
-import '../app.dart';
 import 'drive_controls.dart' show DrivePanelRow;
 import '../settings/settings_kit.dart' show distanceStops, turnLabel;
 import '../settings_screen.dart' show openSettingsTarget;
 
-/// "Ping 30 s / 100 m": what the next drive (or this one) pings by. Opens Settings > Driving.
+/// "Ping 30 s / 100 m": what the next drive (or this one) pings by. Opens Settings > Driving > Advanced ping settings.
 class PingSettingsChip extends StatelessWidget {
   final AppState state;
   const PingSettingsChip({super.key, required this.state});
@@ -38,7 +37,7 @@ class PingSettingsChip extends StatelessWidget {
 }
 
 /// "Floods: unscoped" / "Floods: #cmh": the scope this drive's #wardriving floods carry (wardriving plan v2, Stage 1 item 5).
-/// Shown while a drive that sends pings is running; opens Settings > Driving > Ping details.
+/// Shown while a drive that sends pings is running; opens Settings > Driving > Advanced ping settings.
 class FloodScopeRow extends StatelessWidget {
   final AppState state;
   const FloodScopeRow({super.key, required this.state});
@@ -73,13 +72,6 @@ class FloodScopeRow extends StatelessWidget {
   }
 }
 
-/// Opens Settings > Driving, the one home of the ping settings (overhaul 12-13: no second copy of the sliders). Changes
-/// there reach a running drive at once (AppState._applyPingCadence).
-void openPingSettings(BuildContext context) {
-  final shell = ShellScope.maybeRead(context);
-  if (shell != null) {
-    shell.openMore(MoreItem.wardriving);
-  } else {
-    openSettingsTarget(Navigator.of(context), 'wardriving');
-  }
-}
+/// Opens Settings > Driving > Advanced ping settings, the one home of the ping settings (overhaul 12-13: no second copy of
+/// the sliders). Changes there reach a running drive at once (AppState._applyPingCadence).
+void openPingSettings(BuildContext context) => openSettingsTarget(Navigator.of(context), 'driving-advanced');

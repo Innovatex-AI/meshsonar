@@ -33,10 +33,12 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:networkSecurityConfig="@xml/network_security_config">
+        <!-- singleTask: a link opened from another app comes to the running app. With singleTop Android can start a second copy
+             of the app inside the other app's task, and the two would fight over the radio and the chat store. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -54,14 +56,27 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- app_links hands links to Dart (lib/app/wiring.dart), not Flutter's own router. -->
+            <!-- Links go to Dart through app_links (AppState.offerLink), not through Flutter's own route handling. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
-            <!-- meshsonar://plan#<code> from the site's "Open in MeshSonar", and the app's own actions (AppState._actionLink). -->
+            <!-- Shared plans and Network views as app links. Only these two: the drive and radio actions stay out of reach of web
+                 pages (on iPhone they exist for the widget). -->
             <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="meshsonar" />
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="meshsonar"/>
+                <data android:host="plan"/>
+                <data android:host="network"/>
+            </intent-filter>
+            <!-- MeshCore contact and channel links (meshcore://contact/add, meshcore://channel/add). With the official MeshCore app
+                 installed too, Android asks which one to use. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="meshcore"/>
+                <data android:host="contact"/>
+                <data android:host="channel"/>
             </intent-filter>
             <!-- meshsonar.com pages the app has a screen for: the same list as the iPhone's, in the site's
                  .well-known/apple-app-site-association route. Android checks the site's .well-known/assetlinks.json first.
@@ -101,7 +116,7 @@
         </activity>
         <!-- The service flutter_local_notifications starts for the radio connection. Type connectedDevice (a Bluetooth
              radio). Foreground-service types must be a subset of this list; location is declared by geolocator itself.
-             It ends with the app: the radio link lives in the app, so a service that outlived it would say "Connected" for nothing. -->
+             stopWithTask: swiping the app away ends its engine and the radio link, so the notification goes too. -->
         <service
             android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
             android:exported="false"

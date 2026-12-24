@@ -71,7 +71,7 @@ class EstimatedRepeaterLayer extends StatelessWidget {
             height: 40,
             child: Semantics(
               button: onTap != null,
-              label: 'Estimated position of ${e.name ?? 'a repeater'}, approximate. ${e.confidenceText(definition)}',
+              label: 'Estimated position of ${e.name ?? 'a repeater'}, approximate. ${e.confidenceText}',
               excludeSemantics: true,
               onTap: onTap == null ? null : () => onTap!(e),
               child: GestureDetector(

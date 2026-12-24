@@ -47,9 +47,9 @@ class ScopeResult {
 
   /// Words for the UI.
   String get label => switch (verdict) {
-        ScopeVerdict.inScope => 'in scope: $region',
-        ScopeVerdict.otherScope => 'scoped to another region',
-        ScopeVerdict.unscoped => 'unscoped',
+        ScopeVerdict.inScope => 'Region $region',
+        ScopeVerdict.otherScope => 'Another region',
+        ScopeVerdict.unscoped => 'No region',
       };
 }
 

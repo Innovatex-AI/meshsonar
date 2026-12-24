@@ -20,6 +20,7 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/onboarding/ui_prefs.dart';
 import 'package:meshsonar/ui/report/drive_report_screen.dart';
 import 'package:meshsonar/ui/settings/data_sharing.dart';
+import 'package:meshsonar/ui/settings/privacy_section.dart' show driveDataLine;
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -150,13 +151,8 @@ void main() {
     testWidgetsT('one switch per category, each with its exact sentence', (tester) async {
       await open(tester);
       // Build 76: the master switch is on the first level of Sharing & privacy with one short line; the seven drive-data
-      // switches are on the page "What is shared", each with the first sentence of its disclosure. The exact, whole
+      // switches are on the page "Drive data", each with what it records in a few words. The exact, whole
       // sentence of every category is on "What MeshSonar shares" (the last row of that page).
-      String first(String text) {
-        final i = text.indexOf('. ');
-        return i < 0 ? text : text.substring(0, i + 1);
-      }
-
       for (final c in dataCategories) {
         await showSetting(tester, c.toggleKey);
         final sw = find.byKey(Key(c.toggleKey));
@@ -167,8 +163,8 @@ void main() {
           expect(find.descendant(of: sw, matching: find.text('On: the public packets your radio hears go to the live map.')), findsOneWidget);
         } else {
           expect(find.descendant(of: find.byKey(const Key('settings-page-sharing')), matching: sw), findsOneWidget, reason: c.id);
-          expect(find.descendant(of: sw, matching: find.textContaining(first(c.summary))), findsOneWidget, reason: c.id);
-          expect(c.summary, startsWith(first(c.summary)));
+          expect(find.descendant(of: sw, matching: find.textContaining(driveDataLine(c))), findsOneWidget, reason: c.id);
+          expect(driveDataLine(c), isNot(c.summary), reason: '${c.id}: short, without the title again');
         }
       }
       await showSetting(tester, 'privacy-what-shared');
@@ -334,7 +330,7 @@ void main() {
       await openReport(tester, h, 'old');
       await tester.scrollUntilVisible(find.byKey(const Key('report-context-none')), 300, scrollable: list());
       final t = tester.widget<Text>(find.byKey(const Key('report-context-none'))).data!;
-      expect(t, contains('Off right now:'));
+      expect(t, contains('What is shared:'));
       expect(t, contains('Motion and altitude'));
     });
   });

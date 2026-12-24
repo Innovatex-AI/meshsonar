@@ -197,7 +197,7 @@ ReportDoc driveReportPdf(
     ))
     ..add(PdfTable(
       title: 'Grid cells (${r.cells.length})',
-      head: const ['Cell centre', 'Pings', 'Heard %', 'Best SNR (dB)', 'New'],
+      head: const ['Cell center', 'Pings', 'Heard %', 'Best SNR (dB)', 'New'],
       numeric: const {1, 2, 3},
       rows: [
         for (final c in r.cells)

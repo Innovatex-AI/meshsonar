@@ -89,15 +89,14 @@ void main() {
     expect(find.byKey(const Key('discover-scan')), findsNothing);
   });
 
-  testWidgets('before the first scan: what it does, the limit, 4 of 4 left, idle line', (tester) async {
+  testWidgets('before the first scan: one line of what it does, no limit talk', (tester) async {
     final s = Scripted();
     final host = FakeToolsHost()..toolsValue = s.tools;
     await pumpTool(tester, const DiscoverScreen(), host);
-    // Build 76: one line of what it does; the scan limit is explained only once a scan has been used.
+    // Build 76: one line of what it does; the scan limit is explained only when it is about to run out.
     expect(find.byKey(const Key('discover-intro')), findsOneWidget);
     expect(find.textContaining('in direct range of your radio'), findsOneWidget);
-    expect(find.byKey(const Key('discover-limit')), findsNothing);
-    expect(find.text('Scans left: 4 of 4'), findsOneWidget);
+    expect(find.byKey(const Key('discover-left')), findsNothing);
     expect(find.byKey(const Key('discover-idle')), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
     // at least one type stays selected
@@ -157,9 +156,8 @@ void main() {
     // Build 76: each result leads with the verdict in a word, and the limit is explained now that a scan is used.
     expect(find.byKey(const Key('discover-result-0-word')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('discover-result-0-word'))).data, matches(RegExp(r'^(Strong|Good|Fair|Weak) link$')));
-    expect(find.textContaining('4 scans every 2 minutes'), findsOneWidget);
     expect(find.byKey(const Key('tool-map')), findsOneWidget);
-    expect(find.text('Scans left: 3 of 4'), findsOneWidget);
+    expect(find.byKey(const Key('discover-left')), findsNothing, reason: '3 left is plenty');
     final sem = tester.ensureSemantics();
     expect(find.bySemanticsLabel(RegExp(r'Repeater\. They hear you at .*You hear them at .* In your contacts\.')), findsWidgets);
     sem.dispose();
@@ -181,7 +179,6 @@ void main() {
     // order: Ridge (known, 5.5/6.0), then the prefix-only (3.0/-1.0), then the weak full key
     expect(find.descendant(of: find.byKey(const Key('discover-result-0')), matching: find.text('Ridge')), findsOneWidget);
     expect(find.byKey(const Key('discover-result-0-added')), findsOneWidget);
-    expect(find.textContaining('(start only)'), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.byKey(const Key('discover-result-1-add'))).onPressed, isNull);
     expect(find.byKey(const Key('discover-result-1-why')), findsOneWidget);
     expect(find.textContaining('cannot be added'), findsOneWidget);
@@ -207,7 +204,7 @@ void main() {
     await s.scan(tester);
     expect(find.byKey(const Key('discover-empty')), findsOneWidget);
     expect(find.textContaining('Nothing answered'), findsWidgets);
-    expect(find.text('Scans left: 3 of 4'), findsOneWidget);
+    expect(find.byKey(const Key('discover-left')), findsNothing, reason: '3 left is plenty');
   });
 
   testWidgets('four scans, then the button counts the wait in words and is disabled; not an error', (tester) async {
@@ -218,7 +215,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await s.scan(tester);
     }
-    expect(find.text('Scans left: 0 of 4'), findsOneWidget);
+    expect(find.text('0 of 4 scans left. Repeaters answer 4 every 2 minutes.'), findsOneWidget);
     expect(find.textContaining('Wait '), findsOneWidget);
     expect(tester.widget<FilledButton>(find.descendant(of: find.byKey(const Key('discover-scan')), matching: find.byType(FilledButton))).onPressed, isNull);
     expect(find.byKey(const Key('discover-problem')), findsNothing);

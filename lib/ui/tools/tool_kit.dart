@@ -331,7 +331,7 @@ class NoteCard extends StatelessWidget {
   }
 }
 
-/// "About 0.4 s on air. MeshSonar has sent 2.1 s in the last hour; its allowance is 36 s."
+/// "This trace uses about 0.4 s of airtime.", and once half of the hour's allowance is gone, how much is left of it.
 class AirtimeNote extends StatelessWidget {
   final RadioTools tools;
 
@@ -344,8 +344,10 @@ class AirtimeNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final own = tools.noise.ownAirtime;
-    final text = '${ms == null ? '' : '${action ?? 'This'} uses about ${fmtAir(ms!)} of airtime. '}'
-        'MeshSonar has transmitted ${fmtAir(own.lastHourMs)} in the last hour; its limit is ${fmtAir(own.capMs)}.';
+    final text = [
+      if (ms != null) '${action ?? 'This'} uses about ${fmtAir(ms!)} of airtime.',
+      if (ms == null || own.fractionOfCap >= 0.5) 'You have used ${fmtAir(own.lastHourMs)} of ${fmtAir(own.capMs)} this hour.',
+    ].join(' ');
     return Semantics(
       container: true,
       label: 'Airtime. $text',

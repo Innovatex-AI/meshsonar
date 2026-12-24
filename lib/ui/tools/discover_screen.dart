@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../radio/protocol.dart' show AdvType;
 import '../../radio/tools/discover_tool.dart';
 import '../../radio/tools/radio_tools.dart';
+import '../../radio/path_tools.dart' show meshId;
 import '../app.dart';
 import 'contact_ref.dart';
 import '../map/still/path_layer.dart';
@@ -23,7 +24,7 @@ class DiscoverScreen extends StatelessWidget {
   Widget build(BuildContext context) => ToolPage(
         id: 'discover',
         title: 'Discover nearby nodes',
-        about: 'Discover nearby finds the repeaters, rooms and sensors in direct range of your radio and measures the signal both ways.',
+        about: 'Finds the repeaters in direct range of your radio and measures the signal both ways.',
         builder: (context, host, tools) => _DiscoverBody(key: ValueKey(identityHashCode(tools)), host: host, tools: tools, contact: contact),
       );
 }
@@ -101,7 +102,7 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
           key: const Key('discover-list'),
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Finds what is in direct range of your radio and measures the signal both ways.', key: const Key('discover-intro'), style: t.textTheme.bodyMedium),
+            Text('Repeaters in direct range of your radio, with the signal both ways.', key: const Key('discover-intro'), style: t.textTheme.bodyMedium),
             if (widget.contact != null) _lookingFor(context, widget.contact!, results, scanning),
             const SizedBox(height: Gap.m),
             Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
@@ -134,11 +135,11 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
               onPressed: _scan,
             ),
             const SizedBox(height: Gap.s),
-            Text('Scans left: ${_d.requestsLeft} of 4', key: const Key('discover-left'), style: t.textTheme.bodyMedium),
-            // Why there is a count at all: said only once a scan has been used.
-            if (_d.requestsLeft < 4)
-              Text('Repeaters answer 4 scans every 2 minutes.', key: const Key('discover-limit'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: Gap.xs),
+            // The count matters only when it is about to run out.
+            if (_d.requestsLeft < 3) ...[
+              Text('${_d.requestsLeft} of 4 scans left. Repeaters answer 4 every 2 minutes.', key: const Key('discover-left'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: Gap.xs),
+            ],
             AirtimeNote(tools: tools, ms: _d.estimateAirtimeMs(), action: 'A scan'),
             const SizedBox(height: Gap.m),
             if (scanning)
@@ -172,9 +173,9 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
       DiscoverStatus.cooldown => [NoteCard(m ?? 'Wait a little before the next scan.', key: const Key('discover-cooldown'), title: 'Waiting for the next scan')],
       DiscoverStatus.refused || DiscoverStatus.notConnected => [NoteCard(m ?? 'The scan did not go out.', key: const Key('discover-problem'), kind: NoteKind.problem, title: 'Scan failed')],
       DiscoverStatus.done when _d.results.isEmpty => [
-          NoteCard('${m ?? 'Nothing answered.'} Move to a spot with a clearer view, or scan again in a minute.', key: const Key('discover-empty'), kind: NoteKind.info, title: 'Nothing answered'),
+          NoteCard(m ?? 'No repeater in direct range answered.', key: const Key('discover-empty'), kind: NoteKind.info, title: 'Nothing answered'),
         ],
-      DiscoverStatus.idle => [Text('No scan yet. Tap Scan now: one tiny packet goes out and whatever hears it answers.', key: const Key('discover-idle'), style: Theme.of(context).textTheme.bodyMedium)],
+      DiscoverStatus.idle => [const SizedBox.shrink(key: Key('discover-idle'))],
       _ => const [],
     };
   }
@@ -233,7 +234,7 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
               Text(n.displayName, style: t.textTheme.titleSmall),
               Text('$word link', key: Key('discover-result-$i-word'), style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary)),
             ]),
-            Text('${_typeWord(n.nodeType)} · key ${n.shortKey}${n.hasFullKey ? '' : ' (start only)'}${dist == null ? '' : ' · $dist away'}',
+            Text('${_typeWord(n.nodeType)} · ${meshId(n.keyHex)}${dist == null ? '' : ' · $dist away'}',
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             const SizedBox(height: Gap.xs),
             Text(hearYou, key: Key('discover-result-$i-out')),

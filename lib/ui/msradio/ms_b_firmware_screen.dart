@@ -167,9 +167,9 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
         groupKey: const Key('msb-fw-offer'),
         footer: f.checkedSAgo == null ? null : 'Checked ${_ago(f.checkedSAgo!)}.',
         rows: [
-          MsBValueRow(title: 'Version', value: '${f.version ?? 'unknown'}${f.build == null ? '' : ' (build ${f.build})'}'),
+          MsBValueRow(title: 'Version', value: '${f.version ?? 'Unknown'}${f.build == null ? '' : ' (build ${f.build})'}'),
           MsBValueRow(title: 'Size', value: msBBytes(f.size)),
-          MsBValueRow(title: 'Channel', value: f.channel == null ? 'unknown' : (f.channel == 'beta' ? 'Beta' : 'Stable')),
+          MsBValueRow(title: 'Channel', value: f.channel == null ? 'Unknown' : (f.channel == 'beta' ? 'Beta' : 'Stable')),
           if (f.minVersion != null) MsBValueRow(title: 'Needs at least', value: f.minVersion),
           if (f.notes != null && f.notes!.trim().isNotEmpty)
             Padding(
@@ -220,9 +220,9 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
       if (_note != null) MsBBlock(child: NoteCard(_note!, key: const Key('msb-fw-note'))),
       if (o != null) ...[
         InsetGroup(header: 'Running now', groupKey: const Key('msb-fw-running'), rows: [
-          MsBValueRow(title: 'Version', value: o.fw ?? 'unknown'),
-          MsBValueRow(title: 'Board', value: o.board ?? 'unknown'),
-          MsBValueRow(title: 'Slot', value: o.slot ?? 'unknown'),
+          MsBValueRow(title: 'Version', value: o.fw ?? 'Unknown'),
+          MsBValueRow(title: 'Board', value: o.board ?? 'Unknown'),
+          MsBValueRow(title: 'Slot', value: o.slot ?? 'Unknown'),
           if (o.lastResult.trim().isNotEmpty) InsetRow(key: const Key('msb-fw-last'), title: 'Last result', subtitle: o.lastResult.trim(), chevron: false),
         ]),
         if (o.pendingVerify)

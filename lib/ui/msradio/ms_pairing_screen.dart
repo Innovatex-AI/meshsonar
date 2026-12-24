@@ -71,7 +71,7 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
     await c.forget();
     if (!mounted) return;
     setState(() => _busy = false);
-    showAppToast(context, 'This radio is forgotten. Pair again to use its Wi-Fi features.');
+    showAppToast(context, 'Radio forgotten.');
   }
 
   @override
@@ -87,14 +87,12 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
           final info = st.info;
           final looking = st.step == MsLinkStep.idle || st.step == MsLinkStep.finding;
           return MsBody(listKey: const Key('ms-pairing-list'), children: [
-            const MsNote('Pairing lets this app control the radio\'s Wi-Fi side: sharing and wardrive, its log, map packs, '
-                'firmware updates and more. The app and the radio prove to each other that the radio on Wi-Fi is the one '
-                'connected over Bluetooth. Nothing about the Bluetooth link changes.'),
+            const MsNote('Pair to change the radio\'s sharing, log, map pack, firmware and screen over Wi-Fi. Bluetooth keeps working as before.'),
             InsetGroup(header: 'This radio', rows: [
               MsValueRow('State', st.chip),
-              MsValueRow('Name', (info?.name?.isNotEmpty ?? false) ? info!.name! : '—'),
+              MsValueRow('Name', (info?.name?.isNotEmpty ?? false) ? info!.name! : 'Unknown'),
               MsValueRow('Key', msKeyPrefix(c.radioKey)),
-              MsValueRow('Address', info?.ip ?? st.address ?? '—'),
+              MsValueRow('Address', info?.ip ?? st.address ?? 'Unknown'),
               MsValueRow('Host', info?.host ?? 'meshsonar-${c.radioKey.substring(0, 8)}.local'),
             ]),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio) MsNotReady(c),
@@ -108,13 +106,12 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
                 primary: !st.paired,
                 busy: _busy,
                 onPressed: looking ? null : () => _pair(askRadio: false)),
-            const MsNote('One tap, nothing to press on the radio. The radio and this phone need the same Wi-Fi, and the '
-                'radio must be connected over Bluetooth.'),
+            const MsNote('Needs the radio connected over Bluetooth, and the radio and this phone on the same Wi-Fi.'),
             MsButton('Ask on the radio',
                 key: const Key('ms-pair-ask'), icon: Icons.touch_app_outlined, busy: _busy, onPressed: looking ? null : () => _pair(askRadio: true)),
-            const MsNote('Works without Bluetooth: the radio asks on its screen, and you tap Allow there.'),
+            const MsNote('No Bluetooth needed. Tap Allow on the radio\'s screen.'),
             MsButton('Enter address', key: const Key('ms-enter-address'), icon: Icons.edit_outlined, busy: _busy, onPressed: _enterAddress),
-            const MsNote('If the phone cannot find the radio, type the address shown on the radio\'s Wi-Fi screen.'),
+            const MsNote('If the phone cannot find the radio, enter the address from its Wi-Fi screen.'),
             if (st.paired || st.step == MsLinkStep.notPaired)
               MsButton('Forget this radio',
                   key: const Key('ms-forget'), icon: Icons.link_off_rounded, destructive: true, busy: _busy, onPressed: _forget),

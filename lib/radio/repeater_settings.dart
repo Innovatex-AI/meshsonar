@@ -345,10 +345,10 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     kind: SettingKind.text,
     danger: Danger.reversible,
     maxBytes: 31,
-    help: 'Shown to everyone who hears this repeater. Others see a new name after its next announce. Only the first 23 bytes fit in an announce that carries a position.',
+    help: 'Others see a new name after the next announce.',
     validate: (raw, _) => validateNodeName(raw),
     command: (n) => 'set name $n',
-    consequence: (c, n) => 'Renames the repeater${c == null ? '' : ' from "$c"'} to "$n". Maps and contact lists show the new name after its next announce. A claim on this repeater stays yours.',
+    consequence: (c, n) => 'Maps and contact lists show the new name after its next announce.',
     warnings: (c, n, l) => [if (utf8Length(n) > 23) 'Longer than 23 bytes: announces that carry a position cut the name.'],
   ),
   SettingDef._(
@@ -357,7 +357,6 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     group: SettingGroup.identity,
     kind: SettingKind.decimal,
     danger: Danger.reversible,
-    unit: 'degrees',
     min: -90,
     max: 90,
     help: 'Published in every announce, so anyone can see where this repeater is.',
@@ -378,7 +377,6 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     group: SettingGroup.identity,
     kind: SettingKind.decimal,
     danger: Danger.reversible,
-    unit: 'degrees',
     min: -180,
     max: 180,
     help: 'Published in every announce, so anyone can see where this repeater is.',
@@ -425,7 +423,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       step: 2,
       valid: (v) => v == 0 || v >= 60,
       invalidMessage: '0 (off) or 60 to 240 minutes.',
-      help: 'How often the repeater sends a zero-hop announce to its direct neighbours. 0 turns it off; otherwise 60 to 240, in even minutes.',
+      help: 'How often the repeater sends a zero-hop announce to its direct neighbors. 0 turns it off; otherwise 60 to 240, in even minutes.',
       consequence: (c, n) => 'Sets the zero-hop announce interval to ${n == '0' ? 'off' : '$n minutes'}${c == null ? '' : ' (now $c)'}.',
       warnings: (c, n, l) => [if (int.parse(n) != 0 && int.parse(n) < 60) 'Under 60 minutes: the repeater turns this off.']),
   _intSetting('flood.advert.interval', 'Flood announce interval', SettingGroup.identity, 0, 168,
@@ -462,13 +460,13 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     },
     typed: (c, n) => 'RADIO',
     consequence: (c, n) =>
-        'Saves new radio parameters${c == null ? '' : ' (now $c)'} -> $n. They apply after the repeater reboots. From then on this repeater only hears radios on $n; every radio that should still talk to it, including yours, must be changed to match. A wrong value takes the repeater off the air and it can only be fixed on site.',
+        'After the reboot it only hears radios on these settings, so yours must match too. A wrong value takes it off the air until someone fixes it on site.',
   ),
-  _intSetting('tx', 'TX power', SettingGroup.radio, 1, 30,
+  _intSetting('tx', 'TX power', SettingGroup.radio, -9, 30,
       unit: 'dBm',
       maxFor: (l) => l.maxTxDbm,
       help: 'Transmit power. Check your local rules: the legal limit is often lower than the radio can do.',
-      consequence: (c, n) => 'Sets transmit power to $n dBm${c == null ? '' : ' (now $c)'}. Takes effect at once. You are responsible for staying inside the legal limit for your band.',
+      consequence: (c, n) => 'You are responsible for staying inside the legal limit for your band.',
       warnings: (c, n, l) => [
             if (int.parse(n) > l.maxTxDbm) 'More than ${l.maxTxDbm} dBm is above what this board is documented to do.',
             if (int.parse(n) > 22) 'Above 22 dBm: check that your local rules and your antenna allow it.',
@@ -482,7 +480,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       consequence: (c, n) => 'Allows the repeater to transmit up to $n% of the time${c == null ? '' : ' (now $c)'}. Check your local duty-cycle rule.',
       warnings: (c, n, l) => [if (int.parse(n) > 10) 'Above 10%: many regions limit repeaters to 10% or less.']),
   _decimalSetting('txdelay', 'Flood TX delay', SettingGroup.radio, 0, 2,
-      expert: true, help: 'Random wait before repeating a flooded packet, so neighbours do not collide.'),
+      expert: true, help: 'Random wait before repeating a flooded packet, so neighbors do not collide.'),
   _decimalSetting('direct.txdelay', 'Direct TX delay', SettingGroup.radio, 0, 2,
       expert: true, help: 'Random wait before repeating a direct packet.'),
   _decimalSetting('rxdelay', 'RX delay base', SettingGroup.radio, 0, 20,
@@ -523,7 +521,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       help: 'How many bytes of its key this repeater writes into the path of its own announces: 1, 2 or 3. It forwards every size either way (firmware 1.14 or newer).',
       consequence: (c, n) =>
           'Sets the path hash size of this repeater\'s own announces to ${_pathHashModeLabel(n)}${c == null ? '' : ' (now ${_pathHashModeLabel(c)})'}. Repeaters running firmware older than 1.14 drop 2 and 3 byte path hashes, so this can hide the repeater from them.',
-      warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbours (firmware before 1.14) will not forward this repeater\'s announces.']),
+      warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbors (firmware before 1.14) will not forward this repeater\'s announces.']),
   _choiceSetting('loop.detect', 'Loop detection', SettingGroup.routing, const ['off', 'minimal', 'moderate', 'strict'],
       expert: true,
       help: 'How hard the repeater tries to drop packets that come back around.',
@@ -614,7 +612,7 @@ class RadioParams {
 
   String get text => '${_fmt(freqMhz)},${_fmt(bwKhz)},$sf,$cr';
   @override
-  String toString() => '${_fmt(freqMhz)} MHz, ${_fmt(bwKhz)} kHz, SF$sf, CR$cr';
+  String toString() => '${_fmt(num.parse(freqMhz.toStringAsFixed(3)))} MHz, ${_fmt(bwKhz)} kHz, SF$sf, CR$cr';
 }
 
 /// `910.525,62.5,7,5` (also with spaces) -> params; null if it is not four numbers.

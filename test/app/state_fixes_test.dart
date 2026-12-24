@@ -57,7 +57,7 @@ void main() {
     expect(h.store.sessionsById, isEmpty);
     expect(h.store.calls, containsAllInOrder(['start', 'delete']));
     expect(h.state.sessions, isEmpty);
-    expect(h.state.takeNotice(), contains('Couldn\'t start the drive'));
+    expect(h.state.takeNotice(), contains('Starting the drive failed'));
   });
 
   test('a failed start that already recorded a ping keeps the drive, closed', () async {

@@ -35,7 +35,7 @@ void main() {
     }
   });
 
-  MyRepeaterAlerts make({String? key = 'drv', Object? token = const (token: 'ab12', env: 'sandbox'), int status = 200, bool supported = true, bool android = false}) {
+  MyRepeaterAlerts make({String? key = 'drv', Object? token = const (token: 'ab12', env: 'sandbox'), int status = 200, bool supported = true, bool android = false, String pushStatus = 'denied'}) {
     final c = MockClient((r) async {
       calls.add(r);
       if (status != 200) return http.Response(jsonEncode({'error': 'Too many changes. Try again later.'}), status);
@@ -60,6 +60,7 @@ void main() {
       pushSupported: () => supported,
       fetches: () => android,
       watch: (u) async => watched.add(u),
+      pushStatus: () async => pushStatus,
     );
   }
 
@@ -146,6 +147,11 @@ void main() {
     expect(denied.enabled, isFalse);
     expect(denied.error, contains('Notifications are off'));
     expect(calls, isEmpty);
+
+    // Allowed, but no token came back (no internet, Apple did not answer): not a permission problem.
+    final noToken = make(token: null, pushStatus: 'authorized');
+    expect(await noToken.setEnabled(true), isFalse);
+    expect(noToken.error, 'This iPhone could not register for alerts. Check the connection and try again.');
 
     final noKey = make(key: null);
     expect(await noKey.setEnabled(true), isFalse);

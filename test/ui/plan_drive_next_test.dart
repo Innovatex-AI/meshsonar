@@ -39,7 +39,7 @@ void main() {
     for (final gone in const ['plan-menu', 'plan-radio-summary', 'plan-node-list', 'plan-selected', 'plan-first-run']) {
       expect(find.byKey(Key(gone)), findsNothing, reason: '$gone: Where to drive stands on its own');
     }
-    expect(find.textContaining('No reply ('), findsOneWidget);
+    expect(find.textContaining('No reply to '), findsOneWidget);
     expect(find.textContaining('Dot: driven'), findsOneWidget, reason: 'build 76: one short line explains dots and rings');
     expect(find.textContaining('Grey means'), findsNothing);
     expect(find.textContaining('Pick a place'), findsNothing);

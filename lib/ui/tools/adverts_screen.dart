@@ -21,7 +21,7 @@ class AdvertsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ToolPage(
         id: 'adverts',
         title: 'Announce',
-        about: 'Announce tells radios nearby or across the mesh that yours exists, and lists every radio that has announced itself to yours.',
+        about: 'Tells other radios that yours exists, and lists every radio that announced itself to yours.',
         builder: (context, host, tools) => _AdvertsBody(host: host, tools: tools),
       );
 }
@@ -109,7 +109,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
       const SizedBox(height: Gap.m),
       AirtimeNote(tools: widget.tools, ms: _adverts.estimateAirtimeMs(), action: 'An announce'),
       const SizedBox(height: Gap.xs),
-      Text('It carries your radio’s stored position only if Radio setup says so.',
+      Text('It carries your position only if Share position is on for your radio.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       if (r != null) ...[
         const SizedBox(height: Gap.m),
@@ -143,11 +143,9 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
             label: const Text('Clear'),
           ),
         ]),
-        Text('Tap a node for its details. A heard announce is a hint, not proof of who sent it.',
-            style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         const SizedBox(height: Gap.s),
       ] else
-        const NoteCard('On a quiet mesh this can take minutes: a node shows up here when it next announces itself. Leave this screen open.',
+        const NoteCard('A node shows up here when it next announces itself. Repeaters often do so only a few times a day.',
             key: Key('adverts-empty'), title: 'Nothing heard yet'),
     ];
     return ListView.builder(
@@ -169,12 +167,6 @@ String _where(HeardAdvert a) => a.hops == 0 ? 'Direct' : 'via ${a.path.join(' > 
 
 String _skewText(int secs) => 'Its clock is ${(secs.abs() / 60).round()} min off from yours';
 
-IconData _scopeIcon(ScopeVerdict v) => switch (v) {
-      ScopeVerdict.inScope => Icons.check_circle_outline,
-      ScopeVerdict.otherScope => Icons.help_outline,
-      ScopeVerdict.unscoped => Icons.public,
-    };
-
 class _AdvertRow extends StatelessWidget {
   final HeardAdvert advert;
   final ToolsHost host;
@@ -193,6 +185,7 @@ class _AdvertRow extends StatelessWidget {
     // Three short lines; the coordinates, dBm and first-heard time are one tap away in the details.
     final lines = <String>[
       '${_cap(advertTypeName(a.nodeType))}${a.inContacts ? ', in your contacts' : ''} · ${_where(a)}',
+      if (a.scope.verdict == ScopeVerdict.inScope) a.scope.label,
       'Signal ${fmtSnr(snr)}${dist == null ? '' : ' · ${units.distance(dist, approx: true)} from you'}',
       'Heard ${fmtAgo(now.difference(a.lastSeen))}${a.count == 1 ? '' : ' · ${a.count} times'}',
     ];
@@ -232,30 +225,8 @@ class _AdvertRow extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Gap.s, 0, Gap.s, Gap.xs),
-          child: TextButton.icon(
-            key: Key('adverts-scope-${a.shortKey}'),
-            style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
-            onPressed: () => _scopeSheet(context),
-            icon: Icon(_scopeIcon(a.scope.verdict)),
-            label: Text('Region: ${a.scope.label}'),
-          ),
-        ),
       ]),
     );
-  }
-
-  void _scopeSheet(BuildContext context) {
-    final names = host.scopeNames;
-    showToolSheet(context, key: const Key('adverts-scope-sheet'), title: 'Region scope check', children: [
-      Text('A scoped announce carries a 2-byte code worked out from the region’s name. MeshSonar recomputes that code for '
-          '${names.isEmpty ? 'the region you are viewing (none is selected)' : names.join(', ')} and compares.'),
-      const SizedBox(height: Gap.s),
-      Text('Result for ${advert.displayName}: ${advert.scope.label}.', style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: Gap.s),
-      const Text('A mismatch only means “not this region”. A code cannot be turned back into a name, so MeshSonar cannot say which region it belongs to.'),
-    ]);
   }
 
   void _detail(BuildContext context) {
@@ -275,7 +246,7 @@ class _AdvertRow extends StatelessWidget {
         ('Times heard', '${a.count}'),
         ('Clock difference', a.clockSkewSecs == null ? 'unknown' : '${a.clockSkewSecs! >= 0 ? '+' : '−'}${a.clockSkewSecs!.abs()} s (its clock minus yours)'),
         if (a.hasPosition) ('Position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
-        ('Region scope', a.scope.label),
+        ('Region', a.scope.label.replaceFirst('Region ', '')),
         ('In your radio’s contacts', a.inContacts ? 'yes' : 'no'),
       ]),
     ]);

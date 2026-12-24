@@ -33,11 +33,11 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Floods only where they add something.',
     'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving sets Check every and Flood every, or turns floods off.',
+        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving turns floods off; Advanced ping settings there sets how often.',
   ),
   (
     'The region\'s map fills in.',
-    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across on the map of the region they were sent from, coloured by the average signal of the pings heard there.',
+    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across on the map of the region they were sent from, colored by the average signal of the pings heard there.',
   ),
 ];
 
@@ -49,7 +49,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
     'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools > Set up a repeater observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
-    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colours. Set them once in Map > Layers > Appearance.',
+    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colors. Set them once in Map > Layers > Appearance.',
     <String>[
       'Links by SNR > Backbone only keeps the busiest links, the ones that carry half of everything heard.',
       'Long-press the map for What\'s here: the nearest repeaters and how far they are.',
@@ -67,12 +67,12 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Regions', [
     'A region is an area with a fixed name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
         'that crosses a border counts in both regions. Each region has its own site with its own map, drives and leaderboard; one sign-in works on all of them. '
-        'Neighbouring regions can form a group that shows a combined map.',
+        'Neighboring regions can form a group that shows a combined map.',
     'In the app, Tools > Network explorer shows the region you are viewing; tap the region name at the top to change it.',
   ], fold: true),
   _Section('Go deeper', [
     <String>[
-      'Method (Settings > Help > Method): every threshold behind the map, the check-up and the forecasts.',
+      'Method (Settings > Help & about > Help > Method): every threshold behind the map, the check-up and the forecasts.',
       'meshsonar.com/how-we-ping: the airtime limit and the formula.',
     ],
   ], fold: true),
@@ -93,7 +93,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
   _Section('Hexagons', [
     'Public maps do not show pings. They show hexagons about ${u.distance(50, approx: true)} across (H3 resolution 11), the same size at every zoom; zoomed out, bigger summary '
         'hexagons say how much of their area was driven. Pings from the last 365 days count.',
-    'A hexagon\'s colour is the average signal (SNR) of its heard pings, by the margin over the weakest signal LoRa can decode at the region\'s radio setting '
+    'A hexagon\'s color is the average signal (SNR) of its heard pings, by the margin over the weakest signal LoRa can decode at the region\'s radio setting '
         '(-7.5 dB at SF7, 2.5 dB lower per step): Edge (below it), Weak (0 to 5 dB over), Fair (5 to 10), Good (10 to 15), Excellent (15 or more). '
         'Pings nobody answered do not pull the average down: a hexagon where nothing was answered is No reply. Fewer than 3 pings: drawn faint.',
   ], fold: true),
@@ -132,7 +132,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
   ], fold: true),
   _Section('Claiming a radio', [
     'Claim means manage, never required to feed data. Repeaters, observers and drivers count whether or not anyone has claimed them. An owner who proves control of a '
-        'radio can set the name shown for it, hide its position and add notes. We never ask for or see a radio\'s admin password, and a claim never changes what is '
+        'radio can set the name shown for it, hide its position and add notes. Claiming a repeater uses its admin password, which never leaves your phone and radio, and a claim never changes what is '
         'collected or counted.',
   ], fold: true),
   _Section('Open data and code', [

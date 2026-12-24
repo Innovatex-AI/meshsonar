@@ -43,11 +43,11 @@ class ObserverJoinProgress {
 
   /// Why claims cannot be used right now (no key, server too old), null when they can.
   static String? claimsBlocker(AppState s) {
-    if (!s.hasKey) return 'Needs a driver key. Add one under Settings > Account.';
+    if (!s.hasKey) return 'This phone is still setting up. See Settings > Account.';
     if (s.uploadSiteConfig?.nodeClaims != true || s.uploadSiteConfig?.nodeClaimsLogin != true) {
       return 'This server does not offer claims yet.';
     }
-    if (!s.keyApproved) return 'Needs a driver key the server accepts.';
+    if (!s.keyApproved) return 'The server has not confirmed this phone yet. See Settings > Account.';
     return null;
   }
 

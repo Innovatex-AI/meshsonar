@@ -224,7 +224,7 @@ void main() {
       expect(
           await _deadEnds(tester, h.state, at: {
             'storage-items': () {
-              expect(find.textContaining('needs a driver key'), findsOneWidget, reason: 'repeater names');
+              expect(find.textContaining('needs this phone set up'), findsOneWidget, reason: 'repeater names');
               expect(find.textContaining('Nothing to remove.'), findsWidgets);
               // Build 77 (round 5 S8): the drives row says it once, not three times.
               expect(find.textContaining('never removed here'), findsNothing);
@@ -241,11 +241,11 @@ void main() {
       h.store.seed(_ended('up'), [silentPing('u1')], syncedFirst: 1);
       h.store.seed(_ended('waiting'), [silentPing('w1'), silentPing('w2')], syncedFirst: 1);
       await _open(tester, h, site: true);
-      const notSending = 'Turn on "Send pings to the mesh" to use it';
+      const notSending = 'Listen only sends nothing. Pick Standard or Survey to';
       expect(
           await _deadEnds(tester, h.state, at: {
-            'section:wardriving': () => expect(find.textContaining(notSending), findsNWidgets(2), reason: 'Auto-ping and Minimum distance'),
-            'driving-advanced': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Listen window'),
+            'section:wardriving': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Floods'),
+            'driving-advanced': () => expect(find.textContaining(notSending), findsNWidgets(5), reason: 'the rule, Check every, Flood every, Minimum distance, Listen window'),
             'uploads': () => expect(find.textContaining('Only used while Upload is "While driving"'), findsOneWidget),
           }),
           isEmpty);
@@ -277,7 +277,7 @@ void main() {
             'section:wardriving': () =>
                 expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'Send pings'),
             'driving-advanced': () =>
-                expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (build 77: on Ping details)'),
+                expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (on Advanced ping settings)'),
           }),
           isEmpty);
       await h.state.stopDrive();
@@ -315,7 +315,7 @@ void main() {
       'message-log',
       'report-problem',
       'about',
-      'terms-of-service-link',
+      'help',
       'key-website',
     ]) {
       // A row on a page (unit-distance, privacy-what-shared) is reached through its page; showSetting opens it.
@@ -340,7 +340,7 @@ void main() {
       }
       expect(list.hitTestable(), findsOneWidget, reason: 'came back from $key');
     }
-    expect(h.openedUrls.map((u) => u.path), containsAll(['/privacy', '/terms']));
+    expect(h.openedUrls.map((u) => u.path), containsAll(['/privacy']));
     // Build 76: "Manage privacy zones on the website" is no longer a Settings row; the link is on the Privacy zones
     // screen (zones-website), and the old id still resolves to the Privacy zones row.
     expect(find.byKey(const Key('privacy-zones-website')), findsNothing);

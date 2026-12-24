@@ -135,6 +135,8 @@ void main() {
         for (final g in ['coverage', 'drive', 'repeaters', 'people', 'appearance']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];
       expect(ys, orderedEquals([...ys]..sort()), reason: 'build 77: Signal coverage, My drive, Repeaters, People and listeners, Appearance');
+      await t.tap(find.byKey(const Key('layers-appearance-toggle')));
+      await t.pumpAndSettle();
       // What this server cannot give (Predicted, Heard by phones: no coverageV2) is in the one "Not on this map" line.
       await t.tap(find.byKey(const Key('layers-not-here-toggle'), skipOffstage: false));
       await t.pumpAndSettle();
@@ -388,7 +390,7 @@ void main() {
       await t.pumpAndSettle();
       await openSheet(t);
       // On by default (Map Definition `observers.defaultOn`): fetched for the viewed region at once.
-      expect(statusText(t, 'observers'), '1 observer with a public position');
+      expect(statusText(t, 'observers'), '1 on the map');
       await closeSheet(t);
       expect(find.byKey(Key('map-observer-${'o1' * 32}')), findsOneWidget);
       expect(find.byKey(Key('map-observer-${'o2' * 32}')), findsNothing, reason: 'owner keeps the position private');
@@ -413,7 +415,7 @@ void main() {
       await revealInLayersSheet(t, find.byKey(const Key('layer-observers-retry')));
       await t.tap(find.byKey(const Key('layer-observers-retry')));
       await t.pumpAndSettle();
-      expect(statusText(t, 'observers'), '1 observer with a public position');
+      expect(statusText(t, 'observers'), '1 on the map');
     });
   });
 }

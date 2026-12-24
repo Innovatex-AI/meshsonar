@@ -102,7 +102,7 @@ void main() {
     await openDrivesTab(tester);
     await tester.pumpAndSettle();
     await tapDelete(tester, 's');
-    expect(find.textContaining('2 of 2 pings have NOT been uploaded'), findsOneWidget);
+    expect(find.textContaining('2 of 2 pings are not uploaded yet'), findsOneWidget);
   });
 
   testWidgets('without a key: the drive is on this phone only and Check key opens the driver key setting', (tester) async {
@@ -145,7 +145,7 @@ void main() {
     expect(h.settings.saved.driverKey, 'secretkey-abcdef-1234');
     expect(h.settings.saved.keyStatus, DriverKeyStatus.pending);
     expect(find.textContaining('secretkey'), findsNothing);
-    expect(find.text('Driver key: ••••1234'), findsOneWidget);
+    expect(find.text('Key: ••••1234'), findsOneWidget);
 
     h.client.statusResult = (status: DriverKeyStatus.approved, display: 'KD8XYZ');
     await tester.tap(find.byKey(const Key('key-refresh')));
@@ -244,7 +244,7 @@ void main() {
     expect(antenna.heightM, 1.6);
 
     await showSetting(tester, 'auto-sync'); // Driving > Uploads
-    await tester.tap(find.byKey(const Key('auto-sync')));
+    await tester.tap(find.byKey(const Key('upload-when-manual')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.autoSync, isFalse);
 

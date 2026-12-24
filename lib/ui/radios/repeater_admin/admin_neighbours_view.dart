@@ -71,19 +71,19 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
                       else if (list != null && list.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(Gap.l),
-                          child: Text('No neighbours. This repeater does not hear any other repeater right now.',
+                          child: Text('No neighbors yet. This repeater hears no other repeater directly.',
                               key: const Key('neighbours-empty'), style: AppType.body.copyWith(color: colors.textMuted)),
                         )
                       else if (list != null)
                         InsetGroup(
-                          header: '${list.length} neighbour${list.length == 1 ? '' : 's'}',
-                          footer: 'Repeaters it hears directly. Pull down to read the list again.',
+                          header: '${list.length} neighbor${list.length == 1 ? '' : 's'}',
+                          footer: 'Pull down to read the list again.',
                           rows: [for (final n in list) _row(context, n)],
                         ),
                       if (c.isAdmin)
                         InsetGroup(
-                          footer: 'Asks the repeater to send one zero-hop discover. It fills its list for about a minute; then pull down.',
-                          rows: [GroupRow(rowKey: const Key('discover-neighbours'), title: 'Look for neighbours', action: true, onTap: () => _discover(context))],
+                          footer: 'Asks the repeaters nearby to answer. Pull down after a minute.',
+                          rows: [GroupRow(rowKey: const Key('discover-neighbours'), title: 'Look for neighbors', action: true, onTap: () => _discover(context))],
                         ),
                     ]),
                   ),
@@ -125,8 +125,8 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
 
   Future<void> _discover(BuildContext context) async {
     final ok = await confirmAction(context,
-        title: 'Look for neighbours?',
-        body: 'The repeater sends one zero-hop discover and listens for about a minute. Then pull down to read the list.',
+        title: 'Look for neighbors?',
+        body: 'The repeater asks who is nearby and listens for about a minute. Then pull down to read the list.',
         confirmLabel: 'Look',
         confirmKey: const Key('discover-confirm'));
     if (!ok || !context.mounted) return;

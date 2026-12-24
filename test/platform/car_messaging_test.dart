@@ -133,7 +133,9 @@ void main() {
       CarMessaging.action = null;
       CarMessaging.repeaters = null;
     });
-    expect((await r.car.handle('action', {'name': 'ping'}) as Map)['ok'], isFalse);
+    expect((await r.car.handle('action', {'name': 'ping'}) as Map)['starting'], isTrue, reason: 'Siri asks again');
+    expect((await r.car.handle('speak', {'what': 'ping'}) as Map)['starting'], isTrue);
+    expect((await r.car.handle('status', const {}) as Map)['ready'], isFalse);
     expect(await r.car.handle('repeaters', const {}), isNull);
     final asked = <String>[];
     CarMessaging.action = (n) async {
@@ -145,6 +147,7 @@ void main() {
         ];
     expect(await r.car.handle('action', {'name': 'ping'}), {'ok': true, 'message': 'Ping sent.'});
     expect(asked, ['ping']);
+    expect((await r.car.handle('status', const {}) as Map)['ready'], isTrue);
     expect((await r.call('repeaters')).single['word'], 'OK');
   });
 
@@ -200,7 +203,7 @@ void main() {
     final r = _Rig();
     await r.start();
     CarMessaging.status = null;
-    expect(await r.car.handle('status', const {}), {'connected': false, 'driving': false, 'pings': 0, 'heard': 0});
+    expect(await r.car.handle('status', const {}), {'connected': false, 'driving': false, 'pings': 0, 'heard': 0, 'ready': false});
     CarMessaging.status = () => {'connected': true, 'radio': 'OH.FRA.7E42', 'driving': true, 'pings': 12, 'heard': 9};
     addTearDown(() => CarMessaging.status = null);
     final s = await r.car.handle('status', const {}) as Map;

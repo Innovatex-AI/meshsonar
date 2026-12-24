@@ -325,7 +325,7 @@ void main() {
       await addByTap(tester, map, 39.9612, -82.9988);
       expect(h.state.privacyZones.zones.length, 1);
       await scrollTop(tester);
-      expect(find.textContaining('as soon as this phone has a driver key'), findsOneWidget);
+      expect(find.textContaining('once this phone is set up'), findsOneWidget);
       expect(h.zc.posts, isEmpty);
       // The key arrives the way it does in the app (sign-up), not by a settings copy: those may not add or swap the key.
       expect(await h.state.requestKey(name: 'Phone'), isTrue);

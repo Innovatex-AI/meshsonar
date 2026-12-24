@@ -1,35 +1,46 @@
 package com.meshsonar.app
 
-import android.app.Activity
+import android.content.Context
 import android.location.Geocoder
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
-import kotlin.concurrent.thread
+import java.util.concurrent.Executors
 
 /**
- * Find sites wizard (lib/ui/plan/modes/wizard.dart, PlatformPlaceFinder): a postal code or address looked up by the phone's own
- * geocoder, never sent to MeshSonar. Answers {lat, lon, label}, or null when nothing matched. The twin of GeocoderChannel.swift.
+ * Find sites wizard (lib/ui/plan/modes/wizard.dart, PlatformPlaceFinder): a ZIP code or address looked up on the phone, like
+ * ios/Runner/GeocoderChannel.swift. The query goes to the phone's own geocoder only, never to MeshSonar. Answers
+ * {lat, lon, label} or null when nothing matched. A phone without a geocoder answers "not implemented", which the wizard
+ * words as "cannot look up addresses on this phone".
  */
 object GeocoderChannel {
-    fun register(activity: Activity, messenger: BinaryMessenger) {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    fun register(context: Context, messenger: BinaryMessenger) {
+        val app = context.applicationContext
         MethodChannel(messenger, "app.meshsonar/geocoder").setMethodCallHandler { call, result ->
             val query = call.argument<String>("query")
-            // Not every phone has a geocoder: Dart then says to touch the map instead.
-            if (call.method != "geocode" || query.isNullOrEmpty() || !Geocoder.isPresent()) return@setMethodCallHandler result.notImplemented()
-            thread(name = "geocoder") {
-                val answer: Result<Map<String, Any>?> = runCatching {
-                    @Suppress("DEPRECATION") // The newer call needs Android 13; this one works on every version off the main thread.
-                    Geocoder(activity).getFromLocationName(query, 1)?.firstOrNull()?.takeIf { it.hasLatitude() && it.hasLongitude() }?.let {
-                        mapOf(
-                            "lat" to it.latitude,
-                            "lon" to it.longitude,
-                            "label" to listOfNotNull(it.locality, it.adminArea, it.postalCode).joinToString(", "),
-                        )
+            if (call.method != "geocode" || query.isNullOrBlank() || !Geocoder.isPresent()) {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            worker.execute {
+                try {
+                    // The blocking call works on every Android version we support; it runs on its own thread.
+                    @Suppress("DEPRECATION")
+                    val hit = Geocoder(app).getFromLocationName(query, 1)?.firstOrNull { it.hasLatitude() && it.hasLongitude() }
+                    val answer: Map<String, Any>? = hit?.let {
+                        val label = listOfNotNull(it.locality, it.adminArea, it.postalCode).joinToString(", ")
+                        mapOf("lat" to it.latitude, "lon" to it.longitude, "label" to label)
                     }
-                }
-                activity.runOnUiThread {
-                    answer.fold(result::success) { e -> result.error(if (e is IOException) "network" else "failed", null, null) }
+                    main.post { result.success(answer) }
+                } catch (e: IOException) {
+                    main.post { result.error("network", null, null) }
+                } catch (e: Exception) {
+                    main.post { result.error("failed", null, null) }
                 }
             }
         }

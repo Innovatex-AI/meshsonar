@@ -76,7 +76,7 @@ class AutoConnectTile extends StatelessWidget {
             key: const Key('auto-connect'),
             leading: const Icon(Icons.bluetooth_searching),
             title: Text(settingsEntry('auto-connect').title),
-            subtitle: const SettingsWhyNot('Not available in this build: connect from the Chats tab.'),
+            subtitle: const SettingsWhyNot('Not available in this build.'),
           );
         }
         return ListenableBuilder(
@@ -111,7 +111,7 @@ class SavedRadiosRow extends StatelessWidget {
         key: const Key('saved-radios'),
         leading: const Icon(Icons.bluetooth),
         title: Text(e.title),
-        subtitle: const SettingsWhyNot('Not available in this build: connect from the Chats tab.'),
+        subtitle: const SettingsWhyNot('Not available in this build.'),
       );
     }
     return ListenableBuilder(
@@ -150,9 +150,12 @@ class RegionPresetTile extends StatelessWidget {
     final preset = s.viewingPreset;
     final loaded = s.siteConfig != null && s.siteConfigIsForViewing;
     final Radio? radio = s.connected ? s.selfInfo?.radio : null;
-    String fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    // The zeros go only after a point: 250 kHz stays 250, 62.500 becomes 62.5.
+    String fmt(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
     final Widget body;
-    if (!loaded) {
+    if (region == null && s.regionIndex.isNotEmpty) {
+      body = Text('Choose a region on the map to see its preset.', style: muted);
+    } else if (!loaded) {
       body = Text('The region preset has not loaded yet.', style: muted);
     } else if (preset == null) {
       body = Column(

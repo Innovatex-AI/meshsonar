@@ -150,15 +150,11 @@ class _MyMessagesPanelState extends State<MyMessagesPanel> {
   }
 
   List<Widget> _result(BuildContext context, TextStyle? muted) {
-    final t = Theme.of(context);
     switch (_state) {
       case _Load.idle:
         return [
-          Text('How it works', style: t.textTheme.titleSmall),
-          const SizedBox(height: Gap.xs),
-          Text('Every MeshSonar listener that hears a channel message records it. A message heard by several listeners after '
-              'a repeater passed it on got out. One heard only next to you, with no repeater, did not travel. '
-              'Private channels and direct messages are encrypted, so they cannot be checked.', style: muted),
+          Text('Shows which observers heard your channel messages, and if a repeater passed them on. '
+              'Direct messages and private channels cannot be checked.', style: muted),
         ];
       case _Load.loading:
         return const [Center(child: Padding(padding: EdgeInsets.all(Gap.l), child: CircularProgressIndicator(key: Key('my-messages-loading'))))];
@@ -297,7 +293,7 @@ class _MessageTile extends StatelessWidget {
     final line = dotJoin([
       m.channelName ?? 'Channel',
       relativeTime(m.firstSeen),
-      '${m.heardBy} ${m.heardBy == 1 ? 'listener' : 'listeners'}',
+      '${m.heardBy} ${m.heardBy == 1 ? 'observer' : 'observers'}',
       m.hops == 0 ? 'no repeater' : '${m.hops} ${m.hops == 1 ? 'repeater' : 'repeaters'}',
     ]);
     return InkWell(

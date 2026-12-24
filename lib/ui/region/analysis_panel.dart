@@ -134,7 +134,7 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
                 padding: const EdgeInsets.only(top: Gap.s),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('${d.collisionPrefixes} shared prefixes (collisions)',
+                  child: Text(d.collisionPrefixes == 1 ? '1 ID shared by several nodes' : '${d.collisionPrefixes} IDs shared by several nodes',
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
               ),

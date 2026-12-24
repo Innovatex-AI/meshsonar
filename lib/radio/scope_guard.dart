@@ -51,9 +51,11 @@ class ScopeGuard {
 
   /// A new link: the radio may have been rebooted (the override is RAM only) or serve another app in between. The link
   /// clears the override right after this (MeshCoreCompanionLink.clearFloodScope).
+  /// A new link. The override lives in the radio's memory until it reboots, so one left by a dropped connection, a killed
+  /// app or another app may still be there: the first flood of every link sets its own scope or clears the leftover.
   void reset() {
     _applied = null;
-    _dirty = false;
+    _dirty = true;
   }
 
   /// Marks the guard unusable (the radio answered ERR to the command).

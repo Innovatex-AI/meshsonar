@@ -112,7 +112,8 @@ void main() {
         } on V1Error catch (e) {
           expect(e.status, status);
           expect(e.code, code);
-          expect(e.message, (body['error'] as Map)['message']);
+          // A 429 is said in plain words, never as the server's note to developers; the rest is the server's sentence.
+          expect(e.message, status == 429 ? 'Too many requests just now. Try again in 12 s.' : (body['error'] as Map)['message']);
           expect(e.requestId, startsWith('req_'));
           if (status == 429) {
             expect(e.rateLimited, isTrue);
@@ -132,7 +133,7 @@ void main() {
 
     test('a 500 without a v1 body is an error, not "not live"', () async {
       final c = V1Client('https://cmh.meshsonar.com', client: MockClient((r) async => json('{"error":"boom"}', 500)));
-      await expectLater(c.get('summary', (d) => d), throwsA(isA<V1Error>().having((e) => e.message, 'message', 'boom')));
+      await expectLater(c.get('summary', (d) => d), throwsA(isA<V1Error>().having((e) => e.message, 'message', 'The server has a problem right now. Try again in a minute.')));
       expect(c.knownNotLive, isFalse);
     });
   });

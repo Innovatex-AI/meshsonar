@@ -16,9 +16,11 @@
 import 'package:flutter/material.dart';
 
 import '../../alerts/alerts_runtime.dart';
+import '../../app/app_state.dart' show AppState;
 import '../app.dart' show AppScope;
 import '../drive/radio_link_status.dart';
 import '../theme.dart';
+import 'background_limit_notice.dart';
 
 /// The strip's buttons are full 44 pt targets (a bare TextButton is 36 pt tall here).
 final ButtonStyle _actionStyle = TextButton.styleFrom(minimumSize: const Size(64, 44), tapTargetSize: MaterialTapTargetSize.padded);
@@ -31,8 +33,8 @@ class AlertsStatusStrip extends StatelessWidget {
   final bool radioRow;
   const AlertsStatusStrip({super.key, this.bottomInset = 0, this.radioRow = true});
 
-  /// True when the strip shows something on the Drive tab (only the waiting-message warning does).
-  static bool showsOnDrive(AlertsRuntime? rt) => rt?.queue.message != null;
+  /// True when the strip shows something on the Drive tab (the waiting-message warning, or Android's background limit).
+  static bool showsOnDrive(AlertsRuntime? rt, [AppState? s]) => rt?.queue.message != null || showsBackgroundLimitStrip(rt, s);
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,7 @@ class AlertsStatusStrip extends StatelessWidget {
         if (rt == null) return const SizedBox.shrink();
         final reconnect = rt.reconnect;
         return ListenableBuilder(
-          listenable: Listenable.merge([rt.queue, ?reconnect]),
+          listenable: Listenable.merge([rt.queue, rt.limits, rt.prefs, ?reconnect]),
           builder: (context, _) {
             final rows = <Widget>[];
             final status = reconnect?.statusText;
@@ -82,6 +84,24 @@ class AlertsStatusStrip extends StatelessWidget {
                 action: TextButton(key: const Key('queue-dismiss'), style: _actionStyle, onPressed: rt.queue.dismiss, child: const Text('Dismiss')),
               ));
             }
+            if (showsBackgroundLimitStrip(rt, AppScope.maybeOf(context))) {
+              rows.add(_Row(
+                key: const Key('background-limit-strip'),
+                icon: Icons.battery_alert_outlined,
+                text: 'Android may drop your radio.',
+                action: Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton(key: const Key('background-limit-fix'), style: _actionStyle, onPressed: () => explainBackgroundLimit(context, rt), child: const Text('Fix')),
+                  IconButton(
+                    key: const Key('background-limit-dismiss'),
+                    tooltip: 'Dismiss',
+                    constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    icon: const Icon(Icons.close, size: 20),
+                    onPressed: rt.prefs.closeLimitNotice,
+                  ),
+                ]),
+              ));
+            }
             if (rows.isEmpty) return const SizedBox.shrink();
             return Padding(padding: EdgeInsets.only(bottom: bottomInset), child: Column(mainAxisSize: MainAxisSize.min, children: rows));
           },
@@ -104,11 +124,11 @@ class AlertsStripSeat extends StatelessWidget {
       valueListenable: AlertsHost.runtime,
       child: child,
       builder: (context, rt, child) => ListenableBuilder(
-        listenable: Listenable.merge([rt?.queue]),
+        listenable: Listenable.merge([rt?.queue, rt?.limits, rt?.prefs]),
         child: child,
         builder: (context, child) {
           final mq = MediaQuery.of(context);
-          final seated = AlertsStatusStrip.showsOnDrive(rt);
+          final seated = AlertsStatusStrip.showsOnDrive(rt, AppScope.maybeOf(context));
           return MediaQuery(
             data: seated ? mq.copyWith(padding: mq.padding.copyWith(bottom: 0), viewPadding: mq.viewPadding.copyWith(bottom: 0)) : mq,
             child: child!,
@@ -138,13 +158,22 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // At large text sizes the words need the whole width: the buttons go under them.
+    final stacked = action != null && MediaQuery.textScalerOf(context).scale(10) > 16;
+    final row = _line(context, cs, stacked ? null : action);
     return Material(
       color: cs.secondaryContainer,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
-          child: Row(
+          child: stacked ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [row, action!]) : row,
+        ),
+      ),
+    );
+  }
+
+  Widget _line(BuildContext context, ColorScheme cs, Widget? action) => Row(
             children: [
               if (icon == null)
                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -170,9 +199,5 @@ class _Row extends StatelessWidget {
               ),
               ?action,
             ],
-          ),
-        ),
-      ),
-    );
-  }
+          );
 }

@@ -36,14 +36,14 @@ void main() {
       final r = checkScope(scoped, ['#swoh', '#cmh']);
       expect(r.verdict, ScopeVerdict.inScope);
       expect(r.region, '#cmh');
-      expect(r.label, 'in scope: #cmh');
+      expect(r.label, 'Region #cmh');
     });
 
     test('scoped but not to a region we know = otherScope; plain direct announce = unscoped', () {
       expect(checkScope(scoped, ['#swoh']).verdict, ScopeVerdict.otherScope);
       expect(checkScope(scoped, const []).verdict, ScopeVerdict.otherScope);
       expect(checkScope(zero, ['#cmh']).verdict, ScopeVerdict.unscoped);
-      expect(checkScope(zero, ['#cmh']).label, 'unscoped');
+      expect(checkScope(zero, ['#cmh']).label, 'No region');
     });
 
     test('a tampered payload no longer matches', () {
@@ -208,6 +208,22 @@ void main() {
       expect(log.listening, isTrue);
       await log.dispose();
       expect(log.listening, isFalse);
+    });
+  });
+
+  group('route in words', () {
+    RxLogEntry entry(int route, int type, List<int> path) => RxLogEntry(
+        seq: 1, at: DateTime(2026), snrDb: 1, rssiDbm: -90, length: 20,
+        packet: MeshPacket(header: makeHeader(route, type), pathLenByte: encodePathLen(1, path.length), path: [for (final p in path) Uint8List.fromList([p])], payload: Uint8List(12)));
+
+    test('a flood lists the hops behind it, a direct packet the hops ahead, a trace has signals where the path would be', () {
+      expect(entry(RouteType.flood, PayloadType.advert, []).routeWords, 'Flood, no repeater');
+      expect(entry(RouteType.flood, PayloadType.advert, [1]).routeWords, 'Flood, 1 hop');
+      expect(entry(RouteType.direct, PayloadType.txtMsg, [1, 2]).routeWords, 'Direct, 2 hops to go');
+      expect(entry(RouteType.direct, PayloadType.txtMsg, []).routeWords, 'Direct, last hop');
+      final trace = entry(RouteType.direct, PayloadType.trace, [0x14, 0x08]);
+      expect(trace.routeWords, 'Trace, 2 hops done');
+      expect(trace.pathHex, isEmpty, reason: '14 and 08 are +5 and +2 dB, not repeater hashes');
     });
   });
 }

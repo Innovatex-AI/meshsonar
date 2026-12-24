@@ -29,7 +29,7 @@ import '../../../core/plan/plan_model.dart';
 import '../../../core/plan_contract.dart';
 import '../../../core/startup_location.dart' show LocationAccess, LocationAction;
 import '../../../core/time_format.dart' show relativeTime;
-import '../../../core/units.dart' show Units, feetToMetres;
+import '../../../core/units.dart' show Units, feetToMetres, metresToFeet;
 import '../../app.dart';
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
@@ -94,7 +94,11 @@ class ReachModeBodyState extends State<ReachModeBody> {
     ctx.hooks.onNodeTap = _onNodeTap;
     ctx.setOverlay(PlanModeOverlay.empty);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _place(AppScope.read(context)) != null) unawaited(_run());
+      if (!mounted) return;
+      // Start at the height saved with this radio's antenna, when there is one.
+      final saved = _mine.heightM;
+      if (saved != null && saved > 0) setState(() => _heightFt = metresToFeet(saved).round().clamp(2, 328));
+      if (_place(AppScope.read(context)) != null) unawaited(_run());
     });
   }
 
@@ -181,7 +185,8 @@ class ReachModeBodyState extends State<ReachModeBody> {
     final at = _place(s);
     if (at == null) return null;
     final p = ctx.controller.plan;
-    return PlanReachRequest(at: at, heightM: feetToMetres(_heightFt), radio: p.radio);
+    // Gain and power come from the connected radio and the antenna saved for it; the server uses its own defaults without them.
+    return PlanReachRequest(at: at, heightM: feetToMetres(_heightFt), radio: p.radio, gainDbi: _mine.gainDbi, txDbm: _mine.txDbm);
   }
 
   Future<void> _run() async {
@@ -370,7 +375,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       if (!reachHeightChipsFt.contains(_heightFt))
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
-          child: Text('Now at ${units.height(feetToMetres(_heightFt))} (picked on the chart).', style: t.textTheme.bodySmall),
+          child: Text('Now at ${units.height(feetToMetres(_heightFt))}.', style: t.textTheme.bodySmall),
         ),
       const SizedBox(height: Gap.s),
       if (_loading && d == null)
@@ -448,8 +453,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       const SizedBox(height: Gap.s),
       ...resultNotes(context, r),
       Text(
-        'Estimate. Tested against the ${d.tested} ${d.tested == 1 ? 'repeater' : 'repeaters'} around this spot on the real terrain, with the model calibrated on MeshSonar drives. '
-        'Repeaters are taken at a ${units.height(d.repeaterHeightM ?? feetToMetres(30))} mast (they do not report their height).',
+        'An estimate from terrain and MeshSonar drives. Repeaters are assumed to be ${units.height(d.repeaterHeightM ?? feetToMetres(30))} up.',
         key: const Key('reach-foot'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
@@ -528,7 +532,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
               : 'Nothing on the ground blocks the straight line.',
       if (r.rssiDbm != null) 'Expected signal about ${r.rssiDbm!.round()} dBm (RSSI).',
       nb != null && nb.pings > 0
-          ? 'Drivers within a third of a mile of here reached it ${nb.pings} ${nb.pings == 1 ? 'time' : 'times'}${nb.lastAt == null ? '' : ', last ${relativeTime(nb.lastAt)}'}: measured, not modelled.'
+          ? 'Drivers within ${AppScope.unitsOf(context).about(600)} of here reached it ${nb.pings} ${nb.pings == 1 ? 'time' : 'times'}${nb.lastAt == null ? '' : ', last ${relativeTime(nb.lastAt)}'}.'
           : 'No drive near here has tested this one yet.',
     ].join(' ');
     return Padding(

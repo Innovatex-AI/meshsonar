@@ -51,7 +51,7 @@ void main() {
     await scrollSettingsUntil(tester, find.byKey(const Key('key-badge')), step: -100);
     await tester.pumpAndSettle();
     expect(find.text('Ready to upload'), findsOneWidget);
-    expect(find.text('Driver key: ••••9876'), findsOneWidget);
+    expect(find.text('Key: ••••9876'), findsOneWidget);
     expect(find.textContaining('websiteKey'), findsNothing, reason: 'the full key is never shown');
     expect(h.client.requestCalls, 0);
   });
@@ -73,7 +73,7 @@ void main() {
 
     camera!('meshcore://contact/add?name=x');
     await tester.pump();
-    expect(find.text('Not a MeshSonar driver key. Scan the code beside the key on the website.'), findsOneWidget);
+    expect(find.text('Not a MeshSonar key. Scan the code beside the key on the website.'), findsOneWidget);
     expect(h.client.statusCalls, 0);
 
     camera!('ms_scannedKey0123456789abcdefghijklmnopqrs9876');
@@ -98,7 +98,7 @@ void main() {
     final h = await openSettings(tester);
     await tester.tap(find.byKey(const Key('key-use')));
     await tester.pumpAndSettle();
-    expect(find.text('Paste your driver key (from the website or another phone).'), findsOneWidget);
+    expect(find.text('Paste your key (from the website or another phone).'), findsOneWidget);
     expect(h.client.statusCalls, 0);
     expect(h.settings.saved.driverKey, isNull);
   });
@@ -109,7 +109,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('key-paste')), 'ms_typo');
     await tester.tap(find.byKey(const Key('key-use')));
     await tester.pumpAndSettle();
-    expect(find.textContaining("doesn't recognise that key"), findsOneWidget);
+    expect(find.textContaining("doesn't recognize that key"), findsOneWidget);
     expect(h.settings.saved.driverKey, isNull);
     expect(find.byKey(const Key('key-paste')), findsOneWidget, reason: 'still on the entry form');
   });

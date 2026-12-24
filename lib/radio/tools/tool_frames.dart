@@ -39,9 +39,12 @@ const List<int> traceHashSizes = [1, 2];
 /// The trace size for a route of [pathHashSize]-byte hashes: 1 stays 1, 2 and 3 become 2 (the official app's rule).
 int traceHashSizeFor(int pathHashSize) => pathHashSize <= 1 ? 1 : 2;
 
-/// Most hops a trace path may have here. The firmware allows MAX_PATH_SIZE (64) hash bytes; eight hops is far more
-/// than any real mesh route and keeps the reply inside one BLE frame.
+/// Most repeaters a person can line up for a trace. There and back that is 15 hops on air.
 const int maxTraceHops = 8;
+
+/// Most hops one trace packet may carry, the way back included. The answer is 12 + path bytes + one SNR per hop + 1, and
+/// the firmware drops an answer longer than its frame (MyMesh.cpp onTraceRecv; 172 bytes on 1.18 and older): 53 at 2 bytes.
+const int maxTracePathHops = 53;
 
 int traceFlagsForHashSize(int hashSize) => switch (hashSize) {
       1 => 0,
@@ -58,7 +61,7 @@ Uint8List encodeSendTracePath(int tag, List<int> pathBytes, {int hashSize = 2, i
   if (pathBytes.isEmpty || pathBytes.length % hashSize != 0) {
     throw ArgumentError('the path must be a whole number of $hashSize-byte hashes');
   }
-  if (pathBytes.length ~/ hashSize > maxTraceHops) throw ArgumentError('a trace path has at most $maxTraceHops hops');
+  if (pathBytes.length ~/ hashSize > maxTracePathHops) throw ArgumentError('a trace path has at most $maxTracePathHops hops');
   return Uint8List.fromList([ToolCmd.sendTracePath, ..._u32(tag), ..._u32(auth), flags, ...pathBytes]);
 }
 

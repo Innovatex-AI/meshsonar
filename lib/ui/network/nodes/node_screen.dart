@@ -29,7 +29,7 @@ import '../../nodes/node_ref.dart';
 import '../../../core/repeater_detail_api.dart' show DailySnr;
 import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../app.dart' show AppScope;
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../region/snr_trend_card.dart';
 import '../../repeater_regions_line.dart';
 import '../../repeater_reach_section.dart';
@@ -42,7 +42,8 @@ import '../../theme.dart';
 import '../network_context.dart';
 import '../network_share.dart';
 import '../packets/packet_detail_screen.dart' show NetworkPacketScreen;
-import '../packets/packet_ui.dart' show HopConfidenceBadge, WebTwinLine, plainServerText, snrText;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show HopConfidenceBadge, plainServerText, snrText;
 import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLabel;
 import '../tools/prefix_tool_screen.dart';
 import 'node_routes.dart';
@@ -60,10 +61,10 @@ class NetworkNodeScreen extends StatefulWidget {
   State<NetworkNodeScreen> createState() => _NetworkNodeScreenState();
 }
 
-class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
-  late Future<NodePage> _f = _fetch();
+class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<NetworkNodeScreen, NodePage> {
 
-  Future<NodePage> _fetch() async {
+  @override
+  Future<NodePage> fetchPage() async {
     final api = nodesApiFactory(widget.baseUrl);
     try {
       return await api.node(widget.nodeKey);
@@ -72,26 +73,16 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
     }
   }
 
-  Future<void> _reload() async {
-    final f = _fetch();
-    setState(() {
-      _f = f;
-    });
-    try {
-      await f;
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<NodePage>(
-        future: _f,
+        future: page,
         builder: (context, snap) {
           final p = snap.data;
           final name = p?.detail.label ?? 'Node ${widget.nodeKey.substring(0, 2)}';
           return Scaffold(
             key: const Key('network-node-screen'),
             appBar: AppBar(
-              title: Text(name, key: const Key('node-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(p == null ? name : nodeRoleLabel(p.detail.role), key: const Key('node-title'), maxLines: 1, overflow: TextOverflow.ellipsis),
               actions: [
                 FavouriteStar(kind: FavouriteKind.node, id: widget.nodeKey, name: p?.detail.name, region: widget.regionSlug),
                 NetworkShareButton(request: NetworkRequest.node(widget.nodeKey, region: widget.regionSlug), subject: '$name on MeshSonar'),
@@ -99,7 +90,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: _reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
+              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -107,7 +98,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
       );
 
   Widget _error(BuildContext context, Object? e) {
-    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this node', onRetry: _reload));
+    if (e is V1Error && e.offline) return SingleChildScrollView(child: RegionOfflineEmpty(what: 'this node', onRetry: reload));
     final notFound = e is V1Error && e.notFound;
     return Center(
       child: Padding(
@@ -116,7 +107,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> {
           Text(notFound ? 'This node is not in this region. It may belong to another region or has not been heard here.' : (e is V1Error ? e.message : 'The node did not load.'),
               key: const Key('node-error'), textAlign: TextAlign.center),
           const SizedBox(height: Gap.m),
-          if (!notFound) FilledButton(key: const Key('node-retry'), onPressed: _reload, child: const Text('Try again')),
+          if (!notFound) FilledButton(key: const Key('node-retry'), onPressed: reload, child: const Text('Try again')),
           if (notFound) FilledButton(key: const Key('node-error-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Go back')),
         ]),
       ),
@@ -224,7 +215,6 @@ class NodePageBody extends StatelessWidget {
         // page does not cover by design, and it used to print under the very sections it called missing (Round 2 W7).
         if (page.status != null && nodeStatusNoteShown(page.status!.state) && plainServerText(page.status!.reason) != null)
           Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(plainServerText(page.status!.reason)!, key: const Key('node-status-note'), style: muted)),
-        WebTwinLine(Uri(scheme: 'https', host: '$regionSlug.meshsonar.com', path: '/nodes/${d.key}')),
       ],
     );
   }
@@ -273,7 +263,6 @@ class NodePageBody extends StatelessWidget {
         PageLink(
           id: 'node-shares-id',
           label: 'See who shares this ID',
-          detail: 'Prefix Tool, with $shortId filled in',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               settings: const RouteSettings(name: '/tools/prefix'), builder: (_) => PrefixToolScreen(baseUrl: baseUrl, regionSlug: regionSlug, initialPrefix: shortId))),
         ),
@@ -296,12 +285,12 @@ class NodePageBody extends StatelessWidget {
     };
     return NodeSection(id: 'health', title: 'Health', children: [
       if (how != null) KvRow('Heard through', how),
-      if (h.offlineAfterH != null) KvRow('Counts as silent after', '${h.offlineAfterH!.round()} h${h.thresholdKind == 'adaptive' ? ' (learned from this node)' : ''}'),
-      if (h.packetsToday != null) KvRow('Packets today', '${h.packetsToday}'),
-      if (h.relayed1h != null) KvRow('Relayed last hour', '${h.relayed1h}'),
-      if (h.relayed24h != null) KvRow('Relayed in 24 h', '${h.relayed24h}'),
-      if (h.avgSnr != null) KvRow('Mean SNR', snrText(h.avgSnr)),
-      if (h.avgHops != null) KvRow('Mean hops', h.avgHops!.toStringAsFixed(1)),
+      if (h.offlineAfterH != null) KvRow('Silent after', '${h.offlineAfterH!.round()} h${h.thresholdKind == 'adaptive' ? ' (learned from this node)' : ''}'),
+      if (h.packetsToday != null) KvRow('Packets today', groupInt(h.packetsToday!)),
+      if (h.relayed1h != null) KvRow('Relayed last hour', groupInt(h.relayed1h!)),
+      if (h.relayed24h != null) KvRow('Relayed in 24 h', groupInt(h.relayed24h!)),
+      if (h.avgSnr != null) KvRow('Average SNR', snrText(h.avgSnr)),
+      if (h.avgHops != null) KvRow('Average hops', h.avgHops!.toStringAsFixed(1)),
       if (h.heard24h != null) KvRow('Heard (24 h)', shareText(h.heard24h!)),
       if (h.heard7d != null) KvRow('Heard (7 d)', shareText(h.heard7d!), valueKey: const Key('node-heard-7d')),
       if (h.heard30d != null) KvRow('Heard (30 d)', shareText(h.heard30d!)),
@@ -315,7 +304,7 @@ class NodePageBody extends StatelessWidget {
   /// An hour of the activity chart, in the zone the app is showing ("Nov 10, 6:00 PM").
   String _hour(DateTime t) => shortDateTime(t);
 
-  static String _packets(int n) => '$n ${n == 1 ? 'packet' : 'packets'}';
+  static String _packets(int n) => '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}';
 
   List<Widget> _activity(BuildContext context, NodeActivity a) {
     final pal = chartPalette(context);
@@ -348,7 +337,7 @@ class NodePageBody extends StatelessWidget {
     if (a.types.isNotEmpty) {
       final sorted = a.types.entries.toList()..sort((x, y) => y.value.compareTo(x.value));
       out.add(NodeSection(id: 'types', title: 'Packet types', collapsible: true, summary: 'Mostly ${packetTypeLabel(sorted.first.key)} · ${_packets(sorted.fold<int>(0, (n, e) => n + e.value))}', children: [
-        for (final e in sorted) KvRow(packetTypeLabel(e.key), '${e.value}'),
+        for (final e in sorted) KvRow(packetTypeLabel(e.key), groupInt(e.value)),
       ]));
     }
     final snr = [for (final s in a.snrTrend) if (s.$2 != null) (s.$1, s.$2!)];
@@ -371,7 +360,7 @@ class NodePageBody extends StatelessWidget {
 
   Widget _heardBy(BuildContext context, NodePage p) {
     final t = Theme.of(context);
-    return NodeSection(id: 'heard-by', title: 'Heard by (${p.heardBy!.length})', collapsible: true, summary: 'Listening stations that heard it · ${p.heardBy!.where((h) => h.direct).length} directly · tap one to open it', children: [
+    return NodeSection(id: 'heard-by', title: 'Heard by (${p.heardBy!.length})', collapsible: true, summary: 'Observers that heard it · ${p.heardBy!.where((h) => h.direct).length} directly · tap one to open it', children: [
       NodeMoreList(id: 'heard-by', children: [
       for (final h in p.heardBy!)
         AppListTile(
@@ -382,8 +371,8 @@ class NodePageBody extends StatelessWidget {
           subtitle: Text([
             observerKindLabel(h.observer.kind),
             h.direct ? 'heard directly' : 'heard through relays',
-            '${h.packets} ${h.packets == 1 ? 'packet' : 'packets'}',
-            if (h.avgSnr != null) 'mean ${snrText(h.avgSnr)}',
+            '${groupInt(h.packets)} ${h.packets == 1 ? 'packet' : 'packets'}',
+            if (h.avgSnr != null) 'average ${snrText(h.avgSnr)}',
             if (h.bestSnr != null) 'best ${snrText(h.bestSnr)}',
             if (h.lastAt != null) 'last ${relativeTime(h.lastAt)}',
           ].join(' · ')),
@@ -395,7 +384,7 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  Widget _neighbours(BuildContext context, List<NeighbourRow> rows) => NodeSection(id: 'neighbours', title: 'Neighbours (${rows.length})', collapsible: true, summary: 'Nodes one radio hop away · tap one to open it', children: [
+  Widget _neighbours(BuildContext context, List<NeighbourRow> rows) => NodeSection(id: 'neighbours', title: 'Neighbors (${rows.length})', collapsible: true, summary: 'Nodes one radio hop away · tap one to open it', children: [
         NodeMoreList(id: 'neighbours', children: [
         for (final n in rows)
           AppListTile(
@@ -403,7 +392,7 @@ class NodePageBody extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(readableName(n.label), maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text([
-              if (n.count != null) '${n.count} ${n.count == 1 ? 'packet' : 'packets'}',
+              if (n.count != null) '${groupInt(n.count!)} ${n.count == 1 ? 'packet' : 'packets'}',
               if (n.avgSnr != null) snrText(n.avgSnr),
               if (n.distanceKm != null) distanceText(context, n.distanceKm!),
               if (n.kinds.isNotEmpty) n.kinds.join(', '),

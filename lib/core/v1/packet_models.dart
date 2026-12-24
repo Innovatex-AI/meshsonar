@@ -221,12 +221,13 @@ class PacketListRow {
     );
   }
 
-  /// "Advert: Library Room (room)", or a line built from the fields when the server sent none.
+  /// "Announce: Library Room (room)", or a line built from the fields when the server sent none.
   String get title {
     final t = packetTypeLabel(typeName);
     // A private channel has one name whatever the server's line says (an older server sends "(channel 96, no key)").
     if (channel != null && channel!.isPrivate && t.startsWith('Channel ')) return 'Private channel ${t.substring(8)}';
-    if (summary != null) return summary!;
+    // The server says "Advert"; the app says "Announce" everywhere.
+    if (summary != null) return summary!.startsWith('Advert: ') ? 'Announce: ${summary!.substring(8)}' : summary!;
     if (origin?.name != null) return '$t: ${origin!.name}';
     if (channel != null) return '$t on ${channel!.label}';
     return t;

@@ -36,7 +36,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const ValueKey('source-MeshCore Map')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Nodes 113'), findsOneWidget);
     expect(find.text('CoreScope'), findsOneWidget);
-    expect(find.textContaining('No successful pull yet'), findsOneWidget);
+    expect(find.textContaining('No data received yet'), findsOneWidget);
   });
 
   testWidgets('report 404 and sources ok: honest note, sources still shown', (t) async {
@@ -105,5 +105,17 @@ void main() {
     expect(find.text('Columbus, US'), findsNothing);
     expect(reports, 2);
     expect(calls.where((c) => c.contains('region-report')).toSet(), {'/api/cmh/region-report'}); // host picks the region
+  });
+
+  testWidgets('a small phone at the largest text: the trend dates wrap instead of running off the card', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 3.1;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    t.view.physicalSize = const Size(375, 30000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(host(api((r) async => ok(fixture(r.url.path.endsWith('region-report') ? 'region_report_cmh.json' : 'region_sources_cmh.json')))));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('bars-trend')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

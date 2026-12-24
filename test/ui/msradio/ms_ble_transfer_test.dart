@@ -59,7 +59,7 @@ void main() {
     final rig = Rig();
     final r = _Radio();
     await pumpHome(tester, Scaffold(body: MsHandoffTile(puller: _puller(r), controller: rig.make())));
-    expect(find.text('Over Bluetooth (uses this phone\'s internet)'), findsOneWidget);
+    expect(find.text('Over Bluetooth'), findsOneWidget);
     expect(find.text('Over Wi-Fi'), findsOneWidget);
   });
 

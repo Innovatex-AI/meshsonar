@@ -12,6 +12,7 @@ import 'package:meshsonar/radio/session.dart' show LinkState;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
 import 'package:meshsonar/radio/tools/tool_frames.dart';
 import 'package:meshsonar/radio/tools/trace_tool.dart';
+import 'package:meshsonar/ui/tools/contact_ref.dart';
 import 'package:meshsonar/ui/tools/trace_screen.dart';
 
 import '../../support/tools_rig.dart';
@@ -83,11 +84,10 @@ void main() {
     await pumpTool(tester, const TraceScreen(), host);
     await settleReal(tester, real: const Duration(milliseconds: 50));
     expect(find.byKey(const Key('trace-no-contacts')), findsOneWidget);
-    expect(find.textContaining('Use Discover nearby'), findsOneWidget);
+    expect(find.textContaining('Discover nearby nodes finds'), findsOneWidget);
     // Build 76: the next step is a button, and the disabled Send says why.
     expect(find.byKey(const Key('trace-open-discover')), findsOneWidget);
     expect(find.byKey(const Key('trace-send-why')), findsOneWidget);
-    expect(find.byKey(const Key('trace-how')), findsOneWidget);
     expect(tester.widget<OutlinedButton>(find.byKey(const Key('trace-add-hop'))).onPressed, isNull);
     expect(tester.widget<FilledButton>(find.descendant(of: find.byKey(const Key('trace-send')), matching: find.byType(FilledButton))).onPressed, isNull);
     expect(find.byKey(const Key('trace-no-result')), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
     expect(find.byKey(const Key('trace-final')), findsOneWidget);
     expect(find.textContaining('Heard back at'), findsOneWidget);
     expect(find.textContaining('from the previous point'), findsOneWidget, reason: 'distance from the phone to the repeater');
-    expect(find.textContaining('Total distance'), findsOneWidget);
+    expect(find.textContaining('Distance '), findsOneWidget);
     expect(find.byKey(const Key('trace-total')), findsOneWidget);
     expect(find.byKey(const Key('tool-map')), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
@@ -222,9 +222,54 @@ void main() {
     await tapKey(tester, 'trace-send');
     await advance(tester, 6);
     expect(find.text('No answer'), findsOneWidget);
-    expect(find.textContaining('may not exist'), findsOneWidget);
+    expect(find.textContaining('off or out of range'), findsOneWidget);
     expect(find.textContaining('Try a shorter path'), findsOneWidget);
     expect(find.byKey(const Key('trace-save')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('two repeaters: the trace comes back the same way unless turned off, and the way back is labelled', (tester) async {
+    final a = contact(key('aa01', 1), 'Near'), b = contact(key('bb02', 2), 'Far');
+    final (tools, fake) = fakeTools(contacts: [a, b]);
+    fake.onSend = (f) {
+      final path = f.sublist(10);
+      final tag = ByteData.sublistView(f).getUint32(1, Endian.little);
+      Future<void>.delayed(const Duration(milliseconds: 50), () => fake.push(encodeTraceDataPush(tag, path, [for (var i = 0; i < path.length ~/ 2; i++) 4.0 - i], 2)));
+      return SentFrame(flood: false, tag: tag, estTimeoutMs: 100);
+    };
+    final host = FakeToolsHost()..toolsValue = tools;
+    await pumpTool(tester, const TraceScreen(), host);
+    await settleReal(tester, real: const Duration(milliseconds: 50));
+    for (final c in [a, b]) {
+      expect(find.byKey(const Key('trace-come-back')), findsNothing, reason: 'nothing to choose with one repeater');
+      await openAddHop(tester);
+      await tester.tap(find.byKey(Key('trace-pick-${c.publicKeyHex.substring(0, 8)}')));
+      await tester.pumpAndSettle();
+    }
+    await tapKey(tester, 'trace-send');
+    await advance(tester, 1);
+    expect(fake.sent.last.frame.sublist(10), [0xaa, 0x01, 0xbb, 0x02, 0xaa, 0x01]);
+    expect(find.byKey(const Key('trace-way-back')), findsOneWidget);
+    expect(find.byKey(const Key('trace-result-hop-2')), findsOneWidget);
+    await advance(tester, 5);
+    await tapKey(tester, 'trace-come-back');
+    await tester.pump();
+    expect(find.textContaining('Your radio must hear Far directly'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('opened from a contact: every hop of its route is in the path, a repeater the radio does not know by its hash', (tester) async {
+    final a = contact(key('aa', 1), 'Near'), t = contact(key('cc', 3), 'Target');
+    final (tools, fake) = fakeTools(contacts: [a, t]);
+    final host = FakeToolsHost()..toolsValue = tools;
+    fake.onSend = (f) => const SentFrame(flood: false, tag: 1, estTimeoutMs: 100);
+    await pumpTool(tester, TraceScreen(contact: ContactRef(keyHex: t.publicKeyHex, name: 'Target', type: AdvType.repeater, routeHops: const ['aa', 'b7'])), host);
+    await settleReal(tester, real: const Duration(milliseconds: 50));
+    expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Repeater B7')), findsOneWidget);
+    await tapKey(tester, 'trace-send');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(fake.sent.last.frame.sublist(9), [0, 0xaa, 0xb7, 0xcc, 0xb7, 0xaa], reason: '1-byte hashes, as the route is stored');
+    await advance(tester, 8);
     await tester.pumpWidget(const SizedBox());
   });
 

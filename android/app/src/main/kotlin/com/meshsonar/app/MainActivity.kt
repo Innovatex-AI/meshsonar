@@ -1,6 +1,10 @@
 package com.meshsonar.app
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -36,6 +40,18 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 // Badge counts are an iOS notion; Android derives them from active notifications.
                 "setBadge" -> result.success(null)
+                // lib/platform/background_limits.dart: "exempt", or which settings page can lift the limit.
+                "backgroundLimit" -> {
+                    val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                    result.success(
+                        when {
+                            pm.isIgnoringBatteryOptimizations(packageName) -> "exempt"
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> "app"
+                            else -> "list"
+                        }
+                    )
+                }
+                "openBatterySettings" -> result.success(openBatterySettings())
                 else -> result.notImplemented()
             }
         }
@@ -46,5 +62,27 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** The app's engine and its radio link end with this activity: the "Connected to" notification must not outlive them. */
+    override fun onDestroy() {
+        stopService(Intent().setClassName(this, "com.dexterous.flutterlocalnotifications.ForegroundService"))
+        super.onDestroy()
+    }
+
+    /** Android 12+: this app's own page (Battery > Unrestricted). Older: the battery optimization list. False if neither opens. */
+    private fun openBatterySettings(): Boolean {
+        val app = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        val order = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(app, list) else listOf(list, app)
+        for (i in order) {
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+                // This phone has no such page: try the next one.
+            }
+        }
+        return false
     }
 }

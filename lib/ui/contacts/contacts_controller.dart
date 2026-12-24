@@ -21,7 +21,7 @@ enum ContactFilter { all, favourites, recent, people, repeaters, rooms, sensors 
 extension ContactFilterLabel on ContactFilter {
   String get label => switch (this) {
         ContactFilter.all => 'All',
-        ContactFilter.favourites => 'Favourites',
+        ContactFilter.favourites => 'Favorites',
         ContactFilter.recent => 'Recent',
         ContactFilter.people => 'People',
         ContactFilter.repeaters => 'Repeaters',

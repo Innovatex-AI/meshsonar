@@ -205,7 +205,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.l, 0, Layout.screenMargin + Gap.l, Gap.l),
-                    child: Text('We filled this in from your radio. Check it and tap Done. You can change any of it later in Settings.',
+                    child: Text(_filledFromRadio ? 'Filled in from your radio. Check it and tap Done.' : 'You can change any of this later in Settings.',
                         style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                   ),
                   ..._radioSection(context, s, host),
@@ -262,7 +262,7 @@ class _SetupScreenState extends State<SetupScreen> {
         InsetGroup(
           groupKey: const Key('setup-radio'),
           header: 'Radio',
-          footer: 'Any MeshCore companion radio works. You can also do this later.',
+          footer: 'You can also do this later.',
           rows: [
             InsetRow(
               key: const Key('setup-connect'),
@@ -323,7 +323,7 @@ class _SetupScreenState extends State<SetupScreen> {
           InsetRow(
             key: const Key('setup-antenna'),
             title: 'Antenna',
-            subtitle: 'Type, gain and height make coverage maps fair.',
+            subtitle: 'Type, gain and height, used for coverage.',
             onTap: () => showAntennaSheet(context),
           ),
         ],
@@ -373,8 +373,7 @@ class _SetupScreenState extends State<SetupScreen> {
     return InsetGroup(
       groupKey: const Key('setup-account'),
       header: 'Account',
-      footer: 'Optional. Link this phone to see its drives on ${websiteName(s)}: Done opens the website, and signing in there with your '
-          'email, Apple, Google, Discord or GitHub links it. You can also do it later in Settings › Account.',
+      footer: 'Linking is optional. You can do it later in Settings > Account.',
       rows: [
         InsetRow(
           key: const Key('setup-account-row'),
@@ -390,7 +389,7 @@ class _SetupScreenState extends State<SetupScreen> {
         InsetRow(
           key: const Key('setup-link'),
           title: 'Link to my account',
-          subtitle: 'Opens ${websiteName(s)} when you tap Done',
+          subtitle: 'Opens ${websiteName(s)} to sign in when you tap Done',
           chevron: false,
           onTap: () => setState(() => _linkAfter = !_linkAfter),
           trailing: Switch.adaptive(

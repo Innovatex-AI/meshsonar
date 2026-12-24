@@ -11,6 +11,7 @@
 // - Battery: no polling while the list is not on screen (TickerMode), the app is in the background, live is paused,
 //   or the battery mode is Saver (pull to refresh still works).
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import '../../../core/v1/packets_api.dart';
 import '../../../radio/tools/rx_log.dart';
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
 import '../../theme.dart';
+import '../keep_loaded.dart';
 import 'decode_packet_screen.dart';
 import 'packet_context.dart';
 import 'packet_detail_screen.dart';
@@ -33,6 +35,7 @@ import 'packet_filter_sheet.dart';
 import 'packet_ui.dart';
 import 'who_heard.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../design/app_surfaces.dart' show showAppToast;
 
 /// The window chips, in order (the contract's list windows without 3h). 30d and 90d need a narrowing filter (contract 3.3).
 final List<String> packetWindowChips = [for (final w in packetWindows.keys) if (w != '3h') w];
@@ -86,7 +89,10 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
   bool? _nodeTrusted;
   _Load _load = _Load.loading;
   V1Error? _error;
-  bool _loadingMore = false;
+  bool _loadingMore = false, _moreFailed = false;
+
+  /// The server asked for a pause (429 or 503 with a wait): no live polling before this.
+  DateTime? _pollNotBefore;
   bool _pollFailed = false;
   int _gen = 0;
   final Map<String, Future<List<PacketObservation>>> _expanded = {};
@@ -192,6 +198,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     setState(() {
       _load = _rows.isEmpty ? _Load.loading : _load;
       _error = null;
+      _moreFailed = false;
     });
     try {
       final p = await _api.list(_filter, _window);
@@ -207,6 +214,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         _error = e;
         if (_rows.isEmpty) _load = _Load.error;
       });
+      if (_rows.isNotEmpty) showAppToast(context, refreshFailedText(e));
     } finally {
       if (mounted && gen == _gen) _sync();
     }
@@ -239,16 +247,20 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
   Future<void> _loadMore() async {
     if (_loadingMore || _next == null || _load != _Load.ready) return;
     final gen = _gen;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
     try {
       final p = await _api.list(_filter, _window, cursor: _next, legacyCursor: _legacy);
       if (!mounted || gen != _gen) return;
       setState(() => _apply(p));
-    } on V1Error catch (e) {
-      if (mounted && gen == _gen) setState(() => _error = e);
+    } on V1Error {
+      // Not tried again by scrolling (that would ask over and over): the button at the end of the list does it.
+      if (mounted && gen == _gen) setState(() => _moreFailed = true);
     } finally {
       if (mounted) setState(() => _loadingMore = false);
-      if (mounted && gen == _gen && _error == null) _fillIfShort();
+      if (mounted && gen == _gen && !_moreFailed) _fillIfShort();
     }
   }
 
@@ -262,12 +274,14 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
 
   void _onScroll() {
     if (!_scroll.hasClients) return;
-    if (_scroll.position.extentAfter < 600) unawaited(_loadMore());
+    if (_scroll.position.extentAfter < 600 && !_moreFailed) unawaited(_loadMore());
   }
 
   /// Live catch-up: newer rows from `page.prev` on `/v1`, the first page again on the fallback.
   Future<void> _poll() async {
     if (_inFlight || !_polling || _load != _Load.ready) return;
+    final wait = _pollNotBefore;
+    if (wait != null && DateTime.now().isBefore(wait)) return;
     _inFlight = true;
     final gen = _gen;
     try {
@@ -277,7 +291,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         _apply(p, newer: true);
         _pollFailed = false;
       });
-    } on V1Error {
+    } on V1Error catch (e) {
+      if (e.retryAfter != null) _pollNotBefore = DateTime.now().add(Duration(seconds: e.retryAfter!.clamp(1, 600)));
       if (mounted && gen == _gen) setState(() => _pollFailed = true);
     } finally {
       _inFlight = false;
@@ -435,7 +450,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
   }
 
   Widget _windowChips(BuildContext context) => SizedBox(
-        height: 48,
+        // Grows with the text size: a chip's label is one line.
+        height: max(48, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 24),
         child: SingleChildScrollView(
           key: const Key('packets-windows'),
           scrollDirection: Axis.horizontal,
@@ -462,7 +478,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
       );
 
   Widget _activeChips(BuildContext context) => SizedBox(
-        height: 48,
+        // Grows with the text size: a chip's label is one line.
+        height: max(48, MediaQuery.textScalerOf(context).scale(14) * 1.5 + 24),
         child: SingleChildScrollView(
           key: const Key('packets-active-filters'),
           scrollDirection: Axis.horizontal,
@@ -520,7 +537,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.l),
           child: PacketNote(
-            'This server has not got the new packet search yet, so these filters are not applied: ${_unapplied.join(', ')}.',
+            'These filters do not work for this region yet: ${_unapplied.join(', ')}.',
             key: const Key('packets-unapplied'),
             icon: Icons.filter_alt_off,
           ),
@@ -529,7 +546,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
       if (_nodeTrusted == false)
         const Padding(
             padding: EdgeInsets.symmetric(horizontal: Gap.l),
-            child: PacketNote('The node list here is not complete, so hops are named with less certainty.', icon: Icons.rule)),
+            child: PacketNote('The node list here is not complete, so some repeater names may be wrong.', icon: Icons.rule)),
       if (_pollFailed && _asOf == null)
         const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.l), child: PacketNote('Reconnecting… showing the last packets.', icon: Icons.sync_problem)),
       if (_live && _saver) const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.l), child: PacketNote('Live updates pause in Saver mode. Pull down to refresh.', icon: Icons.battery_saver)),
@@ -540,15 +557,12 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
             child: Center(
               child: _loadingMore
                   ? const CircularProgressIndicator(key: Key('packets-loading-more'))
-                  : TextButton(key: const Key('packets-more'), onPressed: _loadMore, child: const Text('Load older packets')),
+                  : TextButton(key: const Key('packets-more'), onPressed: _loadMore, child: Text(_moreFailed ? 'Older packets did not load. Try again' : 'Load older packets', textAlign: TextAlign.center)),
             ),
           )
         : Padding(
             padding: const EdgeInsets.all(Gap.l),
-            child: Column(children: [
-              Text(_rows.isEmpty ? '' : 'No older packets in this window.', style: Theme.of(context).textTheme.bodySmall),
-              WebTwinLine(_shareRequest.toWebUri()),
-            ]),
+            child: Center(child: Text(_rows.isEmpty ? '' : 'No older packets in this window.', style: Theme.of(context).textTheme.bodySmall)),
           );
     return RefreshIndicator(
       onRefresh: _reload,
@@ -569,7 +583,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
                 padding: const EdgeInsets.all(Gap.xl),
                 child: Column(children: [
                   Text(
-                    _filter.isEmpty ? 'No packets in the last ${_windowWords(_window.name)}.' : 'No packets match these filters in the last ${_windowWords(_window.name)}.',
+                    '${_filter.isEmpty ? 'No packets' : 'No packets match these filters'} ${_window.name == null ? 'in that time' : 'in the last ${_windowWords(_window.name)}'}.',
                     textAlign: TextAlign.center,
                   ),
                   // The way forward, as buttons: drop the filters, or look further back.
@@ -615,7 +629,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     final items = myRadioPackets(log, hashtagKeys: _keys);
     final notes = <Widget>[
       PacketNote(
-        'What your radio heard since the app opened (the last ${log.capacity}). Read on this phone only; private messages stay encrypted.',
+        'What your radio heard since the app opened, the last ${log.capacity}. Nothing here leaves this phone.',
         key: const Key('myradio-note'),
         icon: Icons.settings_input_antenna,
       ),

@@ -74,7 +74,7 @@ void main() {
       expect(swatchColor(tester, 'ping-silent'), mc.silent);
       expect(swatchColor(tester, 'ping-unknown'), mc.heardUnknown);
       expect(find.text('No reply: nothing heard'), findsOneWidget);
-      expect(find.text('Grey: heard, no signal reading'), findsOneWidget);
+      expect(find.text('Gray: heard, no signal reading'), findsOneWidget);
       expect(find.byKey(const Key('legend-ping-gradient')), findsOneWidget);
     });
 
@@ -97,7 +97,7 @@ void main() {
       expect(find.text('Good: 0 to +5'), findsOneWidget);
       expect(find.text('Fair: -5 to 0'), findsOneWidget);
       expect(find.text('Weak: below -5'), findsOneWidget);
-      expect(find.text('Grey: heard, signal unknown'), findsOneWidget);
+      expect(find.text('Gray: heard, signal unknown'), findsOneWidget);
       expect(find.text('No reply: mapped, nothing heard'), findsOneWidget);
       expect(find.byKey(const Key('legend-colour-by-noise')), findsNothing);
     });
@@ -134,7 +134,7 @@ void main() {
     testWidgets('link lines: orange and solid in the standard palette; the label is the best SNR', (tester) async {
       await pumpLegend(tester);
       expect(find.text('Line: who heard what'), findsOneWidget);
-      expect(find.textContaining('best signal (SNR)'), findsOneWidget);
+      expect(find.textContaining('best SNR on that link'), findsOneWidget);
       final p = tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('legend-link-sample')), matching: find.byType(CustomPaint))).painter! as LinkSamplePainter;
       expect(p.line, const Color(0xFFFF6D00));
       expect(p.dashed, isFalse);
@@ -173,7 +173,7 @@ void main() {
 
     testWidgets('why lines open: hexagon, grey cell, SNR, faded', (tester) async {
       await pumpLegend(tester);
-      for (final (id, snippet) in [('hexagon', 'small hexagonal cells'), ('grey', 'it marks a gap'), ('snr', 'Signal-to-noise ratio'), ('faded', 'fewer than 3 pings is drawn fainter')]) {
+      for (final (id, snippet) in [('hexagon', 'small cell of the map'), ('grey', 'it marks a gap'), ('snr', 'Signal-to-noise ratio'), ('faded', 'fewer than 3 pings. One')]) {
         await tester.ensureVisible(find.byKey(Key('legend-why-$id')));
         await tester.tap(find.byKey(Key('legend-why-$id')));
         await tester.pumpAndSettle();
@@ -187,7 +187,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpLegend(tester);
       expect(tester.getSemantics(find.byKey(const Key('legend-row-ping-silent'))).label, contains('No reply: nothing heard'));
-      expect(tester.getSemantics(find.byKey(const Key('legend-row-cell-unknown'))).label, contains('Grey: heard, signal unknown'));
+      expect(tester.getSemantics(find.byKey(const Key('legend-row-cell-unknown'))).label, contains('Gray: heard, signal unknown'));
       expect(tester.getSemantics(find.byKey(const Key('legend-row-cell-faded'))).label, contains('fewer than 3 pings'));
       handle.dispose();
     });
@@ -291,17 +291,24 @@ void main() {
       expect(find.text('Strong: +5 dB or better'), findsOneWidget);
     });
 
-    testWidgets('from Settings > About > Map legend', (tester) async {
+    testWidgets('from Help > Map legend', (tester) async {
       useHugeScreen(tester);
       final h = Harness();
       await h.pumpApp(tester);
       await openSettingsTab(tester);
       await tester.pumpAndSettle();
-      await scrollSettingsUntil(tester, find.byKey(const Key('map-legend')), step: 200);
-      await tester.ensureVisible(find.byKey(const Key('map-legend')));
+      await tester.enterText(find.byKey(const Key('settings-search')), 'map legend');
       await tester.pumpAndSettle();
-      expect(tester.getSize(find.byKey(const Key('map-legend'))).height, greaterThanOrEqualTo(48));
-      await tester.tap(find.byKey(const Key('map-legend')));
+      await tester.tap(find.byKey(const Key('search-result-map-legend')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('legend-sheet')), findsOneWidget, reason: 'a search opens the legend itself');
+      Navigator.of(tester.element(find.byKey(const Key('legend-sheet')))).pop();
+      await tester.pumpAndSettle();
+      await scrollSettingsUntil(tester, find.byKey(const Key('help')), step: 200);
+      await tester.tap(find.byKey(const Key('help')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('more-legend'))).height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const Key('more-legend')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('legend-sheet')), findsOneWidget);
     });

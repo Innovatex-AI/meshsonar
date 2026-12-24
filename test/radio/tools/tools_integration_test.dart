@@ -71,7 +71,7 @@ void main() {
       final res = await trace.run([TraceStop(name: 'Ghost', keyHex: 'aa' * 32)], hashSize: 1);
       expect(res.status, TraceStatus.silent);
       expect(res.detail, contains('No answer'));
-      expect(res.detail, contains('may not exist'));
+      expect(res.detail, contains('off or out of range'));
       expect(res.estTimeoutMs, greaterThan(0));
       expect(res.hops, isEmpty);
     });
@@ -85,8 +85,24 @@ void main() {
       expect(again.status, TraceStatus.tooSoon);
       expect(trace.cooldown(), isNotNull);
       expect((await trace.run(const [])).status, TraceStatus.invalid);
-      expect((await trace.run(List.filled(9, stopOf(r)))).status, TraceStatus.invalid);
+      expect((await trace.run(List.filled(maxTracePathHops + 1, stopOf(r)))).status, TraceStatus.invalid);
       expect(rig.radio.sentFrames.where((f) => f[0] == ToolCmd.sendTracePath).length, n);
+    });
+
+    test('there and back: out through each repeater and home the same way, told apart in the result', () async {
+      final r = rig.nearest;
+      final stop = stopOf(r);
+      final other = TraceStop(name: 'B', keyHex: 'bb' * 32), far = TraceStop(name: 'C', keyHex: 'cc' * 32);
+      expect(thereAndBack([stop]), [stop], reason: 'one hop is there and back already');
+      expect(thereAndBack([stop, other, far]).map((s) => s.name), [r.name, 'B', 'C', 'B', r.name]);
+      TraceResult res(List<TraceStop> stops, List<double> snr) => TraceResult(id: '1', at: DateTime(2026), status: TraceStatus.ok, hashSize: 1, hops: [
+            for (var i = 0; i < stops.length; i++) TraceHopResult(stop: stops[i], hashHex: 'aa', snrDb: snr[i], distanceKm: 1),
+          ]);
+      final rt = res(thereAndBack([stop, other]), [5, 3, 1]);
+      expect((rt.outCount, rt.cameBackSameWay, rt.totalKm), (2, true, 2.0));
+      expect(res([stop, other], [1, 2]).cameBackSameWay, isFalse);
+      final cmp = compareTraces(rt, res(thereAndBack([stop, other]), [5, 3, 4]));
+      expect(cmp.deltas, [0, 0, 3], reason: 'the second pass of a repeater is compared with its own second pass');
     });
 
     test('saved traces keep, survive JSON, and compare hop by hop', () async {
@@ -210,14 +226,31 @@ void main() {
       expect(fake.added.single.name, 'Hill repeater');
       expect(fake.added.single.type, AdvType.repeater);
       expect(fake.added.single.outPathLen, 0xFF);
+      expect(fake.added.single.lastAdvert, 0, reason: 'the radio ignores adverts not newer than this: a node with a slow clock must still update');
       expect(d.results.last.inContacts, isTrue);
+    });
+
+    test('adding a node the radio already has writes nothing, so its favourite and route stay', () async {
+      var type = 2;
+      final fake = FakeToolsRadio();
+      fake.onSend = (f) => f[0] == Cmd.getContactByKey
+          ? ContactFrame(publicKey: Uint8List.fromList(f.sublist(1)), type: type, flags: 1, outPathLen: 1, outPath: Uint8List.fromList([9]), name: 'Hill', lastAdvert: 5)
+          : const OkFrame();
+      final d = DiscoverTool(fake, testArbiter());
+      final n = DiscoveredNode(keyHex: 'ab' * 32, nodeType: 2, snrHeardDb: 1, snrTheyHeardDb: 1, rssiDbm: -90, at: DateTime(2026));
+      expect(await d.addToContacts(n), isNull);
+      expect(fake.added, isEmpty);
+      expect(fake.sent.single.frame, encodeGetContactByKey(List.filled(32, 0xab)));
+      type = 0; // the radio's temporary entry from an anonymous request is not a saved contact
+      expect(await d.addToContacts(n), isNull);
+      expect(fake.added.single.publicKeyHex, 'ab' * 32);
     });
 
     test('nothing answers: a plain message, not an error', () async {
       final d = DiscoverTool(FakeToolsRadio(), testArbiter(), listenFor: const Duration(milliseconds: 20));
       expect(await d.scan(), isEmpty);
       expect(d.status, DiscoverStatus.done);
-      expect(d.message, contains('Nothing answered'));
+      expect(d.message, contains('in direct range answered'));
     });
 
     test('old firmware: ERR unsupported becomes a sentence', () async {
@@ -254,7 +287,7 @@ void main() {
       expect(rig.tools.arbiter.snapshot().totalMsInCapWindow - before, closeTo(a.estimateAirtimeMs(), 1));
     });
 
-    test('hearing: name, type, position, path, SNR, first/last seen, scope "in scope: #cmh", contact flag from the push', () async {
+    test('hearing: name, type, position, path, SNR, first/last seen, "Region #cmh", contact flag from the push', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh']..start();
       rig.radio.injectAdvertHeard('Hill Top', type: AdvType.repeater, lat: 40.1, lon: -82.9, pathHashes: [0xaa], scope: '#cmh', snrDb: 5.5);
       await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -270,18 +303,18 @@ void main() {
       expect(h.snrDb, 7.0);
       expect(h.bestSnrDb, 7.0);
       expect(h.count, 2);
-      expect(h.scope.label, 'in scope: #cmh');
+      expect(h.scope.label, 'Region #cmh');
       expect(h.inContacts, isTrue, reason: 'the radio added it (NEW_ADVERT) and pushed ADVERT for the repeat');
       expect(h.lastSeen.isAfter(h.firstSeen) || h.lastSeen == h.firstSeen, isTrue);
       a.scopeNames = ['#other'];
-      expect(a.heard.single.scope.label, 'scoped to another region');
+      expect(a.heard.single.scope.label, 'Another region');
       await a.dispose();
     });
 
-    test('an unscoped announce says unscoped; non-announces are ignored', () async {
+    test('an unscoped announce says No region; non-announces are ignored', () async {
       final a = AdvertTool(rig.tools.radio, rig.tools.arbiter)..scopeNames = ['#cmh'];
       a.hear(advertZeroHop, snrDb: -2.5, rssiDbm: -122);
-      expect(a.heard.single.scope.label, 'unscoped');
+      expect(a.heard.single.scope.label, 'No region');
       expect(a.heard.single.name, repeaterName);
       a.hear(Uint8List.fromList([0x15, 0x00, 1, 2, 3]));
       expect(a.count, 1);
@@ -538,7 +571,8 @@ void main() {
 
     test('a radio that says OK but reads back different is reported, never "saved"', () async {
       final fake = FakeToolsRadio()
-        ..selfInfo = SelfInfoFrame(advType: 1, txPowerDbm: 22, maxTxPowerDbm: 22, publicKey: Uint8List(32), advLat: 0, advLon: 0, freqKhz: 910525, bwHz: 62500, sf: 7, cr: 5, name: 'R');
+        ..selfInfo = SelfInfoFrame(advType: 1, txPowerDbm: 22, maxTxPowerDbm: 22, publicKey: Uint8List(32), advLat: 0, advLon: 0, freqKhz: 910525, bwHz: 62500, sf: 7, cr: 5, name: 'R')
+        ..onSend = (f) => f[0] == Cmd.deviceQuery ? DeviceInfoFrame(firmwareVerCode: 14, clientRepeat: 0) : const OkFrame();
       final s = RadioSetupTool(fake);
       await s.read();
       final r = await s.applyRadioParams(const RadioParams(915800, 250000, 10, 5));
@@ -566,11 +600,13 @@ void main() {
       final ping = link.sendChannelFrame(1, 'MS:aaaaaaaaaa', priority: CommandPriority.ping);
       final msg = session.sendChannelMessage(0, 'hello');
       await Future.wait<Object?>([stats, disc, ping, msg]);
-      final codes = rig.radio.sentFrames.skip(mark).map((f) => f[0]).toList();
+      // the first flood of a link clears a leftover region right before it, in the same queue slot
+      final frames = rig.radio.sentFrames.skip(mark).where((f) => f[0] != Cmd.setFloodScopeKey).toList();
+      final codes = frames.map((f) => f[0]).toList();
       expect(codes.first, Cmd.sendChannelTxtMsg, reason: 'the user message first');
       expect(codes[1], Cmd.sendChannelTxtMsg, reason: 'then the ping');
       expect(codes.sublist(2), containsAll([Cmd.getStats, Cmd.sendControlData]));
-      final firstMsgText = String.fromCharCodes(rig.radio.sentFrames.skip(mark).first.sublist(7));
+      final firstMsgText = String.fromCharCodes(frames.first.sublist(7));
       expect(firstMsgText, 'hello');
     });
 

@@ -61,6 +61,7 @@ import '../../map/layers/repeater_map_source.dart'
 import '../../map/legend_card.dart' show LegendCard, MapLegendPage, toggleMapLegendPanel;
 import '../../map/legend_sheet.dart' show showMapLegend;
 import '../../map/main_map_focus.dart';
+import '../../map/region_center.dart' show continentalCenter;
 import '../../map/map_layers.dart' show PingColorMode;
 import '../network_context.dart';
 import '../packets/packet_detail_screen.dart';
@@ -185,7 +186,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   /// The nodes a drawn packet is crossing now; the node layer listens to this, not to every packet.
   final ValueNotifier<Set<String>> _inUse = ValueNotifier(const <String>{});
   late final LatLng _centre =
-      regionCentre(widget.region) ?? const LatLng(39.96, -83.0);
+      regionCentre(widget.region) ?? continentalCenter;
   late final LatLngBounds? _bounds = _regionBounds(widget.region);
 
   bool get _saver => PowerProfile.current.mode == BatteryMode.saver;
@@ -1332,7 +1333,8 @@ class _ScrubberState extends State<_Scrubber> {
                   head: t.colorScheme.onSurface,
                   base: t.colorScheme.outlineVariant,
                 ),
-                child: Row(
+                // The strip is 44 high: its two small labels stop growing at 1.3 so they never cover the bars.
+                child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Says what the bars are for: a first-time user does not know this strip can be dragged.
@@ -1354,7 +1356,7 @@ class _ScrubberState extends State<_Scrubber> {
                       child: Text(label, style: t.textTheme.labelSmall),
                     ),
                   ],
-                ),
+                )),
               ),
             ),
           );
@@ -1511,7 +1513,7 @@ class _FilterSheet extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text('Filters', style: t.textTheme.titleLarge),
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Filters', style: t.textTheme.titleLarge)),
               ),
             ),
             if (!f.isEmpty)
@@ -1530,7 +1532,7 @@ class _FilterSheet extends StatelessWidget {
         // Every change applies at once: the count says what the map and the feed now show.
         Text(
           f.isEmpty
-              ? 'Showing every packet. Changes apply straight away.'
+              ? 'Showing every packet.'
               : 'Showing ${live.feed.length} of ${live.allPackets.length} packets.',
           key: const Key('live-filter-count'),
           style: t.textTheme.bodySmall?.copyWith(

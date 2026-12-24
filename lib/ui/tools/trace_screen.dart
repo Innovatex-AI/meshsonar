@@ -1,14 +1,15 @@
-// Send a trace ("Trace path" until build 77): pick a chain of repeaters from the radio's contacts, send CMD_SEND_TRACE_PATH along it and show each hop's
-// SNR, the route on a map with distances, and saved traces to compare. The radio answers only when it hears the LAST hop,
-// and a missing hop is silence (research doc 2026-11-01, section B): the screen says so in words.
+// Trace path: pick a chain of repeaters from the radio's contacts, send CMD_SEND_TRACE_PATH along it and show each hop's
+// SNR, the route on a map with distances, and saved traces to compare. The radio answers only when it hears the LAST hop, so
+// a path of two or more comes back through the same repeaters unless the person turns that off. A missing hop is silence.
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/time_format.dart' show timeOrShortDateTime;
 import '../../core/units.dart' show Units;
 import '../../radio/inbound.dart';
 import '../../radio/protocol.dart' show AdvType;
 import '../../radio/tools/radio_tools.dart';
-import '../../radio/tools/tool_frames.dart' show maxTraceHops, traceHashSizes;
+import '../../radio/tools/tool_frames.dart' show maxTraceHops, traceHashSizeFor, traceHashSizes;
 import '../../radio/tools/trace_tool.dart';
 import '../app.dart';
 import 'contact_ref.dart';
@@ -20,6 +21,7 @@ import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../network/tools/trace_viewer_screen.dart';
 import '../design/adaptive_tiles.dart';
+import '../../radio/path_tools.dart' show meshId, pathHashSizeLabel, unnamedLabel;
 
 class TraceScreen extends StatelessWidget {
   /// Opens pre-filled with this contact (a repeater or room as the last hop, or the hops of its saved route).
@@ -30,7 +32,7 @@ class TraceScreen extends StatelessWidget {
   Widget build(BuildContext context) => ToolPage(
         id: 'trace',
         title: 'Trace path',
-        about: 'Send a trace sends one small packet along repeaters you choose, and each one reports how well it heard it.',
+        about: 'Sends one small packet through repeaters you choose. Each one reports how well it heard it.',
         builder: (context, host, tools) => _TraceBody(key: ValueKey(identityHashCode(tools)), host: host, tools: tools, contact: contact),
       );
 }
@@ -50,6 +52,14 @@ class _TraceBodyState extends State<_TraceBody> {
   String? _loadError;
   final List<TraceStop> _hops = [];
   int _hashSize = 2;
+
+  /// Two or more repeaters: come home through the same ones, so the last need not be in this radio's own range.
+  bool _comeBack = true;
+
+  /// A route hop no contact matches is known by its hash alone: a 1-byte hash cannot be traced with 2 bytes.
+  bool _sizeFits(int size) => _hops.every((h) => h.keyHex.length >= size * 2);
+
+  List<TraceStop> get _path => _comeBack ? thereAndBack(_hops) : List.of(_hops);
 
   /// A saved (or latest) trace the person opened instead of the newest run.
   TraceResult? _viewed;
@@ -86,14 +96,18 @@ class _TraceBodyState extends State<_TraceBody> {
     }
   }
 
-  /// Contact-aware entry: the saved route's repeaters that are unambiguous on the radio, then the contact itself when it is a repeater/room.
+  /// Contact-aware entry: every repeater of the saved route (by name when exactly one contact has that hash, else by the hash
+  /// itself: leaving one out would send the trace down a path that does not exist), then the contact itself when it is a
+  /// repeater or room.
   void _prefill() {
     final ref = widget.contact;
     if (ref == null || _hops.isNotEmpty) return;
     for (final h in ref.routeHops) {
       final hits = [for (final c in _contacts) if ((c.type == AdvType.repeater || c.type == AdvType.room) && c.publicKeyHex.startsWith(h)) c];
-      if (hits.length == 1) _hops.add(TraceStop.fromContact(hits.first));
+      _hops.add(hits.length == 1 ? TraceStop.fromContact(hits.first) : TraceStop(name: unnamedLabel(h, 'Repeater'), keyHex: h));
     }
+    if (_hops.length > maxTraceHops - 1) _hops.removeRange(maxTraceHops - 1, _hops.length);
+    if (ref.routeHops.isNotEmpty) _hashSize = traceHashSizeFor(ref.routeHops.first.length ~/ 2);
     if (ref.type == AdvType.repeater || ref.type == AdvType.room) {
       _hops.add(TraceStop(name: ref.name, keyHex: ref.keyHex, type: ref.type, lat: ref.lat, lon: ref.lon));
     }
@@ -120,7 +134,7 @@ class _TraceBodyState extends State<_TraceBody> {
   Future<void> _run() async {
     setState(() => _viewed = null);
     await _trace.run(
-      List.of(_hops),
+      _path,
       hashSize: _hashSize,
       origin: widget.host.lastPosition,
       known: _contacts,
@@ -166,25 +180,7 @@ class _TraceBodyState extends State<_TraceBody> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Pick repeaters in order. Each reports how well it heard your packet.', key: const Key('trace-intro'), style: t.textTheme.bodyMedium),
-              // The two rules that decide whether anything comes back: one tap away, not a paragraph above the form.
-              Theme(
-                data: t.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  key: const Key('trace-how'),
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(bottom: Gap.s),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  title: Text('What makes a trace come back', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.primary)),
-                  children: [
-                    Text(
-                      'The last repeater must be one your radio hears directly: the answer comes back from it. '
-                      'If any repeater in the chain is missing or out of range, nothing comes back.',
-                      style: t.textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
+              Text('Pick repeaters in order, nearest first. Each one reports how well it heard the packet.', key: const Key('trace-intro'), style: t.textTheme.bodyMedium),
               const ToolHeading('Path'),
               if (_loading)
                 const Row(key: Key('trace-loading'), children: [
@@ -204,7 +200,7 @@ class _TraceBodyState extends State<_TraceBody> {
                   ),
                 ),
               ] else if (_pickable.isEmpty) ...[
-                const NoteCard('Your radio has no repeaters in its contact list yet. Use Discover nearby to find some and add them.',
+                const NoteCard('Your radio has no repeaters in its contact list yet. Discover nearby nodes finds the ones around you.',
                     key: Key('trace-no-contacts'), title: 'No repeaters yet'),
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.s),
@@ -226,7 +222,7 @@ class _TraceBodyState extends State<_TraceBody> {
               if (_hops.isEmpty && !_loading && _pickable.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Gap.s),
-                  child: Text('No hops yet. Add the first repeater: one your radio hears directly works best.', key: const Key('trace-no-hops'), style: t.textTheme.bodyMedium),
+                  child: Text('Start with a repeater your radio hears directly.', key: const Key('trace-no-hops'), style: t.textTheme.bodyMedium),
                 ),
               for (var i = 0; i < _hops.length; i++) _hopRow(context, i),
               const SizedBox(height: Gap.s),
@@ -261,19 +257,30 @@ class _TraceBodyState extends State<_TraceBody> {
                   label: const Text('Refresh contacts'),
                 ),
               ]),
+              if (_hops.length > 1)
+                AppSwitchListTile(
+                  key: const Key('trace-come-back'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Come back the same way'),
+                  subtitle: Text(_comeBack
+                      ? 'The answer returns through the same repeaters.'
+                      : 'Your radio must hear ${_hops.last.name} directly, or nothing comes back.'),
+                  value: _comeBack,
+                  onChanged: (v) => setState(() => _comeBack = v),
+                ),
               const ToolHeading('Path hash size'),
               SegmentedButton<int>(
                 key: const Key('trace-hash-size'),
                 showSelectedIcon: false,
                 style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(kToolTarget, kToolTarget))),
-                segments: [for (final s in traceHashSizes) ButtonSegment(value: s, label: Text('$s byte${s == 1 ? '' : 's'}'), tooltip: '$s-byte path hashes')],
+                segments: [for (final s in traceHashSizes) ButtonSegment(value: s, enabled: _sizeFits(s), label: Text(pathHashSizeLabel(s)), tooltip: '$s-byte path hashes')],
                 selected: {_hashSize},
                 onSelectionChanged: (v) => setState(() => _hashSize = v.first),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: Gap.s),
                 child: Text(
-                  'How many bytes of each repeater’s key the trace carries, as in the MeshCore app. 2 bytes tells look-alike repeaters apart. A trace cannot carry 3-byte path hashes, so a 3-byte route is traced with 2.',
+                  _sizeFits(2) ? '2 bytes suits most paths. Repeaters on firmware older than 1.11 need 1 byte.' : 'This route is saved with 1-byte hashes.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -282,10 +289,10 @@ class _TraceBodyState extends State<_TraceBody> {
                   padding: const EdgeInsets.only(top: Gap.s),
                   child: NoteCard(
                     'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} hash with ${a.otherNames.join(', ')}. '
-                    'The packet may go through the other one. Use a longer hash.',
+                    '${_hashSize == 1 && _sizeFits(2) ? 'Use 2 bytes to tell them apart.' : 'The answer may come from the other one.'}',
                     key: Key('trace-ambiguous-${a.index}'),
                     kind: NoteKind.info,
-                    title: 'Ambiguous hop',
+                    title: 'Two repeaters, one hash',
                   ),
                 ),
               const SizedBox(height: Gap.l),
@@ -300,13 +307,13 @@ class _TraceBodyState extends State<_TraceBody> {
               if (_hops.isEmpty && !_trace.running)
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.xs),
-                  child: Text('Add at least one hop to send.', key: const Key('trace-send-why'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                  child: Text('Add a repeater first.', key: const Key('trace-send-why'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                 ),
               const SizedBox(height: Gap.s),
-              AirtimeNote(tools: tools, ms: _trace.estimateAirtimeMs(_hops.isEmpty ? 1 : _hops.length, _hashSize), action: 'This trace'),
+              AirtimeNote(tools: tools, ms: _trace.estimateAirtimeMs(_hops.isEmpty ? 1 : _path.length, _hashSize), action: 'This trace'),
               const ToolHeading('Result'),
               if (result == null)
-                Text('No trace yet. Choose a path and send it.', key: const Key('trace-no-result'), style: t.textTheme.bodyMedium)
+                Text('No trace yet.', key: const Key('trace-no-result'), style: t.textTheme.bodyMedium)
               else
                 _ResultCard(
                   key: const Key('trace-result'),
@@ -400,7 +407,7 @@ class _TraceBodyState extends State<_TraceBody> {
     return [
       const ToolHeading('Saved traces'),
       if (items.isEmpty)
-        Text('Nothing saved yet. Save a trace that worked, then compare a later one with it to see if a link got better or worse.', key: const Key('trace-no-saved'), style: t.textTheme.bodyMedium)
+        Text('Save a trace that worked to compare it with a later one.', key: const Key('trace-no-saved'), style: t.textTheme.bodyMedium)
       else ...[
         for (final s in items) _savedRow(context, s),
         const SizedBox(height: Gap.s),
@@ -424,9 +431,9 @@ class _TraceBodyState extends State<_TraceBody> {
   Widget _savedRow(BuildContext context, TraceResult s) {
     final t = Theme.of(context);
     final units = AppScope.unitsOf(context);
-    final chain = s.hops.map((h) => h.stop.name).join(' → ');
+    final chain = '${s.outHops.map((h) => h.stop.name).join(' → ')}${s.cameBackSameWay ? ' and back' : ''}';
     final km = s.totalKm;
-    final line = '${s.ok ? 'Worked' : 'No answer'} · ${fmtClock(s.at)}${km == null ? '' : ' · ${units.distance(km * 1000)}'}';
+    final line = '${s.ok ? 'Worked' : 'No answer'} · ${timeOrShortDateTime(s.at)}${km == null ? '' : ' · ${units.distance(km * 1000)}'}';
     return Semantics(
       container: true,
       label: 'Saved trace. $chain. $line',
@@ -502,8 +509,8 @@ class _PickerSheet extends StatelessWidget {
               key: Key('trace-pick-${c.publicKeyHex.substring(0, 8)}'),
               minVerticalPadding: Gap.s,
               leading: Icon(c.type == AdvType.room ? Icons.forum_outlined : Icons.cell_tower),
-              title: Text(c.name.isEmpty ? 'Node ${c.publicKeyHex.substring(0, 8)}' : c.name),
-              subtitle: Text('${c.type == AdvType.room ? 'Room' : 'Repeater'} · key ${c.publicKeyHex.substring(0, 8)} · ${c.lat == null ? 'position unknown' : 'position known'}'),
+              title: Text(c.name.isEmpty ? unnamedLabel(c.publicKeyHex, c.type == AdvType.room ? 'Room' : 'Repeater') : c.name),
+              subtitle: Text('${c.type == AdvType.room ? 'Room' : 'Repeater'} · ${meshId(c.publicKeyHex)}${c.lat == null ? ' · no position' : ''}'),
               onTap: () => Navigator.of(context).pop(c),
             ),
         ],
@@ -533,33 +540,35 @@ class _ResultCard extends StatelessWidget {
       TraceStatus.invalid => (NoteKind.info, 'Check the path'),
     };
     final note = r.ok
-        ? 'Sent at ${fmtClock(r.at)}${r.elapsed == null ? '' : ', answered in ${(r.elapsed!.inMilliseconds / 1000).toStringAsFixed(1)} s'}. Path hash size ${r.hashSize} byte${r.hashSize == 1 ? '' : 's'}.${r.detail == null ? '' : ' ${r.detail}'}'
-        : '${r.detail ?? ''}${r.status == TraceStatus.silent ? ' Try a shorter path, or start with a repeater your radio hears directly.' : ''}';
+        ? 'Sent ${timeOrShortDateTime(r.at)}${r.elapsed == null ? '' : ', answered in ${(r.elapsed!.inMilliseconds / 1000).toStringAsFixed(1)} s'}. ${r.detail == null ? '' : ' ${r.detail}'}'
+        : '${r.detail ?? ''}${r.status == TraceStatus.silent ? ' Try a shorter path.' : ''}';
+    // The way back runs through the same repeaters: the map and the distance show the way out once.
+    final out = r.outHops;
     final start = (r.originLat != null && r.originLon != null) ? LatLng(r.originLat!, r.originLon!) : null;
     final pins = <MapPin>[
       if (start != null) MapPin(point: start, label: 'Your position', role: 'companion'),
-      for (var i = 0; i < r.hops.length; i++)
-        if (r.hops[i].stop.hasPosition)
-          MapPin(point: LatLng(r.hops[i].stop.lat!, r.hops[i].stop.lon!), label: 'Hop ${i + 1}, ${r.hops[i].stop.name}', n: i + 1),
+      for (var i = 0; i < out.length; i++)
+        if (out[i].stop.hasPosition)
+          MapPin(point: LatLng(out[i].stop.lat!, out[i].stop.lon!), label: 'Hop ${i + 1}, ${out[i].stop.name}', n: i + 1),
     ];
     final lines = <MapLine>[];
     LatLng? prev = start;
-    for (final h in r.hops) {
+    for (final h in out) {
       if (!h.stop.hasPosition) continue;
       final p = LatLng(h.stop.lat!, h.stop.lon!);
       if (prev != null) lines.add(MapLine([prev, p], mc.forPing(heard: h.snrDb != null, snr: h.snrDb)));
       prev = p;
     }
-    final unplaced = [for (final h in r.hops) if (!h.stop.hasPosition) h.stop.name];
+    final unplaced = [for (final h in out) if (!h.stop.hasPosition) h.stop.name];
     // MAP slice 5: the ONE path (numbered, named, solid certain / dashed likely). An ambiguous hash is a likely hop.
     final pathSpec = PathSpec(hops: [
-      for (var i = 0; i < r.hops.length; i++)
+      for (var i = 0; i < out.length; i++)
         PathHop(
           n: i + 1,
-          name: r.hops[i].stop.name,
-          lat: r.hops[i].stop.hasPosition ? r.hops[i].stop.lat : null,
-          lon: r.hops[i].stop.hasPosition ? r.hops[i].stop.lon : null,
-          certainty: r.hops[i].ambiguous ? PathCertainty.likely : PathCertainty.certain,
+          name: out[i].stop.name,
+          lat: out[i].stop.hasPosition ? out[i].stop.lat : null,
+          lon: out[i].stop.hasPosition ? out[i].stop.lon : null,
+          certainty: out[i].ambiguous ? PathCertainty.likely : PathCertainty.certain,
         ),
     ]);
     final km = r.totalKm;
@@ -567,7 +576,10 @@ class _ResultCard extends StatelessWidget {
       NoteCard(note, kind: kind, title: title),
       if (r.ok) ...[
         const SizedBox(height: Gap.m),
-        for (var i = 0; i < r.hops.length; i++) _hopResult(context, i, r.hops[i], units),
+        for (var i = 0; i < r.hops.length; i++) ...[
+          if (i > 0 && i == out.length) Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Way back', key: const Key('trace-way-back'), style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+          _hopResult(context, i, r.hops[i], units),
+        ],
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
           child: Semantics(
@@ -585,7 +597,7 @@ class _ResultCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: Gap.xs),
             child: Text(
-              'Total distance ${units.distance(km * 1000)}${r.distancePartial ? ' (partial: ${unplaced.join(', ')} ${unplaced.length == 1 ? 'has' : 'have'} no known position)' : ''}',
+              'Distance ${units.distance(km * 1000)}${r.distancePartial ? ' (partial: ${unplaced.join(', ')} ${unplaced.length == 1 ? 'has' : 'have'} no known position)' : ''}',
               key: const Key('trace-total'),
               style: t.textTheme.bodyMedium,
             ),
@@ -603,7 +615,7 @@ class _ResultCard extends StatelessWidget {
           pathPins: [if (start != null) pins.first],
           semanticLabel: pins.isEmpty
               ? 'No positions are known for this path, so there is no map.'
-              : 'Map of the route: ${r.hops.length} hops${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
+              : 'Map of the route: ${out.length} hops${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
         ),
         const SizedBox(height: Gap.s),
         Align(
@@ -674,7 +686,7 @@ class _ComparisonCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Gap.m),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Comparison: ${fmtClock(cmp.a.at)} against ${fmtClock(cmp.b.at)}', style: t.textTheme.titleSmall),
+        Text('Comparison: ${timeOrShortDateTime(cmp.a.at)} and ${timeOrShortDateTime(cmp.b.at)}', style: t.textTheme.titleSmall),
         if (!cmp.sameChain)
           const Padding(
             padding: EdgeInsets.only(top: Gap.s),

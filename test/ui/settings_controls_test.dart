@@ -70,8 +70,9 @@ void main() {
     expect(valueText(tester, 'interval'), 'Every 30 s');
     await show(tester, 'min-distance');
     expect(valueText(tester, 'min-distance'), '15 m');
-    // The section's paragraph says checks and floods take 15 s turns once the car has moved.
-    expect(find.textContaining('a zero-hop check of nearby repeaters and a #wardriving flood take turns 15 s apart'), findsOneWidget);
+    // The rule at the top says checks and floods take 15 s turns once the car has moved.
+    await show(tester, 'ping-rule');
+    expect(find.textContaining('take turns 15 s apart'), findsOneWidget);
     expect(find.textContaining('manual'), findsNothing);
     expect(find.textContaining('0 = '), findsNothing);
   });
@@ -100,7 +101,7 @@ void main() {
 
   testWidgets('a real drag on the interval slider saves once, at the end', (tester) async {
     final h = await openSettings(tester);
-    await show(tester, 'interval-slider');
+    await show(tester, 'interval');
     final saves = h.settings.saveCount;
     await tester.drag(find.byKey(const Key('interval-slider')), const Offset(120, 0));
     await tester.pumpAndSettle();
@@ -213,17 +214,18 @@ void main() {
   testWidgets('Listen only: greys the interval/distance sliders, persists, and the mode locks while driving',
       (tester) async {
     final h = await openSettings(tester);
-    await show(tester, 'send-pings');
     expect(h.settings.saved.discoveryMode, isFalse, reason: 'Standard (sending) is the default');
+    await show(tester, 'min-distance');
     expect(tester.widget<Slider>(find.byKey(const Key('interval-slider'))).onChanged, isNotNull);
     expect(tester.widget<Slider>(find.byKey(const Key('min-distance-slider'))).onChanged, isNotNull);
 
+    await show(tester, 'send-pings');
     await tester.tap(find.byKey(const Key('drive-mode-listen')));
     await tester.pumpAndSettle();
     expect(h.settings.saved.discoveryMode, isTrue);
-    await show(tester, 'interval-slider');
+    await show(tester, 'interval');
     expect(tester.widget<Slider>(find.byKey(const Key('interval-slider'))).onChanged, isNull);
-    await show(tester, 'min-distance-slider');
+    await show(tester, 'min-distance');
     expect(tester.widget<Slider>(find.byKey(const Key('min-distance-slider'))).onChanged, isNull);
 
     // Back to Standard (not driving yet), then a drive starts: the mode locks, disabled rather than hidden.

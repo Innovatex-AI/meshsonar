@@ -26,6 +26,8 @@ class MyRepeaterAlerts extends ChangeNotifier {
   /// Android: this phone fetches its alerts itself. [watch] starts it (null stops it) once the server has the list.
   final bool Function() fetches;
   final Future<void> Function(Uri? url) watch;
+  /// The phone's notification permission word ([PushChannel.status]): tells "refused" from "Apple did not answer".
+  final Future<String> Function() pushStatus;
 
   /// Gets a driver key when the phone has none yet (AppState.ensureKey); true when there is one.
   final Future<bool> Function() ensureKey;
@@ -39,12 +41,14 @@ class MyRepeaterAlerts extends ChangeNotifier {
     bool Function()? pushSupported,
     bool Function()? fetches,
     Future<void> Function(Uri? url)? watch,
+    Future<String> Function()? pushStatus,
     Future<bool> Function()? ensureKey,
   })  : registerPush = registerPush ?? PushChannel.instance.register,
         apiFactory = apiFactory ?? ((b) => RepeaterWatchApi(b)),
         pushSupported = pushSupported ?? (() => PushChannel.instance.supported),
         fetches = fetches ?? (() => PushChannel.instance.fetches),
         watch = watch ?? PushChannel.instance.watch,
+        pushStatus = pushStatus ?? PushChannel.instance.status,
         ensureKey = ensureKey ?? (() async => true);
 
   bool _loaded = false;
@@ -213,7 +217,10 @@ class MyRepeaterAlerts extends ChangeNotifier {
     try {
       final t = await registerPush();
       if (t == null) {
-        _error = 'Notifications are off for MeshSonar. Turn them on in the phone\'s settings, then try again.';
+        final st = await pushStatus();
+        _error = st == 'authorized' || st == 'provisional'
+            ? 'This phone could not register for alerts. Check the connection and try again.'
+            : 'Notifications are off for MeshSonar. Turn them on in the phone\'s settings, then try again.';
         return false;
       }
       _token = t.token;

@@ -43,7 +43,7 @@ void main() {
     expect(st.distanceM, 0);
   });
 
-  testWidgets('an all-rx (discovery) drive card shows "Heard —", not a misleading "Heard 0%"', (tester) async {
+  testWidgets('an all-rx (discovery) drive card counts packets heard, not a misleading "Heard 0%"', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     h.store.seed(
@@ -57,8 +57,7 @@ void main() {
     await openDrivesTab(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('2 pings'), findsOneWidget);
-    expect(find.text('Heard —'), findsOneWidget);
+    expect(find.text('2 packets heard'), findsOneWidget);
     expect(find.text('Heard 0%'), findsNothing);
   });
 

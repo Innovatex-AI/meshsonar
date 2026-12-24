@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:meshsonar/radio/inbound.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/tools/tool_frames.dart';
 
@@ -20,6 +21,9 @@ class DeviceRadioFake extends FakeToolsRadio {
   int txDbm = 14;
   int freqKhz = 910525, bwHz = 62500, sf = 7, cr = 5;
   bool repeat = false;
+
+  /// What GET_ALLOWED_REPEAT_FREQ answers; null = the firmware does not know the command.
+  List<(int, int)>? repeatRanges;
 
   /// GET_BATT_AND_STORAGE commands answered.
   int batteryReads = 0;
@@ -101,7 +105,7 @@ class DeviceRadioFake extends FakeToolsRadio {
         final bd = ByteData.sublistView(f);
         final fk = bd.getUint32(1, Endian.little);
         final rep = f.length > 11 && f[11] != 0;
-        if (rep && !repeatAllowedAt(fk)) return const ErrFrame(ErrCode.illegalArg);
+        if (rep && !(repeatRanges?.any((r) => fk >= r.$1 && fk <= r.$2) ?? repeatAllowedAt(fk))) return const ErrFrame(ErrCode.illegalArg);
         freqKhz = fk;
         bwHz = bd.getUint32(5, Endian.little);
         sf = f[9];
@@ -140,7 +144,13 @@ class DeviceRadioFake extends FakeToolsRadio {
         importedKey = Uint8List.fromList(f.sublist(1));
         return const OkFrame();
       case Cmd.setChannel:
+        final i = channelList.indexWhere((c) => c.index == f[1]);
+        final ch = RadioChannel(f[1], String.fromCharCodes(f.sublist(2, 34).takeWhile((b) => b != 0)), Uint8List.fromList(f.sublist(34, 50)));
+        channelList = [...channelList];
+        i < 0 ? channelList.add(ch) : channelList[i] = ch;
         return const OkFrame();
+      case Cmd.getAllowedRepeatFreq:
+        return repeatRanges == null ? const ErrFrame(ErrCode.unsupportedCmd) : AllowedRepeatFreqFrame(repeatRanges!);
       case Cmd.getCustomVars:
         return customVars == null ? const ErrFrame(ErrCode.unsupportedCmd) : CustomVarsFrame(Map.of(customVars!));
       case Cmd.setCustomVar:

@@ -69,7 +69,7 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('review-change')));
       expect(find.text('INNO-OB-2'), findsWidgets);
       expect(find.byKey(const Key('review-new')), findsOneWidget);
-      expect(find.textContaining('Renames the repeater from "INNO-OB-2" to "Hilltop 2"'), findsOneWidget);
+      expect(find.textContaining('show the new name after its next announce'), findsOneWidget);
       expect(find.byKey(const Key('review-effect')), findsOneWidget);
       expect(rig.rep.name, 'INNO-OB-2', reason: 'review sends nothing');
       await tester.tap(find.byKey(const Key('review-apply')));
@@ -220,7 +220,7 @@ void main() {
       await openAdmin(tester, setup: (r) => r.neighbours.clear());
       await tapTab(tester, 'neighbours');
       await pumpUntilFound(tester, find.byKey(const Key('neighbours-empty')));
-      expect(find.textContaining('does not hear any other repeater'), findsOneWidget);
+      expect(find.textContaining('hears no other repeater'), findsOneWidget);
     });
 
     adminTest('Look for neighbours confirms first', (tester) async {

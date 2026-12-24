@@ -27,7 +27,7 @@ void main() {
       expect(tester.widget<Text>(find.byKey(Key('colour-palette-${p.id}'))).data, p.label);
     }
     expect(tester.getSize(selector).height, greaterThanOrEqualTo(48), reason: 'a full touch target');
-    expect(find.text('Colour-blind safe'), findsOneWidget);
+    expect(find.text('Color-blind safe'), findsOneWidget);
     expect(find.text('High contrast'), findsNothing);
     expect(tester.widget<SegmentedButton<ColourPalette>>(selector).selected, {ColourPalette.standard});
     expect(tester.widget<SegmentedButton<ColourPalette>>(selector).segments.map((s) => s.value), ColourPalette.values);

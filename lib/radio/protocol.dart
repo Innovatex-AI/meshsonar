@@ -58,6 +58,7 @@ abstract final class Cmd {
   static const getCustomVars = 40; // [40] -> CUSTOM_VARS "name:value,name:value" (MyMesh.cpp 1844-1857): gps, gps_interval, ...
   static const setCustomVar = 41; // [41]["name:value"] -> OK / ERR (MyMesh.cpp 1858-1880); "gps:1" also saves gps_enabled
   static const setDefaultFloodScope = 63; // [63][name x31][key x16] or [63] alone = no default (MyMesh.cpp 1980-1996)
+  static const getAllowedRepeatFreq = 60; // [60] -> ALLOWED_REPEAT_FREQ [26]([low kHz u32][high kHz u32])... (fw code 9+)
   static const getDefaultFloodScope = 64; // [64] -> DEFAULT_FLOOD_SCOPE [28][name x31][key x16] or [28] alone (MyMesh.cpp 1997-2005)
 }
 
@@ -87,6 +88,7 @@ abstract final class Resp {
   static const stats = 24;
   static const cliReply = 29; // [29][text]: the answer to RUN_CLI_COMMAND
   static const channelDataRecv = 27; // binary channel datagram in the offline queue (drained like a message)
+  static const allowedRepeatFreq = 26; // [26]([low kHz u32][high kHz u32])...
   static const customVars = 21; // [21]["name:value,..."]
   static const defaultFloodScope = 28; // [28][name x31][key x16], or [28] alone when the radio has no default scope
 }
@@ -420,6 +422,8 @@ Set<int>? expectedReplyCodes(Uint8List command) {
       return const {Resp.stats};
     case Cmd.getAutoAddConfig:
       return const {Resp.autoAddConfig};
+    case Cmd.getAllowedRepeatFreq:
+      return const {Resp.allowedRepeatFreq};
     case Cmd.runCliCommand:
       return const {Resp.cliReply};
     case Cmd.getCustomVars:
@@ -483,7 +487,7 @@ const Map<int, String> _cmdNames = {
   30: 'GET_CONTACT_BY_KEY', 31: 'GET_CHANNEL', 32: 'SET_CHANNEL', 33: 'SIGN_START', 34: 'SIGN_DATA', 35: 'SIGN_FINISH',
   36: 'SEND_TRACE_PATH', 37: 'SET_DEVICE_PIN', 38: 'SET_OTHER_PARAMS', 39: 'SEND_TELEMETRY_REQ', 50: 'SEND_BINARY_REQ',
   51: 'FACTORY_RESET', 52: 'SEND_PATH_DISCOVERY_REQ', 54: 'SET_FLOOD_SCOPE_KEY', 55: 'SEND_CONTROL_DATA', 56: 'GET_STATS',
-  57: 'SEND_ANON_REQ', 58: 'SET_AUTOADD_CONFIG', 59: 'GET_AUTOADD_CONFIG', 61: 'SET_PATH_HASH_MODE', 66: 'RUN_CLI_COMMAND',
+  57: 'SEND_ANON_REQ', 58: 'SET_AUTOADD_CONFIG', 59: 'GET_AUTOADD_CONFIG', 60: 'GET_ALLOWED_REPEAT_FREQ', 61: 'SET_PATH_HASH_MODE', 66: 'RUN_CLI_COMMAND',
 };
 
 const Map<int, String> _replyNames = {
@@ -724,6 +728,15 @@ Uint8List encodeGetCustomVars() => Uint8List.fromList([Cmd.getCustomVars]);
 
 /// CMD_SET_CUSTOM_VAR "name:value" (the firmware needs at least 3 characters after the code).
 Uint8List encodeSetCustomVar(String name, String value) => Uint8List.fromList([Cmd.setCustomVar, ...utf8.encode('$name:$value')]);
+
+/// CMD_GET_ALLOWED_REPEAT_FREQ (fw code 9+).
+Uint8List encodeGetAllowedRepeatFreq() => Uint8List.fromList([Cmd.getAllowedRepeatFreq]);
+
+/// RESP_ALLOWED_REPEAT_FREQ: the ranges (kHz, both ends included) this build repeats on in off-grid repeat mode.
+class AllowedRepeatFreqFrame extends Frame {
+  final List<(int, int)> ranges;
+  const AllowedRepeatFreqFrame(this.ranges);
+}
 
 /// CMD_GET_DEFAULT_FLOOD_SCOPE.
 Uint8List encodeGetDefaultFloodScope() => Uint8List.fromList([Cmd.getDefaultFloodScope]);
@@ -1293,6 +1306,10 @@ Frame decodeFrame(Uint8List f) {
       if (f.length < 1 + 31 + 16) return const DefaultFloodScopeFrame(null, null);
       final name = _cString(f, 1, 31);
       return DefaultFloodScopeFrame(name.isEmpty ? null : name, Uint8List.fromList(f.sublist(32, 48)));
+    case Resp.allowedRepeatFreq:
+      return AllowedRepeatFreqFrame([
+        for (var i = 1; i + 8 <= f.length; i += 8) (bd.getUint32(i, Endian.little), bd.getUint32(i + 4, Endian.little)),
+      ]);
     case Resp.autoAddConfig:
       need(2, 'AUTOADD_CONFIG');
       return AutoAddConfigFrame(f[1], f.length > 2 ? f[2] : 0);

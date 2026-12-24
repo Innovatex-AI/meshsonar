@@ -45,7 +45,7 @@ void main() {
     expect(pins.first['lastTsMs'], 5);
     expect(pins.first['mine'], isTrue);
     expect(pins.last['status'], 'none');
-    expect(pins.last['word'], 'Yours');
+    expect(pins.last['word'], '', reason: 'the pin already says Yours');
   });
 
   test('a repeater that heard a ping of this drive (by key prefix) shows as heard, newest hearing wins', () {

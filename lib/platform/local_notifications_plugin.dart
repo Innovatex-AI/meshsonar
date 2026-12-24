@@ -57,7 +57,7 @@ class PluginLocalNotifications implements LocalNotifications {
     try {
       final p = FlutterLocalNotificationsPlugin();
       final quiet = androidMessageChannel(sound: false, vibrate: false);
-      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_meshsonar')));
+      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings(androidNotificationIcon)));
       await p.show(
         id: 9,
         title: 'Reply not sent',
@@ -96,7 +96,7 @@ class PluginLocalNotifications implements LocalNotifications {
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
-    const android = AndroidInitializationSettings('@drawable/ic_stat_meshsonar');
+    const android = AndroidInitializationSettings(androidNotificationIcon);
     void handle(String? p, String? actionId, String? input) {
       if (p == null || p.isEmpty) return;
       final text = input?.trim();

@@ -302,4 +302,22 @@ void main() {
     await pump(t, api({'region-node-gate': j}));
     expect(find.textContaining('Complete. 950 of 1,000'), findsOneWidget);
   });
+
+  for (final scale in [1.35, 3.1]) {
+    testWidgets('a small phone at ${scale}x text: the chart end dates fit (they ran off the card)', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      t.view.physicalSize = const Size(375, 30000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: AnalyzePanel(baseUrl: 'https://cmh.meshsonar.com', regionSlug: 'cmh', regionName: 'Columbus, US', timezone: 'America/New_York', api: api({}), now: () => _now),
+        ),
+      ));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('traffic-series')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }

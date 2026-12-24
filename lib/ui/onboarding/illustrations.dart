@@ -182,38 +182,3 @@ class RadioLinkIllustration extends StatelessWidget {
     );
   }
 }
-
-/// Phone → driver key → community map.
-class KeyCloudIllustration extends StatelessWidget {
-  const KeyCloudIllustration({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        GlowIcon(Icons.phone_iphone, size: 34),
-        _Dots(),
-        GlowIcon(Icons.vpn_key, size: 46, color: Brand.ping),
-        _Dots(),
-        GlowIcon(Icons.public, size: 34),
-      ],
-    );
-  }
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots();
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(children: [
-          for (var i = 0; i < 3; i++)
-            Container(
-              width: 6,
-              height: 6,
-              margin: const EdgeInsets.symmetric(horizontal: 2.5),
-              decoration: BoxDecoration(color: Brand.glow.withValues(alpha: 0.35 + i * 0.2), shape: BoxShape.circle),
-            ),
-        ]),
-      );
-}

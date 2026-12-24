@@ -14,10 +14,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
-import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
+import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../network_context.dart';
-import '../packets/packet_ui.dart' show WebTwinLine, dotJoin, plainServerText, stillCountingText;
+import '../../design/app_surfaces.dart' show showAppToast;
+import '../keep_loaded.dart';
+import '../packets/packet_ui.dart' show dotJoin, plainServerText, stillCountingText;
 import 'node_routes.dart';
 import 'node_ui.dart';
 import 'observers_directory.dart';
@@ -49,7 +51,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
   V1Error? _error;
   final List<NodeRow> _rows = [];
   String? _next;
-  bool _legacy = false, _loadingMore = false;
+  bool _legacy = false, _loadingMore = false, _moreFailed = false;
   DateTime? _asOf;
 
   /// When the first page of the list on screen was loaded (for "Updated X ago").
@@ -65,7 +67,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      if (_scroll.position.extentAfter < 600) unawaited(_loadMore());
+      if (_scroll.position.extentAfter < 600 && !_moreFailed) unawaited(_loadMore());
     });
     unawaited(_load());
   }
@@ -100,10 +102,17 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         _statusCounts = p.statusCounts;
         final st = p.status;
         _statusNote = st != null && st.state.name != 'ready' ? (plainServerText(st.reason) ?? stillCountingText) : null;
+        _moreFailed = false;
         _state = _Load.ready;
       });
+      if (_mine) unawaited(_loadAllForMine());
     } on V1Error catch (e) {
       if (!mounted || gen != _gen) return;
+      // A failed refresh leaves the list that is there and says so.
+      if (_rows.isNotEmpty) {
+        setState(() => _state = _Load.ready);
+        return showAppToast(context, refreshFailedText(e));
+      }
       setState(() {
         _error = e;
         _state = _Load.error;
@@ -115,7 +124,10 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
 
   Future<void> _loadMore() async {
     if (_next == null || _loadingMore || _legacy) return;
-    _loadingMore = true;
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
     final gen = _gen;
     final api = nodesApiFactory(widget.baseUrl);
     try {
@@ -126,11 +138,43 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         _next = p.next;
       });
     } catch (_) {
-      // the next scroll tries again
+      // Not tried again by scrolling (that would ask over and over): the button at the end of the list does it.
+      if (mounted && gen == _gen) setState(() => _moreFailed = true);
     } finally {
-      _loadingMore = false;
+      if (mounted) setState(() => _loadingMore = false);
       api.close();
     }
+  }
+
+  /// "My nodes" is picked out on the phone, so it needs the whole list: a node of yours can be on any page.
+  Future<void> _loadAllForMine() async {
+    final gen = _gen;
+    while (mounted && _mine && gen == _gen && _next != null && !_legacy && !_moreFailed) {
+      await _loadMore();
+      if (_loadingMore) await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  Widget _footer(BuildContext context) => _next == null || _legacy
+      ? const SizedBox(height: Gap.xl)
+      : Padding(
+          padding: const EdgeInsets.all(Gap.l),
+          child: Center(
+            child: _moreFailed
+                ? TextButton(
+                    key: const Key('nodes-more-retry'),
+                    onPressed: () => unawaited(_mine ? _retryMine() : _loadMore()),
+                    child: const Text('The rest did not load. Try again', textAlign: TextAlign.center),
+                  )
+                : _loadingMore
+                    ? const CircularProgressIndicator(key: Key('nodes-loading-more'))
+                    : TextButton(key: const Key('nodes-more'), onPressed: _loadMore, child: const Text('Show more')),
+          ),
+        );
+
+  Future<void> _retryMine() {
+    _moreFailed = false;
+    return _loadAllForMine();
   }
 
   void _set(NodeQuery q) {
@@ -179,7 +223,10 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
             padding: const EdgeInsets.only(right: Gap.s),
             child: ActionChip(key: const Key('nodes-clear-filters'), avatar: const Icon(Icons.close, size: 18), label: const Text('Clear'), onPressed: _clearFilters),
           ),
-        _chip('My nodes', _mine, () => setState(() => _mine = !_mine), key: const Key('nodes-mine')),
+        _chip('My nodes', _mine, () {
+          setState(() => _mine = !_mine);
+          if (_mine) unawaited(_loadAllForMine());
+        }, key: const Key('nodes-mine')),
         for (final r in nodeRoles)
           _chip('${nodeRoleLabel(r)}${count(_roleCounts, r)}', _q.roles.contains(r), () => _set(_q.copyWith(roles: toggle(_q.roles, r))), key: Key('nodes-role-$r')),
         for (final s in const ['active', 'degraded', 'silent'])
@@ -228,7 +275,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
             child: Text(
               [
-                if (_legacy) 'A simpler list for this region: grades and clock figures are not available here yet.',
+                if (_legacy) 'Grades and clock figures are not available for this region yet.',
                 ?_statusNote,
               ].join(' '),
               key: const Key('nodes-legacy-note'),
@@ -257,16 +304,20 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
                   FilledButton(key: const Key('nodes-retry'), onPressed: _load, child: const Text('Try again')),
                 ]),
               );
+      } else if (rows.isEmpty && _mine && _next != null && !_legacy) {
+        body = const SizedBox(height: Gap.l); // still looking; the end of the list shows it
       } else if (rows.isEmpty) {
         body = Padding(
           padding: const EdgeInsets.all(Gap.xl),
           child: Column(children: [
             Text(
                 _mine
-                    ? 'None of your nodes is in this list. Open a node and tap the star to add it to My nodes.'
+                    ? 'None of your nodes is here. Open a node and tap the star to add it.'
                     : _search.text.isNotEmpty
                         ? 'No node matches "${_search.text}".'
-                        : 'No node matches these filters.',
+                        : _filtered
+                            ? 'No node matches these filters.'
+                            : 'No nodes heard in this region yet.',
                 key: const Key('nodes-empty'),
                 textAlign: TextAlign.center),
             if (_filtered || _search.text.isNotEmpty) ...[
@@ -285,7 +336,6 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
       } else {
         body = const SizedBox.shrink();
       }
-      final twin = WebTwinLine(Uri(scheme: 'https', host: '${widget.regionSlug}.meshsonar.com', path: '/nodes'));
       return RefreshIndicator(
         onRefresh: _load,
         child: ListView.builder(
@@ -306,7 +356,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
                 onTap: () => openNetworkNode(context, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, nodeKey: r.key),
               );
             }
-            return Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.m), child: twin);
+            return _footer(context);
           },
         ),
       );
@@ -332,7 +382,7 @@ class _NodeTile extends StatelessWidget {
       row.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(row.lastHeardAt)}',
       if (row.usefulnessGrade != null) 'grade ${row.usefulnessGrade}',
     ]);
-    final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${row.relayed24h} today' : null;
+    final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${groupInt(row.relayed24h!)} in 24 h' : null;
     return AppListTile(
       key: Key('node-row-${row.key}'),
       onTap: onTap,
@@ -341,7 +391,7 @@ class _NodeTile extends StatelessWidget {
       title: Row(children: [
         Flexible(child: Text(readableName(row.label), maxLines: 1, overflow: TextOverflow.ellipsis)),
         // A favourite is a choice, not a warning: the accent, never amber.
-        if (fav) ...[const SizedBox(width: Gap.xs), Icon(Icons.star, size: 16, color: t.colorScheme.primary, semanticLabel: 'Favourite')],
+        if (fav) ...[const SizedBox(width: Gap.xs), Icon(Icons.star, size: 16, color: t.colorScheme.primary, semanticLabel: 'Favorite')],
       ]),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(bits, key: Key('node-row-line-${row.key}'), maxLines: 2, overflow: TextOverflow.ellipsis, style: muted),

@@ -19,7 +19,10 @@ import '../always_location_screen.dart';
 import '../antenna_sheet.dart';
 import '../app.dart';
 import '../design/app_haptics.dart';
-import '../design/app_surfaces.dart' show AppToastHost, AppToastKind, ToastAnchor, dismissAppToast, showAppToast;
+import '../design/app_surfaces.dart' show AppToastHost, AppToastKind, ToastAnchor, dismissAppToast, showAppAlert, showAppToast;
+import '../../app/chat_wiring.dart' show ChatWiring;
+import '../../chat/mesh_links.dart' show AdvertLink, ContactLink, MeshLinks;
+import '../chat/channel_flows.dart' show handleMeshLink;
 import '../chat/network_radio.dart' show AppNetworkRadio;
 import '../map/main_map_focus.dart' show MainMapFocus;
 import '../radio/radio_bar_button.dart' show openRadio;
@@ -42,6 +45,7 @@ import '../../platform/car_map.dart';
 import '../../platform/car_speech.dart';
 import 'package:h3_flutter/h3_flutter.dart' show H3;
 import 'shell_controller.dart';
+import '../../platform/open_url.dart' show openInAppBrowser;
 import '../../platform/push_channel.dart';
 import '../../core/v1/insights_api.dart' show insightsApiFactory;
 import '../../platform/car_messaging.dart';
@@ -106,6 +110,7 @@ class _HomeShellState extends State<HomeShell> {
     CarMessaging.gaps = _carGaps;
     CarMessaging.conditions = _carConditions;
     CarMessaging.speak = _carSpeak;
+    CarMessaging.shellReady();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final tap = await PushChannel.instance.takeLaunchTap();
       if (tap != null && mounted) _openRepeaterAlert(tap);
@@ -203,7 +208,56 @@ class _HomeShellState extends State<HomeShell> {
       unawaited(_announce(wide: t.endsWith('wide')));
       return;
     }
+    if (t.startsWith('web:')) {
+      unawaited(openInAppBrowser(Uri.parse(t.substring(4))));
+      return;
+    }
+    if (t.startsWith('mesh:')) {
+      unawaited(_openMeshLink(t.substring(5)));
+      return;
+    }
     if (t.startsWith('open:')) _openScreen(t.substring(5));
+  }
+
+  /// A `meshcore://` contact or channel link opened from another app (Android). Asks before adding anything: any web page can
+  /// open such a link. Waits for chat when the link started the app.
+  Future<void> _openMeshLink(String link) async {
+    final chat = ChatWiring.controller.value;
+    if (chat == null) {
+      if (_waitingMeshLink == null) ChatWiring.controller.addListener(_onChatReady);
+      _waitingMeshLink = link;
+      return;
+    }
+    final p = MeshLinks.parse(link);
+    final contact = p is ContactLink || p is AdvertLink;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _shell.select(contact ? AppTab.contacts : AppTab.chat);
+    if (contact) {
+      final name = p is ContactLink ? p.name : '';
+      final ok = await showAppAlert(
+        context,
+        title: name.isEmpty ? 'Add this contact?' : 'Add $name?',
+        message: 'It is added to your contacts and to your radio when one is connected.',
+        confirmLabel: 'Add',
+        cancelLabel: 'Not now',
+        dialogKey: const Key('mesh-link-dialog'),
+        confirmKey: const Key('mesh-link-confirm'),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await handleMeshLink(context, chat, link);
+  }
+
+  String? _waitingMeshLink;
+
+  void _onChatReady() {
+    final link = _waitingMeshLink;
+    if (link == null || ChatWiring.controller.value == null) return;
+    ChatWiring.controller.removeListener(_onChatReady);
+    _waitingMeshLink = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_openMeshLink(link));
+    });
   }
 
   /// Siri "Open … in MeshSonar": a screen by its spoken name ([siriScreens]).
@@ -223,10 +277,19 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  /// Siri "Announce me in MeshSonar": sends the radio's advert, nearby or through repeaters, and says how it went.
+  /// A `meshsonar://radio/announce` link: asks, then sends the radio's advert, nearby or through repeaters, and says how it
+  /// went. It asks because any web page can open such a link (Siri and the car use [_carAction], which the person spoke or tapped).
   Future<void> _announce({required bool wide}) async {
     final s = _state;
     if (s == null) return;
+    final yes = await showAppAlert(
+      context,
+      title: wide ? 'Announce through repeaters?' : 'Announce nearby?',
+      message: 'Your radio sends its name, and its position if it shares one.',
+      confirmLabel: 'Announce',
+      dialogKey: const Key('announce-link-dialog'),
+    );
+    if (yes != true || !mounted) return;
     final r = await AppNetworkRadio(s).announce(wide: wide);
     if (!mounted) return;
     showAppToast(context, r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
@@ -243,7 +306,7 @@ class _HomeShellState extends State<HomeShell> {
         return AppNetworkRadio(s).announce(wide: name == 'announce_wide');
       case 'drive_start':
         if (s.driving) return (ok: false, message: 'A drive is already running.');
-        if (!s.connected) return (ok: false, message: 'Connect your radio first.');
+        if (!s.connected) return (ok: false, message: s.startDriveWhenConnected());
         await s.startDrive();
         return s.driving ? (ok: true, message: 'Drive started.') : (ok: false, message: 'The drive did not start. Check the app.');
       case 'drive_stop':
@@ -402,7 +465,7 @@ class _HomeShellState extends State<HomeShell> {
         final st = CarMessaging.status?.call() ?? const {};
         final started = st['startedAtMs'];
         final minutes = started is int ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(started)).inMinutes : 0;
-        final pings = s.pingCount, heard = s.heardCount;
+        final pings = s.txPingCount, heard = s.heardCount;
         await s.stopDrive();
         return {'ok': true, 'text': driveSummarySpeech(minutes: minutes, pings: pings, heard: heard)};
     }
@@ -424,6 +487,7 @@ class _HomeShellState extends State<HomeShell> {
             'status': g['kind'],
             'word': g['detail'],
             'km': (g['metres'] as int) / 1000,
+            'away': s.units.distance((g['metres'] as int).toDouble()),
             'gap': true,
           },
       ];
@@ -450,6 +514,8 @@ class _HomeShellState extends State<HomeShell> {
       mineStatus: _carMine,
       heard: heardOnDrive(pings),
       lastPing: s.driving && pings.isNotEmpty ? lastPingEchoes(pings.last) : const {},
+      driving: s.driving,
+      distance: s.units.distance,
       limit: layer == 'mine' ? 1000 : carMapMaxPins,
     );
     return layer == 'mine' ? pins.where((p) => p['mine'] == true).take(carMapMaxPins).toList() : pins;
@@ -543,6 +609,7 @@ class _HomeShellState extends State<HomeShell> {
     _state?.planInbox.removeListener(_onPlanInbox);
     _state?.networkInbox.removeListener(_onNetworkInbox);
     _state?.tabRequest.removeListener(_onTabRequest);
+    ChatWiring.controller.removeListener(_onChatReady);
     _shell.removeListener(_onShell);
     AlertsHost.runtime.removeListener(_bindAlerts);
     _alerts?.coordinator.pendingOpen.removeListener(_onPendingOpen);
