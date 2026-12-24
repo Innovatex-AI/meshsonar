@@ -7,7 +7,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart' show CupertinoButton;
+import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoNavigationBarBackButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -71,6 +71,7 @@ String _textsIn(Element root, {int max = 3}) {
   void visit(Element e) {
     if (out.length >= max) return;
     final w = e.widget;
+    if (w is Icon) return; // its glyph is text to Flutter, not a word
     if (w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').trim().isNotEmpty) {
       out.add((w.data ?? w.textSpan!.toPlainText()).trim());
       return;
@@ -195,6 +196,7 @@ List<_Item> _items(WidgetTester t) {
     if (e.findAncestorWidgetOfExactType<NavigationBar>() != null) continue;
     final same = out.indexWhere((o) => (o.center - c).distance < 6);
     if (same >= 0) continue;
+    if (e.findAncestorWidgetOfExactType<CupertinoNavigationBarBackButton>() != null || e.widget is CupertinoNavigationBarBackButton) continue;
     final tip = _tooltipAround(e);
     final text = _textsIn(e);
     final label = text.isNotEmpty ? text : (tip ?? _rowWords(e));
