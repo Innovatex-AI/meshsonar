@@ -70,7 +70,10 @@ class WhatsWrongScreen extends StatelessWidget {
                       minVerticalPadding: Gap.s,
                       leading: SizedBox(
                         width: 24,
-                        child: Text('${i + 1}', textAlign: TextAlign.center, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.primary)),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('${i + 1}', style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.primary)),
+                        ),
                       ),
                       title: Text(step.title),
                       subtitle: Text(step.text),
