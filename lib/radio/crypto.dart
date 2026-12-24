@@ -288,6 +288,13 @@ Uint8List hashtagChannelSecret(String name) {
   return Uint8List.sublistView(sha256(utf8.encode(n)), 0, 16);
 }
 
+/// The key of a region (flood scope): first 16 bytes of SHA-256 of '#' + the name exactly as written. Repeaters hash the name
+/// as it was typed (TransportKeyStore::getAutoKeyFor), so unlike a hashtag channel it is never lower-cased.
+Uint8List regionKey16(String name) {
+  final n = name.trim();
+  return Uint8List.sublistView(sha256(utf8.encode(n.startsWith('#') ? n : '#$n')), 0, 16);
+}
+
 /// Channel secret for a channel name when it can be derived without asking the radio, else null.
 Uint8List? wellKnownChannelSecret(String name) {
   final t = name.trim();
