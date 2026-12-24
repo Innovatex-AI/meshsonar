@@ -182,7 +182,10 @@ def connect():
     adb("shell", "input", "keyevent", "66")
     if not (gone("Connect over Wi-Fi", 40) or seen("Disconnect", 5)):
         raise Miss("did not connect")
-    seen("antenna set up?", 6)
+    # A new install is asked for a name and an antenna now. "Not now": a test run must not make an account on the server.
+    if seen("Set up MeshSonar", 8):
+        tap("Not now")
+    seen("antenna set up?", 3)
     close_antenna_sheet()
 
 

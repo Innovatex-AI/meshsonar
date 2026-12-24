@@ -146,7 +146,11 @@ final class CoreFlows: XCTestCase {
     field.typeText(radio + "\n")
     answerOthers()
     guard gone("Connect over Wi-Fi", 40) || seen("Disconnect", 5) else { throw Miss(why: "did not connect") }
-    _ = seen("antenna set up?", 6)
+    // A new install is asked for a name and an antenna now. "Not now": a test run must not make an account on the server.
+    let end = Date().addingTimeInterval(8)
+    while !seen("Set up MeshSonar") && !seen("antenna set up?") && Date() < end { usleep(400_000) }
+    if seen("Set up MeshSonar") { try tap("Not now") }
+    _ = seen("antenna set up?", 3)
     closeAntennaSheet()
   }
 
