@@ -50,9 +50,10 @@ final class CoreFlows: XCTestCase {
     usleep(700_000)
   }
 
+  /// A tab's words are its name and "Tab 1 of 5", with the number of unread messages in front.
   func tab(_ name: String) throws {
     let size = app.frame.height
-    let q = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", name))
+    let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(name)\nTab "))
     for i in stride(from: q.count - 1, through: 0, by: -1) {
       let e = q.element(boundBy: i)
       if e.frame.minY > size * 0.85 { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2); return }

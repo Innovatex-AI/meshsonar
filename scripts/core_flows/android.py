@@ -35,9 +35,8 @@ def nodes():
     return []
 
 
-def find(words, start=False):
-    w = words.lower()
-    return [n for n in nodes() if (n[0].lower().startswith(w) if start else w in n[0].lower())]
+def find(words):
+    return [n for n in nodes() if words.lower() in n[0].lower()]
 
 
 def seen(words, seconds=0):
@@ -75,7 +74,7 @@ def tap(words, seconds=15):
 
 def tab(name):
     h = max(n[1][3] for n in nodes())
-    for n in reversed(find(name, start=True)):
+    for n in reversed(find(f"{name}\nTab ")):  # with the number of unread messages in front
         if n[1][1] > h * 0.85:
             return press(n[1], 2)
     raise Miss(f"no {name} tab")
