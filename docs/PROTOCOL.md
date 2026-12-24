@@ -458,21 +458,29 @@ over. A message with the same conversation, sender timestamp and text as one alr
 message id; a retried DM arrives again as a new frame). A `MSG_WAITING` that arrives while a drain is finishing starts one
 more round.
 
+**Time and order of messages that waited (2026-12-24, any MeshCore radio).** The queue is in arrival order and has no receive
+time. Everything handed over before the first `NO_MORE_MESSAGES` of a link waited on the radio (`InboundMessage.backlog`) and is
+filed by `ChatService.receivedAtMs`: at the sender's time; when that clock is clearly wrong (`message_time.dart`), right after the
+message before it in the queue, or at link-up when it is the first; a sender time still in the future goes to link-up. A message
+that arrives after that is filed at the phone's time whatever the sender's clock says, except old posts a room sends after a
+login, which keep their post time. On a phone that has not read this radio's channels yet, the queue is left alone until the
+channel list is here. A radio that serves its history replaces these times with its own (section 19).
+
 **Queue depth and alerts (wave 2C).** The radio does not report how many messages wait (no command, no field), so depth is only
 known after the fact: `MessageSync.onDrained(n)` / `lastDrainFrames` count the message frames one drain took (messages, contact
 text, undecodable contact messages, channel datagrams). `RadioQueueWatch` warns from 12 of 16 (75%) and says "may have been dropped"
-from 16, because eviction (oldest channel message, or the new DM) is silent. `DeviceLimits.assumedOfflineQueue` is the capacity used (16).
+from 16, because eviction (oldest channel message, or the new DM) is silent. `DeviceLimits.assumedOfflineQueue` is the capacity used (16) until one drain takes more than 24: then the radio has MeshCore's other size, 256.
 `PUSH_MSG_WAITING` is one byte through the lossy BLE queue, so a background wake can be missed; the next drain (connect, return to the
 front, 5 s poll while connected) is the recovery. What iOS does with the BLE link in the background is spike S1, not protocol:
 `docs/BACKGROUND_BLE_SPIKE.md`.
 
 **Deleting messages (1.0.10).** The companion protocol has no command to list, count or delete messages stored on the radio
-(checked against docs.meshcore.io/companion_protocol and the firmware: only `SYNC_NEXT_MESSAGE`). Stock firmware removes each
+(checked against docs.meshcore.io/companion_protocol and the firmware: only `SYNC_NEXT_MESSAGE`; MeshSonar Firmware 2.4.0 adds a read-only list, section 19). Stock firmware removes each
 message from its RAM queue as it hands it out; MeshSonar firmware 2.1.2 (`MSInbox`) removes it when the same link asks for the
 next one, and hands it out again after a drop. Either way a message is on the radio only until the app has stored it, so a
 delete in the app is a phone-side delete. The repeat paths (inbox re-send, a sender's DM retry with the same timestamp, a late
 channel copy) are why the app remembers deleted (radio, dedupe key) pairs for 30 days (`MessageRepository.insertInbound`). One
-radio, one collector: a message collected by one app is not offered to another app later, in MeshCore and here alike.
+radio, one collector: a message collected by one app is not offered to another app later; only the history of section 19 has it.
 
 ### 6.4 Chat frames (Nov 2026)
 
@@ -506,7 +514,21 @@ fifth try on, `maxDmTextBytesFor`). A channel send answers only OK, never an ack
 (1190-1195): for a slot that exists the session retries once after 300 ms, then reports `noSuchChannel`. A command that gets no
 answer within 5 s is reported as `queued` ("may still send"), never as failed. The flood scope (`ScopeGuard`) is set inside the
 same queue slot, right before the send; a ping that follows a scoped chat message first clears the override, so a scope can
-not leak into the wardrive channel (the override is global radio state, 491-525).
+not leak into the wardrive channel (the override is global radio state, 491-525). The override outlives the link (RAM only, not
+reset by APP_START), so `[54][0]` also goes out on every connect to firmware code 8 or later, at drive stop and before a planned
+disconnect.
+
+A channel post is tied to the channel's key, not its slot number: `GET_CHANNEL` runs in the same queue slot right before the send,
+the channel's new slot is used when it moved, and nothing is sent when it is gone. A post without an answer may be on the air; it
+is shown as sent and never sent again by itself, because every send carries a new timestamp and would be a second post.
+
+**What the app adds for itself comes off again** (`radio_leftovers.dart`, file `radio_leftovers.json`, written before the radio is
+changed). The wardrive channel a drive added is removed at drive stop, after the waiting messages were read; a repeater check on
+firmware code 12 or older adds a nameless contact and removes it (code 13+ needs none, a full list is never touched). What a crash
+left is removed at the next connect to that radio. A channel that was renamed, or that the person joined, stays.
+
+`CHANNEL_DATA_RECV` (27) shares the message queue. The queue has no peek and no way to put a packet back, so it is read past to
+reach the messages behind it; its type and size are logged, its content is not used.
 
 ## 7. Known discrepancies and choices
 
@@ -578,7 +600,7 @@ else.
 
 A channel's `region_scope` (from a `meshcore://channel/add?...&region_scope=` link or the Region row of channel info) is sent
 with every flood of that channel through `ScopeGuard` (`SET_FLOOD_SCOPE_KEY` right before the send, cleared before the next ping).
-The 16-byte key is derived from the region name like a hashtag key: `sha256("#" + lower-case name)[0..16]`. **Assumption, not yet
+The 16-byte key is derived from the region name like a hashtag key: `sha256("#" + name)[0..16]`, with the name exactly as typed (firmware `getAutoKeyFor`). **Assumption, not yet
 verified on a real radio against a region configured on a repeater**; no scope is set by default (whole mesh).
 
 ## 11. Contacts: management frames, auto-add and the phone-is-master sync (M2, Nov 2026)
@@ -1005,7 +1027,8 @@ official app had this bug twice (v1.11.0 "adding contacts manually would set pat
 
 - **Edit** (favourite on or off): `GET_CONTACT_BY_KEY` first, then `ADD_UPDATE_CONTACT` with THAT copy and only bit 0 of
   the flags byte changed. Route, last-advert time, position, name, type and the other flag bits go back as the radio holds
-  them. If the flag already agrees nothing is written.
+  them. If the flag already agrees nothing is written. The radio's flag wins over the phone's, except for a change made here
+  that has not been written yet.
 - **Add** (by hand, link, scan, "New nodes nearby", "Add to radio", or a send the radio answered "not a contact" to):
   `GET_CONTACT_BY_KEY` first; when the radio has it, its copy is taken and nothing is written; otherwise it is written with
   `out_path_len` 0xFF (unknown), never 0 (direct) and never the phone's copy of a route. `last_advert` is the advert's own
@@ -1138,7 +1161,7 @@ the answers are push frames on `rawPushes`):
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE0 | BK_INFO | u8 version: the app sends 2 (journal + live records, firmware 0.4+); firmware 0.3 and older ignore the byte |
+| 0xE0 | BK_INFO | u8 version: the app sends 3 (journal + live records, each with its own region; firmware after 2.4.0). Firmware 0.4 to 2.4 answers 2, 0.3 and older ignore the byte |
 | 0xE1 | BK_GET | u32 from_seq, u8 max_records (the app asks for 20) |
 | 0xE2 | BK_ACK | u8 n, n x (u32 first_seq, u32 last_seq): inclusive ranges published AND acked by the broker (QoS 1 PUBACK) |
 | 0xE3 | WEB_OPEN | u16 minutes (the app sends 10) |
@@ -1147,9 +1170,9 @@ Radio to app:
 
 | Code | Name | Body |
 |---|---|---|
-| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region (0.3+), u8 protocol version (0.4+: 2). 18, 21 or 22 bytes; shorter = version 1 |
+| 0xE8 | BK_INFO_RESP | u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region (0.3+), u8 protocol version (0.4+: 2, after 2.4.0: 3). 18, 21 or 22 bytes; shorter = version 1 |
 | 0xEE | LIVE_REC | v2 only: BK_REC's layout, pushed once per packet as it is heard; the record stays in the radio's backlog until acked |
-| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part |
+| 0xE9 | BK_REC | u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts, u8 raw_len_total, raw part. Version 3 sets bit 7 of kind and puts 3 x ASCII region before the raw part: publish under that region |
 | 0xEA | BK_DONE | u32 last_seq_sent, u32 remaining |
 | 0xEB | WEB_INFO | u8 on, u32 ipv4 (first octet in the low byte), u16 port, u16 minutes_left |
 
@@ -1220,3 +1243,35 @@ What the app downloads (every file checked against size and SHA-256 before it is
 
 The radio page shows the two ways side by side: "Over Bluetooth (uses this phone's internet)" (this) and "Over Wi-Fi"
 (WEB_OPEN, unchanged).
+
+## 19. Message history of a MeshSonar radio (`lib/radio/radio_history.dart`, `lib/chat/radio_history_book.dart`)
+
+MeshSonar Firmware 2.4.0 and later (`servesHistory`, from DEVICE_INFO `...-ms<ver>`). The frames are described in the firmware
+repository, `docs/message-history.md`: `MSG_GET` 0xF0 and `MSG_READ` 0xF1 from the app, `MSG_REC` 0xF8, `MSG_DONE` 0xF9 and
+`MSG_CHANGED` 0xFA from the radio. Sent with `sendNoReply`, answered as pushes on `rawPushes`. The normal queue (6.3) is read
+first and is unchanged, so every other radio works as before.
+
+`RadioHistorySync`, one per link (`RadioSessionChatAdapter.startHistory`):
+
+- starts when the first drain of the link has finished and the channel slots were read; sends nothing while a drain runs or a
+  direct message waits for its confirmation;
+- `MSG_GET` from the saved place, 8 records a page, until `more` = 0. `sent` in `MSG_DONE` tells how many records the page had: when
+  one was lost the page is asked for again, later in smaller pages. No answer in 6 s: asked again, then after 30 s;
+- `MSG_CHANGED`: reads again from that record, 1.2 s later, so several become one request;
+- another `store_id`: the radio's history file is new, so it is read from the start;
+- `MSG_READ` 1.2 s after a chat was read on the phone, and at connect for chats read while disconnected.
+
+`ChatHistoryBook` puts the records into the chat store. The place (`radio_history:<radio key>` in the chat settings) is saved in the
+same transaction as the messages. The place goes back to the oldest direct message typed on the radio that is not delivered or
+failed yet.
+
+| Record | What happens |
+|---|---|
+| Received, already on the phone (same chat, sender time and text) | Moves to the radio's receive time when it waited on the radio, or reached the phone more than a minute later. Not when flag bit 3 (clock not trusted) is set. |
+| Received, not on the phone | Added, once. Alerts like any waiting message, unless it was read on the radio or is over a day old. Never added: a message deleted on the phone, #wardriving, MeshTrack's own messages, a channel whose key the phone does not have (`key` holds a hash of it). From a blocked sender: added as read, no alert. |
+| Sent by this phone | Matched; its time never changes. A confirmation the phone missed counts. |
+| Sent by another app through this radio | Added as your own message. |
+| Typed on the radio | Added as your own message (`on_radio`). The radio sends and retries it: it never enters the outbox. |
+
+The first time a radio's history is read (new phone, reinstall) nothing alerts, and only the last 24 hours can be unread. Chat
+database v9 adds `messages.history_id`, `filed` (0 phone time, 1 waited on the radio, 2 the radio's time) and `on_radio`.

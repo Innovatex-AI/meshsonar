@@ -25,7 +25,7 @@
 # Build 77: the tour ends with the steps plan-results, chat-thread, leaderboard, progress and drive-sync-states (screenshots
 # plan-*, chat-*, leaderboard*, progress*, drive-card-*, drive-detail-*, drive-delete-confirm-*, drives-*). They need the
 # location grant and the debug Simulator radio like the drive steps. Run once per theme: TOUR_APPEARANCE=dark (default) | light.
-# For each device: boot, `flutter build ios --simulator -d <udid>` (the Watch companion needs the device id), install + launch com.meshsonar.app, then run
+# For each device: boot, `flutter build ios --simulator`, install + launch com.meshsonar.app, then run
 # integration_test/verify_screens_test.dart (screens listed in integration_test/screens.dart) and screenshot every
 # "SCREEN <name>" it prints. Prints screenshot paths and the app's installed version. Talks to production, no sign-in.
 set -euo pipefail

@@ -30,7 +30,7 @@ import '../../radio/tools/device_settings.dart';
 import '../../radio/tools/radio_setup.dart';
 import '../../radio/tools/radio_tools.dart';
 import '../../radio/tools/tool_frames.dart' show RadioParamLimits, repeatAllowedAt;
-import '../../chat/channel_secret.dart' show hashtagSecret16;
+import '../../chat/channel_secret.dart' show regionSecret16;
 import '../../core/antenna_profile.dart';
 import '../../core/units.dart' show Units;
 import '../antenna_sheet.dart' show antennaMountInfo;
@@ -949,12 +949,12 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_driveBlocks('changing the default region')) return;
     final name = await showDefaultScopeSheet(context, current: current);
     if (name == null) return;
-    await _write(() => d.setDefaultScope(name.isEmpty ? null : name, name.isEmpty ? null : hashtagSecret16(name)));
+    await _write(() => d.setDefaultScope(name.isEmpty ? null : name, name.isEmpty ? null : regionSecret16(name)));
   }
 
   Future<void> _pin() async {
     if (_driveBlocks('changing the Bluetooth PIN')) return;
-    final pin = await showPinSheet(context);
+    final pin = await showPinSheet(context, zeroIsDefault: d.zeroPinIsDefault);
     if (pin == '0') {
       await _write(d.setRandomPin);
     } else if (pin != null) {

@@ -322,7 +322,8 @@ class ContactManager {
   }
 
   /// Puts a radio-side copy into the book. Radio wins for what the radio knows (name, type, position, route, last advert);
-  /// the phone keeps what only the phone knows (favourite, blocked, custom name, notes, how it was added, flood preference).
+  /// the phone keeps what only the phone knows (blocked, custom name, notes, how it was added). The favourite mark is on the
+  /// radio, so a change made in another app shows here, unless the person changed it here and that has not been written yet.
   void _mergeFromRadio(String id, Contact rc) {
     final key = rc.publicKey.toLowerCase();
     final ex = store.contacts.get(id, key);
@@ -337,7 +338,7 @@ class ContactManager {
             lastHeardMs: heard)
         : rc.copyWith(
             name: name,
-            favourite: ex.favourite,
+            favourite: _favouriteOf(id, key, ex, rc.radioFlags),
             blocked: ex.blocked,
             customName: ex.customName,
             notes: ex.notes,
@@ -351,6 +352,9 @@ class ContactManager {
     store.contacts.upsert(merged);
     store.adverts.remove(id, key); // no longer "nearby": it is a contact
   }
+
+  bool _favouriteOf(String id, String key, Contact mine, int radioFlags) =>
+      _pendingSet(_kPendingFlags(id)).contains(key) ? mine.favourite : (radioFlags & 1) != 0;
 
   int? _plausibleMs(int? radioSecs) => (radioSecs == null || radioSecs < 1600000000) ? null : radioSecs * 1000;
 
@@ -472,9 +476,11 @@ class ContactManager {
     if (there != null) {
       store.contacts.setOnRadio(id, key, true);
       store.contacts.setPath(id, key, there.hasPath ? there.outPath : null, there.hasPath ? there.outPathLen : -1);
-      // The radio had it already: only the favourite flag may need to follow the phone (an edit of the radio's own copy,
-      // route untouched).
-      final edited = _asEditOf(there, c);
+      // The radio had it already: its favourite mark is taken, unless the person changed it here and that is not on the radio
+      // yet (then an edit of the radio's own copy, route untouched).
+      final fav = _favouriteOf(id, key, c, there.radioFlags);
+      if (fav != c.favourite) store.contacts.setFavourite(id, key, fav);
+      final edited = _asEditOf(there, c.copyWith(favourite: fav));
       if (edited.radioFlags != there.radioFlags) await p.upload(edited);
       store.contacts.setRadioFlags(id, key, edited.radioFlags);
       _changed();
@@ -732,13 +738,13 @@ class ContactManager {
     // copy is read first and written back with only the flag changed (its route is not touched). With the radio away the
     // edit waits for the next sync.
     final key = publicKey.toLowerCase();
+    _pendingAdd(_kPendingFlags(id), key); // first, so a sync running now does not take the radio's old mark back
     final p = _port;
     if (p != null && p.isConnected) {
-      unawaited(_writeEdit(p, id, key).then((_) => _pendingDone(_kPendingFlags(id), key)).catchError((Object _) {
-        _pendingAdd(_kPendingFlags(id), key);
-      }));
-    } else {
-      _pendingAdd(_kPendingFlags(id), key);
+      unawaited(_writeEdit(p, id, key).then((_) {
+        // Changed again meanwhile: that edit clears the mark when it is written.
+        if (store.contacts.get(id, key)?.favourite == v) _pendingDone(_kPendingFlags(id), key);
+      }).catchError((Object _) {}));
     }
   }
 

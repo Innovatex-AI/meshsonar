@@ -58,9 +58,9 @@ void main() {
     expect(f.byMessage['p']!.single.count, 1);
   });
 
-  test('a reaction whose target is not loaded stays hidden', () {
+  test('a reaction whose target is not loaded reads as words, never as its wire text', () {
     final f = foldReactions([msg('r', '@[Bob]👍\nzd3bpqv3'), msg('x', 'other')]);
-    expect(f.messages.map((m) => m.id), ['x']);
+    expect(f.messages.map((m) => (m.id, m.text)), [('r', 'Reacted 👍'), ('x', 'other')]);
     expect(f.byMessage, isEmpty);
   });
 

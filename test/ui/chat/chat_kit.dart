@@ -183,7 +183,7 @@ class FakeRadioSession implements r.RadioSession {
   @override
   Future<r.ContactListing> getContacts({int since = 0}) async => const r.ContactListing(totalOnRadio: 0, contacts: [], mostRecentLastMod: 0);
   @override
-  Future<r.SendResult> sendChannelMessage(int channelIndex, String text, {r.FloodScope? scope, int priority = CommandPriority.user}) async {
+  Future<r.SendResult> sendChannelMessage(int channelIndex, String text, {r.FloodScope? scope, int priority = CommandPriority.user, Uint8List? secret16}) async {
     sentChannel.add((channelIndex, text, scope));
     return const r.SendResult.accepted(1000);
   }

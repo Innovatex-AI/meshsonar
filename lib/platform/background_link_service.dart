@@ -16,7 +16,12 @@ import 'local_notifications.dart';
 abstract class BackgroundLinkService {
   /// True when the platform has such a service.
   bool get supported;
+
+  /// Starts it, or puts [radioName] in the notification when it is already running.
   Future<void> start({required String radioName});
+
+  /// The radio is gone for now: the notification says so. No-op when not running.
+  Future<void> lost();
   Future<void> stop();
   bool get running;
 }
@@ -29,6 +34,8 @@ class NoBackgroundLinkService implements BackgroundLinkService {
   bool get running => false;
   @override
   Future<void> start({required String radioName}) async {}
+  @override
+  Future<void> lost() async {}
   @override
   Future<void> stop() async {}
 }
@@ -45,27 +52,41 @@ class AndroidBackgroundLinkService implements BackgroundLinkService {
 
   @override
   Future<void> start({required String radioName}) async {
-    if (!supported || _running) return;
+    if (!supported) return;
+    final body = 'Connected to $radioName. Messages from your radio can alert you.';
+    if (_running) return _say(body);
     final android = _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android == null) return;
     await android.startForegroundService(
       id: foregroundServiceNotificationId,
       title: 'MeshSonar',
-      body: 'Connected to $radioName. Messages from your radio can alert you.',
-      notificationDetails: const AndroidNotificationDetails(
-        'connection',
-        'Radio connection',
-        channelDescription: 'Shown while MeshSonar keeps your radio connected in the background',
-        importance: Importance.low,
-        priority: Priority.low,
-        ongoing: true,
-        playSound: false,
-        enableVibration: false,
-      ),
-      startType: AndroidServiceStartType.startSticky,
+      body: body,
+      notificationDetails: _details,
+      // Not sticky: a service Android restarts by itself has no app behind it and no radio.
+      startType: AndroidServiceStartType.startNotSticky,
       foregroundServiceTypes: {AndroidServiceForegroundType.foregroundServiceTypeConnectedDevice},
     );
     _running = true;
+  }
+
+  static const _details = AndroidNotificationDetails(
+    'connection',
+    'Radio connection',
+    channelDescription: 'Shown while MeshSonar keeps your radio connected in the background',
+    importance: Importance.low,
+    priority: Priority.low,
+    ongoing: true,
+    playSound: false,
+    enableVibration: false,
+  );
+
+  /// Same id as the service's notification, so Android replaces its text.
+  Future<void> _say(String body) => _p.show(
+      id: foregroundServiceNotificationId, title: 'MeshSonar', body: body, notificationDetails: const NotificationDetails(android: _details));
+
+  @override
+  Future<void> lost() async {
+    if (_running) await _say('Radio not connected. Trying to reconnect.');
   }
 
   @override

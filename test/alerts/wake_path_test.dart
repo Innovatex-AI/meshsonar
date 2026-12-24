@@ -119,7 +119,7 @@ void main() {
   });
 
   test('queue watch: below 12 of 16 nothing; 12 warns; 16 says some may be lost; a normal drain does not clear it', () {
-    final q = RadioQueueWatch();
+    final q = RadioQueueWatch(capacity: 16);
     q.onDrained(11);
     expect(q.risk, QueueRisk.ok);
     expect(q.message, isNull);
@@ -136,6 +136,23 @@ void main() {
     expect(q.risk, QueueRisk.overflowLikely);
     q.dismiss();
     expect(q.risk, QueueRisk.ok);
+  });
+
+  test('queue watch: size not known: only a drain of exactly 16, 128 or 256 says anything', () {
+    for (final n in [12, 15, 17, 24, 60, 127, 129, 200]) {
+      expect((RadioQueueWatch()..onDrained(n)).risk, QueueRisk.ok, reason: '$n');
+    }
+    for (final n in [16, 128, 256, 258]) {
+      expect((RadioQueueWatch()..onDrained(n)).risk, QueueRisk.overflowLikely, reason: '$n');
+    }
+  });
+
+  test('queue size by firmware: MeshSonar 2.1.1 and later 256, anything else not known', () {
+    expect(RadioQueueWatch.sizeOf('v1.19.0-ms2.1.1'), 256);
+    expect(RadioQueueWatch.sizeOf('v1.19.0-ms2.3.2'), 256);
+    expect(RadioQueueWatch.sizeOf('v1.19.0-ms2.1.0'), isNull);
+    expect(RadioQueueWatch.sizeOf('v1.19.0'), isNull);
+    expect(RadioQueueWatch.sizeOf(null), isNull);
   });
 
   test('queue watch honours a bigger queue (256)', () {

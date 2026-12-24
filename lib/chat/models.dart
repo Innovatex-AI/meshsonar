@@ -304,6 +304,18 @@ const String radioContactListFullText = 'Your radio\'s contact list is full';
 /// Rule 16 (official app v1.51.0): shown in a thread whose contact has never confirmed a message from us.
 const String needsToAddYouText = 'They need to add you as a contact before they can receive this';
 
+/// Where [ChatMessage.tsLocalMs] comes from. Stored as the index: append only.
+enum FiledTime {
+  /// The phone's clock when the message arrived or was sent.
+  phone,
+
+  /// The message waited on the radio while no app was connected: worked out from the sender's clock and the order.
+  waited,
+
+  /// The radio's own time for it.
+  radio,
+}
+
 class ChatMessage {
   /// Local id (uuid-ish string).
   final String id;
@@ -351,6 +363,13 @@ class ChatMessage {
   final String? sentPath;
   final int? sentHashSize;
 
+  /// The message's id in the radio's own history (MeshSonar Firmware 2.4.0+), migration v9; null when not known.
+  final int? historyId;
+  final FiledTime filed;
+
+  /// Your own message, typed on the radio's screen. The radio sends and retries it; this app never does by itself.
+  final bool onRadio;
+
   const ChatMessage({
     required this.id,
     this.seq = 0,
@@ -381,7 +400,46 @@ class ChatMessage {
     this.airMs,
     this.sentPath,
     this.sentHashSize,
+    this.historyId,
+    this.filed = FiledTime.phone,
+    this.onRadio = false,
   });
+
+  /// The same message shown with other words (a reaction read out); never saved.
+  ChatMessage shownAs(String text) => ChatMessage(
+        text: text,
+        id: id,
+        seq: seq,
+        radioId: radioId,
+        convKind: convKind,
+        convKey: convKey,
+        direction: direction,
+        senderName: senderName,
+        senderPrefix: senderPrefix,
+        tsSender: tsSender,
+        tsLocalMs: tsLocalMs,
+        snr: snr,
+        pathLen: pathLen,
+        route: route,
+        state: state,
+        attempt: attempt,
+        expectedAck: expectedAck,
+        ackMs: ackMs,
+        repeatsHeard: repeatsHeard,
+        failReason: failReason,
+        dedupeKey: dedupeKey,
+        read: read,
+        txtType: txtType,
+        rssi: rssi,
+        pathHashes: pathHashes,
+        hashSize: hashSize,
+        airMs: airMs,
+        sentPath: sentPath,
+        sentHashSize: sentHashSize,
+        historyId: historyId,
+        filed: filed,
+        onRadio: onRadio,
+      );
 
   /// The hop hashes as separate hex strings (`a1`, `b2c3`...), empty when unknown.
   List<String> get hopHashes => splitHops(pathHashes, hashSize);

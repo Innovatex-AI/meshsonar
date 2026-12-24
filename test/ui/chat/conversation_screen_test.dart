@@ -408,6 +408,33 @@ void main() {
       expect(find.byKey(const Key('conv-jump')), findsNothing);
     });
 
+    testWidgets('deleting and restoring a message far back leaves the chat where it is', (tester) async {
+      setSize(tester);
+      final ch = await kit.channel(1, 'Ohio');
+      for (var i = 0; i < 200; i++) {
+        kit.clockMs += 1000;
+        kit.incoming(ch, 'Ann', 'line $i', ts: kit.clockMs ~/ 1000);
+      }
+      final all = kit.store.messages.page(ch.convKey, limit: 500).messages;
+      ChatMessage at(String t) => all.firstWhere((m) => m.text == t);
+      await open(tester, ch.convKey, anchor: at('line 50').id);
+      await tester.pumpAndSettle();
+      Finder row(String t) => find.textContaining(RegExp('^$t\$'), findRichText: true);
+      expect(row('line 50'), findsOneWidget);
+      final gone = kit.store.messages.get(at('line 49').id)!;
+      expect(row('line 49'), findsOneWidget);
+      kit.service.deleteMessage(gone.id);
+      await tester.pump();
+      await tester.pump();
+      expect(row('line 49'), findsNothing);
+      expect(row('line 50'), findsOneWidget, reason: 'still there, not the newest page');
+      kit.service.restoreMessages([gone]);
+      await tester.pump();
+      await tester.pump();
+      expect(row('line 49'), findsOneWidget);
+      expect(row('line 50'), findsOneWidget);
+    });
+
     testWidgets('opened at a search hit with newer messages after it: the button reloads the newest', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');

@@ -82,6 +82,7 @@ import '../radio/session.dart' show LinkState;
 import '../radio/session_manager.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
 import '../core/wardrive_api.dart';
+import '../radio/radio_leftovers.dart';
 import '../radio/repeater_probe.dart';
 import '../radio/inbound.dart' show FloodScope;
 import '../radio/wardrive_engine.dart' show DefaultWardriveEngine, floodScopeWords;
@@ -231,6 +232,77 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   PlanStore get planStore {
     final rc = services.regionCache?.dir;
     return _planStore ??= PlanStore(dir: rc == null ? null : Directory('${rc.parent.path}${Platform.pathSeparator}plan_tools'), clock: services.clock);
+  }
+
+  /// What the app still has to take off a radio (lib/radio/radio_leftovers.dart).
+  late final RadioLeftovers leftovers = RadioLeftovers(switch (services.uiPrefsFile?.parent) {
+    null => null,
+    final d => File('${d.path}${Platform.pathSeparator}radio_leftovers.json'),
+  });
+
+  /// Chat hooks: a drive put its channel in a slot of the radio, or took it off again.
+  Future<void> Function(String radioKey, int slot, String name, Uint8List secret16)? onDriveChannelAdded;
+  Future<void> Function(String radioKey)? onDriveChannelRemoved;
+
+  /// The drive's channel is written down before it goes on the radio, so it comes off again whatever happens in between.
+  void _watchDriveChannel(CompanionLink link) {
+    if (link is! MeshCoreCompanionLink) return;
+    link
+      ..onChannelAdding = (name, _) async {
+        final radio = _radioKey;
+        if (driving && radio != null) leftovers.channelAdding(radio, name);
+      }
+      ..onChannelAdded = (slot, name, secret) {
+        final radio = _radioKey;
+        if (radio != null) unawaited(onDriveChannelAdded?.call(radio, slot, name, secret));
+      };
+  }
+
+  Future<void>? _tidying;
+  Future<void>? _removing;
+  bool _driveStarting = false;
+
+  /// Leaves the radio as other apps expect it: no region override, and nothing on it that only a drive of this app needed.
+  /// Runs after a connect and after a drive; never during one.
+  Future<void> _tidyRadio({bool afterDrive = false}) {
+    final before = _tidying, link = _link;
+    late final Future<void> run;
+    run = () async {
+      if (afterDrive && link is MeshCoreCompanionLink) await link.clearFloodScope();
+      await before;
+      await _tidyNow();
+    }()
+        .whenComplete(() {
+      if (identical(_tidying, run)) _tidying = null;
+    });
+    return _tidying = run;
+  }
+
+  /// How long a connect waits for the radio's stored messages before it takes the channel they may belong to off.
+  @visibleForTesting
+  Duration leftoverDrainWait = const Duration(seconds: 60);
+
+  Future<void> _tidyNow() async {
+    final l = _link, radio = _radioKey;
+    bool drive() => driving || _driveStarting;
+    if (drive() || l is! MeshCoreCompanionLink || !l.isConnected || radio == null || !leftovers.any(radio)) return;
+    try {
+      await leftovers.takeOff(l, radio, channel: false);
+      if (drive() || leftovers.channel(radio) == null) return;
+      // Messages waiting on the radio name their channel by slot: read them while the slot still holds it.
+      if (!l.sync.caughtUp) await l.sync.firstDrainDone.timeout(leftoverDrainWait);
+      await l.sync.drain();
+      if (drive()) return;
+      await (_removing = () async {
+        if (!await leftovers.takeOff(l, radio)) return;
+        await l.sync.drain();
+        await onDriveChannelRemoved?.call(radio);
+      }());
+    } catch (_) {
+      // Still written down: the next connect tries again.
+    } finally {
+      _removing = null;
+    }
   }
 
   /// Saved plans of the Master Planner (lib/core/plan/plan_repository.dart). Memory only when the build gives none (tests).
@@ -2603,6 +2675,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           'firmware ${info.firmware ?? 'unknown'}');
       notifyListeners();
       onRadioConnected?.call(device, kind, info);
+      _watchDriveChannel(link);
+      unawaited(_tidyRadio());
       _observerOnConnected();
       _startRadioBattery();
       return true;
@@ -2684,6 +2758,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
           unawaited(_telemetrySub?.cancel());
           _telemetrySub = _observerStream(link).listen(_onTelemetryRx, onError: (Object _) {});
           _attachGate(engine);
+          _watchDriveChannel(link);
           await engine.resumeOnLink(link);
           // Radio-health sampling follows the new link (the old one is gone).
           _stopDriveContext();
@@ -2759,6 +2834,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
 
   Future<void> disconnect({bool quiet = false}) async {
     if (driving) await stopDrive();
+    try {
+      await _tidying?.timeout(const Duration(seconds: 5));
+    } catch (_) {} // the rest is done at the next connect
     _observerOnUserDisconnect();
     final hadRadio = radioSessions.session != null;
     unawaited(_telemetrySub?.cancel());
@@ -2903,7 +2981,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (caps != null && !caps.repeaterChecks) return;
     final key = _settings.driverKey;
     final l = _link;
-    if (key == null || key.isEmpty || l is! MeshCoreCompanionLink || !l.isConnected) return;
+    final radio = _radioKey;
+    if (key == null || key.isEmpty || l is! MeshCoreCompanionLink || !l.isConnected || radio == null) return;
     final now = services.clock();
     if (_probeAt != null && now.difference(_probeAt!) < const Duration(minutes: 2)) return;
     final keys = [
@@ -2923,7 +3002,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       final results = <RepeaterCheckResult>[];
       for (final k in all) {
         if (!driving || _engine?.current.state == EngineState.pinging) break;
-        final a = await RepeaterProbe(l).ask(k, regions: due.regions.contains(k), basic: due.basic.contains(k));
+        final a = await RepeaterProbe(l, leftovers: leftovers, radio: radio).ask(k, regions: due.regions.contains(k), basic: due.basic.contains(k));
         if (a == null) continue;
         if (a.regionsAsked) results.add(RepeaterCheckResult.regions(k, ok: a.regions != null, regions: a.regions));
         if (a.basicAsked) {
@@ -3324,9 +3403,13 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return;
     }
     _busy = true;
+    _driveStarting = true;
     notifyListeners();
     final location = _locationSource;
     try {
+      try {
+        await _removing; // the last drive's channel is just being taken off
+      } catch (_) {}
       final ok = await location.ensurePermission();
       if (!ok) {
         _say('MeshSonar needs location access to record where each ping was sent. '
@@ -3518,6 +3601,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _say('Couldn\'t start the drive. ${friendlyError(e, action: 'Starting')}');
     } finally {
       _busy = false;
+      _driveStarting = false;
+      if (!driving) unawaited(_tidyRadio(afterDrive: true)); // it may have got as far as adding the channel
       notifyListeners();
     }
   }
@@ -3703,6 +3788,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _pingsPaused = false;
       unawaited(_idle?.setDriving(false));
       _mt?.driveStopped(); // "This drive" shares end with the stop message
+      unawaited(_tidyRadio(afterDrive: true));
       _status = const EngineStatus(EngineState.idle);
       driveStatus.value = _status;
     } finally {
@@ -4446,6 +4532,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         callsign: _blankToNull(callsign),
         email: _blankToNull(email),
         key: signup,
+        test: await services.testDeviceReason?.call(), // a test device is kept out of the install counts (site 0236)
       );
       if (_settings.serverUrl != server) {
         _keyError = 'The server changed while the key was being requested. Request it again.';

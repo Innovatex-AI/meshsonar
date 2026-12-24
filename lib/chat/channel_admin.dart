@@ -90,6 +90,18 @@ class ChannelAdmin {
     return '#$n';
   }
 
+  /// A region name as typed, without the '#'. Capitals stay: MeshCore makes the key from the exact name.
+  static String checkRegionName(String input) {
+    var n = input.trim();
+    while (n.startsWith('#')) {
+      n = n.substring(1);
+    }
+    if (n.isEmpty || utf8.encode(n).length > 29 || !RegExp(r'^[A-Za-z0-9_\-\u0080-\uffff]+$').hasMatch(n)) {
+      throw const ChannelAdminException(ChannelAdminError.invalidName, 'A region name is one word, up to 29 letters, numbers and dashes.');
+    }
+    return n;
+  }
+
   static String checkPrivateName(String input) {
     final n = input.trim();
     if (n.isEmpty) throw const ChannelAdminException(ChannelAdminError.invalidName, 'Give the channel a name.');
@@ -170,6 +182,7 @@ class ChannelAdmin {
       };
 
   Future<ChannelJoin> _join(String radioId, {required String name, required Uint8List secret, required ChannelKind kind, String? regionScope}) async {
+    onJoined?.call(radioId, secret);
     final hash = channelHashByte(secret);
     // Already here? The same secret on this radio is the same channel whatever it is called.
     for (final c in store.channels.list(radioId, includeSystem: false)) {
@@ -230,7 +243,11 @@ class ChannelAdmin {
       if (c.slot != null) {
         final secret = await store.channels.secretOf(c);
         if (secret == null) throw const ChannelAdminException(ChannelAdminError.notOnRadio, 'The secret of this channel is missing on this phone, so it cannot be rewritten to the radio.');
-        await _write(_needRadio(), c.slot!, n, secret);
+        final r = _needRadio();
+        final slot = await _slotOf(r, secret);
+        if (slot == null) throw const ChannelAdminException(ChannelAdminError.notOnRadio, _gone);
+        await _write(r, slot, n, secret);
+        out = await _nowIn(out, slot);
       }
       out = out.copyWith(name: n);
     }
@@ -248,10 +265,16 @@ class ChannelAdmin {
     if (c.isSystem) throw const ChannelAdminException(ChannelAdminError.notAllowed, 'The wardrive channel is managed by MeshSonar and cannot be deleted here.');
     if (c.slot != null) {
       final r = _needRadio();
-      try {
-        await r.clear(c.slot!);
-      } catch (e) {
-        throw _radioError('remove the channel', e);
+      final secret = await store.channels.secretOf(c);
+      if (secret == null) throw const ChannelAdminException(ChannelAdminError.notOnRadio, 'The secret of this channel is missing on this phone, so it was not removed. Reconnect the radio and try again.');
+      // Only the slot that holds this channel now is emptied. Gone from the radio already: only the phone's copy is left.
+      final slot = await _slotOf(r, secret);
+      if (slot != null) {
+        try {
+          await r.clear(slot);
+        } catch (e) {
+          throw _radioError('remove the channel', e);
+        }
       }
     }
     await store.channels.delete(c.id!);
@@ -263,15 +286,19 @@ class ChannelAdmin {
   /// A new random secret under the same name, written into [c]'s slot (so a full radio needs no extra room). The old row
   /// loses the slot and is renamed `<name> (old)` but keeps its history and its secret (shown as not on the radio); the new
   /// row takes the slot and the name. Private channels on the radio only. Returns the new row. Undo: [undoRekey].
-  Future<ChannelJoin> rekeyPrivate(Channel c) async {
+  Future<ChannelJoin> rekeyPrivate(Channel channel) async {
+    var c = channel;
     if (c.kind != ChannelKind.private) {
       throw const ChannelAdminException(ChannelAdminError.notAllowed, 'Only a private channel can get a new key.');
     }
-    final slot = c.slot;
-    if (slot == null || c.id == null) {
+    final old = await store.channels.secretOf(c);
+    if (c.slot == null || c.id == null || old == null) {
       throw const ChannelAdminException(ChannelAdminError.notOnRadio, 'This channel is not on the radio, so it cannot get a new key.');
     }
     final r = _needRadio();
+    final slot = await _slotOf(r, old);
+    if (slot == null) throw const ChannelAdminException(ChannelAdminError.notOnRadio, _gone);
+    c = await _nowIn(c, slot);
     final secret = Uint8List.fromList(List<int>.generate(16, (_) => _rng.nextInt(256)));
     await _write(r, slot, c.name, secret);
     await store.channels.save(c.copyWith(clearSlot: true, name: retiredName(c.name)));
@@ -285,12 +312,14 @@ class ChannelAdmin {
   /// Undo of [rekeyPrivate]: [old]'s secret goes back into [fresh]'s slot, [fresh] (new, no history worth keeping) is
   /// removed and [old] gets its slot back. Returns the restored [old] row.
   Future<Channel> undoRekey(Channel old, Channel fresh) async {
-    final slot = fresh.slot;
     final secret = await store.channels.secretOf(old);
-    if (slot == null || secret == null || fresh.id == null) {
+    final freshSecret = await store.channels.secretOf(fresh);
+    if (fresh.slot == null || secret == null || freshSecret == null || fresh.id == null) {
       throw const ChannelAdminException(ChannelAdminError.notOnRadio, 'The old channel can no longer be put back on the radio.');
     }
     final r = _needRadio();
+    final slot = await _slotOf(r, freshSecret);
+    if (slot == null) throw const ChannelAdminException(ChannelAdminError.notOnRadio, _gone);
     await _write(r, slot, old.name, secret);
     await store.channels.delete(fresh.id!);
     final back = await store.channels.save(old.copyWith(slot: slot, name: fresh.name));
@@ -352,7 +381,7 @@ class ChannelAdmin {
         final stored = await store.channels.secretOf(existing);
         final sameKey = stored != null && _same(stored, s.secret);
         if (sameKey || (stored == null && existing.hashByte == null)) {
-          final wantKind = existing.isSystem && !isWardrive ? kind : (isWardrive ? ChannelKind.system : existing.kind);
+          final wantKind = kind; // from the name and the key, so a row made before the slot was read gets its right kind
           if (existing.name != s.name || existing.kind != wantKind || stored == null) {
             await store.channels.save(existing.copyWith(name: s.name, kind: wantKind), secret: stored == null ? s.secret : null);
             changed = true;
@@ -366,7 +395,7 @@ class ChannelAdmin {
       // Same channel under another slot on the phone? (moved) else a new row.
       final moved = await _findBySecret(radioId, s.secret);
       if (moved != null) {
-        await store.channels.save(moved.copyWith(slot: s.index, name: s.name, kind: isWardrive ? ChannelKind.system : moved.kind));
+        await store.channels.save(moved.copyWith(slot: s.index, name: s.name, kind: kind));
       } else {
         await store.channels.save(Channel(radioId: radioId, slot: s.index, name: s.name, kind: kind, sortOrder: s.index), secret: s.secret);
       }
@@ -381,6 +410,18 @@ class ChannelAdmin {
     }
     if (changed) onChanged();
   }
+
+  /// The wardrive channel was just added to [slot] for a drive: the phone's row knows it before the first message comes.
+  Future<void> wardriveAdded(String radioId, int slot, String name, Uint8List secret) async {
+    final stale = store.channels.bySlot(radioId, slot);
+    final row = await _findBySecret(radioId, secret);
+    if (stale != null && stale.id != row?.id) await store.channels.save(stale.copyWith(clearSlot: true));
+    await store.channels.save((row ?? Channel(radioId: radioId, name: name, kind: ChannelKind.system, sortOrder: slot)).copyWith(slot: slot, name: name, kind: ChannelKind.system), secret: row == null ? secret : null);
+    onChanged();
+  }
+
+  /// The person joined a channel themselves: a drive that added the same one must not take it off the radio again.
+  void Function(String radioId, Uint8List secret)? onJoined;
 
   Future<Channel?> _findBySecret(String radioId, Uint8List secret) async {
     final hash = channelHashByte(secret);
@@ -424,6 +465,25 @@ class ChannelAdmin {
     } catch (e) {
       throw _radioError('read the channel list', e);
     }
+  }
+
+  static const String _gone = 'This channel is no longer on the radio. Nothing was changed.';
+
+  /// The slot that holds [secret] on the radio NOW, or null. Read before every write to an existing channel: another app or
+  /// the radio's own screen may have put a different channel into the slot the phone remembers.
+  Future<int?> _slotOf(ChannelRadio r, Uint8List secret) async {
+    for (final s in await _readSlots(r)) {
+      if (!s.isEmpty && _same(s.secret, secret)) return s.index;
+    }
+    return null;
+  }
+
+  /// [c] with the slot it was just found in; another row that claimed that slot gives it up.
+  Future<Channel> _nowIn(Channel c, int slot) async {
+    if (c.slot == slot) return c;
+    final other = store.channels.bySlot(c.radioId, slot);
+    if (other != null && other.id != c.id) await store.channels.save(other.copyWith(clearSlot: true));
+    return store.channels.save(c.copyWith(slot: slot));
   }
 
   int _freeSlot(List<RadioSlot> slots, ChannelRadio r) {

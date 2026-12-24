@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/chat/backup.dart';
+import 'package:meshsonar/chat/channel_secret.dart' show publicChannelSecret16;
 import 'package:meshsonar/chat/channel_text_tap.dart';
 import 'package:meshsonar/chat/chat_service.dart';
 import 'package:meshsonar/chat/events.dart';
@@ -350,7 +351,7 @@ void main() {
       chat.addChannelTextTap(mtTap(seen));
       adapter.bind(chat);
       final radioId = session.selfPublicKey!;
-      final pub = await store.channels.save(Channel(radioId: radioId, slot: 0, name: 'Public', kind: ChannelKind.public));
+      final pub = await store.channels.save(Channel(radioId: radioId, slot: 0, name: 'Public', kind: ChannelKind.public), secret: publicChannelSecret16);
       try {
         expect(radio.injectChannelMessage(0, 'Sam', mtBody), isTrue);
         expect(radio.injectChannelMessage(0, 'Sam', 'see you there'), isTrue);

@@ -47,7 +47,10 @@ builds an alert from a message its radio handed over; no server, no remote push,
 * **After the app was closed:** the auto-connect radio (the starred one under [Saved radios](#saved-radios)) is reconnected within
   about a second of a start or of coming back to the front, with a strip "Reconnecting to <radio>…" and a Reconnect button if it gave
   up after about two minutes (1, 3, 6, 10, 15, 20, 30, 30 s). With Always it then keeps trying once a minute until the radio answers,
-  so a radio that comes back into range later is reconnected and the messages it stored meanwhile are pulled at once. **Settings > Radio > Auto-connect** decides when: **Always** (default, at
+  so a radio that comes back into range later is reconnected and the messages it stored meanwhile are pulled at once. They show at
+  the time they were sent (with MeshSonar Firmware 2.4.0+: the time they reached the radio, along with messages typed on the radio,
+  messages another app took, and what was read; [PROTOCOL.md](PROTOCOL.md) section 19) and make one sound together. On iPhone a try made in the
+  background stays open until the radio is back. **Settings > Radio > Auto-connect** decides when: **Always** (default, at
   launch and on every return to the front), **At launch only** (the launch retries run; a return to the front does nothing) or **Off**
   (never by itself; tap a radio to connect). Switching to Off stops a running try and clears a "Could not reach" line, so the strip
   never nags. The Reconnect button always works (you asked). Disconnecting or handing the radio to another app on purpose holds
@@ -58,7 +61,8 @@ builds an alert from a message its radio handed over; no server, no remote push,
 * **What is NOT claimed:** delivery while MeshSonar is in the background or closed. Whether iOS keeps the link is the open spike S1
   (`docs/BACKGROUND_BLE_SPIKE.md`); experiments (wake keeper, other Bluetooth engine) sit in Settings > Diagnostics > Background Bluetooth
   test with a log that survives the app being closed.
-* **Android:** foreground service of type connectedDevice with a quiet "Connected to <radio>" notification while a radio is connected.
+* **Android:** foreground service of type connectedDevice with a quiet "Connected to <radio>" notification while a radio is connected; it says so
+  when the radio drops, and ends with the app. Each sound and vibrate combination has its own notification channel.
   Written but not compiled (no Android toolchain on the build Mac).
 
 ## App shell: five tabs
@@ -303,7 +307,7 @@ until the person turns them on. The flow follows MeshCore One (behaviour only, n
   incoming graphite, failed red; runs of one sender within 300 s; 14 / 8 / 2 pt spacing; sender name above and a 28 pt avatar
   beside incoming runs in channels and rooms; a full-date day line. Every bubble shows its time inside: the sender's time, or the
   receive time with a clock icon when the sender's clock is more than 5 minutes ahead or 6 months behind. Order is by receive time.
-- **Status** (icons in the bubble, words only for VoiceOver, Details, the watch and notifications): spinner while sending; "n/m"
+- **Status** (icons in the bubble, words only for VoiceOver, Details and notifications): spinner while sending; "n/m"
   from the second try; a tick (a filled tick when a DM is delivered); a channel message is "Sent" once the radio takes it, with a
   repeat chip counting repeaters heard; failed is a red bubble with a retry arrow (the same bubble sent again, new timestamp, tries
   from 1; refused while the radio is not connected). Optional hop and hash-size chips (Settings > Messages, off by default).
@@ -325,7 +329,7 @@ until the person turns them on. The flow follows MeshCore One (behaviour only, n
   (not in rooms): Share location, Share contact, Share my info, Quick messages; each puts text in the box. "@" in a channel offers
   recent names. Screen Return is a new line, hardware Return sends. The box never takes focus by itself. Drafts are kept per chat.
 - **Sending**: attempts on the path 1 to 4, Fall back to flood on/off, flood attempts 1 to 4 (default 4 + 4). A message accepted
-  before the link dropped waits with no time limit and goes when the radio is back. Siri, CarPlay, the watch and a notification
+  before the link dropped waits with no time limit and goes when the radio is back. Siri, CarPlay and a notification
   reply follow the same rule: with the radio off they say so (a notification reply is kept as the chat's draft and a "Message not
   sent" notification says so).
 - **Rooms.** The bottom of a room thread is exactly one of: "Not logged in. Tap to log in."; the composer (member or admin);

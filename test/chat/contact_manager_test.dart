@@ -78,7 +78,7 @@ void main() {
       final c = store.contacts.get(radioA, keyN(1))!;
       expect(c.name, 'New name');
       expect(c.hasPath, isTrue);
-      expect(c.favourite, isTrue);
+      expect(c.favourite, isFalse, reason: 'another app took the mark off and nothing here is waiting to be written');
       expect(c.customName, 'Mum');
       expect(c.displayName, 'Mum');
       expect(c.notes, 'blue car');
@@ -175,7 +175,7 @@ void main() {
       expect(port.table[keyN(1)]!.routeIds, ['42'], reason: 'the route the radio learned is untouched');
       // The phone's mirror now shows the radio's route, not its own stale one.
       expect(store.contacts.get(radioA, keyN(1))!.routeIds, ['42']);
-      expect(store.contacts.get(radioA, keyN(1))!.favourite, isTrue, reason: 'the phone keeps what only the phone knows');
+      expect(store.contacts.get(radioA, keyN(1))!.favourite, isFalse, reason: 'the radio\'s mark is the one that counts');
       expect(port.policyReads, [false], reason: 'the policy read on connect sends no APP_START');
     });
 
@@ -506,6 +506,18 @@ void main() {
       cm.setFavourite(keyN(1), false);
       await Future<void>.delayed(Duration.zero);
       expect(port.table[keyN(1)]!.radioFlags & 1, 0);
+    });
+
+    test('a favourite set in another app shows here and is never written back', () async {
+      port.radioAdd(radioContact(1));
+      await attachAndSync();
+      port.radioAdd(radioContact(1, radioFlags: 1));
+      await cm.syncNow(full: true);
+      expect(store.contacts.get(radioA, keyN(1))!.favourite, isTrue);
+      port.radioAdd(radioContact(1));
+      await cm.ensureOnRadio(keyN(1), force: true); // a refused message, "Add to radio"
+      expect(store.contacts.get(radioA, keyN(1))!.favourite, isFalse);
+      expect(port.uploads, isEmpty);
     });
 
     test('a favourite changed while the radio was away is pushed at the next sync', () async {

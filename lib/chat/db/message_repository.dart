@@ -28,8 +28,9 @@ class MessageRepository {
 
   late final PreparedStatement _insert = db.raw.prepare('''
 INSERT OR IGNORE INTO messages(id, radio_id, conv_kind, conv_key, direction, sender_name, sender_prefix, ts_sender, ts_local_ms, text, snr, path_len,
-  route, state, attempt, expected_ack, ack_ms, repeats_heard, fail_reason, dedupe_key, read, txt_type, rssi, path_hashes, hash_size, air_ms)
-VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  route, state, attempt, expected_ack, ack_ms, repeats_heard, fail_reason, dedupe_key, read, txt_type, rssi, path_hashes, hash_size, air_ms,
+  history_id, filed, on_radio)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 ''');
 
   late final PreparedStatement _upsertConv = db.raw.prepare('''
@@ -71,6 +72,9 @@ ON CONFLICT(conv_key) DO UPDATE SET
         airMs: r['air_ms'] as int?,
         sentPath: r['sent_path'] as String?,
         sentHashSize: r['sent_hash_size'] as int?,
+        historyId: r['history_id'] as int?,
+        filed: FiledTime.values[(r['filed'] as int).clamp(0, FiledTime.values.length - 1)],
+        onRadio: (r['on_radio'] as int) != 0,
       );
 
   // ------------------------------------------------------------- repeats (v4)
@@ -124,7 +128,7 @@ ON CONFLICT(conv_key) DO UPDATE SET
       _insert.execute([
         m.id, m.radioId, m.convKind.name, m.convKey, m.isOutgoing ? 'out' : 'in', m.senderName, m.senderPrefix, m.tsSender, m.tsLocalMs, m.text,
         m.snr, m.pathLen, m.route?.name, m.state.name, m.attempt, m.expectedAck, m.ackMs, m.repeatsHeard, m.failReason?.name, m.dedupeKey,
-        m.read ? 1 : 0, m.txtType, m.rssi, m.pathHashes, m.hashSize, m.airMs,
+        m.read ? 1 : 0, m.txtType, m.rssi, m.pathHashes, m.hashSize, m.airMs, m.historyId, m.filed.index, m.onRadio ? 1 : 0,
       ]);
       if (db.raw.updatedRows == 0) return false;
       // The message exists again (an Undo, a restore, a new send): it is no longer one the person deleted.
@@ -259,6 +263,67 @@ ON CONFLICT(conv_key) DO UPDATE SET
     return r.isEmpty ? null : fromRow(r.first);
   }
 
+  // ------------------------------------------------------------- the radio's history (v9)
+
+  static String _dir(Direction d) => d == Direction.outgoing ? 'out' : 'in';
+
+  List<ChatMessage> _where(String where, List<Object?> args) => db.raw.select('SELECT * FROM messages WHERE $where', args).map(fromRow).toList();
+
+  ChatMessage? byHistoryId(String radioId, int historyId) => _where('radio_id = ? AND history_id = ? LIMIT 1', [radioId, historyId]).firstOrNull;
+
+  /// Messages of one conversation and direction with this sender time and text, oldest first.
+  List<ChatMessage> sameContent(String radioId, String convKey, Direction d, int tsSender, String text) =>
+      _where('conv_key = ? AND ts_sender = ? AND radio_id = ? AND direction = ? AND text = ? ORDER BY seq', [convKey, tsSender, radioId, _dir(d), text]);
+
+  /// Messages of one conversation and direction with this text, filed within [windowMs] of [aroundMs], nearest first.
+  List<ChatMessage> sameTextNear(String radioId, String convKey, Direction d, String text, int aroundMs, int windowMs) => _where(
+      'conv_key = ? AND ts_local_ms BETWEEN ? AND ? AND radio_id = ? AND direction = ? AND text = ? ORDER BY abs(ts_local_ms - ?)',
+      [convKey, aroundMs - windowMs, aroundMs + windowMs, radioId, _dir(d), text, aroundMs]);
+
+  /// The own message one of whose tries went out with sender time [tsSender] ("Send again" gives a message a new one).
+  ChatMessage? byTryTimestamp(String radioId, String convKey, int tsSender, String text) => _where(
+      "conv_key = ? AND radio_id = ? AND direction = 'out' AND text = ? AND id IN (SELECT message_id FROM delivery_attempts WHERE ts_sender = ?) LIMIT 1",
+      [convKey, radioId, text, tsSender]).firstOrNull;
+
+  /// The newest longer sender name in [convKey] that starts with [cut] (the radio's history cuts long names), or null.
+  String? longerSenderName(String convKey, String cut) {
+    final r = db.raw.select(
+        'SELECT sender_name FROM messages WHERE conv_key = ? AND length(sender_name) > length(?) AND substr(sender_name, 1, length(?)) = ? ORDER BY seq DESC LIMIT 1',
+        [convKey, cut, cut, cut]);
+    return r.isEmpty ? null : r.first['sender_name'] as String;
+  }
+
+  void setHistoryId(String id, int historyId) => db.raw.execute('UPDATE messages SET history_id = ? WHERE id = ?', [historyId, id]);
+
+  /// Moves a message to another time. The caller rebuilds the conversation row.
+  /// The newest message that came in over a live link to [radioId] (rooms aside: they send old posts), unix ms.
+  int? lastLiveMs(String radioId) => db.raw.select(
+      'SELECT MAX(ts_local_ms) AS t FROM messages WHERE radio_id = ? AND direction = ? AND filed = ? AND conv_kind != ?',
+      [radioId, _dir(Direction.incoming), FiledTime.phone.index, ConvKind.room.name]).first['t'] as int?;
+
+  void setFiledTime(String id, int tsLocalMs, FiledTime filed) =>
+      db.raw.execute('UPDATE messages SET ts_local_ms = ?, filed = ? WHERE id = ?', [tsLocalMs, filed.index, id]);
+
+  void setSenderName(String id, String name) => db.raw.execute('UPDATE messages SET sender_name = ? WHERE id = ?', [name, id]);
+
+  /// The person sent a message of the radio's history again from this phone: from now on it is this phone's own.
+  void takeOver(String id) => db.raw.execute('UPDATE messages SET on_radio = 0, filed = 0, history_id = NULL WHERE id = ?', [id]);
+
+  /// Marks one message read. The caller rebuilds the conversation row.
+  void setRead(String id) => db.raw.execute('UPDATE messages SET read = 1 WHERE id = ?', [id]);
+
+  /// The radio started a new history: its record ids mean nothing any more.
+  void forgetHistoryIds(String radioId) => db.raw.execute('UPDATE messages SET history_id = NULL WHERE radio_id = ? AND history_id IS NOT NULL', [radioId]);
+
+  /// Per conversation, the newest history record up to which everything received is read on the phone.
+  Map<String, int> historyReadUpTo(String radioId) => {
+        for (final r in db.raw.select('SELECT m.conv_key k, max(m.history_id) h FROM messages m '
+            "WHERE m.radio_id = ? AND m.history_id IS NOT NULL AND m.direction = 'in' AND m.read = 1 "
+            "AND NOT EXISTS (SELECT 1 FROM messages u WHERE u.conv_key = m.conv_key AND u.radio_id = m.radio_id AND u.direction = 'in' AND u.read = 0 "
+            'AND u.history_id < m.history_id) GROUP BY m.conv_key', [radioId]))
+          r['k'] as String: r['h'] as int,
+      };
+
   /// The person saw [convKey]'s failed messages (its chat is open): the Chats row's red disc goes. True when one changed.
   bool markFailuresSeen(String convKey) {
     db.raw.execute('UPDATE messages SET failure_seen = 1 WHERE conv_key = ? AND failure_seen = 0', [convKey]);
@@ -296,6 +361,10 @@ SELECT cv.*,
 FROM conversations cv
 ''';
 
+  /// A chat belongs to the radio it began on and to every radio with a message in it: the same person or room reached
+  /// over two radios is one chat, shown and counted on both. Takes the radio id twice.
+  static const String _onRadio = '(cv.radio_id = ? OR EXISTS (SELECT 1 FROM messages mr WHERE mr.conv_key = cv.conv_key AND mr.radio_id = ?))';
+
   static ConversationSummary _summary(Row r) {
     final key = r['conv_key'] as String;
     final kind = ConvKind.values.firstWhere((k) => k.name == r['kind']);
@@ -320,7 +389,7 @@ FROM conversations cv
   /// Conversations with no messages are included only when [includeEmpty] (e.g. a muted contact with no history).
   List<ConversationSummary> conversations({String? radioId, bool includeSystem = false, bool includeEmpty = false}) {
     final all = db.raw
-        .select('$_listSql ${radioId == null ? '' : 'WHERE cv.radio_id = ?'} ORDER BY cv.pinned DESC, coalesce(cv.last_ts_ms, 0) DESC', [?radioId])
+        .select('$_listSql ${radioId == null ? '' : 'WHERE $_onRadio'} ORDER BY cv.pinned DESC, coalesce(cv.last_ts_ms, 0) DESC', [?radioId, ?radioId])
         .map(_summary)
         .where((c) => (includeSystem || !c.isSystem) && (includeEmpty || c.lastTsMs != null));
     return all.toList();
@@ -337,7 +406,7 @@ FROM conversations cv
   /// counted from the messages themselves (incoming, not read), so a stale denormalised counter can never inflate it.
   static const String _countable = '''
 FROM conversations cv
-WHERE (? IS NULL OR cv.radio_id = ?)
+WHERE (? IS NULL OR $_onRadio)
   AND NOT (cv.notify_mode = 'muted' AND (cv.muted_until_ms IS NULL OR cv.muted_until_ms > ?))
   AND NOT EXISTS (SELECT 1 FROM channels ch WHERE 'c:' || ch.id = cv.conv_key AND ch.kind = 'system')
   AND NOT EXISTS (SELECT 1 FROM contacts ct WHERE cv.kind <> 'channel' AND ct.radio_id = cv.radio_id AND ct.blocked = 1
@@ -347,7 +416,7 @@ WHERE (? IS NULL OR cv.radio_id = ?)
 
   /// Badge value: number of conversations with unread messages (or marked unread) the list would show for [radioId].
   int unreadConversationCount({String? radioId, required int nowMs}) {
-    final r = db.raw.select('SELECT count(*) c $_countable AND ($_liveUnread > 0 OR cv.marked_unread = 1)', [radioId, radioId, nowMs]);
+    final r = db.raw.select('SELECT count(*) c $_countable AND ($_liveUnread > 0 OR cv.marked_unread = 1)', [radioId, radioId, radioId, nowMs]);
     return r.first['c'] as int;
   }
 
@@ -364,7 +433,7 @@ WHERE (? IS NULL OR cv.radio_id = ?)
         "THEN (SELECT count(*) FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0 AND m.direction = 'in' "
         'AND ? IS NOT NULL AND instr(lower(m.text), lower(?)) > 0) '
         'ELSE $_liveUnread END AS u, cv.marked_unread AS mu $_countable)',
-        [mention, mention, radioId, radioId, nowMs]);
+        [mention, mention, radioId, radioId, radioId, nowMs]);
     return (r.first['c'] as num).toInt();
   }
 
@@ -422,11 +491,13 @@ SELECT cv.conv_key k, m.direction d, m.state s, m.sender_name n FROM conversatio
   /// Returns the conversations that changed.
   List<String> markAllRead(String radioId) => db.transaction(() {
         final keys = db.raw
-            .select("SELECT conv_key FROM conversations cv WHERE radio_id = ? AND (marked_unread = 1 OR EXISTS (SELECT 1 FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0))", [radioId])
+            .select("SELECT conv_key FROM conversations cv WHERE $_onRadio AND (marked_unread = 1 OR EXISTS (SELECT 1 FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0))", [radioId, radioId])
             .map((r) => r['conv_key'] as String)
             .toList();
-        db.raw.execute('UPDATE messages SET read = 1 WHERE radio_id = ? AND read = 0', [radioId]);
-        db.raw.execute('UPDATE conversations SET unread = 0, marked_unread = 0 WHERE radio_id = ?', [radioId]);
+        for (final k in keys) {
+          db.raw.execute('UPDATE messages SET read = 1 WHERE conv_key = ? AND read = 0', [k]);
+          db.raw.execute('UPDATE conversations SET unread = 0, marked_unread = 0 WHERE conv_key = ?', [k]);
+        }
         return keys;
       });
 

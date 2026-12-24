@@ -53,7 +53,7 @@ class FakeSession implements r.RadioSession {
   }
 
   @override
-  Future<r.SendResult> sendChannelMessage(int channelIndex, String text, {r.FloodScope? scope, int priority = CommandPriority.user}) async {
+  Future<r.SendResult> sendChannelMessage(int channelIndex, String text, {r.FloodScope? scope, int priority = CommandPriority.user, Uint8List? secret16}) async {
     sentChannels.add((channelIndex, text));
     channelPriorities.add(priority);
     return nextSend;
@@ -245,6 +245,21 @@ void main() {
     expect(w.outPath, isEmpty);
   });
 
+  test('a message for another radio never goes through this one', () async {
+    const other = 'dd' 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd';
+    await expectLater(a.sendChannel(radioId: other, slot: 1, text: 'hi', timestamp: 1), throwsA(isA<RadioNotConnected>()));
+    await expectLater(a.sendDirect(radioId: other, contactPublicKey: bobKey, text: 'x', timestamp: 5, attempt: 0), throwsA(isA<RadioNotConnected>()));
+    expect(s.sentChannels, isEmpty);
+    expect(s.sentContacts, isEmpty);
+    expect(a.connectedRadioId, radioA);
+  });
+
+  test('a channel post the radio did not answer is "no answer" with its timestamp, never "busy"', () async {
+    s.nextSend = const r.SendResult.queued(4243);
+    await expectLater(a.sendChannel(radioId: radioA, slot: 1, text: 'hi', timestamp: 1),
+        throwsA(isA<RadioNoAnswer>().having((e) => e.timestamp, 'timestamp', 4243)));
+  });
+
   test('sendChannel adopts the timestamp the session used', () async {
     s.nextSend = const r.SendResult.accepted(4242);
     expect(await a.sendChannel(radioId: radioA, slot: 1, text: 'hi', timestamp: 1), 4242);
@@ -267,7 +282,7 @@ void main() {
     expect(h2.store.messages.get(m2.id)!.repeatsHeard, 1);
   });
 
-  test('contact sync merges radio fields, keeps the phone-side favourite/custom name/notes, and follows the cursor', () async {
+  test('contact sync merges radio fields, keeps the phone-side custom name/notes, and follows the cursor', () async {
     h.store.contacts.upsert(h.store.contacts.get(radioA, bobKey)!.copyWith(favourite: true, customName: 'Bobby', notes: 'tall'));
     s.listing = r.ContactListing(totalOnRadio: 1, mostRecentLastMod: 500, contacts: [
       r.RadioContact(publicKeyHex: bobKey, type: 2, name: 'Bob Repeater', outPath: Uint8List.fromList([7]), outPathLen: 1, lat: 39.1, lon: -84.5, lastAdvert: 1234, lastMod: 500),
@@ -276,7 +291,7 @@ void main() {
     final c = h.store.contacts.get(radioA, bobKey)!;
     expect(c.name, 'Bob Repeater');
     expect(c.type, ContactType.repeater);
-    expect(c.favourite, isTrue);
+    expect(c.favourite, isFalse, reason: 'the mark on the radio counts');
     expect(c.customName, 'Bobby');
     expect(c.notes, 'tall');
     expect(c.outPath, [7]);

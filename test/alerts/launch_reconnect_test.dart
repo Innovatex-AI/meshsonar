@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
@@ -6,6 +7,7 @@ import 'package:meshsonar/alerts/alert_prefs.dart';
 import 'package:meshsonar/alerts/ble_lifecycle_log.dart';
 import 'package:meshsonar/alerts/launch_reconnect.dart';
 import 'package:meshsonar/alerts/saved_radios_store.dart';
+import 'package:meshsonar/core/app_foreground.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 
 class Rig {
@@ -479,6 +481,45 @@ void main() {
       expect(AutoConnectMode.fromId('bogus'), AutoConnectMode.always);
       expect(AutoConnectMode.fromId('off'), AutoConnectMode.off);
       expect(AutoConnectMode.fromId('launch'), AutoConnectMode.always, reason: 'build 76 "At launch only" reads as On (one switch since build 77)');
+    });
+  });
+
+  test('iPhone: leaving the app makes a try at once; coming back while it is open does not end the slow tries', () {
+    fakeAsync((t) {
+      AppForeground.debugReset();
+      final open = <Completer<bool>>[];
+      final lr = LaunchReconnect(
+        store: SavedRadiosStore(initial: const [SavedRadio(id: 'uuid-1', name: 'Radio One')]),
+        connect: (d) {
+          open.add(Completer<bool>());
+          return open.last.future;
+        },
+        isConnected: () => false,
+        wait: (_) async {},
+        maxAttempts: 1,
+        holdInBackground: true,
+      );
+      lr.run();
+      t.flushMicrotasks();
+      open.single.complete(false);
+      t.flushMicrotasks();
+      expect(lr.watching, isTrue);
+      AppForeground.set(false);
+      t.flushMicrotasks();
+      expect(open, hasLength(2), reason: 'not after the rest of the minute, when iOS has stopped the app');
+      t.elapse(const Duration(hours: 1));
+      expect(open, hasLength(2), reason: 'one open try is enough');
+      AppForeground.set(true);
+      lr.onForeground();
+      t.flushMicrotasks();
+      expect(lr.watching, isTrue);
+      expect(open, hasLength(2));
+      open.last.complete(true);
+      t.flushMicrotasks();
+      expect(lr.state, LaunchReconnectState.connected);
+      expect(lr.watching, isFalse);
+      lr.dispose();
+      AppForeground.debugReset();
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +187,46 @@ void main() {
       await expectLater(admin.edit(h, name: 'other'), throwsA(isA<ChannelAdminException>().having((e) => e.error, 'error', ChannelAdminError.notAllowed)));
     });
 
+    test('rename and delete go by key: another channel in the remembered slot is left alone', () async {
+      final p = (await admin.createPrivate(radio, 'Mine')).channel;
+      final key = (await store.channels.secretOf(p))!;
+      fake.put(0, 'Theirs', List.filled(16, 7)); // another app put its channel where ours was
+      await expectLater(admin.edit(p, name: 'New'), throwsA(isA<ChannelAdminException>().having((e) => e.error, 'error', ChannelAdminError.notOnRadio)));
+      expect(fake.slotList[0].name, 'Theirs');
+      fake.put(2, 'Mine', key); // and ours is in slot 2 now
+      final r = await admin.edit(p, name: 'New');
+      expect(r.slot, 2);
+      expect(fake.slotList[2].name, 'New');
+      await admin.delete(r);
+      expect(fake.slotList[2].isEmpty, isTrue);
+      expect(fake.slotList[0].name, 'Theirs');
+    });
+
+    test('delete of a channel that is gone from the radio only clears the phone', () async {
+      final p = (await admin.createPrivate(radio, 'Mine')).channel;
+      fake.put(0, 'Theirs', List.filled(16, 7));
+      await admin.delete(p);
+      expect(fake.clears, 0);
+      expect(store.channels.getById(p.id!), isNull);
+    });
+
+    test('a radio that cannot be read: rename and delete write nothing', () async {
+      final p = (await admin.createPrivate(radio, 'Mine')).channel;
+      final writes = fake.writes;
+      fake.failList = TimeoutException('slow');
+      await expectLater(admin.edit(p, name: 'New'), throwsA(isA<ChannelAdminException>()));
+      await expectLater(admin.delete(p), throwsA(isA<ChannelAdminException>()));
+      expect(fake.writes, writes);
+      expect(fake.clears, 0);
+    });
+
+    test('a region keeps its capitals (the key is made from the exact name)', () {
+      expect(ChannelAdmin.checkRegionName(' #Ohio '), 'Ohio');
+      expect(regionSecret16('Ohio'), isNot(regionSecret16('ohio')));
+      expect(regionSecret16('ohio'), hashtagSecret16('#ohio'));
+      expect(() => ChannelAdmin.checkRegionName('two words'), throwsA(isA<ChannelAdminException>()));
+    });
+
     test('region scope is stored on the phone and cleared with null', () async {
       final p = (await admin.createPrivate(radio, 'Scoped')).channel;
       final a = await admin.edit(p, regionScope: 'ohio');
@@ -230,6 +271,13 @@ void main() {
       expect(changes, 1);
       await admin.syncFromRadio(radio);
       expect(changes, 1, reason: 'nothing changed the second time');
+    });
+
+    test('a row made before the slot was read gets its right kind', () async {
+      await store.channels.save(Channel(radioId: radio, slot: 0, name: 'Public', kind: ChannelKind.private), secret: publicChannelSecret16);
+      fake.put(0, 'Public', publicChannelSecret16);
+      await admin.syncFromRadio(radio);
+      expect(store.channels.bySlot(radio, 0)!.kind, ChannelKind.public);
     });
 
     test('slot conflict: another app overwrote slot 2; the old row keeps its history but loses the slot', () async {

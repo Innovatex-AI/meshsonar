@@ -18,6 +18,14 @@ Uint8List hashtagSecret16(String name) {
   return Uint8List.fromList(c.sha256.convert(utf8.encode(n)).bytes.sublist(0, 16));
 }
 
+/// The key of a region (flood scope): first 16 bytes of SHA-256 of its name EXACTLY as written, with '#' in front. The
+/// firmware does not change capitals (TransportKeyStore getAutoKeyFor), so "Ohio" and "ohio" are two regions.
+Uint8List regionSecret16(String name) {
+  var n = name.trim();
+  if (!n.startsWith('#')) n = '#$n';
+  return Uint8List.fromList(c.sha256.convert(utf8.encode(n)).bytes.sublist(0, 16));
+}
+
 /// One-byte on-air channel hash: SHA-256(secret)[0].
 int channelHashByte(List<int> secret16) => c.sha256.convert(secret16.sublist(0, 16)).bytes[0];
 

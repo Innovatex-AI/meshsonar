@@ -3,14 +3,17 @@
 //   "basic":   its clock, and whether repeat is off (features bit 0x80).
 // Only to a repeater that just answered a zero-hop discovery (it is in direct range), only when the server says nobody asked
 // it in the last 3 days (lib/core/wardrive_api.dart checksDue), and always zero hop: a repeater the radio already knows with a
-// multi-hop or unknown route is skipped (an unknown route would make the radio flood the request). A contact added just for the
-// request is removed again, so the driver's contact list is left as it was. Repeaters answer 4 of these per 3 minutes to
+// multi-hop or unknown route is skipped (an unknown route would make the radio flood the request). Firmware code 13 and later
+// asks a repeater that is no contact by itself; older firmware needs a contact, which is added just for the request and removed
+// again (written down first, radio_leftovers.dart, so a crash cannot leave it), and never on a full list, where the radio
+// could drop somebody else for it. Repeaters answer 4 of these per 3 minutes to
 // everybody together; the server's 3-day claim keeps MeshSonar far below that.
 import 'dart:typed_data';
 
 import 'companion_link.dart';
 import 'crypto.dart' show fromHex;
 import 'protocol.dart';
+import 'radio_leftovers.dart';
 import 'repeater_wire.dart';
 
 class ProbeAnswer {
@@ -23,7 +26,25 @@ class ProbeAnswer {
 class RepeaterProbe {
   final MeshCoreCompanionLink link;
   final Duration timeout;
-  RepeaterProbe(this.link, {this.timeout = const Duration(seconds: 6)});
+
+  /// Where a temporary contact is written down, and the radio (its public key) it is on.
+  final RadioLeftovers leftovers;
+  final String radio;
+  RepeaterProbe(this.link, {required this.leftovers, required this.radio, this.timeout = const Duration(seconds: 6)});
+
+  /// CMD_SEND_ANON_REQ to a key that is no contact works from this firmware code on (MyMesh.cpp, a transient slot).
+  static const int noContactNeeded = 13;
+
+  Future<bool> _room() async {
+    final max = link.deviceInfo?.maxContacts;
+    if (max == null) return false;
+    try {
+      // A `since` in the far future: the radio answers with its total and no contacts.
+      return (await link.getContacts(since: 0xFFFFFFFF)).totalOnRadio < max;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Asks [keyHex] (64 hex) the requested questions. Returns null when the repeater cannot be reached zero hop from here
   /// (known to the radio with another route), so nothing was sent.
@@ -35,9 +56,19 @@ class RepeaterProbe {
     if (have is ContactFrame) {
       if (have.outPathLen != 0) return null; // a multi-hop or unknown route: not zero hop
     } else if (have is ErrFrame && have.code == ErrCode.notFound) {
-      final add = await link.sendToolCommand(encodeAddUpdateContact(key, type: 2 /* repeater */, name: '', outPathLen: 0));
-      if (add is! OkFrame) return null;
-      added = true;
+      if ((link.firmwareVerCode ?? 0) < noContactNeeded) {
+        if (!await _room()) return null;
+        leftovers.contactAdding(radio, keyHex);
+        added = true;
+        Frame? add;
+        try {
+          add = await link.sendToolCommand(encodeAddUpdateContact(key, type: 2 /* repeater */, name: '', outPathLen: 0));
+        } catch (_) {} // no answer: it may be there
+        if (add is! OkFrame) {
+          await _remove(key, keyHex);
+          return null;
+        }
+      }
     } else {
       return null;
     }
@@ -55,12 +86,16 @@ class RepeaterProbe {
         } catch (_) {}
       }
     } finally {
-      if (added) {
-        try {
-          await link.removeContact(keyHex);
-        } catch (_) {}
-      }
+      if (added) await _remove(key, keyHex);
     }
     return ProbeAnswer(regions: regs, clock: clk, regionsAsked: regions, basicAsked: basic);
+  }
+
+  /// Without an answer it stays written down and goes at the next connect.
+  Future<void> _remove(Uint8List key, String keyHex) async {
+    try {
+      final r = await link.sendToolCommand(encodeRemoveContact(key));
+      if (r is OkFrame || (r is ErrFrame && r.code == ErrCode.notFound)) leftovers.contactGone(radio, keyHex);
+    } catch (_) {}
   }
 }

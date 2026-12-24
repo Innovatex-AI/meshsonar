@@ -9,7 +9,7 @@
 // post (no sender timestamp) SHA-256(0x01 + UTF-8(text)).
 //
 // Reactions stay stored as messages (nothing to migrate, and a backup keeps them). The conversation folds them onto
-// the message they target ([foldReactions]); one that matches nothing stays hidden, never shown as raw text.
+// the message they target ([foldReactions]); one whose message is not loaded reads "Reacted 👍".
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -119,6 +119,7 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
     }
   }
   if (reactions.isEmpty) return FoldedReactions(msgs, const {});
+  final loose = <String, String>{}; // reactions to a message that is not here, as words
   // Newest copy wins when two messages share a hash (the MC1 rule).
   final byHash = <String, ChatMessage>{};
   final ordered = List.of(keep)..sort((a, b) => a.tsLocalMs.compareTo(b.tsLocalMs));
@@ -130,7 +131,10 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
   reactions.sort((a, b) => a.$1.tsLocalMs != b.$1.tsLocalMs ? a.$1.tsLocalMs.compareTo(b.$1.tsLocalMs) : a.$1.seq.compareTo(b.$1.seq));
   for (final (msg, r) in reactions) {
     final target = byHash[r.hash];
-    if (target == null) continue;
+    if (target == null) {
+      loose[msg.id] = 'Reacted ${r.emoji}';
+      continue;
+    }
     if (r.targetSender != null && target.convKind == ConvKind.channel) {
       final want = target.isOutgoing ? (selfName ?? '') : (target.senderName ?? '');
       if (want.isNotEmpty && r.targetSender != want) continue;
@@ -141,7 +145,13 @@ FoldedReactions foldReactions(List<ChatMessage> msgs, {String? selfName}) {
     cur.$1.add(who);
     perEmoji[r.emoji] = (cur.$1, cur.$2 || msg.isOutgoing);
   }
-  return FoldedReactions(keep, {
+  final kept = loose.isEmpty
+      ? keep
+      : [
+          for (final m in msgs)
+            if (loose[m.id] case final words?) m.shownAs(words) else if (parseReaction(m.text) == null) m,
+        ];
+  return FoldedReactions(kept, {
     for (final e in out.entries)
       e.key: [for (final x in e.value.entries) ReactionCount(x.key, x.value.$1.toList(), mine: x.value.$2)],
   });

@@ -153,14 +153,17 @@ class OutboxRepository {
       didReset: (r['did_reset'] as int? ?? 0) != 0,
       round: r['round'] as int? ?? 0);
 
-  /// Entries due at [nowMs], oldest message first (so a conversation keeps its order).
-  List<OutboxEntry> due(int nowMs, {int limit = 20}) => db.raw
-      .select('SELECT o.* FROM outbox o JOIN messages m ON m.id = o.message_id WHERE o.due_at_ms <= ? ORDER BY m.seq LIMIT ?', [nowMs, limit])
+  /// Entries due at [nowMs], oldest message first (so a conversation keeps its order). With [radioId] only messages
+  /// written for that radio: the others wait until theirs is connected.
+  List<OutboxEntry> due(int nowMs, {int limit = 20, String? radioId}) => db.raw
+      .select(
+          'SELECT o.* FROM outbox o JOIN messages m ON m.id = o.message_id WHERE o.due_at_ms <= ? AND (? IS NULL OR m.radio_id = ?) ORDER BY m.seq LIMIT ?',
+          [nowMs, radioId, radioId, limit])
       .map(_entry)
       .toList();
 
-  int? nextDueMs() {
-    final r = db.raw.select('SELECT min(due_at_ms) d FROM outbox');
+  int? nextDueMs({String? radioId}) {
+    final r = db.raw.select('SELECT min(o.due_at_ms) d FROM outbox o JOIN messages m ON m.id = o.message_id WHERE (? IS NULL OR m.radio_id = ?)', [radioId, radioId]);
     return r.first['d'] as int?;
   }
 

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import '../radio/inbound.dart' as r;
 import '../radio/radio_api.dart' show RxPacket;
+import '../radio/radio_history.dart' show RadioHistorySync;
 import '../radio/session.dart' as r;
 import 'channel_admin.dart';
 import 'channel_copy_listener.dart';
@@ -17,7 +18,7 @@ import 'contact_port.dart';
 import 'models.dart';
 import 'radio_bridge.dart';
 
-class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioControl {
+class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioControl, RadioBoundSink {
   final r.RadioSession session;
 
   /// Kept for source compatibility with Wave 1B callers; the adapter no longer needs it (ContactManager holds the book).
@@ -29,6 +30,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   StreamSubscription<r.RadioEvent>? _sub;
   StreamSubscription<RxPacket>? _rxSub;
   ChatService? _chat;
+  RadioHistorySync? _history;
+  bool _disposed = false;
 
   RadioSessionChatAdapter(this.session, {this.lookupContact, this.regionScopeForSlot});
 
@@ -36,14 +39,11 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
 
   ContactManager? get _contacts => _chat?.contacts;
 
-  /// Starts feeding [chat]. Call once per session; call [dispose] when the session ends.
-  void bind(ChatService chat) {
+  /// Starts feeding [chat]. Call once per session; call [dispose] when the session ends. With [holdMessages] the radio's
+  /// waiting messages stay on the radio until [takeMessages].
+  void bind(ChatService chat, {bool holdMessages = false}) {
     _chat = chat;
-    session.setInboundPersister((m) async {
-      final id = radioId;
-      if (id == null) throw StateError('radio identity unknown'); // not persisted: the session must not drop it from the radio
-      chat.handleInbound(mapInbound(id, m));
-    });
+    if (!holdMessages) takeMessages();
     _sub = session.events.listen(_onEvent);
     // Every heard copy of a channel message: repeats of ours, extra paths of theirs (CR3).
     final copies = ChannelCopyListener(
@@ -64,12 +64,52 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     unawaited(chat.contacts.syncNow(auto: true));
   }
 
+  /// Saves messages as the radio hands them over, from now on.
+  void takeMessages() {
+    final chat = _chat;
+    if (chat == null || _disposed) return;
+    session.setInboundPersister((m) async {
+      final id = radioId;
+      if (id == null) throw StateError('radio identity unknown'); // not persisted: the session must not drop it from the radio
+      chat.handleInbound(mapInbound(id, m));
+    });
+  }
+
+  /// Reads the radio's own history on a radio that has one (MeshSonar Firmware 2.4.0+), once the first message sync of this
+  /// link has finished. Call after the channel slots were read: channel messages are matched by the channel's key.
+  void startHistory() {
+    final chat = _chat;
+    final id = radioId;
+    final s = session;
+    if (chat == null || id == null || _disposed || _history != null || s is! r.HistoryLink) return;
+    final link = s as r.HistoryLink;
+    if (!link.hasMessageHistory) return;
+    final h = _history = RadioHistorySync(
+      pushes: link.historyPushes,
+      send: link.sendHistory,
+      connected: () => session.isConnected,
+      quiet: () => link.quietForHistory,
+      book: chat.historyBook(id),
+      log: chat.log.addChat,
+    );
+    chat.onReadOnPhone = h.readOnPhone;
+    unawaited(link.firstDrainDone.then((_) => h.start()));
+  }
+
+  /// The history sync of this link, for tests; null on a radio without one.
+  RadioHistorySync? get history => _history;
+
   r.DeliveryLink? get _delivery {
     final s = session;
     return s is r.DeliveryLink ? s as r.DeliveryLink : null;
   }
 
   Future<void> dispose() async {
+    _disposed = true;
+    if (_history != null) {
+      _history!.dispose();
+      _chat?.onReadOnPhone = null;
+    }
     unawaited(_sub?.cancel());
     _sub = null;
     unawaited(_rxSub?.cancel());
@@ -86,7 +126,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
     if (m.kind == r.InboundKind.channel) {
       return InboundChannelText(
           radioId: radioId, channelSlot: m.channelIndex ?? 0, timestamp: m.senderTimestamp, text: m.fullText, snr: m.snrDb, pathLen: m.hops, txtType: m.txtType,
-          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs, linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
+          rssi: m.rssiDbm, pathHashes: m.pathHashesHex, hashSize: m.hashSize, airMs: m.airMs, linkUpMs: m.linkUpAt?.millisecondsSinceEpoch, backlog: m.backlog);
     }
     return InboundDirectText(
         radioId: radioId,
@@ -101,7 +141,8 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
         pathHashes: m.pathHashesHex,
         hashSize: m.hashSize,
         airMs: m.airMs,
-        linkUpMs: m.linkUpAt?.millisecondsSinceEpoch);
+        linkUpMs: m.linkUpAt?.millisecondsSinceEpoch,
+        backlog: m.backlog);
   }
 
   /// The radio's contact as chat's [Contact]. The saved route is kept only when the radio has one (0xFF = none).
@@ -176,6 +217,15 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   @override
   bool get canSend => session.isConnected;
 
+  @override
+  String? get connectedRadioId => session.isConnected ? radioId : null;
+
+  /// A message written for another radio never goes out through this one: it stays queued.
+  void _onlyFor(String messageRadioId) {
+    final here = radioId;
+    if (here != null && messageRadioId.toLowerCase() != here.toLowerCase()) throw const RadioNotConnected('another radio is connected');
+  }
+
   Never _throw(r.SendResult res) {
     switch (res.failure) {
       case r.SendFailure.notConnected:
@@ -201,6 +251,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   @override
   Future<SendReceipt> sendDirect(
       {required String radioId, required String contactPublicKey, required String text, required int timestamp, required int attempt}) async {
+    _onlyFor(radioId);
     final res = await session.sendContactMessage(contactPublicKey, text, attempt: attempt, timestamp: timestamp);
     if (res.status == r.SendStatus.failed) _throw(res);
     // `queued` = the radio did not answer the command in time: its reply was lost or late, and it may have sent the packet.
@@ -213,6 +264,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   /// The one RESET_PATH of a message (after its direct tries, or before try 1 when the person chose flood).
   @override
   Future<bool> resetPath({required String radioId, required String contactPublicKey}) async {
+    _onlyFor(radioId);
     try {
       final ok = await session.resetContactPath(contactPublicKey);
       if (ok) _contacts?.noteRadioPathReset(contactPublicKey); // the phone's mirror follows the radio
@@ -228,6 +280,7 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
   /// is put on the radio as a new one (ContactManager.ensureOnRadio: read first, route unknown, no eviction).
   @override
   Future<void> addContactToRadio({required String radioId, required String contactPublicKey}) async {
+    _onlyFor(radioId);
     final cm = _contacts;
     if (cm == null) throw const RadioTargetMissing('this contact is not on the radio');
     try {
@@ -248,11 +301,21 @@ class RadioSessionChatAdapter implements OutboundMessageSink, DeliveryRadioContr
 
   @override
   Future<int> sendChannel({required String radioId, required int slot, required String text, required int timestamp, int priority = CommandPriority.user}) async {
+    _onlyFor(radioId);
     final region = regionScopeForSlot?.call(slot);
-    final scope = (region == null || region.trim().isEmpty) ? null : r.FloodScope.key(hashtagSecret16(region));
-    final res = await session.sendChannelMessage(slot, text, scope: scope, priority: priority);
+    final scope = (region == null || region.trim().isEmpty) ? null : r.FloodScope.key(regionSecret16(region));
+    // The slot number is only a hint: another app may have put a different channel there. The radio is asked for the slot
+    // that holds this channel's key, right before the send.
+    Uint8List? secret;
+    final chat = _chat;
+    if (chat != null) {
+      final ch = chat.store.channels.bySlot(radioId, slot);
+      secret = ch == null ? null : await chat.store.channels.secretOf(ch);
+      if (secret == null) throw const RadioTargetMissing('the key of this channel is not on this phone');
+    }
+    final res = await session.sendChannelMessage(slot, text, scope: scope, priority: priority, secret16: secret);
     if (res.status == r.SendStatus.failed) _throw(res);
-    if (res.status == r.SendStatus.queued) throw RadioBusy(res.detail ?? 'no answer from the radio');
+    if (res.status == r.SendStatus.queued) throw RadioNoAnswer(res.detail ?? 'no answer from the radio', res.timestamp == 0 ? null : res.timestamp);
     return res.timestamp == 0 ? timestamp : res.timestamp;
   }
 }

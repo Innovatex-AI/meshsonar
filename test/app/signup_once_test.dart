@@ -31,6 +31,20 @@ void main() {
     expect(utf8.decode((await h.secretStore.read(_signupRef))!), sent); // the Keychain copy for a reinstall
   });
 
+  test('a test device says so in its sign-up; a real phone sends nothing (site 0236 keeps test installs out of the counts)', () async {
+    final sim = Harness()..testDeviceReason = () async => 'simulator';
+    sim.settings.autoKeyOn = true;
+    await sim.state.init();
+    await settle();
+    expect(sim.client.lastRequest?['test'], 'simulator');
+    final real = Harness()..testDeviceReason = () async => null;
+    real.settings.autoKeyOn = true;
+    await real.state.init();
+    await settle();
+    expect(real.client.requestCalls, 1);
+    expect(real.client.lastRequest?['test'], isNull);
+  });
+
   test('a lost answer and a retry send the SAME key, so the server returns the same driver', () async {
     var allow = false;
     final h = Harness()..mayAutoCreateKey = (_) => allow;

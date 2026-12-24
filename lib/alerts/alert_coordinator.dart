@@ -127,8 +127,28 @@ class AlertCoordinator extends ChangeNotifier {
     _inited = true;
     await notifications.init(onTap: _onTap, onReply: _onReply, onRetry: _onRetry, onMarkRead: markReadOutside);
     await refreshPermission();
-    final launch = await notifications.launchPayload();
-    if (launch != null) pendingOpen.value = launch;
+    final launch = await notifications.launchDetails();
+    if (launch == null) return;
+    if (launch.reply != null) {
+      _launchReply = (launch.payload, launch.reply!);
+      _keepLaunchReply();
+    }
+    pendingOpen.value = launch.payload;
+  }
+
+  /// A reply typed into a notification while the app was closed: there is no radio link yet to send it over, so it becomes the
+  /// chat's draft, and a notification says so.
+  (String, String)? _launchReply;
+
+  void _keepLaunchReply() {
+    final r = _launchReply, c = _chat;
+    if (r == null || c == null) return;
+    _launchReply = null;
+    replyFailures++;
+    try {
+      c.saveDraft(r.$1, r.$2);
+    } catch (_) {}
+    unawaited(_sayNotSent(r.$1, 'Radio not connected.'));
   }
 
   void _onTap(String payload) => pendingOpen.value = payload;
@@ -153,21 +173,25 @@ class AlertCoordinator extends ChangeNotifier {
   }
 
   Future<void> _replyNotSent(String convKey, OutsideSend r) async {
-    final chat = _chat;
     if (_foreground) {
       pendingOpen.value = convKey; // in the app: open the chat, where the draft is
       return;
     }
+    await _sayNotSent(convKey, r.message);
+  }
+
+  Future<void> _sayNotSent(String convKey, String why) async {
+    final chat = _chat;
     if (_permission != NotificationPermission.granted) return;
     try {
       await notifications.show(AlertNotification(
         id: failedNotificationIdFor(convKey),
         threadId: convKey,
         title: 'Message not sent',
-        body: '${r.message} Your reply is saved in ${chat?.conversation(convKey)?.title ?? 'the chat'}.',
+        body: '$why Your reply is saved in ${chat?.conversation(convKey)?.title ?? 'the chat'}.',
         payload: convKey,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: chat?.unreadBadge() ?? 0,
       ));
       shown++;
@@ -185,9 +209,9 @@ class AlertCoordinator extends ChangeNotifier {
     if (c == null || id == null || !c.retryFailed(id)) pendingOpen.value = convKey;
   }
 
-  /// A message sent from outside the chat screen (a notification reply, Siri, the watch): queued like any message typed
-  /// in the app, then the conversation is marked read. The result says why when it could not be queued, so Siri and the
-  /// watch can say "too long" instead of "no radio".
+  /// A message sent from outside the chat screen (a notification reply, Siri): queued like any message typed
+  /// in the app, then the conversation is marked read. The result says why when it could not be queued, so Siri
+  /// can say "too long" instead of "no radio".
   OutsideSend sendOutside(String convKey, String text) {
     final c = _chat;
     final radioId = c?.listRadioId;
@@ -197,7 +221,7 @@ class AlertCoordinator extends ChangeNotifier {
       markReadOutside(convKey);
       return OutsideSend.sent(m.id);
     } on RadioNotConnectedForSend {
-      // Plan r2 4.4 rule 4: refused with the radio off, never "Sent" (Siri, CarPlay, the watch, a notification reply).
+      // Plan r2 4.4 rule 4: refused with the radio off, never "Sent" (Siri, CarPlay, a notification reply).
       return const OutsideSend.notConnected();
     } on MessageTooLong catch (e) {
       return OutsideSend.tooLong(e.maxBytes, e.actualBytes);
@@ -229,6 +253,7 @@ class AlertCoordinator extends ChangeNotifier {
     unawaited(_fullSub?.cancel());
     _chat = chat;
     _sub = chat.events.listen(_onEvent);
+    _keepLaunchReply();
     _wasFull = chat.contacts.radioListFull;
     _fullSub = chat.contacts.states.listen((s) {
       final full = s.tableFull;
@@ -301,16 +326,14 @@ class AlertCoordinator extends ChangeNotifier {
   // ------------------------------------------------------------------ events
 
   Future<void> _onEvent(ChatEvent e) async {
-    // messageUpdated too: the watch's open thread shows Sending / Delivered / Failed as it changes.
     if (e.kind == ChatEventKind.messageAdded ||
-        e.kind == ChatEventKind.messageUpdated ||
         e.kind == ChatEventKind.conversationChanged ||
         e.kind == ChatEventKind.historyDeleted) {
       _conversations.add(null);
     }
     switch (e.kind) {
       case ChatEventKind.messageAdded:
-        if (e.notify) await handleIncoming(e.message);
+        if (e.notify) await handleIncoming(e.message, backlog: e.backlog);
         await _refreshBadge();
       case ChatEventKind.conversationChanged:
         await _onConversationChanged(e.convKey);
@@ -325,7 +348,27 @@ class AlertCoordinator extends ChangeNotifier {
     }
   }
 
-  Future<void> handleIncoming(ChatMessage? m) async {
+  /// Sound and Vibrate are two switches; quiet hours hold both back.
+  bool get _soundNow => prefs.sound && !prefs.quiet.contains(_clock());
+  bool get _vibrateNow => prefs.vibrate && !prefs.quiet.contains(_clock());
+
+  /// Messages that waited on the radio come many at once when the phone reconnects. Every one updates its conversation's
+  /// notification, but only the first of the batch makes a sound, and each conversation raises one banner in the app.
+  static const Duration backlogBatch = Duration(seconds: 10);
+  DateTime? _backlogAt;
+  final Set<String> _backlogBanners = {};
+
+  /// True for the first waiting message of a batch.
+  bool _firstOfBatch() {
+    final now = _clock();
+    final last = _backlogAt;
+    _backlogAt = now;
+    if (last != null && now.difference(last) < backlogBatch) return false;
+    _backlogBanners.clear();
+    return true;
+  }
+
+  Future<void> handleIncoming(ChatMessage? m, {bool backlog = false}) async {
     final chat = _chat;
     if (m == null || chat == null) return;
     if (m.direction != Direction.incoming) return;
@@ -354,9 +397,12 @@ class AlertCoordinator extends ChangeNotifier {
     }
     final title = cv?.title ?? m.senderName ?? 'MeshSonar';
     final sender = m.senderName;
+    final quietly = backlog && !_firstOfBatch();
     if (_foreground) {
       if (_visibleConversation == m.convKey) return; // already looking at it
-      final body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(m.text)}' : _clip(m.text);
+      if (backlog && !_backlogBanners.add(m.convKey)) return;
+      final text = reactionReadable(m.text) ?? m.text;
+      final body = m.convKind == ConvKind.channel && sender != null ? '$sender: ${_clip(text)}' : _clip(text);
       bannersShown++;
       if (!_banners.isClosed) _banners.add(InAppBanner(m.convKey, title, body));
       return;
@@ -373,7 +419,6 @@ class AlertCoordinator extends ChangeNotifier {
     } else {
       body = unread > 1 ? '$unread new messages' : 'New message';
     }
-    final quiet = prefs.quiet.contains(_clock());
     // Previews on: the unread messages so far, so Android can show the conversation (who said what), not only the newest.
     final lines = _lines.putIfAbsent(m.convKey, () => <AlertLine>[]);
     if (prefs.showText) {
@@ -392,8 +437,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: title,
         body: body,
         payload: m.convKey,
-        silent: !prefs.sound || quiet,
-        vibrate: prefs.vibrate,
+        silent: !_soundNow || quietly,
+        vibrate: _vibrateNow && !quietly,
         badge: chat.unreadBadge(),
         canReply: true,
       ));
@@ -415,7 +460,7 @@ class AlertCoordinator extends ChangeNotifier {
 
   /// One of your own messages was given up on while you were not looking at its conversation: say so, like iMessage's
   /// "Message failed to send", with Send again. On screen the bubble already says it; elsewhere in the app a banner does;
-  /// with the app in the background (a reply from a notification, Siri or the watch, or a send right before locking the
+  /// with the app in the background (a reply from a notification or Siri, or a send right before locking the
   /// phone) a notification does. Shown whatever the conversation's notify mode: muting is about other people's messages.
   Future<void> handleUpdated(String? messageId) async {
     final chat = _chat;
@@ -427,6 +472,7 @@ class AlertCoordinator extends ChangeNotifier {
       return; // the store closed meanwhile (a restore swapped it, or the app is shutting down)
     }
     if (m == null || m.direction != Direction.outgoing) return;
+    if (m.filed != FiledTime.phone) return; // from the radio's history: typed on the radio, or sent by another app
     if (m.state != MessageState.failed) {
       _failedTold.remove(m.id); // tried again: a new failure is news again
       if (_failedIn[m.convKey] == m.id && m.state != MessageState.queued && m.state != MessageState.sending) {
@@ -465,8 +511,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: '$title · ${StatusWords.failed}',
         body: body,
         payload: m.convKey,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: chat.unreadBadge(),
         canRetry: true,
       ));
@@ -510,8 +556,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: 'MeshSonar',
         body: prefs.showText ? 'This is a test notification.' : 'New message',
         payload: '',
-        silent: !prefs.sound,
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
       ));
     } catch (e) {
       return 'The system would not show it ($e).';
@@ -550,8 +596,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: title,
         body: body,
         payload: payload,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: _chat?.unreadBadge() ?? 0,
       ));
       shown++;
@@ -604,7 +650,7 @@ class OutsideSend {
   const OutsideSend.refused() : messageId = null, error = 'refused', maxBytes = null, actualBytes = null;
   bool get ok => messageId != null;
 
-  /// Words for Siri and the watch.
+  /// Words for Siri.
   String get message => switch (error) {
         null => 'Sent.',
         'no radio' => 'No radio connected on the iPhone.',

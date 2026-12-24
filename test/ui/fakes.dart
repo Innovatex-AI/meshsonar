@@ -230,10 +230,10 @@ class FakeCmatClient implements CmatClient {
   bool honourSignupKey = false;
 
   @override
-  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key}) async {
+  Future<KeyRequestResult> requestKey({required String name, String? callsign, String? email, String? key, String? test}) async {
     requestCalls++;
     requestKeys.add(key);
-    lastRequest = {'name': name, 'callsign': callsign, 'email': email};
+    lastRequest = {'name': name, 'callsign': callsign, 'email': email, 'test': ?test};
     if (requestError != null) throw requestError!;
     if (honourSignupKey && key != null) {
       final first = requestKeys.where((k) => k == key).length == 1;
@@ -794,6 +794,8 @@ class Harness {
   /// The hub catalogue read (`/v1/regions`); null = not fetched, as before.
   Future<HubRegions> Function(String serverUrl)? regionCatalogFetch;
   bool Function(String serverUrl) mayAutoCreateKey = (_) => true;
+  /// What the sign-up says about a test device (lib/platform/test_device.dart); null = not checked.
+  Future<String?> Function()? testDeviceReason;
   final List<FakeCmatClient> clients = [];
   final List<FakeEngine> engines = [];
 
@@ -901,6 +903,7 @@ class Harness {
     regionIndexCache: regionIndexCache,
     regionCatalogFetch: regionCatalogFetch,
     mayAutoCreateKey: mayAutoCreateKey,
+    testDeviceReason: testDeviceReason,
     locationAccess: locationAccess,
     repeaterSync: repeaterSync,
     lastKnownStore: lastKnownStore,

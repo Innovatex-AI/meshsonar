@@ -40,7 +40,7 @@ void notificationActionInBackground(NotificationResponse r) {
 class PluginLocalNotifications implements LocalNotifications {
   final FlutterLocalNotificationsPlugin _p = FlutterLocalNotificationsPlugin();
   static const _badgeChannel = MethodChannel('app.meshsonar/alerts');
-  static const _androidChannelId = 'messages';
+  static const _oldAndroidChannelId = 'messages';
   bool _ready = false;
 
   /// The iOS category that carries the Reply text field on message notifications.
@@ -56,13 +56,16 @@ class PluginLocalNotifications implements LocalNotifications {
   static Future<void> sayNotSent(String payload) async {
     try {
       final p = FlutterLocalNotificationsPlugin();
+      final quiet = androidMessageChannel(sound: false, vibrate: false);
       await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
       await p.show(
         id: 9,
         title: 'Reply not sent',
         body: 'MeshSonar was not running. Open it and send again.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(_androidChannelId, 'Messages', importance: Importance.high, priority: Priority.high),
+        notificationDetails: NotificationDetails(
+          // The app is not running, so its switches are not known here: quiet is the safe answer.
+          android: AndroidNotificationDetails(quiet.id, quiet.name,
+              importance: Importance.high, priority: Priority.high, playSound: false, enableVibration: false),
         ),
         payload: payload,
       );
@@ -125,14 +128,24 @@ class PluginLocalNotifications implements LocalNotifications {
       onDidReceiveBackgroundNotificationResponse: notificationActionInBackground,
     );
     _ready = true;
+    if (Platform.isAndroid) {
+      try {
+        await _p
+            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            ?.deleteNotificationChannel(channelId: _oldAndroidChannelId);
+      } catch (_) {}
+    }
   }
 
   @override
-  Future<String?> launchPayload() async {
+  Future<({String payload, String? reply})?> launchDetails() async {
     final d = await _p.getNotificationAppLaunchDetails();
     if (d == null || !d.didNotificationLaunchApp) return null;
-    final p = d.notificationResponse?.payload;
-    return (p == null || p.isEmpty) ? null : p;
+    final r = d.notificationResponse;
+    final p = r?.payload;
+    if (r == null || p == null || p.isEmpty) return null;
+    final text = r.actionId == _replyAction ? r.input?.trim() : null;
+    return (payload: p, reply: text == null || text.isEmpty ? null : text);
   }
 
   @override
@@ -182,15 +195,16 @@ class PluginLocalNotifications implements LocalNotifications {
                 Message(l.text, DateTime.fromMillisecondsSinceEpoch(l.tsMs), Person(name: l.sender ?? n.title, key: l.sender ?? n.threadId)),
             ],
           );
+    final channel = androidMessageChannel(sound: !n.silent, vibrate: n.vibrate);
     final android = AndroidNotificationDetails(
-      _androidChannelId,
-      'Messages',
+      channel.id,
+      channel.name,
       channelDescription: 'New chat messages from your radio',
       importance: Importance.high,
       priority: Priority.high,
       groupKey: 'app.meshsonar.chat',
       playSound: !n.silent,
-      enableVibration: n.vibrate && !n.silent,
+      enableVibration: n.vibrate,
       category: AndroidNotificationCategory.message,
       visibility: NotificationVisibility.private,
       styleInformation: style,

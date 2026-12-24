@@ -137,6 +137,9 @@ class Outbox {
 
   DeliveryRadioControl? get _control => sink is DeliveryRadioControl ? sink as DeliveryRadioControl : null;
 
+  /// The radio messages can go through now; null = none, or a sink that does not say.
+  String? get _radioNow => sink is RadioBoundSink ? (sink as RadioBoundSink).connectedRadioId : null;
+
   void _say(String text, {String? id}) => log?.addChat(text, messageId: id);
 
   /// Call once at startup (before the first [tick]). A message left in `sending` by a crash may or may not have reached the
@@ -146,6 +149,14 @@ class Outbox {
     var n = 0;
     store.db.transaction(() {
       for (final m in store.messages.byState([MessageState.sending])) {
+        if (m.convKind == ConvKind.channel) {
+          // A post has no confirmation and the radio stamps each one anew, so sending it again could show it twice. It
+          // stays as sent; Resend is there when nobody repeated it.
+          store.messages.update(m.id, state: MessageState.sent, route: Route.flood);
+          store.outbox.remove(m.id);
+          n++;
+          continue;
+        }
         store.outbox.closeOpenAttempts(m.id, TryOutcome.interrupted);
         store.messages.update(m.id, state: m.attempt > 1 ? MessageState.retrying : MessageState.queued, attempt: m.attempt > 0 ? m.attempt - 1 : 0);
         store.outbox.reschedule(m.id, nowMs());
@@ -199,7 +210,7 @@ class Outbox {
     return true;
   }
 
-  int? get nextDueMs => store.outbox.nextDueMs();
+  int? get nextDueMs => store.outbox.nextDueMs(radioId: _radioNow);
   int get pending => store.outbox.count();
 
   /// Where [messageId] is in its tries ("try n of m") and every try with its route and outcome as the radio reported them.
@@ -227,7 +238,7 @@ class Outbox {
     try {
       var guard = 0;
       while (guard++ < 200) {
-        final due = store.outbox.due(nowMs(), limit: 1);
+        final due = store.outbox.due(nowMs(), limit: 1, radioId: _radioNow);
         if (due.isEmpty) break;
         final gap = _lastSendMs + policy.minGapMs - nowMs();
         if (gap > 0 && _lastSendMs != 0) {
@@ -506,7 +517,7 @@ class Outbox {
     }
     final id = int.tryParse(ConvKey.body(m.convKey));
     final ch = id == null ? null : store.channels.getById(id);
-    final slot = ch?.slot;
+    final slot = ch?.radioId == m.radioId ? ch?.slot : null; // never another radio's channel
     if (slot == null) {
       _fail(m, FailReason.unknownChannel);
       return;
@@ -516,12 +527,21 @@ class Outbox {
     notify(ChatEvent.updated(m.convKey, m.id));
     _lastSendMs = now;
     try {
-      final usedTs = await sink.sendChannel(radioId: m.radioId, slot: slot, text: m.text, timestamp: m.tsSender);
+      int usedTs;
+      try {
+        usedTs = await sink.sendChannel(radioId: m.radioId, slot: slot, text: m.text, timestamp: m.tsSender);
+      } on RadioNoAnswer catch (err) {
+        // The radio answers OK or ERR to a post. With no answer it may be on the air already, and a second send would be a
+        // second post for everyone: it counts as sent, and a heard copy confirms it.
+        usedTs = err.timestamp ?? m.tsSender;
+        if (store.messages.get(m.id) == null) return;
+        _say('channel post: the radio did not answer; it may have gone out, not sent again', id: m.id);
+      }
       if (usedTs != m.tsSender) store.messages.retimestamp(m.id, usedTs, dedupeKeyFor(m.convKey, usedTs, m.text));
       // repeats_heard is the count of message_repeats rows (ChatService._applyCopy); a resend keeps the copies heard so far.
       store.messages.update(m.id, state: MessageState.sent, route: Route.flood);
       store.outbox.remove(m.id);
-      store.outbox.addAttempt(DeliveryAttempt(messageId: m.id, attempt: attemptNo, sentAtMs: now, route: Route.flood));
+      store.outbox.addAttempt(DeliveryAttempt(messageId: m.id, attempt: attemptNo, sentAtMs: now, route: Route.flood, tsSender: usedTs));
     } on RadioNotConnected {
       if (_settledMeanwhile(m.id)) return;
       _backToWaiting(m, now + policy.notConnectedRecheckMs);
@@ -535,7 +555,7 @@ class Outbox {
       _fail(m, FailReason.radioRejected);
       return;
     } catch (_) {
-      // Busy, no answer, or an unknown error: ask again a few times, then give up. A channel message has one try.
+      // Busy (nothing was sent) or an unknown error: ask again a few times, then give up. A channel message has one try.
       if (_settledMeanwhile(m.id)) return;
       final n = e.busyRetries + 1;
       if (n > policy.maxBusyRetries) {
@@ -621,6 +641,22 @@ class Outbox {
     return m.id;
   }
 
+  /// The radio's own history says the message was delivered: its confirmation came while the phone was away.
+  void deliveredOnRadio(String messageId) {
+    final m = store.messages.get(messageId);
+    if (m == null || !m.isOutgoing || m.state == MessageState.acked) return;
+    store.db.transaction(() {
+      store.outbox.closeOpenAttempts(m.id, TryOutcome.noConfirmation);
+      store.messages.update(m.id, state: MessageState.acked, clearFailReason: true);
+      store.outbox.remove(m.id);
+    });
+    _addedToRadio.remove(m.id);
+    _say('the radio has the confirmation, it came while the phone was away: Delivered', id: m.id);
+    final c = store.contacts.byPrefix(m.radioId, ConvKey.body(m.convKey));
+    if (c != null && store.contacts.markConfirmed(m.radioId, c.publicKey, nowMs())) notify(const ChatEvent.contacts());
+    notify(ChatEvent.updated(m.convKey, m.id));
+  }
+
   /// The retry arrow on a failed message. Official behaviour: a NEW send of the same bubble. It gets a new sender timestamp
   /// and its tries start again from try number 0 with today's [DeliverySettings]. The tries of the earlier send stay in the
   /// log, and a late confirmation for one of them still marks the message delivered.
@@ -635,6 +671,7 @@ class Outbox {
   bool sendAgain(String messageId) {
     final m = store.messages.get(messageId);
     if (m == null || !m.isOutgoing || m.isPending) return false;
+    if (m.onRadio && m.convKind != ConvKind.channel && m.state == MessageState.sent) return false; // the radio is still trying
     if (m.state == MessageState.sending || (m.state == MessageState.sent && m.convKind != ConvKind.channel && store.outbox.get(m.id) != null)) return false;
     return _sendAgain(m);
   }
@@ -652,6 +689,7 @@ class Outbox {
     }
     final now = nowMs();
     store.db.transaction(() {
+      if (m.onRadio || m.filed != FiledTime.phone) store.messages.takeOver(m.id);
       if (m.convKind == ConvKind.channel) {
         store.messages.update(m.id, state: MessageState.queued, attempt: 0, clearFailReason: true);
         enqueue(m);

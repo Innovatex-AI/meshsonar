@@ -17,14 +17,18 @@ import '../chat/radio_bridge.dart';
 import '../chat/reactions.dart' show parseReaction;
 import '../chat/session_adapter.dart';
 import '../chat/store.dart';
+import '../radio/radio_history.dart' show RadioHistorySync;
 import '../radio/session.dart' as r;
 import '../radio/tx_arbiter.dart';
 import 'room_sessions.dart';
 
 /// The sink ChatService sends through. It exists before any radio does: messages sent offline wait in the outbox and go
 /// when a session binds. Swapping the adapter is the only thing a reconnect changes.
-class SwitchableSink implements OutboundMessageSink, DeliveryRadioControl {
+class SwitchableSink implements OutboundMessageSink, DeliveryRadioControl, RadioBoundSink {
   RadioSessionChatAdapter? adapter;
+
+  @override
+  String? get connectedRadioId => adapter?.connectedRadioId;
 
   @override
   Future<bool> resetPath({required String radioId, required String contactPublicKey}) {
@@ -210,7 +214,9 @@ class ChatController extends ChangeNotifier {
     );
     _adapter = adapter;
     sink.adapter = adapter;
-    adapter.bind(service);
+    // The waiting messages stay on the radio until its channels have been read: they name a channel by its slot, and another
+    // app may have moved the slots since the last time (on a new phone nothing is known about them at all).
+    adapter.bind(service, holdMessages: id != null);
     _linkSub = session.linkStates.listen((s) {
       if (s != r.LinkState.connected) {
         rooms.onSession(null, null);
@@ -218,11 +224,16 @@ class ChatController extends ChangeNotifier {
       }
     });
     if (id != null) await admin.syncFromRadio(id);
+    adapter.takeMessages();
+    adapter.startHistory();
     service.notifyRadioReady();
     // A new link: every room is logged out, and the rooms logged in on this radio before are logged in again.
     if (identical(_session, session)) rooms.onSession(session, id);
     _changed();
   }
+
+  /// The history sync of the radio connected now, for tests and the log; null on a radio without one.
+  RadioHistorySync? get history => _adapter?.history;
 
   Future<void> _unbind() async {
     // Not awaited: cancelling a stream subscription never completes under fake async (same reason as RadioSessionImpl.close).
@@ -231,6 +242,7 @@ class ChatController extends ChangeNotifier {
     final a = _adapter;
     _adapter = null;
     sink.adapter = null;
+    if (_session != null && _radioId != null) service.linkEnded(_radioId!);
     _session = null;
     _arbiter = null;
     if (a != null) {
