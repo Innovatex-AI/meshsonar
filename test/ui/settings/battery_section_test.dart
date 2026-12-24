@@ -29,7 +29,7 @@ void main() {
   tearDown(PowerProfile.debugReset);
 
   testWidgetsT('the Battery section shows the mode (Balanced by default) and every knob', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS; // Follow Low Power Mode is an iPhone row
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS; // the words name the phone's own setting
     await _open(tester);
     // Build 76: the mode is one row on the first level of Driving (three modes side by side); every knob is one level
     // down on "Battery details". No Battery section any more.
@@ -68,12 +68,13 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgetsT('Android: no Follow Low Power Mode row (Low Power Mode is an iPhone setting), and search does not offer it', (tester) async {
+  testWidgetsT('Android: the switch follows Battery Saver', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final h = await _open(tester);
-    await showSetting(tester, 'battery-gps');
-    expect(find.byKey(const Key('battery-gps')), findsOneWidget);
-    expect(find.byKey(const Key('battery-low-power')), findsNothing);
-    expect(searchSettings('low power mode', state: h.state).map((e) => e.id), isNot(contains('battery-low-power')));
+    await showSetting(tester, 'battery-low-power');
+    expect(find.text('Uses Saver while Battery Saver is on.'), findsOneWidget);
+    expect(searchSettings('battery saver', state: h.state).map((e) => e.id), contains('battery-low-power'));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgetsT('picking a mode applies its whole preset', (tester) async {

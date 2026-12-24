@@ -177,7 +177,7 @@ class _ContextBody extends StatelessWidget {
         color: pal[3],
         caption: [
           if (r.phoneBatteryStates.isNotEmpty) 'Seen: ${r.phoneBatteryStates.map((s) => s.name).join(', ')}.',
-          if (r.lowPowerSeen) 'Low Power Mode was on.',
+          if (r.lowPowerSeen) 'The phone was saving battery.',
           timesCaption(),
         ].join(' '),
       ));

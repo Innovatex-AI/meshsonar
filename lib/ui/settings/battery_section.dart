@@ -24,8 +24,14 @@ const String batteryHelp = 'Changing one makes the battery mode Custom.';
 
 const List<String> _kw = ['battery', 'power', 'energy', 'drain', 'saver'];
 
-/// Low Power Mode is an iPhone and iPad setting; on Android the switch would do nothing (lib/platform/low_power_mode.dart).
-bool _hasLowPowerMode(AppState s) => defaultTargetPlatform == TargetPlatform.iOS;
+/// The phone's own battery setting that the switch follows (lib/platform/low_power_mode.dart); null where there is none.
+String? get _phoneSaver => switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'Low Power Mode',
+      TargetPlatform.android => 'Battery Saver',
+      _ => null,
+    };
+
+bool _hasPhoneSaver(AppState s) => _phoneSaver != null;
 
 /// The Settings entries of this section, spread into settings_index.dart in display order.
 const List<SettingsEntry> batterySettingsEntries = [
@@ -35,10 +41,10 @@ const List<SettingsEntry> batterySettingsEntries = [
   SettingsEntry('battery-mode', 'wardriving', 'Battery mode',
       'Max data, Balanced or Saver.',
       was: 'Battery', keywords: [..._kw, 'mode', 'max data', 'balanced', 'custom', 'preset', 'battery life', 'low power']),
-  SettingsEntry('battery-low-power', 'wardriving', 'Follow Low Power Mode',
-      'While iPhone Low Power Mode is on, MeshSonar uses Saver; your own choice comes back when it is off.',
-      page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'iphone', 'ios', 'follow', 'automatic'],
-      available: _hasLowPowerMode),
+  SettingsEntry('battery-low-power', 'wardriving', 'Follow the phone\'s battery saver',
+      'While Low Power Mode or Battery Saver is on, MeshSonar uses Saver; your own choice comes back when it is off.',
+      page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'battery saver', 'iphone', 'ios', 'android', 'follow', 'automatic'],
+      available: _hasPhoneSaver),
   SettingsEntry('battery-screen-on', 'wardriving', 'Keep screen on during a drive',
       'The drive keeps running either way.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'screen on', 'screen', 'wakelock', 'awake', 'lock', 'display', 'sleep']),
@@ -336,7 +342,7 @@ List<Widget> batterySectionRows(BuildContext context) => [
             key: const Key('battery-low-power'),
             secondary: const Icon(Icons.battery_saver_outlined),
             title: Text(settingsEntry('battery-low-power').title),
-            subtitle: const Text('Uses Saver while iPhone Low Power Mode is on.'),
+            subtitle: Text('Uses Saver while ${_phoneSaver ?? 'Low Power Mode'} is on.'),
             value: PowerProfile.chosen.followLowPower,
             onChanged: (v) => unawaited(PowerProfile.set(PowerProfile.chosen.copyWith(followLowPower: v))),
           ),
@@ -404,7 +410,7 @@ class BatteryModePicker extends StatelessWidget {
                   Icon(Icons.battery_alert, size: 18, color: MeshSonarColors.of(context).warning),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('iPhone Low Power Mode is on: using Saver for now.', style: t.textTheme.bodySmall),
+                    child: Text('${_phoneSaver ?? 'Low Power Mode'} is on: using Saver for now.', style: t.textTheme.bodySmall),
                   ),
                 ]),
               ),
@@ -602,7 +608,7 @@ class WhatsRunningScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(
                   'Mode: ${batteryModeLabel(p.mode)}'
-                  '${PowerProfile.lowPowerOverride ? ' (iPhone Low Power Mode is on)' : ''}. '
+                  '${PowerProfile.lowPowerOverride ? ' (${_phoneSaver ?? 'Low Power Mode'} is on)' : ''}. '
                   'Tap a line with an arrow to change it.',
                   key: const Key('whats-running-mode'),
                   style: t.textTheme.bodyMedium),

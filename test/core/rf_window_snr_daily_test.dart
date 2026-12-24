@@ -1,105 +1,12 @@
-// Contract items 9 and 10 in the app: region-rf `bucket`/`days`/`window` parsing and request URLs, one stored copy per
-// window in the ETag cache (offline shows the right window), and `snrDaily` parsing and the 30-day trend numbers.
-import 'dart:convert';
-import 'dart:io';
-
+// The site-config flags rfWindow and snrDaily, and `snrDaily` parsing with the 30-day trend numbers.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:meshsonar/core/api.dart';
-import 'package:meshsonar/core/etag_client.dart';
-import 'package:meshsonar/core/region_cache.dart';
-import 'package:meshsonar/core/region_rf_api.dart';
 import 'package:meshsonar/core/repeater_detail_api.dart';
 import 'package:meshsonar/core/snr_trend.dart';
-
-import 'region_rf_growth_api_test.dart' as fx;
-
-Map<String, dynamic> windowed(String bucket, {int obsPoints = 3}) => {
-      ...fx.rfBody(),
-      'bucket': bucket,
-      'window': {'from': '2026-09-25T00:00:00.000Z', 'to': '2026-10-25T00:00:00.000Z', 'histogramFrom': '2026-09-25T00:00:00.000Z'},
-    };
 
 DailySnr d(int day, double? mean, int n) => DailySnr(DateTime.utc(2026, 10, day), mean, n);
 
 void main() {
-  group('region-rf window', () {
-    test('choices and URLs: plain without a window, bucket+days with one', () {
-      final api = RegionRfApi('https://cmh.meshsonar.com');
-      expect(api.uri.toString(), 'https://cmh.meshsonar.com/api/cmh/region-rf');
-      expect(api.uriFor(RfWindowChoice.all[0]).toString(), 'https://cmh.meshsonar.com/api/cmh/region-rf?bucket=hour&days=1');
-      expect(api.uriFor(RfWindowChoice.all[1]).query, 'bucket=hour&days=7');
-      expect(api.uriFor(RfWindowChoice.all[2]).query, 'bucket=day&days=30');
-      expect(api.uriFor(RfWindowChoice.all[3]).query, 'bucket=day&days=90');
-      expect([for (final c in RfWindowChoice.all) c.id], ['24h', '7d', '30d', '90d']);
-    });
-
-    test('parses bucket and window; an older answer has neither; garbage window is ignored', () {
-      final r = RegionRf.parse(windowed('day'));
-      expect(r.daily, isTrue);
-      expect(r.window!.from, DateTime.utc(2026, 9, 25));
-      expect(r.window!.to, DateTime.utc(2026, 10, 25));
-      final old = RegionRf.parse(fx.rfBody());
-      expect(old.bucket, isNull);
-      expect(old.window, isNull);
-      expect(old.daily, isFalse);
-      final bad = RegionRf.parse({...fx.rfBody(), 'bucket': 'week', 'window': {'from': 'x', 'to': 5}});
-      expect(bad.bucket, isNull);
-      expect(bad.window, isNull);
-      final noHist = RegionRf.parse({
-        ...fx.rfBody(),
-        'window': {'from': '2026-10-24T00:00:00Z', 'to': '2026-10-25T00:00:00Z'}
-      });
-      expect(noHist.window!.histogramFrom, DateTime.utc(2026, 10, 24));
-    });
-
-    test('silent observers use the window length of a bucket', () {
-      final r = RegionRf.parse(windowed('day'));
-      final to = r.window!.to;
-      // INNO-OB-2 last spoke 2026-10-21: more than 2 days before 2026-10-25.
-      expect(r.silentObservers(to, after: const Duration(days: 2)).map((o) => o.name), ['INNO-OB-2']);
-      expect(r.silentObservers(DateTime.utc(2026, 10, 22), after: const Duration(days: 2)), isEmpty);
-    });
-
-    test('each window has its own stored copy: offline shows the window that was asked', () async {
-      final dir = Directory.systemTemp.createTempSync('rfwin');
-      addTearDown(() => dir.deleteSync(recursive: true));
-      var down = false;
-      final asked = <String>[];
-      final client = EtagClient(
-        MockClient((req) async {
-          if (down) throw const SocketException('down');
-          asked.add(req.url.query);
-          final b = windowed(req.url.queryParameters['bucket'] ?? 'hour');
-          b['marker'] = req.url.query;
-          return http.Response(jsonEncode(b), 200, headers: {'etag': '"${req.url.query}"'});
-        }),
-        RegionCache(dir, clock: () => DateTime.utc(2026, 10, 25)),
-        staleAfter: const Duration(milliseconds: 200),
-      );
-      final api = RegionRfApi('https://cmh.meshsonar.com', client: client);
-      expect((await api.fetch(RfWindowChoice.all[1])).body, contains('bucket=hour&days=7'));
-      expect((await api.fetch(RfWindowChoice.all[2])).body, contains('bucket=day&days=30'));
-      down = true;
-      final seven = await api.fetch(RfWindowChoice.all[1]);
-      final thirty = await api.fetch(RfWindowChoice.all[2]);
-      expect(seven.offlineAsOf, isNotNull);
-      expect(seven.body, contains('bucket=hour&days=7'));
-      expect(thirty.body, contains('bucket=day&days=30'));
-      expect((await api.fetch(RfWindowChoice.all[3])).ok, isFalse); // never fetched: nothing to show offline
-      expect(asked, hasLength(2));
-    });
-
-    test('a 400 carries its status', () async {
-      final api = RegionRfApi('https://cmh.meshsonar.com', client: MockClient((_) async => http.Response('{"error":"days must be 1..90"}', 400)));
-      final r = await api.fetch(RfWindowChoice.all[3]);
-      expect(r.ok, isFalse);
-      expect(r.status, 400);
-      expect(r.error, 'days must be 1..90');
-    });
-  });
-
   group('site-config capability flags', () {
     test('rfWindow and snrDaily read from capabilities; absent = off', () {
       final on = SiteConfig(region: const RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com'), capabilities: parseCapabilities({'rfWindow': true, 'snrDaily': true}));

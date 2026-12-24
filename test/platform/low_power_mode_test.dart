@@ -21,7 +21,7 @@ void main() {
       calls++;
       return true;
     });
-    await LowPowerModeFollower.start(isIOS: false);
+    await LowPowerModeFollower.start(supported: false);
     expect(calls, 0);
     expect(PowerProfile.lowPowerMode, isFalse);
     messenger.setMockMethodCallHandler(method, null);
@@ -30,7 +30,7 @@ void main() {
   test('iOS: reads the state and follows change events; Saver while on (followLowPower)', () async {
     messenger.setMockMethodCallHandler(method, (c) async => c.method == 'isOn' ? true : null);
     messenger.setMockStreamHandler(const EventChannel(events), MockStreamHandler.inline(onListen: (_, sink) {}));
-    await LowPowerModeFollower.start(isIOS: true);
+    await LowPowerModeFollower.start(supported: true);
     expect(PowerProfile.lowPowerMode, isTrue);
     expect(PowerProfile.current.mode, BatteryMode.saver);
     // A change notification from iOS.
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('a missing channel (tests, other platforms) is harmless', () async {
-    await LowPowerModeFollower.start(isIOS: true);
+    await LowPowerModeFollower.start(supported: true);
     expect(PowerProfile.lowPowerMode, isFalse);
   });
 }

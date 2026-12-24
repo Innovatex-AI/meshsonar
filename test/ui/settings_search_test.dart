@@ -125,7 +125,7 @@ void main() {
       expect(ids('what is shared'), contains('collect-motion-toggle'));
       expect(ids('what alerts you'), contains('notif-new-nodes'));
       expect(ids('low power mode'), contains('battery-low-power'));
-      expect(settingsEntry('battery-low-power').title, 'Follow Low Power Mode');
+      expect(settingsEntry('battery-low-power').title, 'Follow the phone\'s battery saver');
       expect(settingsEntry('map-health-overlay').title, 'Map health overlay');
       expect(ids('upload during the drive'), contains('auto-sync'));
       expect(ids('upload at end of drive'), contains('auto-sync'));

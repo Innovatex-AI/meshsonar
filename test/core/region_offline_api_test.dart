@@ -8,11 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/etag_client.dart';
-import 'package:meshsonar/core/region_analysis_api.dart';
 import 'package:meshsonar/core/region_cache.dart';
 import 'package:meshsonar/core/region_overview_api.dart';
 import 'package:meshsonar/core/region_packets_api.dart';
-import 'package:meshsonar/core/region_reports_api.dart';
 import 'package:meshsonar/core/region_stats_api.dart';
 
 const _status = {'state': 'ready', 'reason': null, 'computedAt': '2026-10-24T10:00:00Z', 'source': 's'};
@@ -139,19 +137,6 @@ void main() {
         throwsA(isA<PacketsException>().having((e) => e.offline, 'offline', isTrue)));
   });
 
-  test('reports: stored copy under /api/<slug>/ flagged offline; nothing stored is a network failure', () async {
-    final api = RegionReportsApi('https://day.meshsonar.com', client: client);
-    expect((await api.fetchReport('day')).offlineAsOf, isNull);
-    await api.fetchSources('day');
-    goOffline();
-    final r = await api.fetchReport('day');
-    expect(r.ok, isTrue);
-    expect(r.offlineAsOf, fetchedAt);
-    expect((await api.fetchSources('day')).offlineAsOf, fetchedAt);
-    final other = await RegionReportsApi('https://cvg.meshsonar.com', client: client).fetchReport('cvg');
-    expect(other.error?.kind, FetchErrorKind.network);
-  });
-
   test('region-activity is stored without its sliding window and never sends a stale If-None-Match', () async {
     final seen = <String?>[];
     final c = EtagClient(MockClient((req) async {
@@ -167,23 +152,5 @@ void main() {
     await c.get(a);
     await c.get(b);
     expect(seen, [null, null]);
-  });
-
-  test('analysis: sections flagged offline with the oldest as-of; nothing stored is allOffline', () async {
-    final api = RegionAnalysisApi('https://day.meshsonar.com', client: client, now: () => now);
-    final live = await api.fetch();
-    expect(live.offlineAsOf, isNull);
-    expect(live.allOffline, isFalse);
-    goOffline();
-    // The activity window is hour-aligned to "now", so 3 h later it is a different URL; the stored window still serves.
-    final a = await api.fetch();
-    expect(a.roles.offlineAsOf, fetchedAt);
-    expect(a.hash.offlineAsOf, fetchedAt);
-    expect(a.activity.offlineAsOf, fetchedAt);
-    expect(a.offlineAsOf, fetchedAt);
-    expect(a.anyFailed, isFalse);
-    expect(a.allOffline, isFalse);
-    final none = await RegionAnalysisApi('https://cvg.meshsonar.com', client: client).fetch();
-    expect(none.allOffline, isTrue);
   });
 }

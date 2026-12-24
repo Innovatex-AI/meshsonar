@@ -74,6 +74,15 @@ void main() {
     }
   });
 
+  test('icon shortcuts: Start drive and Chats, by the links the app acts on', () {
+    expect(manifest, contains('android:name="android.app.shortcuts" android:resource="@xml/shortcuts"'));
+    final shortcuts = File('android/app/src/main/res/xml/shortcuts.xml').readAsStringSync();
+    expect(values(shortcuts, 'data'), ['meshsonar://drive/start', 'meshsonar://chats']);
+    for (final i in values(shortcuts, 'icon')) {
+      expect(File('android/app/src/main/res/${i.substring(1)}.xml').existsSync(), isTrue, reason: i);
+    }
+  });
+
   test('the notification icon exists and the resource shrinker keeps it', () {
     expect(File('android/app/src/main/res/drawable/$androidNotificationIcon.xml').existsSync(), isTrue);
     expect(File('android/app/src/main/res/raw/keep.xml').readAsStringSync(), contains('@drawable/$androidNotificationIcon'));

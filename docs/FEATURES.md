@@ -1,6 +1,6 @@
 # MeshSonar features and behaviour rules
 
-Every screen and every user-visible rule, kept up to date with the code (current: 0.48.0, build 78), with the numbers the code uses. Widget keys are given where
+Every screen and every user-visible rule, kept up to date with the code (version in `pubspec.yaml`), with the numbers the code uses. Widget keys are given where
 tests rely on them (`Key('…')`), because a port's UI tests can reuse the same names.
 
 ```mermaid
@@ -351,7 +351,7 @@ until the person turns them on. The flow follows MeshCore One (behaviour only, n
 ## Repeater administration and rooms (unreleased)
 
 Free, for the owner of the repeater. Files: `lib/ui/radios/` (`repeaters_screen.dart`, `admin_launcher.dart`, `repeater_admin/*`,
-`rooms/*`), logic in `lib/radio/repeater_*.dart` and `lib/radio/room_session.dart`.
+`rooms/*`), logic in `lib/radio/repeater_*.dart` and `lib/app/room_sessions.dart`.
 
 **Where.** More > Radio > Repeaters and Rooms (every repeater and room your radio knows, plus the ones you claimed), or the Dashboard tile on a
 repeater's profile; "Administer this repeater" on a repeater's sheet (map and Network); a room contact in Chat opens its conversation with a join bar.
@@ -1206,23 +1206,11 @@ Design, numbers and the asks for the server: [REGIONS_AT_SCALE.md](REGIONS_AT_SC
   Each offers "Choose region" too, and the app still opens on the last region. The state is read again on every
   resume (back from Settings). Nothing prompts on launch.
 
-## Region RF, Growth and report export
+## Region report export
 
-(`ui/region/rf_panel.dart`, `growth_panel.dart`, `region_report_export_sheet.dart`; shared shell
-`region_dataset_view.dart`) Two region panels after Analysis, as on the website's /analysis:
+(`region_report_export_sheet.dart`; shared shell `region_dataset_view.dart`. The Analysis, Reports, RF and Growth region panels were
+removed in build 136: no screen had opened them since the Network explorer's Analytics pages replaced them.)
 
-- **RF** (`region-rf`, `core/region_rf_api.dart`): the website's one-line reading, figures (observers reporting,
-  quietest and noisiest mean noise floor, weak-signal share), "What this means" per observer, noise floor by observer
-  over time (up to 6 lines, -100 dBm line, a line breaks after 3 hours without data, the axis runs to the server's
-  computedAt), noise floor by hour of day (shifted from the server's UTC hours to the phone's hours when its offset is
-  whole hours; otherwise UTC, said so), SNR histogram. An observer that stopped reporting is named with the time of its
-  last reading ("INNO-OB-2 has sent no noise reading since ... Its line stops there.").
-- **Time window** (only when the viewed region's site-config lists `capabilities.rfWindow`; otherwise no control and the plain request): a selector `rf-window` (24 hours, 7 days, 30 days, 90 days; starts on 7 days; kept while the tab lives) asks `region-rf?bucket=hour|day&days=1|7|30|90`. 24 h and 7 d are hourly; 30 d and 90 d are one point per UTC day (the mean of that day's hourly means, days named as UTC). The x axis spans the server's `window`; a line breaks after 3 hours (hourly) or 2 days (daily) without data; an observer is called silent when its last reading is that much before the window end; the SNR histogram says which days it covers. Each window is cached separately for offline use ('Offline - as of'). States: loading (the selector stays), error with Retry (keeps the window), 400 'This server cannot show the N window', empty window, 404 not published.
-- **Growth** (`region-ext-growth?days=365`, `core/region_growth_api.dart`): source attribution, known nodes over time
-  (running total, UTC days), churn by week (appeared / gone), nodes by role and by hash size; firmware only when the
-  server sends any.
-- Both: loading, error with Retry, "not published for this region" (404), the server's status chip and reason, the
-  offline "Offline - as of ..." label when the ETag cache served a stored copy, an honest empty state.
 - **Export region report** (app bar icon `region-report-export`): fetches `region-report` and shares a text summary,
   the JSON (pretty-printed like the website's download), every table in one CSV, or any single table as the website's
   own file (`<slug>-<table>.csv`, same column heads and bytes; checked against the site's code on the recorded cmh

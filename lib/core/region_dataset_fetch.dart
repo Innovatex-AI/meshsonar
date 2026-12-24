@@ -3,7 +3,7 @@
 // /api/day/... is 404). Goes through the shared ETag client (lib/core/etag_client.dart, newRegionWireClient), so a 304
 // is cheap and, when the network fails, the last stored body is served: [RegionFetch.offlineAsOf] then says when it was
 // fetched, for the "Offline - as of 3h ago" label (asOfLabel in region_cache.dart).
-// Used by region_rf_api.dart, region_growth_api.dart and the region report export. Pure Dart: no Flutter imports.
+// Used by the region report export, the conditions page and the /v1 clients. Pure Dart: no Flutter imports.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

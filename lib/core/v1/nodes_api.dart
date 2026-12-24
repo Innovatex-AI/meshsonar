@@ -70,7 +70,7 @@ String nodeStatusLabel(String s, {String? label}) =>
     label ??
     switch (s) {
       'active' => 'Active',
-      'degraded' => 'Heard less often',
+      'degraded' => 'Quiet',
       'silent' => 'Not heard lately',
       _ => 'Not known',
     };

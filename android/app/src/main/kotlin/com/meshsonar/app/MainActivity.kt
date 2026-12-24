@@ -27,6 +27,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         repeaterAlerts = RepeaterAlertsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        PowerSaveChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         GeocoderChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.meshsonar/alerts").setMethodCallHandler { call, result ->
             when (call.method) {
