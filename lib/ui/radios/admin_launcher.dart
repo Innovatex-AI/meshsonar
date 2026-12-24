@@ -102,6 +102,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     lastAdvertEpoch: contact?.lastAdvert,
     vault: adminVault()..radioId = radioIdOf(session.selfPublicKey),
     historyRepo: ChatWiring.controller.value?.store.statsHistory,
+    readings: app.repeaterReadings,
     gateByFirmware: true,
   );
   final key = keyHex.toLowerCase();

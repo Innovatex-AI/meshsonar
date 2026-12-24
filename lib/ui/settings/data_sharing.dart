@@ -173,6 +173,8 @@ const DataCategory telemetryCategory = DataCategory(
         'is shared on the map)',
     'Your radio\'s settings: board model, firmware, frequency, bandwidth, spreading factor, coding rate and how its '
         'antenna is mounted, and every 5 minutes while connected that this phone is still listening',
+    'Repeater batteries you read: the repeater\'s key, the time, voltage, temperature and battery type. They show on the '
+        'repeater\'s page',
     'A random observer number made on this phone (not linked to you, your radio or your driver key; a new one after an '
         'erase), the app version and phone platform (iOS or Android)',
   ],

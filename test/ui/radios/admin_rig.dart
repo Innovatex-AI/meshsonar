@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/app/repeater_readings.dart';
 import 'package:meshsonar/chat/db/stats_history_repository.dart';
 import 'package:meshsonar/core/api.dart' show RadioPreset;
 import 'package:meshsonar/radio/companion_link.dart';
@@ -37,6 +38,7 @@ Future<AdminRig> makeRig(
     void Function(FakeAdminRepeater)? setup,
     RadioPreset? regionPreset = preset,
     RemoteStatsHistoryRepository? history,
+    RepeaterReadings? readings,
     bool gateByFirmware = false}) async {
   final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'INNO-OB-2');
   setup?.call(rep);
@@ -55,6 +57,7 @@ Future<AdminRig> makeRig(
     fullKeyForPrefix: (p) => p == 'a9b1acd3a408' ? 'a9b1acd3a408${'11' * 26}' : null,
     lastAdvertEpoch: DateTime.now().millisecondsSinceEpoch ~/ 1000 - 600,
     historyRepo: history,
+    readings: readings,
     gateByFirmware: gateByFirmware,
   );
   return AdminRig(rep, radio, link, controller);

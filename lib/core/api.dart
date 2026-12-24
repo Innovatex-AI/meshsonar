@@ -255,6 +255,9 @@ class SiteConfig {
   /// POST repeater-checks-due / repeater-checks (`capabilities.repeaterChecks`, meshcore-insights 0212).
   bool get repeaterChecks => capabilities.contains('repeaterChecks');
 
+  /// POST repeater-readings (meshcore-insights 0240).
+  bool get repeaterReadings => capabilities.contains('repeaterReadings');
+
   /// `GET network-repeaters?updated_since=` (`capabilities.networkRepeatersDelta`).
   bool get networkRepeatersDelta => capabilities.contains('networkRepeatersDelta');
 

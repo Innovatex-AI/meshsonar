@@ -478,6 +478,9 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
   /// Where telemetry history lives (null = memory). Set by the app before the first use of [tools].
   TelemetryHistory? telemetryHistory;
 
+  /// Told of each repeater battery read with the Tools. Set by the app before the first use of [tools].
+  void Function(String keyHex, DateTime at, double? volts, double? tempC)? onRepeaterTelemetry;
+
   /// This session's Tools (trace, discovery, adverts, RX log, noise floor, telemetry, radio setup), sharing this session's
   /// airtime ledger. Null when the link is not a MeshCore companion link (a test fake).
   RadioTools? get tools {
@@ -487,6 +490,7 @@ class LinkRadioSession implements RadioSession, DeliveryLink, RepeaterAdminRadio
     t.telemetry.queue ??= remoteQueue;
     final h = telemetryHistory;
     if (h != null && !identical(t.telemetry.saved, h)) t.telemetry.saved = h;
+    t.telemetry.onRepeater = onRepeaterTelemetry;
     return t;
   }
 
