@@ -330,7 +330,7 @@ void main() {
       await openReport(tester, h, 'old');
       await tester.scrollUntilVisible(find.byKey(const Key('report-context-none')), 300, scrollable: list());
       final t = tester.widget<Text>(find.byKey(const Key('report-context-none'))).data!;
-      expect(t, contains('Off right now:'));
+      expect(t, contains('What is shared:'));
       expect(t, contains('Motion and altitude'));
     });
   });

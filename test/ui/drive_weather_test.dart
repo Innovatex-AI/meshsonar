@@ -274,7 +274,7 @@ void main() {
       await open(tester, script: (_, _) async => noSnaps(DriveEnvStatus.pending));
       await toWeather(tester);
       expect(text(tester, 'weather-pending'),
-          'Added after upload: not looked up yet. The server waits until the drive has been quiet for 2 hours, then checks every 30 minutes, so expect it within about 2 to 3 hours of the end of the drive.');
+          'Not here yet. Weather is added 2 to 3 hours after the end of the drive.');
       expect(find.byKey(const Key('weather-asof')), findsOneWidget);
       expect(find.byKey(const Key('weather-credit')), findsNothing);
     });
@@ -291,7 +291,7 @@ void main() {
     testWidgets('disabled: weather is off for this drive', (tester) async {
       await open(tester, script: (_, _) async => noSnaps(DriveEnvStatus.disabled));
       await toWeather(tester);
-      expect(text(tester, 'weather-disabled'), contains('not looking up weather for this drive'));
+      expect(text(tester, 'weather-disabled'), contains('Weather was off when this drive uploaded'));
       expect(find.byKey(const Key('weather-credit')), findsNothing);
     });
 
@@ -299,8 +299,8 @@ void main() {
       await open(tester, script: (_, _) async => noSnaps(DriveEnvStatus.unavailable));
       await toWeather(tester);
       final t = text(tester, 'weather-unavailable');
-      expect(t, contains('nothing was publicly visible to look up'));
-      expect(t, contains('trimmed for privacy'));
+      expect(t, contains('older than 60 days'));
+      expect(t, contains('hidden for privacy'));
       expect(t, contains('older than 60 days'));
       expect(find.byKey(const Key('weather-credit')), findsNothing);
     });
@@ -319,7 +319,7 @@ void main() {
       });
       await toWeather(tester);
       expect(find.byKey(const Key('weather-error-offline')), findsOneWidget);
-      expect(find.textContaining('You may be offline'), findsOneWidget);
+      expect(find.textContaining('Try again when you have signal'), findsOneWidget);
       expect(find.byKey(const Key('weather-credit')), findsNothing);
       online = true;
       await tapVisible(tester, find.byKey(const Key('weather-retry')));
@@ -346,7 +346,7 @@ void main() {
     testWidgets('500 and key trouble say what happened', (tester) async {
       await open(tester, script: (_, _) async => throw const CmatException('boom', status: 500));
       await toWeather(tester);
-      expect(find.textContaining('answered with an error (500)'), findsOneWidget);
+      expect(find.textContaining('had a problem (500)'), findsOneWidget);
     });
 
     testWidgets('offline later: the stored answer is shown with its age and the credit', (tester) async {
@@ -397,7 +397,7 @@ void main() {
     });
 
     testWidgets('a key that is not approved', (tester) async {
-      await explained(tester, await open(tester, approved: false), 'weather-gate-noApprovedKey', has: 'approved driver key');
+      await explained(tester, await open(tester, approved: false), 'weather-gate-noApprovedKey', has: 'cannot upload yet');
     });
 
     testWidgets('a pending key', (tester) async {
@@ -431,7 +431,7 @@ void main() {
       for (final c in [429, 401, 403, 500, 503]) {
         expect(weatherFailureText(CmatException('x', status: c)).retry, isTrue, reason: '$c');
       }
-      expect(weatherFailureText(const CmatException('x')).text, contains('offline'));
+      expect(weatherFailureText(const CmatException('x')).text, contains('reach the server'));
       expect(weatherFailureText(StateError('x')).text, contains('Couldn\'t load'));
     });
   });

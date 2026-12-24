@@ -42,9 +42,8 @@ void main() {
     for (final id in ['channel', 'send-pings', 'interval', 'min-distance', 'listen-window']) {
       final e = settingsEntries.where((e) => e.id == id).single;
       expect(e.section, 'wardriving', reason: id);
-      // Build 76: the listen window is one level down (Driving > Advanced); build 77: the channel too (set once), on
-      // Driving > Ping details; the other three are on the first level.
-      expect(e.page, id == 'listen-window' || id == 'channel' ? 'driving-advanced' : isNull, reason: id);
+      // Only the mode is on the first level; timing and the channel are on Driving > Advanced ping settings.
+      expect(e.page, id == 'send-pings' ? isNull : 'driving-advanced', reason: id);
     }
     expect(settingsSections.firstWhere((s) => s.id == 'wardriving').title, 'Driving');
   });
@@ -58,27 +57,28 @@ void main() {
     expect(find.byKey(const Key('more-wardriving')), findsNothing);
     ShellController.active!.openMore(MoreItem.wardriving);
     await tester.pumpAndSettle();
-    // Build 76: the section is titled Driving; four controls on its first level, the listen window on Driving > Advanced.
+    // Build 76: the section is titled Driving; timing is one level down on Advanced ping settings.
     // Build 83: on a phone the section opens on its own page.
     expect(find.byKey(const Key('settings-section-wardriving')), findsOneWidget);
     expect(find.byType(SettingsPageScreen), findsNothing, reason: 'the section itself, not a page');
-    for (final k in ['send-pings', 'interval', 'min-distance']) {
+    for (final k in ['send-pings', 'floods-on', 'ping-feedback', 'battery-mode', 'page-uploads']) {
       expect(find.descendant(of: find.byKey(const Key('section-wardriving')), matching: find.byKey(Key(k))), findsOneWidget, reason: k);
     }
-    expect(find.byKey(const Key('channel')), findsNothing, reason: 'build 77: on Driving > Ping details');
+    expect(find.byKey(const Key('channel')), findsNothing, reason: 'on Driving > Advanced ping settings');
     expect(find.byKey(const Key('listen-window')), findsNothing);
     await showSetting(tester, 'listen-window');
     expect(find.descendant(of: find.byKey(const Key('settings-page-driving-advanced')), matching: find.byKey(const Key('listen-window'))),
         findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('settings-page-driving-advanced')), matching: find.byKey(const Key('channel'))),
         findsOneWidget);
-    expect(find.text('Ping details'), findsWidgets, reason: 'the page was "Advanced" until build 77');
+    expect(find.byKey(const Key('interval')), findsOneWidget);
+    expect(find.byKey(const Key('min-distance')), findsOneWidget);
     await slide(tester, 'listen-window-slider', listenStops.indexOf(12));
     expect(h.settings.saved.listenWindowSec, 12, reason: 'saved to disk');
     expect(h.state.settings.listenWindowSec, 12);
   });
 
-  testWidgets('Drive tab Pings row opens Settings > Driving; a change saves and reaches the running engine at once', (tester) async {
+  testWidgets('Drive tab Pings row opens Advanced ping settings; a change saves and reaches the running engine at once', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);
@@ -96,7 +96,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('ping-settings-chip')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('ping-settings-sheet')), findsNothing, reason: 'one home: Settings > Driving (overhaul 12-13)');
+    expect(find.byKey(const Key('ping-settings-sheet')), findsNothing, reason: 'one home: Settings > Driving > Advanced ping settings');
     expect(find.byKey(const Key('interval-slider')), findsOneWidget);
 
     await slide(tester, 'interval-slider', intervalStops.indexOf(60));
@@ -110,7 +110,9 @@ void main() {
     expect(e.config!.listenWindow, const Duration(seconds: 10));
 
     // Back on the Drive tab, the row says so.
-    await tester.tap(find.descendant(of: find.byKey(const Key('shell-tabs')), matching: find.text('Map')));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await openDrivePanel(tester);
     expect(find.text('Check 1 min · flood 30 s / 250 m'), findsOneWidget);

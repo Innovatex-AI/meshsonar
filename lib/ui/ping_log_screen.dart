@@ -222,6 +222,10 @@ class _PingLogScreenState extends State<PingLogScreen> {
         );
       }
     }
+    // At large text the counts and filters would fill a small phone and leave no list: there they scroll away with it.
+    if (MediaQuery.textScalerOf(context).scale(16) > 16 * 1.6) {
+      return NestedScrollView(headerSliverBuilder: (_, _) => [SliverToBoxAdapter(child: header)], body: list);
+    }
     return Column(children: [header, Expanded(child: list)]);
   }
 }
@@ -259,16 +263,10 @@ class PingLogRow extends StatelessWidget {
           const SizedBox(width: Gap.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
+              Wrap(spacing: Gap.m, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(tf.timeOfDay(ping.ts, seconds: true),
                     style: t.textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: t.textTheme.titleSmall?.copyWith(color: nothing ? mc.silent : null),
-                  ),
-                ),
+                Text(title, style: t.textTheme.titleSmall?.copyWith(color: nothing ? mc.silent : null)),
               ]),
               if (ids.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -315,6 +313,7 @@ class _RepChip extends StatelessWidget {
         if (name != null) const SizedBox(width: 5),
         Text(
           meshId(match.id) + (match.ambiguous ? '?' : ''),
+          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6),
           style: TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.w600, color: t.colorScheme.onSurfaceVariant),
         ),
       ]),

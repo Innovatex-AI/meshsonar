@@ -20,7 +20,7 @@ import 'settings_pages.dart' show openSettingsPage;
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String batteryHelp = 'Every power setting on its own. Changing one makes the mode Custom.';
+const String batteryHelp = 'Changing one makes the battery mode Custom.';
 
 const List<String> _kw = ['battery', 'power', 'energy', 'drain', 'saver'];
 
@@ -33,41 +33,41 @@ const List<SettingsEntry> batterySettingsEntries = [
       'A live list of what is using power at this moment, each with the setting that changes it.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'running', 'now', 'live', 'what uses', 'gps', 'compass', 'mqtt', 'meshtrack', 'screen on']),
   SettingsEntry('battery-mode', 'wardriving', 'Battery mode',
-      'Max data, Balanced or Saver: sets every setting below at once. Changing one of them shows Custom.',
+      'Max data, Balanced or Saver.',
       was: 'Battery', keywords: [..._kw, 'mode', 'max data', 'balanced', 'custom', 'preset', 'battery life', 'low power']),
   SettingsEntry('battery-low-power', 'wardriving', 'Follow Low Power Mode',
       'While iPhone Low Power Mode is on, MeshSonar uses Saver; your own choice comes back when it is off.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'low power', 'low power mode', 'iphone', 'ios', 'follow', 'automatic'],
       available: _hasLowPowerMode),
   SettingsEntry('battery-screen-on', 'wardriving', 'Keep screen on during a drive',
-      'Never lets the phone lock normally; the map and the drive keep running.',
+      'The drive keeps running either way.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'screen on', 'screen', 'wakelock', 'awake', 'lock', 'display', 'sleep']),
   SettingsEntry('battery-map-fps', 'wardriving', 'Map smoothness',
-      'How many times a second the map and your position dot are redrawn while they move.',
+      'Lower saves battery.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'fps', 'frames', 'hz', 'smooth', 'refresh rate', '120', 'promotion', 'animation']),
   SettingsEntry('battery-gps', 'wardriving', 'Drive GPS precision',
-      'How hard the GPS works during a drive. Every ping still asks for a fresh position.',
+      'Lower saves battery; the drive track is less exact.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'gps', 'location', 'accuracy', 'precision', 'track', 'navigation']),
   SettingsEntry('battery-gps-pause', 'wardriving', 'Pause GPS when parked',
-      'After this long without moving, the GPS drops to low accuracy until the phone moves off again.',
+      'Low accuracy until you move again.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'gps', 'parked', 'stopped', 'idle', 'pause', 'still']),
   SettingsEntry('battery-end-drive', 'wardriving', 'End a drive left open',
-      'Ends and saves a drive that was left running while parked or with no radio. Nothing is deleted.',
+      'Saves and ends a drive you forgot to stop.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'auto stop', 'forgot', 'left open', 'end drive', 'stop drive', 'parked', 'no radio', 'timeout']),
   SettingsEntry('battery-compass', 'wardriving', 'Compass on the map',
-      'Turns the map and the position dot with the phone\'s compass. Off uses the GPS direction of travel.',
+      'Off uses the GPS direction of travel.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'compass', 'heading', 'magnetometer', 'direction', 'rotate', 'sensor']),
   SettingsEntry('battery-radio-checks', 'wardriving', 'Check radio for messages',
-      'A backup check for new messages. The radio\'s own alert still delivers a message right away.',
+      'A backup. New messages still arrive right away.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'radio', 'messages', 'poll', 'check', 'bluetooth', 'ble', 'sync', 'push']),
   SettingsEntry('battery-observer-uploads', 'wardriving', 'Observer uploads when locked',
-      'How often heard packets upload while the phone is locked. Nothing is lost; they wait in a queue.',
+      'Packets wait on the phone in between.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'observer', 'upload', 'telemetry', 'packets', 'locked', 'background', 'queue']),
   SettingsEntry('battery-drive-upload', 'wardriving', 'Drive data upload',
       'Whether pings upload while you drive or wait for the drive to end. Shown here; changed in Uploads.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'upload', 'sync', 'during', 'while driving', 'cellular', 'data']),
   SettingsEntry('battery-stats', 'wardriving', 'Radio and phone stats',
-      'How often the drive report records radio and phone readings (battery, temperature, pressure).',
+      'How often battery, temperature and pressure are recorded.',
       page: 'battery', was: 'Battery', keywords: [..._kw, 'stats', 'telemetry', 'samples', 'radio battery', 'report', 'interval']),
 ];
 
@@ -336,7 +336,7 @@ List<Widget> batterySectionRows(BuildContext context) => [
             key: const Key('battery-low-power'),
             secondary: const Icon(Icons.battery_saver_outlined),
             title: Text(settingsEntry('battery-low-power').title),
-            subtitle: const Text('Saver while iPhone Low Power Mode is on. Your own choice comes back when it is off.'),
+            subtitle: const Text('Uses Saver while iPhone Low Power Mode is on.'),
             value: PowerProfile.chosen.followLowPower,
             onChanged: (v) => unawaited(PowerProfile.set(PowerProfile.chosen.copyWith(followLowPower: v))),
           ),
@@ -361,10 +361,10 @@ class BatteryModePicker extends StatelessWidget {
   const BatteryModePicker({super.key});
 
   static const _hints = {
-    BatteryMode.maxData: 'Everything as often as it can: screen on, best GPS, 120 Hz map.',
-    BatteryMode.balanced: 'Full coverage data, less waste. The default.',
-    BatteryMode.saver: 'For a long day: the phone locks, standard GPS, uploads when the drive ends.',
-    BatteryMode.custom: 'You changed a setting in Advanced battery settings. Pick a mode to set them all again.',
+    BatteryMode.maxData: 'Screen always on, best GPS, smoothest map.',
+    BatteryMode.balanced: 'Maps just as much, uses less battery.',
+    BatteryMode.saver: 'For a long day. The phone locks; drives upload at the end.',
+    BatteryMode.custom: 'You changed a battery setting. Pick a mode to reset them.',
   };
 
   @override
@@ -394,7 +394,7 @@ class BatteryModePicker extends StatelessWidget {
                 },
               ),
             ),
-            Text('Now: ${batteryModeLabel(cur)}. ${_hints[cur] ?? ''}',
+            Text(cur == BatteryMode.custom ? 'Custom. ${_hints[cur]}' : _hints[cur] ?? '',
                 key: Key(cur == BatteryMode.custom ? 'battery-mode-custom' : 'battery-mode-now')),
             if (PowerProfile.lowPowerOverride)
               Padding(
@@ -404,7 +404,7 @@ class BatteryModePicker extends StatelessWidget {
                   Icon(Icons.battery_alert, size: 18, color: MeshSonarColors.of(context).warning),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('iPhone Low Power Mode is on, so MeshSonar is using Saver for now.', style: t.textTheme.bodySmall),
+                    child: Text('iPhone Low Power Mode is on: using Saver for now.', style: t.textTheme.bodySmall),
                   ),
                 ]),
               ),

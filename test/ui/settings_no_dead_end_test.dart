@@ -241,11 +241,11 @@ void main() {
       h.store.seed(_ended('up'), [silentPing('u1')], syncedFirst: 1);
       h.store.seed(_ended('waiting'), [silentPing('w1'), silentPing('w2')], syncedFirst: 1);
       await _open(tester, h, site: true);
-      const notSending = 'Turn on "Send pings to the mesh" to use it';
+      const notSending = 'Listen only sends nothing. Pick Standard or Survey to';
       expect(
           await _deadEnds(tester, h.state, at: {
-            'section:wardriving': () => expect(find.textContaining(notSending), findsNWidgets(2), reason: 'Auto-ping and Minimum distance'),
-            'driving-advanced': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Listen window'),
+            'section:wardriving': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Floods'),
+            'driving-advanced': () => expect(find.textContaining(notSending), findsNWidgets(5), reason: 'the rule, Check every, Flood every, Minimum distance, Listen window'),
             'uploads': () => expect(find.textContaining('Only used while Upload is "While driving"'), findsOneWidget),
           }),
           isEmpty);
@@ -277,7 +277,7 @@ void main() {
             'section:wardriving': () =>
                 expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'Send pings'),
             'driving-advanced': () =>
-                expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (build 77: on Ping details)'),
+                expect(find.textContaining('Locked while driving: stop the drive to change it.'), findsOneWidget, reason: 'the channel (on Advanced ping settings)'),
           }),
           isEmpty);
       await h.state.stopDrive();

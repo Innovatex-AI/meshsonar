@@ -33,7 +33,7 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Floods only where they add something.',
     'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving sets Check every and Flood every, or turns floods off.',
+        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving turns floods off; Advanced ping settings there sets how often.',
   ),
   (
     'The region\'s map fills in.',

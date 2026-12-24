@@ -467,16 +467,13 @@ const List<({String head, String body})> _iosLocationPoints = [
   ),
   (
     head: 'Which region you are in',
-    body: 'The same position is used on this phone to tell which MeshSonar region you are in (for example Columbus or '
-        'Dayton) and to tell you when you cross into another. The last place is kept on this phone so the app opens on '
+    body: 'Your position also picks the region the map shows. The last place is kept on this phone so the app opens on '
         'the right region.',
   ),
   (
-    head: 'What it is NOT used for',
-    body: 'Only while you are recording a drive. With the app closed or between drives MeshSonar does not use your '
-        'position in the background; while the app is open a coarse position only keeps the region right, on this '
-        'phone. Position is never put in the on-air ping, and drive data goes only to the server you chose, under '
-        'your driver key.',
+    head: 'What it is not used for',
+    body: 'No position in the background between drives. Position is never in the on-air ping, and drive data goes '
+        'only to the server you chose.',
   ),
   (
     head: 'You stay in control',

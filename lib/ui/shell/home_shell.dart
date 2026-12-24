@@ -464,7 +464,7 @@ class _HomeShellState extends State<HomeShell> {
         final st = CarMessaging.status?.call() ?? const {};
         final started = st['startedAtMs'];
         final minutes = started is int ? DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(started)).inMinutes : 0;
-        final pings = s.pingCount, heard = s.heardCount;
+        final pings = s.txPingCount, heard = s.heardCount;
         await s.stopDrive();
         return {'ok': true, 'text': driveSummarySpeech(minutes: minutes, pings: pings, heard: heard)};
     }

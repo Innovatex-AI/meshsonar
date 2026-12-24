@@ -40,6 +40,7 @@ import '../../core/region_repeaters_api.dart';
 import '../../core/repeater_sync.dart' show SyncTrigger;
 import '../../radio/radio_api.dart';
 import '../../radio/simulator.dart' show defaultSimulatedRepeaters;
+import 'drive_counts.dart';
 import '../map/active_map_definition.dart';
 import '../map/coverage_timeline_controller.dart';
 import '../map/layers/app_repeater_feed.dart';
@@ -656,7 +657,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     switch (id) {
       case 'estimated':
         final shown = estimatesToShow;
-        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} with no GPS, placed from neighbours', none: 'No estimated positions: every repeater that has links already has a position, or none has a neighbour with one.');
+        return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} with no GPS, placed from neighbors', none: 'No estimated positions: every repeater that has links already has a position, or none has a neighbor with one.');
       case 'snrlinks':
         return _m3Feed(linkGraphState, snrLinesToShow.length, what: (n) => plural(n, 'link between located repeaters', 'links between located repeaters'), none: 'No links between located repeaters yet.');
       default:
@@ -961,9 +962,9 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
     if (es == EngineState.pinging && _engineState != EngineState.pinging && s.driving) puck.pingSent();
     _engineState = es;
     if (s.driving) {
-      final n = s.pingCount;
+      final n = s.settings.discoveryMode ? s.pingCount : s.txPingCount; // an overheard packet answers no ping
       if (_pingsResolved >= 0 && n > _pingsResolved) {
-        final newest = s.recentPings.isEmpty ? null : s.recentPings.first;
+        final newest = newestDrivePing(s);
         puck.pingResolved(heard: newest != null && !newest.heardNothing);
       }
       _pingsResolved = n;

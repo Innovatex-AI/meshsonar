@@ -347,7 +347,7 @@ void main() {
       expect(panel.right, p.size.width);
       expect(panel.height, before.height + kPanelStripHeight, reason: '${p.name}: only the reserved strip is added');
       expect(tester.getRect(find.byKey(const Key('start-stop'))), stop, reason: '${p.name}: Stop does not move');
-      expect(tester.widget<Text>(find.byKey(const Key('dock-strip-text'))).data, 'Radio lost - reconnecting');
+      expect(tester.widget<Text>(find.byKey(const Key('dock-strip-text'))).data, 'Radio lost, reconnecting');
       expect(_linkWordsAtBottom(tester, p.size).toList(), isEmpty, reason: '${p.name}: the strip is the one message');
       s.force(false);
       await _frames(tester);

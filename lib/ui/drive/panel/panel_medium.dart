@@ -18,6 +18,7 @@ import '../../drive_stats.dart' show formatDuration;
 import '../../theme.dart';
 import '../../widgets.dart';
 import '../drive_controls.dart';
+import '../drive_counts.dart';
 import '../drive_live_stats.dart';
 import '../ping_settings_sheet.dart';
 import 'panel_meshtrack.dart';
@@ -65,10 +66,9 @@ class MediumContent {
     final t = Theme.of(context);
     final c = AppColors.fromTheme(t);
     final driving = s.driving;
-    final pct = s.heardPercent;
     final session = s.currentSession;
     final elapsed = session == null ? null : s.services.clock().toUtc().difference(session.startedAt);
-    final last = s.recentPings.isEmpty ? null : s.recentPings.first;
+    final last = newestDrivePing(s);
     final lastSnr = last == null ? null : bestSnr(last);
     final acc = fix?.accuracyM;
     final ready = liveStats.historyLoaded;
@@ -116,7 +116,7 @@ class MediumContent {
     return [
       if (driving) ...[
         Text(
-          s.pingCount == 0 ? 'No pings yet' : '${s.heardCount} of ${s.pingCount} pings heard${pct == null ? '' : ' ($pct%)'}',
+          driveRatioLine(s),
           key: const Key('medium-ratio'),
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),

@@ -280,8 +280,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(h.state.unsavedCount, 1);
       await _openMedium(tester);
-      expect(find.textContaining('not yet saved'), findsOneWidget, reason: 'once, in the strip');
-      expect(find.descendant(of: find.byKey(const Key('drive-panel-strip')), matching: find.textContaining('not yet saved')), findsOneWidget);
+      expect(find.textContaining('not saved yet'), findsOneWidget, reason: 'once, in the strip');
+      expect(find.descendant(of: find.byKey(const Key('drive-panel-strip')), matching: find.textContaining('not saved yet')), findsOneWidget);
       expect(find.byKey(const Key('medium-guide')), findsNothing);
       h.store.failAppend = false;
       await h.state.stopDrive();
@@ -307,7 +307,7 @@ void main() {
             alignment: Alignment.topCenter,
             child: SizedBox(
               height: kPanelStripHeight,
-              child: DockStripView(info: StripInfo(StripKind.gpsLost, 'GPS lost - pings paused', actionLabel: 'Open Settings', action: () {}, severe: true)),
+              child: DockStripView(info: StripInfo(StripKind.gpsLost, 'GPS lost, pings paused', actionLabel: 'Open Settings', action: () {}, severe: true)),
             ),
           ),
         ),

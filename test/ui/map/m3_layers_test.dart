@@ -134,7 +134,7 @@ void main() {
       expect(calls.where((c) => c == 'estimates cmh'), hasLength(1), reason: 'not again while it is ready');
       expect(m.estimatesToShow.map((e) => e.key), [k('d'), k('e'), k('f')]);
       expect(m.statusOf('estimated').availability, LayerAvailability.ready);
-      expect(m.statusOf('estimated').detail, '3 repeaters with no GPS, placed from neighbours');
+      expect(m.statusOf('estimated').detail, '3 repeaters with no GPS, placed from neighbors');
     });
 
     test('an estimate whose repeater has a position in the roster since is not drawn; freshness comes from the roster status', () async {

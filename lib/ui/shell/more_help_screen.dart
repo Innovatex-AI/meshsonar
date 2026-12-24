@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import '../app.dart';
 import '../info/whats_wrong_screen.dart';
+import '../drive/first_drive_guide.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../onboarding/setup_screen.dart' show openSetup;
 import '../report_problem_screen.dart' show openReportProblem;
@@ -38,6 +39,15 @@ class MoreHelpScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WhatsWrongScreen(onOpen: onOpen))),
             ),
             MoreRow(MoreItem.howItWorks, Icons.explore_outlined, 'How it works', 'What a ping is, and a tour of the tabs', onOpen: onOpen),
+            AppListTile(
+              key: const Key('more-first-drive'),
+              minVerticalPadding: Gap.s,
+              leading: const Icon(Icons.directions_car_outlined),
+              title: const Text('Your first drive'),
+              subtitle: const Text('Three short steps'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showFirstDriveGuide(context, s),
+            ),
             // Build 76: the intro again in one tap (it was two levels down, inside How it works).
             AppListTile(
               key: const Key('more-tour'),
