@@ -56,7 +56,7 @@ class PluginLocalNotifications implements LocalNotifications {
   static Future<void> sayNotSent(String payload) async {
     try {
       final p = FlutterLocalNotificationsPlugin();
-      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      await p.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings(androidNotificationIcon)));
       await p.show(
         id: 9,
         title: 'Reply not sent',
@@ -93,7 +93,7 @@ class PluginLocalNotifications implements LocalNotifications {
         ], options: {DarwinNotificationCategoryOption.allowInCarPlay}),
       ],
     );
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings(androidNotificationIcon);
     void handle(String? p, String? actionId, String? input) {
       if (p == null || p.isEmpty) return;
       final text = input?.trim();

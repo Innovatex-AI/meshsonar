@@ -23,6 +23,9 @@ class MyRepeaterAlerts extends ChangeNotifier {
   final RepeaterWatchApi Function(Uri base) apiFactory;
   final bool Function() pushSupported;
 
+  /// The phone's notification permission word ([PushChannel.status]): tells "refused" from "Apple did not answer".
+  final Future<String> Function() pushStatus;
+
   /// Gets a driver key when the phone has none yet (AppState.ensureKey); true when there is one.
   final Future<bool> Function() ensureKey;
 
@@ -33,10 +36,12 @@ class MyRepeaterAlerts extends ChangeNotifier {
     Future<PushToken?> Function()? registerPush,
     RepeaterWatchApi Function(Uri base)? apiFactory,
     bool Function()? pushSupported,
+    Future<String> Function()? pushStatus,
     Future<bool> Function()? ensureKey,
   })  : registerPush = registerPush ?? PushChannel.instance.register,
         apiFactory = apiFactory ?? ((b) => RepeaterWatchApi(b)),
         pushSupported = pushSupported ?? (() => PushChannel.instance.supported),
+        pushStatus = pushStatus ?? PushChannel.instance.status,
         ensureKey = ensureKey ?? (() async => true);
 
   bool _loaded = false;
@@ -204,7 +209,10 @@ class MyRepeaterAlerts extends ChangeNotifier {
     try {
       final t = await registerPush();
       if (t == null) {
-        _error = 'Notifications are off for MeshSonar. Turn them on in the iPhone Settings app, then try again.';
+        final st = await pushStatus();
+        _error = st == 'authorized' || st == 'provisional'
+            ? 'This iPhone could not register for alerts. Check the connection and try again.'
+            : 'Notifications are off for MeshSonar. Turn them on in the iPhone Settings app, then try again.';
         return false;
       }
       _token = t.token;

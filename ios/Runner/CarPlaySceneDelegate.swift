@@ -9,8 +9,8 @@ import UIKit
 /// `com.apple.developer.carplay-driving-task` on 8 Dec 2026 and an app holds one CarPlay category, so the messaging tabs of
 /// builds 101-102 are gone from the car screen; Siri messaging keeps working, MessageIntents.swift). Build 104 tabs, most
 /// important first (a car that allows fewer drops the last): Map (with a Layers button: repeaters near you, my repeaters,
-/// spots to drive), Drive here (coverage gaps, Directions hands off to Apple Maps), Drive (with the radio), Conditions
-/// (the radio outlook where you are), My repeaters. Build 103's tabs:
+/// spots to drive), Drive here (coverage gaps, Directions hands off to Apple Maps), Drive (with the radio), Propagation
+/// (the radio outlook where you are), Repeaters (my repeaters). What they hold:
 ///
 ///  * Map: Apple's map with the 12 repeaters that matter near the car as coloured pins (the person's own first when close,
 ///    then the nearest; green OK or heard a ping of this drive, yellow Weak, red Quiet, grey not heard). A pin's card shows
@@ -24,8 +24,12 @@ import UIKit
 /// than once every 10 s, points of interest no more than once a minute, at most 3 templates deep. Data comes from Dart over
 /// MessagingChannel (lib/platform/car_messaging.dart, car_map.dart).
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarTemplateDelegate,
-  CPPointOfInterestTemplateDelegate, AVSpeechSynthesizerDelegate
+  CPPointOfInterestTemplateDelegate, AVSpeechSynthesizerDelegate, CLLocationManagerDelegate
 {
+  /// Every template change passes this: without a completion handler CarPlay raises an exception when a change fails (two
+  /// sheets at once, a car that just disconnected), which would close the app in the middle of a drive.
+  private static let settled: (Bool, Error?) -> Void = { _, _ in }
+
   private var interfaceController: CPInterfaceController?
   private var tabs: CPTabBarTemplate?
   private var map: CPPointOfInterestTemplate?
@@ -47,9 +51,16 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   private var repeatersTimer: Timer?
   private var mapTimer: Timer?
   private var busy = false
-  /// The map's last centre and when its pins last changed (Apple: at most once a minute).
+  /// Where the person moved the map to and when; after three minutes the pins follow the car again.
   private var mapCenter: CLLocationCoordinate2D?
+  private var mapMovedAt: Date?
+  /// When its pins were last asked for (Apple: at most once a minute) and last set (setting them moves the map by itself).
   private var mapLoadedAt: Date?
+  private var pinsSetAt: Date?
+  /// When the Drive tab was last loaded, and whether the other tabs were loaded since the app got ready to answer them.
+  private var radioLoadedAt: Date?
+  private var loadedAll = false
+  private var retrying: Set<String> = []
   private var driving = false
   private let location = CLLocationManager()
 
@@ -84,18 +95,21 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     self.radio = drive
     // Most important first; a car that allows fewer tabs drops the last ones (My repeaters is also a map layer).
     let all: [CPTemplate] = [map, gaps, drive, conditions, repeaters]
-    let bar = CPTabBarTemplate(templates: Array(all.prefix(max(3, CPTabBarTemplate.maximumTabCount))))
+    let bar = CPTabBarTemplate(templates: Array(all.prefix(max(1, CPTabBarTemplate.maximumTabCount))))
     bar.delegate = self
     tabs = bar
-    interfaceController.setRootTemplate(bar, animated: false, completion: nil)
+    interfaceController.setRootTemplate(bar, animated: false, completion: Self.settled)
     observer = NotificationCenter.default.addObserver(forName: MessagingChannel.changed, object: nil, queue: .main) {
-      [weak self] _ in self?.reloadRadio()
+      [weak self] _ in
+      guard let self else { return }
+      self.reloadRadio(force: !self.loadedAll)
     }
-    reloadRadio()
-    reloadRepeaters()
-    reloadGaps()
-    reloadConditions()
-    reloadMap(force: true)
+    location.delegate = self
+    location.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    freshFix()
+    loadedAll = false
+    reloadRadio(force: true)
+    if Self.asleep { reloadAll() }  // says to open the app; an app that is up answers "ready" and everything loads then
     startMapTimer()
     speech.delegate = self
     startSpeechTimer()
@@ -112,6 +126,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     conditionsTimer = nil
     speechTimer?.invalidate()
     speechTimer = nil
+    speech.stopSpeaking(at: .immediate)
+    mapCenter = nil
+    mapMovedAt = nil
+    retrying = []
     gaps = nil
     conditions = nil
     scene = nil
@@ -147,8 +165,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       reloadConditions()
       conditionsTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in self?.reloadConditions() }
     } else if selectedTemplate === radio || selectedTemplate === drive {
-      reloadRadio()
-      radioTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reloadRadio() }
+      reloadRadio(force: true)
+      radioTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.reloadRadio(force: true) }
     } else if selectedTemplate === repeaters {
       reloadRepeaters()
       repeatersTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
@@ -159,16 +177,66 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
   }
 
+  /// Every tab but Drive.
+  private func reloadAll() {
+    reloadRepeaters()
+    reloadGaps()
+    reloadConditions()
+    reloadMap(force: true)
+  }
+
+  /// The app's Flutter side starts with the iPhone app's own screen. When the car started MeshSonar by itself nothing can
+  /// answer yet, and the car says what to do instead of loading for ever.
+  private static var asleep: Bool { !MessagingChannel.shared.isReady }
+  private static let openTitle = "Open MeshSonar on the iPhone"
+  private static let openDetail = "It loads here as soon as the app is open."
+
+  /// One more try in 10 s for a tab that is still loading (its own timer is a minute or more).
+  private func retry(_ tab: String, _ load: @escaping () -> Void) {
+    guard retrying.insert(tab).inserted else { return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+      guard let self, self.interfaceController != nil else { return }
+      self.retrying.remove(tab)
+      load()
+    }
+  }
+
+  // MARK: Location
+
+  private var locationOff: Bool {
+    let s = location.authorizationStatus
+    return s == .denied || s == .restricted
+  }
+
+  /// Asks the iPhone for one position when the last one is over a minute old, so the map, the gaps and the outlook follow the
+  /// car when no drive is running. Only while the car shows MeshSonar.
+  private func freshFix() {
+    let s = location.authorizationStatus
+    guard s == .authorizedAlways || s == .authorizedWhenInUse, scene?.activationState != .background else { return }
+    if let at = location.location?.timestamp, Date().timeIntervalSince(at) < 60 { return }
+    location.requestLocation()
+  }
+
+  // The next refresh reads location.location; requestLocation needs both of these.
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+
   // MARK: Map
 
-  /// Pins follow the car: every minute, around where the map is centred (or the phone is).
+  /// Pins follow the car: every minute, around the car, or where the person moved the map to in the last three minutes.
   private func startMapTimer() {
     mapTimer?.invalidate()
-    mapTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.reloadMap(force: false) }
+    mapTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+      self?.freshFix()
+      self?.reloadMap(force: false)
+    }
   }
 
   func pointOfInterestTemplate(_ template: CPPointOfInterestTemplate, didChangeMapRegion region: MKCoordinateRegion) {
+    // Before the first pins and just after new ones the map moves by itself.
+    guard let at = pinsSetAt, Date().timeIntervalSince(at) >= 3 else { return }
     mapCenter = region.center
+    mapMovedAt = Date()
     reloadMap(force: false)
   }
 
@@ -176,8 +244,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   private func reloadMap(force: Bool) {
     guard map != nil else { return }
-    if !force, let at = mapLoadedAt, Date().timeIntervalSince(at) < 60 { return }
+    if !force, let at = mapLoadedAt, Date().timeIntervalSince(at) < 59 { return }
     mapLoadedAt = Date()
+    if let at = mapMovedAt, Date().timeIntervalSince(at) > 180 {
+      mapCenter = nil
+      mapMovedAt = nil
+    }
+    reloadRadio()  // whether a drive runs decides the pins' buttons
     var args = whereArgs(mapCenter)
     args["layer"] = layer
     // The pins come drawn by the app in the person's Map look; they follow the car's light or dark appearance.
@@ -186,7 +259,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       guard let self, let map = self.map else { return }
       let rows = (r as? [[String: Any]]) ?? []
       let pins = rows.prefix(12).compactMap { self.pin($0) }
-      map.setPointsOfInterest(pins, selectedIndex: NSNotFound)
+      // A card the person has open stays open over the refresh.
+      let i = map.selectedIndex
+      var selected = NSNotFound
+      if map.pointsOfInterest.indices.contains(i), let key = map.pointsOfInterest[i].userInfo as? String {
+        selected = pins.firstIndex(where: { ($0.userInfo as? String) == key }) ?? NSNotFound
+      }
+      self.pinsSetAt = Date()
+      map.title = pins.isEmpty ? self.emptyMapTitle(located: args["lat"] != nil) : Self.layerTitle(self.layer)
+      map.setPointsOfInterest(pins, selectedIndex: selected)
     }
   }
 
@@ -204,12 +285,23 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
   }
 
+  /// This template has no empty screen of its own, so the title says why there are no pins.
+  private func emptyMapTitle(located: Bool) -> String {
+    if Self.asleep { return Self.openTitle }
+    if !located { return locationOff ? "Location is off for MeshSonar" : "Waiting for your location" }
+    switch layer {
+    case "mine": return "No repeaters of yours yet"
+    case "spots": return "No spots to drive nearby"
+    default: return "No repeaters nearby"
+    }
+  }
+
   /// Layers: all nearby repeaters, only mine, or the coverage gaps worth driving to.
   private func pickLayer() {
     guard let ic = interfaceController else { return }
     func choice(_ title: String, _ id: String) -> CPAlertAction {
       CPAlertAction(title: (layer == id ? "✓ " : "") + title, style: .default) { [weak self] _ in
-        ic.dismissTemplate(animated: true, completion: nil)
+        ic.dismissTemplate(animated: true, completion: Self.settled)
         guard let self else { return }
         self.layer = id
         self.map?.title = Self.layerTitle(id)
@@ -220,9 +312,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       choice("Repeaters near you", "repeaters"),
       choice("My repeaters", "mine"),
       choice("Spots to drive", "spots"),
-      CPAlertAction(title: "Cancel", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) },
+      CPAlertAction(title: "Cancel", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: Self.settled) },
     ])
-    ic.presentTemplate(sheet, animated: true, completion: nil)
+    ic.presentTemplate(sheet, animated: true, completion: Self.settled)
   }
 
   // MARK: Drive here
@@ -239,15 +331,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       let state = m["state"] as? String ?? "loading"
       let rows = (m["rows"] as? [[String: Any]]) ?? []
       switch state {
+      case _ where Self.asleep:
+        list.emptyViewTitleVariants = [Self.openTitle]
+        list.emptyViewSubtitleVariants = [Self.openDetail]
       case "nofix":
-        list.emptyViewTitleVariants = ["Waiting for your location"]
-        list.emptyViewSubtitleVariants = ["Places to drive appear once the iPhone knows where you are."]
+        list.emptyViewTitleVariants = [self.locationOff ? "Location is off for MeshSonar" : "Waiting for your location"]
+        list.emptyViewSubtitleVariants = [self.locationOff
+          ? "Turn it on in the iPhone's Settings app."
+          : "Places to drive appear once the iPhone knows where you are."]
+        self.retry("gaps") { [weak self] in self?.reloadGaps() }
       case "failed":
         list.emptyViewTitleVariants = ["Coverage did not load"]
         list.emptyViewSubtitleVariants = ["It loads again when the phone has a connection."]
       case "loading":
         list.emptyViewTitleVariants = ["Finding places to drive"]
         list.emptyViewSubtitleVariants = ["Loading the measured coverage near you."]
+        self.retry("gaps") { [weak self] in self?.reloadGaps() }
       default:
         list.emptyViewTitleVariants = ["Nothing left to drive nearby"]
         list.emptyViewSubtitleVariants = ["Every place near you has been driven and answered."]
@@ -289,7 +388,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
           ? "Pings here went unanswered. Drive through to check, or to find where coverage starts."
           : "Nobody has mapped this place. One pass adds it to the coverage map."),
       ], actions: actions)
-    ic.pushTemplate(info, animated: true, completion: nil)
+    ic.pushTemplate(info, animated: true, completion: Self.settled)
   }
 
   /// Hands the drive to Apple Maps (allowed for driving task apps: the navigation app does the navigating).
@@ -330,14 +429,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         if let best = m["bestWord"] as? String, let at = (m["bestAtMs"] as? NSNumber).map({ Date(timeIntervalSince1970: $0.doubleValue / 1000) }) {
           items.append(CPInformationItem(title: "Best ahead", detail: "\(best) around \(Self.clock(at))"))
         }
+      case _ where Self.asleep:
+        items.append(CPInformationItem(title: Self.openTitle, detail: Self.openDetail))
       case "nofix":
-        items.append(CPInformationItem(title: "Waiting for your location", detail: "The outlook is for where you are."))
+        items.append(self.locationOff
+          ? CPInformationItem(title: "Location is off for MeshSonar", detail: "Turn it on in the iPhone's Settings app.")
+          : CPInformationItem(title: "Waiting for your location", detail: "The outlook is for where you are."))
+        self.retry("conditions") { [weak self] in self?.reloadConditions() }
       case "none":
         items.append(CPInformationItem(title: "No outlook here", detail: "MeshSonar has no conditions for this area yet."))
       case "failed":
         items.append(CPInformationItem(title: "The outlook did not load", detail: "It loads again when the phone has a connection."))
       default:
         items.append(CPInformationItem(title: "Loading", detail: "The outlook where you are"))
+        self.retry("conditions") { [weak self] in self?.reloadConditions() }
       }
       t.items = items
     }
@@ -357,9 +462,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     let status = row["status"] as? String
     let mine = row["mine"] as? Bool ?? false
     let km = (row["km"] as? NSNumber)?.doubleValue
-    let miles = km.map { Self.distance(km: $0) }
+    // In the app's own units; an older app side sends only km.
+    let miles = row["away"] as? String ?? km.map { Self.distance(km: $0) }
     let heard = (row["lastTsMs"] as? NSNumber).map {
-      "heard " + RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: $0.doubleValue / 1000), relativeTo: Date())
+      (word.hasPrefix("Heard") ? "" : "heard ") + RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: $0.doubleValue / 1000), relativeTo: Date())
     }
     let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
     item.name = name
@@ -372,6 +478,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         ? Self.gapImage(silent: status == "silent", ring: Self.argb(row["ring"]), size: 34)
         : Self.lookPin(row) ?? Self.labelledPin(name: name, status: (row["lastPing"] as? Bool == true) ? "ok" : status, mine: mine,
                            heardLastPing: row["lastPing"] as? Bool == true, snr: (row["snr"] as? NSNumber)?.doubleValue))
+    poi.userInfo = row["key"] as? String
     if row["gap"] as? Bool == true {
       poi.primaryButton = CPTextButton(title: "Directions", textStyle: .confirm) { [weak self] _ in
         self?.directions(lat, lon, name)
@@ -497,31 +604,35 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   // MARK: Radio
 
-  /// Fills the Drive and Radio tabs from one status call.
-  private func reloadRadio() {
+  /// Fills the Drive and Radio tabs from one status call. Not forced (a busy channel says "changed" every 2 s): at most every
+  /// 10 s, Apple's limit.
+  private func reloadRadio(force: Bool = false) {
     guard radio != nil else { return }
+    if !force, let at = radioLoadedAt, Date().timeIntervalSince(at) < 9 { return }
+    radioLoadedAt = Date()
     MessagingChannel.shared.call("status") { [weak self] r in
       guard let self, let radioList = self.radio else { return }
       let s = r as? [String: Any] ?? [:]
+      if !self.loadedAll, s["ready"] as? Bool == true {
+        // The app came up after the car did: the other tabs can load now.
+        self.loadedAll = true
+        self.driving = s["driving"] as? Bool ?? false
+        self.reloadAll()
+      }
       let connected = s["connected"] as? Bool ?? false
       let name = s["radio"] as? String
       let driveSections = self.driveSections(r == nil ? nil : s)
 
       var status: [CPListTemplateItem] = []
       if r == nil {
-        status.append(CPListItem(text: "MeshSonar is starting", detailText: "Open it on the iPhone once if this stays."))
+        status.append(CPListItem(text: Self.asleep ? Self.openTitle : "MeshSonar is starting", detailText: Self.asleep ? Self.openDetail : nil))
       } else if connected {
         status.append(CPListItem(text: name ?? "Radio connected", detailText: "Connected", image: Self.dot("ok")))
       } else {
-        status.append(CPListItem(text: "No radio connected", detailText: "Turn the radio on, or tap Connect below.",
+        status.append(CPListItem(text: "No radio connected", detailText: "Turn the radio on and keep it in the car.",
                                  image: Self.dot("quiet")))
       }
       var actions: [CPListTemplateItem] = []
-      if r != nil && !connected {
-        actions.append(self.button("Connect my radio", "Tries your saved radio now", "antenna.radiowaves.left.and.right") {
-          self.run("connect")
-        })
-      }
       if connected {
         actions.append(self.button("Announce me nearby", "Radios in direct range list you", "dot.radiowaves.left.and.right") {
           self.run("announce_near")
@@ -555,7 +666,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   /// The drive in words (time, pings, heard share, last ping) and its buttons. Nil status = Dart not up yet.
   private func driveSections(_ s: [String: Any]?) -> [CPListSection] {
     guard let s else {
-      return [CPListSection(items: [CPListItem(text: "MeshSonar is starting", detailText: "Open it on the iPhone once if this stays.")])]
+      return []  // the Radio section below says why
     }
     let connected = s["connected"] as? Bool ?? false
     let driving = s["driving"] as? Bool ?? false
@@ -587,8 +698,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       info.append(CPListItem(text: "No drive running",
                              detailText: connected ? "Start one to map coverage as you go." : "Connect your radio, then start a drive.",
                              image: Self.dot(nil)))
-      actions.append(button("Start drive", "Pings as you go and maps what hears you", "play.circle") { self.run("drive_start") })
-      if !connected {
+      if connected {
+        actions.append(button("Start drive", "Pings as you go and maps what hears you", "play.circle") { self.run("drive_start") })
+      } else {
         actions.append(button("Connect my radio", "Tries your saved radio now", "antenna.radiowaves.left.and.right") {
           self.run("connect")
         })
@@ -601,7 +713,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       guard let self else { return done() }
       self.speakPings.toggle()
       self.lastSpokenPingMs = 0
-      self.reloadRadio()
+      self.reloadRadio(force: true)
       done()
     }
     actions.append(voice)
@@ -624,12 +736,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     guard let ic = interfaceController else { return }
     let alert = CPAlertTemplate(titleVariants: [title], actions: [
       CPAlertAction(title: action, style: .default) { _ in
-        ic.dismissTemplate(animated: true, completion: nil)
-        go()
+        ic.dismissTemplate(animated: true) { _, _ in go() }  // the answer opens a sheet of its own: wait for this one to go
       },
-      CPAlertAction(title: "Cancel", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) },
+      CPAlertAction(title: "Cancel", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: Self.settled) },
     ])
-    ic.presentTemplate(alert, animated: true, completion: nil)
+    ic.presentTemplate(alert, animated: true, completion: Self.settled)
   }
 
   /// Runs one Radio tab button in Dart and shows its answer for two seconds.
@@ -638,16 +749,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     busy = true
     // Ping and Stop answer in words (who heard the ping; what the drive did), as Siri says them.
     if name == "ping" || name == "drive_stop" {
-      let listening = name == "ping" ? showListening() : nil
+      if name == "ping" { showListening() }
       MessagingChannel.shared.call("speak", ["what": name == "ping" ? "ping" : "stop"], timeout: 25) { [weak self] r in
         guard let self else { return }
         self.busy = false
-        if let listening, self.interfaceController?.presentedTemplate === listening {
-          self.interfaceController?.dismissTemplate(animated: false, completion: nil)
-        }
         let text = (r as? [String: Any])?["text"] as? String ?? "MeshSonar didn't answer. Try again in the app."
-        self.flash(text)
-        self.reloadRadio()
+        self.flash(text)  // takes the listening screen's place
+        self.reloadRadio(force: true)
         self.reloadMap(force: true)  // the repeaters that heard it turn green
       }
       return
@@ -658,21 +766,20 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       let m = r as? [String: Any]
       let text = m?["message"] as? String ?? "MeshSonar didn't answer. Try again in the app."
       self.flash(text)
-      self.reloadRadio()
+      self.reloadRadio(force: true)
+      if name == "drive_start" { self.reloadMap(force: true) }  // the pins' cards offer Stop drive now
     }
   }
 
   /// While a ping listens for answers (about 10 s): Apple's voice control screen on cars that allow it (iOS 26.4+).
-  private func showListening() -> CPTemplate? {
-    guard let ic = interfaceController else { return nil }
+  private func showListening() {
+    guard let ic = interfaceController, ic.presentedTemplate == nil else { return }
     if #available(iOS 26.4, *) {
       let state = CPVoiceControlState(identifier: "ping", titleVariants: ["Listening for repeaters…", "Listening…"],
                                       image: nil, repeats: false)
       let t = CPVoiceControlTemplate(voiceControlStates: [state])
-      ic.presentTemplate(t, animated: true, completion: nil)
-      return t
+      ic.presentTemplate(t, animated: true, completion: Self.settled)
     }
-    return nil
   }
 
   // MARK: Spoken ping results
@@ -692,7 +799,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func speakLatestPing() {
-    guard speakPings, driving, !busy else { return }
+    // The app answers "not ok" when no drive runs, so a drive started on the iPhone is spoken too.
+    guard speakPings, !busy else { return }
     MessagingChannel.shared.call("speak", ["what": "lastping"]) { [weak self] r in
       guard let self, let m = r as? [String: Any], m["ok"] as? Bool == true,
         let at = (m["atMs"] as? NSNumber)?.int64Value, let text = m["text"] as? String
@@ -718,15 +826,29 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+  }
+
+  /// Shows [text] for a moment. CarPlay takes one sheet at a time: one that is up (the listening screen) goes first.
   private func flash(_ text: String) {
     guard let ic = interfaceController else { return }
+    if ic.presentedTemplate != nil {
+      ic.dismissTemplate(animated: false) { [weak self] _, _ in self?.present(text) }
+    } else {
+      present(text)
+    }
+  }
+
+  private func present(_ text: String) {
+    guard let ic = interfaceController else { return }
     let alert = CPAlertTemplate(titleVariants: [text], actions: [
-      CPAlertAction(title: "OK", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: nil) },
+      CPAlertAction(title: "OK", style: .cancel) { _ in ic.dismissTemplate(animated: true, completion: Self.settled) },
     ])
-    ic.presentTemplate(alert, animated: true, completion: nil)
+    ic.presentTemplate(alert, animated: true, completion: Self.settled)
     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak ic, weak alert] in
       guard let ic, let alert, ic.presentedTemplate === alert else { return }
-      ic.dismissTemplate(animated: true, completion: nil)
+      ic.dismissTemplate(animated: true, completion: Self.settled)
     }
   }
 
@@ -737,8 +859,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     MessagingChannel.shared.call("repeaters", [:], timeout: 25) { [weak self] r in
       guard let self, let list = self.repeaters else { return }
       guard let rows = r as? [[String: Any]] else {
-        list.emptyViewTitleVariants = ["Your repeaters did not load"]
-        list.emptyViewSubtitleVariants = ["They load again when the phone has a connection."]
+        list.emptyViewTitleVariants = [Self.asleep ? Self.openTitle : "Your repeaters did not load"]
+        list.emptyViewSubtitleVariants = [Self.asleep ? Self.openDetail : "They load again when the phone has a connection."]
         list.updateSections([])
         return
       }

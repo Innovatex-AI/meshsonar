@@ -50,6 +50,39 @@ void main() {
     expect(act.calls.last, 'end');
   });
 
+  test('parked, with nothing new to show, the Live Activity still hears from the app before the iPhone calls it out of date', () async {
+    final h = Harness();
+    final act = RecordingActivity();
+    h.state.driveActivity = act;
+    await h.state.init();
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    h.state.debugActivityUpdate();
+    expect(act.calls, ['start'], reason: 'unchanged, just sent');
+    h.clockNow = h.clockNow.add(const Duration(minutes: 6));
+    h.state.debugActivityUpdate();
+    expect(act.calls, ['start', 'update']);
+    await h.state.stopDrive();
+  });
+
+  test('Start drive asked for before the radio is connected starts the drive when it connects, within a minute', () async {
+    final h = Harness();
+    await h.state.init();
+    h.state.offerLink(Uri.parse('meshsonar://drive/start'));
+    expect(h.state.driving, isFalse);
+    expect(h.state.pendingNotice, 'Connect your radio. The drive starts when it is connected.');
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await pumpEventQueue();
+    expect(h.state.driving, isTrue);
+    await h.state.stopDrive();
+
+    // Asked for once only: the next connect starts nothing.
+    await h.state.disconnect();
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await pumpEventQueue();
+    expect(h.state.driving, isFalse);
+  });
+
   test('chats link asks for the Chats tab; unrelated links are left alone', () async {
     final h = Harness();
     await h.state.init();
@@ -57,6 +90,9 @@ void main() {
     expect(h.state.takeTabRequest(), 'chat');
     expect(h.state.takeTabRequest(), isNull);
     expect(h.state.offerLink(Uri.parse('https://example.com/x')), isFalse);
+    // Our own page that no screen shows (the phone sends every /insights/ and /repeaters/ link here): the web page opens.
+    expect(h.state.offerLink(Uri.parse('https://cmh.meshsonar.com/insights/old')), isTrue);
+    expect(h.state.takeTabRequest(), 'web:https://cmh.meshsonar.com/insights/old');
   });
 
   test('Siri links: ping, open a screen, announce, zoom', () async {
