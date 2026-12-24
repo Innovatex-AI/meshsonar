@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'filter_language.dart';
 import 'packet_models.dart';
+import 'seen_names.dart';
 
 /// The source switch of the sheet: every source, our observers only (fixed and phones), or outside feeds only.
 enum PacketSourceFilter { all, ours, outside }
@@ -308,8 +309,8 @@ class PacketFilter {
     return [
       for (final t in types.toList()..sort()) PacketFilterChip('type:$t', packetTypeLabel(t)),
       for (final r in routes.toList()..sort()) PacketFilterChip('route:$r', packetRouteLabel(r)),
-      for (final o in observers) PacketFilterChip('observer:$o', 'Observer ${short(o)}'),
-      for (final n in nodes) PacketFilterChip('node:$n', 'Node ${short(n)}'),
+      for (final o in observers) PacketFilterChip('observer:$o', 'Observer ${SeenNames.of(o) ?? short(o)}'),
+      for (final n in nodes) PacketFilterChip('node:$n', 'Node ${SeenNames.of(n) ?? short(n)}'),
       if (prefix != null) PacketFilterChip('prefix', 'Hop $prefix'),
       if (hash != null) PacketFilterChip('hash', 'Hash ${short(hash!)}'),
       for (final c in channels.toList()..sort()) PacketFilterChip('channel:$c', c == 'public' ? 'Public' : (c.startsWith('tag:') ? '#${c.substring(4)}' : 'Private channel ID ${c.substring(4)}')),

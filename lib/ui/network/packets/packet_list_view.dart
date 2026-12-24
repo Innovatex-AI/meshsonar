@@ -23,6 +23,7 @@ import '../../../core/v1/channels_api.dart' show isNoPacketFeed;
 import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/my_radio_packets.dart';
 import '../../../core/v1/network_api.dart' show NetworkReadSource;
+import '../../../core/v1/nodes_api.dart' show NodeQuery, nodesApiFactory;
 import '../../../core/v1/packets_api.dart';
 import '../../../radio/tools/rx_log.dart';
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty;
@@ -311,10 +312,37 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     unawaited(_reload());
   }
 
+  Future<List<(String, String)>> _findNode(String text) async {
+    final api = nodesApiFactory(widget.baseUrl);
+    try {
+      final p = await api.nodes(NodeQuery(q: text));
+      return [for (final n in p.rows) if ((n.name ?? '').trim().isNotEmpty) (n.key, n.name!.trim())];
+    } finally {
+      api.close();
+    }
+  }
+
+  /// The region's observers are read once; what is typed is then matched on the phone, names that start with it first.
+  List<(String, String)>? _observers;
+  Future<List<(String, String)>> _findObserver(String text) async {
+    final q = text.toLowerCase();
+    var all = _observers;
+    if (all == null) {
+      final api = nodesApiFactory(widget.baseUrl);
+      try {
+        all = _observers = [for (final o in (await api.observers()).rows) (o.id, o.name)]..sort((a, b) => a.$2.toLowerCase().compareTo(b.$2.toLowerCase()));
+      } finally {
+        api.close();
+      }
+    }
+    final hits = [for (final o in all) if (o.$2.toLowerCase().contains(q)) o];
+    return [...hits.where((o) => o.$2.toLowerCase().startsWith(q)), ...hits.where((o) => !o.$2.toLowerCase().startsWith(q))];
+  }
+
   Future<void> _openSheet() async {
     final cat = _catalogue ??= await _api.filterFields();
     if (!mounted) return;
-    final r = await showPacketFilterSheet(context, filter: _filter, catalogue: cat, store: savedPacketFilterStore(context), window: _window.name);
+    final r = await showPacketFilterSheet(context, filter: _filter, catalogue: cat, store: savedPacketFilterStore(context), window: _window.name, findNode: _findNode, findObserver: _findObserver);
     if (r == null || !mounted) return;
     _setFilter(r.filter, window: r.window != null && packetWindows.containsKey(r.window) ? PacketWindow.named(r.window!) : null);
   }

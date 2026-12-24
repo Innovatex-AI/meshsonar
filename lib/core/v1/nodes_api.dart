@@ -27,6 +27,7 @@ import '../region_repeaters_api.dart' show RegionRepeater, RegionRepeaters, Repe
 import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
 import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
+import 'seen_names.dart';
 import 'v1_client.dart';
 import '../hop_words.dart';
 
@@ -205,6 +206,7 @@ class NodeRow {
     final u = j['usefulness'] is Map ? j['usefulness'] as Map : null;
     final b = j['battery'] is Map ? j['battery'] as Map : null;
     final c = j['clock'] is Map ? j['clock'] as Map : null;
+    SeenNames.put(key, _s(j['name']));
     return NodeRow(
       key: key,
       prefix: _s(j['prefix'])?.toLowerCase() ?? key.substring(0, key.length.clamp(0, 2)),
@@ -958,6 +960,7 @@ class ObserverRow {
   static ObserverRow? tryParse(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
     final id = j['id'] as String;
+    SeenNames.put(id, _s(j['name']));
     return ObserverRow(
       id: id,
       name: _s(j['name']) ?? id,

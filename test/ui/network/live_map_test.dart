@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/ui/design/map_panel.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart' show CoverageMap;
@@ -380,6 +381,27 @@ void main() {
       await tester.pump();
       expect(c.filter.types, {4});
       expect(find.byKey(const Key('live-window-6h')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
+    testWidgets('Show on the live map of an observer: only what it hears, its name in the panel, the map on it', (tester) async {
+      const westside = 'd1a761a8d6478b879df8a2278225f4fc2c10d2f925f537c6cdd7921c7f147a0f';
+      final fake = FakeSse();
+      final c = await pump(tester, fake, request: const NetworkRequest(section: NetworkSection.live, observerId: westside, region: 'cmh'), open: false);
+      await tester.runAsync(() async {
+        await settle();
+        fake.send('event: status\ndata: {"observersOnline":26}\n\n');
+        await settle();
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(c.filter.observerId, westside);
+      expect(find.text('Live · heard by MS Westside Observer'), findsOneWidget);
+      final cam = MapCamera.of(tester.element(find.descendant(of: find.byType(CoverageMap), matching: find.byType(MobileLayerTransformer)).first));
+      expect(cam.center.latitude, closeTo(39.97, 0.001));
+      expect(cam.center.longitude, closeTo(-83.07, 0.001));
+      expect(cam.zoom, 12);
       await tester.pumpWidget(const SizedBox());
       c.dispose();
     });

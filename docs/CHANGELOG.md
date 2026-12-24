@@ -6,6 +6,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 142]
 
 - **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.
+- **"Show on the live map" of an observer** opens the map on that observer with only what it hears. It used to open the plain Live map.
+- **Packet filters find observers and nodes by name.** Type a part of the name and pick it. The filter's chip says the name, not the ID.
+- An observer's tables name their columns and units (Sending and Receiving were one column called "Value").
 - Sheets use the full width: the Rx log filter's Done is at the right edge, short packet details are no longer indented. The value of a planner fact and Refresh on the key card are at the right edge too.
 
 ## [1.0.26+141] — 2026-12-24 — Shorter screens, and what pressing every control found

@@ -137,7 +137,7 @@ class _NetworkTabState extends State<NetworkTab> {
   /// Takes a request: what its section should show now (no setState: may run while building), then, after the
   /// frame, the region it names and the page of the thing it names.
   void _take(NetworkRequest r) {
-    if (r.section == NetworkSection.live) _mapRequest = r.packetHash == null ? null : r;
+    if (r.section == NetworkSection.live) _mapRequest = r.packetHash == null && r.observerId == null ? null : r;
     if (r.section == NetworkSection.packets) {
       final isList = r.packetHash == null || r.toWebUri().path == '/packets';
       if (isList) _packetsRequest = r;
