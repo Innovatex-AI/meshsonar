@@ -238,9 +238,9 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                       if (c.hasNeighbours)
                         GroupRow(
                             rowKey: const Key('row-neighbours'),
-                            title: 'Neighbours',
+                            title: 'Neighbors',
                             value: c.neighbours == null ? null : '${c.neighbours!.length}',
-                            onTap: () => _push('Neighbours', AdminNeighboursView(controller: c))),
+                            onTap: () => _push('Neighbors', AdminNeighboursView(controller: c))),
                       if (admin) GroupRow(rowKey: const Key('row-console'), title: 'Command line', onTap: () => _push('Command line', AdminConsoleView(controller: c))),
                       if (admin) GroupRow(rowKey: const Key('row-settings'), title: 'Settings', onTap: _openSettings),
                       if (c.hasRegions) GroupRow(rowKey: const Key('row-regions'), title: 'Regions', onTap: () => _push('Regions', AdminRegionsView(controller: c))),
