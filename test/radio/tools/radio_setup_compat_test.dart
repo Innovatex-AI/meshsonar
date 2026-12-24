@@ -3,7 +3,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshsonar/core/radio_presets.dart';
 import 'package:meshsonar/chat/channel_secret.dart' show hashtagSecret16;
 import 'package:meshsonar/radio/crypto.dart';
 import 'package:meshsonar/radio/protocol.dart';
