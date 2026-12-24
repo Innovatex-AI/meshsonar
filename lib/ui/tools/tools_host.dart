@@ -111,6 +111,7 @@ class AppStateToolsHost implements ToolsHost {
     if (session == null || !session.isConnected) return null;
     session.traceStore ??= _traceStore();
     session.telemetryHistory ??= s.telemetryHistory;
+    session.onRepeaterTelemetry ??= (key, at, volts, tempC) => unawaited(s.repeaterReadings.add(key, at, volts: volts, tempC: tempC));
     session.pingBusy ??= () => s.pinging;
     return session.tools;
   }

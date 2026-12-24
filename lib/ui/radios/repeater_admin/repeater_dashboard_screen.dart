@@ -16,6 +16,7 @@ import '../../../radio/default_passwords.dart';
 import '../../../radio/has_connection.dart';
 import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_wire.dart';
+import '../../../radio/tools/device_settings.dart' show BatteryChemistry, batteryChemistryLabel;
 import '../../app.dart' show AppScope;
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
@@ -613,10 +614,19 @@ class _TelemetryPageState extends State<_TelemetryPage> {
         final rows = <Widget>[];
         if (t != null) {
           if (t.voltageV != null) rows.add(GroupRow(title: 'Battery', value: '${t.voltageV!.toStringAsFixed(2)} V', valueKey: const Key('tele-battery')));
-          if (t.temperatureC != null) rows.add(GroupRow(title: 'Chip temperature', value: AppScope.unitsOf(context).temperature(t.temperatureC!), valueKey: const Key('tele-temp')));
+          if (t.temperatureC != null) rows.add(GroupRow(title: 'Temperature', value: AppScope.unitsOf(context).temperature(t.temperatureC!), valueKey: const Key('tele-temp')));
+          var shownV = false, shownT = false;
           for (final v in t.values) {
-            if (v.type == LppValue.typeVoltage && t.voltageV != null && v.channel == 1) continue;
-            if (v.type == LppValue.typeTemperature && t.temperatureC != null && v.channel == 1) continue;
+            // the first battery and temperature of channel 1 are the rows above; with a sensor fitted, a second temperature is the board's own chip
+            if (v.type == LppValue.typeVoltage && v.channel == 1 && !shownV) {
+              shownV = true;
+              continue;
+            }
+            if (v.type == LppValue.typeTemperature && v.channel == 1) {
+              if (shownT) rows.add(GroupRow(title: 'Chip temperature', value: _value(v, AppScope.unitsOf(context))));
+              shownT = true;
+              continue;
+            }
             rows.add(GroupRow(title: _name(v), value: _value(v, AppScope.unitsOf(context))));
           }
         }
@@ -652,8 +662,26 @@ class _TelemetryPageState extends State<_TelemetryPage> {
                   else
                     InsetGroup(
                       header: 'Readings',
-                      footer: c.caps.isAdmin ? null : 'Signed in as Guest. Guests see the battery and chip temperature.',
+                      footer: c.caps.isAdmin ? null : 'Signed in as Guest. Guests see the battery and temperature.',
                       rows: rows,
+                    ),
+                  if (c.readings != null && c.isAdmin)
+                    InsetGroup(
+                      footer: c.readings!.sharing() ? 'Your readings show on this repeater\'s MeshSonar page.' : null,
+                      rows: [
+                        GroupRow(
+                          rowKey: const Key('tele-battery-type'),
+                          title: 'Battery type',
+                          value: batteryChemistryLabel(c.batteryType),
+                          onTap: () async {
+                            final pick = await showAppActionSheet<BatteryChemistry>(context,
+                                title: 'Battery type',
+                                message: 'Sets when the battery counts as low.',
+                                actions: [for (final b in BatteryChemistry.values) AppAction(batteryChemistryLabel(b), b, key: Key('tele-type-${b.name}'))]);
+                            if (pick != null) await c.setBatteryType(pick);
+                          },
+                        ),
+                      ],
                     ),
                 ]),
               ),

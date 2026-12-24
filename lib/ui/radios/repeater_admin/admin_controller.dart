@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../app/repeater_readings.dart';
+import '../../../radio/tools/device_settings.dart' show BatteryChemistry;
 import '../../../chat/db/stats_history_repository.dart';
 import '../../../core/api.dart' show RadioPreset;
 import '../../../radio/caps.dart';
@@ -54,6 +56,9 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Where each successful status read is written for the dashboard sparklines (null in builds without a chat store).
   final RemoteStatsHistoryRepository? historyRepo;
 
+  /// Each battery / temperature answer goes here (shown on the repeater's MeshSonar page), and the battery type its owner picked. Null in a test host.
+  final RepeaterReadings? readings;
+
   /// The new dashboard hides settings the repeater's firmware does not have (it reads its version once admin).
   final bool gateByFirmware;
 
@@ -70,6 +75,7 @@ class RepeaterAdminController extends ChangeNotifier {
     this.hasConnection,
     DateTime Function()? clock,
     this.historyRepo,
+    this.readings,
     this.gateByFirmware = false,
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
@@ -349,6 +355,7 @@ class RepeaterAdminController extends ChangeNotifier {
       final st = await session.readStatus();
       _setSnapshot(stats: st);
       _stamp(st);
+      unawaited(readings?.add(session.keyHex, statusAt!, volts: st.battMilliVolts / 1000));
     } catch (e) {
       final quiet = e is AdminException && e.kind == AdminErrorKind.cancelled;
       if (!quiet && !_lostLink(e)) _notice('status', _msg(e));
@@ -367,6 +374,8 @@ class RepeaterAdminController extends ChangeNotifier {
     try {
       final t = await session.readTelemetry();
       _setSnapshot(telemetry: t);
+      telemetryAt = now();
+      unawaited(readings?.add(session.keyHex, telemetryAt!, volts: t.voltageV, tempC: t.temperatureC));
     } catch (e) {
       if (!_lostLink(e)) _notice('telemetry', _msg(e));
     } finally {
@@ -376,6 +385,16 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   bool loadingTelemetry = false;
+  DateTime? telemetryAt;
+
+  BatteryChemistry get batteryType => readings?.typeOf(session.keyHex) ?? BatteryChemistry.liIon;
+
+  Future<void> setBatteryType(BatteryChemistry type) async {
+    final t = snapshot?.telemetry, at = telemetryAt;
+    final sent = readings?.setType(session.keyHex, type, last: t == null || at == null ? null : (at: at, volts: t.voltageV, tempC: t.temperatureC));
+    _changed();
+    await sent;
+  }
 
   /// "Stay logged in": the login is kept when the page closes (resumed within 10 minutes). Off by default.
   bool stayLoggedIn = false;

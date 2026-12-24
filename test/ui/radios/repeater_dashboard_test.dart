@@ -1,9 +1,14 @@
 // The repeater admin page: nothing is asked of the repeater after a login (official MeshCore app v1.20, MeshCore One), Request
 // status asks once, role matrix, firmware gating, route row and Reset route, session end, AX layouts. Runs against the fake repeater.
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:meshsonar/app/repeater_readings.dart';
+import 'package:meshsonar/core/wardrive_api.dart';
 import 'package:meshsonar/chat/db/stats_history_repository.dart';
 import 'package:meshsonar/chat/store.dart';
 import 'package:meshsonar/radio/has_connection.dart';
@@ -35,12 +40,13 @@ Future<Dash> openDash(WidgetTester tester,
     bool owns = false,
     String? route = 'Via 3',
     Future<void> Function()? resetRoute,
+    RepeaterReadings? readings,
     bool status = true,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
   final store = ChatStore.inMemory();
   addTearDown(store.close);
-  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, gateByFirmware: gate)))!;
+  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate)))!;
   addTearDown(() async => tester.runAsync(() => rig.link.close()));
   await tester.runAsync(() async {
     await rig.controller.login(password);
@@ -304,7 +310,7 @@ void main() {
       }
     });
 
-    adminTest('Telemetry shows the battery and chip temperature', (tester) async {
+    adminTest('Telemetry shows the battery and temperature', (tester) async {
       await openDash(tester);
       await tester.tap(find.byKey(const Key('row-telemetry')));
       await tester.pump();
@@ -314,6 +320,40 @@ void main() {
       expect(find.byKey(const Key('tele-battery')), findsOneWidget);
       expect(find.text('3.86 V'), findsWidgets);
       expect(find.byKey(const Key('tele-temp')), findsOneWidget);
+      expect(find.text('Temperature'), findsOneWidget);
+      expect(find.byKey(const Key('tele-battery-type')), findsNothing, reason: 'nothing to set without the app behind it');
+    });
+
+    adminTest('the battery type is one choice on the Telemetry page, and goes to MeshSonar with the reading', (tester) async {
+      final sent = <Map>[];
+      final readings = RepeaterReadings(
+        driverKey: () => 'driver-key-123',
+        api: () => WardriveApi(Uri.parse('https://meshsonar.com'), client: MockClient((r) async {
+              sent.addAll((jsonDecode(r.body)['readings'] as List).cast<Map>());
+              return http.Response('{"stored":1}', 200);
+            })),
+        sharing: () => true,
+        supported: () => true,
+        clock: DateTime.now,
+      );
+      await openDash(tester, readings: readings);
+      await settle(tester);
+      expect(sent.single['batteryMv'], 3860, reason: 'Request status');
+      await tester.tap(find.byKey(const Key('row-telemetry')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await pumpUntil(tester, () => find.byKey(const Key('tele-battery')).evaluate().isNotEmpty);
+      await settle(tester);
+      expect(sent.last, containsPair('tempC', 45.0));
+      expect(find.text('Li-ion / LiPo'), findsOneWidget);
+      expect(find.text("Your readings show on this repeater's MeshSonar page."), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tele-battery-type')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('tele-type-lifepo4')));
+      await frames(tester);
+      await settle(tester);
+      expect(find.text('LiFePO4'), findsOneWidget);
+      expect(sent.last['battery'], 'lifepo4');
     });
   });
 }
