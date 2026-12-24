@@ -99,4 +99,16 @@ void main() {
     expect(AppState.reconnectProblemText(StateError('permission denied')), contains('permission'));
     expect(AppState.reconnectProblemText(StateError('x')), contains('Trying again'));
   });
+
+  test('Ping now while the radio is away says so in plain words and sends nothing', () async {
+    final h = Harness();
+    await h.state.init();
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    h.links.last.drop();
+    h.state.takeNotice();
+    expect(await h.state.pingNow(), isNull);
+    expect(h.state.takeNotice(), 'No ping sent: the radio is not connected. Pings go on when it is back.');
+    await h.state.stopDrive();
+  });
 }

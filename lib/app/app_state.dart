@@ -3602,6 +3602,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     }
     if (_pinging) return null;
+    if (_reconnecting || !connected) {
+      _say('No ping sent: the radio is not connected. Pings go on when it is back.');
+      return null;
+    }
     _pinging = true;
     notifyListeners();
     try {
