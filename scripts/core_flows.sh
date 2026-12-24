@@ -19,12 +19,10 @@ mkdir -p "$OUT"
 RADIO_PID=
 radio() { # radio [empty]
   [ -n "$RADIO_PID" ] && { kill "$RADIO_PID"; wait "$RADIO_PID"; } 2>/dev/null
-  "$OUT/standin_radio" "$PORT" ${1:-} >> "$OUT/radio.txt" 2>&1 & RADIO_PID=$!
+  dart "$OUT/radio.dill" "$PORT" ${1:-} >> "$OUT/radio.txt" 2>&1 & RADIO_PID=$!
 }
 trap '[ -n "$RADIO_PID" ] && kill "$RADIO_PID" 2>/dev/null' EXIT
-dart compile exe tool/standin_radio.dart -o "$OUT/standin_radio" > "$OUT/radio-build.txt" 2>&1 || dart build cli --target tool/standin_radio.dart -o "$OUT/radio" >> "$OUT/radio-build.txt" 2>&1
-[ -x "$OUT/standin_radio" ] || { B=$(find "$OUT/radio" -type f -name 'standin_radio*' -perm -u+x 2>/dev/null | head -1); [ -n "$B" ] && ln -s "$B" "$OUT/standin_radio"; }
-[ -x "$OUT/standin_radio" ] || { echo "the pretend radio does not build: $OUT/radio-build.txt"; exit 2; }
+dart compile kernel tool/standin_radio.dart -o "$OUT/radio.dill" > "$OUT/radio-build.txt" 2>&1 || { tail -5 "$OUT/radio-build.txt"; echo "the pretend radio does not build"; exit 2; }
 
 if [ "$PLATFORM" = ios ]; then
   UDID="${UDID:-$(xcrun simctl list devices available | grep -oE '\([0-9A-F-]{36}\)' | head -1 | tr -d '()')}"
