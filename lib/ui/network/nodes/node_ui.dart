@@ -155,7 +155,8 @@ class NodeSection extends StatelessWidget {
             subtitle: summary == null
                 ? null
                 : Text(summary!, key: summaryKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-            children: children,
+            // The tile keeps open or closed under its key; a scrolling table inside would read that as its own position and fail.
+            children: [for (final (i, c) in children.indexed) KeyedSubtree(key: PageStorageKey('node-${id ?? title}-$i'), child: c)],
           ),
         ),
       );
