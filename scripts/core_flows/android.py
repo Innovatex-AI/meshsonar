@@ -218,24 +218,40 @@ def messages(kind, live):
     back()
 
 
+def stop_button():
+    """The Stop button of a running drive ("Press Stop when you are done" of the first-drive page does not count)."""
+    all_ = nodes()
+    if any("Your first drive" in n[0] for n in all_):
+        return None
+    b = [n for n in all_ if n[0].strip() == "Stop"]
+    return b[-1][1] if b else None
+
+
 def drive(kind):
     tab("Map")
-    for _ in range(3):
-        if seen("Stop", 3):
-            break
-        tap("Start drive", 25)
+    tap("Start drive", 25)
+    if seen("Your first drive", 3):
+        tap("Start drive")
+    for _ in range(4):
         answer_others()
-    if not seen("Stop", 20):
+        if stop_button():
+            break
+        time.sleep(3)
+    if not stop_button():
         raise Miss("the drive did not start")
-    time.sleep(20)
+    time.sleep(25)
+    if not stop_button():
+        raise Miss("the drive ended by itself")
     for bad in ("GPS off", "GPS lost", "Location is off"):
         if seen(bad):
             raise Miss(f"driving with {bad}")
     shot(f"{kind}-driving")
-    tap("Stop")
-    if seen("Stop drive", 5):
-        tap("Stop drive")
-    if not gone("Stop drive", 20):
+    press(stop_button())
+    if not seen("Stop this drive?", 8):
+        raise Miss("Stop does not ask")
+    tap("Stop drive")
+    time.sleep(8)
+    if stop_button():
         raise Miss("the drive did not stop")
 
 

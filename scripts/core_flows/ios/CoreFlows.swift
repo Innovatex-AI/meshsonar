@@ -178,19 +178,31 @@ final class CoreFlows: XCTestCase {
     back()
   }
 
+  /// The Stop button of a running drive. The words "Press Stop when you are done" of the first-drive page do not count.
+  func driving() -> Bool {
+    app.buttons.matching(NSPredicate(format: "label == %@", "Stop")).firstMatch.exists && !seen("Your first drive")
+  }
+
   func drive() throws {
     try tab("Map")
     try tap("Start drive", 25)
     if locationQuestion(2) { allowLocation() }
+    if seen("Your first drive", 3) { try tap("Start drive") }
+    if locationQuestion(2) { allowLocation() }
     answerOthers()
-    if !seen("Stop", 6) { try tap("Start drive"); if locationQuestion(2) { allowLocation() }; answerOthers() }
-    guard seen("Stop", 20) else { throw Miss(why: "the drive did not start") }
-    sleep(20)
-    guard !seen("GPS off"), !seen("GPS lost"), !seen("Location is off") else { throw Miss(why: "driving without GPS") }
-    shot("driving")
-    try tap("Stop")
-    if seen("Stop drive", 5) { try tap("Stop drive") }
-    guard gone("Stop drive", 20) else { throw Miss(why: "the drive did not stop") }
+    let end = Date().addingTimeInterval(20)
+    while !driving() && Date() < end { usleep(400_000) }
+    guard driving() else { throw Miss(why: "the drive did not start") }
+    sleep(25)
+    guard driving() else { throw Miss(why: "the drive ended by itself") }
+    for bad in ["GPS off", "GPS lost", "Location is off"] where seen(bad) { throw Miss(why: "driving with \(bad)") }
+    shot("driving-\(env["KIND"] ?? "")")
+    app.buttons.matching(NSPredicate(format: "label == %@", "Stop")).firstMatch.tap()
+    guard seen("Stop this drive?", 8) else { throw Miss(why: "Stop does not ask") }
+    try tap("Stop drive")
+    let stopped = Date().addingTimeInterval(20)
+    while driving() && Date() < stopped { usleep(400_000) }
+    guard !driving() else { throw Miss(why: "the drive did not stop") }
   }
 
   /// A phone that never had the app.
