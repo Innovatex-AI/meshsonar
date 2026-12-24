@@ -95,6 +95,7 @@ void main() {
         expect(find.descendant(of: find.byKey(Key('section-$section')), matching: find.byKey(opener)), findsOneWidget,
             reason: 'the page $page opens from $section');
         await openSettingsPageRow(tester, page);
+        await openSettingsFoldFor(tester, field);
         expect(find.byKey(Key(field)), findsOneWidget, reason: '$field should be on the page $page');
       }
     }

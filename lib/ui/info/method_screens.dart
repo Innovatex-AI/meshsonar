@@ -13,31 +13,28 @@ class _Section {
   final String title;
   final List<Object> parts; // String paragraph, List<String> bullets, List<(String, String)> numbered "bold. rest"
 
-  /// Reference text: only the title shows until it is tapped (build 76). [open] starts it opened.
-  final bool fold, open;
-  const _Section(this.title, this.parts, {this.fold = false, this.open = false});
+  /// Reference text: only the title shows until it is tapped (build 76).
+  final bool fold;
+  const _Section(this.title, this.parts, {this.fold = false});
 }
 
 List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Drive.',
-    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. Once you have moved at least ${u.distance(15)}, it takes '
-        'turns 15 seconds apart: a zero-hop check of the repeaters in direct range, then, where the map has no result from the last 3 days, '
-        'a short flood on #wardriving that listens for 10 seconds.',
+    'Pair MeshSonar with your MeshCore radio and tap Start drive on the Map tab. It pings by itself as you move.',
   ),
   (
     'Repeaters answer.',
-    'Each repeater that answers or repeats is written down with how strongly it was heard (SNR). A flood nobody repeated is kept too: that is how a dead spot shows. '
-        'A check nobody answered is followed by a flood: repeaters answer only 4 checks every 2 minutes, so a miss is not yet a dead spot.',
+    'Each one that answers is saved with how strongly it was heard (SNR). A flood nobody repeated is saved too: that is how a dead spot shows.',
   ),
   (
     'Floods only where they add something.',
-    'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Settings › Driving turns floods off; Advanced ping settings there sets how often.',
+    'A flood is passed on by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only checks '
+        'the repeaters in direct range. Settings › Driving turns floods off.',
   ),
   (
     'The region\'s map fills in.',
-    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across on the map of the region they were sent from, colored by the average signal of the pings heard there.',
+    'Uploaded pings land in hexagons about ${u.distance(50, approx: true)} across, colored by the average signal heard there.',
   ),
 ];
 
@@ -87,9 +84,10 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
     <String>[
       'A check and a flood take turns 15 s apart; Check every and Flood every 30 s (30 s to 2 min), minimum distance ${u.distance(15)}, listen window 10 s (4 to 20).',
       'Floods: only where the map has no result from the last 3 days or after a check nobody answered, at most one every 30 s (you can set less, or off). Zero-hop checks: at most one every 30 s.',
+      'Repeaters answer only 4 checks every 2 minutes, so a check nobody answered is followed by a flood: a miss is not yet a dead spot.',
       'Pings stay under 2% of the time in any 10 minutes; a ping that does not fit is skipped, never sent late.',
     ],
-  ], fold: true, open: true),
+  ], fold: true),
   _Section('Hexagons', [
     'Public maps do not show pings. They show hexagons about ${u.distance(50, approx: true)} across (H3 resolution 11), the same size at every zoom; zoomed out, bigger summary '
         'hexagons say how much of their area was driven. Pings from the last 365 days count.',
@@ -165,7 +163,6 @@ class _InfoPage extends StatelessWidget {
               if (s.fold)
                 ExpansionTile(
                   key: Key('$keyPrefix-section-$i'),
-                  initiallyExpanded: s.open,
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: Gap.s),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -236,7 +233,7 @@ class HowItWorksScreen extends StatelessWidget {
   Widget build(BuildContext context) => _InfoPage(
         title: 'How it works',
         keyPrefix: 'howitworks',
-        lead: 'Phones that drive, observers that listen all day, and the public MeshCore maps other communities run: everything MeshSonar shows is built from those three.',
+        lead: 'MeshSonar is built from phones that drive, observers that listen all day, and other communities\' public MeshCore maps.',
         sections: _howSectionsFor(AppScope.unitsOf(context)),
         footer: [
           // The next page is one tap away (it was a line of text saying "More > Help > Method").
@@ -274,7 +271,7 @@ class MethodScreen extends StatelessWidget {
   Widget build(BuildContext context) => _InfoPage(
         title: 'Method',
         keyPrefix: 'method',
-        lead: 'Every rule that turns pings and packets into the map, the check-up and the forecasts, with its numbers. Tap a heading to read it.',
+        lead: 'The rules behind the map, the check-up and the forecasts, with their numbers. Tap a heading to read it.',
         sections: _methodSectionsFor(AppScope.unitsOf(context)),
       );
 }

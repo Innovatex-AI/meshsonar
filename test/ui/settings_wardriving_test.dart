@@ -108,6 +108,11 @@ void main() {
     await tester.tap(find.byKey(const Key('page-driving-advanced')));
     await settleLive(tester);
     await settleLive(tester);
+    // It is in the fold "About these pings" there.
+    await tester.ensureVisible(find.text('About these pings'));
+    await settleLive(tester);
+    await tester.tap(find.text('About these pings'));
+    await settleLive(tester);
     final t = textOf(tester, 'wardrive-counters-text');
     expect(t, contains('2 pings sent'));
     expect(t, contains('heard by repeaters 1 time'));

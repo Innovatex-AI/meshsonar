@@ -100,7 +100,7 @@ List<Widget> wardrivingSectionRows(BuildContext context) => [
       pingFeedbackRows(context),
     ];
 
-/// Driving > Advanced ping settings: how often and how far apart, the channel, and the read-only facts.
+/// Driving > Advanced ping settings: how often and how far apart, the channel, and the read-only facts in a fold.
 List<Widget> drivingAdvancedRows(BuildContext context) {
   final s = AppScope.of(context);
   final st = s.settings;
@@ -115,17 +115,6 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
   final shown = info?.name.isNotEmpty == true ? info!.name : 'Your radio';
   final cadence = pingCadenceTiles(context);
   return [
-    SettingsAnchor(
-      id: 'ping-rule',
-      child: AppListTile(
-        key: const Key('ping-rule'),
-        leading: const Icon(Icons.rule),
-        title: const Text('How automatic pings work'),
-        subtitle: sending
-            ? const Text(automaticPingRule, key: Key('ping-rule-text'))
-            : const SettingsWhyNot('Listen only sends nothing. Pick Standard or Survey to send pings.'),
-      ),
-    ),
     SettingsAnchor(id: 'interval', child: cadence[0]),
     const SettingsAnchor(id: 'floods-per-minute', child: FloodRateTile()),
     SettingsAnchor(id: 'min-distance', child: cadence[1]),
@@ -174,37 +163,55 @@ List<Widget> drivingAdvancedRows(BuildContext context) {
         onChanged: (v) => s.updateSettings(s.settings.copyWith(heardHoldPings: v)),
       ),
     ),
-
-    SettingsAnchor(
-      id: 'ping-message',
-      child: AppListTile(
-        key: const Key('ping-message'),
-        leading: const Icon(Icons.chat_bubble_outline),
-        title: const Text('What goes on the air'),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$shown: ${pingPreviewText()}', key: const Key('ping-preview')),
-          const Text('Ten random characters, new for every ping. No position, nothing about you.'),
-        ]),
-      ),
-    ),
-    SettingsAnchor(id: 'region-rules', child: RegionRulesTile(state: s)),
-    SettingsAnchor(id: 'flood-scope', child: FloodScopeTile(state: s)),
-    SettingsAnchor(
-      id: 'ping-airtime',
-      child: AppListTile(
-        key: const Key('ping-airtime'),
-        leading: const Icon(Icons.timer_outlined),
-        title: const Text('Airtime per flood'),
-        subtitle: Text(
-          airMs == null
-              ? 'Connect a radio to see how long one flood is on the air.'
-              : 'About ${airtimeLabel(airMs)} on air at SF${info!.radio.sf} / ${info.radio.bwKhz!.toStringAsFixed(1)} kHz for this radio, '
-                  'and again for each repeat'
-                  '${shareOfTime == null || !sending ? '' : '. At most ${shareOfTime.toStringAsFixed(2)}% of the time with a flood every ${turnLabel(st.floodEverySec)}'}.',
+    SettingsFold(
+      id: 'ping-facts',
+      icon: Icons.info_outline,
+      title: 'About these pings',
+      caption: 'How they work, what is sent, region rules, airtime, this drive.',
+      children: [
+        SettingsAnchor(
+          id: 'ping-rule',
+          child: AppListTile(
+            key: const Key('ping-rule'),
+            leading: const Icon(Icons.rule),
+            title: const Text('How automatic pings work'),
+            subtitle: sending
+                ? const Text(automaticPingRule, key: Key('ping-rule-text'))
+                : const SettingsWhyNot('Listen only sends nothing. Pick Standard or Survey to send pings.'),
+          ),
         ),
-      ),
+        SettingsAnchor(
+          id: 'ping-message',
+          child: AppListTile(
+            key: const Key('ping-message'),
+            leading: const Icon(Icons.chat_bubble_outline),
+            title: const Text('What goes on the air'),
+            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$shown: ${pingPreviewText()}', key: const Key('ping-preview')),
+              const Text('Ten random characters, new for every ping. No position, nothing about you.'),
+            ]),
+          ),
+        ),
+        SettingsAnchor(id: 'region-rules', child: RegionRulesTile(state: s)),
+        SettingsAnchor(id: 'flood-scope', child: FloodScopeTile(state: s)),
+        SettingsAnchor(
+          id: 'ping-airtime',
+          child: AppListTile(
+            key: const Key('ping-airtime'),
+            leading: const Icon(Icons.timer_outlined),
+            title: const Text('Airtime per flood'),
+            subtitle: Text(
+              airMs == null
+                  ? 'Connect a radio to see how long one flood is on the air.'
+                  : 'About ${airtimeLabel(airMs)} on air at SF${info!.radio.sf} / ${info.radio.bwKhz!.toStringAsFixed(1)} kHz for this radio, '
+                      'and again for each repeat'
+                      '${shareOfTime == null || !sending ? '' : '. At most ${shareOfTime.toStringAsFixed(2)}% of the time with a flood every ${turnLabel(st.floodEverySec)}'}.',
+            ),
+          ),
+        ),
+        SettingsAnchor(id: 'wardrive-counters', child: WardriveCountersTile(state: s)),
+      ],
     ),
-    SettingsAnchor(id: 'wardrive-counters', child: WardriveCountersTile(state: s)),
   ];
 }
 
