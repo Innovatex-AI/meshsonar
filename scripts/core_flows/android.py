@@ -214,6 +214,15 @@ def back():
     time.sleep(1)
 
 
+def leave_chat():
+    """Back to the tabs: the first Back may only close the keyboard."""
+    for _ in range(4):
+        back()
+        if seen("Chats\nTab ", 2):
+            return
+    raise Miss("cannot leave the chat")
+
+
 def messages(kind, live):
     open_chat("Core Friend")
     if not seen("Waiting direct message", 20):
@@ -221,7 +230,7 @@ def messages(kind, live):
     if live and not seen("Live direct message", 40):
         raise Miss("a direct message that arrived while connected is not in the chat")
     shot(f"{kind}-messages-direct")
-    back()
+    leave_chat()
     open_chat("Public")
     if not seen("Waiting on the channel", 20):
         raise Miss("the radio's waiting channel message is not in the chat")
@@ -234,7 +243,7 @@ def messages(kind, live):
     if not seen(f"From the phone {kind}", 10):
         raise Miss("the sent message is not in the chat")
     shot(f"{kind}-messages-channel")
-    back()
+    leave_chat()
 
 
 def stop_button():
