@@ -263,7 +263,7 @@ class _LegendCardState extends State<LegendCard> {
       'coverage' => 'Signal coverage',
       'drive' => 'My drive',
       'repeaters' => 'Repeaters',
-      'people' => 'People and listeners',
+      'people' => 'People and observers',
       'appearance' => 'Appearance',
       _ => id,
     };

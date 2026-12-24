@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/ui/contacts/contact_map_names.dart';
 import 'package:meshsonar/ui/contacts/contacts_map_screen.dart';
 
 import '../../chat/contact_support.dart';
@@ -62,6 +64,16 @@ void main() {
         expect(boxes[i].overlaps(boxes[j]), isFalse);
       }
     }
+  });
+
+  testWidgetsT('two contacts with one name in one place show that name once', (tester) async {
+    setScreen(tester, w: 390, h: 844);
+    await tester.pumpWidget(hostApp(FlutterMap(
+      options: const MapOptions(initialCenter: LatLng(39.9, -83.0), initialZoom: 12),
+      children: [ContactMapNames(contacts: [_c(1, lat: 39.9, lon: -83.0), Contact(radioId: radioA, publicKey: keyN(2), type: ContactType.repeater, name: 'N1', lat: 39.9, lon: -83.0)])],
+    )));
+    await tester.pump();
+    expect(find.text('N1'), findsOneWidget);
   });
 
   testWidgetsT('draws every placed contact and filters by kind', (tester) async {
