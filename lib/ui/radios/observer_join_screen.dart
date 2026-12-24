@@ -120,7 +120,7 @@ class ObserverJoinScreen extends StatelessWidget {
 
     final why = p.claimsWhyNot;
     return Scaffold(
-      appBar: AppBar(title: const Text(observerJoinTitle)),
+      appBar: AppBar(title: const FittedBox(fit: BoxFit.scaleDown, child: Text(observerJoinTitle))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

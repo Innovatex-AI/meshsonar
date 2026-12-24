@@ -221,7 +221,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
                   (_LabTab.balloon, 'Balloon'),
                   (_LabTab.how, 'How'),
                 ])
-                  ButtonSegment(value: v, label: Text(label, key: Key('conditions-tab-${v.name}'), maxLines: 1, overflow: TextOverflow.fade, softWrap: false)),
+                  ButtonSegment(value: v, label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, key: Key('conditions-tab-${v.name}'), maxLines: 1))),
               ],
               selected: {_tab},
               onSelectionChanged: (v) => setState(() => _tab = v.first),

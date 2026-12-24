@@ -11,6 +11,12 @@ import '../design/adaptive_tiles.dart';
 /// Tests replace this to inject a fake HTTP client.
 RegionStatsApi Function(String baseUrl) regionStatsApiFactory = (b) => RegionStatsApi(b);
 
+/// Distance driven: one decimal for a short one, grouped digits for a long one ("1,203 km").
+String _driven(BuildContext context, double km) {
+  final units = AppScope.unitsOf(context);
+  return km < 100 ? units.distance(km * 1000) : units.total(km * 1000, groupInt);
+}
+
 class LeaderboardView extends StatelessWidget {
   final Leaderboard board;
 
@@ -37,7 +43,7 @@ class LeaderboardView extends StatelessWidget {
             ListTile(
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               title: Text('${r.rank}. ${highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign}'),
-              subtitle: Text('${AppScope.unitsOf(context).distance(r.km * 1000)} · ${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · '
+              subtitle: Text('${_driven(context, r.km)} · ${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · '
                   '${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard'),
             )
           else
@@ -46,8 +52,8 @@ class LeaderboardView extends StatelessWidget {
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               leading: CircleAvatar(radius: 14, child: Text('${r.rank}')),
               title: Text(highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard', maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: Text(AppScope.unitsOf(context).distance(r.km * 1000)),
+              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard'),
+              trailing: Text(_driven(context, r.km)),
             ),
       ],
     );
