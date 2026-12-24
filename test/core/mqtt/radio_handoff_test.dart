@@ -127,7 +127,7 @@ void main() {
     expect(radioJsonName('a\nb\tc'), 'abc');
   });
 
-  Future<(RadioBacklogPuller, _AckTransport, StreamController<RxPacket>)> make(_Radio radio, {DateTime Function()? clock}) async {
+  Future<(RadioBacklogPuller, _AckTransport, StreamController<RxPacket>)> make(_Radio radio, {DateTime Function()? clock, String phoneRegion = 'cmh'}) async {
     final t = _AckTransport();
     final live = StreamController<RxPacket>.broadcast();
     final c = clock ?? DateTime.now;
@@ -138,7 +138,7 @@ void main() {
       uplink: MeshSonarRadioUplink(transport: () => t, clock: c),
       publicKeyHex: _key,
       radioName: () => 'Radio',
-      iata: () => 'cmh',
+      iata: () => phoneRegion,
       sign: () => (_) async => Uint8List(64),
       clock: c,
       ratePerMinute: 1000,
@@ -156,6 +156,15 @@ void main() {
     }
     expect(cond(), isTrue);
   }
+
+  test('the radio names the region its records were heard in; the phone being elsewhere changes nothing', () async {
+    final radio = _Radio([_rec(10, DateTime.now().millisecondsSinceEpoch ~/ 1000 - 60)]);
+    final (p, t, _) = await make(radio, phoneRegion: 'day');
+    p.start();
+    await until(() => radio.records.isEmpty);
+    expect(t.sent.single.$1, startsWith('meshcore/CMH/'));
+    p.dispose();
+  });
 
   test('pulls every record, publishes as the radio at QoS 1, acks after PUBACK', () async {
     final now = DateTime.now().toUtc();

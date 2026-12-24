@@ -391,9 +391,9 @@ class RadioBacklogPuller {
     }
   }
 
-  String? _radioIata;   // from BK_INFO_RESP, used when the phone has no region picked
+  String? _radioIata; // from BK_INFO_RESP: where the radio heard its records. The phone's region only when it names none.
   String? _topic() {
-    final code = (iata() ?? _radioIata)?.trim().toUpperCase();
+    final code = (_radioIata ?? iata())?.trim().toUpperCase();
     if (code == null || !MqttTopics.iataRe.hasMatch(code)) return null;
     return MqttTopics.packets(code, publicKeyHex);
   }
