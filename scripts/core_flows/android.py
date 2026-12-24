@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The core flows on an Android emulator, from the outside: the installed app is read with uiautomator and tapped with adb.
 Run by scripts/core_flows.sh. Prints "FLOW <kind> <name> PASS" or "... FAIL <why>" and keeps the same lines in result.txt."""
-import os, re, subprocess, sys, time
+import atexit, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", os.environ["SERIAL"]]
@@ -72,8 +72,10 @@ def tap(words, seconds=15):
     press(small[-1][1])
 
 
-def close_antenna_sheet():
-    """A radio's first connection asks how its antenna is set up: closed with Back, as people do."""
+def close_questions():
+    """Questions the app asks once: how the antenna is set up (closed with Back, as people do), and alerts."""
+    if seen("Get an alert when a message arrives?"):
+        tap("Not now")
     for _ in range(3):
         if not seen("antenna set up?"):
             return
@@ -81,11 +83,15 @@ def close_antenna_sheet():
 
 
 def tab(name):
-    close_antenna_sheet()
-    h = max(n[1][3] for n in nodes())
-    for n in reversed(find(f"{name}\nTab ")):  # with the number of unread messages in front
-        if n[1][1] > h * 0.85:
-            return press(n[1], 2)
+    end = time.time() + 20
+    while time.time() < end:  # a question can come up a few seconds after the app opened, over the tabs
+        close_questions()
+        all_ = nodes()
+        h = max((n[1][3] for n in all_), default=0)
+        for n in reversed([n for n in all_ if f"{name}\nTab ".lower() in n[0].lower()]):  # unread messages are counted in front
+            if n[1][1] > h * 0.85:
+                return press(n[1], 2)
+        time.sleep(0.5)
     raise Miss(f"no {name} tab")
 
 
@@ -186,7 +192,7 @@ def connect():
     if seen("Set up MeshSonar", 8):
         tap("Not now")
     seen("antenna set up?", 3)
-    close_antenna_sheet()
+    close_questions()
 
 
 def open_chat(name):
@@ -215,6 +221,8 @@ def messages(kind, live):
     text(f"From the phone {kind}")
     tap("Send")
     adb("shell", "input", "keyevent", "111")
+    seen("Get an alert when a message arrives?", 4)
+    close_questions()
     if not seen(f"From the phone {kind}", 10):
         raise Miss("the sent message is not in the chat")
     shot(f"{kind}-messages-channel")
@@ -282,8 +290,30 @@ def install(apk):
         sys.exit(f"install failed: {r}")
 
 
+radio = None
+
+
+def fresh_radio():
+    """The pretend radio with its messages still waiting, for a phone that has not read them."""
+    global radio
+    if radio:
+        radio.kill()
+        radio.wait()
+    radio = subprocess.Popen(["dart", f"{OUT}/radio.dill", os.environ["PORT"]], stdout=open(f"{OUT}/radio.txt", "a"), stderr=subprocess.STDOUT)
+    atexit.register(radio.kill)
+    time.sleep(3)
+
+
+def take_location_back():
+    """The phone took the location answer back (Android does that to apps that were not used for months)."""
+    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        adb("shell", "pm", "revoke", APP, f"android.permission.{perm}")
+    start()
+
+
 for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     if kind != "update":
+        fresh_radio()
         adb("uninstall", APP)
     install(apk)
     if kind == "old":
@@ -299,10 +329,10 @@ for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     flow(kind, "messages", lambda: messages(kind, kind == "new"))
     if kind != "old":
         flow(kind, "drive", lambda: drive(kind))
-# The phone took the location answer back (Android does that to apps that were not used for months).
-for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
-    adb("shell", "pm", "revoke", APP, f"android.permission.{perm}")
-start()
+    else:  # does the version people have now recover from it? Only a record, nothing to pass
+        take_location_back()
+        flow(kind, "location-dropped", location)
+take_location_back()
 flow("dropped", "location", location)
 flow("dropped", "drive", lambda: drive("dropped"))
 adb("shell", "am", "force-stop", APP)
