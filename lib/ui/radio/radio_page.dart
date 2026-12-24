@@ -132,6 +132,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   int? _contactCount;
   int? _channelCount;
   bool _advanced = false;
+  bool _antennaOpen = false;
   final _draft = _Draft();
   final _name = TextEditingController();
   final _lat = TextEditingController();
@@ -511,8 +512,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
               children: [
                 _Header(
                   name: c.name,
-                  line1: 'Connected${battText == null ? '' : ' · $battText'}${fw == null ? '' : ' · fw $fw'}',
-                  line2: info?.manufacturer ?? '',
+                  line: (info?.manufacturer ?? '').isEmpty ? 'Connected' : info!.manufacturer!, // battery and firmware: Device info below
                 ),
                 _publicInfo(c),
                 _radioSettings(c),
@@ -520,7 +520,6 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   AppSwitchTile(
                     key: const Key('row-autoadd-all'),
                     title: 'Add new contacts automatically',
-                    subtitle: _draft.autoAdd ? 'The radio adds every node it hears.' : 'You add contacts yourself.',
                     value: _draft.autoAdd,
                     onChanged: _saving ? null : (v) => setState(() => _draft.autoAdd = v),
                     switchKey: const Key('row-autoadd-all-switch'),
@@ -529,7 +528,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                     InsetRow(key: const Key('row-autoadd'), title: 'Still add these types', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
                   InsetRow(
                     key: const Key('row-contact-count'),
-                    title: 'Contacts on this radio',
+                    title: 'Contacts',
                     value: _contactCount == null ? 'Counting...' : (capacity == null ? '$_contactCount' : '$_contactCount of $capacity'),
                   ),
                 ]),
@@ -566,15 +565,13 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                       InsetRow(
                           key: const Key('row-default-scope'),
                           title: 'Default region',
-                          subtitle: 'Limits floods to one region.',
                           value: s.defaultScope!.name == null ? 'None' : '#${s.defaultScope!.name}',
                           onTap: () => _defaultScope(s.defaultScope!.name)),
                     InsetRow(
                       key: const Key('row-channel-count'),
-                      title: 'Channels on this radio',
+                      title: 'Channels',
                       value: _channelCount == null ? 'Counting...' : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
                     ),
-                    if (info?.manufacturer != null && info!.manufacturer!.isNotEmpty) InsetRow(key: const Key('row-board'), title: 'Board', value: info.manufacturer),
                     if (info?.buildDate != null && info!.buildDate!.isNotEmpty) InsetRow(key: const Key('row-build-date'), title: 'Build date', value: info.buildDate),
                     InsetRow(key: const Key('row-view-telemetry'), title: 'View telemetry', onTap: () => _push(const TelemetryScreen())),
                     if (d.available(DeviceFeature.console)) InsetRow(key: const Key('row-console'), title: 'Console', onTap: () => _push(DeviceConsoleScreen(tool: d))),
@@ -676,9 +673,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       AppSwitchTile(
         key: const Key('row-location'),
         title: 'Share position in announces',
-        subtitle: _draft.sharePosition
-            ? 'Anyone who hears your radio sees this position.'
-            : 'Your announces carry no position.',
+        subtitle: _draft.sharePosition ? 'Anyone who hears your radio sees this position.' : null,
         value: _draft.sharePosition,
         onChanged: _saving ? null : (v) => setState(() => _draft.sharePosition = v),
         switchKey: const Key('row-location-switch'),
@@ -687,7 +682,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         AppSwitchTile(
           key: const Key('row-gps'),
           title: 'Radio GPS',
-          subtitle: 'Keeps the position up to date. Uses more battery.',
+          subtitle: 'Uses more battery.',
           value: d.snapshot!.gpsOn,
           onChanged: _saving ? null : (v) => _write(() => d.setGps(v)),
           switchKey: const Key('row-gps-switch'),
@@ -724,7 +719,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final antennaLocked = host.driveRecording || app == null || _saving;
     return InsetGroup(
       header: 'Radio settings',
-      footer: 'The frequency must match the repeaters around you.',
+      footer: cmp?.allMatch ?? false ? null : 'The frequency must match the repeaters around you.',
       rows: [
         InsetRow(
           key: const Key('row-frequency'),
@@ -732,7 +727,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           subtitle: cmp == null
               ? (host.regionPresetUnknown ? 'The $region preset has not loaded yet.' : 'No preset on file for $region.')
               : cmp.allMatch
-                  ? 'Matches the $region preset: ${preset!.name}.'
+                  ? 'Matches the $region preset.'
                   : cmp.anyDiffers
                       ? 'Differs from the $region preset in: ${cmp.differing.join(', ')}.'
                       : 'Not enough reported to compare with the $region preset.',
@@ -760,7 +755,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
               semanticFormatterCallback: (v) => '${v.round()} dBm',
               onChanged: _saving ? null : (v) => setState(() => _draft.tx = v.round()),
             ),
-            Text('This board goes up to ${c.maxTxDbm} dBm. Local rules may allow less.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            Text('Up to ${c.maxTxDbm} dBm on this board. Local rules may allow less.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ]),
         ),
         _antennaRows(antennaLocked),
@@ -784,78 +779,97 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final u = _units;
     final heightProblem = _antennaChanged && _antHeightValue == null;
     final gainProblem = _antennaChanged && !_draft.antGainUnknown && _antGainValue == null;
-    return Padding(
+    // Folded to one row that says what is set; a change that is not saved yet keeps it open.
+    final open = _antennaOpen || _antennaChanged;
+    final row = InsetRow(
       key: const Key('row-antenna'),
-      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Full width: the block starts where every other row starts.
-        SizedBox(width: double.infinity, child: Text('Antenna', style: t.textTheme.bodyLarge)),
-        Text(
-          AppScope.maybeOf(context) == null
-              ? 'Not available here.'
-              : widget.host.driveRecording
-                  ? 'Locked while a drive is recording.'
-                  : 'Used for coverage and planning. Kept on this phone.',
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
-        ),
-        const SizedBox(height: Gap.s),
-        Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
-          for (final m in AntennaMount.values.where((m) => m != AntennaMount.unknown))
-            ChoiceChip(
-              key: Key('antenna-mount-${m.name}'),
-              label: Text(m.label),
-              avatar: Icon(antennaMountInfo[m]!.$1, size: 18),
-              selected: _draft.antMount == m,
-              onSelected: locked
-                  ? null
-                  : (_) => setState(() {
-                        final auto = _draft.antMount == null ? null : _usualHeightM[_draft.antMount!];
-                        final cur = _draft.antHeight.trim();
-                        _draft.antMount = m;
-                        if (cur.isEmpty || (auto != null && cur == u.heightNumber(auto))) {
-                          final h = _usualHeightM[m];
-                          _draft.antHeight = _antHeight.text = h == null ? '' : u.heightNumber(h);
-                        }
-                      }),
-            ),
-        ]),
-        if (_draft.antMount != null) ...[
-          const SizedBox(height: Gap.s),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextField(
-                key: const Key('antenna-gain-field'),
-                controller: _antGain,
-                enabled: !locked && !_draft.antGainUnknown,
-                onChanged: (v) => setState(() => _draft.antGain = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(labelText: 'Gain', suffixText: 'dBi', errorText: gainProblem ? '-10 to 20' : null),
-              ),
-            ),
-            const SizedBox(width: Gap.m),
-            Expanded(
-              child: TextField(
-                key: const Key('antenna-height-field'),
-                controller: _antHeight,
-                enabled: !locked,
-                onChanged: (v) => setState(() => _draft.antHeight = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(labelText: 'Height above ground', suffixText: u.heightUnit, errorText: heightProblem ? 'Enter a height' : null),
-              ),
-            ),
-          ]),
-          SwitchListTile(
-            key: const Key('antenna-gain-unknown'),
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Don\u2019t know the gain'),
-            value: _draft.antGainUnknown,
-            onChanged: locked ? null : (v) => setState(() => _draft.antGainUnknown = v),
-          ),
-        ],
-      ]),
+      title: 'Antenna',
+      subtitle: AppScope.maybeOf(context) == null
+          ? 'Not available here.'
+          : widget.host.driveRecording
+              ? 'Locked while a drive is recording.'
+              : open
+                  ? 'Used for coverage and planning. Kept on this phone.'
+                  : null,
+      value: open ? null : _antennaSummary,
+      trailing: Icon(open ? Icons.expand_less : Icons.expand_more, color: t.colorScheme.onSurfaceVariant),
+      onTap: () => setState(() => _antennaOpen = !open),
     );
+    if (!open) return row;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      row,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.s),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+            for (final m in AntennaMount.values.where((m) => m != AntennaMount.unknown))
+              ChoiceChip(
+                key: Key('antenna-mount-${m.name}'),
+                label: Text(m.label),
+                avatar: Icon(antennaMountInfo[m]!.$1, size: 18),
+                selected: _draft.antMount == m,
+                onSelected: locked
+                    ? null
+                    : (_) => setState(() {
+                          final auto = _draft.antMount == null ? null : _usualHeightM[_draft.antMount!];
+                          final cur = _draft.antHeight.trim();
+                          _draft.antMount = m;
+                          if (cur.isEmpty || (auto != null && cur == u.heightNumber(auto))) {
+                            final h = _usualHeightM[m];
+                            _draft.antHeight = _antHeight.text = h == null ? '' : u.heightNumber(h);
+                          }
+                        }),
+              ),
+          ]),
+          if (_draft.antMount != null) ...[
+            const SizedBox(height: Gap.s),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('antenna-gain-field'),
+                  controller: _antGain,
+                  enabled: !locked && !_draft.antGainUnknown,
+                  onChanged: (v) => setState(() => _draft.antGain = v),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(labelText: 'Gain', suffixText: 'dBi', errorText: gainProblem ? '-10 to 20' : null),
+                ),
+              ),
+              const SizedBox(width: Gap.m),
+              Expanded(
+                child: TextField(
+                  key: const Key('antenna-height-field'),
+                  controller: _antHeight,
+                  enabled: !locked,
+                  onChanged: (v) => setState(() => _draft.antHeight = v),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(labelText: 'Height above ground', suffixText: u.heightUnit, errorText: heightProblem ? 'Enter a height' : null),
+                ),
+              ),
+            ]),
+            SwitchListTile(
+              key: const Key('antenna-gain-unknown'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Don\u2019t know the gain'),
+              value: _draft.antGainUnknown,
+              onChanged: locked ? null : (v) => setState(() => _draft.antGainUnknown = v),
+            ),
+          ],
+        ]),
+      ),
+    ]);
+  }
+
+  /// "Roof mag-mount, 5.8 dBi, 1.5 m", or "Not set".
+  String get _antennaSummary {
+    final a = _savedAntenna;
+    if (a == null || a.isUnknown) return 'Not set';
+    return [
+      a.mount.label,
+      if (a.gainDbi != null) '${formatAntennaNumber(a.gainDbi!)} dBi',
+      if (a.heightM != null) '${_units.heightNumber(a.heightM!)} ${_units.heightUnit}',
+    ].join(', ');
   }
 
   Future<void> _pickFrequency(RadioConfig c) async {
@@ -1054,8 +1068,8 @@ class _SaveBar extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  final String name, line1, line2;
-  const _Header({required this.name, required this.line1, required this.line2});
+  final String name, line;
+  const _Header({required this.name, required this.line});
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -1074,8 +1088,7 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: t.textTheme.titleLarge),
-            Text(line1, style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
-            if (line2.isNotEmpty) Text(line2, style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+            Text(line, style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
           ]),
         ),
       ]),

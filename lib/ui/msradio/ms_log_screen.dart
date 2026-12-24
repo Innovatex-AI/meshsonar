@@ -112,7 +112,7 @@ class _LogBodyState extends State<_LogBody> {
     return MsBody(listKey: const Key('ms-log-list'), children: [
       if (widget.live.refreshError != null) MsBanner('Not updated: ${widget.live.refreshError}'),
       InsetGroup(header: 'Waiting to send', rows: [
-        MsValueRow('Waiting to upload', msCount(l?.pending)),
+        MsValueRow('Waiting', msCount(l?.pending)),
         MsValueRow('Sent later', msCount(l?.backlogSent)),
         MsValueRow('Oldest waiting', l?.pending == 0 ? 'None' : msDuration(l?.backlogMaxS)),
         MsValueRow('Dropped', msCount(l?.dropped)),
@@ -120,7 +120,9 @@ class _LogBodyState extends State<_LogBody> {
       InsetGroup(header: 'Log', rows: [
         MsValueRow('Logged', msCount(l?.logged)),
         MsValueRow('GPS points', msCount(l?.gpsPoints)),
-        MsValueRow('Log size', msBytes(l?.logBytes)),
+        if (d.files.isEmpty) MsValueRow('Log size', msBytes(l?.logBytes)),
+        for (final f in d.files)
+          MsValueRow(f.which == MsLogWhich.old ? 'Older log' : 'Current log', msBytes(f.size), key: Key('ms-log-file-${f.which.name}')),
         if (d.spiffsUsed != null && d.spiffsTotal != null)
           MsValueRow('Radio storage', '${msBytes(d.spiffsUsed)} of ${msBytes(d.spiffsTotal)} used'),
       ]),
@@ -142,11 +144,6 @@ class _LogBodyState extends State<_LogBody> {
             ),
           ),
         ),
-      InsetGroup(header: 'Files', rows: [
-        for (final f in d.files)
-          MsValueRow(f.which == MsLogWhich.old ? 'Older log' : 'Current log', msBytes(f.size),
-              key: Key('ms-log-file-${f.which.name}'), subtitle: f.path.isEmpty ? null : f.path),
-      ]),
       if (_saving != null) MsNote(_saving!),
       MsButton('Save log to phone',
           key: const Key('ms-log-save'), icon: Icons.download_rounded, primary: true, busy: _saving != null, onPressed: _save),

@@ -93,11 +93,10 @@ class _SharingBodyState extends State<_SharingBody> {
     final d = widget.live.data;
     final u = d.uplink ?? const MsUplinkState();
     final l = d.log;
-    final t = Theme.of(context);
-    Widget sw(String key, String title, String subtitle, bool value, ValueChanged<bool>? onChanged) => AppSwitchListTile.adaptive(
+    Widget sw(String key, String title, String? subtitle, bool value, ValueChanged<bool>? onChanged) => AppSwitchListTile.adaptive(
           key: Key(key),
           title: Text(title),
-          subtitle: Text(subtitle),
+          subtitle: subtitle == null ? null : Text(subtitle),
           value: value,
           onChanged: _busy != null ? null : onChanged,
           contentPadding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
@@ -105,20 +104,20 @@ class _SharingBodyState extends State<_SharingBody> {
     return MsBody(listKey: const Key('ms-sharing-list'), children: [
       if (widget.live.refreshError != null) MsBanner('Not updated: ${widget.live.refreshError}'),
       InsetGroup(header: 'On the radio', rows: [
-        sw('ms-capture', 'Log what the radio hears', 'Every packet heard is kept in the radio\'s log.', u.capture,
+        sw('ms-capture', 'Log what the radio hears', null, u.capture,
             (v) => _set('capture', capture: v)),
-        sw('ms-share', 'Share with MeshSonar', 'The radio sends what it hears to MeshSonar, live or later.', u.share,
+        sw('ms-share', 'Share with MeshSonar', 'With no connection, packets wait on the radio and are sent later.', u.share,
             (v) => _set('share', share: v)),
         sw(
             'ms-wardrive',
             'Wardrive GPS points',
-            u.capture ? 'A GPS point every 15 seconds while the radio has a fix.' : 'Needs Log what the radio hears.',
+            u.capture ? 'One every 15 seconds while the radio has a fix.' : 'Needs Log what the radio hears.',
             u.wardrive && u.capture,
             u.capture ? (v) => _set('wardrive', wardrive: v) : null),
       ]),
       InsetGroup(
         header: 'Region',
-        footer: 'The 3-letter airport code of the region the radio reports to, for example ORD.',
+        footer: 'The region\'s 3-letter airport code, for example ORD.',
         rows: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
@@ -159,13 +158,6 @@ class _SharingBodyState extends State<_SharingBody> {
         MsValueRow('Heard', '${msCount(l?.heard)} · ${msCount(l?.heardHour)} last hour'),
         MsValueRow('Sent', '${msCount(l?.sent)} · ${msCount(l?.sentHour)} last hour'),
       ]),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.xs, 0, Layout.screenMargin + Gap.xs, Gap.l),
-        child: Text(
-          'With no connection, packets wait on the radio and are sent later.',
-          style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
-        ),
-      ),
     ]);
   }
 }

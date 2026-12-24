@@ -9,15 +9,14 @@ import 'claim_repeater_screen.dart';
 import 'my_radios_screen.dart';
 
 /// The wording of the promise every claim screen repeats, in one place so the screens and the tests agree.
-const String claimDisclosure = 'Nothing on your repeater is changed: your radio just logs in with the admin password. '
-    'We never see or store your admin password; claiming only lets you manage this radio, it never affects whether its data counts.';
+const String claimDisclosure = 'Nothing on your repeater is changed. We never see or store your admin password. '
+    'Claiming only lets you manage this radio, it never affects whether its data counts.';
 
 /// Why the claim button waits on a phone that has no key yet: the claim belongs to the phone's own key.
 const String claimNeedsSetUp = 'Set this phone up first, in Settings › Account.';
 
 /// A claim never decides whether data counts. Said on every claim screen.
-const String claimNeverGates = 'Claiming only lets you manage a radio (its name, whether its position is public, giving it up). '
-    'Every radio keeps feeding and counting whether or not anyone claims it.';
+const String claimNeverGates = 'Claiming only lets you name a radio, hide its position and give it up. Every radio counts, claimed or not.';
 
 class OwnedByYouChip extends StatelessWidget {
   const OwnedByYouChip({super.key});

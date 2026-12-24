@@ -53,7 +53,7 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
     final List<Widget> body;
     if (_flow == null) {
       body = [
-        const Text('Proves the connected radio is yours. Your radio signs a short message from the server. No password, and nothing goes over the air.'),
+        const Text('Your radio signs a short message from the server. No password, and nothing goes over the air.'),
         const SizedBox(height: Gap.m),
         if (connected)
           Card(

@@ -173,7 +173,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
     return [
       Text(restoring
           ? 'An earlier claim could not confirm this repeater\'s name was put back. Log in again and it will be restored.'
-          : 'Proves a repeater is yours: your radio logs in to it with its admin password. Nothing on the repeater is changed.'),
+          : 'Your radio logs in to the repeater with its admin password. Nothing on the repeater is changed.'),
       const SizedBox(height: Gap.m),
       if (!connected)
         Card(
@@ -270,7 +270,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         maxLength: 15,
         decoration: const InputDecoration(
           labelText: 'Repeater admin password',
-          helperText: 'Up to 15 characters. Not saved, never leaves this phone and your radio.',
+          helperText: 'Not saved. It never leaves this phone and your radio.',
           helperMaxLines: 3,
         ),
         onChanged: (_) => setState(() {}),

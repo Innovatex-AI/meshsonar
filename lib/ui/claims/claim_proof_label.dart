@@ -40,6 +40,9 @@ enum ClaimProofStyle {
   /// One line, `Proof: <the website's words>` (More > Observers).
   line,
 
+  /// The chip alone (a card of My radios; the words are on its Manage sheet).
+  chipOnly,
+
   /// The build 74 chip of Claimed radios, nothing more.
   legacyChip,
 }
@@ -55,6 +58,8 @@ class ClaimProofLabel extends StatelessWidget {
     switch (style) {
       case ClaimProofStyle.line:
         return Text('Proof: ${claimProofWords(method)}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant));
+      case ClaimProofStyle.chipOnly:
+        return _chip(context, claimProofShort(method));
       case ClaimProofStyle.legacyChip:
         return _chip(context, claimProofLegacy(method));
       case ClaimProofStyle.chip:

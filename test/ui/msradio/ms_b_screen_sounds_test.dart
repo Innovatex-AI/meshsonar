@@ -14,7 +14,9 @@ void main() {
         final rig = await MsBRig.paired(t);
         await msBPump(t, msSectionScreen(MsSection.screenSounds, rig.c)!, b: b);
         expect(find.byKey(const Key('msb-screen')), findsOneWidget);
-        expect(find.widgetWithText(TextField, 'KE4BFI Mobile'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing, reason: 'the name is on Radio settings');
+        expect(find.text('5 of 6'), findsOneWidget);
+        await msBTap(t, find.byKey(const Key('msb-set-events-open')));
         expect(find.text('Brightness: 80%'), findsOneWidget);
         expect(find.text('2 min'), findsOneWidget);
         for (final l in ['Direct messages', 'Channel messages', 'Mentions', 'Delivered', 'Not delivered', 'Low battery']) {
@@ -38,6 +40,7 @@ void main() {
       msBPhone(t);
       final rig = await MsBRig.paired(t);
       await msBPump(t, MsBScreenSoundsScreen(c: rig.c));
+      await msBTap(t, find.byKey(const Key('msb-set-events-open')));
       await msBTap(t, find.byKey(const Key('msb-set-event-channel')));
       expect(rig.bodies.last, 'events=63');
       expect(rig.r.events, 63);
@@ -57,17 +60,12 @@ void main() {
       await t.tap(find.text('5 min').last);
       await msBSettle(t);
       expect(rig.bodies.last, 'screen_timeout_ms=300000');
-      // name
-      await t.enterText(find.byKey(const Key('msb-set-name')), 'Truck');
-      await msBTap(t, find.byKey(const Key('msb-set-name-save')));
-      expect(rig.bodies.last, 'name=Truck');
-      expect(rig.r.name, 'Truck');
       // quiet hours start: start and end go together
       await msBTap(t, find.byKey(const Key('msb-set-quiet-start')));
       await t.tap(find.text('OK'));
       await msBSettle(t);
       expect(rig.bodies.last, 'quiet_start=1320&quiet_end=420');
-      expect(rig.api.where((q) => q == 'POST /settings').length, 9);
+      expect(rig.api.where((q) => q == 'POST /settings').length, 8);
       await msBEnd(t, rig);
     });
 
