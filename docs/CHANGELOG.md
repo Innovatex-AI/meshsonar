@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **The map starts with today's colors and names**, also with no internet. Place names are readable over satellite pictures.
 - **Announces and Trace name the repeaters on a path.** They showed short IDs.
 - **Read its battery** on a repeater that is not on your radio offers to add it. The page had nothing to pick and a button that did nothing.
+- Claiming a radio on a phone that is not set up yet says to set it up first. The button did nothing.
 - **Navigate opens the maps app on Android.** It opened a web page.
 - **Android's Back button closes the legend, the layers or a tapped repeater** before it leaves the map.
 - Telemetry: a long contact list folds to the one you picked, so the Ask button is on screen. Trace says when your contacts were read again.

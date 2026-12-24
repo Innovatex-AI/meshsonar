@@ -169,7 +169,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
     final picked = _key != null;
     final matches = _matches(s);
     final owned = picked && s.ownsRadio(_key!) && !restoring;
-    final canStart = connected && picked && !owned && _password.text.isNotEmpty;
+    final canStart = s.hasKey && connected && picked && !owned && _password.text.isNotEmpty;
     return [
       Text(restoring
           ? 'An earlier claim could not confirm this repeater\'s name was put back. Log in again and it will be restored.'
@@ -288,7 +288,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         Padding(
           padding: const EdgeInsets.only(top: Gap.s),
           child: Text(
-            !connected ? 'Needs a connected radio.' : (!picked ? 'Pick or paste a repeater.' : (owned ? 'This repeater is already yours.' : 'Enter the admin password.')),
+            !s.hasKey ? claimNeedsSetUp : !connected ? 'Needs a connected radio.' : (!picked ? 'Pick or paste a repeater.' : (owned ? 'This repeater is already yours.' : 'Enter the admin password.')),
             key: const Key('claim-why-not'),
             style: t.textTheme.bodySmall,
           ),
