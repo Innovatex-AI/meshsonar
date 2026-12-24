@@ -200,8 +200,8 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
               _sw('aa-overwrite', 'Replace the oldest when full', p.overwriteOldest, (v) => setState(() => p = p.copyWith(overwriteOldest: v)),
                   sub: 'When the contact list is full, the oldest contact that is not a favorite is replaced.'),
               const SizedBox(height: Gap.m),
-              Text('Only add nodes that are', style: Theme.of(context).textTheme.titleMedium),
-              Text('Max hops ${p.maxHops.clamp(0, 63)}: ${hopsLabel(p.maxHops.clamp(0, 63))}', key: const Key('aa-hops-value')),
+              Text('How far away a node may be', style: Theme.of(context).textTheme.titleMedium),
+              Text(p.maxHops <= 0 ? hopsLabel(0) : '${hopsLabel(p.maxHops.clamp(0, 63))} (max hops ${p.maxHops.clamp(0, 63)})', key: const Key('aa-hops-value')),
               Slider(
                 key: const Key('aa-hops-slider'),
                 min: 0,

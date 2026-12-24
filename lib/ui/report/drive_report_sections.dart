@@ -282,6 +282,59 @@ Color noiseLineColor(BuildContext context, double? medianDbm) => noiseVerdict(me
     ? MeshSonarColors.of(context).warning
     : Theme.of(context).colorScheme.onSurfaceVariant;
 
+/// One-line readings, each opening (and closing) its chart under it: (id, icon, reading, chart).
+/// Keys: `radio-row-<id>`, `radio-reading-<id>` ([keyPrefix] instead of `radio`).
+class ReadingRows extends StatefulWidget {
+  final List<(String, IconData, String, Widget)> rows;
+  final String keyPrefix;
+  final double inset;
+  const ReadingRows({super.key, required this.rows, this.keyPrefix = 'radio', this.inset = 14});
+  @override
+  State<ReadingRows> createState() => _ReadingRowsState();
+}
+
+class _ReadingRowsState extends State<ReadingRows> {
+  final Set<String> _open = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final rows = widget.rows;
+    final inset = widget.inset;
+    return Material(
+      type: MaterialType.transparency, // the card behind has a color: ink must paint on its own layer
+      child: Column(children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) Divider(height: 1, indent: inset, endIndent: inset),
+          Builder(builder: (context) {
+            final (id, icon, reading, chart) = rows[i];
+            final open = _open.contains(id);
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InkWell(
+                key: Key('${widget.keyPrefix}-row-$id'),
+                onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset, vertical: 10),
+                    child: Row(children: [
+                      Icon(icon, size: 20, color: t.colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(reading, key: Key('${widget.keyPrefix}-reading-$id'), style: t.textTheme.bodyLarge)),
+                      Icon(open ? Icons.expand_less : Icons.expand_more, color: t.colorScheme.onSurfaceVariant),
+                    ]),
+                  ),
+                ),
+              ),
+              if (open) Padding(padding: EdgeInsets.fromLTRB(inset, 0, inset, 14), child: chart),
+            ]);
+          }),
+        ],
+      ]),
+    );
+  }
+}
+
 // ---------------------------------------------------------------- one-line readings (Radio details, Round 5 D-11)
 
 /// "Noise floor: healthy, -111 dBm".

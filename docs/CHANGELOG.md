@@ -3,6 +3,28 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+141] — 2026-12-24 — Shorter screens, and what pressing every control found
+
+Nothing was taken away: rare rows and long explanations moved behind a closed line on the same page.
+
+- **Shorter pages** for the map's Layers sheet, Map guide, Drive report, Radio settings, the MeshSonar radio pages, My radios, claiming, planner, packet filter, packet page, Advanced ping and battery settings, How it works and Method.
+- **What MeshSonar shares** opens as one line for each kind of data. Tap a line for the full text, which is unchanged.
+- A test holds each of these pages to its new size (`countPage` in `test/support/page_count.dart`), so they do not grow back.
+- For developers: the walk that taps every control now also presses delete, reset and disconnect, on made-up accounts and radios only, and `scripts/walk_phone.sh` runs it on a simulator or an emulator.
+- **Saved plans** has one way to import. A radio that is not paired has no "Forget this radio".
+- **Android: a GPS setting that changed while the app was behind** applies the moment you open the app again.
+- Announce says the same thing on every page that offers it.
+- **The Drives list counted nearby checks nobody answered as pings sent**, so "Heard" read lower there than in the drive's own report. Both now say the same.
+- **One count of repeaters heard** in the drive report, the drive's page and Your progress. A repeater heard under a short and a long ID was counted twice on the drive's page.
+- **Unusual right now** names the observer and, on All regions, the region.
+- Battery: putting a changed setting back returns to the mode you had instead of staying Custom.
+- Switching off a kind of drive data now offers **Keep** as the main button; Delete is the red one under it.
+- The QR scanner's title can be read in the light theme (it was dark on black).
+- My radios says why when setting up the phone does not work.
+- **What's here and Nearby repeaters** name the repeaters you see on the map. On most phones both said there were none, because they read a list that is only filled when the launch sync has failed.
+- Radio settings, auto-add: the distance reads "Any distance" or "Up to 2 repeaters (max hops 3)".
+- Map style: "Color repeaters by" offers **Nothing**, the website's word, instead of "Nothing (neutral)".
+
 ## [1.0.26+140] — 2026-12-24 — Drives keep recording with the screen off
 
 - **A drive keeps recording with the screen off after the car stood still.** After three minutes parked the app changed how it asks the phone for its position. With location on "While Using" and the screen off the phone refused that, and the drive recorded nothing more until the app was opened. Location now stays on for the whole drive, on iPhone and Android.

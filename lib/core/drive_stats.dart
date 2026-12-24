@@ -1,5 +1,6 @@
 // Numbers about one saved drive, computed from its pings: distance, duration, heard %, SNR, repeaters.
 // Pure functions (no widgets) so the drives list, the detail screen and tests share one definition.
+import 'heard.dart' show RepeaterLookup, canonicalHeardIds, heardIdsOf;
 import 'dart:math' as math;
 
 import 'model.dart';
@@ -62,7 +63,9 @@ class DriveStats {
 
   int? get heardPercent => txPings == 0 ? null : (100 * heard / txPings).round();
 
-  static DriveStats of(DriveSession session, List<DrivePing> pings) {
+  /// [lookup]: the known repeaters, so one heard under a short and a long ID counts once ([canonicalHeardIds]), as in the
+  /// drive report.
+  static DriveStats of(DriveSession session, List<DrivePing> pings, {RepeaterLookup? lookup}) {
     final sorted = List.of(pings)..sort((a, b) => a.ts.compareTo(b.ts));
     var dist = 0.0;
     for (var i = 1; i < sorted.length; i++) {
@@ -77,13 +80,14 @@ class DriveStats {
     final snrs = <double>[];
     final pingBestById = <String, double?>{};
     var multiHop = 0;
+    final canon = canonicalHeardIds(heardIdsOf(sorted), lookup ?? RepeaterLookup.empty);
     final counts = <String, int>{};
     final best = <String, double>{};
     for (final p in sorted) {
       double? pingBest;
       final seen = <String>{};
       void hear(String rep, double? snr) {
-        final k = rep.toLowerCase();
+        final k = canon[rep.toLowerCase()] ?? rep.toLowerCase();
         if (seen.add(k)) counts[k] = (counts[k] ?? 0) + 1;
         if (snr != null) {
           if (best[k] == null || snr > best[k]!) best[k] = snr;

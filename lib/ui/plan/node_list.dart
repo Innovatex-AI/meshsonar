@@ -6,7 +6,7 @@
 // Build 77 (round 4): a planned place is a "spot", a real one a "repeater"; the list offers "Add a spot" (the planner's
 // crosshair, P-U3) next to "Add from the network"; Navigate for a spot is in its editor (the selected spot is one line).
 //
-// Keys: 'plan-node-list', 'plan-list-node-<id>', 'plan-node-edit-<id>', 'plan-node-add-spot', 'plan-node-add'; editor 'node-editor', 'node-name', 'node-status',
+// Keys: 'plan-node-list', 'plan-node-more' (the spots past the first [planListOpen]), 'plan-list-node-<id>', 'plan-node-edit-<id>', 'plan-node-add-spot', 'plan-node-add'; editor 'node-editor', 'node-name', 'node-status',
 // 'node-role', 'node-mine', 'node-height', 'node-tx', 'node-gain', 'node-cable', 'node-mount', 'node-move', 'node-delete';
 // picker 'node-picker', 'node-picker-search', 'node-pick-<key>', 'node-picker-empty', 'node-picker-spot'. Drive hand-off
 // (J4): 'plan-node-drive' in the editor, holding drive_next_card.dart's 'drive-target-navigate' / 'drive-target-show-map'.
@@ -110,6 +110,9 @@ class PlanNodeDriveActions extends StatelessWidget {
 
 // ------------------------------------------------------------------------------------------------ the list
 
+/// Rows a plan's list shows before "N more spots".
+const int planListOpen = 3;
+
 class NodeList extends StatelessWidget {
   final PlanController controller;
   final String? selectedId;
@@ -127,13 +130,26 @@ class NodeList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final nodes = controller.nodes;
+    // A long plan shows its first spots; the rest wait behind one row.
+    final open = nodes.length > planListOpen + 1 ? nodes.take(planListOpen).toList() : nodes;
+    final rest = nodes.skip(open.length).toList();
+    Widget row(PlanNode n) => AppListTile(
+          key: Key('plan-list-node-${n.id}'),
+          contentPadding: EdgeInsets.zero,
+          selected: n.id == selectedId,
+          leading: AppSymbolIcon(nodeSymbol(n), color: n.id == selectedId ? t.colorScheme.primary : null),
+          title: Text(n.name),
+          subtitle: Text(nodeSummary(n, context)),
+          onTap: () => onSelect(n.id),
+          trailing: IconButton(
+            key: Key('plan-node-edit-${n.id}'),
+            constraints: const BoxConstraints(minWidth: Hit.min, minHeight: Hit.min),
+            tooltip: 'Edit ${n.name}',
+            onPressed: () => onEdit(n.id),
+            icon: const AppSymbolIcon(AppSymbols.squareAndPencil),
+          ),
+        );
     return Column(key: const Key('plan-node-list'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Semantics(
-          header: true,
-          child: Text('In this plan (${nodes.length} of ${Plan.maxNodes})', style: t.textTheme.titleSmall),
-        ),
-      ]),
       // Round 4 P-U3: a button path to a new spot (press and hold the map still works). An empty plan shows the
       // planner's first-run card instead of this list (P-V2).
       Wrap(spacing: Gap.s, runSpacing: 0, children: [
@@ -152,22 +168,12 @@ class NodeList extends StatelessWidget {
           label: const Text('Add from the network'),
         ),
       ]),
-      for (final n in nodes)
-        AppListTile(
-          key: Key('plan-list-node-${n.id}'),
-          contentPadding: EdgeInsets.zero,
-          selected: n.id == selectedId,
-          leading: AppSymbolIcon(nodeSymbol(n), color: n.id == selectedId ? t.colorScheme.primary : null),
-          title: Text(n.name),
-          subtitle: Text(nodeSummary(n, context)),
-          onTap: () => onSelect(n.id),
-          trailing: IconButton(
-            key: Key('plan-node-edit-${n.id}'),
-            constraints: const BoxConstraints(minWidth: Hit.min, minHeight: Hit.min),
-            tooltip: 'Edit ${n.name}',
-            onPressed: () => onEdit(n.id),
-            icon: const AppSymbolIcon(AppSymbols.squareAndPencil),
-          ),
+      for (final n in open) row(n),
+      if (rest.isNotEmpty)
+        PlanFold(
+          key: const Key('plan-node-more'),
+          title: '${rest.length} more spots',
+          builder: (_) => [for (final n in rest) row(n)],
         ),
     ]);
   }

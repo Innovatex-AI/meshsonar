@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:meshsonar/core/drive_gps_tuning.dart';
@@ -200,9 +201,14 @@ void main() {
     await pumpEventQueue();
     expect(hub.starts, 1);
     front = true;
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(s);
+    }
+    await pumpEventQueue();
+    expect(hub.starts, 2, reason: 'made up for once the app is in front');
     tuning.mode = DriveGpsMode.standard;
     await pumpEventQueue();
-    expect(hub.starts, 2);
+    expect(hub.starts, 3);
     await sub.cancel();
   });
 }

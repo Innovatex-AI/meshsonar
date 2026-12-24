@@ -16,6 +16,7 @@
 import 'drive_report.dart' show cellIndexOf;
 import 'time_format.dart' as tf;
 import 'drive_stats.dart';
+import 'heard.dart' show RepeaterLookup, canonicalHeardIds, heardIdsOf;
 import 'model.dart';
 
 /// One drive in the roll-up.
@@ -168,23 +169,19 @@ class PersonalProgress {
     List<(DriveSession, List<DrivePing>)> drives, {
     DateTime? now,
     DateTime Function(DateTime utc)? wall,
+    RepeaterLookup? lookup,
   }) {
     final local = wall ?? (DateTime t) => tf.wallClock(t);
     final sorted = List.of(drives)..sort((a, b) => a.$1.startedAt.compareTo(b.$1.startedAt));
     final seenCells = <(int, int)>{};
     final seenIds = <String>{};
-    bool seenId(String id) {
-      if (seenIds.contains(id)) return true;
-      for (final o in seenIds) {
-        if (o.startsWith(id) || id.startsWith(o)) return true;
-      }
-      return false;
-    }
+    // One repeater under a short and a long ID counts once, as in the drive report.
+    final canon = canonicalHeardIds([for (final (_, pings) in sorted) ...heardIdsOf(pings)], lookup ?? RepeaterLookup.empty);
 
     final out = <ProgressDrive>[];
     final noiseSum = List<double>.filled(24, 0), noiseN = List<int>.filled(24, 0);
     for (final (ses, pings) in sorted) {
-      final stats = DriveStats.of(ses, pings);
+      final stats = DriveStats.of(ses, pings, lookup: lookup);
       final cells = <(int, int)>{};
       var newCells = 0, newReps = 0;
       final noise = <double>[];
@@ -195,11 +192,8 @@ class PersonalProgress {
           cells.add(c);
           if (seenCells.add(c)) newCells++;
         }
-        final ids = [for (final e in p.echoes) e.repeater.toLowerCase(), if (p.neighbor != null) p.neighbor!.repeater.toLowerCase()];
-        for (final id in ids) {
-          if (id.isEmpty || seenId(id)) continue;
-          seenIds.add(id);
-          newReps++;
+        for (final id in heardIdsOf([p])) {
+          if (id.isNotEmpty && seenIds.add(canon[id.toLowerCase()]!)) newReps++;
         }
         final nf = p.noiseFloorDbm;
         if (nf != null && nf.isFinite) {

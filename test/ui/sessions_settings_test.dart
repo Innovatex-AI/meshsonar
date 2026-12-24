@@ -102,7 +102,7 @@ void main() {
     await openDrivesTab(tester);
     await tester.pumpAndSettle();
     await tapDelete(tester, 's');
-    expect(find.textContaining('2 of 2 pings are not uploaded yet'), findsOneWidget);
+    expect(find.textContaining('It is not uploaded yet and will be lost.'), findsOneWidget);
   });
 
   testWidgets('without a key: the drive is on this phone only and Check key opens the driver key setting', (tester) async {
@@ -115,7 +115,7 @@ void main() {
     // Round 5 D-3: no Upload button that could only show a toast.
     expect(find.byKey(const ValueKey('sync-s')), findsNothing);
     expect(find.text('On this phone only'), findsOneWidget);
-    expect(find.text('1 ping saved on this phone. Uploads start once the server confirms this phone.'), findsOneWidget);
+    expect(find.text('Saved on this phone. Uploads start once the server confirms this phone.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('check-key')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-section-driver')), findsOneWidget);

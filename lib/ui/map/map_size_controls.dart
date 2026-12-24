@@ -11,6 +11,7 @@ import '../../core/map_prefs.dart';
 import '../design/tokens.dart' show Gap;
 import 'active_map_definition.dart';
 import 'icon_set_painter.dart';
+import 'layers/layers_sheet.dart' show SheetFold;
 
 /// The "Icon size" and "Text size" rows, together or one at a time.
 class MapSizeControls extends StatelessWidget {
@@ -59,7 +60,7 @@ class MapSizeControls extends StatelessWidget {
   }
 }
 
-/// "Colour nodes by": Nothing (neutral) / Status / Short ID size / Role (options the server marks unavailable are left out).
+/// "Colour nodes by": Nothing / Status / Short ID size / Role (options the server marks unavailable are left out).
 /// Renders nothing when the definition in use has no `variables.colourBy`.
 class ColourByControl extends StatelessWidget {
   final MapPrefs? prefs;
@@ -182,9 +183,15 @@ class MapLookControls extends StatelessWidget {
             MapSizeControls(prefs: p, text: false),
             chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name and ID'), LookOption('name', 'Name'), LookOption('hash', 'Short ID')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
             MapSizeControls(prefs: p, icon: false),
-            chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
-            chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
-            chips('ink', 'Name color', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
+            SheetFold(
+              toggleKey: const Key('map-look-names-toggle'),
+              title: 'Name style, font and color',
+              children: [
+                chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
+                chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
+                chips('ink', 'Name color', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),
+              ],
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: Padding(

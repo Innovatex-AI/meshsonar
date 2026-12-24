@@ -8,7 +8,7 @@
 //
 // Keys: 'layers-sheet', 'layers-done', 'layers-base-map', 'base-map-<id>', 'layers-group-<sectionId>', the switch per layer from
 // [layerSwitchKey], 'layer-<id>-status', 'layer-<id>-retry', 'layer-<id>-key', 'layer-color-snr', 'layer-color-result',
-// 'layers-growth', 'layers-tab-<layers|filters|style>', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
+// 'layers-growth', 'layers-more-coverage-toggle', 'layers-more-repeaters-toggle', 'layers-tab-<layers|filters|style>', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
 // 'network-legend'.
 import '../../../core/time_format.dart' as tf;
 import 'dart:math' as math;
@@ -165,9 +165,18 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     ];
     Widget section(String id, String fallback) => _SectionLabel(sec[id] ?? fallback, key: Key('layers-group-$id'));
 
-    final coverage = rowsOf(['predicted', kHeardCellsLayerId, 'redundancy']);
+    // The layers few people switch: one closed line, with how many are on. A fold for one row would save nothing.
+    List<Widget> folded(String id, String title, List<String> order, List<Widget> children) {
+      final here = [for (final x in order) if (ids.contains(x) && !notHere.contains(x)) x];
+      if (here.length < 2) return children;
+      final on = here.where(st.isOn).length;
+      return [SheetFold(key: Key('layers-$id'), toggleKey: Key('layers-$id-toggle'), title: title, trailing: on == 0 ? null : '$on on', children: children)];
+    }
+
+    const coverageMore = [kHeardCellsLayerId, 'redundancy'];
+    final coverage = [...rowsOf(['predicted']), ...folded('more-coverage', 'More coverage', coverageMore, rowsOf(coverageMore))];
     final mine = rowsOf(['hexes', 'pings', 'heard', kPlanLayerId], sub: {'pings'});
-    final repeaterRows = _repeaterRows(context, st, ids, notHere, drive);
+    final repeaterRows = _repeaterRows(context, st, ids, notHere, drive, folded);
     final people = rowsOf([kFriendsLayerId, 'observers', 'phones']);
     final filters = drive?.activeFilterCount ?? 0;
     final tab = drive == null && _tab == LayersTab.filters ? LayersTab.layers : _tab;
@@ -214,7 +223,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
               ),
               // What this map cannot draw: one line, open for the reasons (never hidden).
               if (notHere.isNotEmpty)
-                _Fold(
+                SheetFold(
                   key: const Key('layers-not-here'),
                   toggleKey: const Key('layers-not-here-toggle'),
                   title: 'Not on this map',
@@ -246,7 +255,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
 
   /// Repeaters: one switch (This region / Everywhere), then its options: names (and all names while driving), estimated
   /// positions, lines when tapped, link quality.
-  List<Widget> _repeaterRows(BuildContext context, MapLayerState st, Set<String> ids, List<String> notHere, DriveMapModel? drive) {
+  List<Widget> _repeaterRows(BuildContext context, MapLayerState st, Set<String> ids, List<String> notHere, DriveMapModel? drive, List<Widget> Function(String, String, List<String>, List<Widget>) folded) {
     bool has(String id) => ids.contains(id) && !notHere.contains(id);
     final out = <Widget>[];
     final region = has(kRosterLayerId), everywhere = has(kNetworkLayerId);
@@ -277,10 +286,12 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
         ));
       }
     }
-    for (final id in const ['estimated', 'links', 'snrlinks']) {
-      if (has(id)) out.addAll(_layer(context, layerSpec(id)!, st, sub: region || everywhere));
-    }
-    if (drive != null && has('snrlinks') && st.isOn('snrlinks')) out.addAll(_backboneRows(context, st, drive));
+    const more = ['estimated', 'links', 'snrlinks'];
+    out.addAll(folded('more-repeaters', 'More repeater options', more, [
+      for (final id in more)
+        if (has(id)) ..._layer(context, layerSpec(id)!, st, sub: region || everywhere),
+      if (drive != null && has('snrlinks') && st.isOn('snrlinks')) ..._backboneRows(context, st, drive),
+    ]));
     return out;
   }
 
@@ -488,19 +499,19 @@ class _RepeaterScope extends StatelessWidget {
   }
 }
 
-/// One closed line that opens in place (Icons and colors, Not on this map).
-class _Fold extends StatefulWidget {
+/// One closed line that opens in place (More coverage, More repeater options, Name style, Not on this map).
+class SheetFold extends StatefulWidget {
   final String title;
   final String? trailing;
   final Key toggleKey;
   final List<Widget> children;
-  const _Fold({super.key, required this.title, this.trailing, required this.toggleKey, required this.children});
+  const SheetFold({super.key, required this.title, this.trailing, required this.toggleKey, required this.children});
 
   @override
-  State<_Fold> createState() => _FoldState();
+  State<SheetFold> createState() => _SheetFoldState();
 }
 
-class _FoldState extends State<_Fold> {
+class _SheetFoldState extends State<SheetFold> {
   bool _open = false;
 
   @override

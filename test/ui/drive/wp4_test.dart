@@ -1,14 +1,13 @@
 // Drive WP4: the map inspector (opens on a tap and stays; nothing locks it since build 76) and the Nearby repeaters list.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshsonar/core/region_repeaters_api.dart';
+import 'package:meshsonar/core/repeater_points.dart';
 import 'package:meshsonar/ui/drive/panel/panel_medium.dart';
 import 'package:meshsonar/ui/map/map_info_panel.dart';
 
 Widget host(Widget child) => MaterialApp(home: Scaffold(body: Align(alignment: Alignment.bottomCenter, child: child)));
 
-RegionRepeater rr(String key, String? name, double? lat, double? lon, {String role = 'repeater'}) =>
-    RegionRepeater(key: key, hashPrefix: key.substring(0, 2), name: name, role: role, lat: lat, lon: lon);
+MapRepeaterRow rr(String key, String? name, double lat, double lon, {bool isRoom = false}) => MapRepeaterRow(key: key, name: name, lat: lat, lon: lon, isRoom: isRoom);
 
 void main() {
   testWidgets('idle: the panel expands to its body on tap and stays until closed', (tester) async {
@@ -33,16 +32,14 @@ void main() {
     expect(tester.getSize(find.byKey(const Key('link-clear'))).height, greaterThanOrEqualTo(48));
   });
 
-  test('nearestRepeaters: nearest first, only placed repeaters and rooms, three at most', () {
+  test('nearestRepeaters: nearest first, three at most, a short ID when it sent no name', () {
     final list = nearestRepeaters([
       rr('aa11', 'Far', 40.5, -83.0),
       rr('bb22', 'Near', 39.9625, -82.9988),
-      rr('cc33', 'Unplaced', null, null),
-      rr('dd44', 'Companion', 39.9626, -82.9989, role: 'companion'),
-      rr('ee55', 'Room', 39.97, -83.0, role: 'room'),
-      rr('ff66', 'Mid', 40.0, -83.0),
+      rr('ee55', 'Room', 39.97, -83.0, isRoom: true),
+      rr('ff66aabbccdd', null, 40.0, -83.0),
     ], 39.9612, -82.9988);
-    expect([for (final n in list) n.name], ['Near', 'Room', 'Mid']);
+    expect([for (final n in list) n.name], ['Near', 'Room', 'FF66AA']);
     expect(list.first.distanceM, lessThan(list[1].distanceM));
     expect(list.length, 3);
   });

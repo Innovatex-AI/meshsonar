@@ -332,12 +332,12 @@ class _WeatherBody extends StatelessWidget {
     final pal = chartPalette(context);
     final snaps = loaded.result.env.snapshots;
     final sum = summarizeWeather(snaps)!;
-    final out = <Widget>[];
-    void add(Widget w) => out.addAll([const SizedBox(height: 16), w]);
+    final out = <Widget>[], charts = <Widget>[]; // the charts and every hour open from one closed line
+    void add(Widget w) => charts.addAll([const SizedBox(height: 16), w]);
 
     out.add(
       Text(
-        'Hourly weather model values for the area (about ${u.about(5000)}), not measured by your radio. ${timesCaption()}',
+        'From a weather model for the area (about ${u.about(5000)}).',
         style: t.textTheme.bodySmall,
       ),
     );
@@ -390,7 +390,8 @@ class _WeatherBody extends StatelessWidget {
         ),
     ];
     if (tiles.isNotEmpty) {
-      add(
+      out.addAll([
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -418,7 +419,7 @@ class _WeatherBody extends StatelessWidget {
               ),
           ],
         ),
-      );
+      ]);
     }
 
     DateTime local(WeatherSnapshot e) => e.at; // the instant; labels go through the time formatter
@@ -440,7 +441,7 @@ class _WeatherBody extends StatelessWidget {
               '${temps.length} hour${temps.length == 1 ? '' : 's'}, temperature from ${u.temperature(sum.tempMinC!)} to '
               '${u.temperature(sum.tempMaxC!)}; first ${u.temperature(temps.first.$2)}, last ${u.temperature(temps.last.$2)}.'
               '${sum.dewPointMinC == null ? '' : ' Dew point from ${u.temperature(sum.dewPointMinC!)} to ${u.temperature(sum.dewPointMaxC!)}.'}',
-          caption: 'Air temperature and dew point ${u.heightImperial ? 'six feet' : 'two meters'} above ground, model value for about a ${u.about(5000)} cell. Hourly.',
+          caption: '${u.heightImperial ? 'Six feet' : 'Two meters'} above ground. ${timesCaption()}',
           startWithTable: temps.length < _minLine,
           table: ChartTable(
             head: ['Time', 'Temperature', 'Dew point'],
@@ -500,7 +501,7 @@ class _WeatherBody extends StatelessWidget {
           summary:
               '${winds.length} hour${winds.length == 1 ? '' : 's'}, average ${u.speed(sum.windMeanMs!)}, highest '
               '${u.speed(sum.windMaxMs!)}${sum.windMeanDirDeg == null ? '' : ', mostly from ${compassPoint(sum.windMeanDirDeg!)}'}.',
-          caption: 'Wind ${u.heightImperial ? '33 feet' : 'ten meters'} above ground, model value. The direction is where the wind comes from.',
+          caption: 'Wind ${u.heightImperial ? '33 feet' : 'ten meters'} above ground. The direction is where the wind comes from.',
           startWithTable: winds.length < _minLine,
           table: ChartTable(
             head: ['Time', 'Wind'],
@@ -553,9 +554,7 @@ class _WeatherBody extends StatelessWidget {
               '${station.length} hour${station.length == 1 ? '' : 's'}.'
               '${phone.isEmpty ? ' No phone barometer readings for this drive.' : ' ${phone.length} phone barometer readings.'}'
               '${diff == null ? '' : ' The phone read $diff.'}',
-          caption:
-              'Station pressure: a model value for about a ${u.about(5000)} cell, hourly. Phone barometer: measured inside the car '
-              '(cabin pressure), so a small offset is normal.',
+          caption: phone.isEmpty ? null : 'Phone barometer: measured inside the car (cabin pressure), so a small offset is normal.',
           startWithTable: station.length + phone.length < _minLine,
           table: ChartTable(
             head: const ['Time', 'Station pressure (model)', 'Phone barometer'],
@@ -589,7 +588,7 @@ class _WeatherBody extends StatelessWidget {
         ),
       );
       if (diff != null) {
-        out.add(
+        charts.add(
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
@@ -600,11 +599,11 @@ class _WeatherBody extends StatelessWidget {
           ),
         );
       } else if (phone.isEmpty) {
-        out.add(
+        charts.add(
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'No phone barometer readings were recorded with this drive, so there is nothing to compare.',
+              'No phone barometer readings on this drive to compare.',
               key: const Key('weather-pressure-nophone'),
               style: t.textTheme.bodySmall,
             ),
@@ -616,8 +615,33 @@ class _WeatherBody extends StatelessWidget {
     // Every hourly value, so precipitation, humidity and cloud are not tile-only.
     add(_HourlyTable(snaps: snaps, u: u));
 
-    out.addAll([const SizedBox(height: 12), _CreditLine()]);
+    out.addAll([const SizedBox(height: 4), _Hourly(children: charts), _CreditLine()]);
     return out;
+  }
+}
+
+/// "Charts and hourly values": one closed line that opens the charts and the table.
+class _Hourly extends StatelessWidget {
+  final List<Widget> children;
+  const _Hourly({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Material(
+      type: MaterialType.transparency, // the card behind has a color: ink must paint on its own layer
+      child: Theme(
+        data: t.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: const Key('weather-hourly'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: EdgeInsets.zero,
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          title: Text('Charts and hourly values', style: t.textTheme.titleSmall),
+          children: children,
+        ),
+      ),
+    );
   }
 }
 
@@ -628,62 +652,47 @@ class _HourlyTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     String v(double? x, String Function(double) f) => x == null ? '—' : f(x);
-    return Material(
-      type: MaterialType.transparency, // the card behind has a colour: ink must paint on its own layer
-      child: Theme(
-        data: t.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          key: const Key('weather-hourly'),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          title: Text('All hourly values', style: t.textTheme.titleSmall),
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: 16,
-                headingRowHeight: 36,
-                dataRowMinHeight: 32,
-                dataRowMaxHeight: 36,
-                columns: const [
-                  DataColumn(label: Text('Time')),
-                  DataColumn(label: Text('Temp')),
-                  DataColumn(label: Text('Dew point')),
-                  DataColumn(label: Text('Humidity')),
-                  DataColumn(label: Text('Wind')),
-                  DataColumn(label: Text('Precipitation')),
-                  DataColumn(label: Text('Cloud')),
-                  DataColumn(label: Text('Pressure')),
-                ],
-                rows: [
-                  for (final e in snaps)
-                    DataRow(
-                      cells: [
-                        DataCell(Text(_hm(e.at))),
-                        DataCell(Text(v(e.temperatureC, u.temperature))),
-                        DataCell(Text(v(e.dewPointC, u.temperature))),
-                        DataCell(
-                          Text(v(e.humidityPct, (x) => '${x.round()}%')),
-                        ),
-                        DataCell(
-                          Text(
-                            e.windMs == null
-                                ? '—'
-                                : '${u.speed(e.windMs!)}${e.windDirDeg == null ? '' : ' ${compassPoint(e.windDirDeg!)}'}',
-                          ),
-                        ),
-                        DataCell(Text(v(e.precipMm, u.precipitation))),
-                        DataCell(Text(v(e.cloudPct, (x) => '${x.round()}%'))),
-                        DataCell(Text(v(e.pressureHpa, u.pressure))),
-                      ],
-                    ),
-                ],
-              ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        columnSpacing: 16,
+        headingRowHeight: 36,
+        dataRowMinHeight: 32,
+        dataRowMaxHeight: 36,
+        columns: const [
+          DataColumn(label: Text('Time')),
+          DataColumn(label: Text('Temp')),
+          DataColumn(label: Text('Dew point')),
+          DataColumn(label: Text('Humidity')),
+          DataColumn(label: Text('Wind')),
+          DataColumn(label: Text('Precipitation')),
+          DataColumn(label: Text('Cloud')),
+          DataColumn(label: Text('Pressure')),
+        ],
+        rows: [
+          for (final e in snaps)
+            DataRow(
+              cells: [
+                DataCell(Text(_hm(e.at))),
+                DataCell(Text(v(e.temperatureC, u.temperature))),
+                DataCell(Text(v(e.dewPointC, u.temperature))),
+                DataCell(
+                  Text(v(e.humidityPct, (x) => '${x.round()}%')),
+                ),
+                DataCell(
+                  Text(
+                    e.windMs == null
+                        ? '—'
+                        : '${u.speed(e.windMs!)}${e.windDirDeg == null ? '' : ' ${compassPoint(e.windDirDeg!)}'}',
+                  ),
+                ),
+                DataCell(Text(v(e.precipMm, u.precipitation))),
+                DataCell(Text(v(e.cloudPct, (x) => '${x.round()}%'))),
+                DataCell(Text(v(e.pressureHpa, u.pressure))),
+              ],
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

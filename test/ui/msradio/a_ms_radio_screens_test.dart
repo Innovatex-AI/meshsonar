@@ -202,7 +202,7 @@ void main() {
       expect(find.byKey(const Key('ms-radio-name')), findsOneWidget);
       expect(find.text('KE4BFI Mobile'), findsOneWidget);
       expect(find.text('Not paired'), findsOneWidget);
-      final keys = ['pairing', 'overview', 'sharing', 'log', 'mapPack', 'firmware', 'screenSounds', 'pairedApps'];
+      final keys = ['pairing', 'overview', 'sharing', 'log', 'mapPack', 'firmware', 'screenSounds'];
       for (final gone in ['luaApps', 'rfTools']) {
         expect(find.byKey(Key('ms-section-$gone')), findsNothing, reason: 'removed with radio firmware 0.3');
       }
@@ -211,7 +211,6 @@ void main() {
         final f = find.byKey(Key('ms-section-$k'));
         await tester.scrollUntilVisible(f, 100, scrollable: list);
         expect(f, findsOneWidget);
-        expect(find.descendant(of: f, matching: find.text('Pair first')), k == 'pairing' ? findsNothing : findsOneWidget, reason: k);
         // the row above it is the one before it in MsSection order
         final i = keys.indexOf(k);
         if (i > 0) {
@@ -220,6 +219,8 @@ void main() {
         }
       }
       expect(find.byKey(const Key('ms-section-owner')), findsNothing);
+      expect(find.byKey(const Key('ms-section-pairedApps')), findsNothing, reason: 'a row on Pairing');
+      expect(find.text('Pair first to open the rest.'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('ms-section-overview')), -100, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('ms-section-overview')));
       await tester.pumpAndSettle();
@@ -233,7 +234,7 @@ void main() {
       final rig = Rig();
       final c = await rig.paired(tester);
       await pumpHome(tester, MsRadioPage(controller: c));
-      expect(find.text('Pair first'), findsNothing);
+      expect(find.textContaining('Pair first'), findsNothing);
       for (final t in ['Pairing', 'Overview', 'Sharing', 'Radio log']) {
         expect(find.text(t), findsOneWidget);
       }
@@ -292,6 +293,7 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('ms-pair-end-title'))).data, 'This is not the radio you are connected to');
       expect(rig.radio.lastFinishText, isNull);
       expect(rig.radio.issuedTokens, isEmpty);
+      expect(find.byKey(const Key('ms-forget')), findsNothing, reason: 'nothing left to forget');
       expect(find.byKey(const Key('ms-pairing-retry')), findsNothing);
     });
 
@@ -334,7 +336,6 @@ void main() {
         expect(find.text('1 h 0 min'), findsOneWidget);
         expect(find.text('Home'), findsOneWidget);
         expect(find.text('Strong (-58 dBm)'), findsOneWidget);
-        expect(find.text('Connected to MeshSonar (CMH)'), findsOneWidget);
         expect(find.text('heltec_v4_touch'), findsNothing); // the model "..." is shown, not the id
         expect(find.textContaining('(from GPS)'), findsOneWidget);
         // memory only in the Details fold
@@ -343,6 +344,7 @@ void main() {
         await tester.tap(find.byKey(const Key('ms-overview-details')));
         await tester.pumpAndSettle();
         expect(find.text('Free memory'), findsOneWidget);
+        expect(find.text('Board'), findsOneWidget);
         expect(find.text('910.525 MHz'), findsOneWidget);
         expect(rig.radio.requests, contains('GET /api/app/v1/status (fixture)'));
       });
@@ -378,7 +380,7 @@ void main() {
         MsLogScreen.debugDocs = () async => tmp;
         MsLogScreen.debugShare = (f) async => shared = f;
         await pumpHome(tester, MsLogScreen(c), brightness: b);
-        expect(find.text('Waiting to upload'), findsOneWidget);
+        expect(find.text('Waiting'), findsOneWidget);
         expect(find.text('Sent later'), findsOneWidget);
         expect(find.byKey(const Key('chart-ms-log-hourly')), findsOneWidget);
         await tester.scrollUntilVisible(find.byKey(const Key('ms-log-save')), 200, scrollable: find.byType(Scrollable).first);
@@ -428,6 +430,9 @@ void main() {
         expect(find.text('03A107'), findsOneWidget);
         expect(find.text('192.168.1.77'), findsWidgets);
         expect(find.text('meshsonar-03a107bf.local'), findsOneWidget);
+        expect(find.byKey(const Key('ms-pair-signed')), findsNothing, reason: 'paired: the ways to pair are folded');
+        await tester.tap(find.byKey(const Key('ms-pair-again')));
+        await tester.pumpAndSettle();
         await reveal(tester, find.byKey(const Key('ms-pair-signed')));
         expect(find.text('Pair again over Wi-Fi'), findsOneWidget);
         await reveal(tester, find.byKey(const Key('ms-enter-address')));
@@ -435,6 +440,10 @@ void main() {
         expect(find.text('Enter address'), findsOneWidget);
         await tester.scrollUntilVisible(find.byKey(const Key('ms-forget')), 100, scrollable: find.byType(Scrollable).first);
         expect(find.text('Forget this radio'), findsOneWidget);
+        await reveal(tester, find.byKey(const Key('ms-section-pairedApps')));
+        await tester.tap(find.byKey(const Key('ms-section-pairedApps')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ms-paired-apps-screen')), findsOneWidget);
       });
     }
 

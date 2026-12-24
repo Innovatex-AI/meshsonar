@@ -112,6 +112,7 @@ void main() {
     expect(find.textContaining("doesn't recognize that key"), findsOneWidget);
     expect(h.settings.saved.driverKey, isNull);
     expect(find.byKey(const Key('key-paste')), findsOneWidget, reason: 'still on the entry form');
+    expect(h.state.keySetupError, isNull, reason: '"Set up this phone now" is not about a pasted key');
   });
 
   testWidgets('a server error while checking shows a plain error and saves nothing', (tester) async {

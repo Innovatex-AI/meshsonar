@@ -3,7 +3,7 @@
 // repeater is the admin login over your own radio (the server's `login` method); nothing on a repeater is changed, and each
 // repeater's admin password is typed per row, held by the running flow only and never stored.
 //
-// Plain public constructor: Claimed radios opens it (button "Claim several repeaters", shown while AppState.repeaterBatchEnabled).
+// Plain public constructor: My radios opens it (button "Claim repeaters", shown while AppState.repeaterBatchEnabled).
 import 'package:flutter/material.dart';
 import '../drive/drive_controls.dart' show openConnect;
 
@@ -81,7 +81,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Claim several repeaters')),
+        appBar: AppBar(title: const Text('Claim repeaters')),
         body: SafeArea(
           child: ListView(
             key: const Key('claim-several-screen'),

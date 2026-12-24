@@ -44,6 +44,7 @@ import '../../radio/simulator.dart' show defaultSimulatedRepeaters;
 import 'drive_counts.dart';
 import '../map/active_map_definition.dart';
 import '../map/coverage_timeline_controller.dart';
+import '../../core/repeater_points.dart' show MapRepeaterRow, isPlaceable;
 import '../map/layers/app_repeater_feed.dart';
 import '../map/layers/layers_model.dart';
 import '../map/layers/map_layer.dart';
@@ -813,6 +814,32 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       _repeaters = sim ? [...src, ...simulatorRepeaters] : src;
     }
     return _repeaters;
+  }
+
+  List<Object>? _knownSrc;
+  List<MapRepeaterRow> _known = const [];
+
+  /// Every repeater and room server a "nearest" list may name: the viewed region's roster as the map holds it, the
+  /// ones drawn from [repeaters], and the whole-network list while its layer is on. A repeater in view on the map is
+  /// always in here.
+  List<MapRepeaterRow> get knownRepeaters {
+    final roster = repeaterFeed.region.rows, drawn = repeaters;
+    final network = layerState.isOn(kNetworkLayerId) ? repeaterFeed.global.rows : const <MapRepeaterRow>[];
+    final was = _knownSrc;
+    if (was != null && identical(was[0], roster) && identical(was[1], drawn) && identical(was[2], network)) return _known;
+    _knownSrc = [roster, drawn, network];
+    final byKey = <String, MapRepeaterRow>{};
+    for (final r in roster) {
+      final role = repeaterFeed.rosterDetail(r.key)?.role;
+      if (role == null || role == 'repeater' || role == 'room') byKey[r.key.toLowerCase()] = r;
+    }
+    for (final r in drawn) {
+      byKey.putIfAbsent(r.key.toLowerCase(), () => MapRepeaterRow(key: r.key, name: r.name, lat: r.lat, lon: r.lon, isRoom: r.isRoom));
+    }
+    for (final r in network) {
+      byKey.putIfAbsent(r.key.toLowerCase(), () => r);
+    }
+    return _known = List.unmodifiable(byKey.values.where(isPlaceable));
   }
 
   List<HeardView> _snapshot() {

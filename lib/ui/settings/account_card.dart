@@ -193,7 +193,7 @@ class _AccountCardState extends State<AccountCard> with WidgetsBindingObserver {
         ]),
         if (!s.hasKey && !s.keyBusy && !_renewing) ...[
           const SizedBox(height: 8),
-          if (s.keyError != null) ErrorBanner(s.keyError!),
+          if (s.keySetupError != null) ErrorBanner(s.keySetupError!),
           FilledButton.icon(
             key: const Key('account-setup'),
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),

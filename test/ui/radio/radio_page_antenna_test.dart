@@ -37,6 +37,9 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const Key('row-antenna'))).dy, greaterThan(tx), reason: 'under TX power');
     expect(find.byKey(const Key('antenna-height-field')), findsNothing, reason: 'nothing to fill in before a mount is picked');
 
+    expect(find.text('Not set'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('row-antenna')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('antenna-mount-roofMagMount')));
     await tester.pump();
     final height = tester.widget<TextField>(find.byKey(const Key('antenna-height-field'))).controller!.text;

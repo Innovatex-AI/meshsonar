@@ -1,6 +1,6 @@
 // Build 78 (builder A), brief C.2: Overview, from GET /status (polled every 2 s while open and in front): battery, uptime,
-// clock and its source, Wi-Fi network and signal, uplink state, firmware and board; memory and the mesh radio settings in
-// a "Details" fold.
+// clock and its source, Wi-Fi network and signal; versions, board, memory and the mesh radio settings in a "Details" fold.
+// The upload state is on Sharing.
 import 'package:flutter/material.dart';
 
 import '../../core/msradio/msradio.dart';
@@ -42,7 +42,7 @@ class MsOverviewScreen extends StatelessWidget {
           load: (api) => api.status(),
           builder: (context, live) {
             final s = live.data;
-            final d = s.device, w = s.wifi, u = s.uplink, r = s.radio;
+            final d = s.device, w = s.wifi, r = s.radio;
             return MsBody(listKey: const Key('ms-overview-list'), children: [
               if (live.refreshError != null) MsBanner('Not updated: ${live.refreshError}'),
               InsetGroup(header: 'Radio', rows: [
@@ -56,14 +56,6 @@ class MsOverviewScreen extends StatelessWidget {
                 if (w?.state != null) MsValueRow('State', w!.state!),
                 MsValueRow('Address', w?.ip ?? c.state.address ?? 'Unknown'),
               ]),
-              InsetGroup(header: 'Upload to MeshSonar', rows: [
-                MsValueRow('State', u?.state ?? 'Unknown'),
-              ]),
-              InsetGroup(header: 'Firmware', rows: [
-                MsValueRow('MeshSonar', d?.fw ?? c.fw.msVersion),
-                MsValueRow('MeshCore', d?.core ?? c.fw.coreVersion),
-                MsValueRow('Board', d?.model ?? d?.board ?? (c.fw.boardName.isEmpty ? 'Unknown' : c.fw.boardName)),
-              ]),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ExpansionTile(
@@ -73,6 +65,9 @@ class MsOverviewScreen extends StatelessWidget {
                   childrenPadding: const EdgeInsets.only(bottom: 8),
                   children: [
                     InsetGroup(rows: [
+                      MsValueRow('MeshSonar', d?.fw ?? c.fw.msVersion),
+                      MsValueRow('MeshCore', d?.core ?? c.fw.coreVersion),
+                      MsValueRow('Board', d?.model ?? d?.board ?? (c.fw.boardName.isEmpty ? 'Unknown' : c.fw.boardName)),
                       MsValueRow('Free memory', msBytes(d?.heapInternal)),
                       MsValueRow('Free PSRAM', msBytes(d?.psramFree)),
                       if (r?.freqMhz != null) MsValueRow('Mesh frequency', '${r!.freqMhz!.toStringAsFixed(3)} MHz'),

@@ -381,6 +381,7 @@ class RadioBacklogPuller {
 
   Future<T?> _ask<T extends Object>(Uint8List frame, Duration timeout) async {
     final c = Completer<Object>();
+    c.future.ignore(); // an error after the wait is over (the radio went) has nobody left to hear it
     final w = (c, (Object o) => o is T);
     _waiters.add(w);
     try {

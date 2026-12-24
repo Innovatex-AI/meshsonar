@@ -247,6 +247,8 @@ void main() {
 
     testWidgets('plain-word sections on the Layers tab: Signal coverage, My drive, Repeaters, People, More; rows and names from the definition', (t) async {
       await openSheet(t);
+      await t.tap(find.byKey(const Key('layers-more-repeaters-toggle'), skipOffstage: false));
+      await t.pumpAndSettle();
       final ys = [
         for (final g in ['coverage', 'drive', 'repeaters', 'people', 'more']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];

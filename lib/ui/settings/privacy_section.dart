@@ -264,6 +264,9 @@ String driveDataLine(DataCategory c) => switch (c.coreId) {
       _ => c.summary,
     };
 
+/// The line under "Share with MeshSonar" on "What MeshSonar shares"; the whole list opens under it.
+const String observerSharedShort = 'Public packets your radio hears, their signal, and where they were heard. Never private messages.';
+
 /// The icon of a category's switch.
 IconData categoryIcon(String coreId) => switch (coreId) {
   CategoryId.motion => Icons.terrain_outlined,
@@ -370,9 +373,13 @@ Future<void> _offerLocalDelete(BuildContext context, AppState s, DataCategory c,
       key: Key('${c.id}-local-dialog'),
       controller: controller,
       title: '${c.title} is off',
-
-      primaryAction: FilledButton(key: Key('${c.id}-local-delete'), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-      secondaryAction: TextButton(key: Key('${c.id}-local-keep'), onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+      primaryAction: FilledButton(key: Key('${c.id}-local-keep'), onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+      secondaryAction: TextButton(
+        key: Key('${c.id}-local-delete'),
+        style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
+        onPressed: () => Navigator.pop(ctx, true),
+        child: const Text('Delete'),
+      ),
       children: [
         Text(
           '$lead${c.offEffectNow(s, uploadedBefore: uploadedBefore)}\n\nDelete removes the ${c.erasedNoun} '
@@ -438,10 +445,23 @@ class WhatIsSharedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final t = Theme.of(context);
-    Widget head(String text) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 6),
-      child: Semantics(header: true, child: Text(text, style: t.textTheme.titleMedium)),
+    Widget fold(String id, Widget title, String caption, List<Widget> children) => ExpansionTile(
+      key: Key('what-shared-$id'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      expandedAlignment: Alignment.centerLeft,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: title,
+      subtitle: Text(AppScope.unitsOf(context).prose(caption), style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
+      children: children,
     );
+    Widget titled(String text) => Text(text, style: t.textTheme.titleMedium);
+    List<Widget> point(String head, String body) => [
+      Semantics(header: true, child: Text(head, style: t.textTheme.titleSmall)),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(body)),
+    ];
     Widget line(IconData i, String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -456,10 +476,11 @@ class WhatIsSharedScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(settingsEntry('privacy-what-shared').title)),
       body: SafeArea(
-        child: ListView(
+        child: SingleChildScrollView(
           key: const Key('what-shared-screen'),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
+          // A Column, not a lazy list: an opened fold stays open when it scrolls away.
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // What is on right now, and the way to the switches, before the long read.
             Card(
               key: const Key('what-shared-summary'),
@@ -472,30 +493,33 @@ class WhatIsSharedScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).maybePop(),
               ),
             ),
-            for (final c in dataCategories) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 6),
-                child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                  Semantics(header: true, child: Text(c.title, style: t.textTheme.titleMedium)),
+            const SizedBox(height: 8),
+            // One line each; a tap opens the whole of it (what is sent, what never is, where it goes, what Off does).
+            for (final c in dataCategories)
+              fold(
+                c.id,
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
+                  titled(c.title),
                   _OnOffPill(on: c.isOn(s.settings), id: c.id),
                 ]),
+                identical(c, telemetryCategory) ? observerSharedShort : driveDataLine(c),
+                [
+                  Text(AppScope.unitsOf(context).prose(c.disclosureLead)),
+                  const SizedBox(height: 6),
+                  for (final x in c.shared) line(Icons.check, AppScope.unitsOf(context).prose(x)),
+                  for (final x in c.neverShared) line(Icons.block, 'Never: ${AppScope.unitsOf(context).prose(x)}'),
+                  const SizedBox(height: 6),
+                  Text(AppScope.unitsOf(context).prose(c.destinationNow(s))),
+                  Text(c.offEffectNow(s)),
+                ],
               ),
-              Text(AppScope.unitsOf(context).prose(c.disclosureLead)),
-              const SizedBox(height: 6),
-              for (final x in c.shared) line(Icons.check, AppScope.unitsOf(context).prose(x)),
-              for (final x in c.neverShared) line(Icons.block, 'Never: ${AppScope.unitsOf(context).prose(x)}'),
-              const SizedBox(height: 6),
-              Text(AppScope.unitsOf(context).prose(c.destinationNow(s))),
-              Text(c.offEffectNow(s)),
-            ],
-            head('Not collected'),
-            const Text(phoneTemperatureNote),
-            for (final f in otherDataFlows) ...[head(f.title), Text(f.body)],
-            head('Location'),
-            for (final p in locationPoints) ...[
-              Text(p.head, style: t.textTheme.titleSmall),
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(p.body)),
-            ],
+            fold('other', titled('Everything else that leaves this phone'), 'Your drives, MQTT feeds, the ping itself, problem reports, map data.', [
+              for (final f in otherDataFlows) ...point(f.title, f.body),
+              ...point('Not collected', phoneTemperatureNote),
+            ]),
+            fold('location', titled('Location'), 'Why the app needs it, and what it is not used for.', [
+              for (final p in locationPoints) ...point(p.head, p.body),
+            ]),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('what-shared-policy'),
@@ -504,7 +528,7 @@ class WhatIsSharedScreen extends StatelessWidget {
               icon: const Icon(Icons.open_in_new, size: 18),
               label: const Text('Privacy policy'),
             ),
-          ],
+          ]),
         ),
       ),
     );

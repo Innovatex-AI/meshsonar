@@ -116,6 +116,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await settle(tester);
     }
+    await tapIn(tester, find.byKey(const Key('coverage-layer-fold')));
     await tapIn(tester, find.byKey(const Key('coverage-colour-sites')));
     await shot(tester, '06-three-sites-by-count-map');
     await sheet(tester, -600);

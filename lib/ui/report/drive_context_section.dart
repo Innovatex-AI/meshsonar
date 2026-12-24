@@ -16,7 +16,7 @@ import '../charts/chart_frame.dart';
 import '../charts/time_line_chart.dart';
 import '../settings/data_sharing.dart' show contextDestinationLine;
 import '../../core/time_format.dart' as tf;
-import 'drive_report_sections.dart' show timesCaption;
+import 'drive_report_sections.dart' show ReadingRows, timesCaption;
 
 String _hm(DateTime t) => tf.timeOfDay(t, showZone: false);
 
@@ -134,14 +134,16 @@ class _ContextBody extends StatelessWidget {
     final u = AppScope.unitsOf(context);
     final t = Theme.of(context);
     final pal = chartPalette(context);
-    final parts = <Widget>[
-      Text('Recorded on this phone with the drive. ${contextDestinationLine(AppScope.read(context))}',
-          style: t.textTheme.bodySmall),
-    ];
-    void add(Widget w) => parts.addAll([const SizedBox(height: 16), w]);
+    final rows = <(String, IconData, String, Widget)>[];
+    void add(String id, IconData icon, String reading, Widget w) => rows.add((id, icon, reading, w));
+    String span(List<TimeValue> points, String Function(double) text) {
+      final vs = [for (final p in points) p.$2]..sort();
+      final lo = text(vs.first), hi = text(vs.last);
+      return lo == hi ? lo : '$lo to $hi';
+    }
 
     if (r.pressureHpa.isNotEmpty) {
-      add(_series(
+      add('pressure', Icons.compress, 'Air pressure: ${span(r.pressureHpa, u.pressure)}', _series(
         id: 'ctx-pressure',
         title: 'Air pressure (${u.pressureUnit}), phone barometer',
         points: r.pressureHpa,
@@ -154,7 +156,7 @@ class _ContextBody extends StatelessWidget {
       ));
     }
     if (r.altitudeM.isNotEmpty) {
-      add(_series(
+      add('altitude', Icons.terrain, 'GPS altitude: ${span(r.altitudeM, u.height)}', _series(
         id: 'ctx-altitude',
         title: 'GPS altitude (${u.heightUnit})',
         points: r.altitudeM,
@@ -167,7 +169,7 @@ class _ContextBody extends StatelessWidget {
       ));
     }
     if (r.phoneBatteryPct.isNotEmpty) {
-      add(_series(
+      add('phone-battery', Icons.battery_std_outlined, 'Phone battery: ${span(r.phoneBatteryPct, (v) => '${v.round()}%')}', _series(
         id: 'ctx-phone-battery',
         title: 'Phone battery (%)',
         points: r.phoneBatteryPct,
@@ -183,7 +185,7 @@ class _ContextBody extends StatelessWidget {
       ));
     }
     if (r.radioBatteryMv.isNotEmpty) {
-      add(_series(
+      add('radio-battery', Icons.battery_charging_full, 'Radio battery: ${span(r.radioBatteryMv, (mv) => '${(mv / 1000).toStringAsFixed(2)} V')}', _series(
         id: 'ctx-radio-battery',
         title: 'Radio battery (V)',
         points: r.radioBatteryMv,
@@ -195,7 +197,7 @@ class _ContextBody extends StatelessWidget {
       ));
     }
     if (r.radioTempC.isNotEmpty) {
-      add(_series(
+      add('radio-temp', Icons.thermostat, 'Radio chip: ${span(r.radioTempC, u.temperature)}', _series(
         id: 'ctx-radio-temp',
         title: 'Radio chip temperature (${u.temperatureUnit})',
         points: r.radioTempC,
@@ -214,7 +216,7 @@ class _ContextBody extends StatelessWidget {
           '${band(b)}: ${b.pings} ping${b.pings == 1 ? '' : 's'}, noise floor ${db(b.meanNoiseDbm)} dBm, best SNR '
               '${db(b.meanBestSnrDb)} dB',
       ].join('. ');
-      add(ChartFrame(
+      add('temp-bands', Icons.stacked_bar_chart, 'Noise by radio temperature', ChartFrame(
         id: 'ctx-temp-bands',
         title: 'Noise floor and SNR by radio temperature',
         summary: '$summary.',
@@ -251,7 +253,8 @@ class _ContextBody extends StatelessWidget {
         ].whereType<String>().join(', '), 'ctx-radio'),
     ];
     if (tiles.isNotEmpty) {
-      add(Wrap(spacing: 8, runSpacing: 8, children: [
+      final details = <Widget>[
+        Wrap(spacing: 8, runSpacing: 8, children: [
         for (final (label, value, key) in tiles)
           Container(
             constraints: const BoxConstraints(minWidth: 140),
@@ -264,16 +267,21 @@ class _ContextBody extends StatelessWidget {
               Text(value, key: Key(key), style: t.textTheme.titleMedium),
             ]),
           ),
-      ]));
-      if (r.airtimePct != null) {
-        parts.add(Padding(
+      ]),
+        if (r.airtimePct != null)
+          Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text('Airtime is the time your own radio spent sending and receiving packets, from its counters. It is '
               'not how busy the channel was: the radio does not report that.', style: t.textTheme.bodySmall),
-        ));
-      }
+        ),
+      ];
+      add('details', Icons.info_outline, (r.errFlags ?? 0) == 0 ? 'Radio and phone details' : 'Radio and phone details: the radio reported an error', Column(crossAxisAlignment: CrossAxisAlignment.start, children: details));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: parts);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(contextDestinationLine(AppScope.read(context)), style: t.textTheme.bodySmall),
+      const SizedBox(height: 4),
+      ReadingRows(rows: rows, keyPrefix: 'context', inset: 0),
+    ]);
   }
 
   Widget _series({

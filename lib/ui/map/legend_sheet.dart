@@ -17,7 +17,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/colour_palette.dart';
 import '../../core/coverage_v2.dart';
 import '../../core/network_coverage.dart';
 import '../app.dart' show AppScope;
@@ -156,7 +155,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
             ),
             const SizedBox(height: Gap.xs),
             Text(
-              'Palette: ${mc.palette.label}. Change it in Settings, Map & display.',
+              'Palette: ${mc.palette.label} (Settings, Map & display).',
               key: const Key('legend-palette-note'),
               style: t.textTheme.bodyMedium,
             ),
@@ -171,9 +170,12 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
               _section(context, 'yours', Icons.hexagon_rounded, 'Your coverage (hexagons)', _yourHexes(context, mc)),
             ],
             _section(context, 'repeaters', Icons.cell_tower_rounded, 'Repeaters', _repeaters(context, mc)),
-            _section(context, 'links', Icons.timeline_rounded, 'Link lines', _links(context, mc)),
-            _section(context, 'observers', Icons.sensors_rounded, 'Observers', _observers(context, mc)),
-            _section(context, 'owned', Icons.verified_outlined, 'Owned by you', _owned(context)),
+            const SizedBox(height: Gap.m),
+            _Fold('Links, observers and your repeaters', const Key('legend-more'), [
+              _section(context, 'links', Icons.timeline_rounded, 'Link lines', _links(context, mc)),
+              _section(context, 'observers', Icons.sensors_rounded, 'Observers', _observers(context, mc)),
+              _section(context, 'owned', Icons.verified_outlined, 'Owned by you', _owned(context)),
+            ]),
             _section(context, 'why', Icons.help_outline_rounded, 'Why', _why(context)),
           ],
         ),
@@ -216,25 +218,22 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
     final byResult = widget.pingColors == PingColorMode.result;
     return [
       if (byResult) ...[
-        LegendRow(id: 'ping-heard', swatch: LegendSwatch(color: mc.snrStrong, shape: SwatchShape.dot), title: 'Heard', detail: 'A repeater answered.'),
+        LegendRow(id: 'ping-heard', swatch: LegendSwatch(color: mc.snrStrong, shape: SwatchShape.dot), title: 'Heard: a repeater answered'),
       ] else ...[
         LegendRow(
           id: 'ping-strong',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: 10), shape: SwatchShape.dot),
           title: 'Strong, +10 dB or better',
-          detail: 'A repeater heard you clearly.',
         ),
         LegendRow(
           id: 'ping-mid',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: 0), shape: SwatchShape.dot),
           title: 'Middling, about 0 dB',
-          detail: 'Heard, but with less margin.',
         ),
         LegendRow(
           id: 'ping-weak',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: -10), shape: SwatchShape.dot),
           title: 'Weak, -10 dB or worse',
-          detail: 'Heard, barely.',
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Gap.xs),
@@ -254,14 +253,12 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
         id: 'ping-silent',
         swatch: LegendSwatch(color: mc.silent, shape: SwatchShape.dot),
         title: 'No reply: nothing heard',
-        detail: 'You pinged and no repeater answered.',
       ),
       if (!byResult)
         LegendRow(
           id: 'ping-unknown',
           swatch: LegendSwatch(color: mc.heardUnknown, shape: SwatchShape.dot),
           title: 'Gray: heard, no signal reading',
-          detail: 'A repeater answered but did not say how strong.',
         ),
     ];
   }
@@ -275,17 +272,12 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
           id: 'cell-${level.name}',
           swatch: LegendSwatch(color: networkLevelColor(context, level), silentCell: level == CoverageLevel.none),
           title: _levelTitle(level, text),
-          detail: switch (level) {
-            CoverageLevel.none => 'Someone pinged here and nothing answered.',
-            CoverageLevel.unknown => 'A repeater answered but did not say how strong.',
-            _ => null,
-          },
         ),
       LegendRow(
         id: 'cell-faded',
         swatch: LegendSwatch(color: networkLevelColor(context, CoverageLevel.good), faded: true),
         title: 'Faded: fewer than $kMinCellPings pings',
-        detail: 'Too little data to trust yet.',
+        detail: 'Too little to trust yet.',
       ),
     ];
   }
@@ -314,8 +306,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
     return [
       _note(
         context,
-        'Everyone\'s drives, in cells about ${AppScope.unitsOf(context).distance(50, approx: true)} across. The color is the '
-        'average SNR of the pings heard there.',
+        'Everyone\'s drives, in cells about ${AppScope.unitsOf(context).distance(50, approx: true)} across, by average SNR.',
         key: const Key('legend-v2-note'),
       ),
       ..._bandRows(context, mc, 'cell'),
@@ -323,21 +314,19 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
         id: 'cell-band-0',
         swatch: CoverageBandSwatch(band: 0, colors: c, size: 26),
         title: meta.labelOf(0),
-        detail: mc.palette == ColourPalette.standard
-            ? 'Dark red. Pinged here and nothing answered.'
-            : 'Red outline. Pinged here and nothing answered.',
+        detail: 'Pinged, nothing answered.',
       ),
       LegendRow(
         id: 'cell-band-6',
         swatch: CoverageBandSwatch(band: 6, colors: c, size: 26),
         title: meta.labelOf(6),
-        detail: 'Heard only through a relay, or with no signal reading.',
+        detail: 'Only through a relay, or no signal reading.',
       ),
       LegendRow(
         id: 'cell-faded',
         swatch: CoverageBandSwatch(band: 4, colors: c, faint: true, size: 26),
         title: 'Faint = under ${meta.faintBelow} pings',
-        detail: 'Too little data to trust yet.',
+        detail: 'Too little to trust yet.',
       ),
     ];
   }
@@ -347,16 +336,16 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
     return [
       _note(
         context,
-        'An estimate where nobody has driven, from measured cells within ${AppScope.unitsOf(context).distance(1000, approx: true)}. '
-        'Same colors, striped. Fainter means less certain.',
+        'An estimate from measured cells within ${AppScope.unitsOf(context).distance(1000, approx: true)}. '
+        'Same colors, striped. Fainter is less certain.',
         key: const Key('legend-predicted-note'),
       ),
-      LegendRow(id: 'predicted-sample', swatch: CoverageBandSwatch(band: 4, colors: c, predicted: true, size: 26), title: 'Predicted coverage'),
+      LegendRow(id: 'predicted-sample', swatch: CoverageBandSwatch(band: 4, colors: c, predicted: true, size: 26), title: 'Predicted'),
       LegendRow(
         id: 'predicted-none',
         swatch: CoverageBandSwatch(band: 0, colors: c, predicted: true, size: 26),
-        title: 'Predicted: no coverage',
-        detail: 'Thin stripes, no fill. Zoom in to see it.',
+        title: 'No coverage',
+        detail: 'Thin stripes. Zoom in to see them.',
       ),
     ];
   }
@@ -366,10 +355,10 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
     return [
       _note(
         context,
-        'A phone heard a repeater here without pinging. The outline color is the average SNR it heard.',
+        'Outlined: a phone heard a repeater here without pinging. Color is the average SNR.',
         key: const Key('legend-heardcells-note'),
       ),
-      LegendRow(id: 'heardcells-sample', swatch: CoverageBandSwatch(band: 4, colors: c, heard: true, size: 26), title: 'Heard by phones'),
+      LegendRow(id: 'heardcells-sample', swatch: CoverageBandSwatch(band: 4, colors: c, heard: true, size: 26), title: 'Heard, with a signal reading'),
       LegendRow(
         id: 'heardcells-nosnr',
         swatch: CoverageBandSwatch(band: CoverageBand.heardNoSnr, colors: c, heard: true, size: 26),
@@ -381,7 +370,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
   List<Widget> _yoursV2(BuildContext context, MeshSonarColors mc) => [
     _note(
       context,
-      'Your pings this drive in the same cells and colors, with a solid outline.',
+      'Your pings in the same cells and colors, solid outline.',
       key: const Key('legend-yours-note'),
     ),
   ];
@@ -419,21 +408,20 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
   List<Widget> _repeaters(BuildContext context, MeshSonarColors mc) {
     final t = Theme.of(context);
     final states = repeaterFreshnessKey(context, hours: true);
-    const details = ['Heard in the last 48 hours.', 'Last heard 48 hours to 14 days ago.', 'Not heard for over 14 days, or never.'];
+    const details = ['Heard in the last 48 hours.', '48 hours to 14 days ago.', 'Over 14 days ago, or never.'];
     // Build 77 (Round 1 N2): the symbol is a neutral disc with a mast; the RING says how recently it was heard, never its signal.
     const titles = ['Solid ring: active', 'Dashed ring: quiet', 'No ring, faded: not heard lately'];
     return [
-      _note(context, 'A round badge with a mast. The ring says how recently it was heard, not how strong it is. '
-          'A number in a circle is several repeaters close together: zoom in to see each one.', key: const Key('legend-repeater-note')),
+      _note(context, 'The ring says how recently it was heard, not how strong. '
+          'A number in a circle is several repeaters: zoom in to see each one.', key: const Key('legend-repeater-note')),
       for (var i = 0; i < states.length; i++)
         LegendRow(id: 'repeater-${const ['fresh', 'recent', 'older'][i]}', swatch: states[i].swatch, title: titles[i], detail: details[i]),
       LegendRow(
         id: 'repeater-heard',
         swatch: ExcludeSemantics(child: Icon(Icons.check_circle, size: 22, color: mc.snrStrong)),
         title: 'Tick: heard this drive',
-        detail: 'A repeater your pings reached, with its name when known.',
       ),
-      Text('A rounded square is a room server. A dotted outline is a repeater whose place is estimated from its neighbors.', style: t.textTheme.bodySmall),
+      Text('Rounded square: room server. Dotted outline: place estimated from its neighbors.', style: t.textTheme.bodySmall),
     ];
   }
 
@@ -497,6 +485,26 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
         'clear, and a LoRa radio can still read signals a little below 0.', 'snr'),
     _Why('Why are some colors faded?', 'It has fewer than $kMinCellPings pings. One lucky or unlucky ping is not a reliable picture of the area.', 'faded'),
   ];
+}
+
+/// One closed line that opens in place.
+class _Fold extends StatelessWidget {
+  final String title;
+  final Key tileKey;
+  final List<Widget> children;
+  const _Fold(this.title, this.tileKey, this.children);
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    key: tileKey,
+    tilePadding: EdgeInsets.zero,
+    minTileHeight: 48,
+    shape: const Border(),
+    collapsedShape: const Border(),
+    title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  );
 }
 
 class _Why extends StatelessWidget {

@@ -390,7 +390,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                       nameOf: model.labelFor,
                       onWhereToDrive: _openWhereToDrive,
                       onDrives: _openDrives,
-                      nearby: model.position == null ? const [] : nearestRepeaters(model.regionRepeaters, model.position!.latitude, model.position!.longitude),
+                      nearby: model.position == null ? const [] : nearestRepeaters(model.knownRepeaters, model.position!.latitude, model.position!.longitude),
                       onPickNearby: (key) {
                         model.select(key);
                         panel.settleTo(PanelDetent.dock);
@@ -454,12 +454,10 @@ class _MapPane extends StatelessWidget {
     );
   }
 
-  /// What's here for a long-pressed place: the roster's repeaters nearest it (5, within 80 km); tapping one selects it on the map.
+  /// What's here for a long-pressed place: the known repeaters nearest it (5, within 80 km); tapping one selects it on the map.
   Future<bool> _whatsHere(BuildContext context, AppState s, double lat, double lon) async {
     final roster = [
-      for (final r in model.regionRepeaters)
-        if (r.lat != null && r.lon != null)
-          SpotRepeater(key: r.key, name: (r.name?.trim().isNotEmpty ?? false) ? r.name!.trim() : r.hashPrefix.toUpperCase(), lat: r.lat!, lon: r.lon!, lastHeardAt: r.lastHeardAt),
+      for (final r in model.knownRepeaters) SpotRepeater(key: r.key, name: repeaterRowName(r), lat: r.lat, lon: r.lon, lastHeardAt: r.lastSeen),
     ];
     final mt = s.meshTrack;
     final meet = mt != null && mt.state.groups.any((g) => g.config.onRadio);

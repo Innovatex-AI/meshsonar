@@ -14,6 +14,7 @@ import '../design/app_surfaces.dart';
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
 import 'ms_common.dart';
+import 'ms_paired_apps_screen.dart';
 
 class MsPairingScreen extends StatefulWidget {
   final MsRadioController c;
@@ -25,6 +26,7 @@ class MsPairingScreen extends StatefulWidget {
 
 class _MsPairingScreenState extends State<MsPairingScreen> {
   bool _busy = false;
+  bool _again = false;
 
   MsRadioController get c => widget.c;
 
@@ -87,32 +89,46 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
           final info = st.info;
           final looking = st.step == MsLinkStep.idle || st.step == MsLinkStep.finding;
           return MsBody(listKey: const Key('ms-pairing-list'), children: [
-            const MsNote('Pair to change the radio\'s sharing, log, map pack, firmware and screen over Wi-Fi. Bluetooth keeps working as before.'),
+            if (!st.paired) const MsNote('Pair to change this radio\'s MeshSonar settings over Wi-Fi. Bluetooth keeps working as before.'),
             InsetGroup(header: 'This radio', rows: [
               MsValueRow('State', st.chip),
-              MsValueRow('Name', (info?.name?.isNotEmpty ?? false) ? info!.name! : 'Unknown'),
               MsValueRow('Key', msKeyPrefix(c.radioKey)),
               MsValueRow('Address', info?.ip ?? st.address ?? 'Unknown'),
               MsValueRow('Host', info?.host ?? 'meshsonar-${c.radioKey.substring(0, 8)}.local'),
             ]),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio) MsNotReady(c),
             if (st.paired)
-              const MsNote('Paired. This app can use the radio\'s Wi-Fi features.')
+              InsetGroup(rows: [
+                InsetRow(
+                  key: const Key('ms-section-pairedApps'),
+                  title: 'Paired apps',
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MsPairedAppsScreen(c))),
+                ),
+                // Paired already: the three ways to pair are folded.
+                InsetRow(
+                  key: const Key('ms-pair-again'),
+                  title: 'Pair again',
+                  trailing: Icon(_again ? Icons.expand_less : Icons.expand_more, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  onTap: () => setState(() => _again = !_again),
+                ),
+              ])
             else if (looking)
               const Padding(padding: EdgeInsets.only(bottom: Gap.l), child: Center(child: CupertinoActivityIndicator())),
-            MsButton(st.paired ? 'Pair again over Wi-Fi' : 'Pair over Wi-Fi',
-                key: const Key('ms-pair-signed'),
-                icon: Icons.wifi_rounded,
-                primary: !st.paired,
-                busy: _busy,
-                onPressed: looking ? null : () => _pair(askRadio: false)),
-            const MsNote('Needs the radio connected over Bluetooth, and the radio and this phone on the same Wi-Fi.'),
-            MsButton('Ask on the radio',
-                key: const Key('ms-pair-ask'), icon: Icons.touch_app_outlined, busy: _busy, onPressed: looking ? null : () => _pair(askRadio: true)),
-            const MsNote('No Bluetooth needed. Tap Allow on the radio\'s screen.'),
-            MsButton('Enter address', key: const Key('ms-enter-address'), icon: Icons.edit_outlined, busy: _busy, onPressed: _enterAddress),
-            const MsNote('If the phone cannot find the radio, enter the address from its Wi-Fi screen.'),
-            if (st.paired || st.step == MsLinkStep.notPaired)
+            if (!st.paired || _again) ...[
+              MsButton(st.paired ? 'Pair again over Wi-Fi' : 'Pair over Wi-Fi',
+                  key: const Key('ms-pair-signed'),
+                  icon: Icons.wifi_rounded,
+                  primary: !st.paired,
+                  busy: _busy,
+                  onPressed: looking ? null : () => _pair(askRadio: false)),
+              const MsNote('Needs Bluetooth, and the radio and this phone on the same Wi-Fi.'),
+              MsButton('Ask on the radio',
+                  key: const Key('ms-pair-ask'), icon: Icons.touch_app_outlined, busy: _busy, onPressed: looking ? null : () => _pair(askRadio: true)),
+              const MsNote('No Bluetooth needed. Tap Allow on the radio\'s screen.'),
+              MsButton('Enter address', key: const Key('ms-enter-address'), icon: Icons.edit_outlined, busy: _busy, onPressed: _enterAddress),
+              const MsNote('If the phone cannot find the radio.'),
+            ],
+            if (st.paired)
               MsButton('Forget this radio',
                   key: const Key('ms-forget'), icon: Icons.link_off_rounded, destructive: true, busy: _busy, onPressed: _forget),
           ]);

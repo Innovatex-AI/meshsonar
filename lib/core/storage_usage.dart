@@ -44,7 +44,7 @@ bool driveSafeToRemove(SessionSummary s, {String? recordingId}) =>
     s.rejectedCount == 0 &&
     s.zoneHeldCount == 0 &&
     s.unsyncedCount == 0 &&
-    s.syncedCount >= s.pingCount;
+    s.syncedCount >= s.recordCount;
 
 /// The drives on the phone split into those that may be removed ([removable], ids) and those that must stay ([kept]):
 /// still recording, waiting to upload, or holding pings the server rejected (which exist only on this phone).

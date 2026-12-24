@@ -1,5 +1,7 @@
 // The claim screens: Settings > Claimed radios, Claim my radio, Claim a repeater, the repeater sheet button and the
 // "Owned by you" chip, with a fake server and a scripted radio. Also large text and dark mode, and the promise copy.
+import 'dart:io' show SocketException;
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Radio;
@@ -22,6 +24,7 @@ import 'package:meshsonar/ui/map/sheets/repeater_sheet.dart';
 import 'package:meshsonar/ui/settings/account_section.dart' show CreateKeyScreen;
 import 'package:meshsonar/ui/settings/my_radios_section.dart' show claimsNeedKey;
 import 'package:meshsonar/radio/protocol.dart' show RepeaterStatus;
+import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
 
 import 'fakes.dart';
 import 'settings_test_kit.dart';
@@ -201,6 +204,13 @@ Future<void> openScreen(WidgetTester tester, Widget screen) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the Manage sheet of a radio on My radios.
+Future<void> manage(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(ValueKey('edit-$key')));
+  await tester.tap(find.byKey(ValueKey('edit-$key')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> pumpUntil(WidgetTester tester, bool Function() done, {int rounds = 200}) async {
   for (var i = 0; i < rounds && !done(); i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
@@ -234,6 +244,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.client.requestCalls, greaterThan(calls));
       expect(find.byType(CreateKeyScreen), findsNothing);
+    });
+
+    testWidgets('no key and no server: the button says why it did not work', (tester) async {
+      final h = await open(tester, key: false);
+      h.client.requestError = const SocketException('offline');
+      await openSettingsTab(tester);
+      await showSetting(tester, 'claims-need-key');
+      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byKey(const Key('claims-need-key')), matching: find.byType(ErrorBanner)), findsOneWidget);
     });
 
     testWidgets('capability + approved key: rows open the screens; Claim my radio needs a connected radio', (tester) async {
@@ -309,8 +329,13 @@ void main() {
       h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop', onMap: true));
       h.claims.claims.add(NodeClaim(pubkey: k('c'), nodeType: ClaimNodeType.companion, method: ClaimMethod.signature, nodeName: 'Pocket', onMap: true));
       await openScreen(tester, const MyRadiosScreen());
-      await pumpUntil(tester, () => find.byKey(ValueKey('remove-from-maps-${k('b')}')).evaluate().isNotEmpty);
+      await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
+      await manage(tester, k('c'));
+      expect(find.byKey(ValueKey('release-${k('c')}')), findsOneWidget);
       expect(find.byKey(ValueKey('remove-from-maps-${k('c')}')), findsNothing); // a companion is never on the repeater maps
+      Navigator.of(tester.element(find.byKey(const Key('edit-radio-sheet')))).pop();
+      await tester.pumpAndSettle();
+      await manage(tester, k('b'));
       await tester.ensureVisible(find.byKey(ValueKey('remove-from-maps-${k('b')}')));
       await tester.tap(find.byKey(ValueKey('remove-from-maps-${k('b')}')));
       await tester.pumpAndSettle();
@@ -332,6 +357,7 @@ void main() {
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('off-map-${k('b')}')).evaluate().isNotEmpty);
       expect(find.text('Off the maps. No traffic or observation for 14 days.'), findsOneWidget);
+      await manage(tester, k('b'));
       expect(find.byKey(ValueKey('put-back-on-maps-${k('b')}')), findsNothing);
       expect(find.byKey(ValueKey('remove-from-maps-${k('b')}')), findsNothing);
     });
@@ -374,13 +400,17 @@ void main() {
       final h = await open(tester);
       h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop'));
       await openScreen(tester, const MyRadiosScreen());
-      await pumpUntil(tester, () => find.byKey(ValueKey('release-${k('b')}')).evaluate().isNotEmpty);
+      await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
+      await manage(tester, k('b'));
+      await tester.ensureVisible(find.byKey(ValueKey('release-${k('b')}')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('release-${k('b')}')));
       await tester.pumpAndSettle();
       expect(find.textContaining('keeps counting'), findsOneWidget);
       await tester.tap(find.byKey(const Key('release-radio-confirm')));
       await tester.pumpAndSettle();
       expect(h.claims.released, [k('b')]);
+      expect(find.byKey(const Key('edit-radio-sheet')), findsNothing, reason: 'the sheet closes with the radio');
       expect(find.byKey(ValueKey('radio-${k('b')}')), findsNothing);
     });
 

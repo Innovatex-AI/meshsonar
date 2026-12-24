@@ -35,6 +35,18 @@ void main() {
     expect(w.detail, contains('it heard 1 packet. Usual: 221. The rest of the region was normal, so check its antenna, power and connection.'));
   });
 
+  test('an observer that hears little is named, or has its short ID', () {
+    final j = {
+      'id': 'pl_1', 'kind': 'observer_deaf', 'severity': 'info', 'state': 'open', 'title': 'An observer hears 4% of its usual traffic', 'detail': 'x', //
+      'evidence': {'hour': '2026-12-23T16:00:00.000Z', 'expected': 68, 'observed': 3, 'observer': 'f1cd1b62dda29cb2'},
+      'region': {'slug': 'msp', 'name': 'Twin Cities, MN'},
+    };
+    expect(pulseWords(PulseEvent.tryParse(j)!, now: now).title, 'Observer F1CD1B hears 4% of its usual traffic');
+    expect(PulseEvent.tryParse(j)!.regionName, 'Twin Cities, MN');
+    final named = PulseEvent.tryParse({...j, 'subjects': [{'key': 'f1cd1b62dda29cb2', 'name': 'Roof OBS', 'role': 'observer'}]})!;
+    expect(pulseWords(named, now: now).title, 'Roof OBS hears 4% of its usual traffic');
+  });
+
   test('without its numbers, or a kind not known here, the server\'s words stay', () {
     expect(pulseWords(ev('repeater_silent', 'T', 'D', const {})), (title: 'T', detail: 'D'));
     expect(pulseWords(ev('something_new', 'T', 'D', {'hour': '2026-12-23T16:00:00.000Z'})), (title: 'T', detail: 'D'));

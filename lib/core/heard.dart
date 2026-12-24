@@ -106,6 +106,14 @@ class RepeaterLookup {
   }
 }
 
+/// Every repeater id heard in [pings], as heard.
+Iterable<String> heardIdsOf(Iterable<DrivePing> pings) => [
+      for (final p in pings) ...[
+        for (final e in p.echoes) e.repeater,
+        if (p.neighbor != null) p.neighbor!.repeater,
+      ],
+    ];
+
 /// One repeater is often heard under ids of different lengths: a 1-3 byte path hash on a channel echo ("a1b2") and its
 /// full key from a discovery reply. Both are whole-byte hex prefixes of the same key, so lists that count repeaters must
 /// count them once (Discord bug report, Dec 11 2026: a drive report listed one repeater twice). Lists SHOW a repeater by

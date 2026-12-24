@@ -48,6 +48,36 @@ class SettingsAnchor extends StatelessWidget {
   }
 }
 
+// ---------- fold ----------
+
+/// Rarely used or read-only rows of a page behind one row, closed until it is tapped. A search result or link to one of
+/// its [SettingsAnchor] rows opens the page with the fold open (the rows keep their anchors while it is closed).
+class SettingsFold extends StatelessWidget {
+  final String id;
+  final IconData icon;
+  final String title;
+  final String caption;
+  final List<SettingsAnchor> children;
+  const SettingsFold({super.key, required this.id, required this.icon, required this.title, required this.caption, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final target = SettingsAnchors.maybeOf(context)?.highlighted;
+    final line = Divider(height: 1, indent: 56, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5));
+    return ExpansionTile(
+      key: Key('fold-$id'),
+      initiallyExpanded: children.any((c) => c.id == target),
+      maintainState: true,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(caption, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      children: [for (final c in children) ...[line, c]],
+    );
+  }
+}
+
 // ---------- section card ----------
 
 /// A titled group of settings in one rounded card. With [onToggle] the header is a button that folds the card away

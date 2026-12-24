@@ -5,7 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:geolocator/geolocator.dart';
 
 import '../core/drive_gps_tuning.dart';
@@ -151,6 +151,7 @@ class GeolocatorLocationSource implements LocationSource {
     late StreamController<GeoFix> out;
     StreamSubscription<Position>? sub;
     DriveGpsMode? on;
+    AppLifecycleListener? front;
     void open() {
       final m = _streamMode(on);
       on = m;
@@ -171,10 +172,14 @@ class GeolocatorLocationSource implements LocationSource {
       onListen: () {
         unawaited(DriveLocationHold.take());
         tuning.addListener(changed);
+        // Android: what changed while the app was behind is made up for the moment it is in front again.
+        if (!kIsWeb && _target == TargetPlatform.android) front = AppLifecycleListener(onResume: changed);
         open();
       },
       onCancel: () async {
         tuning.removeListener(changed);
+        front?.dispose();
+        front = null;
         final s = sub;
         sub = null;
         unawaited(DriveLocationHold.release());

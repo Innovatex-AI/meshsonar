@@ -605,13 +605,13 @@ class CoverageBodyState extends State<CoverageBody> {
           tilePadding: EdgeInsets.zero,
           leading: const AppSymbolIcon(AppSymbols.gear),
           title: const Text('Mount and receiver'),
-          subtitle: Text('${node.mount == null ? units.height(node.antennaM) : '${mountWords(node.mount!)} ${units.height(node.antennaM)}'} · ${CoverageReceiver.of(p.receiverM).label} ${units.height(p.receiverM ?? CoverageReceiver.of(p.receiverM).heightM)}'),
+          subtitle: Text('${node.mount == null ? '' : '${mountWords(node.mount!)} · '}${CoverageReceiver.of(p.receiverM).label} ${units.height(p.receiverM ?? CoverageReceiver.of(p.receiverM).heightM)}'),
           children: _siteSettings(context, node, units),
         ),
       if (_field != null && _view != null) ...[
         const Divider(),
         ..._layerControls(context, units, t),
-        _unionCard(context, units, t),
+        if (_fieldSites.length > 1 || _session.minSnrDb != null || !(current && run.result.ok)) _unionCard(context, units, t, labelled: run == null || !run.result.ok),
       ],
       const Divider(),
       PlanFold(key: const Key('coverage-spot-fold'), title: 'Which repeaters reach one place?', builder: (context) => _spotSection(context, units, t)),
@@ -695,7 +695,7 @@ class CoverageBodyState extends State<CoverageBody> {
     return Semantics(
       container: true,
       child: Column(key: const Key('coverage-result'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (!current) const PlanLine(AppSymbols.clock, 'The site or settings changed: this is the last result. Estimate again to update it.', key: Key('coverage-stale')),
+        if (!current) const PlanLine(AppSymbols.clock, 'Something changed since this result. Estimate again to update it.', key: Key('coverage-stale')),
         Semantics(header: true, child: Text('${node.name} (Estimate)', style: t.textTheme.titleSmall)),
         Semantics(
           label: 'Covered area, Estimate: ${areaWords(units, d.coveredKm2)}',
@@ -704,16 +704,16 @@ class CoverageBodyState extends State<CoverageBody> {
         ),
         // Build 76: the area as a distance people can picture, before the technical line.
         if (d.coveredKm2 > 0)
-          Text('About the same as a circle ${units.distance(2000 * math.sqrt(d.coveredKm2 / math.pi))} across.', key: const Key('coverage-plain'), style: t.textTheme.bodyLarge),
-        Text('Where a ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio should hear this site.', style: t.textTheme.bodySmall),
-        if (d.newAreaKm2 != null) PlanFact('New area not covered today', areaWords(units, d.newAreaKm2!)),
-        if (d.newPeople != null) PlanFact('People not covered by a live repeater today', '${d.newPeople}'),
+          Text('A ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio should hear it in an area like a circle ${units.distance(2000 * math.sqrt(d.coveredKm2 / math.pi))} across.',
+              key: const Key('coverage-plain'), style: t.textTheme.bodyLarge),
+        if (d.newAreaKm2 != null) PlanFact('New area covered', areaWords(units, d.newAreaKm2!)),
+        if (d.newPeople != null) PlanFact('People newly covered', '${d.newPeople}'),
         if (heard.isEmpty)
           const PlanLine(AppSymbols.antenna, 'No live repeater should hear this site.', key: Key('coverage-nolinks'))
         else
-          PlanFact('Live repeaters that should hear it', '${heard.length}', key: const Key('coverage-links')),
+          PlanFact('Live repeaters in reach', '${heard.length}', key: const Key('coverage-links')),
         if (restyled)
-          PlanLine(AppSymbols.waveform, 'The map shows the plan\'s radio now. The area above is still for SF${fp.radio.sf}: estimate again to update it.', key: const Key('coverage-restyled')),
+          PlanLine(AppSymbols.waveform, 'The area above is still for SF${fp.radio.sf}. Estimate again to update it.', key: const Key('coverage-restyled')),
         if (fp == null) const PlanLine(AppSymbols.map, 'The map cannot show this one: numbers only.'),
         ...resultNotes(context, run.result),
         PlanFold(key: const Key('coverage-details'), title: 'Details', builder: (context) => [
@@ -738,7 +738,7 @@ class CoverageBodyState extends State<CoverageBody> {
             child: TextButton.icon(
               key: const Key('coverage-glossary'),
               style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
-              onPressed: () => unawaited(showPlanGlossary(context)),
+              onPressed: () => unawaited(showPlanGlossary(context, coverage: true)),
               icon: const AppSymbolIcon(AppSymbols.infoCircle, size: 18),
               label: const Text('What these words mean'),
             ),
@@ -767,7 +767,7 @@ class CoverageBodyState extends State<CoverageBody> {
       return [
         const SizedBox(height: Gap.s),
         head,
-        PlanLine(AppSymbols.checkmarkCircleFill, 'Once ${node.name} is up, mark it Installed (Edit) and drive around it: this card then compares the estimate with what was measured.',
+        PlanLine(AppSymbols.checkmarkCircleFill, 'Once it is up, mark it Installed (Edit) and drive around it to compare the estimate with what is heard.',
             key: const Key('coverage-verify-loop')),
       ];
     }
@@ -775,7 +775,7 @@ class CoverageBodyState extends State<CoverageBody> {
     if (fp == null || !current) return const [];
     final words = <Widget>[];
     if (cells == null || cells.isEmpty) {
-      words.add(PlanLine(AppSymbols.car, 'No measured drives near ${node.name} yet. Drive around it, then this compares the estimate with what was heard.'));
+      words.add(PlanLine(AppSymbols.car, 'No measured drives near ${node.name} yet. Drive around it to compare.'));
       words.add(Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -802,19 +802,19 @@ class CoverageBodyState extends State<CoverageBody> {
       if (!v.enough) {
         words.add(PlanLine(AppSymbols.car,
             v.compared == 0
-                ? 'Not enough data yet: no measured cells inside the estimate around ${node.name}. Drive around it to check the estimate.'
-                : 'Not enough data yet: ${v.compared} measured ${v.compared == 1 ? 'cell' : 'cells'} inside the estimate, at least ${v.minCells} are needed to compare. Drive around it.',
+                ? 'No measured cells around ${node.name} yet. Drive around it to compare.'
+                : 'Not enough data yet: ${v.compared} measured ${v.compared == 1 ? 'cell' : 'cells'}, at least ${v.minCells} are needed. Drive around it.',
             key: const Key('coverage-verify-thin')));
       } else {
         words.add(PlanFact('Measured cells compared', '${v.compared}'));
-        words.add(PlanFact('Estimate and drives agree', '${v.agreePct.toStringAsFixed(0)} %'));
-        words.add(PlanFact('Covered by the Estimate and heard', '${v.coveredHeard}'));
-        if (v.coveredSilent > 0) words.add(PlanLine(AppSymbols.exclamationTriangle, 'Covered by the Estimate, but nothing was heard: ${v.coveredSilent} ${v.coveredSilent == 1 ? 'cell' : 'cells'}.'));
-        if (v.heardOutside > 0) words.add(PlanLine(AppSymbols.waveform, 'Heard outside the Estimate: ${v.heardOutside} ${v.heardOutside == 1 ? 'cell' : 'cells'}.'));
+        words.add(PlanFact('Agree with the drives', '${v.agreePct.toStringAsFixed(0)} %'));
+        words.add(PlanFact('Expected and heard', '${v.coveredHeard}'));
+        if (v.coveredSilent > 0) words.add(PlanLine(AppSymbols.exclamationTriangle, 'Expected, but nothing was heard: ${v.coveredSilent} ${v.coveredSilent == 1 ? 'cell' : 'cells'}.'));
+        if (v.heardOutside > 0) words.add(PlanLine(AppSymbols.waveform, 'Heard where it was not expected: ${v.heardOutside} ${v.heardOutside == 1 ? 'cell' : 'cells'}.'));
         if (v.biasDb != null) {
-          words.add(PlanFact('Average SNR, measured / estimate', '${_snrWords(v.measuredSnr!)} / ${_snrWords(v.predictedSnr!)}'));
+          words.add(PlanFact('Average SNR, measured / expected', '${_snrWords(v.measuredSnr!)} / ${_snrWords(v.predictedSnr!)}'));
           words.add(PlanLine(AppSymbols.gauge,
-              v.biasDb!.abs() < 3 ? 'The estimate matches the drives within 3 dB.' : 'The estimate is ${v.biasDb!.abs().toStringAsFixed(1)} dB ${v.biasDb! > 0 ? 'more hopeful' : 'more cautious'} than the drives.'));
+              v.biasDb!.abs() < 3 ? 'It matches the drives within 3 dB.' : 'It is ${v.biasDb!.abs().toStringAsFixed(1)} dB ${v.biasDb! > 0 ? 'more hopeful' : 'more cautious'} than the drives.'));
         }
         words.add(Text('Measured by every drive and observer in this area, not only yours.', style: t.textTheme.bodySmall));
       }
@@ -827,15 +827,6 @@ class CoverageBodyState extends State<CoverageBody> {
     final decode = _decodeSnr;
     return [
       Semantics(header: true, child: Text('Coverage layer', key: const Key('coverage-layer'), style: t.textTheme.titleSmall)),
-      Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
-        for (final (m, words) in const [(FootprintColour.signal, 'By signal'), (FootprintColour.sites, 'Sites that reach it')])
-          ChoiceChip(
-            key: Key('coverage-colour-${m.name}'),
-            label: Text(words),
-            selected: _session.colour == m,
-            onSelected: (_) => setState(() => _session.colour = m),
-          ),
-      ]),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: Gap.xs),
         child: Wrap(key: const Key('coverage-legend'), spacing: Gap.m, runSpacing: Gap.xs, children: [
@@ -850,6 +841,15 @@ class CoverageBodyState extends State<CoverageBody> {
         ]),
       ),
       PlanFold(key: const Key('coverage-layer-fold'), title: 'Layer settings', builder: (context) => [
+      Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+        for (final (m, words) in const [(FootprintColour.signal, 'By signal'), (FootprintColour.sites, 'Sites that reach it')])
+          ChoiceChip(
+            key: Key('coverage-colour-${m.name}'),
+            label: Text(words),
+            selected: _session.colour == m,
+            onSelected: (_) => setState(() => _session.colour = m),
+          ),
+      ]),
       SliderTile(
         key: const ValueKey('coverage-opacity'),
         sliderKey: const Key('coverage-opacity-slider'),
@@ -877,7 +877,10 @@ class CoverageBodyState extends State<CoverageBody> {
     ];
   }
 
-  Widget _unionCard(BuildContext context, Units units, ThemeData t) {
+  /// Every spot on the layer together. Left out for one spot at the usual settings: the card
+  /// above has the same area, and the button above offers the spots not estimated yet.
+  /// [labelled]: no card above says that this is an estimate.
+  Widget _unionCard(BuildContext context, Units units, ThemeData t, {required bool labelled}) {
     final v = _view!;
     final n = _fieldSites.length;
     final hasExisting = _fieldSites.any((f) => _plan.node(f.nodeId)?.status == PlanNodeStatus.existing);
@@ -887,14 +890,14 @@ class CoverageBodyState extends State<CoverageBody> {
       container: true,
       child: Column(key: const Key('coverage-union'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: Gap.s),
-        Semantics(header: true, child: Text(n == 1 ? 'On the map (Estimate)' : 'All $n spots together (Estimate)', style: t.textTheme.titleSmall)),
-        PlanFact('Area at your "show signal at least" setting', areaWords(units, v.areaKm2)),
+        Semantics(header: true, child: Text('${n == 1 ? 'On the map' : 'All $n spots together'}${labelled ? ' (Estimate)' : ''}', style: t.textTheme.titleSmall)),
+        PlanFact(_session.minSnrDb == null ? 'Area' : 'Area at your "show signal at least" setting', areaWords(units, v.areaKm2)),
         if (n > 1) PlanFact('Reached by two or more spots', areaWords(units, v.overlapKm2)),
         if (hasExisting && hasNew) ...[
           PlanFact('Covered by the repeaters already up', areaWords(units, v.existingKm2)),
           PlanFact('Added by your planned and installed spots', areaWords(units, v.addedKm2)),
         ],
-        if (noEstimate > 0) PlanLine(AppSymbols.infoCircle, '$noEstimate ${noEstimate == 1 ? 'spot has' : 'spots have'} no current estimate and ${noEstimate == 1 ? 'is' : 'are'} not in this layer.'),
+        if (noEstimate > 0) PlanLine(AppSymbols.infoCircle, '$noEstimate more ${noEstimate == 1 ? 'spot is' : 'spots are'} not estimated yet.'),
       ]),
     );
   }
@@ -922,7 +925,7 @@ class CoverageBodyState extends State<CoverageBody> {
           child: const Text('Check the map center'),
         ),
       ]),
-      if (_spotArmed) const PlanLine(AppSymbols.infoCircle, 'On: press and hold the map to check that place (nothing is added to the plan).'),
+      if (_spotArmed) const PlanLine(AppSymbols.infoCircle, 'Nothing is added to the plan.'),
       if (spot != null)
         Semantics(
           liveRegion: true,
@@ -934,7 +937,7 @@ class CoverageBodyState extends State<CoverageBody> {
               const PlanLine(AppSymbols.antenna, 'The plan has no repeater to check against.')
             else ...[
               PlanLine(reach == 0 ? AppSymbols.xmarkCircleFill : AppSymbols.checkmarkCircleFill,
-                  '$reach of ${spot.rows.length} ${spot.rows.length == 1 ? 'repeater reaches' : 'repeaters reach'} this place (Estimate, at your "show signal at least" setting).',
+                  '$reach of ${spot.rows.length} ${spot.rows.length == 1 ? 'repeater reaches' : 'repeaters reach'} this place (Estimate).',
                   style: t.textTheme.titleMedium),
               for (final r in spot.rows) PlanFact(r.$1, '${r.$3 ? 'Reaches' : 'Does not reach'} · ${r.$2}'),
             ],
@@ -970,6 +973,7 @@ class CoverageBodyState extends State<CoverageBody> {
         final ra = a.verdict == null ? -1 : 2 - PlanVerdict.values.indexOf(a.verdict!), rb = b.verdict == null ? -1 : 2 - PlanVerdict.values.indexOf(b.verdict!);
         return rb.compareTo(ra);
       });
+    out.add(Text('Estimates, worked out on this phone from the terrain and the plan\'s radio.', style: t.textTheme.bodySmall));
     out.add(Column(key: const Key('coverage-matrix'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final l in links) _pairTile(context, l, names, units, t),
     ]));
@@ -1008,15 +1012,14 @@ class CoverageBodyState extends State<CoverageBody> {
       childrenPadding: const EdgeInsets.only(left: Gap.l, bottom: Gap.s),
       leading: AppSymbolIcon(v == null ? AppSymbols.route : verdictSymbol(v), color: v == PlanVerdict.likely ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
       title: Text(title),
-      subtitle: Text('${v == null ? 'Unknown' : verdictWords(v)} (Estimate) · ${units.distance(r.km * 1000)}${r.marginDb == null ? '' : ' · ${dbWords(r.marginDb!, signed: true)}'}'),
+      subtitle: Text('${v == null ? 'Unknown' : verdictWords(v)} · ${units.distance(r.km * 1000)}${r.marginDb == null ? '' : ' · ${dbWords(r.marginDb!, signed: true)}'}'),
       children: [
-        if (r.fresnelClearancePct != null) PlanFact('Line of sight (Fresnel zone at the tightest point)', clearWords(r.fresnelClearancePct)),
-        if (r.odds != null) PlanFact('Terrain odds (Estimate)', '${(r.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
+        if (r.fresnelClearancePct != null) PlanFact('Line of sight at the tightest point', clearWords(r.fresnelClearancePct)),
+        if (r.odds != null) PlanFact('Terrain odds', '${(r.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
         if (r.tightest != null && r.tightest!.raiseM > 0)
           PlanLine(AppSymbols.arrowUpCircleFill, 'Raise ${names[l.aId] ?? 'the first end'} ${units.height(r.tightest!.raiseM)} to clear ${r.ridge != null ? 'the hill' : 'the ground in between'}.'),
         if (r.ridge != null) PlanLine(AppSymbols.flag, 'A hill ${units.distance(r.ridge!.km * 1000)} from ${names[l.aId] ?? 'the first end'} is in the way.'),
         if (l.offlineAsOf != null) const PlanLine(AppSymbols.wifi, 'Offline: from the saved terrain profile.'),
-        Text('Worked out on this phone from the terrain profile with the plan\'s radio and clutter.', style: t.textTheme.bodySmall),
       ],
     );
   }

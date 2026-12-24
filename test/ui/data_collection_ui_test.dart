@@ -173,6 +173,11 @@ void main() {
       final page = find.byKey(const Key('what-shared-screen'));
       final scroll = find.descendant(of: page, matching: find.byType(Scrollable)).first;
       for (final c in dataCategories) {
+        final fold = find.descendant(of: find.byKey(Key('what-shared-${c.id}')), matching: find.byType(ListTile)).first;
+        await tester.ensureVisible(fold);
+        await tester.pumpAndSettle();
+        await tester.tap(fold);
+        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text(c.disclosureLead), 200, scrollable: scroll);
         expect(find.descendant(of: page, matching: find.text(c.disclosureLead)), findsOneWidget, reason: '${c.id}: its exact sentence');
         if (!identical(c, telemetryCategory)) expect(c.disclosureLead, c.summary, reason: '${c.id}: one sentence, one source');
@@ -291,15 +296,37 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Each reading is one line that opens its chart.
+    Future<void> openRow(WidgetTester tester, String id) async {
+      final row = find.byKey(Key('context-row-$id'));
+      await tester.scrollUntilVisible(row, 300, scrollable: list());
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+    }
+
     testWidgetsT('pressure, altitude, batteries and radio counters, through Units', (tester) async {
       final h = seeded(units: UnitsPreference.imperial);
       await openReport(tester, h, 'd1');
+      await tester.scrollUntilVisible(find.byKey(const Key('report-context')), 300, scrollable: list());
+      expect(find.byKey(const Key('chart-ctx-pressure')), findsNothing, reason: 'closed until asked for');
+      await openRow(tester, 'pressure');
       await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-pressure')), 300, scrollable: list());
       expect(find.text('Air pressure (inHg), phone barometer'), findsOneWidget);
       expect(find.textContaining('cabin pressure'), findsOneWidget);
+      await openRow(tester, 'altitude');
       await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-altitude')), 300, scrollable: list());
       expect(find.text('GPS altitude (ft)'), findsOneWidget);
+      await openRow(tester, 'radio-battery');
       await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-radio-battery')), 300, scrollable: list());
+      await openRow(tester, 'radio-temp');
+      expect(find.text('Radio chip temperature (°F)'), findsOneWidget);
+      await openRow(tester, 'temp-bands');
+      expect(find.byKey(const Key('chart-ctx-temp-bands')), findsOneWidget);
+      expect(find.text('Noise floor and SNR by radio temperature'), findsOneWidget);
+      expect(find.textContaining('the radio reported an error'), findsOneWidget, reason: 'an error is said on the closed line');
+      await openRow(tester, 'details');
       await tester.scrollUntilVisible(find.byKey(const Key('ctx-err-flags')), 300, scrollable: list());
       expect(tester.widget<Text>(find.byKey(const Key('ctx-err-flags'))).data, 'channel-activity check (CAD) timed out');
       expect(tester.widget<Text>(find.byKey(const Key('ctx-packets'))).data, '3 sent, 30 heard');
@@ -307,10 +334,6 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('ctx-airtime'))).data, '5.0%');
       expect(tester.widget<Text>(find.byKey(const Key('ctx-device'))).data, 'iPhone, iOS 18.6');
       expect(find.textContaining('not how busy the channel was'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byKey(const Key('chart-ctx-radio-temp')), -300, scrollable: list());
-      expect(find.text('Radio chip temperature (°F)'), findsOneWidget);
-      expect(find.byKey(const Key('chart-ctx-temp-bands')), findsOneWidget);
-      expect(find.text('Noise floor and SNR by radio temperature'), findsOneWidget);
     });
 
     testWidgetsT('a drive without context says so', (tester) async {

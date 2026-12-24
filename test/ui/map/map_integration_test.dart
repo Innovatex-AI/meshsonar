@@ -14,10 +14,13 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/map_prefs.dart';
+import 'package:meshsonar/core/model.dart' show RepeaterRef;
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/region_overview_api.dart';
 import 'package:meshsonar/radio/radio_api.dart' show GeoFix;
 import 'package:meshsonar/core/repeater_sync.dart';
+import 'package:meshsonar/ui/drive/drive_map_model.dart';
+import 'package:meshsonar/ui/drive/panel/panel_medium.dart' show nearestRepeaters;
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show kNetworkLayerId, kRosterLayerId;
 import 'package:meshsonar/ui/map/layers/repeater_painter_layer.dart';
 import 'package:meshsonar/ui/region/region_common.dart' as region_common;
@@ -137,6 +140,8 @@ void main() {
       expect(ys, orderedEquals([...ys]..sort()), reason: 'build 77: Signal coverage, My drive, Repeaters, People and observers, More');
       // What this server cannot give (Predicted, Heard by phones: no coverageV2) is in the one "Not on this map" line.
       await t.tap(find.byKey(const Key('layers-not-here-toggle'), skipOffstage: false));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('layers-more-repeaters-toggle'), skipOffstage: false));
       await t.pumpAndSettle();
       for (final key in [
         'layer-network-coverage', 'layer-heardcells', 'layer-predicted', 'layer-hexes', 'layer-pings', //
@@ -415,5 +420,28 @@ void main() {
       await t.pumpAndSettle();
       expect(statusText(t, 'observers'), '1 on the map');
     });
+  });
+
+  test('the nearest lists know every repeater the map can draw, with the roster from the launch sync', () async {
+    final h = make(FakeMapServer());
+    h.client.repeaterList = [
+      RepeaterRef(key: k('c'), name: 'Old name of C', lat: 40.13, lon: -82.92),
+      RepeaterRef(key: k('e'), name: 'Echo', lat: 40.14, lon: -82.93),
+    ];
+    await h.state.init();
+    await h.state.launchSettled.timeout(const Duration(seconds: 20));
+    final m = DriveMapModel(h.state, prefs: MapPrefs());
+    addTearDown(m.dispose);
+    // The list the nearest rows used to read is only the fallback fetch: empty whenever the launch sync has the roster.
+    expect(m.regionRepeaters, isEmpty);
+    expect(m.repeaterFeed.region.rows, isNotEmpty);
+    expect([for (final r in m.knownRepeaters) r.name], containsAll(['Roster-C', ...m.repeaters.where((r) => r.key != k('c')).map((r) => r.name)]));
+    expect(m.knownRepeaters.where((r) => r.key == k('c')), hasLength(1), reason: 'one row a repeater, the roster first');
+    expect(identical(m.knownRepeaters, m.knownRepeaters), isTrue, reason: 'read on every build of the panel');
+    expect(nearestRepeaters(m.knownRepeaters, 40.13, -82.92).first.name, 'Roster-C');
+
+    expect(m.knownRepeaters.map((r) => r.name), isNot(contains('Alpha')));
+    m.setLayer(kNetworkLayerId, true);
+    expect(m.knownRepeaters.map((r) => r.name), contains('Alpha'), reason: 'drawn now, so it can be the nearest');
   });
 }

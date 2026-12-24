@@ -262,14 +262,12 @@ class _SavedPlansSheetState extends State<SavedPlansSheet> {
           if (snap.hasData && snap.data!.isEmpty)
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 200),
-              // Build 76: the empty state has the button that gets a plan in here.
+              // No button here: the Import row stands right above.
               child: AppEmptyView(
                 key: const Key('saved-plans-empty'),
                 symbol: AppSymbols.tray,
                 title: 'No saved plans yet',
                 message: 'A plan is saved here by itself as soon as you add to it.',
-                actionLabel: 'Import a plan',
-                onAction: () => Navigator.of(context).pop(const SavedPlansChoice.import()),
               ),
             ),
           // A filter box once the list is long enough to need one.

@@ -52,10 +52,19 @@ Future<void> settleShort(WidgetTester t) async {
   }
 }
 
+/// Links, observers and Owned by you are one closed line.
+Future<void> openMore(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('legend-more')));
+  await tester.tap(find.byKey(const Key('legend-more')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('sections', () {
     testWidgets('all seven sections are there, in order, with headers (no heard box, build 70)', (tester) async {
       await pumpLegend(tester);
+      expect(find.byKey(const Key('legend-section-links')), findsNothing, reason: 'closed until asked for');
+      await openMore(tester);
       for (final id in ['pings', 'cells', 'repeaters', 'links', 'observers', 'owned', 'why']) {
         expect(find.byKey(Key('legend-section-$id')), findsOneWidget, reason: id);
       }
@@ -133,6 +142,7 @@ void main() {
 
     testWidgets('link lines: solid white with a dark casing in the standard palette; the label is the best SNR', (tester) async {
       await pumpLegend(tester);
+      await openMore(tester);
       expect(find.text('Line: who heard what'), findsOneWidget);
       expect(find.textContaining('best SNR on that link'), findsOneWidget);
       final p = tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('legend-link-sample')), matching: find.byType(CustomPaint))).painter! as LinkSamplePainter;
@@ -144,6 +154,7 @@ void main() {
     for (final pal in [ColourPalette.colourBlind]) {
       testWidgets('link lines in ${pal.id}: dashed, not orange', (tester) async {
         await pumpLegend(tester, palette: pal);
+        await openMore(tester);
         expect(find.text('Dashed line: who heard what'), findsOneWidget);
         final p = tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('legend-link-sample')), matching: find.byType(CustomPaint))).painter! as LinkSamplePainter;
         expect(p.dashed, isTrue);
@@ -154,6 +165,7 @@ void main() {
 
     testWidgets('observers: the set\'s eye-on-a-mast badge with a solid ring online, faded with no ring offline; the phone outline', (tester) async {
       await pumpLegend(tester);
+      await openMore(tester);
       expect(find.text('Eye on a mast, solid ring: observer online'), findsOneWidget);
       expect(find.text('Eye on a mast, faded, no ring: offline'), findsOneWidget);
       final marks = tester.widgetList<NodeSymbol>(find.descendant(of: find.byKey(const Key('legend-section-observers')), matching: find.byType(NodeSymbol))).toList();
@@ -168,6 +180,7 @@ void main() {
 
     testWidgets('owned by you: the real chip and what it means', (tester) async {
       await pumpLegend(tester);
+      await openMore(tester);
       expect(find.descendant(of: find.byKey(const Key('legend-section-owned')), matching: find.byType(OwnedByYouChip)), findsOneWidget);
       expect(find.textContaining('claimed with this phone'), findsOneWidget);
     });

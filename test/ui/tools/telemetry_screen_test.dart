@@ -15,8 +15,10 @@ import '../../support/tools_ui_rig.dart';
 Future<void> leave(WidgetTester tester) async => tester.pumpWidget(const SizedBox());
 
 /// Real radio work and fake-clock widget work take turns: pump, let real time pass, pump again.
-Future<void> alternate(WidgetTester tester, {int rounds = 10}) async {
+/// Stops as soon as [until] is there; a busy machine needs more rounds than a quiet one, so give [until] where you can.
+Future<void> alternate(WidgetTester tester, {int rounds = 100, Finder? until}) async {
   for (var i = 0; i < rounds; i++) {
+    if (until != null && until.evaluate().isNotEmpty) break;
     await tester.pump(const Duration(milliseconds: 50));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
   }
@@ -52,7 +54,7 @@ void main() {
     tall(tester);
     expect(find.text('Read this radio'), findsOneWidget);
     await tester.tap(find.byKey(const Key('telemetry-read-self')));
-    await alternate(tester);
+    await alternate(tester, until: find.byKey(const Key('telemetry-result')));
     expect(find.byKey(const Key('telemetry-result')), findsOneWidget);
     expect(find.text('Battery voltage'), findsOneWidget);
     expect(find.text('Temperature'), findsOneWidget);
@@ -63,7 +65,7 @@ void main() {
     expect(rig.tools.telemetry.saved.pointsFor('self'), hasLength(1));
     expect(find.byKey(const Key('telemetry-history')), findsNothing);
     await tester.tap(find.byKey(const Key('telemetry-read-self')));
-    await alternate(tester);
+    await alternate(tester, until: find.byKey(const Key('telemetry-history-volts')));
     expect(rig.tools.telemetry.saved.pointsFor('self'), hasLength(2));
     expect(find.byKey(const Key('telemetry-history')), findsOneWidget);
     expect(find.byKey(const Key('telemetry-history-volts')), findsOneWidget);
@@ -87,16 +89,16 @@ void main() {
     await pumpTool(tester, const TelemetryScreen(), host);
     tall(tester);
     await tester.tap(find.text('A contact'));
-    await alternate(tester, rounds: 4);
     final r = rig.nearest;
     final tile = find.byKey(Key('telemetry-contact-${r.keyHex.substring(0, 8)}'));
+    await alternate(tester, until: tile);
     expect(tile, findsOneWidget);
     expect(find.textContaining('Pick a contact first'), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
     await tester.tap(tile);
     await tester.pump();
     await tester.tap(find.byKey(const Key('telemetry-ask')));
-    await alternate(tester);
+    await alternate(tester, until: find.text('Answer from ${r.name}'));
     expect(find.text('Answer from ${r.name}'), findsOneWidget);
     expect(find.text('Battery voltage'), findsOneWidget);
     expect(find.byKey(const Key('telemetry-position')), findsOneWidget);
@@ -151,12 +153,12 @@ void main() {
     final before = await tester.runAsync(() => rig.tools.radio.contacts());
     final ref = ContactRef(keyHex: 'd4' * 32, name: 'OH.FRA.KnollsRepeater', type: AdvType.repeater, lat: 40.035, lon: -83.036);
     await pumpTool(tester, TelemetryScreen(contact: ref), host);
-    await alternate(tester, rounds: 4);
+    await alternate(tester, until: find.textContaining('is not a contact on your radio yet'));
     expect(find.textContaining('No contact matches'), findsNothing);
     expect(find.textContaining('OH.FRA.KnollsRepeater is not a contact on your radio yet'), findsOneWidget);
     expect(find.byKey(const Key('telemetry-ask')), findsNothing, reason: 'nothing to ask until it is added');
     await tester.tap(find.byKey(const Key('telemetry-add-contact')));
-    await alternate(tester, rounds: 6);
+    await alternate(tester, until: find.text('Ask OH.FRA.KnollsRepeater'));
     expect(find.text('Ask OH.FRA.KnollsRepeater'), findsOneWidget);
     final after = await tester.runAsync(() => rig.tools.radio.contacts());
     expect(after!.length, before!.length + 1);

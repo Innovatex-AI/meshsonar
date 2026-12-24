@@ -137,7 +137,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
       fields: [
         const Text(_regionHelp),
         const SizedBox(height: Gap.m),
-        CupertinoTextField(key: const Key('region-field'), controller: ctl, autofocus: true, autocorrect: false, placeholder: 'Region name. Leave empty for the whole mesh'),
+        CupertinoTextField(key: const Key('region-field'), controller: ctl, autofocus: true, autocorrect: false, placeholder: 'Region name'),
       ],
       value: () => ctl.text,
     );

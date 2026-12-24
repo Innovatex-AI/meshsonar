@@ -171,7 +171,7 @@ class _MsBMapPackScreenState extends State<MsBMapPackScreen> {
         ),
       ]));
       out.add(MsBBlock(
-        child: Text('Pick an .msmp file from Files. It replaces the pack on the radio. Keep the phone on this Wi-Fi until it says Done.',
+        child: Text('An .msmp file. It replaces the pack on the radio. Stay on this Wi-Fi until it says Done.',
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ));
     }

@@ -17,12 +17,13 @@ import 'package:meshsonar/core/person_observers.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/account/person_observers_screen.dart';
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
 import 'package:meshsonar/ui/claims/claim_proof_label.dart';
 import 'package:meshsonar/ui/claims/claim_repeaters_screen.dart';
 import 'package:meshsonar/ui/claims/my_radios_screen.dart';
 
 import '../support/proof_fakes.dart';
-import 'claims_ui_test.dart' show ScriptedLink, k, openScreen, pumpUntil;
+import 'claims_ui_test.dart' show manage, ScriptedLink, k, openScreen, pumpUntil;
 import 'fakes.dart';
 
 const _region = RegionInfo(slug: 'cmh', url: 'https://cmh.meshsonar.com');
@@ -210,12 +211,18 @@ void main() {
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('d')}')).evaluate().isNotEmpty);
       expect(find.byKey(const Key('my-radios-claim-several')), findsOneWidget);
+      expect(find.byKey(const Key('my-radios-claim-repeater')), findsNothing, reason: 'one button claims one or several');
       for (final (key, m) in [(k('b'), ClaimMethod.login), (k('c'), ClaimMethod.advert), (k('d'), ClaimMethod.signature)]) {
-        final row = find.byKey(ValueKey('proof-$key'));
-        await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+        final card = find.byKey(ValueKey('radio-$key'));
+        await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).first);
+        expect(find.descendant(of: card, matching: find.text(claimProofShort(m))), findsOneWidget);
+        await manage(tester, key);
+        final row = find.byKey(ValueKey('proof-$key')); // the words are on the Manage sheet
         expect(row, findsOneWidget);
         expect(find.descendant(of: row, matching: find.text(claimProofShort(m))), findsOneWidget);
         expect(find.descendant(of: row, matching: find.textContaining(claimProofWords(m))), findsOneWidget);
+        Navigator.of(tester.element(row)).pop();
+        await tester.pumpAndSettle();
       }
       expect(claimProofShort(ClaimMethod.login), 'Reported by the app', reason: 'the plan\'s word for a repeater login');
       expect(find.text('Logged in as admin from your app'), findsNothing);
@@ -232,6 +239,10 @@ void main() {
       h.server.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.login, displayName: 'Hilltop'));
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
+      await manage(tester, k('b'));
+      dismissAppToast(); // "My radio is yours now." lies over the bottom of the sheet
+      await tester.ensureVisible(find.byKey(ValueKey('release-${k('b')}')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('release-${k('b')}')));
       await tester.pumpAndSettle();
       expect(find.text('Give up Hilltop?'), findsOneWidget);

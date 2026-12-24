@@ -42,8 +42,7 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
   String? _error, _note;
   bool _loading = true, _saving = false;
   double? _brightness; // while dragging
-  final _name = TextEditingController();
-  bool _nameDirty = false;
+  bool _eventsOpen = false;
 
   MsRadioApi? get _api => widget.c.api;
 
@@ -55,14 +54,12 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
     super.dispose();
   }
 
   void _adopt(MsSettings s) {
     _s = s;
     _brightness = null;
-    if (!_nameDirty) _name.text = s.name ?? '';
   }
 
   Future<void> _load() async {
@@ -118,16 +115,6 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
       if (err == null) _note = note;
     });
     if (err == null) await _load();
-  }
-
-  Future<void> _saveName() async {
-    final n = _name.text.trim();
-    if (n.isEmpty || n.length > 31) {
-      setState(() => _error = 'The name is 1 to 31 characters.');
-      return;
-    }
-    _nameDirty = false;
-    await _set((api) => api.setSettings(name: n), note: 'Name saved.');
   }
 
   Future<void> _pickQuiet(bool start) async {
@@ -188,30 +175,6 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
     return [
       MsBError(_error),
       if (_note != null) MsBBlock(child: NoteCard(_note!, key: const Key('msb-set-note'), kind: NoteKind.good)),
-      InsetGroup(header: 'Name', footer: 'The radio\'s MeshCore node name, 1 to 31 characters.', rows: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: TextField(
-                key: const Key('msb-set-name'),
-                controller: _name,
-                inputFormatters: [LengthLimitingTextInputFormatter(31)],
-                decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
-                onChanged: (_) => setState(() => _nameDirty = true),
-                onSubmitted: (_) => _saveName(),
-              ),
-            ),
-            FilledButton.tonal(
-              key: const Key('msb-set-name-save'),
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: off || !_nameDirty ? null : _saveName,
-              child: const Text('Save'),
-            ),
-          ]),
-        ),
-      ]),
       InsetGroup(header: 'Screen', rows: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -274,24 +237,33 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
           ),
         ]),
         if (snd.eventBits.isNotEmpty)
-          InsetGroup(header: 'Alert for', groupKey: const Key('msb-set-events'), rows: [
-            for (final e in snd.eventBits)
-              MsBSwitchRow(
-                switchKey: Key('msb-set-event-$e'),
-                title: kMsEventLabels[e] ?? e,
-                value: snd.eventOn(e),
-                onChanged: off ? null : (v) => _set((api) => api.setSettings(events: snd.eventsWith(e, v))),
-              ),
+          InsetGroup(groupKey: const Key('msb-set-events'), rows: [
+            InsetRow(
+              key: const Key('msb-set-events-open'),
+              title: 'Alert for',
+              value: '${snd.eventBits.where(snd.eventOn).length} of ${snd.eventBits.length}',
+              trailing: Icon(_eventsOpen ? Icons.expand_less : Icons.expand_more, color: t.colorScheme.onSurfaceVariant),
+              onTap: () => setState(() => _eventsOpen = !_eventsOpen),
+            ),
+            if (_eventsOpen)
+              for (final e in snd.eventBits)
+                MsBSwitchRow(
+                  switchKey: Key('msb-set-event-$e'),
+                  title: kMsEventLabels[e] ?? e,
+                  value: snd.eventOn(e),
+                  onChanged: off ? null : (v) => _set((api) => api.setSettings(events: snd.eventsWith(e, v))),
+                ),
           ]),
-        InsetGroup(header: 'Quiet hours', footer: 'No sound in this time. The screen still lights up.', rows: [
+        InsetGroup(rows: [
           MsBSwitchRow(
             switchKey: const Key('msb-set-quiet'),
             title: 'Quiet hours',
+            subtitle: 'No sound. The screen still lights up.',
             value: snd.quietOn,
             onChanged: off ? null : (v) => _set((api) => api.setSettings(quietOn: v)),
           ),
-          InsetRow(key: const Key('msb-set-quiet-start'), title: 'Start', value: _minutes(context, snd.quietStart), onTap: off ? null : () => _pickQuiet(true)),
-          InsetRow(key: const Key('msb-set-quiet-end'), title: 'End', value: _minutes(context, snd.quietEnd), onTap: off ? null : () => _pickQuiet(false)),
+          if (snd.quietOn) InsetRow(key: const Key('msb-set-quiet-start'), title: 'Start', value: _minutes(context, snd.quietStart), onTap: off ? null : () => _pickQuiet(true)),
+          if (snd.quietOn) InsetRow(key: const Key('msb-set-quiet-end'), title: 'End', value: _minutes(context, snd.quietEnd), onTap: off ? null : () => _pickQuiet(false)),
         ]),
       ],
       InsetGroup(

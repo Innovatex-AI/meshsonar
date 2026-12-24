@@ -46,7 +46,7 @@ class DriveStatsCache {
     return _loading[key] ??= () async {
       try {
         final pings = await s.services.store.pings(x.session.id);
-        final st = DriveStats.of(x.session, pings);
+        final st = DriveStats.of(x.session, pings, lookup: s.lookup);
         _cache[x.session.id] = (pings: x.pingCount, end: x.session.endedAt, stats: st);
         return st;
       } finally {
@@ -83,7 +83,7 @@ enum UploadBadgeKind {
 UploadBadgeKind uploadBadgeKind(AppState s, SessionSummary x) {
   final id = x.session.id;
   if (s.isSyncing(id) || (s.isSyncing('*') && x.hasSomethingToSync)) return UploadBadgeKind.uploading;
-  if (x.pingCount == 0 && !x.sessionResendPending) return UploadBadgeKind.empty;
+  if (x.recordCount == 0 && !x.sessionResendPending) return UploadBadgeKind.empty;
   // Rejected pings are never re-sent, so they don't count as waiting.
   if (!x.hasSomethingToSync) return UploadBadgeKind.uploaded;
   if (!s.keyApproved) return UploadBadgeKind.phoneOnly;
@@ -93,7 +93,7 @@ UploadBadgeKind uploadBadgeKind(AppState s, SessionSummary x) {
 
 /// Pings that can go up at all: rejected pings and pings in a privacy zone never do.
 int uploadablePings(SessionSummary x) {
-  final n = x.pingCount - x.rejectedCount - x.zoneHeldCount;
+  final n = x.recordCount - x.rejectedCount - x.zoneHeldCount;
   return n < 0 ? 0 : n;
 }
 
@@ -305,11 +305,11 @@ class _Overview extends StatelessWidget {
       line = 'Everything is uploaded.';
     } else if (!keyApproved) {
       line = unsynced > 0
-          ? '$unsynced ping${unsynced == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.'
+          ? 'Saved on this phone. Uploads start once the server confirms this phone.'
           : '$namesPending drive name${namesPending == 1 ? '' : 's'} saved on this phone. Uploads start once the server confirms this phone.';
     } else {
       line = unsynced > 0
-          ? '$unsynced ping${unsynced == 1 ? '' : 's'} waiting to upload'
+          ? '$unsynced ${unsynced > pings ? 'pings and heard packets' : (unsynced == 1 ? 'ping' : 'pings')} waiting to upload'
           : '$namesPending drive name${namesPending == 1 ? '' : 's'} waiting to upload';
     }
     final Widget? button = !waiting
@@ -632,8 +632,8 @@ Future<bool> confirmDeleteDrive(BuildContext context, SessionSummary x) async {
     context,
     title: 'Delete this drive?',
     message: unsynced > 0
-        ? '$unsynced of ${x.pingCount} pings are not uploaded yet and will be lost.'
-        : x.pingCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
+        ? '${unsynced >= x.recordCount ? 'It is' : 'Part of it is'} not uploaded yet and will be lost.'
+        : x.recordCount == 0 ? 'It has no pings.' : 'It is removed from this phone. Uploaded pings stay on the server.',
     confirmLabel: 'Delete',
     destructive: true,
     confirmKey: const Key('confirm-delete'),

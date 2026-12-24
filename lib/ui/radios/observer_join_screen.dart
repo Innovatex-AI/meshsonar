@@ -165,8 +165,7 @@ class ObserverJoinScreen extends StatelessWidget {
                             onPressed: p.claimRadio == ObserverStepState.next ? () => _open(context, const ClaimRadioScreen()) : null,
                             child: const Text('Claim my radio'))),
                 step(3, 'claim-repeater', 'Claim the repeater',
-                    'Your radio logs in to the repeater with its admin password. Nothing on the repeater is changed, and the '
-                    'password never leaves this phone and your radio.',
+                    'Your radio logs in with its admin password, which never leaves this phone and your radio. Nothing on the repeater is changed.',
                     p.claimRepeater,
                     action: p.repeaterClaimed
                         ? null
@@ -175,7 +174,7 @@ class ObserverJoinScreen extends StatelessWidget {
                             onPressed: p.claimRepeater == ObserverStepState.next ? () => _open(context, const ClaimRepeaterScreen()) : null,
                             child: const Text('Claim a repeater'))),
                 step(4, 'report', 'Point the repeater at MeshSonar',
-                    'The repeater needs observer firmware. The website has the exact settings for your hardware, ready to copy.',
+                    'It needs observer firmware. The website has the settings to copy.',
                     p.repeaterClaimed ? ObserverStepState.next : ObserverStepState.waiting,
                     action: OutlinedButton(
                         key: const Key('observer-open-setup'),
