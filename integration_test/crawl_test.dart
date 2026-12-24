@@ -419,8 +419,8 @@ class _Crawler {
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
-    // The list grew or shrank since: look through all of it.
-    for (var at = 0.0; i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6) {
+    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps.
+    for (var at = 0.0, n = 0; n < 40 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
       if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
