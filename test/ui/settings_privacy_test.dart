@@ -108,6 +108,9 @@ void main() {
     await tester.pumpAndSettle();
     final page = find.byKey(const Key('what-shared-screen'));
     final scroll = find.descendant(of: page, matching: find.byType(Scrollable)).first;
+    expect(find.descendant(of: page, matching: find.text(telemetryCategory.disclosureLead)), findsNothing, reason: 'one line each until it is tapped');
+    await tester.tap(find.text(telemetryCategory.title).last);
+    await tester.pumpAndSettle();
     expect(find.descendant(of: page, matching: find.text(telemetryCategory.disclosureLead)), findsOneWidget);
     for (final x in telemetryCategory.shared) {
       await tester.scrollUntilVisible(find.text(x), 200, scrollable: scroll);
@@ -262,6 +265,13 @@ void main() {
       expect(find.descendant(of: list, matching: find.text(c.title)), findsWidgets, reason: c.id);
       expect((tester.getCenter(pill).dy - tester.getCenter(find.descendant(of: list, matching: find.text(c.title)).first).dy).abs(), lessThan(60),
           reason: '${c.id}: the pill sits with its heading');
+    }
+    for (final id in ['location', 'other', 'telemetry']) {
+      final fold = find.descendant(of: find.byKey(Key('what-shared-$id')), matching: find.byType(ListTile)).first;
+      await tester.ensureVisible(fold);
+      await tester.pumpAndSettle();
+      await tester.tap(fold);
+      await tester.pumpAndSettle();
     }
     await tester.drag(scroll, const Offset(0, 100000));
     await tester.pumpAndSettle();

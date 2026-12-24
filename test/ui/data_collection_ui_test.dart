@@ -173,6 +173,11 @@ void main() {
       final page = find.byKey(const Key('what-shared-screen'));
       final scroll = find.descendant(of: page, matching: find.byType(Scrollable)).first;
       for (final c in dataCategories) {
+        final fold = find.descendant(of: find.byKey(Key('what-shared-${c.id}')), matching: find.byType(ListTile)).first;
+        await tester.ensureVisible(fold);
+        await tester.pumpAndSettle();
+        await tester.tap(fold);
+        await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text(c.disclosureLead), 200, scrollable: scroll);
         expect(find.descendant(of: page, matching: find.text(c.disclosureLead)), findsOneWidget, reason: '${c.id}: its exact sentence');
         if (!identical(c, telemetryCategory)) expect(c.disclosureLead, c.summary, reason: '${c.id}: one sentence, one source');

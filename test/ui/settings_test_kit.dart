@@ -11,6 +11,7 @@ import 'package:meshsonar/core/repeater_directory.dart';
 import 'package:meshsonar/core/telemetry_uploader.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/settings/settings_index.dart';
+import 'package:meshsonar/ui/settings/settings_kit.dart' show SettingsFold;
 import 'package:meshsonar/ui/settings/settings_pages.dart';
 import 'package:meshsonar/ui/settings_screen.dart' show SettingsSectionScreen;
 
@@ -136,6 +137,18 @@ Future<void> openSettingsSectionFor(WidgetTester tester, String key) async {
   }
 }
 
+/// Opens the fold of the page in front that holds the row with widget key [key] (no-op when the row is on stage).
+Future<void> openSettingsFoldFor(WidgetTester tester, String key) async {
+  final row = find.byKey(Key(key), skipOffstage: false);
+  if (find.byKey(Key(key)).evaluate().isNotEmpty || row.evaluate().isEmpty) return;
+  final fold = find.ancestor(of: row, matching: find.byType(SettingsFold, skipOffstage: false));
+  if (fold.evaluate().isEmpty) return;
+  await tester.ensureVisible(fold.first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: fold.first, matching: find.byType(ListTile)).first);
+  await tester.pumpAndSettle();
+}
+
 /// Scrolls [key] into view, clear of the bottom bar. A row that lives on a page one level down opens that page first.
 Future<void> showSetting(WidgetTester tester, String key, {double step = 200}) async {
   if (find.byKey(Key(key)).evaluate().isEmpty) await openSettingsSectionFor(tester, key);
@@ -151,6 +164,7 @@ Future<void> showSetting(WidgetTester tester, String key, {double step = 200}) a
     await scrollSettingsUntil(tester, find.byKey(Key(key)), step: step);
     return;
   }
+  await openSettingsFoldFor(tester, key);
   await tester.scrollUntilVisible(find.byKey(Key(key)), step, scrollable: settingsList);
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.pumpAndSettle();

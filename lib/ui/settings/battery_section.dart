@@ -320,8 +320,8 @@ class _PowerProfileBuilderState extends State<PowerProfileBuilder> {
 
 // ---------------------------------------------------------------- the section
 
-/// Driving > Battery details: what is running now, the Low Power Mode switch and every knob. The mode picker itself is on
-/// the first level of Driving (BatteryModePicker).
+/// Driving > Battery details: what is running now, the Low Power Mode switch and every knob, the rarer ones
+/// in a fold. The mode picker itself is on the first level of Driving (BatteryModePicker).
 List<Widget> batterySectionRows(BuildContext context) => [
       SettingsAnchor(
         id: 'battery-running',
@@ -349,17 +349,25 @@ List<Widget> batterySectionRows(BuildContext context) => [
         ),
       ),
       SettingsAnchor(id: 'battery-screen-on', child: KnobTile(knob: screenOnKnob)),
-      SettingsAnchor(id: 'battery-map-fps', child: KnobTile(knob: mapFpsKnob)),
       SettingsAnchor(id: 'battery-gps', child: KnobTile(knob: gpsKnob)),
-      SettingsAnchor(id: 'battery-gps-pause', child: KnobTile(knob: gpsPauseKnob)),
-      SettingsAnchor(id: 'battery-end-drive', child: _KnobPair(id: 'battery-end-drive', icon: Icons.timer_off_outlined, a: endParkedKnob, b: endNoRadioKnob)),
-      SettingsAnchor(id: 'battery-compass', child: KnobTile(knob: compassKnob)),
-      SettingsAnchor(id: 'battery-radio-checks', child: _KnobPair(id: 'battery-radio-checks', icon: Icons.mark_chat_unread_outlined, a: radioFrontKnob, b: radioBackKnob)),
-      SettingsAnchor(id: 'battery-observer-uploads', child: KnobTile(knob: observerUploadKnob)),
-      // Build 77 (round 5 S6): one control for one thing. The Upload choice in Uploads decides; this row says what
-      // happens and opens it (it was a second switch for the same thing).
-      const SettingsAnchor(id: 'battery-drive-upload', child: _DriveUploadRow()),
-      SettingsAnchor(id: 'battery-stats', child: KnobTile(knob: statsKnob)),
+      SettingsFold(
+        id: 'battery-more',
+        icon: Icons.tune,
+        title: 'More battery settings',
+        caption: 'Map, parked drives, compass, radio checks, uploads, stats.',
+        children: [
+          SettingsAnchor(id: 'battery-map-fps', child: KnobTile(knob: mapFpsKnob)),
+          SettingsAnchor(id: 'battery-gps-pause', child: KnobTile(knob: gpsPauseKnob)),
+          SettingsAnchor(id: 'battery-end-drive', child: _KnobPair(id: 'battery-end-drive', icon: Icons.timer_off_outlined, a: endParkedKnob, b: endNoRadioKnob)),
+          SettingsAnchor(id: 'battery-compass', child: KnobTile(knob: compassKnob)),
+          SettingsAnchor(id: 'battery-radio-checks', child: _KnobPair(id: 'battery-radio-checks', icon: Icons.mark_chat_unread_outlined, a: radioFrontKnob, b: radioBackKnob)),
+          SettingsAnchor(id: 'battery-observer-uploads', child: KnobTile(knob: observerUploadKnob)),
+          // Build 77 (round 5 S6): one control for one thing. The Upload choice in Uploads decides; this row says what
+          // happens and opens it (it was a second switch for the same thing).
+          const SettingsAnchor(id: 'battery-drive-upload', child: _DriveUploadRow()),
+          SettingsAnchor(id: 'battery-stats', child: KnobTile(knob: statsKnob)),
+        ],
+      ),
     ];
 
 /// Max data / Balanced / Saver, with "Custom" when a knob was changed and a line while Low Power Mode overrides.

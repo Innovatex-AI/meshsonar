@@ -245,7 +245,7 @@ void main() {
       expect(
           await _deadEnds(tester, h.state, at: {
             'section:wardriving': () => expect(find.textContaining(notSending), findsOneWidget, reason: 'Floods'),
-            'driving-advanced': () => expect(find.textContaining(notSending), findsNWidgets(5), reason: 'the rule, Check every, Flood every, Minimum distance, Listen window'),
+            'driving-advanced': () => expect(find.textContaining(notSending), findsNWidgets(4), reason: 'Check every, Flood every, Minimum distance, Listen window'),
             'uploads': () => expect(find.textContaining('Only used while Upload is "While driving"'), findsOneWidget),
           }),
           isEmpty);

@@ -10,7 +10,7 @@ void main() {
     testWidgets('How it works: four numbered drive steps, the platform sections, regions, replay button calls back', (tester) async {
       var replayed = 0;
       await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: HowItWorksScreen(onReplayTour: () => replayed++)));
-      expect(find.textContaining('Phones that drive, observers that listen all day'), findsOneWidget);
+      expect(find.textContaining('phones that drive, observers that listen all day'), findsOneWidget);
       expect(find.textContaining('Drive.', findRichText: true), findsOneWidget);
       expect(find.textContaining('Floods only where they add something.', findRichText: true), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
@@ -58,7 +58,11 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: const MethodScreen()));
       expect(find.text('What it cannot say'), findsOneWidget);
       expect(find.text('Privacy rules applied before anything is public'), findsOneWidget);
-      // Build 76: a heading per subject; the first is open, the others open on a tap.
+      // A heading per subject; each opens on a tap.
+      expect(find.textContaining('A ping is heard when at least one repeater'), findsNothing);
+      await tester.tap(find.text('What counts as heard'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Repeaters answer only 4 checks every 2 minutes'), findsOneWidget);
       expect(find.textContaining('A ping is heard when at least one repeater'), findsOneWidget);
       expect(find.textContaining('MS: and 10 random characters'), findsNothing);
       await tester.scrollUntilVisible(find.text('Privacy rules applied before anything is public'), 200);
