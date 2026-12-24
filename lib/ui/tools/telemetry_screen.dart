@@ -1,4 +1,6 @@
 // Telemetry: ask this radio or a contact for its sensor readings (battery, temperature, position, ...).
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -11,6 +13,7 @@ import '../../radio/tools/radio_tools.dart';
 import '../../radio/tools/telemetry_history.dart';
 import '../../radio/tools/telemetry_tool.dart';
 import '../app.dart';
+import '../design/app_surfaces.dart';
 import 'contact_ref.dart';
 import 'discover_screen.dart';
 import 'telemetry_history_card.dart';
@@ -114,6 +117,34 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
     if (mounted) setState(() => _shown = r);
   }
 
+  bool _adding = false;
+
+  /// The node this page was opened for, when it is the one picked and the radio does not have it as a contact: a radio asks
+  /// only its own contacts.
+  ContactRef? get _missing {
+    final ref = widget.contact, all = _contacts;
+    if (ref == null || all == null || _picked != ref.keyHex || all.any((c) => c.publicKeyHex == ref.keyHex)) return null;
+    return ref;
+  }
+
+  Future<void> _add(ContactRef ref) async {
+    setState(() => _adding = true);
+    var ok = true;
+    try {
+      // As Discover nearby nodes does it: no route yet (the first request floods), and no advert time, so its next announce counts.
+      await widget.tools.radio.addContact(RadioContact(publicKeyHex: ref.keyHex, type: ref.type, outPath: Uint8List(0), name: ref.name, lat: ref.lat, lon: ref.lon));
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() => _adding = false);
+    if (ok) {
+      await _loadContacts();
+    } else {
+      showAppToast(context, 'The radio did not take the contact. Its contact list may be full.', kind: AppToastKind.error);
+    }
+  }
+
   Future<void> _ask() async {
     final c = _contacts?.where((c) => c.publicKeyHex == _picked).firstOrNull;
     if (c == null) return;
@@ -193,6 +224,7 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
         if (folded ? c.publicKeyHex == _picked : q.isEmpty || c.publicKeyHex == _picked || c.name.toLowerCase().contains(q) || c.publicKeyHex.toLowerCase().startsWith(q)) c,
     ];
     final picked = contacts?.where((c) => c.publicKeyHex == _picked).firstOrNull;
+    final missing = _missing;
     final pickedName = picked == null ? null : (picked.name.isEmpty ? unnamedLabel(picked.publicKeyHex, 'Node') : picked.name);
     return [
       Text('Repeaters and sensors answer only if they are set to share readings, so silence is normal.', style: t.textTheme.bodyMedium),
@@ -203,6 +235,25 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
         NoteCard(_contactsError!, key: const Key('telemetry-contacts-error'), kind: NoteKind.problem),
         const SizedBox(height: Gap.s),
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)), onPressed: _loadContacts, child: const Text('Try again')),
+      ] else if (missing != null) ...[
+        NoteCard('${missing.name.isEmpty ? 'This node' : missing.name} is not a contact on your radio yet. A radio can only ask its own contacts.', key: const Key('telemetry-not-contact')),
+        const SizedBox(height: Gap.s),
+        FilledButton.icon(
+          key: const Key('telemetry-add-contact'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kToolTarget)),
+          onPressed: _adding ? null : () => _add(missing),
+          icon: const Icon(Icons.person_add_alt),
+          label: const Text('Add to my radio'),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const Key('telemetry-pick-another'),
+            style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
+            onPressed: () => setState(() => _picked = null),
+            child: const Text('Pick another'),
+          ),
+        ),
       ] else if (contacts == null || contacts.isEmpty)
         ...[
         const NoteCard('This radio has no contacts yet. Use Discover nearby nodes to find and add repeaters.', key: Key('telemetry-no-contacts')),
