@@ -19,7 +19,8 @@ OUT="${OUT:-$HOME/MeshSonar/core-flows/$VER}/$PLATFORM"; ID=com.meshsonar.app; P
 code() { for p in lib ios android assets pubspec.lock; do echo "$p $(git rev-parse "HEAD:$p")"; done; shasum "$NEW/Runner" "$NEW/Frameworks/App.framework/App" "$NEW" 2>/dev/null; }
 ONLY="${ONLY:-}"
 if [ -n "$ONLY" ]; then # the kinds that passed stay, but only for the same code and the same app
-  [ "$PLATFORM" = ios ] && [ -f "$OUT/code.txt" ] && [ "$(code)" = "$(cat "$OUT/code.txt")" ] || { echo "ONLY=$ONLY needs an earlier iPhone run of this same code and app"; exit 2; }
+  [ "$PLATFORM" = ios ] || [ "$ONLY" = screen-off ] || { echo "ONLY=$ONLY is for the iPhone"; exit 2; }
+  [ -f "$OUT/code.txt" ] && [ "$(code)" = "$(cat "$OUT/code.txt")" ] || { echo "ONLY=$ONLY needs an earlier run of this same code and app"; exit 2; }
   case "$ONLY" in update) AGAIN="old|update";; screen-off) AGAIN="new screen-off[a-z-]*";; *) echo "ONLY=update or ONLY=screen-off"; exit 2;; esac
   grep -vE "^(FLOW|NOTE) ($AGAIN) " "$OUT/result.txt" > "$OUT/result.keep"; mv "$OUT/result.keep" "$OUT/result.txt"
 else
@@ -73,7 +74,7 @@ if [ "$PLATFORM" = ios ]; then
   xcrun simctl terminate "$UDID" $ID 2>/dev/null
   WANT="new:map new:location new:connect new:messages new:drive new:screen-off update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive-after-drop"
 else
-  RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD"
+  ONLY="$ONLY" RADIO_HOST=10.0.2.2 PORT=$PORT OUT="$OUT" SERIAL="${SERIAL:-emulator-5554}" python3 scripts/core_flows/android.py new "$NEW" "$OLD"
   WANT="new:map new:location new:connect new:messages new:drive new:screen-off update:map update:location-kept update:connect update:messages update:drive dropped:location dropped:drive"
 fi
 BAD=
