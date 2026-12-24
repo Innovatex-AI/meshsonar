@@ -81,7 +81,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
     final leaderboardNeedsAccount = !c.leaderboardAvailable;
     String? status;
     if (c.hasPending) {
-      status = c.status == SettingsSyncStatus.waitingForKey ? 'Saved on this phone. Sent as soon as there is a driver key.' : 'Saved on this phone. Sent when the server can be reached.';
+      status = c.status == SettingsSyncStatus.waitingForKey ? 'Saved on this phone. Sent once this phone is set up.' : 'Saved on this phone. Sent when the server can be reached.';
     } else if (c.status == SettingsSyncStatus.rejected && c.error != null) {
       status = c.error;
     }

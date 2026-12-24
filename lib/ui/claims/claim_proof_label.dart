@@ -20,8 +20,8 @@ String claimProofShort(ClaimMethod m) => switch (m) {
 /// The website's trust line for the method.
 String claimProofWords(ClaimMethod m) => switch (m) {
   ClaimMethod.signature => "Proved with the radio's own key; we checked the signature ourselves.",
-  ClaimMethod.advert => "Proved by the radio's own signed advert, heard by a MeshSonar observer; we checked the signature ourselves.",
-  ClaimMethod.login => 'Attested by your app after an admin login from your own radio. We cannot see the login ourselves, so a later signature or announce proof from someone else replaces it.',
+  ClaimMethod.advert => "Proved by the radio's own signed announce, heard by a MeshSonar observer; we checked the signature ourselves.",
+  ClaimMethod.login => 'Your app logged in as admin. We cannot check that ourselves, so a signed proof from someone else would replace it.',
   ClaimMethod.other => 'Proved by its owner.',
 };
 

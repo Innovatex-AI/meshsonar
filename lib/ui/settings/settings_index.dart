@@ -243,7 +243,7 @@ const List<SettingsEntry> settingsEntries = [
   // Units & display
   SettingsEntry('units-tile', 'display', 'Units',
       'Distances, speeds, heights, temperature and pressure everywhere in the app. Stored data is unchanged.',
-      was: 'Units & display', keywords: ['metric', 'imperial', 'miles', 'feet', 'kilometres', 'km', 'mph', 'auto', 'locale']),
+      was: 'Units & display', keywords: ['metric', 'imperial', 'miles', 'feet', 'kilometers', 'kilometres', 'km', 'mph', 'auto', 'locale']),
   SettingsEntry('time-zone', 'display', 'Time zone',
       'Show times in your phone\'s time or in UTC. Server daily totals, the diagnostics log and exports stay UTC.',
       was: 'Units & display', keywords: ['utc', 'local', 'clock', 'time', 'timezone', 'gmt']),
@@ -256,14 +256,14 @@ const List<SettingsEntry> settingsEntries = [
       page: 'units', was: 'Units & display', keywords: ['distance', 'miles', 'km', 'kilometres', 'feet', 'metres', 'mi', 'ft', 'units']),
   SettingsEntry('unit-speed', 'display', 'Speed', 'Driving speed in reports and ping details: km/h or mph.',
       page: 'units', was: 'Units & display', keywords: ['speed', 'mph', 'km/h', 'kph', 'units']),
-  SettingsEntry('unit-height', 'display', 'Height and altitude', 'Antenna height and altitude: metres or feet.',
+  SettingsEntry('unit-height', 'display', 'Height and altitude', 'Antenna height and altitude: meters or feet.',
       page: 'units', was: 'Units & display', keywords: ['height', 'altitude', 'elevation', 'antenna', 'feet', 'metres', 'units']),
   SettingsEntry('unit-temperature', 'display', 'Temperature', 'Temperature readings: °C or °F.',
       page: 'units', was: 'Units & display', keywords: ['temperature', 'celsius', 'fahrenheit', 'c', 'f', 'degrees', 'units']),
   SettingsEntry('unit-pressure', 'display', 'Air pressure', 'Barometer readings: hPa, inHg or mmHg.',
       page: 'units', was: 'Units & display', keywords: ['pressure', 'barometer', 'hpa', 'inhg', 'mmhg', 'millibar', 'mbar', 'units']),
-  SettingsEntry('colour-palette', 'display', 'Colour palette',
-      'The colours for signal strength on every map and chart: Standard or Colour-blind safe.',
+  SettingsEntry('colour-palette', 'display', 'Color palette',
+      'The colors for signal strength on every map and chart.',
       was: 'Units & display', keywords: ['colour', 'color', 'colorblind', 'color blind', 'colour blind', 'deuteranopia', 'protanopia', 'tritanopia', 'contrast', 'accessibility', 'palette', 'theme', 'red green']),
   SettingsEntry('ui-haptics', 'display', 'Haptics',
       'Small taps when you toggle a switch, pick from a list, send a message or something succeeds or fails.',
@@ -271,7 +271,7 @@ const List<SettingsEntry> settingsEntries = [
 
   // Map
   SettingsEntry('map-follow-options', 'display', 'Follow and direction',
-      'Heading-up or north-up map, re-centre by itself after you move the map, and zoom out a little at highway speed.',
+      'Heading-up or north-up map, re-center by itself after you move the map, and zoom out a little at highway speed.',
       was: 'Map', keywords: ['follow', 'heading', 'north up', 'rotate', 'recenter', 're-center', 'zoom', 'speed', 'compass', 'direction']),
   // Privacy & data sharing: the entries live next to their rows (lib/ui/settings/privacy_section.dart).
   ...privacySettingsEntries,

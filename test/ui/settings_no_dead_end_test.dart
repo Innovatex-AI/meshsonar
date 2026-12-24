@@ -224,7 +224,7 @@ void main() {
       expect(
           await _deadEnds(tester, h.state, at: {
             'storage-items': () {
-              expect(find.textContaining('needs a driver key'), findsOneWidget, reason: 'repeater names');
+              expect(find.textContaining('needs this phone set up'), findsOneWidget, reason: 'repeater names');
               expect(find.textContaining('Nothing to remove.'), findsWidgets);
               // Build 77 (round 5 S8): the drives row says it once, not three times.
               expect(find.textContaining('never removed here'), findsNothing);

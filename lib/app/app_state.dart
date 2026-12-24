@@ -3701,7 +3701,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       await syncSession(session.id, quietIfNothing: true);
       unawaited(flushDriveEnds()); // goes once it is due and the drive is up (section 8.7)
     } else if (_settings.autoSync && hasKey && !keyApproved) {
-      _say('Drive saved. It will upload once your driver key is ready.');
+      _say('Drive saved. It will upload once this phone is set up.');
     } else {
       _say('Drive saved on this phone.');
     }
@@ -3897,12 +3897,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!hasKey) {
       unawaited(ensureKey()); // normally already done at launch; this catches a phone that was offline then
       _say(_settings.autoKey
-          ? 'Setting up your driver key. Your drives are saved on this phone; tap Upload again in a moment.'
-          : 'This phone has no driver key. Create one in Settings before uploading. Your drives are saved on this phone.');
+          ? 'Setting up this phone. Your drives are saved on this phone; tap Upload again in a moment.'
+          : 'This phone is not set up yet. See Settings > Account. Your drives are saved on this phone.');
       return false;
     }
     if (_settings.keyStatus != DriverKeyStatus.approved) {
-      _say('The server hasn\'t accepted your driver key yet. Drives upload once it does; tap Refresh in Settings.');
+      _say('The server hasn\'t confirmed this phone yet. Drives upload once it does.');
       return false;
     }
     return true;
@@ -4480,7 +4480,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     } on CmatException catch (e) {
       if (e.status == 404) return 'This server can\'t link phones from the app yet.';
-      if (e.status == 401) return 'This phone\'s key isn\'t working any more. Check Settings › Account.';
+      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings > Account.';
       return friendlyError(e, action: 'Linking');
     }
   }
@@ -4551,7 +4551,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     // Keys never contain whitespace; a paste from a wrapped page or an email can carry a line break mid-key.
     final key = raw.replaceAll(RegExp(r'\s+'), '');
     if (key.isEmpty) {
-      _keyError = 'Paste your driver key (from the website or another phone).';
+      _keyError = 'Paste your key (from the website or another phone).';
       notifyListeners();
       return false;
     }
@@ -4579,7 +4579,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return true;
     } catch (e) {
       _keyError = (e is CmatException && e.status == 401)
-          ? "This server doesn't recognise that key. Check you copied all of it, and that it came from ${webPage('/me/devices')}."
+          ? "This server doesn't recognize that key. Check you copied all of it, and that it came from ${webPage('/me/devices')}."
           : friendlyError(e, action: 'Checking the key');
       return false;
     } finally {
@@ -4667,7 +4667,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!quiet) unawaited(refreshDirectory(force: true)); // a manual refresh also refetches the public node map
     final key = _settings.driverKey;
     if (key == null || key.isEmpty) {
-      if (!quiet) _say('Create a driver key first, in Settings.');
+      if (!quiet) _say('Set up this phone first, in Settings > Account.');
       return;
     }
     try {
@@ -4766,7 +4766,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<ProblemReportOutcome> sendProblemReport(ProblemReport report, {ReportForm? form}) async {
     final key = _settings.driverKey;
     if (!canReport || key == null) {
-      return const ProblemReportOutcome(sent: false, message: 'Reports are sent with your driver key. Check it in Settings.');
+      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings > Account.');
     }
     if (report.tooLarge) return const ProblemReportOutcome(sent: false, message: 'The report is too large.');
     final draft = ProblemReportDraft(report: report, form: form ?? ReportForm.fromBody(report.body));

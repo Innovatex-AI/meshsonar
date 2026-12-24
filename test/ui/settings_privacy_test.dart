@@ -205,7 +205,7 @@ void main() {
   testWidgetsT('without a key: off is immediate, says so, and there is nothing to erase', (tester) async {
     final h = await open(tester, key: false);
     await showSetting(tester, 'telemetry-toggle');
-    expect(find.textContaining('nothing is collected until this phone has a driver key'), findsOneWidget);
+    expect(find.textContaining('nothing is collected until this phone is set up'), findsOneWidget);
     // The erase row lives on the Observer page (build 76); without a key there is none.
     await showSetting(tester, 'telemetry-location-selector');
     expect(find.byKey(const Key('settings-page-observer')), findsOneWidget);

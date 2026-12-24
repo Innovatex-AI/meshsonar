@@ -55,7 +55,7 @@ const List<SettingsEntry> privacySettingsEntries = [
       'Asks the server to delete every packet this phone sent as an observer.',
       page: 'observer', was: 'Privacy & data sharing', keywords: ['delete', 'erase', 'remove', 'telemetry', 'gdpr'], available: _privacyHasKey),
   SettingsEntry('delete-my-data', 'driver', 'Delete my data and account',
-      'Deletes the drive context and observer packets the server holds for you, the context and drives saved on this phone, and your account on the website.',
+      'Deletes the readings and observer packets the server holds for you, the readings and drives saved on this phone, and your account.',
       was: 'Privacy & data sharing', keywords: ['delete', 'erase', 'remove', 'gdpr', 'my data', 'privacy', 'forget', 'context', 'weather', 'sensors', 'account', 'driver key', 'drives']),
   SettingsEntry('privacy-policy', 'privacy', 'Privacy policy',
       'What MeshSonar shows in public and what stays yours, on meshsonar.com.',

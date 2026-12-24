@@ -109,7 +109,7 @@ void main() {
     testWidgetsT('without an approved key the upload is conditional, said plainly', (tester) async {
       await open(tester, caps: _v12, key: false);
       await showSetting(tester, 'collect-device-toggle');
-      saidOnceAtTop('collect-device-toggle', 'Uploaded with your drive once your driver key is ready');
+      saidOnceAtTop('collect-device-toggle', 'Uploaded with your drive once this phone is confirmed');
     });
 
     testWidgetsT('weather is live only when the server looks it up and accepts v1.2', (tester) async {
@@ -258,8 +258,8 @@ void main() {
       await deleteOnServer(tester, h);
       expect(h.tele.erasedCategories, ['all']);
       expect(h.tele.deletes, 1);
-      expect(find.textContaining('Drive context: The server erased 340 samples and the context of 120 pings on 3 drives.'), findsOneWidget);
-      expect(find.textContaining('Packet headers: the server erased 7.'), findsOneWidget);
+      expect(find.textContaining('Drive readings: The server erased 340 samples and the context of 120 pings on 3 drives.'), findsOneWidget);
+      expect(find.textContaining('Observer packets: the server erased 7.'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
 
@@ -289,7 +289,7 @@ void main() {
       h.tele.eraseError = const CmatException('no', status: 401);
       await openScreen(tester);
       await deleteOnServer(tester, h);
-      expect(find.textContaining('does not recognise this driver key'), findsOneWidget);
+      expect(find.textContaining('does not know this phone'), findsOneWidget);
       expect(h.state.settings.contextErasePending, isEmpty);
     });
 
@@ -307,7 +307,7 @@ void main() {
       final h = await open(tester, key: false, setup: seed);
       await openScreen(tester);
       expect(find.byKey(const Key('delete-server-whynot')), findsOneWidget);
-      expect(find.textContaining('no driver key'), findsWidgets);
+      expect(find.textContaining('This phone has no key'), findsWidgets);
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('delete-server-data'))).onPressed, isNull);
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('delete-local-context'))).onPressed, isNotNull);
       expect(h.tele.erasedCategories, isEmpty);
@@ -327,7 +327,7 @@ void main() {
       await settleIo(tester, until: () => h.store.ctx.ctxBySession['d1']?.isEmpty ?? true);
       expect(h.store.ctx.ctxBySession['d1'] ?? const {}, isEmpty);
       expect(h.store.ctx.samplesBySession['d1'] ?? const [], isEmpty);
-      expect(find.text('Deleted the saved context from 2 drives on this phone.'), findsOneWidget);
+      expect(find.text('Deleted the readings from 2 drives on this phone.'), findsOneWidget);
       expect(h.tele.erasedCategories, isEmpty);
     });
 
