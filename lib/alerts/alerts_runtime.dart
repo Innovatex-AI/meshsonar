@@ -255,6 +255,7 @@ class AlertsRuntime with WidgetsBindingObserver {
       log.add('drain', '$n message frame${n == 1 ? '' : 's'} taken from the radio queue');
       queue.onDrained(n);
     };
+    s.onChannelData = (type, bytes) => log.add('drain', 'channel data from another app read past (type $type, $bytes bytes)');
     _inbound = s.inbound.listen((_) => log.add('inbound', 'message persisted'));
   }
 

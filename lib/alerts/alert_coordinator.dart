@@ -166,8 +166,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: 'Message not sent',
         body: '${r.message} Your reply is saved in ${chat?.conversation(convKey)?.title ?? 'the chat'}.',
         payload: convKey,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: chat?.unreadBadge() ?? 0,
       ));
       shown++;
@@ -325,6 +325,10 @@ class AlertCoordinator extends ChangeNotifier {
     }
   }
 
+  /// Sound and Vibrate are two switches; quiet hours hold both back.
+  bool get _soundNow => prefs.sound && !prefs.quiet.contains(_clock());
+  bool get _vibrateNow => prefs.vibrate && !prefs.quiet.contains(_clock());
+
   /// Messages that waited on the radio come many at once when the phone reconnects. Every one updates its conversation's
   /// notification, but only the first of the batch makes a sound, and each conversation raises one banner in the app.
   static const Duration backlogBatch = Duration(seconds: 10);
@@ -391,7 +395,6 @@ class AlertCoordinator extends ChangeNotifier {
     } else {
       body = unread > 1 ? '$unread new messages' : 'New message';
     }
-    final quiet = prefs.quiet.contains(_clock());
     // Previews on: the unread messages so far, so Android can show the conversation (who said what), not only the newest.
     final lines = _lines.putIfAbsent(m.convKey, () => <AlertLine>[]);
     if (prefs.showText) {
@@ -410,8 +413,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: title,
         body: body,
         payload: m.convKey,
-        silent: !prefs.sound || quiet || quietly,
-        vibrate: prefs.vibrate && !quietly,
+        silent: !_soundNow || quietly,
+        vibrate: _vibrateNow && !quietly,
         badge: chat.unreadBadge(),
         canReply: true,
       ));
@@ -484,8 +487,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: '$title · ${StatusWords.failed}',
         body: body,
         payload: m.convKey,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: chat.unreadBadge(),
         canRetry: true,
       ));
@@ -529,8 +532,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: 'MeshSonar',
         body: prefs.showText ? 'This is a test notification.' : 'New message',
         payload: '',
-        silent: !prefs.sound,
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
       ));
     } catch (e) {
       return 'The system would not show it ($e).';
@@ -569,8 +572,8 @@ class AlertCoordinator extends ChangeNotifier {
         title: title,
         body: body,
         payload: payload,
-        silent: !prefs.sound || prefs.quiet.contains(_clock()),
-        vibrate: prefs.vibrate,
+        silent: !_soundNow,
+        vibrate: _vibrateNow,
         badge: _chat?.unreadBadge() ?? 0,
       ));
       shown++;

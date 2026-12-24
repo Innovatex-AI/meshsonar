@@ -101,4 +101,34 @@ void main() {
     await r.c.notice(NoticeKind.contactsFull, 'Contact list full', 'x');
     expect(r.n.shown, isEmpty);
   });
+
+  test('Sound and Vibrate work one without the other, and quiet hours hold both back', () async {
+    Future<AlertNotification> alert({required bool sound, required bool vibrate, bool quiet = false}) async {
+      final r = Rig();
+      r.h.bob();
+      await r.prefs.setSound(sound);
+      await r.prefs.setVibrate(vibrate);
+      if (quiet) await r.prefs.setQuiet(const QuietHours(enabled: true, startMinute: 0, endMinute: 24 * 60 - 1));
+      await r.start();
+      r.h.service.handleInbound(dm(100, 'hi'));
+      await settle();
+      return r.n.shown.single;
+    }
+
+    var a = await alert(sound: false, vibrate: true);
+    expect([a.silent, a.vibrate], [true, true]);
+    a = await alert(sound: true, vibrate: false);
+    expect([a.silent, a.vibrate], [false, false]);
+    a = await alert(sound: true, vibrate: true, quiet: true);
+    expect([a.silent, a.vibrate], [true, false]);
+  });
+
+  test('Android: every sound and vibrate combination has its own channel, none the old one', () {
+    final ids = {
+      for (final s in [true, false])
+        for (final v in [true, false]) androidMessageChannel(sound: s, vibrate: v).id,
+    };
+    expect(ids, hasLength(4));
+    expect(ids, isNot(contains('messages')));
+  });
 }

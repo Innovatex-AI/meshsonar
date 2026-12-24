@@ -184,6 +184,9 @@ class LinkRadioSession implements RadioSession, DeliveryLink, HistoryLink, Repea
   /// when that is close to the queue's size). No-op over a link without message sync.
   set onQueueDrained(void Function(int frames)? cb) => _mc?.sync.onDrained = cb;
 
+  /// Called for each channel data packet of another app that was read off the radio's queue (type, bytes).
+  set onChannelData(void Function(int dataType, int bytes)? cb) => _mc?.sync.onChannelData = cb;
+
   /// The radio's offline queue size to plan for (16 unless the firmware says otherwise; not readable from the radio).
   int get assumedOfflineQueue => (limits ?? const DeviceLimits()).assumedOfflineQueue;
 

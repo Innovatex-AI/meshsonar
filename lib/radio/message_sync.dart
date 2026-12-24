@@ -257,8 +257,19 @@ class MessageSync {
       if (f.txtType != txtTypeCliData && f.txtType != txtTypeCliCommand) await _deliver(_fromContact(f));
       return true;
     }
-    return f is ContactMsgFrame || f is ChannelDataFrame; // undecodable or binary: step over it
+    if (f is ChannelDataFrame) {
+      // Another app's data. The radio hands its queue out in order and cannot take a packet back, so it has to be read to
+      // reach the messages behind it. Nothing is changed or answered; only its size is noted.
+      channelDataFrames++;
+      onChannelData?.call(f.dataType, f.data.length);
+      return true;
+    }
+    return f is ContactMsgFrame; // undecodable: step over it
   }
+
+  /// Channel data packets (response 27) this link has read past, and a listener for the log (type and size, no content).
+  int channelDataFrames = 0;
+  void Function(int dataType, int bytes)? onChannelData;
 
   final List<Frame> _late = [];
   bool _flushingLate = false;

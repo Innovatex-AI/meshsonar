@@ -49,7 +49,7 @@ class AlertNotification {
   /// How many unread conversations the badge shows after this notification (iOS app icon badge).
   final int badge;
 
-  /// Android only: also vibrate.
+  /// Android only: vibrate, whether or not there is a sound.
   final bool vibrate;
 
   /// Offer a Reply field on the notification (a conversation the radio can send to).
@@ -147,3 +147,12 @@ class UnavailableLocalNotifications implements LocalNotifications {
   @override
   Future<bool> openSystemSettings() async => false;
 }
+
+/// The Android notification channel for a message. Android fixes a channel's sound and vibration when it is first made, so
+/// each combination has its own. (The first releases had one channel, 'messages', which kept whatever was set that day.)
+({String id, String name}) androidMessageChannel({required bool sound, required bool vibrate}) => switch ((sound, vibrate)) {
+      (true, true) => (id: 'messages_sound_vibrate', name: 'Messages'),
+      (true, false) => (id: 'messages_sound', name: 'Messages (sound only)'),
+      (false, true) => (id: 'messages_vibrate', name: 'Messages (vibrate only)'),
+      (false, false) => (id: 'messages_silent', name: 'Messages (silent)'),
+    };
