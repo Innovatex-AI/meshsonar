@@ -5,6 +5,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 
+- **A MeshSonar radio's packets from a trip reach the right region.** The phone now also takes what the radio logged in other regions and files each packet where it was heard. Before, those waited for the radio to join Wi-Fi and were lost after about 7 days. Needs the V4 firmware after 2.4.0.
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
 - **Messages from while your phone was away show at the right time and in the right order**, with any MeshCore radio. A message from a sender whose clock is wrong now goes right after the one that reached the radio before it, instead of at the reconnect time. An open chat puts them in their place instead of at the bottom.
 - **With MeshSonar Firmware 2.4.0 or later, the phone and the radio keep the same chats.** The app uses the time each message reached the radio, adds messages you typed on the radio and messages another app already took, shows when a message typed on the radio is delivered, and passes on what you have read, both ways. On a new phone the chats still on the radio come back.
@@ -24,7 +25,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **iPhone:** a reply typed on a notification while the app was closed is kept as a draft, and a notification says it was not sent.
 - **Android:** quiet hours, Sound and Vibrate do what they say. The standing notification says when the radio is not connected, and goes away with the app.
 - MeshSonar radios: the PIN choice 000000 is called Default PIN.
-- Packets stored on a MeshSonar radio are filed under the region the radio heard them in.
 - The Apple Watch app is gone, so the iPhone download is smaller. Alerts still reach your watch the way any iPhone notification does.
 - Simulators, Google's test-lab phones and development builds say so when they sign up, so they are left out of the install counts. A real phone sends nothing new.
 

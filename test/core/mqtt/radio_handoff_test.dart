@@ -51,7 +51,8 @@ class _Radio {
   final List<Uint8List> infos = [];
   int shareMode;
 
-  /// Protocol the radio speaks: 1 = firmware 0.3 (21-byte reply, ignores the version byte), 2 = firmware 0.4.
+  /// Protocol the radio speaks: 1 = firmware 0.3 (21-byte reply, ignores the version byte), 2 = firmware 0.4, 3 = a region
+  /// in every record.
   int protocol;
   _Radio(this.records, {this.shareMode = BkShare.handoff, this.protocol = 1});
 
@@ -104,7 +105,8 @@ class _Radio {
   }
 }
 
-BkRecord _rec(int seq, int ts, {int kind = BkKind.packet}) => BkRecord(
+BkRecord _rec(int seq, int ts, {int kind = BkKind.packet, String? region}) => BkRecord(
+    region: region,
     seq: seq, ts: ts, ms: 250, latE6: 40100000, lonE6: -82900000, snr4: -21, rssi: -101, kind: kind,
     raw: Uint8List.fromList([for (var i = 0; i < 90; i++) (seq + i) & 0xff]));
 
@@ -127,7 +129,7 @@ void main() {
     expect(radioJsonName('a\nb\tc'), 'abc');
   });
 
-  Future<(RadioBacklogPuller, _AckTransport, StreamController<RxPacket>)> make(_Radio radio, {DateTime Function()? clock, String phoneRegion = 'cmh'}) async {
+  Future<(RadioBacklogPuller, _AckTransport, StreamController<RxPacket>)> make(_Radio radio, {DateTime Function()? clock, String? phoneRegion = 'cmh'}) async {
     final t = _AckTransport();
     final live = StreamController<RxPacket>.broadcast();
     final c = clock ?? DateTime.now;
@@ -288,7 +290,7 @@ void main() {
       final (p, t, live) = await make(radio);
       p.start();
       await until(() => p.status.protocol == 2);
-      expect(radio.infos.first, [0xE0, 2]);
+      expect(radio.infos.first, [0xE0, 3]);
       expect(p.status.journal, isTrue);
       final r = _rec(500, nowTs() - 5);
       radio.hear(r);
@@ -393,7 +395,7 @@ void main() {
       final (p, t, live) = await make(radio);
       p.start();
       await until(() => p.status.shareMode != null);
-      expect(radio.infos.first, [0xE0, 2]);
+      expect(radio.infos.first, [0xE0, 3]);
       expect(p.status.protocol, 1);
       expect(p.status.journal, isFalse);
       live.add(RxPacket(at: DateTime.now(), raw: Uint8List.fromList([0xAB]), snrDb: 1, rssiDbm: -80));
@@ -430,6 +432,47 @@ void main() {
       await p.dispose();
       await live.close();
       await pushes.close();
+    });
+  });
+
+  group('hand-off v3 (every record names its region)', () {
+    int nowTs() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    String topic(String code) => 'meshcore/$code/${_key.toUpperCase()}/packets';
+
+    test('backlog and live records go to the region they were heard in, not the phone\'s', () async {
+      final radio = _Radio([_rec(1, nowTs() - 7200, region: 'DAY'), _rec(2, nowTs() - 7100, region: 'YYZ'), _rec(3, nowTs() - 60, region: 'CMH')], protocol: 3);
+      final (p, t, live) = await make(radio);
+      p.start();
+      await until(() => radio.records.isEmpty);
+      expect(t.sent.map((s) => s.$1), [topic('DAY'), topic('YYZ'), topic('CMH')]);
+      expect(p.status.journal, isTrue);
+      radio.hear(_rec(4, nowTs(), region: 'IND'));
+      await until(() => radio.records.isEmpty);
+      expect(t.sent.last.$1, topic('IND'));
+      expect(radio.acks.expand((x) => x).last, (4, 4));
+      await p.dispose();
+      await live.close();
+    });
+
+    test('the phone has no region: the records are still filed', () async {
+      final radio = _Radio([_rec(1, nowTs() - 60, region: 'YOW')], protocol: 3);
+      final (p, t, live) = await make(radio, phoneRegion: null);
+      p.start();
+      await until(() => radio.records.isEmpty);
+      expect(t.sent.single.$1, topic('YOW'));
+      await p.dispose();
+      await live.close();
+    });
+
+    test('a 2.4 radio answers version 2: filed under the phone\'s region, as before', () async {
+      final radio = _Radio([_rec(1, nowTs() - 60)], protocol: 2);
+      final (p, t, live) = await make(radio);
+      p.start();
+      await until(() => radio.records.isEmpty);
+      expect(p.status.protocol, 2);
+      expect(t.sent.single.$1, topic('CMH'));
+      await p.dispose();
+      await live.close();
     });
   });
 }
