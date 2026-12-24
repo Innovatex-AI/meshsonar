@@ -122,8 +122,16 @@ def location_question(seconds):
 
 
 def text(words):
-    adb("shell", "input", "text", words.replace(" ", "%s"))
-    time.sleep(1)
+    """Types and reads it back: a slow emulator can double or drop a key."""
+    for _ in range(4):
+        adb("shell", "input", "text", words.replace(" ", "%s"))
+        time.sleep(2)
+        typed = [n[0] for n in nodes() if n[2] == "android.widget.EditText"]
+        if any(re.search(rf"(^|\s){re.escape(words)}(\s|$)", t) for t in typed):
+            return
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * (len(words) + 10))
+        time.sleep(1)
+    raise Miss(f'typed "{words}", the field holds {typed}')
 
 
 def field():
