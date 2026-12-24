@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import '../core/drive_gps_tuning.dart';
 import '../radio/radio_api.dart';
 import 'geolocator_stream_hub.dart';
+import 'local_notifications.dart' show androidNotificationIcon;
 import 'local_notifications_plugin.dart' show askAndroidNotificationsForDrive;
 
 /// A remembered position is only good for a ping when it is this fresh: a fix from an hour ago is where the car WAS.
@@ -72,6 +73,8 @@ class GeolocatorLocationSource implements LocationSource {
               ? const ForegroundNotificationConfig(
                   notificationTitle: 'MeshSonar is recording a drive',
                   notificationText: 'Location is used to place each ping on the map.',
+                  notificationChannelName: 'Drive recording',
+                  notificationIcon: AndroidResource(name: androidNotificationIcon, defType: 'drawable'),
                   enableWakeLock: true,
                   setOngoing: true,
                 )

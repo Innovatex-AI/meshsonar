@@ -29,10 +29,12 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:networkSecurityConfig="@xml/network_security_config">
+        <!-- singleTask: a link opened from another app comes to the running app. With singleTop Android can start a second copy
+             of the app inside the other app's task, and the two would fight over the radio and the chat store. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -49,6 +51,53 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Links go to Dart through app_links (AppState.offerLink), not through Flutter's own route handling. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- Shared plans and Network views as app links. Only these two: the drive and radio actions stay out of reach of web
+                 pages (on iPhone they exist for the widget). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="meshsonar"/>
+                <data android:host="plan"/>
+                <data android:host="network"/>
+            </intent-filter>
+            <!-- MeshCore contact and channel links (meshcore://contact/add, meshcore://channel/add). With the official MeshCore app
+                 installed too, Android asks which one to use. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="meshcore"/>
+                <data android:host="contact"/>
+                <data android:host="channel"/>
+            </intent-filter>
+            <!-- The website's links, the same paths as the iPhone's universal links (apple-app-site-association). They open the app
+                 without asking once the site serves /.well-known/assetlinks.json with this app's signing certificate; until then
+                 Android opens them in the browser unless the person allows it under App info, Open by default. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="meshsonar.com"/>
+                <data android:host="*.meshsonar.com"/>
+                <data android:path="/share/plan"/>
+                <data android:path="/now"/>
+                <data android:path="/packets"/>
+                <data android:path="/nodes"/>
+                <data android:path="/observers"/>
+                <data android:path="/map"/>
+                <data android:path="/channels"/>
+                <data android:path="/insights"/>
+                <data android:pathPrefix="/packets/"/>
+                <data android:pathPrefix="/nodes/"/>
+                <data android:pathPrefix="/repeaters/"/>
+                <data android:pathPrefix="/observers/"/>
+                <data android:pathPrefix="/channels/"/>
+                <data android:pathPrefix="/insights/"/>
             </intent-filter>
         </activity>
         <!-- The service flutter_local_notifications starts for the radio connection. Type connectedDevice (a Bluetooth
