@@ -250,6 +250,36 @@ void main() {
       expect(h.state.currentRegion?.code, 'CMH');
     });
 
+    test('iOS dropped its answer (build 138): the question comes by itself at launch, and the phone is located', () async {
+      final probe = FakeLocationAccess(LocationAccess.notAsked)..dropped = true;
+      make(probe: probe);
+      h.location.currentFix = () => null;
+      await h.state.init();
+      await launched();
+      await settle();
+      expect(probe.requests, 1);
+      expect(h.state.locationNote, isNull);
+      expect(h.state.locationStopsStart, isFalse);
+      await h.state.refreshLocationAccess();
+      expect(probe.requests, 1, reason: 'once');
+    });
+
+    test('Start drive is only blocked when the system question cannot be shown', () async {
+      for (final (access, blocked) in [
+        (LocationAccess.notAsked, false),
+        (LocationAccess.denied, false),
+        (LocationAccess.approximate, false),
+        (LocationAccess.deniedForever, true),
+        (LocationAccess.restricted, true),
+        (LocationAccess.servicesOff, true),
+      ]) {
+        make(probe: FakeLocationAccess(access));
+        await h.state.init();
+        await launched();
+        expect(h.state.locationStopsStart, blocked, reason: '$access');
+      }
+    });
+
     test('denied forever / restricted / services off open Settings; approximate says why; the region still shows', () async {
       for (final (access, settingsKind) in [
         (LocationAccess.deniedForever, 'app'),

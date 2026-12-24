@@ -126,7 +126,7 @@ void main() {
     await end(tester, h);
   });
 
-  testWidgets('strip: location denied shows the 44 pt strip with Allow location; Start is disabled; panel buttons do not move', (tester) async {
+  testWidgets('strip: location denied shows the 44 pt strip with Allow location; Start can ask too; panel buttons do not move', (tester) async {
     final h = Harness();
     h.locationAccess = FakeLocationAccess(LocationAccess.notAsked, LocationAccess.granted);
     final base = await pump(tester, connect: true, harness: h);
@@ -138,7 +138,7 @@ void main() {
     expect(find.byKey(const Key('dock-strip-action')), findsOneWidget);
     final btn = tester.getTopLeft(find.byKey(const Key('start-stop')));
     final fb = tester.widget<FilledButton>(find.byKey(const Key('start-stop')));
-    expect(fb.onPressed, isNull, reason: 'Start is disabled with the reason');
+    expect(fb.onPressed, isNotNull, reason: 'Start shows the system question itself');
     // The strip sits above the dock; the Start button stays where it was without the strip (panel grows upward).
     expect(btn.dy, closeTo(874 - 106 - 72 + 10, 6));
     // The one fix works.

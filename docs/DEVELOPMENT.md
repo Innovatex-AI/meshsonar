@@ -253,7 +253,7 @@ Then add a section to [CHANGELOG.md](CHANGELOG.md).
 - [ ] Upload gate passed (below): `scripts/upload_gate.sh` prints `UPLOAD GATE PASSED`.
 - [ ] Tag and push (the maintainer commits; agents working on this repo don't run git).
 
-## Upload gate (screenshots before any store upload)
+## Upload gate (core flows and screenshots before any store upload)
 
 `scripts/release_ios.sh --upload` and `scripts/build_android_release.sh` (the Play `.aab`) run `scripts/upload_gate.sh`
 before they build. Plain `scripts/release_ios.sh` (export, no upload) is not gated. The gate refuses unless:
@@ -266,7 +266,32 @@ before they build. Plain `scripts/release_ios.sh` (export, no upload) is not gat
    a shot BLANK when luminance stddev < 8, distinct colours (32 levels per channel) < 12, or one colour covers > 92%.
    It cannot tell a blank map hidden behind large cards in the middle of the screen; the review in step 2 must.
 
+4. **The core flows passed for exactly this code** (below): on the iPhone simulator for an iPhone upload, on the Android
+   emulator for an Android one, on both when the gate is run without a platform.
+
 There is no bypass variable. Pillow is needed (`python3 -m pip install --user pillow`).
+
+### Core flows (run before every upload)
+
+`scripts/core_flows.sh ios NEW.app OLD.app` and `scripts/core_flows.sh android NEW.apk OLD.apk` install the app on a simulator
+or emulator and use it from the outside, by the words on the screen and the real system questions. No permission is granted
+ahead of time. Each phone runs twice: a new install, and an update from the last shipped version after that version was used.
+
+| Flow | What has to be true |
+|---|---|
+| map | the map opens and is drawn |
+| location | "Allow location" brings the system question, and after yes the app no longer says location is off |
+| connect | a radio connects over the network (`tool/standin_radio.dart`, the real companion protocol, nothing on the air) |
+| messages | the radio's waiting messages and a live one are in the chats, and a message typed on the phone reaches the radio |
+| drive | Start drive starts, runs 20 seconds with GPS, and stops |
+| location dropped | the phone forgot its location answer: the app can ask again (on the iPhone by itself), and Start drive works |
+
+A pass writes `~/MeshSonar/core-flows/<version>/<ios|android>/PASSED.txt` with the Git ids of `lib`, `ios`, `android`, `assets`
+and `pubspec.lock`. The gate compares them, so any code change after the run needs a new run. The pictures are in the same folder:
+look at them. Build 138 went out without this: messaging had been tested on simulators that were given location in advance, and
+nobody had run the app on a phone that had lost its location answer.
+
+It does not replace a real radio: Bluetooth, the real GPS and iOS in the background are not covered by a simulator.
 
 ## Android release (Play upload key)
 

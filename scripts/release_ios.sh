@@ -20,7 +20,7 @@ fi
 : "${TEAM_ID:?set TEAM_ID to the paid Apple team id (developer.apple.com > Membership) or create ios/Flutter/Signing.xcconfig}"
 UPLOAD=0; [ "${1:-}" = "--upload" ] && UPLOAD=1
 # Upload gate (docs/DEVELOPMENT.md "Upload gate"): reviewed screenshots of this exact build with a non-blank map, before the long build.
-if [ $UPLOAD = 1 ]; then scripts/upload_gate.sh || exit 1; fi
+if [ $UPLOAD = 1 ]; then scripts/upload_gate.sh ios || exit 1; fi
 # shellcheck disable=SC1090
 [ -f "$HOME/.appstoreconnect/meshsonar.env" ] && . "$HOME/.appstoreconnect/meshsonar.env"
 AUTH=()

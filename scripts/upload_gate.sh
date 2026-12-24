@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Upload gate: refuses any App Store / TestFlight / Play upload unless the screenshots for THIS build exist, were reviewed,
-# and include a map shot that is not blank. Called by scripts/release_ios.sh --upload and scripts/build_android_release.sh
+# and include a map shot that is not blank, and unless the core flows passed (scripts/core_flows.sh). Called by scripts/release_ios.sh --upload and scripts/build_android_release.sh
 # before the build starts. There is no bypass. See docs/DEVELOPMENT.md "Upload gate".
-#   scripts/upload_gate.sh                       (version+build from pubspec.yaml)
+#   scripts/upload_gate.sh [ios|android]         (version+build from pubspec.yaml; both phones when not said)
 #   SHOTS_DIR=/path/to/shots scripts/upload_gate.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 VER=$(sed -n 's/^version: *//p' pubspec.yaml | head -1 | tr -d '[:space:]')
 DIR="${SHOTS_DIR:-$HOME/MeshSonar/shots/$VER}"
 DIR="${DIR%/}"
+PLATFORMS="${1:-ios android}"  # which phone the upload is for; both when not said
 
 refuse() {
   echo "UPLOAD REFUSED: $1"
@@ -24,6 +25,19 @@ refuse() {
 
 echo "== upload gate for $VER: $DIR"
 [ -n "$VER" ] || refuse "no version: line in pubspec.yaml"
+
+# The core flows (location question, Start drive, radio, messages both ways, map) on the phone this upload is for, as a new
+# install and as an update, for exactly this code. Written only by scripts/core_flows.sh when every flow passed.
+CORE="${CORE_FLOWS_DIR:-$HOME/MeshSonar/core-flows/$VER}"
+for P in $PLATFORMS; do
+  F="$CORE/$P/PASSED.txt"
+  [ -f "$F" ] || refuse "the core flows have not passed on $P: run scripts/core_flows.sh $P <new app> <last shipped app> ($F is missing)"
+  for D in lib ios android assets pubspec.lock; do
+    grep -qx "$D $(git rev-parse "HEAD:$D")" "$F" || refuse "the core flows on $P ran on other code ($D changed since): run scripts/core_flows.sh $P again"
+  done
+done
+git diff --quiet HEAD -- lib ios android assets pubspec.yaml pubspec.lock || refuse "there are changes that are not committed"
+echo "   core flows passed on $PLATFORMS, new install and update"
 [ -d "$DIR" ] || refuse "no screenshot folder for build $VER ($DIR does not exist)"
 SHOTS=(); MAPS=()
 while IFS= read -r -d '' f; do
