@@ -134,7 +134,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
             ),
           ]),
           if (_busy && r != null) const Padding(padding: EdgeInsets.only(top: Gap.s), child: LinearProgressIndicator(key: Key('prefix-busy'), minHeight: 3)),
-          if (_busy && r == null) const Padding(padding: EdgeInsets.only(top: Gap.xl), child: SizedBox(height: 160, child: AppLoadingView(label: 'Reading the prefixes in use'))),
+          if (_busy && r == null) const Padding(padding: EdgeInsets.only(top: Gap.xl), child: SizedBox(height: 160, child: AppLoadingView(label: 'Finding the IDs in use'))),
           if (_error != null) ...[
             ToolErrorLine(_error!, key: const Key('prefix-error')),
             Align(alignment: Alignment.centerLeft, child: TextButton(style: TextButton.styleFrom(minimumSize: const Size(44, 44)), onPressed: _check, child: const Text('Try again'))),
@@ -150,7 +150,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
     final checks = [for (final c in r.checks) if (c.prefix != null) c];
     final overview = [
       if (r.repeaters != null) '${r.repeaters} repeaters and rooms${r.radiusKm == null ? '' : ' within ${distanceText(context, r.radiusKm!)}'}',
-      if (r.freeOneByte != null) '${r.freeOneByte} one-byte prefix${r.freeOneByte == 1 ? '' : 'es'} still free',
+      if (r.freeOneByte != null) '${r.freeOneByte} 2-character ID${r.freeOneByte == 1 ? '' : 's'} still free',
     ].join(' · ');
     return [
       if (r.query != null && checks.isNotEmpty) ...[

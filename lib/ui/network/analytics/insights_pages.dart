@@ -22,14 +22,14 @@ import 'analytics_section.dart' show AnalyticsNativeRow;
 List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required String regionSlug}) => [
       AnalyticsNativeRow(
         slug: 'rf-signal',
-        label: 'RF / Signal',
+        label: 'Signal strength',
         about: 'How strong packets arrive, and the background noise',
         builder: (_) => SignalPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(
         slug: 'rf-health',
-        label: 'RF Health',
-        about: 'Noise and airtime at each observer',
+        label: 'Noise and airtime',
+        about: 'How busy and how noisy it is at each observer',
         builder: (_) => RfHealthPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(
@@ -46,7 +46,7 @@ List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required S
       ),
       AnalyticsNativeRow(
         slug: 'clock-health',
-        label: 'Clock Health',
+        label: 'Clocks',
         about: 'Nodes whose clocks are wrong, and by how much',
         builder: (_) => ClockHealthPanel(baseUrl: baseUrl, regionSlug: regionSlug),
       ),
@@ -528,7 +528,7 @@ class RfHealthPanel extends StatelessWidget {
   Widget build(BuildContext context) => InsightsLoader<RfHealthInsights>(
         baseUrl: baseUrl,
         id: 'insights-rf-health',
-        what: 'the observers’ RF health',
+        what: 'the noise and airtime figures',
         load: (api) => api.rfHealth(),
         build: (context, d) {
           if (d.observers.isEmpty) return [_note(context, 'No observer in this region reports its noise floor yet.', key: const Key('insights-rf-health-empty'))];

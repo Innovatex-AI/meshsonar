@@ -316,7 +316,7 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
       // Dec 12 2026: "Did my message get out?" (website twin /analytics/my-messages).
       AnalyticsNativeRow(
         slug: analyticsMyMessagesSlug,
-        label: 'My Messages',
+        label: 'My messages',
         about: 'Did your messages get out, and how far',
         builder: (_) => KeyedSubtree(key: const Key('network-my-messages'), child: MyMessagesPanel(baseUrl: r.url, regionSlug: r.slug)),
       ),

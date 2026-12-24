@@ -279,7 +279,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
           button: true,
-          label: 'Route ${c.rank}, $facts${c.speculative ? ', speculative' : ''}. $names. ${open ? 'Hide' : 'Show'} the hops.',
+          label: 'Route ${c.rank}, $facts${c.speculative ? ', a guess' : ''}. $names. ${open ? 'Hide' : 'Show'} the hops.',
           excludeSemantics: true,
           child: InkWell(
             key: Key('path-candidate-${c.rank}-toggle'),
@@ -294,7 +294,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
                       Wrap(spacing: Gap.s, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                         Text('Route ${c.rank}', style: t.textTheme.titleSmall),
                         Text(facts, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                        if (c.speculative) const ToolPill('Speculative'),
+                        if (c.speculative) const ToolPill('A guess'),
                       ]),
                       if (!open) Text(names, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                     ]),

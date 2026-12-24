@@ -222,8 +222,8 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             child: AppEmptyView(
               key: const Key('trace-missing'),
               symbol: AppSymbols.exclamationCircle,
-              title: 'No server copy of this trace yet',
-              message: 'No observer has reported a TRACE with this hash. A trace shows up here once an observer hears it; try again in a minute.',
+              title: 'Nobody has reported this trace yet',
+              message: 'It shows up here once an observer hears it. Try again in a minute.',
               actionLabel: 'Try again',
               onAction: () => _open(asked),
             ),

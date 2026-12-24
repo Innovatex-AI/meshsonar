@@ -552,7 +552,7 @@ void main() {
       expect(find.text('Ambiguous'), findsWidgets);
       expect(find.text('Riverside RPT, 41% likely, 6.2 km away'), findsWidgets);
       expect(find.text('Old Mill RPT (82% likely)'), findsWidgets);
-      expect(find.text('No known node has this code'), findsWidgets);
+      expect(find.text('No known node has this ID'), findsWidgets);
       expect(find.byKey(const Key('packet-show-on-map')), findsOneWidget, reason: 'the likely hop has a position');
       await t.pumpWidget(const SizedBox());
     });

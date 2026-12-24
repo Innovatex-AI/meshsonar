@@ -1,6 +1,6 @@
 // Network > Tools (build 71, stream D), dark theme, 375 pt wide: the list and its three groups, initialTool / initialArg,
-// Path inspector (parse error inline, results, speculative in words), Trace viewer (recent list, detail, "no server
-// copy" on 404, the radio's own result), Prefix Tool (overview, a taken prefix with its conflicts, a suggestion chip).
+// Path inspector (parse error inline, results, a guess in words), Trace viewer (recent list, detail, "nobody has
+// Path inspector (parse error inline, results, a guess in words), Trace viewer (recent list, detail, the empty state
 import 'dart:convert';
 import 'dart:io';
 
@@ -262,7 +262,7 @@ void main() {
     expect(find.byType(SitePageView), findsNothing);
   });
 
-  testWidgets('Path inspector: inline parse error, then ranked routes with Speculative in words', (tester) async {
+  testWidgets('Path inspector: inline parse error, then ranked routes with a guess in words', (tester) async {
     await pump(tester, PathInspectorScreen(baseUrl: base, regionSlug: 'cmh', api: server.api));
     await tapKey(tester, 'path-inspect');
     expect(find.text('Type at least one hop prefix.'), findsOneWidget);
@@ -275,7 +275,7 @@ void main() {
     await tapKey(tester, 'path-inspect');
     expect(jsonDecode(server.seen.single.body), {'hops': ['a1', '3f'], 'hashSize': 1});
     expect(find.byKey(const Key('path-candidate-1')), findsOneWidget);
-    expect(find.text('Speculative'), findsWidgets);
+    expect(find.text('A guess'), findsWidgets);
     expect(find.textContaining('41% match'), findsWidgets);
     // the first route is open: its hops are rows that open the node
     await tester.ensureVisible(find.byKey(const Key('path-candidate-1-hop-0')));
@@ -319,7 +319,7 @@ void main() {
     expect(find.byKey(const Key('trace-recent-$traceHash')), findsOneWidget);
   });
 
-  testWidgets('Trace viewer: a bad hash is an inline error; an unknown one is "No server copy", not an error', (tester) async {
+  testWidgets('Trace viewer: a bad hash is an inline error; an unknown one is "Nobody has reported this trace yet", not an error', (tester) async {
     server.recent = false;
     await pump(tester, TraceViewerScreen(baseUrl: base, regionSlug: 'cmh', api: server.api));
     expect(find.byKey(const Key('trace-recent-none')), findsOneWidget);
@@ -329,7 +329,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('trace-hash')), '0123456789ABCDEF');
     await tapKey(tester, 'trace-view');
     expect(find.byKey(const Key('trace-missing')), findsOneWidget);
-    expect(find.text('No server copy of this trace yet'), findsOneWidget);
+    expect(find.text('Nobody has reported this trace yet'), findsOneWidget);
     expect(find.byKey(const Key('trace-error')), findsNothing);
     expect(server.seen.last.url.path, '/v1/traces/0123456789abcdef');
     await tester.pumpWidget(const SizedBox());
