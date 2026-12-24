@@ -183,6 +183,12 @@ void main() {
       expect(find.text('Published in the MeshCore preset list.'), findsOneWidget);
     });
 
+    testWidgets('a 250 kHz preset reads 250 kHz, not 25', (tester) async {
+      await openSettings(tester, const SiteConfig(region: _ukk, radioPreset: RadioPreset(name: 'Long', freqMhz: 869.525, bwKhz: 250, sf: 11, cr: 5)),
+          index: [reg('UKK', 'East Kazakhstan, KZ')]);
+      expect(find.text('Long: 869.525 MHz, 250 kHz, SF11, CR5'), findsOneWidget);
+    });
+
     testWidgets('right after a region switch the previous region\'s site-config is NOT shown as the new region\'s', (tester) async {
       // Viewing UKK (picked) while the held site-config still belongs to AAH (the fetch for UKK has not answered).
       final h = await openSettings(tester, const SiteConfig(region: _aah, radioPreset: RadioPreset(name: 'EU/UK (Narrow)', freqMhz: 869.618, bwKhz: 62.5, sf: 8, cr: 8)),
