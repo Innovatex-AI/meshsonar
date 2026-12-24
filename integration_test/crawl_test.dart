@@ -366,7 +366,7 @@ class _Crawler {
       if (i != null) return i;
     }
     if (_screenName(t) != screen) return null;
-    for (final (id, at) in changers.take(10)) {
+    for (final (id, at) in changers.take(16)) {
       if (!await _step(id, at) || _screenName(t) != screen) continue;
       final i = await _find(x.item.id, x.scroll);
       if (i != null) return i;
@@ -480,7 +480,12 @@ class _Crawler {
         await _go(path);
         return;
       }
-      if (changed) changers.add((x.item.id, x.scroll));
+      if (changed) {
+        changers.add((x.item.id, x.scroll));
+      } else {
+        // The choice that was already made (the first tab): the way back once another one is picked, so it is tried first.
+        changers.insert(0, (x.item.id, x.scroll));
+      }
       if (x.item.kind == 'switch') {
         // Off and on again: both ways work, and the page is as it was.
         final again = await _find(x.item.id, x.scroll);
