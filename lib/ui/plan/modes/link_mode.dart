@@ -810,7 +810,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
       if (d.marginDb != null)
         PlanFact('Chance a packet gets through', chanceText(deliveryOf(d.marginDb!, heard: m?.meanSnr != null)), key: const Key('link-chance')),
       if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older terrain-only model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
-      if (m?.meanSnr != null) PlanFact('Measured mean SNR', dbWords(m!.meanSnr!)),
+      if (m?.meanSnr != null) PlanFact('Measured average SNR', dbWords(m!.meanSnr!)),
       Text(
         'Estimate from ${d.provenance.terrain.isEmpty ? 'bare-earth terrain' : d.provenance.terrain}. Model: ${d.provenance.model}.',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),

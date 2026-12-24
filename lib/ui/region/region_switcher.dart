@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_state.dart';
 import '../../core/region_lookup.dart';
 import '../../core/region_search.dart';
+import '../../core/startup_location.dart' show LocationAccess;
 import '../app.dart';
 import '../onboarding/ui_prefs.dart';
 import 'region_switch_sheet.dart' show switchViewedRegion;
@@ -276,7 +277,9 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
           ? '${following ? 'On' : 'Off'} · you are in ${gps.name}${state.regionAlsoIn.isEmpty ? '' : ' (also ${state.regionAlsoIn.map((r) => r.code).join(', ')})'}'
           : state.regionFixKnown
               ? '${following ? 'On' : 'Off'} · no region here, showing the nearest'
-              : '${following ? 'On' : 'Off'} · finding where you are'),
+              : state.locationNote != null && state.locationAccess != LocationAccess.approximate
+                  ? 'Location is off for MeshSonar'
+                  : '${following ? 'On' : 'Off'} · finding where you are'),
       trailing: following ? const Icon(Icons.check, key: Key('region-follow-on')) : null,
       onTap: () {
         unawaited(state.setViewingRegion(null));

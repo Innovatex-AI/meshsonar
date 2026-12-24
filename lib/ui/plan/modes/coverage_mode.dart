@@ -812,7 +812,7 @@ class CoverageBodyState extends State<CoverageBody> {
         if (v.coveredSilent > 0) words.add(PlanLine(AppSymbols.exclamationTriangle, 'Covered by the Estimate, but nothing was heard: ${v.coveredSilent} ${v.coveredSilent == 1 ? 'cell' : 'cells'}.'));
         if (v.heardOutside > 0) words.add(PlanLine(AppSymbols.waveform, 'Heard outside the Estimate: ${v.heardOutside} ${v.heardOutside == 1 ? 'cell' : 'cells'}.'));
         if (v.biasDb != null) {
-          words.add(PlanFact('Mean SNR Measured / Estimate', '${_snrWords(v.measuredSnr!)} / ${_snrWords(v.predictedSnr!)}'));
+          words.add(PlanFact('Average SNR, measured / estimate', '${_snrWords(v.measuredSnr!)} / ${_snrWords(v.predictedSnr!)}'));
           words.add(PlanLine(AppSymbols.gauge,
               v.biasDb!.abs() < 3 ? 'The estimate matches the drives within 3 dB.' : 'The estimate is ${v.biasDb!.abs().toStringAsFixed(1)} dB ${v.biasDb! > 0 ? 'more hopeful' : 'more cautious'} than the drives.'));
         }

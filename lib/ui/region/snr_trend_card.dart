@@ -64,7 +64,7 @@ class SnrTrendCard extends StatelessWidget {
           chart: pts.length < 2
               ? const SizedBox()
               : TimeLineChart(
-                  series: [ChartSeries(name: 'Mean SNR', points: pts, color: m.snrStrong)],
+                  series: [ChartSeries(name: 'Average SNR', points: pts, color: m.snrStrong)],
                   yLabel: 'dB',
                   signedTicks: true,
                   dashedGrid: {0.0},

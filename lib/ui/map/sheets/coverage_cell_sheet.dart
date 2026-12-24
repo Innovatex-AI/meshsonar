@@ -99,7 +99,7 @@ class CoverageCellSheet extends StatelessWidget {
     if (m != null) {
       rows
         ..add(bandRow(m.band))
-        ..add(stat('Mean SNR', m.snrMean == null ? '-' : _db(m.snrMean!), key: const Key('coverage-cell-mean')))
+        ..add(stat('Average SNR', m.snrMean == null ? '-' : _db(m.snrMean!), key: const Key('coverage-cell-mean')))
         ..add(stat(
           'Replies',
           '${m.nOk} of ${m.attempts}${m.replyRate == null ? '' : ' (${(100 * m.replyRate!).round()}%)'}',
@@ -165,7 +165,7 @@ class CoverageCellSheet extends StatelessWidget {
         ..add(header('This drive'))
         ..add(stat('Your pings here', '${my.sent}', key: const Key('coverage-cell-mine')))
         ..add(stat('Heard', '${my.heard} of ${my.sent}'))
-        ..add(stat('Your mean SNR', my.snrMeanDb == null ? '-' : _db(my.snrMeanDb!)));
+        ..add(stat('Your average SNR', my.snrMeanDb == null ? '-' : _db(my.snrMeanDb!)));
     }
     return Padding(
       key: const Key('coverage-cell-sheet'),

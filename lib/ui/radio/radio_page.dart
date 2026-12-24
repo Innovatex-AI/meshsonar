@@ -1198,7 +1198,7 @@ class _FrequencySheetState extends State<FrequencySheet> {
               contentPadding: EdgeInsets.zero,
               value: _Choice.community,
               title: const Text('A community preset'),
-              subtitle: const Text('The MeshCore community list (api.meshcore.nz), loaded only when you ask.'),
+              subtitle: const Text('MeshCore’s list for every area.'),
             ),
             RadioListTile<_Choice>(
               key: const Key('setup-choice-custom'),

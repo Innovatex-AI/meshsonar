@@ -11,7 +11,9 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/settings/diagnostics_section.dart';
 import 'package:meshsonar/ui/settings/messages_section.dart';
 import 'package:meshsonar/ui/settings/settings_kit.dart';
+import 'package:meshsonar/ui/tools/tools_host.dart' show ToolsHostScope;
 
+import '../../support/tools_ui_rig.dart';
 import '../chat/chat_kit.dart';
 import '../fakes.dart';
 
@@ -75,6 +77,26 @@ void main() {
       expect(tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-acks-selector'))).onSelectionChanged, isNull);
       expect(find.descendant(of: find.byKey(const Key('delivery-confirm-twice')), matching: find.byType(Switch)), findsNothing, reason: '1 or 2, not a switch');
       expect(find.textContaining('Device settings'), findsNothing);
+    });
+
+    testWidgets('Direct message acks with a radio: 2 is written and read back; a tap on the one already picked does nothing', (tester) async {
+      setSize(tester, h: 1200);
+      final (rig, tools) = await connectedRig(tester);
+      final h = Harness();
+      await h.state.init();
+      await tester.pumpWidget(ToolsHostScope(host: tools, child: _rows(const ConfirmTwiceTile(), h)));
+      Set<int> picked() => tester.widget<SegmentedButton<int>>(find.byKey(const Key('delivery-acks-selector'))).selected;
+      await settleReal(tester);
+      expect(picked(), {1});
+      await tester.tap(find.byKey(const Key('delivery-acks-1')));
+      await settleReal(tester);
+      expect(tester.takeException(), isNull);
+      expect(picked(), {1});
+      await tester.tap(find.byKey(const Key('delivery-acks-2')));
+      await settleReal(tester);
+      expect(picked(), {2});
+      expect(rig.radio.multiAcks, 1);
+      await tester.pump(const Duration(seconds: 10)); // the toast goes
     });
 
     testWidgets('before a radio has connected once: greyed, with the reason', (tester) async {

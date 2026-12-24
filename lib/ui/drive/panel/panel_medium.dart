@@ -57,6 +57,7 @@ class MediumContent {
     required AppState state,
     required DriveLiveStats liveStats,
     required GeoFix? fix,
+    String Function(String id)? nameOf,
     List<NearbyRepeater> nearby = const [],
     ValueChanged<String>? onPickNearby,
     VoidCallback? onWhereToDrive,
@@ -106,7 +107,7 @@ class MediumContent {
         heardRows.add(SizedBox(
           height: 44,
           child: Row(children: [
-            Expanded(child: Text(s.repeaterLabel(e.repeater), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+            Expanded(child: Text((nameOf ?? s.repeaterLabel)(e.repeater), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
             Text(e.snrDb == null ? '' : '${e.snrDb! > 0 ? '+' : ''}${e.snrDb!.toStringAsFixed(1)} dB', style: numberStyle(context, size: 14, weight: FontWeight.w500)),
           ]),
         ));

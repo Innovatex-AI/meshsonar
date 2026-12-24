@@ -44,11 +44,14 @@ void _say(String s) {
 /// Digits and ids out, so one row of a long list stands for all of them.
 String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: false), '#').replaceAll(RegExp(r'\d+'), '#');
 
+/// Rows told apart only by a number are one kind of row.
+String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
+
 class _Item {
   final String id, kind, label;
   final Offset center;
-  final Element element;
-  _Item(this.id, this.kind, this.label, this.center, this.element);
+  final String around;
+  _Item(this.id, this.kind, this.label, this.center, this.around);
 }
 
 String _textsIn(Element root, {int max = 3}) {
@@ -67,6 +70,19 @@ String _textsIn(Element root, {int max = 3}) {
   return out.join(' | ');
 }
 
+/// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
+bool _claim(String screen) {
+  final dir = Platform.environment['CRAWL_CLAIMS'];
+  if (dir == null) return true;
+  final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
+  try {
+    f.createSync(exclusive: true);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 String? _tooltipAround(Element e) {
   String? tip;
   var i = 0;
@@ -79,6 +95,27 @@ String? _tooltipAround(Element e) {
   return tip;
 }
 
+/// The words of the row an item without words sits in (a switch, an icon button).
+String _rowWords(Element e) {
+  var out = '', i = 0;
+  e.visitAncestorElements((a) {
+    out = _textsIn(a, max: 1);
+    return out.isEmpty && ++i < 40;
+  });
+  return out.isEmpty ? '' : '(by ${out.length > 40 ? out.substring(0, 40) : out})';
+}
+
+/// The widgets around an item, to find it in the code.
+String _in(Element e) {
+  final out = <String>[];
+  e.visitAncestorElements((a) {
+    final n = '${a.widget.runtimeType}';
+    if (!RegExp(r'^(_|Listener|Raw|Semantics|MouseRegion|Focus|Actions|Shortcuts|Padding|Default|Builder|Gesture|Ink|Material|Constrained|Center|Align|Icon|Decorated|Column|Row|Notification|Clip|Physical|Animated|Custom|Repaint|KeyedSubtree|Sized|Transform|Expanded|Merge|Exclude|Intrinsic|Tap|Tooltip|Container|Safe|Media|Automatic|Sliver|Stack|Positioned|Flex|Layout|Undo|Text)').hasMatch(n)) out.add(n);
+    return out.length < 3;
+  });
+  return out.join(' < ');
+}
+
 String? _keyAround(Element e) {
   String? own(Widget w) => w.key is ValueKey<String> ? (w.key! as ValueKey<String>).value : null;
   var k = own(e.widget);
@@ -89,6 +126,20 @@ String? _keyAround(Element e) {
       return k == null && ++i < 14;
     });
   }
+  return k;
+}
+
+/// A key within the item's own few widgets.
+String? _own(Element e) {
+  String? k;
+  var i = 0;
+  bool look(Element a) {
+    final w = a.widget;
+    if (w.key is ValueKey<String> && !(w is ListView || w is ScrollView)) k = (w.key! as ValueKey<String>).value;
+    return k == null && ++i < 5;
+  }
+
+  if (look(e)) e.visitAncestorElements(look);
   return k;
 }
 
@@ -116,20 +167,17 @@ List<_Item> _items(WidgetTester t) {
     if (same >= 0) continue;
     final tip = _tooltipAround(e);
     final text = _textsIn(e);
-    final label = text.isNotEmpty ? text : (tip ?? '');
+    final label = text.isNotEmpty ? text : (tip ?? _rowWords(e));
     final key = _keyAround(e) ?? '';
     // A page-sized gesture layer (dismiss the keyboard, the map itself) is not an item.
-    if (label.isEmpty && key.isEmpty && box.size.width > view.width * 0.95 && box.size.height > view.height * 0.4) continue;
+    if (text.isEmpty && tip == null && box.size.width > view.width * 0.95 && box.size.height > view.height * 0.4) continue;
     // The way back: every page has one, and the walk goes back by itself.
-    if (label.isEmpty && key.isEmpty && c.dx < 60 && c.dy < 110) continue;
-    if (tip == 'Back' || tip == 'Close' && key.isEmpty) continue;
-    final base = _norm('$key~${text.split(' | ').first.isEmpty ? tip ?? '' : text.split(' | ').first}');
-    // Rows of one list are one item: two are enough.
-    final row = _rows.firstMatch(key)?.group(0) ?? base;
-    final many = counts['*$row'] = (counts['*$row'] ?? 0) + 1;
-    if (many > 2) continue;
+    if (text.isEmpty && c.dx < 60 && c.dy < 110 && tip == null) continue;
+    if (tip == 'Back' || tip == 'Close') continue;
+    // The words can change with a tap (the region's name on its button), a key does not.
+    final base = _own(e) ?? _norm('$key~${label.split(' | ').first}');
     final n = counts[base] = (counts[base] ?? 0) + 1;
-    out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, e));
+    out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, _in(e)));
   }
   out.sort((a, b) => a.center.dy == b.center.dy ? a.center.dx.compareTo(b.center.dx) : a.center.dy.compareTo(b.center.dy));
   return out;
@@ -230,9 +278,13 @@ class _Crawler {
   Future<List<_Todo>> _list2(List<String> before) async {
     final out = <_Todo>[];
     final ids = <String>{};
+    final rows = <String, int>{};
     void take(double at) {
       for (final i in _items(t)) {
-        if (ids.add(i.id)) out.add(_Todo(i, at, before));
+        if (!ids.add(i.id)) continue;
+        // Rows of one list are one item: two are enough.
+        final row = _rows.firstMatch(i.id)?.group(0) ?? _numbered(i.id);
+        if ((rows[row] = (rows[row] ?? 0) + 1) <= 2) out.add(_Todo(i, at, before));
       }
     }
 
@@ -260,7 +312,15 @@ class _Crawler {
     if (p == null || !p.hasPixels) return null;
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
-    return hit();
+    i = hit();
+    // The list grew or shrank since: look through all of it.
+    for (var at = 0.0; i == null && p.hasPixels; at += p.viewportDimension * 0.6) {
+      p.jumpTo(at.clamp(0, p.maxScrollExtent));
+      await pumpFor(t, const Duration(milliseconds: 150));
+      i = hit();
+      if (at >= p.maxScrollExtent || p.viewportDimension < 1) break;
+    }
+    return i;
   }
 
   Future<bool> _step(String id, double scroll) async {
@@ -271,10 +331,40 @@ class _Crawler {
     return true;
   }
 
+  /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
+  Future<_Item?> _undo(List<(String, double)> changers, _Todo x) async {
+    final screen = _screenName(t);
+    for (var n = 0; n < 2; n++) {
+      await t.binding.handlePopRoute();
+      await pumpFor(t, const Duration(milliseconds: 500));
+      if (_screenName(t) != screen) break;
+      final i = await _find(x.item.id, x.scroll);
+      if (i != null) return i;
+    }
+    if (_screenName(t) != screen) return null;
+    for (final (id, at) in changers.take(10)) {
+      if (!await _step(id, at) || _screenName(t) != screen) continue;
+      final i = await _find(x.item.id, x.scroll);
+      if (i != null) return i;
+    }
+    return null;
+  }
+
+  /// Panels that lie on a page (the map's legend) have a Close button and stay open.
+  Future<void> _closePanels() async {
+    for (var n = 0; n < 3; n++) {
+      final f = find.byTooltip('Close').hitTestable();
+      if (f.evaluate().isEmpty) return;
+      await t.tap(f.first);
+      await pumpFor(t, const Duration(milliseconds: 500));
+    }
+  }
+
   /// Back to the page at [path] from anywhere.
   Future<bool> _go(List<(String, double)> path) async {
     await popToRoots(t);
     await home();
+    await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
       if (!await _step(id, at)) {
@@ -298,12 +388,26 @@ class _Crawler {
     final todo = await _list2(const []);
     final known = {for (final x in todo) x.item.id};
     final home0 = _routeDepth(t);
+    final changers = <(String, double)>[]; // what changed this page so far, to put it back
     for (var n = 0; n < todo.length && DateTime.now().isBefore(end); n++) {
-      final x = todo[n];
-      final where = {'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id};
+      try {
+        await _work(todo[n], todo, known, changers, home0, screen, path, trail, depth);
+      } catch (e) {
+        // One item that trips the walk does not end it.
+        _say('ITEM ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'kind': todo[n].item.kind, 'label': todo[n].item.label, 'id': todo[n].item.id, 'in': todo[n].item.around, 'result': 'tripped', 'detail': '$e'.split('\n').first})}');
+        try {
+          await _go(path);
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> _work(_Todo x, List<_Todo> todo, Set<String> known, List<(String, double)> changers, int home0, String screen, List<(String, double)> path, List<String> trail, int depth) async {
+    {
+      final where = {'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id, 'in': x.item.around};
       if (_never.hasMatch(x.item.label.split(' | ').first) || _never.hasMatch(x.item.id.split('~').first.replaceAll('-', ' '))) {
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
-        continue;
+        return;
       }
       var i = await _find(x.item.id, x.scroll);
       if (i == null || _screenName(t) != screen) {
@@ -311,11 +415,11 @@ class _Crawler {
         for (final b in x.before) {
           ok = ok && await _step(b, 0);
         }
-        i = ok ? await _find(x.item.id, x.scroll) : null;
+        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x) : null;
       }
       if (i == null) {
         _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
-        continue;
+        return;
       }
       errors.clear();
       outside.clear();
@@ -342,12 +446,13 @@ class _Crawler {
                           : 'nothing';
       _say('ITEM ${jsonEncode({...where, 'result': result, 'detail': err.isNotEmpty ? err.join(' / ') : outside.isNotEmpty ? outside.join(' ') : moved ? '${away ? '${ShellController.active?.tab.name} tab: ' : ''}$name1' : ''})}');
       if (moved) {
-        if (!away && depth < 5 && !seen.contains(name1)) {
+        if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
           await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
         }
         await _go(path);
-        continue;
+        return;
       }
+      if (changed) changers.add((x.item.id, x.scroll));
       if (x.item.kind == 'switch') {
         // Off and on again: both ways work, and the page is as it was.
         final again = await _find(x.item.id, x.scroll);
@@ -420,6 +525,14 @@ void main() {
     final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
     Future<void> home() async {
       if (_root == 'setup') return;
+      // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
+      for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
+        await closeAntennaSheet(t, wait: const Duration(seconds: 1));
+        final later = find.text('Not now').hitTestable();
+        if (later.evaluate().isNotEmpty) await t.tap(later.first);
+        await pumpFor(t, const Duration(seconds: 2));
+        if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+      }
       await openShellTab(t, tab);
       if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
       if (parts.length > 1) {

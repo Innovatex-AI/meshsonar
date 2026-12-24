@@ -411,7 +411,7 @@ class _ConfirmTwiceTileState extends State<ConfirmTwiceTile> {
                   ButtonSegment(value: 2, label: segmentLabel('2', key: const Key('delivery-acks-2'))),
                 ],
                 selected: {?acks},
-                onSelectionChanged: onPick == null ? null : (v) => onPick(v.first),
+                onSelectionChanged: onPick == null ? null : (v) => v.isEmpty ? null : onPick(v.first),
               ),
             ),
             if (why != null)

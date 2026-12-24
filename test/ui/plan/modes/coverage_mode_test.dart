@@ -239,7 +239,7 @@ void main() {
     expect(find.textContaining('Measured cells compared'), findsOneWidget);
     expect(find.textContaining('Covered by the Estimate, but nothing was heard: 1 cell'), findsOneWidget);
     expect(find.textContaining('Heard outside the Estimate: 1 cell'), findsOneWidget);
-    expect(find.textContaining('Mean SNR Measured / Estimate'), findsOneWidget);
+    expect(find.textContaining('Average SNR, measured / estimate'), findsOneWidget);
     await tapIn(tester, find.byKey(const Key('coverage-details')));
     expect(find.textContaining('Drives near it: 5 drive cells within 2 km'), findsOneWidget);
     await drain(tester);

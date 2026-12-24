@@ -386,6 +386,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
                       state: s,
                       liveStats: liveStats,
                       fix: model.fix,
+                      nameOf: model.labelFor,
                       onWhereToDrive: _openWhereToDrive,
                       onDrives: _openDrives,
                       nearby: model.position == null ? const [] : nearestRepeaters(model.regionRepeaters, model.position!.latitude, model.position!.longitude),

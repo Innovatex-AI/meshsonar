@@ -705,6 +705,7 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
       coverageHeard: state.coverageHeard,
       tilesOffline: coverageV2 && state.coverageTiles.offline,
       coverageFiltered: coverageFiltered,
+      everyRegion: state.noRegionYet,
       observersState: _observersSlug == state.viewingRegion?.slug ? _observersState : MapFeedState.idle,
       observersWithPosition: _observers.length,
       regionName: state.viewingRegion?.name,

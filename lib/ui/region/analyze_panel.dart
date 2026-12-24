@@ -724,7 +724,7 @@ class _HealthBody extends StatelessWidget {
               ],
             ),
           Text(
-            'Relayed in the last 24 h · $heardLabel7d · mean SNR over 7 days. $heardLabel7d: $heardHelpText',
+            'Relayed in the last 24 h · $heardLabel7d · average SNR over 7 days. $heardLabel7d: $heardHelpText',
             style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
           ),
         ],

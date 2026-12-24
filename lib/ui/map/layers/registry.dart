@@ -233,11 +233,15 @@ class MapLayerInputs {
   final bool tilesOffline;
   final bool coverageFiltered;
 
+  /// No region is known or picked: the map shows all of them.
+  final bool everyRegion;
+
   const MapLayerInputs({
     this.coverageV2 = false,
     this.coverageHeard = false,
     this.tilesOffline = false,
     this.coverageFiltered = false,
+    this.everyRegion = false,
     this.coverageState = MapFeedState.idle,
     this.coverageCells = 0,
     this.coverageSavedAt,
@@ -259,6 +263,8 @@ LayerStatus layerStatus(String id, MapLayerInputs inputs, {RepeaterMapSource? re
       if (repeaters == null) return const LayerStatus(LayerAvailability.loading, detail: 'Loading repeaters…');
       return repeaters.statusOf(id);
     case 'measured':
+      // Every region's tiles, with no region picked: nothing to count.
+      if (inputs.everyRegion && inputs.coverageV2 && !inputs.tilesOffline) return const LayerStatus(LayerAvailability.ready, detail: 'Every region');
       return _feedStatus(
         inputs.coverageState,
         inputs.coverageCells,

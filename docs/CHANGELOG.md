@@ -12,7 +12,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **"Start drive" from Siri or the widget works when the app was closed.** It waits up to a minute for your radio.
 - iPhone widget, Lock Screen drive and launch screens are orange on graphite, like the rest of the app.
 - **Trace and Ping work for repeaters behind other repeaters.** Discover regions follows MeshCore's rules and says why a repeater did not answer.
-- **The app no longer assumes you are in Columbus.** Pick a region, or let GPS find it. Until then the map shows no coverage instead of Columbus'.
+- **The app no longer assumes you are in Columbus.** Pick a region, or let GPS find it. Until then the map shows every region. The region list starts with the United States and Canada.
 - **Map filters filter the coverage too** and a chip on the map clears them. Coverage growth shows how the map filled in.
 - **Your radio stays as you left it:** ending a drive takes its region off the radio, a repeater check leaves your contacts alone, and a change on the Radio page never undoes what another app set.
 - **Connecting a radio** says why it failed, and a tap on a radio beats auto-connect. New alert when your radio's battery is low.
@@ -27,6 +27,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Links from other apps** (contacts, channels, announces) ask before they do anything.
 - Screens hold together at the largest text sizes, and the wording is plain American English throughout.
 - **Propagation Lab** shows the next 12 hours first, with a button for the rest. Big numbers have commas on every page, and Contacts says how many of your contacts are on the radio.
+- Average SNR has one name on every page, the same as on the website.
 - Removed: 13 source files no screen used, among them the old region Analysis and Reports pages.
 - **Routes show repeater names, not IDs.** Messages, packets, pings, traces, drives and the path tools all name each repeater on the way. When two could fit you see both ("Scooter or Ridge"). The short ID stays only where nobody knows the name, in the ID tools, and in Copy route.
 - **Set route:** pick the repeaters by name, nearest first. The app writes only the route to your radio, the same way the official app does, and shows what the radio kept.

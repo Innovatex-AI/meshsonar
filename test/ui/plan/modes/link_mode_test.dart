@@ -49,8 +49,8 @@ void main() {
       expect(find.textContaining('41 packets heard'), findsOneWidget);
       await tapIn(tester, find.byKey(const Key('link-details')));
       await settle(tester);
-      expect(find.text('Measured mean SNR'), findsOneWidget, reason: 'the figure is under Details');
-      expect(find.textContaining('mean SNR 2.5 dB'), findsNothing);
+      expect(find.text('Measured average SNR'), findsOneWidget, reason: 'the figure is under Details');
+      expect(find.textContaining('average SNR 2.5 dB'), findsNothing);
       expect(find.byKey(const Key('link-confidence')), findsOneWidget);
       expect(find.textContaining('Confidence: Measured'), findsOneWidget);
       expect(find.byKey(const Key('link-profile')), findsOneWidget);
