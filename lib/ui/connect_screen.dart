@@ -1,7 +1,7 @@
 // Pick a radio: scan Bluetooth for MeshCore companions (and, in debug builds only, the Simulator).
 // Sections: current radio, saved radios (tap to connect without a scan, swipe to forget, hold for nickname / auto-connect
 // star: saved_radios_screen.dart), nearby radios (signal bars, a spinner on the one being connected), the Simulator, a tip.
-// Build 77 (round 5 R2, R3): Bluetooth off says where to turn it on (Control Centre; the app's own settings page cannot)
+// Build 77 (round 5 R2, R3): Bluetooth off says where to turn it on (Control Center; the app's own settings page cannot)
 // and the scan starts again by itself when the person comes back to the app; one Scan again; a failed connect also
 // names the wrong-PIN / old-pairing fix.
 import 'dart:async';
@@ -16,6 +16,8 @@ import '../app/build_flags.dart';
 import '../radio/radio_api.dart';
 import '../radio/simulator.dart' show SimulatedRadioScanner;
 import '../radio/tcp_transport.dart';
+import '../app/connect_errors.dart';
+import '../radio/tools/device_settings.dart' show estimateBatteryPercent;
 import '../platform/open_url.dart' show openAppSettingsPage;
 import 'alerts/background_limit_notice.dart' show BackgroundLimitCard;
 import 'app.dart';
@@ -35,18 +37,13 @@ class ConnectScreen extends StatefulWidget {
 
 /// Under a failed connect: the usual cause first, then the fix for a wrong PIN or an old pairing.
 const String connectFailedTip = 'Close the MeshCore app (only one app can use the radio at a time), then tap the radio again.';
-const String connectPairingTip =
-    'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.';
+const String connectPairingTip = 'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.';
 const String connectPairingTipAndroid =
     'Wrong PIN or paired before? Android Settings > Connected devices > the radio > Forget, then try again.';
 
 /// Before the first connect: the PIN the phone will ask for (MeshCore companion firmware: a radio with a screen shows a new
 /// PIN there; one without a screen uses 123456 unless its owner set another).
-const String connectPinTip =
-    'The first time, your phone asks for the radio’s PIN. A radio with a screen shows it there. One without a screen uses 123456, unless you set your own.';
-
-/// Under the connected radio: how to switch.
-const String switchRadioTip = 'To use another radio, tap it under Saved radios or Nearby radios.';
+const String connectPinTip = 'PIN: on the radio’s screen. No screen: 123456.';
 
 class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserver {
   List<RadioDevice> _found = const [];
@@ -55,7 +52,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
   String? _scanError;
   bool _permissionProblem = false;
 
-  /// The scan failed because Bluetooth is off (not a permission problem).
+  /// The scan failed because Bluetooth (or Location, on older Android) is off: the app's own settings page cannot fix that.
   bool _bluetoothOff = false;
   String? _connectingId;
 
@@ -140,27 +137,19 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
 
   String _scanMessage(Object e) {
     final l = e.toString().toLowerCase();
+    final phone = phoneBluetoothProblem(e, android: defaultTargetPlatform == TargetPlatform.android);
     _permissionProblem = l.contains('permission');
-    _bluetoothOff = false;
-    if (l.contains('permission')) {
-      return 'MeshSonar is not allowed to use Bluetooth. Allow it in Settings to find your radio.';
-    }
-    if (l.contains('off') || l.contains('unavailable') || l.contains('not supported') || l.contains('adapter')) {
-      _bluetoothOff = true;
-      return defaultTargetPlatform == TargetPlatform.android
-          ? 'Bluetooth is off. Turn it on in Quick Settings, then come back: the scan starts again by itself.'
-          : 'Bluetooth is off. Turn it on in Control Centre, then come back: the scan starts again by itself.';
-    }
-    return 'Bluetooth scan didn\'t work. Turn Bluetooth on and try again.';
+    _bluetoothOff = phone != null && !_permissionProblem;
+    return phone ?? 'The Bluetooth scan failed. Turn Bluetooth off and on, then scan again.';
   }
 
-  /// Back from Control Centre or the phone's Settings: a scan that failed runs again by itself.
+  /// Back from Control Center or the phone's Settings: a scan that failed runs again by itself.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
     if (_scanError == null || _scanning || _connectingId != null) return;
     final s = AppScope.read(context);
-    if (s.connecting || s.connected) return;
+    if (s.connected) return;
     _scan();
   }
 
@@ -175,6 +164,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
 
   Future<void> _connect(RadioDevice d, RadioKind kind) async {
     final s = AppScope.read(context);
+    if (s.connecting && s.device?.id == d.id) return; // auto-connect is already on it
     unawaited(_sub?.cancel());
     _sub = null;
     _scanGuard?.cancel();
@@ -182,6 +172,8 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
       _scanning = false;
       _connectingId = d.id;
     });
+    // A tap wins over an auto-connect that is still trying another radio.
+    AlertsHost.runtime.value?.reconnect?.cancel();
     final ok = kind == RadioKind.simulator
         ? await s.connectSimulator(meshSonar: d.id == SimulatedRadioScanner.meshSonarDevice.id)
         : await s.connect(d, kind);
@@ -207,11 +199,19 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final t = Theme.of(context);
-    final busy = s.connecting || _connectingId != null;
+    // Auto-connect trying a radio that is not there must not lock the list: only a tap here does.
+    final busy = _connectingId != null;
+    final connectingId = s.connecting ? (_connectingId ?? s.device?.id) : null;
+    final android = defaultTargetPlatform == TargetPlatform.android;
     final saved = _saved;
     final savedIds = {for (final r in saved?.radios ?? const []) r.id};
     // A saved radio the scan finds is shown once, in Saved radios ("In range"), not again below.
     final others = _found.where((d) => !savedIds.contains(d.id)).toList();
+    Widget tip(Key key, String text) => Padding(
+          key: key,
+          padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.xs, 0),
+          child: Text(text, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(s.connected ? 'Radios' : 'Connect a radio')),
       body: SafeArea(
@@ -229,18 +229,10 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
             const BackgroundLimitCard(),
             if (s.connectError != null) ...[
               ErrorBanner(s.connectError!),
-              // The usual cause, right under the failure (it was a grey footnote at the very bottom of the page).
-              Padding(
-                key: const Key('connect-error-tip'),
-                padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.xs, 0),
-                child: Text(connectFailedTip, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              ),
-              Padding(
-                key: const Key('connect-error-pairing'),
-                padding: const EdgeInsets.fromLTRB(Gap.xs, Gap.xs, Gap.xs, 0),
-                child: Text(defaultTargetPlatform == TargetPlatform.android ? connectPairingTipAndroid : connectPairingTip,
-                    style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              ),
+              // The usual cause, right under the failure; nothing where the failure already says what to do.
+              if (s.connectProblem == ConnectProblem.noAnswer) tip(const Key('connect-error-tip'), connectFailedTip),
+              if (s.connectProblem == ConnectProblem.noAnswer || s.connectProblem == ConnectProblem.pairing)
+                tip(const Key('connect-error-pairing'), android ? connectPairingTipAndroid : connectPairingTip),
             ],
             if (saved != null && !saved.isEmpty)
               Column(
@@ -251,7 +243,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                   SavedRadiosList(
                     store: saved,
                     onConnect: (r) => _connect(r.device, RadioKind.bluetooth),
-                    connectingId: s.connecting ? _connectingId : null,
+                    connectingId: connectingId,
                     connectedId: s.connected ? s.device?.id : null,
                     enabled: !busy && !s.driving,
                     inRange: {for (final d in _found) d.id},
@@ -295,13 +287,13 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
             if (_scanError != null) ...[
               ErrorBanner(_scanError!),
               // Build 77 (round 5 R2): "Open Settings" only where the app's own settings page can fix it (a permission, or
-              // a scan that failed for another reason). Bluetooth off is fixed in Control Centre, which the words say, and
+              // a scan that failed for another reason). Bluetooth off is fixed in Control Center, which the words say, and
               // the scan restarts on coming back. Scan again is the one button in the Nearby radios header.
               if (_permissionProblem)
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.xs, left: Gap.xs),
                   child: Text(
-                    defaultTargetPlatform == TargetPlatform.android ? 'Settings → Apps → MeshSonar → Permissions → Nearby devices.' : 'Settings → MeshSonar → Bluetooth.',
+                    android ? 'Settings > Apps > MeshSonar > Permissions > Nearby devices (Location on Android 11 and older).' : 'Settings > MeshSonar > Bluetooth.',
                     style: t.textTheme.bodySmall,
                   ),
                 ),
@@ -321,7 +313,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
               _InfoCard(
                 icon: Icons.bluetooth_searching_rounded,
                 title: 'No MeshCore radios found',
-                body: 'Turn the radio on, keep it close, and close the MeshCore app: only one app can use the radio at a time.',
+                body: 'Turn the radio on, keep it close, and close the MeshCore app. Only one app can use a radio at a time.',
               ),
             if (_found.isEmpty && _scanning)
               const _InfoCard(
@@ -334,16 +326,16 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 key: Key('only-saved-in-range'),
                 icon: Icons.bluetooth_connected_rounded,
                 title: 'Only your saved radios are in range',
-                body: 'They are marked "In range" under Saved radios. Tap one to connect.',
+                body: 'Tap one above to connect.',
               ),
             for (final d in others)
               _DeviceCard(
                 key: ValueKey('device-${d.id}'),
                 device: d,
                 subtitle: _rssiLabel(d.rssi),
-                connecting: _connectingId == d.id && s.connecting,
+                connecting: connectingId == d.id,
                 current: s.connected && s.device?.id == d.id,
-                enabled: !busy,
+                enabled: !busy && !s.driving,
                 onTap: () => _connect(d, RadioKind.bluetooth),
               ),
             const SectionLabel('Wi-Fi radio'),
@@ -354,7 +346,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 contentPadding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.xs),
                 leading: _badgeOrNull(context, Icons.wifi_rounded, t.colorScheme.onSurfaceVariant),
                 title: const Text('Connect over Wi-Fi'),
-                subtitle: const Text('For radios running the MeshCore Wi-Fi companion firmware.'),
+                subtitle: const Text('For radios with Wi-Fi companion firmware'),
                 trailing: _connectingId != null && TcpRadioAddress.isTcpId(_connectingId!) && s.connecting
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
                     : const Icon(Icons.chevron_right_rounded),
@@ -445,7 +437,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
       final b = await AppNetworkRadio(widget.state).battery();
       final mv = b?.batteryMv;
       if (!mounted || mv == null || mv <= 0) return;
-      setState(() => _battery = 'Battery ${(mv / 1000).toStringAsFixed(2)} V');
+      setState(() => _battery = 'Battery about ${estimateBatteryPercent(mv)}% (${(mv / 1000).toStringAsFixed(2)} V)');
     } catch (_) {}
   }
 
@@ -454,7 +446,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
       context,
       sheetKey: const Key('radio-announce-sheet'),
       title: 'Announce',
-      message: 'Sends your radio’s name and position to other radios so they list you.',
+      message: 'Tells other radios your radio’s name, and its position if you share it.',
       actions: const [
         AppAction('Announce nearby', false, key: Key('radio-announce-nearby')),
         AppAction('Announce to the mesh', true, key: Key('radio-announce-wide')),
@@ -501,11 +493,10 @@ class _ConnectedCardState extends State<_ConnectedCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Connected: ${s.connectionLabel}', style: t.textTheme.titleMedium),
-                      if (fw != null) Text('Firmware $fw', style: t.textTheme.bodySmall),
+                      Text(s.connectionLabel, style: t.textTheme.titleMedium),
+                      Text(['Connected', if (fw != null) 'firmware $fw'].join(' · '), style: t.textTheme.bodySmall),
                       if (_battery != null) Text(_battery!, key: const Key('connected-battery'), style: t.textTheme.bodySmall),
-                      Text(s.driving ? 'Stop the drive to change radios.' : switchRadioTip,
-                          key: const Key('connected-switch-tip'), style: t.textTheme.bodySmall),
+                      if (s.driving) Text('Stop the drive to change radios.', key: const Key('connected-switch-tip'), style: t.textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -684,7 +675,7 @@ class _WifiAddressSheetState extends State<WifiAddressSheet> {
             decoration: InputDecoration(labelText: 'Radio address', hintText: '192.168.1.40', errorText: _error),
           ),
           const SizedBox(height: Gap.s),
-          Text('The radio shows its address on its screen or in its serial log. The phone must be on the same Wi-Fi.',
+          Text('The address is on the radio’s screen. The phone must be on the same Wi-Fi.',
               style: Theme.of(context).textTheme.bodySmall),
         ],
     );

@@ -99,6 +99,7 @@ import 'privacy_zones_controller.dart';
 import 'region_answer_uploader.dart';
 import 'context_upload_hook.dart';
 import 'drive_context_hook.dart';
+import 'connect_errors.dart';
 import 'messages.dart';
 import 'network_inbox.dart';
 import 'plan_inbox.dart';
@@ -1887,6 +1888,10 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   bool get connecting => _connecting;
   String? _connectError;
   String? get connectError => _connectError;
+
+  /// What kind of failure [connectError] is, for the advice under it.
+  ConnectProblem get connectProblem => _connectProblem;
+  ConnectProblem _connectProblem = ConnectProblem.noAnswer;
   bool get connected => _link != null && _link!.isConnected;
 
   String get connectionLabel {
@@ -2602,9 +2607,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _selfInfo = null;
       _device = null;
       _radioKind = RadioKind.none;
-      _connectError = e is TimeoutException
-          ? 'The radio didn\'t answer. Make sure it\'s on, nearby, and not connected to another app.'
-          : 'Couldn\'t connect to ${device.name}. ${friendlyError(e, action: 'Connecting')}';
+      final why = describeConnectFailure(e, device, android: defaultTargetPlatform == TargetPlatform.android);
+      _connectError = why.text;
+      _connectProblem = why.problem;
       _logError('Connecting failed', e);
       notifyListeners();
       return false;

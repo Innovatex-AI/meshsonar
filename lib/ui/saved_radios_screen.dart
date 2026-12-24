@@ -301,7 +301,9 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
       showAppToast(context, 'Stop the drive to change radios.');
       return;
     }
+    if (s.connecting && s.device?.id == r.id) return; // auto-connect is already on it
     setState(() => _connectingId = r.id);
+    AlertsHost.runtime.value?.reconnect?.cancel(); // a tap wins over an auto-connect still trying another radio
     final ok = await s.connect(r.device, RadioKind.bluetooth);
     if (!mounted) return;
     setState(() => _connectingId = null);
@@ -360,9 +362,9 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
                       SavedRadiosList(
                         store: store,
                         onConnect: _connect,
-                        connectingId: _connectingId,
+                        connectingId: _connectingId ?? (s.connecting ? s.device?.id : null),
                         connectedId: s.connected ? s.device?.id : null,
-                        enabled: _connectingId == null && !s.connecting,
+                        enabled: _connectingId == null,
                       ),
                       const SizedBox(height: Gap.m),
                       Text(
