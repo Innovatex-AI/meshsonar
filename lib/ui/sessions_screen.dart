@@ -15,6 +15,7 @@ import 'design/app_symbols.dart';
 import 'map/share_map_health.dart';
 import 'charts/heard_strip.dart';
 import 'drive_detail_screen.dart';
+import 'drive/drive_counts.dart';
 import 'drive/first_drive_guide.dart';
 import 'drive_stats.dart';
 import 'onboarding/ui_prefs.dart';
@@ -183,7 +184,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
     final list = s.sessions.where((x) => !_hidden.contains(x.session.id)).toList();
     final unsyncedTotal = list.fold<int>(0, (a, x) => a + x.unsyncedCount);
     final namesPending = list.where((x) => x.unsyncedCount == 0 && x.sessionResendPending).length;
-    final pingTotal = list.fold<int>(0, (a, x) => a + x.pingCount);
+    final pingTotal = list.fold<int>(0, (a, x) => a + x.txCount); // sent, as on the cards
     return Scaffold(
       appBar: AppBar(
         title: const Text('Drives'),
@@ -376,6 +377,7 @@ class _SessionCard extends StatelessWidget {
     // tx-aware guard (DriveStats.heardPercent does the same): an all-rx (discovery/listen-only) drive has no tx pings
     // at all, so "0% heard" would misread as a failed drive, not a successful listen session.
     final pct = summary.txCount == 0 ? null : (100 * summary.heardCount / summary.txCount).round();
+    final sent = summary.txCount;
     final syncing = s.isSyncing(id) || s.isSyncing('*');
     final label = driveLabel(s, id, ses.label);
     final cache = driveStatsCache(s);
@@ -436,8 +438,8 @@ class _SessionCard extends StatelessWidget {
                 Wrap(spacing: 18, runSpacing: 6, children: [
                   _Fact(Icons.timer_outlined, formatDuration(st?.duration), key: ValueKey('duration-$id')),
                   _Fact(Icons.route, st == null ? '—' : s.units.distance(st.distanceM), key: ValueKey('distance-$id')),
-                  if (summary.pingCount > 0) _Fact(Icons.podcasts, '${summary.pingCount} ping${summary.pingCount == 1 ? '' : 's'}'),
-                  if (summary.pingCount > 0) _Fact(Icons.cell_tower, pct == null ? 'Heard —' : 'Heard $pct%', strong: true),
+                  if (summary.pingCount > 0) _Fact(Icons.podcasts, sent == 0 ? packetsHeard(summary.pingCount) : '$sent ping${sent == 1 ? '' : 's'}'),
+                  if (pct != null) _Fact(Icons.cell_tower, 'Heard $pct%', strong: true),
                 ]),
                 if (summary.pingCount > 0) const SizedBox(height: 10),
                 if (summary.pingCount > 0) Padding(

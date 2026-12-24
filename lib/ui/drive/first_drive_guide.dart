@@ -25,9 +25,11 @@ bool needsFirstDriveGuide(AppState s) {
 /// Shows the guide. With [offerStart] its button is Start drive; true = the person pressed it.
 Future<bool> showFirstDriveGuide(BuildContext context, AppState s, {bool offerStart = false}) async {
   unawaited(uiPrefsFor(s).markDriveGuideSeen());
+  // At large text the sheet opens tall and only the main button stays pinned, so the lines have room.
+  final large = MediaQuery.textScalerOf(context).scale(10) > 16;
   final v = await showAppSheet<bool>(
     context,
-    detents: const [0.6, 0.92],
+    detents: large ? const [0.92] : const [0.6, 0.92],
     builder: (ctx, controller) => AppSheetScaffold(
       key: const Key('first-drive-guide'),
       controller: controller,
@@ -39,14 +41,7 @@ Future<bool> showFirstDriveGuide(BuildContext context, AppState s, {bool offerSt
         onPressed: () => Navigator.pop(ctx, offerStart),
         child: Text(offerStart ? 'Start drive' : 'Done'),
       ),
-      secondaryAction: offerStart
-          ? TextButton(
-              key: const Key('first-drive-later'),
-              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Not now'),
-            )
-          : null,
+      secondaryAction: offerStart && !large ? _notNow(ctx) : null,
       children: [
         for (final (icon, title, body) in firstDriveSteps)
           AppListTile(
@@ -55,8 +50,16 @@ Future<bool> showFirstDriveGuide(BuildContext context, AppState s, {bool offerSt
             title: Text(title),
             subtitle: Text(body),
           ),
+        if (offerStart && large) _notNow(ctx),
       ],
     ),
   );
   return v == true;
 }
+
+Widget _notNow(BuildContext sheet) => TextButton(
+      key: const Key('first-drive-later'),
+      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      onPressed: () => Navigator.pop(sheet, false),
+      child: const Text('Not now'),
+    );

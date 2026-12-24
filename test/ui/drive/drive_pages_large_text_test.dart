@@ -40,6 +40,14 @@ void main() {
       await settleLive(tester);
       expect(tester.getSize(find.byKey(const Key('overview-unsynced'))).width, greaterThan(150), reason: 'the words have room');
       expect(tester.takeException(), isNull);
+      openDriveDetail(tester.element(find.byType(Scaffold).last), 'd1');
+      await settleLive(tester);
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byKey(const Key('detail-scroll')), const Offset(0, -900));
+      await settleLive(tester);
+      await tester.drag(find.byKey(const Key('detail-scroll')), const Offset(0, -900));
+      await settleLive(tester);
+      expect(tester.takeException(), isNull, reason: 'badge and Upload button, headings and ping rows');
       openPingLog(tester.element(find.byType(Scaffold).last), sessionId: 'd1');
       await settleLive(tester);
       expect(tester.takeException(), isNull);

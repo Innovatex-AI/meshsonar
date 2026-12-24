@@ -250,10 +250,15 @@ class _UploadLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Align(alignment: Alignment.centerLeft, child: UploadBadge(summary: summary))),
-          ?action,
-        ]),
+        // The button drops under the badge when both do not fit (large text).
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [UploadBadge(summary: summary), ?action],
+          ),
+        ),
         if (kind == UploadBadgeKind.phoneOnly)
           Text(
             n > 0
@@ -317,7 +322,8 @@ class _StatsGrid extends StatelessWidget {
     final st = stats;
     // Four tiles (Round 5 D-10). Signal, hops and the charts are the report's job.
     final tiles = <(String, String, String)>[
-      ('Pings', '${st.pings}', 'stat-pings'),
+      // Sent pings, like the line above; a listen-only drive has packets instead.
+      st.txPings == 0 ? ('Packets heard', '${st.pings}', 'stat-pings') : ('Pings', '${st.txPings}', 'stat-pings'),
       ('Heard', st.heardPercent == null ? '—' : '${st.heardPercent}%', 'stat-heard-pct'),
       ('Distance', AppScope.unitsOf(context).distance(st.distanceM), 'stat-distance'),
       ('Duration', formatDuration(st.duration), 'stat-duration'),
@@ -383,7 +389,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
       child: Row(children: [
-        Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Flexible(child: Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
@@ -476,11 +482,13 @@ class _PingRow extends StatelessWidget {
                     color: MeshSonarColors.of(context).forPing(heard: !nothing, snr: snr),
                   ),
                 ),
-                Text(tf.timeOfDay(ping.ts, seconds: true),
-                    style: t.textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                const SizedBox(width: 12),
+                // One line at normal sizes; the result goes under the time when it does not fit (large text).
                 Expanded(
-                  child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  child: Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(tf.timeOfDay(ping.ts, seconds: true),
+                        style: t.textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  ]),
                 ),
                 Icon(Icons.chevron_right, size: 20, color: t.colorScheme.onSurfaceVariant),
               ]),

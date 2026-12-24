@@ -58,6 +58,24 @@ void main() {
     await settleLive(tester);
   });
 
+  testWidgets('at the largest text on a small phone the lines can be read and both choices reached', (tester) async {
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final h = await _app(tester);
+    await tester.tap(find.byKey(const Key('start-stop')));
+    await settleLive(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(_guide).height, greaterThan(550), reason: 'opens tall');
+    await tester.scrollUntilVisible(find.byKey(const Key('first-drive-later')), 200,
+        scrollable: find.descendant(of: _guide, matching: find.byType(Scrollable)).first);
+    await tester.tap(find.byKey(const Key('first-drive-later')));
+    await settleLive(tester);
+    expect(h.state.driving, isFalse);
+  });
+
   testWidgets('a phone that already has drives never sees it', (tester) async {
     final h = await _app(tester, withDrive: true);
     await tester.tap(find.byKey(const Key('start-stop')));
