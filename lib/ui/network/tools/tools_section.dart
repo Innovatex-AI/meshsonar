@@ -41,7 +41,7 @@ class ToolEntry {
 const List<ToolEntry> toolEntries = [
   ToolEntry('path', 'Path inspector', 'See which repeaters a packet went through', ToolGroup.network, aliases: ['path-inspector']),
   ToolEntry('trace', 'Trace viewer', 'How far a trace got and the signal at each repeater', ToolGroup.network, aliases: ['trace-viewer']),
-  ToolEntry('prefix', 'Prefix tool', 'Find an unused ID for a new repeater', ToolGroup.network, aliases: ['prefix-tool']),
+  ToolEntry('prefix', 'Find a free ID', 'A Short ID for a new repeater that nobody nearby uses', ToolGroup.network, aliases: ['prefix-tool']),
   ToolEntry('decode', 'Packet decoder', 'Paste a packet and read what is in it', ToolGroup.network),
   ToolEntry('status', 'Status', 'Is the network data arriving and up to date', ToolGroup.network),
   ToolEntry('scope-audit', 'Region check', 'Which repeaters pass on which regions', ToolGroup.site),

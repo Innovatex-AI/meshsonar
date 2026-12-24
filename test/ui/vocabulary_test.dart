@@ -134,8 +134,8 @@ void main() {
     expect(hits, isEmpty, reason: hits.join('\n'));
   });
 
-  test('Plan: the mode chips are Link, Coverage, Find sites, Where to drive', () {
-    expect([for (final m in planModes) m.label], ['My spot', 'Link', 'Coverage', 'Find sites', 'Where to drive']);
+  test('Plan: the mode chips are Line of sight, Coverage, Find sites, Where to drive', () {
+    expect([for (final m in planModes) m.label], ['My spot', 'Line of sight', 'Coverage', 'Find sites', 'Where to drive']);
   });
 
   test('the Plan tab marks every modelled number as an Estimate and every recorded one as Measured', () {

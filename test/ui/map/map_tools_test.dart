@@ -165,7 +165,7 @@ void main() {
 
       await openFilter(tester);
       expect(find.byKey(const Key('map-filters')), findsOneWidget);
-      expect(find.text('Showing 2 of 2 of your pings.'), findsOneWidget);
+      expect(find.text('Showing 2 of your pings.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('filter-heard-heard')));
       await settleLive(tester);
@@ -183,7 +183,7 @@ void main() {
       await openFilter(tester);
       await tester.tap(find.byKey(const Key('filter-reset')));
       await settleLive(tester);
-      expect(find.text('Showing 2 of 2 of your pings.'), findsOneWidget);
+      expect(find.text('Showing 2 of your pings.'), findsOneWidget);
       await closeSheets(tester);
       expect(find.byKey(const ValueKey('map-ping-miss')), findsOneWidget);
       await stop(tester, h);

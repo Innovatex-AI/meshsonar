@@ -241,10 +241,10 @@ void main() {
     // Build 77 (Round 2 W6, N-U10): no website Prefix Tool (the app's own tool), no website My Repeaters (native),
     // and the website Overview only where there is no native one (this list has no native rows, like All regions).
     expect(analyticsTabs.length, 14);
-    expect(analyticsTabs.first.label, 'Signal strength');
+    expect(analyticsTabs.first.label, 'Signal');
     expect([for (final t in analyticsTabs) t.slug], isNot(anyOf(contains('prefix-tool'), contains('my-repeaters'), contains('overview'))));
     expect(analyticsTabOf('nodes')!.label, 'Node counts');
-    expect(analyticsTabOf('channels')!.label, 'Channel activity');
+    expect(analyticsTabOf('channels')!.label, 'Channels');
     // The list is shown under plain headings; every site page is there, once.
     final grouped = [for (final g in analyticsGroups) ...g.$2.where((s) => analyticsTabOf(s) != null)];
     expect(grouped.toSet().length, grouped.length, reason: 'no page twice');
@@ -326,7 +326,7 @@ void main() {
     await pump(tester, const Scaffold(body: AnalyticsSection(baseUrl: base, regionSlug: 'cmh', initialTab: 'rf-signal')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(engine.loads.single.toString(), '$base/analytics/rf-signal?embed=1&theme=dark&tz=local&units=metric&clock=12');
-    expect(find.text('Signal strength'), findsWidgets);
+    expect(find.text('Signal'), findsWidgets);
     await settleTimers(tester);
 
     var made = 0;
@@ -357,7 +357,7 @@ void main() {
     await tester.pump();
     expect(identical(engine, first), isFalse, reason: 'a new link is a new page');
     expect(engine.loads.single.toString(), '$base/analytics/topology?embed=1&theme=dark&tz=local&units=metric&clock=12');
-    expect(find.text('Links between repeaters'), findsOneWidget);
+    expect(find.text('Topology'), findsOneWidget);
     // inside the page: the arrow steps back in the page first
     engine.finish();
     engine.push('$base/analytics/topology?embed=1&window=7d');

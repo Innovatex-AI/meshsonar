@@ -378,7 +378,7 @@ const String kBundledMapDefinitionJson = r'''
       "style": "coverage-predicted",
       "tap": "cell",
       "hidesWithTime": true,
-      "hint": "An estimate for undriven cells within 1 km of a measurement.",
+      "hint": "An estimate for undriven cells close to a measurement.",
       "legend": [
         {
           "kind": "hatch",
@@ -665,19 +665,19 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "repeater-estimated",
       "tap": "repeater",
-      "hint": "Repeaters with no GPS, placed from their located neighbours; paler = less sure.",
+      "hint": "Repeaters with no GPS, placed from their located neighbors; paler = less sure.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "high",
-          "label": "Estimated position (3 or more neighbours), approximate"
+          "label": "Estimated position (3 or more neighbors), approximate"
         },
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "low",
-          "label": "Estimated position, low confidence (fewer or far-apart neighbours)"
+          "label": "Estimated position, low confidence (fewer or far-apart neighbors)"
         }
       ]
     },
@@ -722,12 +722,12 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "phone",
       "tap": "observer",
-      "hint": "MeshSonar phones listening while they move, at the centre of their ~5 km cell.",
+      "hint": "MeshSonar phones listening while they move, at the middle of a wide cell, never their exact spot.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "phone",
-          "label": "Moving phone (approximate, ~5 km; fades 10 min after last heard)"
+          "label": "Moving phone (approximate; fades 10 min after last heard)"
         }
       ]
     },
@@ -1114,9 +1114,9 @@ const String kBundledMapDefinitionJson = r'''
         "low": 0.4
       },
       "confidence": {
-        "high": "3 or more located neighbours, all within 15 km of each other",
-        "medium": "2 or more located neighbours within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
-        "low": "1 located neighbour, or neighbours more than 40 km apart"
+        "high": "3 or more located neighbors, all within 15 km of each other",
+        "medium": "2 or more located neighbors within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
+        "low": "1 located neighbor, or neighbors more than 40 km apart"
       }
     },
     "redundancy": {
@@ -1347,7 +1347,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         "widthPx": 2.2,
         "fadeOthers": 0.18,
-        "label": "Direct neighbour of the selected node (line from it)"
+        "label": "Direct neighbor of the selected node (line from it)"
       },
       "selected": {
         "colours": {
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "eb02668d"
+  "version": "284b4c32"
 }
 ''';

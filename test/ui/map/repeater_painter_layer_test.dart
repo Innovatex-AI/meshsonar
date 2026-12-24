@@ -88,11 +88,11 @@ void main() {
       expect(freshnessOfRosterBand(99), RepeaterFreshness.stale);
     });
 
-    test('from an age: the website boundaries 24 h and 7 d, never announced is Stale', () {
-      expect(freshnessOfAge(_now.subtract(const Duration(hours: 24)), _now), RepeaterFreshness.fresh);
-      expect(freshnessOfAge(_now.subtract(const Duration(hours: 24, seconds: 1)), _now), RepeaterFreshness.recent);
-      expect(freshnessOfAge(_now.subtract(const Duration(days: 7)), _now), RepeaterFreshness.recent);
-      expect(freshnessOfAge(_now.subtract(const Duration(days: 7, seconds: 1)), _now), RepeaterFreshness.stale);
+    test('from an age: the one status rule, 48 h and 14 d, never announced is Stale', () {
+      expect(freshnessOfAge(_now.subtract(const Duration(hours: 48)), _now), RepeaterFreshness.fresh);
+      expect(freshnessOfAge(_now.subtract(const Duration(hours: 48, seconds: 1)), _now), RepeaterFreshness.recent);
+      expect(freshnessOfAge(_now.subtract(const Duration(days: 14)), _now), RepeaterFreshness.recent);
+      expect(freshnessOfAge(_now.subtract(const Duration(days: 14, seconds: 1)), _now), RepeaterFreshness.stale);
       expect(freshnessOfAge(null, _now), RepeaterFreshness.stale);
     });
   });
@@ -247,7 +247,7 @@ void main() {
       walk(nodes);
       expect(labels.length, lessThanOrEqualTo(kRepeaterProxyCount));
       expect(labels, isNotEmpty);
-      expect(labels, contains('Repeater Drive tower, announced in the last 24 hours, heard this drive'), reason: '$labels');
+      expect(labels, contains('Repeater Drive tower, active, heard in the last 48 hours, heard this drive'), reason: '$labels');
       h.dispose();
     });
 
@@ -270,8 +270,8 @@ void main() {
         pointIndex: 0,
         badge: null,
       );
-      expect(repeaterSemanticsLabel(item()), 'Repeater Hill, not announced for over 7 days');
-      expect(repeaterSemanticsLabel(item(room: true, f: RepeaterFreshness.recent, heard: true)), 'Room server Hill, announced in the last 7 days, heard this drive');
+      expect(repeaterSemanticsLabel(item()), 'Repeater Hill, not heard for over 14 days');
+      expect(repeaterSemanticsLabel(item(room: true, f: RepeaterFreshness.recent, heard: true)), 'Room server Hill, quiet, last heard within 14 days, heard this drive');
     });
   });
 

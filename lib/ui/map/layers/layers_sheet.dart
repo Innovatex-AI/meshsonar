@@ -230,7 +230,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
             LayersTab.style => [
               _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
               _BaseMapPicker(model: model),
-              const _SectionLabel('Icons and colors', key: Key('layers-group-appearance')),
+              const _SectionLabel('Icons and names', key: Key('layers-group-appearance')),
               const MapLookControls(),
               const ColourByControl(),
               const Padding(
@@ -903,15 +903,15 @@ List<KeyItem> coverageBandKey(BuildContext context, CoverageMeta meta) {
 }
 
 /// The three repeater states as the map draws them (the Map Definition's `symbols.repeater`: the neutral tower with a solid ring,
-/// a dashed ring, or no ring and faded). [hours] adds the 24 h / 7 d edges.
+/// a dashed ring, or no ring and faded), in the words of the Nodes list. [hours] adds the 48 h / 14 d edges.
 List<KeyItem> repeaterFreshnessKey(BuildContext context, {required bool hours}) => [
-  KeyItem(const RepeaterRingKey(state: 'fresh'), hours ? 'heard in 24 h (solid ring)' : 'fresh'),
-  KeyItem(const RepeaterRingKey(state: 'recent'), hours ? 'heard in 7 d (dashed ring)' : 'recent'),
-  KeyItem(const RepeaterRingKey(state: 'stale'), 'older (faded)'),
+  KeyItem(const RepeaterRingKey(state: 'fresh'), hours ? 'active, 48 h (solid ring)' : 'active'),
+  KeyItem(const RepeaterRingKey(state: 'recent'), hours ? 'quiet, 14 d (dashed ring)' : 'quiet'),
+  KeyItem(const RepeaterRingKey(state: 'stale'), 'not heard lately (faded)'),
 ];
 
 /// The repeater layer's key in the Credits sheet's map key and the guide: the SAME three freshness badges and colours the
-/// repeater markers are painted with (repeater_sprites.dart freshnessOfAge: <= 24 h fresh, <= 7 d recent, older), never the
+/// repeater markers are painted with (repeater_sprites.dart freshnessOfAge: 48 h, 14 d, older), never the
 /// signal colours (audit 03 §4.1 item 12: this key used green/yellow/grey steps while the markers are blue/amber/grey), plus
 /// the data's own "as of" and its credit line.
 class NetworkAgeLegend extends StatelessWidget {
@@ -930,7 +930,7 @@ class NetworkAgeLegend extends StatelessWidget {
       runSpacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (!dense) Text('Last announce:', style: style),
+        if (!dense) Text('Last heard:', style: style),
         for (final item in repeaterFreshnessKey(context, hours: true))
           Row(
             mainAxisSize: MainAxisSize.min,

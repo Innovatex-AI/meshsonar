@@ -252,13 +252,13 @@ class ConditionsApi {
 const int extraRangeCap = 150;
 
 /// "3% further" / "3% shorter" / "more than 150% further": the site's horizonWords (conditions-page.tsx).
-String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% further' : v >= 0 ? '$v% further' : '${-v}% shorter';
+String horizonWords(int v) => v > extraRangeCap ? 'more than $extraRangeCap% further' : v == 0 ? 'the same as' : v > 0 ? '$v% further' : '${-v}% shorter';
 
 /// The hour in one or two sentences, word for word the site's nowSentence (meshsonar.com/propagation, PR 549). Extra range
 /// is the average bend of the lowest 300 m; "duct possible" is the sharpest single layer below 1 km, so an hour can read
 /// "3% shorter" and still have a duct possible: the sentence says why. [far] is [Conditions.ductRuleFar].
 String nowSentence(ConditionsHour h, {double? far}) {
-  final reach = 'radio horizon about ${horizonWords(h.extraRangePct ?? 0)} than normal';
+  final reach = 'radio horizon about ${horizonWords(h.extraRangePct ?? 0)}${(h.extraRangePct ?? 0) == 0 ? '' : ' than'} normal';
   final cap = 'R${reach.substring(1)}';
   if (h.ductOn('915')) return '$cap, with a duct that can trap 915 MHz.';
   if (!h.ductPossible) return '$cap.';

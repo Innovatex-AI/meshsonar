@@ -845,6 +845,8 @@ class PlannerScreenState extends State<PlannerScreen> {
                 pings: const [],
                 position: fix == null ? null : LatLng(fix.fix.lat, fix.fix.lon),
                 follow: false,
+                onLocate: () => unawaited(s.locateNow()),
+                locating: s.locating,
                 fallbackCenter: idleMapPosition(s) ?? viewedRegionCenter(s),
                 fallbackBounds: viewedRegionBounds(s),
                 repeaterSource: _source,

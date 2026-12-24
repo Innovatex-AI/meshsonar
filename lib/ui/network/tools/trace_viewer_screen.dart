@@ -462,7 +462,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             [
               'Sent ${timeOfDay(r.at, seconds: true)}',
               if (r.elapsed != null) 'answered in ${(r.elapsed!.inMilliseconds / 1000).toStringAsFixed(1)} s',
-              '${r.hashSize}-byte hashes',
+              '${r.hashSize}-byte Short IDs',
               if (km != null) distanceText(context, km),
             ].join(' · '),
             style: dim,

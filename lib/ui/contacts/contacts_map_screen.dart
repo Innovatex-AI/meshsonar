@@ -19,6 +19,7 @@ import '../design/tokens.dart';
 import '../map/map_preview.dart';
 import '../map/node_symbol.dart';
 import '../tools/tools_host.dart';
+import 'contact_map_names.dart';
 import 'contacts_controller.dart';
 
 /// The kind filter on the map.
@@ -197,6 +198,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
         interaction: MapPreviewInteraction.edit,
         tiles: widget.tiles,
         overlays: [
+          ContactMapNames(contacts: shown),
           MapLongPressLayer(
             onLongPress: (at) => _longPress(context, at),
             child: MarkerLayer(markers: [

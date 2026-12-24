@@ -34,8 +34,8 @@ class MapFilters extends StatelessWidget {
         final cellsTotal = model.networkCells.length, cellsShown = model.visibleNetworkCells.length;
         final active = model.activeFilterCount;
         final counts = [
-          if (total > 0) '${formatInt(shown)} of ${formatInt(total)} of your pings',
-          if (cellsTotal > 0) '${formatInt(cellsShown)} of ${formatInt(cellsTotal)} coverage cells',
+          if (total > 0) shown == total ? '${formatInt(total)} of your pings' : '${formatInt(shown)} of ${formatInt(total)} of your pings',
+          if (cellsTotal > 0) cellsShown == cellsTotal ? '${formatInt(cellsTotal)} coverage cells' : '${formatInt(cellsShown)} of ${formatInt(cellsTotal)} coverage cells',
         ].join(', ');
         return Column(
           key: const Key('map-filters'),
@@ -45,12 +45,12 @@ class MapFilters extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: Text(
-                  counts.isEmpty ? '' : 'Showing $counts.',
+                  counts.isEmpty ? (active == 0 ? '' : 'Nothing on the map matches these filters.') : 'Showing $counts.',
                   key: const Key('filter-counts'),
                   style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
-              TextButton(key: const Key('filter-reset'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: active == 0 ? null : model.clearFilters, child: const Text('Reset')),
+              TextButton(key: const Key('filter-reset'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: active == 0 ? null : model.clearFilters, child: const Text('Clear filters')),
             ]),
             CoverageOptionsBody(model: model),
             FilterChipsRow(

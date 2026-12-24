@@ -69,7 +69,8 @@ class _CheckupCardState extends State<CheckupCard> {
         const SizedBox(height: Gap.xs),
         Wrap(spacing: Gap.s, runSpacing: Gap.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
           CheckupChip(c),
-          Text(c.headline, key: const Key('node-checkup-headline'), style: t.textTheme.titleMedium),
+          // The headline is often the first finding's own title: said once.
+          if (!issues.any((f) => f.title == c.headline)) Text(c.headline, key: const Key('node-checkup-headline'), style: t.textTheme.titleMedium),
         ]),
         if (issues.isNotEmpty) ...[
           const SizedBox(height: Gap.s),

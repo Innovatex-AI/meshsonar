@@ -39,18 +39,18 @@ class AnalyticsTab {
 /// Not here: the site's Prefix Tool (the app's own tool) and My Repeaters (native, [analyticsMyRepeatersSlug]). The
 /// site's Overview is listed on "All regions" only ([analyticsHubOverview]).
 const List<AnalyticsTab> analyticsTabs = [
-  AnalyticsTab('rf-signal', 'Signal strength', 'How strong packets arrive, and the background noise'),
-  AnalyticsTab('topology', 'Links between repeaters', 'Which repeaters carry the traffic and how they link'),
-  AnalyticsTab('channels', 'Channel activity', 'Messages and senders per channel'),
-  AnalyticsTab('hash-stats', 'Short IDs in use', 'How long they are and how often they repeat'),
-  AnalyticsTab('hash-issues', 'Short ID clashes', 'Repeaters that share a short ID'),
-  AnalyticsTab('route-patterns', 'Common routes', 'The paths packets take most, and how many hops'),
+  AnalyticsTab('rf-signal', 'Signal', 'How strong packets arrive, and the background noise'),
+  AnalyticsTab('topology', 'Topology', 'Which repeaters carry the traffic and how they link'),
+  AnalyticsTab('channels', 'Channels', 'Messages and senders per channel'),
+  AnalyticsTab('hash-stats', 'ID sizes', 'How long they are and how often they repeat'),
+  AnalyticsTab('hash-issues', 'Shared IDs', 'Repeaters that share a short ID'),
+  AnalyticsTab('route-patterns', 'Route patterns', 'The paths packets take most, and how many hops'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
-  AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then each repeater: traffic, relays, signal'),
+  AnalyticsTab('repeater-metrics', 'Repeater metrics', 'What to fix first, then each repeater: traffic, relays, signal'),
   AnalyticsTab('distance', 'Distance', 'How far links and hops reach, and the longest'),
-  AnalyticsTab('neighbor-graph', 'Who hears whom', 'Neighbors as a drawing'),
-  AnalyticsTab('rf-health', 'Noise and airtime', 'How busy and how noisy it is at each observer'),
-  AnalyticsTab('clock-health', 'Clocks', 'Nodes whose clocks are wrong, and by how much'),
+  AnalyticsTab('neighbor-graph', 'Neighbor graph', 'Which repeaters hear each other'),
+  AnalyticsTab('rf-health', 'RF health', 'How busy and how noisy it is at each observer'),
+  AnalyticsTab('clock-health', 'Clock health', 'Nodes whose clocks are wrong, and by how much'),
   AnalyticsTab('roles', 'Roles', 'Repeaters, rooms, sensors and companions over time'),
   AnalyticsTab('scopes', 'Regions on packets', 'Which regions packets name and who passes them on'),
 ];
@@ -76,7 +76,7 @@ const List<(String header, List<String> slugs)> analyticsGroups = [
   ('Signal and traffic', ['rf-signal', 'rf-health', 'channels', 'distance']),
   ('Repeaters and nodes', ['nodes', 'repeater-metrics', 'roles', 'clock-health']),
   ('Routes and links', ['topology', 'route-patterns', 'neighbor-graph', 'scopes']),
-  ('Short IDs', ['hash-stats', 'hash-issues']),
+  ('IDs', ['hash-stats', 'hash-issues']),
 ];
 
 /// Old links that name a native page by another slug: the site's `/analytics/overview` is the native Overview.

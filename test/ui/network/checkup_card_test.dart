@@ -44,7 +44,9 @@ void main() {
   testWidgets('card: verdict, headline, the fix, and working things folded', (tester) async {
     await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.dark), home: Scaffold(body: SingleChildScrollView(child: CheckupCard(NodeCheckup.fromJson(_body))))));
     expect(find.text('NEEDS A LOOK'), findsOneWidget);
-    expect(find.byKey(const Key('node-checkup-headline')), findsOneWidget);
+    // The headline is the first finding's own title: said once.
+    expect(find.byKey(const Key('node-checkup-headline')), findsNothing);
+    expect(find.text('Clock is 2 hours fast'), findsOneWidget);
     expect(find.textContaining('clock sync', findRichText: true), findsOneWidget);
     expect(find.text('Heard 4 minutes ago'), findsNothing);
     await tester.tap(find.byKey(const Key('node-checkup-ok')));
