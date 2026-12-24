@@ -421,7 +421,7 @@ class _Crawler {
     return out;
   }
 
-  Future<_Item?> _find(String id, double scroll) async {
+  Future<_Item?> _find(String id, double scroll, {int seconds = 8}) async {
     _Item? hit() => _items(t).where((i) => i.id == id).firstOrNull;
     var i = hit();
     if (i != null) return i;
@@ -434,9 +434,9 @@ class _Crawler {
     // A live list has moved on and that packet is gone: the row now in its place is the same control.
     final kind = _idRow(id);
     if (i == null && kind != null) i = _items(t).where((x) => _idRow(x.id) == kind).firstOrNull;
-    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or 8 seconds.
+    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or [seconds].
     final since = Stopwatch()..start();
-    for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < 8 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
+    for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < seconds && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
       if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
@@ -446,8 +446,8 @@ class _Crawler {
     return i;
   }
 
-  Future<bool> _step(String id, double scroll, {bool wait = false}) async {
-    var i = await _find(id, scroll);
+  Future<bool> _step(String id, double scroll, {bool wait = false, int seconds = 8}) async {
+    var i = await _find(id, scroll, seconds: seconds);
     // On the way back in a page may still wait for its list.
     for (var n = 0; wait && i == null && n < 4; n++) {
       await pumpFor(t, const Duration(milliseconds: 700));
@@ -473,11 +473,15 @@ class _Crawler {
     // The way back left the page: in again, and through its choices.
     if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
     final since = Stopwatch()..start(); // one lost item must not hold up the walk
-    for (final (id, at) in changers.take(16)) {
+    for (final (id, at) in changers.take(16).toList()) {
       if (since.elapsed.inSeconds > 45) return null;
-      if (!await _step(id, at) || _screenName(t) != screen) continue;
-      final i = await _find(x.item.id, x.scroll);
-      if (i != null) return i;
+      if (!await _step(id, at, seconds: 2) || _screenName(t) != screen) continue;
+      final i = await _find(x.item.id, x.scroll, seconds: 2);
+      if (i == null) continue;
+      // The choice that brought it back brings back its neighbours too.
+      changers.remove((id, at));
+      changers.insert(0, (id, at));
+      return i;
     }
     return null;
   }
