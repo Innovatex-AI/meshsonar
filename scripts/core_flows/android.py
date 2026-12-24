@@ -20,6 +20,18 @@ def adb(*a, raw=False):
 
 
 def nodes():
+    """What is on the screen. A system question other than location (nearby devices, notifications) is answered with Allow
+    whenever it comes up: it covers the app, and a slow emulator shows it seconds late."""
+    for _ in range(3):
+        all_ = read_screen()
+        allow = [n for n in all_ if (n[3] or "").endswith("permission_allow_button")]
+        if not allow:
+            break
+        press(allow[0][1])
+    return all_
+
+
+def read_screen():
     for _ in range(4):
         adb("shell", "uiautomator", "dump", "/sdcard/u.xml")
         x = adb("exec-out", "cat", "/sdcard/u.xml")
@@ -109,14 +121,6 @@ def location_question(seconds):
     return None
 
 
-def answer_others():
-    for _ in range(6):
-        b = [n for n in nodes() if n[3] and n[3].endswith("permission_allow_button")]
-        if not b:
-            return
-        press(b[0][1])
-
-
 def text(words):
     adb("shell", "input", "text", words.replace(" ", "%s"))
     time.sleep(1)
@@ -130,14 +134,11 @@ def field():
 
 
 def past_intro():
-    answer_others()
     if seen("Skip", 40):
         tap("Skip")
-    answer_others()
     for c in ("Keep sharing", "Got it", "Not now"):
         if seen(c, 2):
             tap(c)
-    answer_others()
 
 
 def the_map():
@@ -176,11 +177,10 @@ def connect():
     if not (seen("Not connected") or seen("Connect radio") or seen("No radio")):
         return
     tap("Connect radio")
-    answer_others()
     b = location_question(1)
     if b:
         press(b)
-    if not seen("Connect over Wi-Fi", 3):
+    if not seen("Connect over Wi-Fi", 8):
         adb("shell", "input", "swipe", "500", "1600", "500", "500", "300")
     tap("Connect over Wi-Fi")
     field()
@@ -244,7 +244,6 @@ def drive(kind):
     if seen("Your first drive", 3):
         tap("Start drive")
     for _ in range(4):
-        answer_others()
         if stop_button():
             break
         time.sleep(3)
