@@ -259,8 +259,11 @@ void main() {
       final m = rig.send(bob, 'hi');
       await rig.settled(m.id, MessageState.acked);
       final t = rig.tries(m.id);
-      expect(t.map((a) => a.outcome), [TryOutcome.radioNoAnswer, TryOutcome.confirmed]);
-      expect(t.map((a) => a.wireAttempt), [0, 1]);
+      // Real timers: on a loaded machine a third try can already be out when try 2's confirmation lands (seen in the 127
+      // gate). It then closes as noConfirmation, as in "confirmation of an earlier try" below; the first two are what matter.
+      expect(t.take(2).map((a) => a.outcome), [TryOutcome.radioNoAnswer, TryOutcome.confirmed]);
+      expect(t.take(2).map((a) => a.wireAttempt), [0, 1]);
+      expect(t.skip(2).every((a) => a.outcome == TryOutcome.noConfirmation), isTrue, reason: 'only tries already out may follow');
       expect(t[1].routeKnown, isTrue);
       expect(rig.session.strayFrames, 1, reason: 'M4: before build 77 the late SENT became the reply to the next command and everything shifted by one');
       final log = rig.chat.exportMessageLog(messageId: m.id);

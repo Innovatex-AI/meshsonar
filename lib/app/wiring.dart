@@ -40,6 +40,7 @@ import '../platform/location_access.dart';
 import '../platform/low_power_mode.dart';
 import '../platform/open_url.dart';
 import '../platform/phone_sensors_plus.dart';
+import '../platform/test_device.dart' show platformTestDeviceReason;
 import '../chat/store.dart';
 import '../platform/chat_database.dart' as chat_db;
 import '../platform/secure_storage.dart';
@@ -175,6 +176,7 @@ Future<AppServices> buildRealServices() async {
     barometer: (Platform.isIOS || Platform.isAndroid) ? SensorsPlusBarometer() : null,
     phoneBattery: (Platform.isIOS || Platform.isAndroid) ? BatteryPlusSource() : null,
     deviceDetails: DeviceInfoPlusDetails(appBuild: app.build),
+    testDeviceReason: (Platform.isIOS || Platform.isAndroid) ? platformTestDeviceReason : null,
     // Chat: Keychain for channel secrets, SQLite file under Application Support; opened on first use.
     openChatStore: () => chatStore ??= chat_db.openChatStore(KeychainSecretStore()),
     // Settings > Observer: the MQTT feed engine (lib/core/mqtt/observer_engine_factory.dart) and the Keychain for feed passwords.

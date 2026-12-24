@@ -25,6 +25,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Android:** quiet hours, Sound and Vibrate do what they say. The standing notification says when the radio is not connected, and goes away with the app.
 - MeshSonar radios: the PIN choice 000000 is called Default PIN.
 - Packets stored on a MeshSonar radio are filed under the region the radio heard them in.
+- The Apple Watch app is gone, so the iPhone download is smaller. Alerts still reach your watch the way any iPhone notification does.
+- Simulators, Google's test-lab phones and development builds say so when they sign up, so they are left out of the install counts. A real phone sends nothing new.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
 
@@ -147,7 +149,7 @@ Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO 
 ## [1.0.18+119] — 2026-12-14 — Regions everywhere, new Discord invite
 
 - **Every part of the USA is in a region.** The server added 15 regions that mirror the IATA codes MeshCore observers already use (FDY Findlay, DFI Defiance, DHN Dothan, CYS Cheyenne, BFF Scottsbluff, COD Cody, GUC Aspen, EFW Ames, FAM Farmington, MUL Albany GA, HNL Honolulu, ANC Anchorage, ELI Bethel, GAL Utqiagvik, KKB Kodiak) and gave the rest of the uncovered land to the nearest region (meshcore-insights migration 0207). When the phone is outside every region it knows, the app now asks for the region list again every 10 minutes, so a new region shows while you drive instead of after a relaunch.
-- About and Help link the new MeshSonar Discord invite (discord.gg/XN3uJvnfW), the same one as the website.
+- About and Help link the new MeshSonar Discord invite, the same one as the website.
 
 ## [1.0.18+118] — 2026-12-14 — One phone, one account; Set up MeshSonar
 

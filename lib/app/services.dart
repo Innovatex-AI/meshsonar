@@ -182,6 +182,10 @@ class AppServices {
   final PhoneBatterySource? phoneBattery;
   final DeviceDetailsSource? deviceDetails;
 
+  /// Why this phone is a test device (simulator, Google test lab, dev build), sent with the sign-up so the server leaves it out of
+  /// the install counts; null result = a real phone. Null = not checked (tests, desktop).
+  final Future<String?> Function()? testDeviceReason;
+
   /// Opens the chat database (lib/chat; on-device only, never uploaded). Lazy: nothing is created until chat is first used,
   /// so a person who only drives never gets a chat file. Returns the same store on every call. Null = no chat (tests).
   final Future<ChatStore> Function()? openChatStore;
@@ -246,6 +250,7 @@ class AppServices {
     this.barometer,
     this.phoneBattery,
     this.deviceDetails,
+    this.testDeviceReason,
     this.openChatStore,
     this.observerEngineFactory,
     this.secretStore,

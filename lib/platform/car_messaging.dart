@@ -13,9 +13,7 @@
 //   unread {key?, limit?}        -> [{id, key, conversation, kind, sender, text, tsMs}], oldest first
 //   send {key, text}             -> {ok: bool, error?: String}
 //   markRead {keys: [String]}    -> null
-//   messages {key, limit?}       -> [{id, sender, text, tsMs, out, state}], oldest first (the Apple Watch thread view;
-//                                   the watch shows text, unlike the car screen)
-//   status {}                    -> {connected, radio?, driving, pings, heard} (the watch's header line, the car's Radio tab)
+//   status {}                    -> {connected, radio?, driving, pings, heard} (the car's Radio tab, Siri's drive status)
 //   contacts {limit?}            -> people and rooms to message (no channels), with or without messages, newest first then
 //                                   by name: the car's Contacts tab
 //   action {name}                -> {ok, message}: the car's Radio tab buttons: announce_near, announce_wide, drive_start,
@@ -41,10 +39,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../alerts/alert_coordinator.dart';
-import '../chat/delivery_state.dart' show statusWord;
-import '../chat/delivery_text.dart' show describeFailure;
 import '../chat/models.dart';
-import '../chat/quick_replies.dart' show defaultQuickReplies, loadQuickReplies;
 import '../chat/db/message_repository.dart' show MessageCursor;
 import 'car_pin_image.dart';
 import 'local_notifications.dart' show NotificationPermission;
@@ -52,7 +47,7 @@ import 'local_notifications.dart' show NotificationPermission;
 class CarMessaging {
   static const channelName = 'app.meshsonar/messaging';
 
-  /// What the watch shows about the radio and the drive; set by the app once it is bound (AlertsRuntime.bindApp).
+  /// The radio and the drive, for the car's Radio tab and Siri; set by the app once it is bound (AlertsRuntime.bindApp).
   static Map<String, Object?> Function()? status;
 
   /// The car's Radio tab buttons (announce_near, announce_wide, drive_start, drive_stop, ping); set by the shell.
@@ -148,12 +143,8 @@ class CarMessaging {
         if (alerts.chat?.listRadioId == null) return {'ok': false, 'error': 'no radio', 'message': const OutsideSend.noRadio().message};
         if (!_targets().any((c) => c.key == key)) return {'ok': false, 'error': 'no such conversation'};
         final r = alerts.sendOutside(key, text.trim());
-        // 'message': words the watch and Siri show or say as they are ("Too long ... by 12 bytes. Say it shorter.").
+        // 'message': words Siri says as they are ("Too long ... by 12 bytes. Say it shorter.").
         return r.ok ? {'ok': true, 'id': r.messageId} : {'ok': false, 'error': r.error, 'message': r.message};
-      case 'messages':
-        final key = args['key'];
-        final limit = args['limit'] is int ? args['limit'] as int : 30;
-        return key is String && key.isNotEmpty ? _messages(key, limit.clamp(1, 100)) : const [];
       case 'status':
         return status?.call() ?? const {'connected': false, 'driving': false, 'pings': 0, 'heard': 0};
       case 'contacts':
@@ -198,17 +189,6 @@ class CarMessaging {
         final f = conditions;
         double? n(Object? v) => v is num ? v.toDouble() : null;
         return f == null ? const {'state': 'loading'} : await f(n(args['lat']), n(args['lon']));
-      case 'retry':
-        // Send again on a failed message (the watch): the same new send as the bubble's retry icon.
-        final id = args['id'];
-        final chat = alerts.chat;
-        if (id is! String || chat == null) return {'ok': false, 'message': 'MeshSonar is still starting. Try again in a moment.'};
-        final ok = chat.retryFailed(id);
-        return ok ? {'ok': true} : {'ok': false, 'message': chat.store.messages.get(id)?.failReason?.describe() ?? 'It could not be sent again.'};
-      case 'quickReplies':
-        // The person's own quick replies (Settings > Messages > Quick replies), so the watch offers the same ones.
-        final chat = alerts.chat;
-        return chat == null ? defaultQuickReplies : loadQuickReplies(chat.store);
       case 'markRead':
         final keys = args['keys'];
         if (keys is List) {
@@ -263,35 +243,6 @@ class CarMessaging {
         'pinned': c.pinned,
         'lastTsMs': c.lastTsMs,
       };
-
-  /// The last [limit] messages of one conversation, oldest first, for the watch's thread view. Text goes through the same
-  /// preview as a notification (photo links and MeshTrack positions read as words).
-  List<Map<String, Object?>> _messages(String key, int limit) {
-    final chat = alerts.chat;
-    if (chat == null || chat.conversation(key) == null) return const [];
-    final c = chat.conversation(key)!;
-    final msgs = chat.page(key, limit: limit).messages.toList().reversed;
-    return [
-      for (final m in msgs)
-        {
-          'id': m.id,
-          'sender': m.direction == Direction.outgoing
-              ? 'You'
-              : ((m.senderName?.trim().isNotEmpty ?? false) ? m.senderName!.trim() : c.title),
-          'text': alertPreviewText(m.text),
-          'tsMs': m.tsLocalMs,
-          'out': m.direction == Direction.outgoing,
-          'state': m.state.name,
-          // The phone's own status word (lib/chat/delivery_state.dart StatusWords: Sending, Retrying n of m, Sent, Delivered, Failed): one vocabulary on
-          // every screen. Empty for incoming messages.
-          if (m.direction == Direction.outgoing) 'label': statusWord(m),
-          if (m.direction == Direction.outgoing && m.state == MessageState.failed) ...{
-            'why': describeFailure(m, chat.deliveryTries(m.id)),
-            'canRetry': true,
-          },
-        },
-    ];
-  }
 
   List<Map<String, Object?>> _unread(String? key, int limit) {
     final chat = alerts.chat;

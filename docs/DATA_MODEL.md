@@ -263,7 +263,7 @@ sheet:
 
 | Endpoint | Request | Success | Timeout |
 |---|---|---|---|
-| `driver-request` | `POST {name, callsign?, email?}` | 200/201 `{driverId, key, status, display}` | 30 s |
+| `driver-request` | `POST {name, callsign?, email?, key?, test?}` (`test`: `simulator`, `test-lab` or `dev-build`, only from a test device; a real phone never sends it) | 200/201 `{driverId, key, status, display}` | 30 s |
 | `driver-status` | `GET`, header `x-driver-key` | `{status, display}` | 30 s |
 | `drive-upload` | `POST` Drive Format v1 body, header `x-driver-key` | `{sessionId, stored, duplicate, rejected, rejections[≤20]: {index, id, reason}}` | 120 s |
 | `drive-repeaters` | `GET`, header `x-driver-key` | `{repeaters: [{key, name, lat, lon}], at}` | 30 s |

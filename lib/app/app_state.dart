@@ -4513,6 +4513,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
         callsign: _blankToNull(callsign),
         email: _blankToNull(email),
         key: signup,
+        test: await services.testDeviceReason?.call(), // a test device is kept out of the install counts (site 0236)
       );
       if (_settings.serverUrl != server) {
         _keyError = 'The server changed while the key was being requested. Request it again.';
