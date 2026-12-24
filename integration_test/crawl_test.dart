@@ -99,6 +99,15 @@ String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: fa
 /// Rows told apart only by a number are one kind of row.
 String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
 
+/// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
+String _rowOf(String id) {
+  final known = _rows.firstMatch(id)?.group(0);
+  if (known != null) return known;
+  final ends = RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
+  if (ends != null) return ends;
+  return id.startsWith('~Ask ') ? '~Ask ' : _numbered(id);
+}
+
 class _Item {
   final String id, kind, label;
   final Offset center;
@@ -388,7 +397,7 @@ class _Crawler {
       for (final i in _items(t)) {
         if (!ids.add(i.id)) continue;
         // Rows of one list are one item: two are enough.
-        final row = _rows.firstMatch(i.id)?.group(0) ?? _numbered(i.id);
+        final row = _rowOf(i.id);
         if ((rows[row] = (rows[row] ?? 0) + 1) <= 2) out.add(_Todo(i, at, before));
       }
     }
