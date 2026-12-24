@@ -132,7 +132,7 @@ class _TraceBodyState extends State<_TraceBody> {
   }
 
   Future<void> _addFromMap() async {
-    final picked = await pickTraceOnMap(context, _pickable, already: _hops.length);
+    final picked = await pickTraceOnMap(context, _pickable, already: [for (final h in _hops) h.name]);
     if (picked == null || !mounted) return;
     setState(() => _hops.addAll(picked.take(maxTraceHops - _hops.length).map(TraceStop.fromContact)));
   }
