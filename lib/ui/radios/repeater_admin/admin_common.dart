@@ -1,6 +1,7 @@
 // Small pieces the repeater admin screens share.
 import 'package:flutter/material.dart';
 
+import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_health.dart';
 import '../../../radio/repeater_settings.dart';
 import '../../design/app_surfaces.dart';
@@ -249,6 +250,27 @@ class _TypedConfirmBodyState extends State<_TypedConfirmBody> {
         TextField(key: const Key('typed-confirm'), controller: _ctl, autocorrect: false, enableSuggestions: false, textCapitalization: TextCapitalization.characters, onChanged: (_) => setState(() {})),
       ],
     );
+  }
+}
+
+/// A setting's value as a person reads it. The radio line comes back from the firmware as `910.5250244,62.5,7,5`.
+String shownValue(SettingDef d, String? v) => d.kind == SettingKind.radio ? (parseRadioParams(v ?? '')?.toString() ?? d.display(v)) : d.display(v);
+
+/// Asks once, then reboots. The same question everywhere a repeater can be rebooted.
+Future<void> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
+  final pending = c.session.pendingReboot;
+  final go = await showAppActionSheet<bool>(
+    context,
+    title: 'Reboot ${c.snapshot?.identity.name ?? c.title}?',
+    message: '${pending.isEmpty ? '' : 'The changes you saved take effect. '}It stops repeating for a few seconds, then comes back. Nothing is erased.',
+    actions: const [AppAction('Reboot repeater', true, destructive: true, key: Key('dash-reboot-confirm'))],
+  );
+  if (go != true || !context.mounted) return;
+  try {
+    final r = await c.reboot('REBOOT');
+    if (context.mounted) showAppToast(context, r.message);
+  } on AdminException catch (e) {
+    if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
   }
 }
 

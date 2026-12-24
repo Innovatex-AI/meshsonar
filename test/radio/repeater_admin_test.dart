@@ -260,7 +260,7 @@ void main() {
       final plan = await r.session.plan(r.def('name'), 'Hilltop 2');
       expect(plan.current, 'INNO-OB-2');
       expect(plan.next, 'Hilltop 2');
-      expect(plan.consequence, contains('Hilltop 2'));
+      expect(plan.consequence, contains('show the new name'));
       expect(r.rep.name, 'INNO-OB-2', reason: 'planning changes nothing');
       final done = await r.session.apply(plan, Confirmation.yes);
       expect(done.outcome, ApplyOutcome.verified);

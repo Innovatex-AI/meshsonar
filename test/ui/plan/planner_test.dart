@@ -248,6 +248,8 @@ void main() {
       expect(jsonEncode(ask.toJson()), isNot(contains('My location')));
       expect(find.byKey(const Key('coverage-result')), findsOneWidget);
       expect(find.byKey(const Key('coverage-area')), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('coverage-details')));
+      await settle(tester);
       expect(find.textContaining('North Ridge'), findsOneWidget);
       await drain(tester);
     });
@@ -466,7 +468,7 @@ void main() {
   });
 
   group('modes', () {
-    testWidgets('Link: two nodes are checked through plan-link (coordinates, heights and the radio only); verdict, raise, ridge, measured', (tester) async {
+    testWidgets('Link: two nodes are checked through plan-link (coordinates, heights and the radio only); verdict, measured', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       h.client.planLinkResult = _link(measured: PlanMeasured(echoes: 12, meanSnr: 4.5, lastAt: DateTime.utc(2026, 11, 1), source: 'drives'));
@@ -481,8 +483,9 @@ void main() {
       expect(ask['haM'], 12);
       expect(find.byKey(const Key('link-result')), findsOneWidget);
       expect(find.text('Works (Estimate)'), findsOneWidget);
-      expect(find.byKey(const Key('link-raise')), findsOneWidget);
-      expect(find.byKey(const Key('link-ridge')), findsOneWidget);
+      // It works: no advice to raise anything over a hill (Dec 24 2026).
+      expect(find.byKey(const Key('link-raise')), findsNothing);
+      expect(find.byKey(const Key('link-ridge')), findsNothing);
       expect(find.byKey(const Key('link-measured')), findsOneWidget);
       // The pair is drawn on the plan layer coloured by its verdict.
       expect(st.overlayForTest.plan.links.single.verdict.name, 'likely');

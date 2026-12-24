@@ -290,7 +290,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
               : def.kind == SettingKind.decimal
                   ? const TextInputType.numberWithOptions(decimal: true, signed: true)
                   : TextInputType.text,
-          decoration: InputDecoration(labelText: def.label, suffixText: def.unit, helperText: cur?.ok == true ? 'Now: ${def.display(cur!.value)}' : null),
+          decoration: InputDecoration(labelText: def.label, suffixText: def.unit, helperText: cur?.ok == true ? 'Now: ${shownValue(def, cur!.value)}' : null),
           onChanged: (_) => setState(() {}),
         ),
     };
@@ -348,7 +348,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           const SizedBox(width: Gap.s),
           Expanded(
               child: Text(
-                  'Wrong radio settings take this repeater off the air. Nobody, including you, can reach it again until someone changes it on site. Only change these to the settings of the region you are in.',
+                  'Wrong radio settings take this repeater off the air. Nobody can reach it again until someone fixes it on site.',
                   style: TextStyle(color: t.colorScheme.onErrorContainer, height: 1.3))),
         ]),
       ),
@@ -389,8 +389,8 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
   Widget _reviewStep(BuildContext context) {
     final t = Theme.of(context);
     final p = _plan!;
-    final shownNow = def.secret ? '••••' : def.display(p.current);
-    final shownNext = def.secret ? '••••' : def.display(p.next);
+    final shownNow = def.secret ? '••••' : shownValue(def, p.current);
+    final shownNext = def.secret ? '••••' : shownValue(def, p.next);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Container(
         key: const Key('review-change'),
@@ -494,7 +494,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
               ? (def.key == 'password'
                   ? 'The repeater reported the new password. Test it with a fresh login before you close the app.'
                   : 'The repeater now has the new password.')
-              : 'The repeater now reports ${def.display(r.readBack)}.'
+              : 'The repeater now reports ${shownValue(def, r.readBack)}.'
         ),
       ApplyOutcome.unverified => (
           Icons.help_outline,
@@ -518,7 +518,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           Icons.error_outline,
           t.colorScheme.error,
           'Saved, but different',
-          'The repeater reports ${def.secret ? 'a different value' : def.display(r.readBack)} instead of ${def.secret ? 'the one you typed' : def.display(r.plan.next)}.'
+          'The repeater reports ${def.secret ? 'a different value' : shownValue(def, r.readBack)} instead of ${def.secret ? 'the one you typed' : shownValue(def, r.plan.next)}.'
         ),
     };
     final canRecheck = r.outcome == ApplyOutcome.unverified || r.outcome == ApplyOutcome.mismatch;
@@ -535,7 +535,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       Text(body, style: t.textTheme.bodyLarge?.copyWith(height: 1.35)),
       if (r.needsReboot) ...[
         const SizedBox(height: Gap.s),
-        Text('This is saved but not used yet. It takes effect when the repeater reboots (Advanced, on the Settings tab). Until then it keeps its old radio settings.',
+        Text('Saved. The repeater uses it after a reboot: tap Reboot repeater in Settings.',
             key: const Key('result-reboot'), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
       ],
       if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: _errorText(context, _error!)),
@@ -562,7 +562,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
             style: OutlinedButton.styleFrom(minimumSize: kTarget),
             onPressed: _busy ? null : _undo,
             icon: const Icon(Icons.undo),
-            label: Text('Put back ${def.display(r.plan.current)}'),
+            label: Text('Put back ${shownValue(def, r.plan.current)}'),
           ),
         FilledButton(key: const Key('result-done'), style: FilledButton.styleFrom(minimumSize: kTarget), onPressed: () => Navigator.of(context).pop(), child: const Text('Done')),
       ]),

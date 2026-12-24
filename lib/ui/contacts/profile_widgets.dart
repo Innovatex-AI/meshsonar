@@ -72,15 +72,25 @@ class ProfileRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    final labelText = Text(label, style: AppType.body.copyWith(color: destructive ? c.danger : c.textPrimary));
+    // At the largest text sizes the value goes under the label; side by side the label broke in the middle of a word.
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 18;
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Hit.minAndroid),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s + 2),
         child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           if (value == null && valueWidget == null)
-            Expanded(child: Text(label, style: AppType.body.copyWith(color: destructive ? c.danger : c.textPrimary)))
+            Expanded(child: labelText)
+          else if (stacked)
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                labelText,
+                valueWidget ?? Text(value!, style: AppType.body.copyWith(color: c.textMuted)),
+              ]),
+            )
           else ...[
-            Flexible(child: Text(label, style: AppType.body.copyWith(color: destructive ? c.danger : c.textPrimary))),
+            Flexible(child: labelText),
             const SizedBox(width: Gap.m),
             Flexible(
               flex: 2,
@@ -204,7 +214,7 @@ class _TileButtonState extends State<_TileButton> {
               child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 AppSymbolIcon(t.symbol, size: 24, color: c.accent, scaleWithText: false),
                 const SizedBox(height: 4),
-                Text(t.label, textAlign: TextAlign.center, softWrap: true, style: AppType.footnote.copyWith(color: c.textPrimary)),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(t.label, maxLines: 1, style: AppType.footnote.copyWith(color: c.textPrimary))),
               ]),
             ),
           ),

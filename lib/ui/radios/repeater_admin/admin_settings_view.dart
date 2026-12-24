@@ -67,7 +67,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                 if (c.isObserverBuild) _observer(context),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
-                  child: Text('A section asks the repeater for its values when you open it. Passwords are under Passwords and access.',
+                  child: Text('Passwords are under Passwords and access.',
                       style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
                 ),
               ],
@@ -140,7 +140,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
           ? 'Matches the region preset: ${preset.name}.'
           : 'Differs from the region preset ${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}.');
     }
-    parts.add('Radio changes need a typed confirmation and take effect after a reboot. A wrong value takes the repeater off the air.');
+    parts.add('Changes are used after a reboot. A wrong value takes the repeater off the air.');
     return parts.join(' ');
   }
 
@@ -154,7 +154,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     } else {
       switch (v.state) {
         case ReadState.ok:
-          value = d.key == 'radio' ? (parseRadioParams(v.value ?? '')?.toString() ?? d.display(v.value)) : d.display(v.value);
+          value = shownValue(d, v.value);
         case ReadState.unsupported:
           value = 'Not on this firmware';
           enabled = false;
@@ -211,7 +211,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       decoration: BoxDecoration(color: Color.alphaBlend(colors.warning.withValues(alpha: 0.14), colors.surface), borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
         Expanded(
-          child: Text('Saved, used after a reboot: ${c.session.pendingReboot.join(', ')}.', style: AppType.subhead.copyWith(color: colors.textPrimary)),
+          child: Text('Saved, used after a reboot: ${[for (final k in c.session.pendingReboot) settingFor(k)?.label ?? k].join(', ')}.', style: AppType.subhead.copyWith(color: colors.textPrimary)),
         ),
         CupertinoButton(
           key: const Key('reboot-banner-go'),
@@ -224,20 +224,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     );
   }
 
-  Future<void> _reboot(BuildContext context) async {
-    final typed = await typedConfirm(context,
-        title: 'Reboot this repeater?',
-        body: 'It stops repeating for the time it takes to restart. If its radio settings were changed they take effect now, and any mistake in them leaves it off the air.',
-        phrase: 'REBOOT',
-        confirmLabel: 'Reboot');
-    if (typed == null || !context.mounted) return;
-    try {
-      final r = await c.reboot(typed);
-      if (context.mounted) showSnack(context, r.message);
-    } on AdminException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
-    }
-  }
+  Future<void> _reboot(BuildContext context) => confirmAndReboot(context, c);
 
   Widget _observer(BuildContext context) {
     final colors = AppColors.of(context);

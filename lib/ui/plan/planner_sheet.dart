@@ -33,7 +33,7 @@ import '../design/map_panel.dart';
 import '../design/sheet_detents.dart';
 import '../design/tokens.dart';
 import '../settings/settings_kit.dart' show InfoTile, SliderTile;
-import 'plan_modes.dart' show PlanListenable, symbolData;
+import 'plan_modes.dart' show PlanChoice, PlanFold, PlanListenable, symbolData;
 
 enum PlannerDetent { dock, medium, full }
 
@@ -367,7 +367,7 @@ class _PlanSettings extends StatelessWidget {
       controller: scroll,
       title: 'Radio and trees',
       // Build 76: a full-width Done at the thumb (the sheet could only be dragged away), the two things people know
-      // (which radio preset, how tall the trees are) first, and the expert figures under "Fine-tune".
+      // (which radio preset, how tall the trees are) first, and the expert figures under Advanced.
       primaryAction: FilledButton(
         key: const Key('plan-settings-done'),
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(Hit.min + 4)),
@@ -391,8 +391,8 @@ class _PlanSettings extends StatelessWidget {
             onChanged: (_) => controller.setRadio(c.radio),
           ),
         const SizedBox(height: Gap.s),
-        Semantics(header: true, child: Text('Trees and buildings (Estimate)', style: t.textTheme.titleSmall)),
-        Text('Online, the estimate reads trees and buildings from satellite land-cover maps. These settings are used on the phone when it works offline. Turn the height down for open country.', style: t.textTheme.bodySmall),
+        Semantics(header: true, child: Text('Trees and buildings', style: t.textTheme.titleSmall)),
+        Text('Read from satellite maps. The tree height below is used when you are offline.', style: t.textTheme.bodySmall),
         const PlanLandcoverControl(),
         SliderTile(
           key: const ValueKey('plan-canopy'),
@@ -405,16 +405,16 @@ class _PlanSettings extends StatelessWidget {
           onChanged: (v) => controller.setClutter(PlanClutter(canopyM: v.toDouble(), dbPerKm: p.clutter.dbPerKm)),
         ),
         const SizedBox(height: Gap.s),
-        Semantics(header: true, child: Text('Fine-tune', style: t.textTheme.titleSmall)),
+        PlanFold(key: const Key('plan-settings-advanced'), title: 'Advanced', builder: (context) => [
         sfTile,
         const SizedBox(height: Gap.s),
         Text('Bandwidth (kHz)', style: t.textTheme.titleSmall),
         const SizedBox(height: Gap.xs),
-        SegmentedButton<double>(
+        PlanChoice<double>(
           key: const Key('plan-radio-bw'),
-          segments: [for (final b in presetBw) ButtonSegment(value: b, label: Text(b % 1 == 0 ? b.toStringAsFixed(0) : '$b'))],
-          selected: {presetBw.contains(r.bwKHz) ? r.bwKHz : presetBw.first},
-          onSelectionChanged: (v) => controller.setRadio(PlanRadio(freqMHz: r.freqMHz, bwKHz: v.first, sf: r.sf, cr: r.cr)),
+          choices: [for (final b in presetBw) (b, b % 1 == 0 ? b.toStringAsFixed(0) : '$b')],
+          selected: presetBw.contains(r.bwKHz) ? r.bwKHz : presetBw.first,
+          onChanged: (v) => controller.setRadio(PlanRadio(freqMHz: r.freqMHz, bwKHz: v, sf: r.sf, cr: r.cr)),
         ),
         InfoTile(
           icon: symbolData(context, AppSymbols.antenna),
@@ -431,6 +431,7 @@ class _PlanSettings extends StatelessWidget {
           label: (v) => '${(v / 10).toStringAsFixed(1)} dB/km',
           onChanged: (v) => controller.setClutter(PlanClutter(canopyM: p.clutter.canopyM, dbPerKm: v / 10)),
         ),
+        ]),
         // One tap back to the usual values, shown only when they were changed.
         if (!isDefault)
           Align(
