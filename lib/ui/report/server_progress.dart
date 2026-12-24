@@ -44,7 +44,7 @@ const serverWeeksCaption =
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return (id: '401', text: 'The server does not recognise this phone, so it cannot share your history. Check Settings › Account.', retry: false);
+        return (id: '401', text: 'The server does not recognize this phone, so it cannot share your history. Check Settings › Account.', retry: false);
       case 403:
         final why = switch (e.serverStatus) {
           'rejected' => 'This driver key was rejected',
@@ -54,7 +54,7 @@ const serverWeeksCaption =
         };
         return (id: '403', text: '$why, so the server will not share your history. Your drives on this phone are still here.', retry: false);
       case 429:
-        return (id: '429', text: 'The server asked for a pause (too many requests). Try again in a minute.', retry: true);
+        return (id: '429', text: 'The server asked for a pause. Try again in a minute.', retry: true);
       case null:
         return (
           id: 'offline',

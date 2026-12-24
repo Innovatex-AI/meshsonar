@@ -481,7 +481,7 @@ class DefaultWardriveEngine implements WardriveEngine {
     secret ??= wellKnownChannelSecret(_config.channel);
     if (secret == null) {
       // Without the key we can't tell our echoes apart, and every ping would look like "heard nothing".
-      throw StateError('Cannot recognise echoes on ${_config.channel}: channel key unknown');
+      throw StateError('Cannot recognize echoes on ${_config.channel}: channel key unknown');
     }
     _channelIndex = idx;
     _secret = secret;

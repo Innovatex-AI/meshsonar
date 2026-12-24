@@ -224,7 +224,7 @@ void main() {
     testWidgets('401 says the key is not recognised (no retry)', (tester) async {
       await open(tester, script: () async => throw const CmatException('x-driver-key required', status: 401));
       expect(find.byKey(const Key('progress-server-error-401')), findsOneWidget);
-      expect(find.textContaining('does not recognise this phone'), findsOneWidget);
+      expect(find.textContaining('does not recognize this phone'), findsOneWidget);
       expect(find.byKey(const Key('progress-server-retry')), findsNothing);
     });
 

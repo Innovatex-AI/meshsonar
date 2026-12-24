@@ -69,7 +69,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
       if (n.localRssiDbm != null) 'RSSI ${n.localRssiDbm!.round()} dBm',
       if (n.remoteSnrDb != null) 'it heard us ${formatSnrShort(n.remoteSnrDb!)}',
     ];
-    b.writeln('Neighbour: ${parts.join(', ')}');
+    b.writeln('Neighbor: ${parts.join(', ')}');
   }
   b.write('Ping id: ${p.id}');
   return b.toString();
@@ -165,7 +165,7 @@ class PingDetailSheet extends StatelessWidget {
           ],
         ],
         if (p.neighbor != null) ...[
-          const _Heading('Neighbour exchange', null),
+          const _Heading('Nearby check', null),
           _NeighborRow(n: p.neighbor!, lookup: lookup),
         ],
         if (p.heardNothing)

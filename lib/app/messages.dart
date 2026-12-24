@@ -8,7 +8,7 @@ String friendlyError(Object e, {String action = 'That'}) {
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return 'The server doesn\'t recognise this driver key. Create a new one in Settings.';
+        return 'The server doesn\'t recognize this driver key. Create a new one in Settings.';
       case 403:
         return 'The server hasn\'t accepted your driver key yet. Your pings are saved on this phone; check the key in Settings.';
       case 413:
@@ -57,7 +57,7 @@ String friendlyReportError(Object e) {
   return switch (e.status) {
     // 503 is the server's "problem reports are turned off"; other 5xx are outages.
     404 || 503 => 'This server doesn\'t accept problem reports.',
-    401 => 'The server doesn\'t recognise this driver key. $saved',
+    401 => 'The server doesn\'t recognize this driver key. $saved',
     403 => 'This driver key can\'t send reports (rejected or revoked). $saved',
     429 => 'Too many reports in the last hour. Try again later. $saved',
     413 => 'The report is too large.',

@@ -299,7 +299,7 @@ void main() {
       ('201', null, 'Sent. Thank you.', false),
       // Report-specific copy (review fix 7, L Oct 17): the drive-upload wording ("your pings are saved") doesn't fit.
       ('401', const CmatException('x-driver-key required', status: 401),
-          'The server doesn\'t recognise this driver key. Your report is saved on this phone.', true),
+          'The server doesn\'t recognize this driver key. Your report is saved on this phone.', true),
       ('403', const CmatException('driver key is revoked', status: 403),
           'This driver key can\'t send reports (rejected or revoked). Your report is saved on this phone.', true),
       ('404', const CmatException('not found', status: 404), 'This server doesn\'t accept problem reports.', true),
