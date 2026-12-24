@@ -72,7 +72,16 @@ def tap(words, seconds=15):
     press(small[-1][1])
 
 
+def close_antenna_sheet():
+    """A radio's first connection asks how its antenna is set up: closed with Back, as people do."""
+    for _ in range(3):
+        if not seen("antenna set up?"):
+            return
+        back()
+
+
 def tab(name):
+    close_antenna_sheet()
     h = max(n[1][3] for n in nodes())
     for n in reversed(find(f"{name}\nTab ")):  # with the number of unread messages in front
         if n[1][1] > h * 0.85:
@@ -173,9 +182,8 @@ def connect():
     adb("shell", "input", "keyevent", "66")
     if not (gone("Connect over Wi-Fi", 40) or seen("Disconnect", 5)):
         raise Miss("did not connect")
-    for c in ("Not now", "Skip", "Later", "Close"):
-        if seen(c, 1):
-            tap(c)
+    seen("antenna set up?", 6)
+    close_antenna_sheet()
 
 
 def open_chat(name):

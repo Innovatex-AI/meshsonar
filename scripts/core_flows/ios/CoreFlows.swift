@@ -52,6 +52,7 @@ final class CoreFlows: XCTestCase {
 
   /// A tab's words are its name and "Tab 1 of 5", with the number of unread messages in front.
   func tab(_ name: String) throws {
+    closeAntennaSheet()
     let size = app.frame.height
     let q = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(name)\nTab "))
     for i in stride(from: q.count - 1, through: 0, by: -1) {
@@ -59,6 +60,14 @@ final class CoreFlows: XCTestCase {
       if e.frame.minY > size * 0.85 { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2); return }
     }
     throw Miss(why: "no \(name) tab")
+  }
+
+  /// A radio's first connection asks how its antenna is set up: closed with a tap beside the sheet, as people do.
+  func closeAntennaSheet() {
+    for _ in 0..<3 where all("antenna set up?").firstMatch.exists {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+      sleep(1)
+    }
   }
 
   func shot(_ name: String) {
@@ -137,7 +146,8 @@ final class CoreFlows: XCTestCase {
     field.typeText(radio + "\n")
     answerOthers()
     guard gone("Connect over Wi-Fi", 40) || seen("Disconnect", 5) else { throw Miss(why: "did not connect") }
-    for close in ["Not now", "Skip", "Later", "Close"] where seen(close, 1) { try? tap(close) }
+    _ = seen("antenna set up?", 6)
+    closeAntennaSheet()
   }
 
   func openChat(_ name: String) throws {
