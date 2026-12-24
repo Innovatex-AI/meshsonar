@@ -61,6 +61,7 @@ import '../../map/layers/repeater_map_source.dart'
 import '../../map/legend_card.dart' show LegendCard, MapLegendPage, toggleMapLegendPanel;
 import '../../map/legend_sheet.dart' show showMapLegend;
 import '../../map/main_map_focus.dart';
+import '../../map/region_center.dart' show continentalCenter;
 import '../../map/map_layers.dart' show PingColorMode;
 import '../network_context.dart';
 import '../packets/packet_detail_screen.dart';
@@ -185,7 +186,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   /// The nodes a drawn packet is crossing now; the node layer listens to this, not to every packet.
   final ValueNotifier<Set<String>> _inUse = ValueNotifier(const <String>{});
   late final LatLng _centre =
-      regionCentre(widget.region) ?? const LatLng(39.96, -83.0);
+      regionCentre(widget.region) ?? continentalCenter;
   late final LatLngBounds? _bounds = _regionBounds(widget.region);
 
   bool get _saver => PowerProfile.current.mode == BatteryMode.saver;
