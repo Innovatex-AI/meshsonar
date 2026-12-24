@@ -52,6 +52,18 @@ void main() {
 
   Finder pins() => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('contacts-map-pin-'));
 
+  testWidgetsT('names sit beside the pins and never over each other', (tester) async {
+    await pump(tester);
+    final names = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('contacts-map-name-'));
+    expect(names, findsWidgets);
+    final boxes = [for (final e in names.evaluate()) tester.getRect(find.byWidget(e.widget))];
+    for (var i = 0; i < boxes.length; i++) {
+      for (var j = i + 1; j < boxes.length; j++) {
+        expect(boxes[i].overlaps(boxes[j]), isFalse);
+      }
+    }
+  });
+
   testWidgetsT('draws every placed contact and filters by kind', (tester) async {
     await pump(tester);
     // withContacts(10): 5 and 10 are repeaters, 7 is a room, the rest people.

@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import '../../core/map_look.dart';
 import 'node_symbol.dart' show SvgPath;
 
-/// The freshness rings of the symbol set: `solid` (heard today), `dashed` (this week), `none` (older; the symbol is faded).
+/// The freshness rings of the symbol set: `solid` (active), `dashed` (quiet), `none` (not heard lately; the symbol is faded).
 typedef IconFreshness = ({String ring, double opacity});
 
 /// Where the point is inside a sprite of [set] for [role] (logical points from the sprite's top left): a pin's tip, else the centre.

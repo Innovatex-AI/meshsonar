@@ -5,6 +5,10 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.
+- **Layers stay usable:** Backup coverage, Who hears whom and Estimated positions can be turned on at any time, and a layer that is off no longer says it is loading.
+- **Live and Plan maps** have a button that shows where you are. The Contacts map shows names.
+
 ## [1.0.26+136] — 2026-12-24 — Channels load over Wi-Fi, and your repeaters by name
 
 - **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.

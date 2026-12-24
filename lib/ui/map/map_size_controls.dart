@@ -12,10 +12,11 @@ import '../design/tokens.dart' show Gap;
 import 'active_map_definition.dart';
 import 'icon_set_painter.dart';
 
-/// "Label size" and "Icon size" rows.
+/// The "Icon size" and "Text size" rows, together or one at a time.
 class MapSizeControls extends StatelessWidget {
   final MapPrefs? prefs;
-  const MapSizeControls({super.key, this.prefs});
+  final bool icon, text;
+  const MapSizeControls({super.key, this.prefs, this.icon = true, this.text = true});
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +48,18 @@ class MapSizeControls extends StatelessWidget {
     return ListenableBuilder(
       listenable: p,
       builder: (context, _) => Column(
-        key: const Key('map-size-controls'),
+        key: Key(icon ? 'map-size-controls' : 'map-text-size-controls'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row('icon', 'Icon size', p.iconSize, (v) => p.iconSize = v),
-          row('label', 'Text size', p.labelSize, (v) => p.labelSize = v),
+          if (icon) row('icon', 'Icon size', p.iconSize, (v) => p.iconSize = v),
+          if (text) row('label', 'Text size', p.labelSize, (v) => p.labelSize = v),
         ],
       ),
     );
   }
 }
 
-/// "Colour nodes by": Nothing (neutral) / Status / Hash size / Role (options the server marks unavailable are left out).
+/// "Colour nodes by": Nothing (neutral) / Status / Short ID size / Role (options the server marks unavailable are left out).
 /// Renders nothing when the definition in use has no `variables.colourBy`.
 class ColourByControl extends StatelessWidget {
   final MapPrefs? prefs;
@@ -177,8 +178,10 @@ class MapLookControls extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs),
                 child: Text(current.hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               ),
-            MapSizeControls(prefs: p),
-            chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name + hash'), LookOption('name', 'Name'), LookOption('hash', 'Hash')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
+            // The website's order: icon size, what a name shows, text size, then how it looks.
+            MapSizeControls(prefs: p, text: false),
+            chips('show', 'Names show', spec.show.isEmpty ? const [LookOption('both', 'Name and ID'), LookOption('name', 'Name'), LookOption('hash', 'Short ID')] : [for (final o in spec.show) if (o.id != 'off') o], look.labelShow, (v) => p.look = look.copyWith(labelShow: v)),
+            MapSizeControls(prefs: p, icon: false),
             chips('style', 'Name style', spec.styles, look.labelStyle, (v) => p.look = look.copyWith(labelStyle: v)),
             chips('font', 'Font', spec.fonts, look.labelFont, (v) => p.look = look.copyWith(labelFont: v)),
             chips('ink', 'Name color', spec.inks, look.labelInk, (v) => p.look = look.copyWith(labelInk: v)),

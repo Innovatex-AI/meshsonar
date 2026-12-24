@@ -60,7 +60,7 @@ void main() {
       expect(src.rosterPoints.key, [k('c')]);
       expect(src.globalPoints.key, [k('a'), k('b')]);
       expect(src.globalPoints.skipped, 1);
-      expect(src.globalPoints.band.toList(), [0, 2], reason: '3 h = 24 h band, 9 days = 30 d band');
+      expect(src.globalPoints.band.toList(), [0, 1], reason: '3 h = 48 h band, 9 days = 14 d band');
       expect(src.rosterPoints.band.toList(), [RepeaterActivity.active.index]);
       src.dedupeAgainstRoster = false;
       await t.pump();

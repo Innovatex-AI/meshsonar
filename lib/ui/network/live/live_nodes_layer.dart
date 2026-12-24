@@ -45,7 +45,7 @@ List<NodeRow> liveDrawableNodes(Iterable<NodeRow> rows) => [
     if (r.position != null && (r.role == 'repeater' || r.role == 'room') && r.position!.lat.abs() <= 90 && r.position!.lon.abs() <= 180) r,
 ];
 
-/// The symbol-set freshness id of a node: heard in 24 h solid, 7 d dashed, older none.
+/// The symbol-set freshness id of a node: heard in 48 h solid, 14 d dashed, older none.
 String liveNodeFreshness(NodeRow r, DateTime now) => switch (freshnessOfAge(r.lastHeardAt ?? r.lastAdvertAt, now)) {
   RepeaterFreshness.fresh => 'fresh',
   RepeaterFreshness.recent => 'recent',

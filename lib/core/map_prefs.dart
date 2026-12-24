@@ -153,7 +153,7 @@ class MapLookChoice {
 
   /// `white` | `grey` | `warm` | `status`.
   final String labelInk;
-  const MapLookChoice({this.iconSet = 'beacon', this.labelShow = 'both', this.labelStyle = 'pill', this.labelFont = 'plex-sans', this.labelInk = 'white'});
+  const MapLookChoice({this.iconSet = 'beacon', this.labelShow = 'name', this.labelStyle = 'pill', this.labelFont = 'plex-sans', this.labelInk = 'white'});
 
   static const MapLookChoice standard = MapLookChoice();
 

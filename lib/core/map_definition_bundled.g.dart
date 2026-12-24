@@ -378,7 +378,7 @@ const String kBundledMapDefinitionJson = r'''
       "style": "coverage-predicted",
       "tap": "cell",
       "hidesWithTime": true,
-      "hint": "An estimate for undriven cells within 1 km of a measurement.",
+      "hint": "An estimate for undriven cells close to a measurement.",
       "legend": [
         {
           "kind": "hatch",
@@ -665,19 +665,19 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "repeater-estimated",
       "tap": "repeater",
-      "hint": "Repeaters with no GPS, placed from their located neighbours; paler = less sure.",
+      "hint": "Repeaters with no GPS, placed from their located neighbors; paler = less sure.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "high",
-          "label": "Estimated position (3 or more neighbours), approximate"
+          "label": "Estimated position (3 or more neighbors), approximate"
         },
         {
           "kind": "symbol",
           "symbol": "estimated",
           "state": "low",
-          "label": "Estimated position, low confidence (fewer or far-apart neighbours)"
+          "label": "Estimated position, low confidence (fewer or far-apart neighbors)"
         }
       ]
     },
@@ -722,12 +722,12 @@ const String kBundledMapDefinitionJson = r'''
       },
       "style": "phone",
       "tap": "observer",
-      "hint": "MeshSonar phones listening while they move, at the centre of their ~5 km cell.",
+      "hint": "MeshSonar phones listening while they move, at the middle of a wide cell, never their exact spot.",
       "legend": [
         {
           "kind": "symbol",
           "symbol": "phone",
-          "label": "Moving phone (approximate, ~5 km; fades 10 min after last heard)"
+          "label": "Moving phone (approximate; fades 10 min after last heard)"
         }
       ]
     },
@@ -1114,9 +1114,9 @@ const String kBundledMapDefinitionJson = r'''
         "low": 0.4
       },
       "confidence": {
-        "high": "3 or more located neighbours, all within 15 km of each other",
-        "medium": "2 or more located neighbours within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
-        "low": "1 located neighbour, or neighbours more than 40 km apart"
+        "high": "3 or more located neighbors, all within 15 km of each other",
+        "medium": "2 or more located neighbors within 40 km of each other (3 or more spread over 15 to 40 km, or 2)",
+        "low": "1 located neighbor, or neighbors more than 40 km apart"
       }
     },
     "redundancy": {
@@ -1280,7 +1280,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#178A54",
             "dark": "#2FC27D"
           },
-          "label": "Uses a 2- or 3-byte hash: its hops read clearly in paths"
+          "label": "Uses a 2- or 3-byte Short ID: its hops read clearly in paths"
         },
         {
           "id": "one",
@@ -1288,7 +1288,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#C42B33",
             "dark": "#F2545B"
           },
-          "label": "Uses a 1-byte hash: its hops can be confused with others"
+          "label": "Uses a 1-byte Short ID: its hops can be confused with others"
         },
         {
           "id": "mixed",
@@ -1296,7 +1296,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A67A00",
             "dark": "#E8B10C"
           },
-          "label": "Seen with more than one hash size"
+          "label": "Seen with more than one Short ID size"
         },
         {
           "id": "unknown",
@@ -1304,7 +1304,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A3ACB8",
             "dark": "#5C6673"
           },
-          "label": "Hash size not seen yet"
+          "label": "Short ID size not seen yet"
         }
       ],
       "prefixMinZoom": 12,
@@ -1347,7 +1347,7 @@ const String kBundledMapDefinitionJson = r'''
         },
         "widthPx": 2.2,
         "fadeOthers": 0.18,
-        "label": "Direct neighbour of the selected node (line from it)"
+        "label": "Direct neighbor of the selected node (line from it)"
       },
       "selected": {
         "colours": {
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "96957d03"
+  "version": "284b4c32"
 }
 ''';

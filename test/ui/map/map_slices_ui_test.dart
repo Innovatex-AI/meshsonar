@@ -117,7 +117,7 @@ void main() {
       final now = DateTime.now();
       expect(liveNodeFreshness(_node('a' * 64, 'x', heard: const Duration(hours: 2)), now), 'fresh');
       expect(liveNodeFreshness(_node('a' * 64, 'x', heard: const Duration(days: 3)), now), 'recent');
-      expect(liveNodeFreshness(_node('a' * 64, 'x', heard: const Duration(days: 9)), now), 'stale');
+      expect(liveNodeFreshness(_node('a' * 64, 'x', heard: const Duration(days: 15)), now), 'stale');
       final r = _node('a' * 64, 'x', status: 'silent', role: 'room', hash: 3);
       expect([for (final v in ['none', 'status', 'role', 'hash']) liveNodeTint(r, v)], [null, 'silent', 'room', 'multi']);
       expect(liveNodeTint(_node('a' * 64, 'x', hash: 1), 'hash'), 'one');
@@ -148,7 +148,7 @@ void main() {
       final labels = t.widgetList<CustomPaint>(find.byKey(RepeaterNameLabels.paintKey));
       expect(labels, isNotEmpty);
       final lp = labels.first.painter! as LabelPainter;
-      expect([for (final l in lp.labels) l.text], containsAll(['AA${LabelPainter.hashMark}Hilltop', 'BB${LabelPainter.hashMark}Reservoir']),
+      expect([for (final l in lp.labels) l.text], containsAll(['Hilltop', 'Reservoir']),
           reason: 'Map look default: the hash prefix, then the name');
       expect(lp.fontSize, 13, reason: 'spec size at zoom 12.5');
       expect(lp.pill, isTrue, reason: 'Map look default name style: a pill');

@@ -656,16 +656,20 @@ class DriveMapModel extends ChangeNotifier implements MapLayersModel {
   /// The Layers sheet's switch state and the line under it for the M3 layers.
   LayerStatus _m3Status(String id) {
     String plural(int n, String one, String many) => '${formatInt(n)} ${n == 1 ? one : many}';
+    // Off: nothing is asked for or counted, so it can always be switched on.
+    if (!_m3On(id)) return const LayerStatus(LayerAvailability.ready);
+    // The link graph in hand may lack what this layer needs while the fuller answer is on its way.
+    MapFeedState graphState(bool has) => linkGraphState == MapFeedState.ready && !has ? MapFeedState.loading : linkGraphState;
     switch (id) {
       case 'estimated':
         final shown = estimatesToShow;
         return _m3Feed(estimatesState, shown.length, what: (n) => '${plural(n, 'repeater', 'repeaters')} placed', none: 'None in this region');
       case 'snrlinks':
-        return _m3Feed(linkGraphState, snrLinesToShow.length, what: (n) => plural(n, 'link', 'links'), none: 'No links in this region yet');
+        return _m3Feed(graphState(_graphAll), snrLinesToShow.length, what: (n) => plural(n, 'link', 'links'), none: 'No links in this region yet');
       default:
         if (coverageFiltered) return const LayerStatus(LayerAvailability.ready, detail: kHiddenByFilter);
         final r = redundancy;
-        return _m3Feed(linkGraphState, r?.cells.length ?? 0, what: (n) => plural(n, 'cell', 'cells'), none: 'Nothing measured here yet');
+        return _m3Feed(graphState(_graphDrive), r?.cells.length ?? 0, what: (n) => plural(n, 'cell', 'cells'), none: 'Nothing measured here yet');
     }
   }
 

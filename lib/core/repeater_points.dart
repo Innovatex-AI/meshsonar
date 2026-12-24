@@ -7,7 +7,7 @@
 // drawn), drops duplicate keys and packs the rest into typed lists that are cheap to cluster and to send to an isolate.
 //
 // Age bands match the website (wt-netreps src/lib/network-repeaters.ts `AGE_BANDS`/`ageBand`): last advert within
-// 24 h = 0, 7 days = 1, 30 days = 2, older or never reported = 3.
+// 48 h = 0, 14 days = 1, 30 days = 2, older or never reported = 3.
 import 'time_format.dart' as tf;
 import 'dart:typed_data';
 
@@ -42,14 +42,14 @@ class MapRepeaterRow {
 int advertAgeBand(DateTime? lastSeen, DateTime now) {
   if (lastSeen == null) return 3;
   final age = now.difference(lastSeen).inMilliseconds / 1000.0;
-  if (age <= 86400) return 0;
-  if (age <= 7 * 86400) return 1;
+  if (age <= 48 * 3600) return 0;
+  if (age <= 14 * 86400) return 1;
   if (age <= 30 * 86400) return 2;
   return 3;
 }
 
 /// Labels for the age bands, in band order (the legend).
-const List<String> kAdvertAgeBandLabels = ['Announced in the last 24 h', 'Last 7 days', 'Last 30 days', 'Older'];
+const List<String> kAdvertAgeBandLabels = ['Active, last 48 h', 'Quiet, last 14 days', 'Last 30 days', 'Older'];
 
 /// "Last advert 3 h ago (Oct 24, 2026)", or "No advert time reported". Build 77: the one time formatter (core/time_format.dart):
 /// the day is the person's own (local by default, or UTC by the setting), no longer an unlabelled UTC date.

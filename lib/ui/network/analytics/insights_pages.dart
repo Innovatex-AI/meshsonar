@@ -22,13 +22,13 @@ import 'analytics_section.dart' show AnalyticsNativeRow;
 List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required String regionSlug}) => [
       AnalyticsNativeRow(
         slug: 'rf-signal',
-        label: 'Signal strength',
+        label: 'Signal',
         about: 'How strong packets arrive, and the background noise',
         builder: (_) => SignalPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(
         slug: 'rf-health',
-        label: 'Noise and airtime',
+        label: 'RF health',
         about: 'How busy and how noisy it is at each observer',
         builder: (_) => RfHealthPanel(baseUrl: baseUrl),
       ),

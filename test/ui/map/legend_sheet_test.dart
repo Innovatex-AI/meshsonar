@@ -123,9 +123,9 @@ void main() {
 
     testWidgets('repeaters: fresh / recent / older badges, the green tick and the room-server square (Drive plan 6.3)', (tester) async {
       await pumpLegend(tester);
-      expect(find.text('Solid ring: heard in 24 hours'), findsOneWidget);
-      expect(find.text('Dashed ring: heard this week'), findsOneWidget);
-      expect(find.text('No ring, faded: older'), findsOneWidget);
+      expect(find.text('Solid ring: active'), findsOneWidget);
+      expect(find.text('Dashed ring: quiet'), findsOneWidget);
+      expect(find.text('No ring, faded: not heard lately'), findsOneWidget);
       expect(find.textContaining('blue and amber'), findsNothing, reason: 'build 77: the guide no longer describes symbols the map does not draw');
       expect(find.text('Tick: heard this drive'), findsOneWidget);
       expect(find.textContaining('room server'), findsOneWidget);
