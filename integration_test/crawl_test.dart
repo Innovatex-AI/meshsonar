@@ -544,7 +544,9 @@ void main() {
     FlutterError.onError = (d) => errors.add(d.exceptionAsString());
     addTearDown(() => FlutterError.onError = prev);
 
-    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 10))) {
+    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before.
+    await waitFor(t, find.byWidgetPredicate((w) => (w is Text && w.data == 'Skip') || w.key == const Key('shell-tabs')), timeout: const Duration(seconds: 150));
+    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 3))) {
       await t.tap(find.text('Skip'));
       await pumpFor(t, const Duration(seconds: 1));
     }
