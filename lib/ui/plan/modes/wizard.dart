@@ -59,7 +59,7 @@ abstract class PlaceFinder {
   Future<PlaceResult> find(String query);
 }
 
-/// The platform geocoder (iOS CLGeocoder) over `app.meshsonar/geocoder`: method `geocode` with `{query}` answers
+/// The platform geocoder (GeocoderChannel.swift, GeocoderChannel.kt) over `app.meshsonar/geocoder`: method `geocode` with `{query}` answers
 /// `{lat, lon, label}` or null when nothing matched. The address goes to the operating system's geocoder only.
 class PlatformPlaceFinder implements PlaceFinder {
   static const MethodChannel _c = MethodChannel('app.meshsonar/geocoder');
@@ -70,7 +70,7 @@ class PlatformPlaceFinder implements PlaceFinder {
     try {
       final r = await _c.invokeMethod<Map<Object?, Object?>>('geocode', {'query': query}).timeout(const Duration(seconds: 15));
       final lat = r?['lat'], lon = r?['lon'];
-      if (lat is! num || lon is! num || !lat.isFinite || !lon.isFinite) return PlaceResult.failed('Nothing found for "$query". Check the ZIP code or address.');
+      if (lat is! num || lon is! num || !lat.isFinite || !lon.isFinite) return PlaceResult.failed('Nothing found for "$query". Check the address or postal code.');
       final label = r?['label'];
       return PlaceResult.found(PlanPoint(lat.toDouble(), lon.toDouble()), label: label is String && label.isNotEmpty ? label : null);
     } on MissingPluginException {
@@ -80,7 +80,7 @@ class PlatformPlaceFinder implements PlaceFinder {
       return const PlaceResult.failed('The address lookup took too long. Try again, or touch and hold the map.');
     } on PlatformException catch (e) {
       return PlaceResult.failed(e.code == 'not_found'
-          ? 'Nothing found for "$query". Check the ZIP code or address.'
+          ? 'Nothing found for "$query". Check the address or postal code.'
           : 'The phone could not look that up${e.code == 'network' ? ' (no connection)' : ''}. Try again, or touch and hold the map.');
     }
   }
@@ -229,7 +229,7 @@ class WizardModel {
   Future<void> lookUp(BuildContext context) async {
     final q = address.text.trim();
     if (q.isEmpty) {
-      lookupError = 'Type a ZIP code or an address first.';
+      lookupError = 'Type an address or postal code first.';
       _changed();
       return;
     }
@@ -396,7 +396,7 @@ class FindSitesWizard extends StatelessWidget {
         textInputAction: TextInputAction.search,
         keyboardType: TextInputType.streetAddress,
         autocorrect: false,
-        decoration: const InputDecoration(labelText: 'ZIP code or address', border: OutlineInputBorder()),
+        decoration: const InputDecoration(labelText: 'Address, ZIP or postal code', border: OutlineInputBorder()),
         onSubmitted: (_) => unawaited(m.lookUp(context)),
       ),
       const SizedBox(height: Gap.xs),

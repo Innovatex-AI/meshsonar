@@ -3,6 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased
+
+- **Android: alerts for My repeaters.** Your phone tells you when a repeater of yours goes quiet, comes back, or has a low battery, also with the app closed. It checks about every 15 minutes; a sleeping phone can take longer.
+- **Android: MeshSonar links open the app**: a shared plan, a repeater, a packet, and the other pages the app has a screen for. On iPhone, links to Live, Pulse, Analytics, Tools, Regions, Status and the repeater list now open the app too.
+- **Android:** the fingerprint or face lock on saved repeater passwords works. Find sites looks up an address or postal code. Notifications show MeshSonar's own icon instead of a white square.
+- **Repeaters on MeshCore 1.19:** set, change or turn off the read-only password, and choose which position the repeater announces.
+- **"Start drive" from Siri or the widget works when the app was closed.** It waits up to a minute for your radio.
+- iPhone widget, Lock Screen drive and launch screens are orange on graphite, like the rest of the app.
+
 ## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 
 - **A MeshSonar radio's packets from a trip reach the right region.** The phone now also takes what the radio logged in other regions and files each packet where it was heard. Before, those waited for the radio to join Wi-Fi and were lost after about 7 days. Needs the V4 firmware after 2.4.0.
