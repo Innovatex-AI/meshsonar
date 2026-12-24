@@ -81,7 +81,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
     super.dispose();
   }
 
-  /// [again]: the one extra ask after the server sent an old stored list; it changes nothing when it fails.
+  /// [again]: nobody asked for it (the server sent an old stored list, or the page was old on return); it changes nothing when it fails.
   Future<void> _load({bool again = false}) async {
     _again?.cancel();
     final gen = ++_gen;
@@ -130,6 +130,11 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
     } finally {
       api.close();
     }
+  }
+
+  /// Someone who scrolled down the list keeps their place in it.
+  void _onReturn() {
+    if (!_scroll.hasClients || _scroll.offset < 100) unawaited(_load(again: true));
   }
 
   Future<void> _loadMore() async {
@@ -278,7 +283,7 @@ class _NodeDirectoryViewState extends State<NodeDirectoryView> {
         ),
         _filters(context),
         // An offline copy says its own age below; a fresh list says when it was loaded.
-        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock)),
+        if (_asOf == null && _state == _Load.ready) KeyedSubtree(key: const Key('nodes-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: _onReturn)),
         if (_asOf != null) Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: RegionOfflineAsOf(asOf: _asOf!, onRetry: _load)),
         if (_legacy || _statusNote != null)
           Padding(

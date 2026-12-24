@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 142]
 
 - **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.
+- **Coming back to a page that is over 5 minutes old loads it again**: nodes, observers, analytics, Status and My repeaters. They used to keep the old list until you pulled it down. Nothing is polled while a page stays in front. A failed refresh of My repeaters keeps the list instead of replacing it with an error.
 - **"Show on the live map" of an observer** opens the map on that observer with only what it hears. It used to open the plain Live map.
 - **Packet filters find observers and nodes by name.** Type a part of the name and pick it. The filter's chip says the name, not the ID.
 - **Clocks** give how far a clock is off now, as the website does. A repeater whose clock went wrong this week read "0 s slow · Clock not set".

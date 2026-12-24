@@ -25,7 +25,8 @@ import '../design/adaptive_tiles.dart';
 import '../design/app_surfaces.dart';
 import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
-import '../network/nodes/node_ui.dart' show readableName;
+import '../network/keep_loaded.dart' show refreshFailedText;
+import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
 import '../network/packets/packet_ui.dart' show dotJoin, avgSnrText;
 import '../radios/repeater_admin/admin_common.dart' show uptimeText;
 import '../region/region_common.dart' show groupInt;
@@ -88,7 +89,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
   Set<String> _keysNow() => myNodesOf(context).keys;
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     final keys = _keysNow();
     final g = ++_gen;
     _asked = keys;
@@ -111,7 +112,13 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     } on V1NotLive {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } on V1Error catch (e) {
-      if (mounted && g == _gen) setState(() => _state = e.offline ? _Load.offline : _Load.failed);
+      if (!mounted || g != _gen) return;
+      // A failed refresh leaves the list that is there and says so.
+      if (_rows.isNotEmpty) {
+        setState(() => _state = _Load.ready);
+        return quiet ? null : showAppToast(context, refreshFailedText(e));
+      }
+      setState(() => _state = e.offline ? _Load.offline : _Load.failed);
     } catch (_) {
       if (mounted && g == _gen) setState(() => _state = _Load.failed);
     } finally {
@@ -189,6 +196,10 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
           if (_rows.isNotEmpty) _Summary(rows: _rows, now: widget.clock()),
+          KeyedSubtree(
+            key: const Key('my-repeaters-updated'),
+            child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
+          ),
           const SizedBox(height: Gap.m),
           if (_checks != null && _checks!.owned().isNotEmpty) ...[
             ChecksCard(checks: _checks!, nameOf: _nameOf),
@@ -237,11 +248,6 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
               label: const Text('Claim a repeater I run'),
             ),
           ),
-          if (_loadedAt != null)
-            Padding(
-              padding: const EdgeInsets.only(top: Gap.xs),
-              child: Text('Updated ${relativeTime(_loadedAt, now: widget.clock())}', key: const Key('my-repeaters-updated'), style: muted),
-            ),
         ],
       ),
     );

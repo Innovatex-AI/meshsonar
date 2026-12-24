@@ -67,7 +67,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
     return _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     final g = ++_gen;
     final api = insightsApiFactory(widget.baseUrl);
     try {
@@ -83,7 +83,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
     } on V1Error catch (e) {
       if (!mounted || g != _gen) return;
       // A failed refresh leaves the figures that are there and says so.
-      if (_state == _Load.ready) return showAppToast(context, refreshFailedText(e));
+      if (_state == _Load.ready) return quiet ? null : showAppToast(context, refreshFailedText(e));
       setState(() {
         _state = e.offline ? _Load.offline : _Load.failed;
         _error = e.message;
@@ -157,7 +157,7 @@ class _MyRepeatersPanelState extends State<MyRepeatersPanel> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
-          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, padding: EdgeInsets.zero)),
+          KeyedSubtree(key: const Key('my-repeaters-updated'), child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero)),
           // Overhaul 12-13: one My repeaters screen (health, alerts, every region); this panel is only their traffic here.
           Align(
             alignment: Alignment.centerLeft,

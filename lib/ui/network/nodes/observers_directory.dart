@@ -184,7 +184,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
                   ),
                   _chips(context, all),
                   // An offline copy says its own age above; a fresh list says when it was loaded.
-                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock)),
+                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock, onReturn: () => unawaited(reload(quiet: true)))),
                 ],
                 if (all.isEmpty)
                   Padding(
