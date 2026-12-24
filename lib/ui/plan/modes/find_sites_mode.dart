@@ -685,9 +685,6 @@ class _FindSitesBodyState extends State<FindSitesBody> {
     final t = Theme.of(context);
     final r = _res;
     return [
-      Text('Finds the best $kMaxSites places in the map area you can see. Only that area and the radio settings are sent.',
-          style: t.textTheme.bodyMedium),
-      const SizedBox(height: Gap.s),
       sitesPrimaryButton(
         key: const Key('sites-run'),
         label: _loading ? 'Finding sites…' : r == null ? 'Find sites in this view' : 'Find again in this view',
@@ -695,6 +692,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         busy: _loading,
         onPressed: () => unawaited(_run()),
       ),
+      if (r == null && !_loading) Text('Up to $kMaxSites places for a new repeater, best first.', style: t.textTheme.bodySmall),
       const SizedBox(height: Gap.s),
       if (_noView != null) PlanLine(AppSymbols.infoCircle, _noView!),
       if (_loading && (r == null || !r.ok || _sites.isEmpty))

@@ -295,6 +295,42 @@ List<Widget> resultNotes<T>(BuildContext context, PlanResult<T> r) => [
       if (r.onDevice) const PlanLine(AppSymbols.antenna, 'Worked out on this phone from the terrain profile (the planner server did not answer).', key: Key('plan-ondevice-note')),
     ];
 
+/// A closed row that opens the rarely needed rest of a mode ("Details", "Advanced"). What is inside is built only when open.
+class PlanFold extends StatefulWidget {
+  final String title;
+  final List<Widget> Function(BuildContext context) builder;
+  const PlanFold({required Key super.key, required this.title, required this.builder});
+  @override
+  State<PlanFold> createState() => _PlanFoldState();
+}
+
+class _PlanFoldState extends State<PlanFold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        button: true,
+        expanded: _open,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Corners.small),
+          onTap: () => setState(() => _open = !_open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Hit.min),
+            child: Row(children: [
+              Expanded(child: Text(widget.title, style: t.textTheme.titleSmall)),
+              AppSymbolIcon(_open ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 14, color: t.colorScheme.onSurfaceVariant),
+            ]),
+          ),
+        ),
+      ),
+      if (_open) ...widget.builder(context),
+    ]);
+  }
+}
+
 Widget _primary(BuildContext context, {required Key key, required String label, required AppSymbol symbol, required VoidCallback? onPressed, bool busy = false}) =>
     FilledButton.icon(
       key: key,

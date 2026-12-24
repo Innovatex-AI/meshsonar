@@ -33,7 +33,7 @@ import '../map/main_map_focus.dart' show MapFocusTarget;
 import '../settings/settings_kit.dart' show InfoTile, SliderTile;
 import '../shell/drive_next_card.dart' show DriveTargetActions, focusTargetsFromPlanNodes, navigateToPoint;
 import '../nodes/node_ref.dart' show nameHidesPosition;
-import 'plan_modes.dart' show PlanListenable, symbolData;
+import 'plan_modes.dart' show PlanFold, PlanListenable, symbolData;
 import '../design/adaptive_tiles.dart';
 
 /// The words for a spot's status (vocabulary table: "Estimate", "Measured"; round 4: "spot" for a planned place).
@@ -311,6 +311,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               label: (v) => units.height(v.toDouble()),
               onChanged: (v) => _edit((x) => x.copyWith(heightM: v.toDouble())),
             ),
+            PlanFold(key: const Key('node-advanced'), title: 'Advanced', builder: (context) => [
             SliderTile(
               key: const ValueKey('node-tx'),
               sliderKey: const Key('node-tx-slider'),
@@ -346,7 +347,7 @@ class _NodeEditorState extends State<_NodeEditor> {
               title: n.approximate ? 'About ${n.lat.toStringAsFixed(2)}, ${n.lon.toStringAsFixed(2)}' : '${n.lat.toStringAsFixed(5)}, ${n.lon.toStringAsFixed(5)}',
               subtitle: n.approximate ? 'Shared to about ${units.about(1000)}. Move it to set the exact spot.' : 'Position',
             ),
-            if (nodeCanBeDrivenTo(n)) ...[const SizedBox(height: Gap.s), PlanNodeDriveActions(node: n)],
+            ]),
             // Build 76: Delete sits alone at the very bottom, under a divider (it was the button right under "Move on the
             // map"). It still deletes at once with Undo in the toast.
             const Divider(height: Gap.xl),

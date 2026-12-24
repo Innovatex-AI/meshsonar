@@ -614,9 +614,8 @@ class CoverageBodyState extends State<CoverageBody> {
         _unionCard(context, units, t),
       ],
       const Divider(),
-      ..._spotSection(context, units, t),
-      const Divider(),
-      ..._matrixSection(context, units, t),
+      PlanFold(key: const Key('coverage-spot-fold'), title: 'Which repeaters reach one place?', builder: (context) => _spotSection(context, units, t)),
+      PlanFold(key: const Key('coverage-matrix-fold'), title: 'Every link in the plan', builder: (context) => _matrixSection(context, units, t)),
     ]);
   }
 
@@ -706,48 +705,47 @@ class CoverageBodyState extends State<CoverageBody> {
         // Build 76: the area as a distance people can picture, before the technical line.
         if (d.coveredKm2 > 0)
           Text('About the same as a circle ${units.distance(2000 * math.sqrt(d.coveredKm2 / math.pi))} across.', key: const Key('coverage-plain'), style: t.textTheme.bodyLarge),
-        Text('Estimate: area where a ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio can decode this site', style: t.textTheme.bodySmall),
-        const SizedBox(height: Gap.s),
-        for (final b in d.bands)
-          if (b.$1 != 'below') PlanFact(bandWords[b.$1] ?? b.$2, areaWords(units, b.$3)),
-        if (atMin != null && current && (_session.minSnrDb != null || restyled))
-          PlanFact('At your "show signal at least" setting', areaWords(units, atMin)),
+        Text('Where a ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio should hear this site.', style: t.textTheme.bodySmall),
         if (d.newAreaKm2 != null) PlanFact('New area not covered today', areaWords(units, d.newAreaKm2!)),
-        if (d.alreadyKm2 != null) PlanFact('Already covered today', areaWords(units, d.alreadyKm2!)),
-        if (d.newPeople != null)
-          PlanFact('People not covered by a live repeater today', '${d.newPeople}')
-        else
-          const PlanLine(AppSymbols.person2, 'People: no census counts for this area, so none are shown.'),
-        PlanFact('Longest link (Estimate)', longest == null ? 'none' : units.distance(longest * 1000)),
-        PlanFact('Radio power and antenna gain', '${node.effectiveTxDbm.round()} dBm, ${node.effectiveGainDbi.toStringAsFixed(1)} dBi', key: const Key('coverage-power')),
-        const SizedBox(height: Gap.s),
+        if (d.newPeople != null) PlanFact('People not covered by a live repeater today', '${d.newPeople}'),
         if (heard.isEmpty)
-          const PlanLine(AppSymbols.antenna, 'By the Estimate, no live repeater hears this site.', key: Key('coverage-nolinks'))
-        else ...[
-          Semantics(header: true, child: Text('Links to live repeaters (Estimate)', style: t.textTheme.titleSmall)),
-          for (final l in heard.take(8)) PlanFact('${l.$2} · ${units.distance(l.$3 * 1000)}', dbWords(l.$4, signed: true)),
-        ],
+          const PlanLine(AppSymbols.antenna, 'No live repeater should hear this site.', key: Key('coverage-nolinks'))
+        else
+          PlanFact('Live repeaters that should hear it', '${heard.length}', key: const Key('coverage-links')),
         if (restyled)
-          PlanLine(AppSymbols.waveform,
-              'Re-coloured on the map for the plan\'s radio now. The areas above are still for the radio the estimate was made with (SF${fp.radio.sf}): Estimate again to update them.',
-              key: const Key('coverage-restyled')),
-        if (fp == null) const PlanLine(AppSymbols.map, 'This answer had no footprint to draw: numbers only.')
-        else if (fp.fromBands) const PlanLine(AppSymbols.map, 'Drawn from the signal bands (the server did not send the fine grid): each band at its middle value.'),
-        if (calib != null) PlanLine(AppSymbols.chartBar, 'Our drives near it: ${calib.text}.'),
-        if (d.confidence.isNotEmpty) PlanLine(AppSymbols.infoCircle, 'Confidence: ${planNoteWords(d.confidence)}.'),
+          PlanLine(AppSymbols.waveform, 'The map shows the plan\'s radio now. The area above is still for SF${fp.radio.sf}: estimate again to update it.', key: const Key('coverage-restyled')),
+        if (fp == null) const PlanLine(AppSymbols.map, 'The map cannot show this one: numbers only.'),
         ...resultNotes(context, run.result),
-        if (d.note.isNotEmpty) Text('Estimate, not a measurement. ${AppScope.unitsOf(context).prose(d.note)}', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('coverage-glossary'),
-            style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
-            onPressed: () => unawaited(showPlanGlossary(context)),
-            icon: const AppSymbolIcon(AppSymbols.infoCircle, size: 18),
-            label: const Text('What these words mean'),
+        PlanFold(key: const Key('coverage-details'), title: 'Details', builder: (context) => [
+          for (final b in d.bands)
+            if (b.$1 != 'below') PlanFact(bandWords[b.$1] ?? b.$2, areaWords(units, b.$3)),
+          if (atMin != null && current && (_session.minSnrDb != null || restyled))
+            PlanFact('At your "show signal at least" setting', areaWords(units, atMin)),
+          if (d.alreadyKm2 != null) PlanFact('Already covered today', areaWords(units, d.alreadyKm2!)),
+          PlanFact('Longest link', longest == null ? 'none' : units.distance(longest * 1000)),
+          PlanFact('Radio power and antenna gain', '${node.effectiveTxDbm.round()} dBm, ${node.effectiveGainDbi.toStringAsFixed(1)} dBi', key: const Key('coverage-power')),
+          if (heard.isNotEmpty) ...[
+            const SizedBox(height: Gap.s),
+            Semantics(header: true, child: Text('Links to live repeaters', style: t.textTheme.titleSmall)),
+            for (final l in heard.take(8)) PlanFact('${l.$2} · ${units.distance(l.$3 * 1000)}', dbWords(l.$4, signed: true)),
+          ],
+          if (fp != null && fp.fromBands) const PlanLine(AppSymbols.map, 'Drawn from the signal bands: each band at its middle value.'),
+          if (calib != null) PlanLine(AppSymbols.chartBar, 'Drives near it: ${calib.text}.'),
+          if (d.confidence.isNotEmpty) PlanLine(AppSymbols.infoCircle, 'Confidence: ${planNoteWords(d.confidence)}.'),
+          if (d.note.isNotEmpty) Text(AppScope.unitsOf(context).prose(d.note), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('coverage-glossary'),
+              style: TextButton.styleFrom(minimumSize: const Size(Hit.min, Hit.min)),
+              onPressed: () => unawaited(showPlanGlossary(context)),
+              icon: const AppSymbolIcon(AppSymbols.infoCircle, size: 18),
+              label: const Text('What these words mean'),
+            ),
           ),
-        ),
-        ..._verifyLoop(context, node, run, current, units, t, cells),
+          if (node.status == PlanNodeStatus.planned) ..._verifyLoop(context, node, run, current, units, t, cells),
+        ]),
+        if (node.status != PlanNodeStatus.planned) ..._verifyLoop(context, node, run, current, units, t, cells),
       ]),
     );
   }
@@ -851,6 +849,7 @@ class CoverageBodyState extends State<CoverageBody> {
             ),
         ]),
       ),
+      PlanFold(key: const Key('coverage-layer-fold'), title: 'Layer settings', builder: (context) => [
       SliderTile(
         key: const ValueKey('coverage-opacity'),
         sliderKey: const Key('coverage-opacity-slider'),
@@ -866,7 +865,7 @@ class CoverageBodyState extends State<CoverageBody> {
         sliderKey: const Key('coverage-min-snr-slider'),
         icon: symbolData(context, AppSymbols.waveform),
         title: 'Show signal at least',
-        caption: 'Weaker shows everywhere a radio can just hear it; move toward Stronger to see only where the signal has room to spare. Redraws at once.',
+        caption: 'Move toward Stronger to see only where the signal has room to spare.',
         stops: const [-200, -175, -150, -125, -100, -75, -50, -25, 0, 25, 50, 75, 100, 125, 150],
         value: (_minSnr * 10).round(),
         label: (v) => _snrWords(v / 10),
@@ -874,6 +873,7 @@ class CoverageBodyState extends State<CoverageBody> {
         maxLabel: 'Stronger',
         onChanged: (v) => setState(() => _session.minSnrDb = (v / 10 - decode).abs() < 0.01 ? null : v / 10),
       ),
+      ]),
     ];
   }
 
@@ -903,7 +903,6 @@ class CoverageBodyState extends State<CoverageBody> {
     final spot = _session.spot;
     final reach = spot?.rows.where((r) => r.$3).length ?? 0;
     return [
-      Semantics(header: true, child: Text('Which repeaters reach one place?', style: t.textTheme.titleSmall)),
       Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
         FilterChip(
           key: const Key('coverage-spot-arm'),
@@ -920,7 +919,7 @@ class CoverageBodyState extends State<CoverageBody> {
             if (b == null) return;
             unawaited(checkSpot(PlanPoint((b.south + b.north) / 2, (b.west + b.east) / 2)));
           },
-          child: const Text('Check the map centre'),
+          child: const Text('Check the map center'),
         ),
       ]),
       if (_spotArmed) const PlanLine(AppSymbols.infoCircle, 'On: press and hold the map to check that place (nothing is added to the plan).'),
@@ -951,9 +950,7 @@ class CoverageBodyState extends State<CoverageBody> {
     final k = math.min(p.nodes.length, linkMatrixMaxNodes);
     final pairs = k * (k - 1) ~/ 2;
     final names = {for (final n in p.nodes) n.id: n.name};
-    final out = <Widget>[
-      Semantics(header: true, child: Text('Every link in the plan', style: t.textTheme.titleSmall)),
-    ];
+    final out = <Widget>[];
     if (p.nodes.length < 2) {
       out.add(const PlanLine(AppSymbols.route, 'Add a second spot to see how the spots link to each other.'));
       return out;

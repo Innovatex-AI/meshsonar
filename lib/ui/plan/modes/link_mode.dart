@@ -614,34 +614,24 @@ class LinkModeBodyState extends State<LinkModeBody> {
       if (_b == null) const PlanLine(AppSymbols.infoCircle, 'Pick spot B: choose it above or tap a spot on the map.', key: Key('link-pick-b')),
       // Only until there is a result (build 76): after that the screen shows the answer, not a tip.
       if (res == null) Text('Tip: tap a spot on the map to pick it as A or B.', key: const Key('link-tip'), style: t.textTheme.bodySmall),
-      if (km != null) PlanFact('Straight line', units.distance(km * 1000)),
+      if (km != null) PlanFact('Distance', units.distance(km * 1000)),
       if (km != null && km > 40)
         PlanLine(AppSymbols.exclamationTriangle, 'The ends are ${units.distance(km * 1000)} apart; a link check reads terrain for up to ${units.distance(40000)}. Add a relay between them.',
             key: const Key('link-toofar')),
       if (km != null && km < 0.1)
         PlanLine(AppSymbols.exclamationTriangle, 'The ends are less than ${units.distance(100)} apart. Move one of them.', key: const Key('link-tooclose')),
-      _header(context, 'Direction'),
-      Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
-        for (final d in const [PlanDirection.down, PlanDirection.up, PlanDirection.both])
-          ChoiceChip(
-            key: Key('link-dir-${d.wire}'),
-            label: Text(directionWords(d)),
-            selected: _direction == d,
-            onSelected: (_) {
-              setState(() => _direction = d);
-              _maybeRun();
-            },
-          ),
-      ]),
+      // The answer is up to date: nothing to press. The button is there while there is no answer, or after a change.
+      if (_loading || !(current && res!.ok)) ...[
       const SizedBox(height: Gap.s),
       _button(
         key: const Key('link-run'),
-        label: _loading ? 'Reading the terrain…' : current ? 'Check again' : 'Check this link',
+        label: _loading ? 'Reading the terrain…' : res != null ? 'Check again' : 'Check this link',
         symbol: AppSymbols.route,
         busy: _loading,
         filled: true,
         onPressed: req != null && _inRange ? () => unawaited(_run()) : null,
       ),
+      ],
       if (_loading && !(current && res!.ok))
         ConstrainedBox(
           key: const Key('link-loading'),
@@ -658,7 +648,23 @@ class LinkModeBodyState extends State<LinkModeBody> {
           onRetry: () => unawaited(_run()),
         ),
       if (res != null && res.ok) _result(context, res, current, units),
-      ..._receiver(context, units),
+      const SizedBox(height: Gap.s),
+      PlanFold(key: const Key('link-advanced'), title: 'Advanced', builder: (context) => [
+        _header(context, 'Direction'),
+      Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+        for (final d in const [PlanDirection.down, PlanDirection.up, PlanDirection.both])
+          ChoiceChip(
+            key: Key('link-dir-${d.wire}'),
+            label: Text(directionWords(d)),
+            selected: _direction == d,
+            onSelected: (_) {
+              setState(() => _direction = d);
+              _maybeRun();
+            },
+          ),
+      ]),
+        ..._receiver(context, units),
+      ]),
     ]);
   }
 
@@ -679,7 +685,8 @@ class LinkModeBodyState extends State<LinkModeBody> {
     final raiseEnd = raiseA ? a : b;
     final raiseName = raiseA ? aName : bName;
     final raise = d.tightest?.raiseM ?? 0;
-    final canRaise = raise > 0 && raise < raiseMaxM && raiseEnd != null && _heightOf(raiseEnd) + raise <= 300;
+    // A mast taller than this is not something to suggest: a relay on high ground is the way.
+    final canRaise = raise > 0 && raise < raiseMaxM && raiseEnd != null && _heightOf(raiseEnd) + raise <= linkTallestMastM;
     final ridge = d.ridge;
     final notWorking = v != PlanVerdict.likely;
     return Column(key: const Key('link-result'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -696,25 +703,26 @@ class LinkModeBodyState extends State<LinkModeBody> {
           switch (v) {
             PlanVerdict.likely => 'These two should hear each other.',
             PlanVerdict.marginal => 'It may work some of the time. A higher antenna on either end helps.',
-            PlanVerdict.unlikely => 'Something is in the way. Try a higher antenna, or a relay between them.',
+            PlanVerdict.unlikely => 'This will probably not work as it is.',
           },
           key: const Key('link-plain'),
           style: t.textTheme.bodyLarge,
         ),
       // ---- what to change, in plain words (round 4 P-U4); the figures are under "The numbers".
-      if (raise > 0 || ridge != null) _header(context, 'What to change'),
-      if (raise > 0 && raise < raiseMaxM)
+      // Only when the link does not already work: "Works" and "raise it" side by side contradict each other.
+      if (notWorking && (raise > 0 || ridge != null)) _header(context, 'What to change'),
+      if (notWorking && canRaise)
         PlanLine(AppSymbols.arrowUpCircleFill, 'Raise $raiseName ${units.height(raise)} to clear ${ridge != null ? 'the hill' : 'the ground in between'}.', key: const Key('link-raise')),
-      if (canRaise)
+      if (notWorking && canRaise)
         _button(
           key: const Key('link-raise-apply'),
           label: 'Raise $raiseName to ${units.height(_heightOf(raiseEnd) + raise)}',
           symbol: AppSymbols.arrowUpCircleFill,
           onPressed: () => _applyRaise(raiseEnd, raise),
         ),
-      if (raise >= raiseMaxM || (raise > 0 && !canRaise))
-        const PlanLine(AppSymbols.exclamationTriangle, 'No mast is tall enough to clear this path: put a relay on high ground between them.', key: Key('link-raise-relay')),
-      if (ridge != null) ...[
+      if (notWorking && raise > 0 && !canRaise)
+        const PlanLine(AppSymbols.exclamationTriangle, 'A mast tall enough to clear this path is not practical. Put a relay on high ground between them.', key: Key('link-raise-relay')),
+      if (notWorking && ridge != null) ...[
         PlanLine(
           AppSymbols.flag,
           'A hill ${units.distance(ridge.km * 1000)} from $aName is in the way. It is marked on the chart and the map.',
@@ -760,7 +768,6 @@ class LinkModeBodyState extends State<LinkModeBody> {
       if (notWorking) ..._relaySection(context, units),
       ..._snapButtons(context, units, a, b),
       // ---- measured next to predicted
-      _header(context, 'Measured'),
       if (m != null && m.echoes > 0 && model != null && v != null && model != v)
         PlanLine(
           AppSymbols.exclamationCircle,
@@ -776,10 +783,12 @@ class LinkModeBodyState extends State<LinkModeBody> {
           'Between them: ${m.echoes} ${m.echoes == 1 ? 'packet' : 'packets'} heard'
           '${m.lastAt == null ? '' : ', last ${dateOnly(m.lastAt!)}'} (${m.source}).',
           key: const Key('link-measured'),
-        )
-      else
-        const PlanLine(AppSymbols.waveform, 'Between them: no packets or drives recorded yet.', key: Key('link-measured-none')),
+        ),
       if (d.route != null) PlanLine(AppSymbols.checkmarkCircleFill, d.route!.sentence, key: const Key('link-route')),
+      ...resultNotes(context, r),
+      const SizedBox(height: Gap.xs),
+      PlanFold(key: const Key('link-details'), title: 'Details', builder: (context) => [
+      if (m == null) const PlanLine(AppSymbols.waveform, 'No packets or drives recorded between them yet.', key: Key('link-measured-none')),
       if (d.lab != null) PlanLine(AppSymbols.car, 'From drive data: ${d.lab!.sentence}', key: const Key('link-lab')),
       _driveCells(context, rq),
       PlanLine(
@@ -788,13 +797,11 @@ class LinkModeBodyState extends State<LinkModeBody> {
         key: const Key('link-confidence'),
       ),
       // ---- the numbers
-      _header(context, 'The numbers (Estimate)'),
       if (d.marginDb != null)
         PlanFact('Link margin${d.fromDriveModel ? ' from drive data' : ''} after the ${fadeMarginDb.round()} dB fade margin (${directionWords(rq.direction)})',
             dbWords(d.marginDb!, signed: true), key: const Key('link-margin')),
       if (d.fromDriveModel && d.profileMarginDb != null)
         PlanFact('Older terrain-only model (not used for the verdict)', dbWords(d.profileMarginDb!, signed: true), key: const Key('link-profile-margin')),
-      PlanFact('Distance', units.distance(d.km * 1000)),
       PlanFact('Antennas', '$aName ${units.height(rq.haM)}, $bName ${units.height(rq.hbM)} above ground'),
       if (raise > 0 && raise < raiseMaxM) PlanFact('Raise $raiseName to clear 60 % of the Fresnel zone', units.height(raise)),
       if (ridge?.groundM != null) PlanFact('Ground at the hill', units.height(ridge!.groundM!)),
@@ -804,9 +811,8 @@ class LinkModeBodyState extends State<LinkModeBody> {
         PlanFact('Chance a packet gets through', chanceText(deliveryOf(d.marginDb!, heard: m?.meanSnr != null)), key: const Key('link-chance')),
       if (d.odds != null) PlanFact(d.fromDriveModel ? 'Terrain odds (older terrain-only model)' : 'Terrain odds', '${(d.odds! * 100).clamp(0, 100).toStringAsFixed(0)} %'),
       if (m?.meanSnr != null) PlanFact('Measured mean SNR', dbWords(m!.meanSnr!)),
-      ...resultNotes(context, r),
       Text(
-        'Estimate from ${d.provenance.terrain.isEmpty ? 'bare-earth terrain' : d.provenance.terrain}; trees use the plan\'s Radio and trees setting. Model: ${d.provenance.model}. Not a promise.',
+        'Estimate from ${d.provenance.terrain.isEmpty ? 'bare-earth terrain' : d.provenance.terrain}. Model: ${d.provenance.model}.',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
       Align(
@@ -819,6 +825,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
           label: const Text('What these words mean'),
         ),
       ),
+      ]),
     ]);
   }
 
@@ -953,6 +960,9 @@ class LinkModeBodyState extends State<LinkModeBody> {
     ];
   }
 }
+
+/// The tallest mast the Link check suggests (about 200 ft).
+const double linkTallestMastM = 60;
 
 /// Receiver heights offered, decimetres (1 m to 10 m; 1.5 m is a hand).
 const List<int> _receiverStops = [10, 15, 20, 30, 50, 80, 100];
