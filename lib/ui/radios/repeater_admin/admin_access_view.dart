@@ -80,15 +80,19 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Typed twice, then never shown again.', style: t.textTheme.bodyMedium),
                       const SizedBox(height: Gap.xs),
-                      ListTile(
-                        key: const Key('set-guest-password'),
-                        contentPadding: EdgeInsets.zero,
-                        minVerticalPadding: Gap.s,
-                        title: Text(c.isRoom ? 'Room password' : 'Guest password'),
-                        subtitle: Text(c.isRoom ? 'Lets people read and post in this room.' : 'Lets someone read status and telemetry without being an admin.'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => showSettingEditor(context, c, settingFor('guest.password')!),
+                      _passwordRow(
+                        const Key('set-guest-password'),
+                        c.isRoom ? 'Room password' : 'Guest password',
+                        c.isRoom ? 'Lets people read and post in this room.' : 'Lets someone read status and telemetry without being an admin.',
+                        () => showSettingEditor(context, c, settingFor('guest.password')!),
                       ),
+                      if (c.readOnlyPasswordSet case final isSet?)
+                        _passwordRow(
+                          const Key('set-ro-password'),
+                          'Read-only password',
+                          isSet ? 'On. Lets someone read everything, change nothing.' : 'Off. Set one to let someone read everything, change nothing.',
+                          _busy ? null : () => _readOnly(context, isSet),
+                        ),
                       ListTile(
                         key: const Key('set-admin-password'),
                         contentPadding: EdgeInsets.zero,
@@ -179,6 +183,51 @@ class _AdminAccessViewState extends State<AdminAccessView> {
         confirmKey: const Key('remove-confirm'));
     if (!ok || !context.mounted) return;
     await _run(context, () => c.removeAcl(e.prefixHex));
+  }
+
+  Widget _passwordRow(Key key, String title, String subtitle, VoidCallback? onTap) => ListTile(
+        key: key,
+        contentPadding: EdgeInsets.zero,
+        minVerticalPadding: Gap.s,
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
+
+  /// Off: set one. On: change it or turn it off.
+  Future<void> _readOnly(BuildContext context, bool isSet) async {
+    final def = settingFor('ro.password')!;
+    if (!isSet) return showSettingEditor(context, c, def);
+    final turnOff = await showAppActionSheet<bool>(
+      context,
+      title: 'Read-only password',
+      actions: const [
+        AppAction('Change password', false, key: Key('change-ro-password')),
+        AppAction('Turn off read-only logins', true, destructive: true, key: Key('clear-ro-password')),
+      ],
+    );
+    if (turnOff == null || !context.mounted) return;
+    if (!turnOff) return showSettingEditor(context, c, def);
+    final ok = await confirmAction(context,
+        title: 'Turn off read-only logins?', body: def.consequence(null, ''), confirmLabel: 'Turn off', danger: true, confirmKey: const Key('clear-ro-confirm'));
+    if (!ok || !context.mounted) return;
+    setState(() => _busy = true);
+    try {
+      final r = await c.apply(await c.plan(def, ''), Confirmation.yes);
+      if (!context.mounted) return;
+      showSnack(
+          context,
+          switch (r.outcome) {
+            ApplyOutcome.verified => 'Read-only logins are off.',
+            ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
+            _ => 'Could not check it. Pull down to read again.',
+          });
+    } on AdminException catch (e) {
+      if (context.mounted) showSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _role(BuildContext context, AclEntry e, String full) async {

@@ -769,6 +769,14 @@ class RepeaterAdminSession {
     return out;
   }
 
+  /// Whether a read-only password is set on the repeater: null when its firmware has none (before MeshCore 1.19) or it did
+  /// not answer. The password itself is never kept, shown or logged.
+  Future<bool?> hasReadOnlyPassword() async {
+    _requireAdmin();
+    final v = await _readBackValue(settingFor('ro.password')!, secret: true);
+    return v?.isNotEmpty;
+  }
+
   /// The region tree. The tree answer is cut at 160 characters; when it is, the allowed and denied lists are used.
   Future<RepeaterRegions> readRegions() async {
     _requireAdmin();

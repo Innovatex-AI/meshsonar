@@ -196,6 +196,8 @@ class SettingDef {
 /// path.hash.mode as a size: "0" reads "1 byte", "1" "2 bytes", "2" "3 bytes". Anything else (3 is reserved) as it is.
 String _pathHashModeLabel(String mode) => switch (mode.trim()) { '0' => '1 byte', '1' => '2 bytes', '2' => '3 bytes', final m => m };
 
+String _advertLocLabel(String v) => switch (v.trim()) { 'prefs' => 'Set position', 'share' => 'GPS position', 'none' => 'None', final m => m };
+
 String _trim(String s) => s.trim();
 bool _eq(String a, String b) => a.trim() == b.trim();
 String? _noPhrase(String? c, String n) => null;
@@ -408,6 +410,16 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     command: (n) => 'set owner.info $n',
     consequence: (c, n) => 'Replaces the owner note. It is public: anyone who asks the repeater can read it.',
   ),
+  // MeshCore 1.19 (CommonCLI.cpp `advert.loc`): none = no position, share = the GPS position, prefs = lat and lon above.
+  _choiceSetting('advert.loc', 'Position in announces', SettingGroup.identity, const ['prefs', 'share', 'none'],
+      valueLabel: _advertLocLabel,
+      help: 'Which position the repeater announces: the one set above, its GPS position, or none.',
+      consequence: (c, n) => switch (n) {
+            'none' => 'Announces no longer carry a position. Maps may keep showing the last one they heard.',
+            'share' => 'Announces carry the position from the repeater\'s GPS. Anyone can see it, on the public map too.',
+            _ => 'Announces carry the latitude and longitude set here. Anyone can see them, on the public map too.',
+          },
+      warnings: (c, n, l) => [if (n == 'share') 'Only for a repeater with a GPS.']),
   _intSetting('advert.interval', 'Local announce interval', SettingGroup.identity, 0, 240,
       unit: 'min',
       step: 2,
@@ -537,6 +549,23 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
     normalize: (r) => r,
     command: (n) => 'set guest.password $n',
     consequence: (c, n) => 'Sets a new guest password. Anyone who knows it can log in as a guest. The old guest password stops working. This cannot be undone from here because the old one is never shown.',
+  ),
+  // MeshCore 1.19. Empty turns read-only logins off (`set ro.password` with no value).
+  SettingDef._(
+    key: 'ro.password',
+    label: 'Read-only password',
+    group: SettingGroup.access,
+    kind: SettingKind.secret,
+    danger: Danger.reversible,
+    secret: true,
+    maxBytes: 15,
+    help: 'Lets someone read everything on this repeater without changing it. Up to 15 characters, different from the admin and guest passwords. Never shown again after you set it.',
+    validate: (raw, _) => raw.isEmpty ? null : validateSecretText(raw, 'read-only password'),
+    normalize: (r) => r,
+    command: (n) => n.isEmpty ? 'set ro.password' : 'set ro.password $n',
+    consequence: (c, n) => n.isEmpty
+        ? 'Turns read-only logins off. People already logged in with the password keep access until the repeater reboots.'
+        : 'Anyone who knows the new password can log in and read. The old one stops working for new logins.',
   ),
   SettingDef._(
     key: 'password',

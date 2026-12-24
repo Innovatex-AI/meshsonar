@@ -470,6 +470,40 @@ void main() {
       await r.close();
     });
 
+    test('read-only password (MeshCore 1.19): set, cleared, refused when it is the guest one, never shown; older firmware has none', () async {
+      final r = await rig();
+      expect(await r.session.hasReadOnlyPassword(), isNull, reason: 'firmware before 1.19');
+      r.rep.roPassword = '';
+      expect(await r.session.hasReadOnlyPassword(), isFalse);
+      final def = r.def('ro.password');
+      final set = await r.session.apply(await r.session.plan(def, 'lookonly1'), Confirmation.yes);
+      expect(set.outcome, ApplyOutcome.verified);
+      expect(set.readBack, isNull);
+      expect(r.rep.roPassword, 'lookonly1');
+      expect(await r.session.hasReadOnlyPassword(), isTrue);
+      final same = await r.session.apply(await r.session.plan(def, r.rep.guestPassword), Confirmation.yes);
+      expect(same.outcome, ApplyOutcome.rejected);
+      expect(r.rep.roPassword, 'lookonly1');
+      final off = await r.session.apply(await r.session.plan(def, ''), Confirmation.yes);
+      expect(off.outcome, ApplyOutcome.verified);
+      expect(r.rep.received, contains('set ro.password'));
+      expect(r.rep.roPassword, '');
+      expect(r.session.log.map((e) => e.toString()).join(), isNot(contains('lookonly1')));
+      await r.close();
+    });
+
+    test('position in announces (MeshCore 1.19): read, changed, read back', () async {
+      final r = await rig();
+      final def = r.def('advert.loc');
+      expect((await r.session.readSetting(def)).state, ReadState.unsupported);
+      r.rep.advertLoc = 'prefs';
+      final done = await r.session.apply(await r.session.plan(def, 'none'), Confirmation.yes);
+      expect(done.outcome, ApplyOutcome.verified);
+      expect(r.rep.advertLoc, 'none');
+      expect(def.display('prefs'), 'Set position');
+      await r.close();
+    });
+
     test('admin password: bricking, typed phrase, reply echo is masked, verified from the echo, then proven by a login', () async {
       final r = await rig();
       final plan = await r.session.plan(r.def('password'), 'newpass99');

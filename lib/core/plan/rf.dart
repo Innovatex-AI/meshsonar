@@ -13,6 +13,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import '../plan_contract.dart' show PlanVerdict;
+import 'airtime_calc.dart' show meshcorePreamble;
 import 'link_model.dart' show snrFloorForSf;
 
 // ---------------------------------------------------------------- radio settings (one per plan)
@@ -160,11 +161,12 @@ double noiseDbm(RadioSettings r) => noiseFloorDbm(r.bwKHz * 1000, r.noiseFigureD
 double sensitivityOf(RadioSettings r) => noiseDbm(r) + snrFloorForSf(r.sf);
 
 /// LoRa time on air for one packet (Semtech AN1200.13), ms. Default payload: a MeshCore text message of about 40 bytes.
-double airtimeMs(RadioSettings r, {int payload = 40, int preamble = 16}) {
+/// Default preamble: MeshCore's for the spreading factor (32 symbols up to SF8, 16 above).
+double airtimeMs(RadioSettings r, {int payload = 40, int? preamble}) {
   final tSym = math.pow(2, r.sf) / (r.bwKHz * 1000) * 1000;
   final de = tSym > 16 ? 1 : 0;
   final n = 8 + math.max(((8 * payload - 4 * r.sf + 28 + 16) / (4 * (r.sf - 2 * de))).ceil() * r.cr, 0);
-  return (preamble + 4.25) * tSym + n * tSym;
+  return ((preamble ?? meshcorePreamble(r.sf)) + 4.25) * tSym + n * tSym;
 }
 
 // ---------------------------------------------------------------- hardware (one per station)

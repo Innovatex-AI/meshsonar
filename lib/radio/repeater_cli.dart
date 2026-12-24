@@ -43,7 +43,7 @@ const int maxCliCommandChars = 150;
 /// `get` keys that are safe to read and show. `get guest.password` is NOT here: the repeater answers it in clear.
 const Set<String> readableKeys = {
   'name', 'role', 'public.key', 'radio', 'tx', 'freq', 'af', 'dutycycle', 'txdelay', 'direct.txdelay', 'rxdelay', 'int.thresh',
-  'cad', 'agc.reset.interval', 'multi.acks', 'flood.advert.interval', 'advert.interval', 'flood.max', 'flood.max.unscoped',
+  'cad', 'agc.reset.interval', 'multi.acks', 'flood.advert.interval', 'advert.interval', 'advert.loc', 'flood.max', 'flood.max.unscoped',
   'flood.max.advert', 'repeat', 'path.hash.mode', 'loop.detect', 'lat', 'lon', 'owner.info', 'allow.read.only', 'radio.rxgain',
   'radio.fem.rxgain', 'radio.fem.txgain', 'adc.multiplier', 'bootloader.ver', 'bridge.type', 'timezone',
 };
@@ -54,6 +54,7 @@ final RegExp _observerKey = RegExp(
 /// Keys whose reply is a secret (never shown, never logged).
 bool isSecretKey(String key) =>
     key == 'guest.password' ||
+    key == 'ro.password' ||
     key == 'password' ||
     key == 'prv.key' ||
     key == 'bridge.secret' ||
@@ -110,6 +111,8 @@ CliVerdict classifyCommand(String raw) {
 
   // ---- writes (typed API)
   if (first == 'set') {
+    // No value: MeshCore 1.19 clears the read-only password.
+    if (c == 'set ro.password') return const CliVerdict(CliKind.write, 'write', settingKey: 'ro.password', value: '');
     if (parts.length < 3) return const CliVerdict(CliKind.unknown, 'set needs a name and a value.');
     final key = parts[1];
     if (key == 'prv.key') {

@@ -498,7 +498,10 @@ class RepeaterAdminController extends ChangeNotifier {
   bool _roomHas(SettingDef d) => d.group == SettingGroup.identity || d.group == SettingGroup.access || d.key == 'radio' || d.key == 'tx';
 
   /// Settings a screen shows for this node.
-  List<SettingDef> get visibleSettings => [for (final d in repeaterSettings) if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key)) d];
+  List<SettingDef> get visibleSettings => [
+        for (final d in repeaterSettings)
+          if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key) && !(d.key == 'advert.loc' && settings[d.key]?.state == ReadState.unsupported)) d,
+      ];
 
   /// The first firmware version (major, minor) that has each setting. Unknown keys exist everywhere.
   static const Map<String, (int, int)> settingMinFirmware = {
@@ -506,6 +509,8 @@ class RepeaterAdminController extends ChangeNotifier {
     'loop.detect': (1, 14),
     'dutycycle': (1, 15),
     'owner.info': (1, 12),
+    'advert.loc': (1, 19),
+    'ro.password': (1, 19),
   };
 
   /// The repeater's firmware (major, minor), or null while it is not known (read only when the person asks).
@@ -564,6 +569,9 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
   }
 
+  /// Whether the repeater has a read-only password; null until it answers, and on firmware without one (before 1.19).
+  bool? readOnlyPasswordSet;
+
   Future<void> loadAcl() async {
     if (loadingAcl || !session.isAdmin) return;
     loadingAcl = true;
@@ -571,6 +579,7 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
     try {
       acl = await session.readAcl();
+      if (!isRoom && _hasFirmwareFor('ro.password')) readOnlyPasswordSet = await session.hasReadOnlyPassword() ?? readOnlyPasswordSet;
     } catch (e) {
       if (!_lostLink(e)) _notice('access', _msg(e));
     } finally {
@@ -638,6 +647,7 @@ class RepeaterAdminController extends ChangeNotifier {
   void _record(AppliedChange r) {
     lastApplied[r.plan.def.key] = r;
     final d = r.plan.def;
+    if (d.key == 'ro.password' && r.outcome == ApplyOutcome.verified) readOnlyPasswordSet = r.plan.next.isNotEmpty;
     if (!d.secret && (r.outcome == ApplyOutcome.verified || r.outcome == ApplyOutcome.mismatch) && r.readBack != null) {
       settings = {...settings, d.key: SettingValue(d, ReadState.ok, r.readBack)};
     }

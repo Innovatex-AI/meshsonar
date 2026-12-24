@@ -34,7 +34,7 @@ void main() {
     });
 
     test('secret keys are never read', () {
-      for (final c in ['get guest.password', 'get prv.key', 'get mqtt1.password', 'get mqtt2.token', 'get mqtt.username', 'get acl']) {
+      for (final c in ['get guest.password', 'get ro.password', 'get prv.key', 'get mqtt1.password', 'get mqtt2.token', 'get mqtt.username', 'get acl']) {
         expect(classifyCommand(c).sendable, isFalse, reason: c);
       }
       expect(isSecretKey('guest.password'), isTrue);
@@ -64,6 +64,7 @@ void main() {
   group('redaction', () {
     test('commands and replies lose their secrets', () {
       expect(redactCommand('set guest.password hunter2'), 'set guest.password ••••');
+      expect(redactCommand('set ro.password hunter2'), 'set ro.password ••••');
       expect(redactCommand('password hunter2'), 'password ••••');
       expect(redactCommand('set mqtt2.password abc'), 'set mqtt2.password ••••');
       expect(redactCommand('set name Hill'), 'set name Hill');

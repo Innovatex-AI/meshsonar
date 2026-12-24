@@ -108,6 +108,10 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       setState(() => _error = 'The two entries are different.');
       return;
     }
+    if (def.kind == SettingKind.secret && _text.text.isEmpty) {
+      setState(() => _error = 'Enter a password.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -268,7 +272,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
             enableSuggestions: false,
             maxLength: 15,
             inputFormatters: [LengthLimitingTextInputFormatter(15)],
-            decoration: InputDecoration(labelText: 'New ${def.key == 'password' ? 'admin' : 'guest'} password', helperText: 'Up to 15 characters'),
+            decoration: InputDecoration(labelText: 'New ${switch (def.key) { 'password' => 'admin', 'ro.password' => 'read-only', _ => 'guest' }} password', helperText: 'Up to 15 characters'),
           ),
           TextField(
             key: const Key('editor-secret-repeat'),
