@@ -93,7 +93,7 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('report-repeaters'))).data, '2');
     expect(find.text('+1 new'), findsOneWidget); // repeaters
     expect(tester.widget<Text>(find.byKey(const Key('report-distance'))).data, '712 m');
-    expect(find.textContaining('New repeater heard: E5F6'), findsOneWidget);
+    expect(find.textContaining('New repeater heard: an unknown one (E5F6)'), findsOneWidget);
     expect(find.textContaining('isn\'t on MeshSonar\'s list'), findsOneWidget);
     expect(find.byKey(const Key('report-map')), findsOneWidget);
     expect(find.textContaining('3 cells'), findsOneWidget);
