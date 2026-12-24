@@ -1280,7 +1280,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#178A54",
             "dark": "#2FC27D"
           },
-          "label": "Uses a 2- or 3-byte hash: its hops read clearly in paths"
+          "label": "Uses a 2- or 3-byte Short ID: its hops read clearly in paths"
         },
         {
           "id": "one",
@@ -1288,7 +1288,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#C42B33",
             "dark": "#F2545B"
           },
-          "label": "Uses a 1-byte hash: its hops can be confused with others"
+          "label": "Uses a 1-byte Short ID: its hops can be confused with others"
         },
         {
           "id": "mixed",
@@ -1296,7 +1296,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A67A00",
             "dark": "#E8B10C"
           },
-          "label": "Seen with more than one hash size"
+          "label": "Seen with more than one Short ID size"
         },
         {
           "id": "unknown",
@@ -1304,7 +1304,7 @@ const String kBundledMapDefinitionJson = r'''
             "light": "#A3ACB8",
             "dark": "#5C6673"
           },
-          "label": "Hash size not seen yet"
+          "label": "Short ID size not seen yet"
         }
       ],
       "prefixMinZoom": 12,
@@ -1667,6 +1667,6 @@ const String kBundledMapDefinitionJson = r'''
     "heardAt": "2026-11-09T00:00:00.000Z",
     "heardCells": 1
   },
-  "version": "96957d03"
+  "version": "eb02668d"
 }
 ''';
