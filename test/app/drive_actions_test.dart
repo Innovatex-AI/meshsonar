@@ -34,7 +34,7 @@ void main() {
     expect(h.state.offerLink(Uri.parse('meshsonar://drive/start')), isTrue);
     await pumpEventQueue();
     expect(h.state.driving, isFalse, reason: 'no radio yet');
-    expect(h.state.pendingNotice, contains('when your radio connects'));
+    expect(h.state.pendingNotice, contains('starts when it is connected'));
     expect(h.state.takeTabRequest(), 'drive');
 
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);

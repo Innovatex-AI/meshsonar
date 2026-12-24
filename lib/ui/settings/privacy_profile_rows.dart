@@ -24,7 +24,7 @@ const List<SettingsEntry> privacyProfileEntries = [
       'Public pages say "anonymous" instead of your callsign. Your drives still count toward coverage.',
       page: 'profile', was: 'Privacy & data sharing', keywords: ['anonymous', 'hide my name', 'private', 'callsign', 'drives'], available: profileRowsAvailable),
   SettingsEntry('profile-leaderboard', 'driver', 'List me on the leaderboard',
-      'Shows your callsign with your distance, drives and squares covered. Off by default.',
+      'Shows your callsign with your distance, drives and cells covered. Off by default.',
       page: 'profile', was: 'Privacy & data sharing', keywords: ['leaderboard', 'rank', 'ranking', 'opt in', 'public', 'stats'], available: profileRowsAvailable),
 ];
 

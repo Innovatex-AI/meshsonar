@@ -82,7 +82,7 @@ PlanOverlay planDriveOverlay(Plan p) => PlanOverlay(planId: p.id, nodes: [
           PlanOverlayNode(id: n.id, name: n.name, at: LatLng(n.lat, n.lon), kind: PlanOverlayNodeKind.installed),
     ]);
 
-/// Navigate (Apple Maps) and, for a planned site, Show on the Drive map, for one plan node. Nothing for a node whose
+/// Navigate (Apple Maps) and, for a planned site, Show on the map, for one plan node. Nothing for a node whose
 /// position is hidden or unknown.
 class PlanNodeDriveActions extends StatelessWidget {
   final PlanNode node;
@@ -250,7 +250,7 @@ class _NodeEditorState extends State<_NodeEditor> {
             label: const Text('Move on the map'),
           ),
           children: [
-            // Navigate and Show on the Drive map (J4) live here since the selected spot became one line (round 4 P-V1).
+            // Navigate and Show on the map (J4) live here since the selected spot became one line (round 4 P-V1).
             if (nodeCanBeDrivenTo(n)) ...[PlanNodeDriveActions(node: n), const SizedBox(height: Gap.m)],
             TextField(
               key: const Key('node-name'),

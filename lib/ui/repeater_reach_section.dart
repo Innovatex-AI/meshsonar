@@ -243,7 +243,7 @@ class _ReachMap extends StatelessWidget {
     ];
     return Semantics(
       container: true,
-      label: 'Map of ${reach.cells.length} grid cells where MeshSonar drivers heard this repeater.',
+      label: 'Map of ${reach.cells.length} cells where MeshSonar drivers heard this repeater.',
       excludeSemantics: true,
       child: ClipRRect(
         key: const Key('reach-map'),

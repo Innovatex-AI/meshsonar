@@ -218,7 +218,7 @@ class RadioProofFlow {
           await _ask(r);
       }
     } on _Cancelled {
-      _finish(ProofOutcome.cancelled, 'Cancelled. Nothing was changed.');
+      _finish(ProofOutcome.cancelled, 'Canceled. Nothing was changed.');
     } catch (e) {
       _finish(ProofOutcome.serverUnavailable, 'Something went wrong ($e). Nothing was changed.');
     }

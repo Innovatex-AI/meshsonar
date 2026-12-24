@@ -95,7 +95,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('DriveTargetActions for a planned site: Navigate opens Maps; Show on the Drive map opens the Drive tab with that target', (tester) async {
+    testWidgets('DriveTargetActions for a planned site: Navigate opens Maps; Show on the map opens the Drive tab with that target', (tester) async {
       phone(tester);
       final h = Harness();
       await h.pumpApp(tester);
@@ -128,7 +128,7 @@ void main() {
   });
 
   group('J4 the plan\'s own nodes reach the Drive map', () {
-    testWidgets('the selected planned spot: its editor has Navigate (opens Maps) and Show on the Drive map (that spot as the target)', (tester) async {
+    testWidgets('the selected planned spot: its editor has Navigate (opens Maps) and Show on the map (that spot as the target)', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       final st = await openPlanner(tester, h);
@@ -184,7 +184,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('the plan menu: Show plan on the Drive map sends every planned site (not hidden ones) and the saved plan id', (tester) async {
+    testWidgets('the plan menu: Show plan on the map sends every planned site (not hidden ones) and the saved plan id', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       final st = await openPlanner(tester, h);
@@ -208,7 +208,7 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('a plan with only hidden or built nodes has no Show plan on the Drive map entry', (tester) async {
+    testWidgets('a plan with only hidden or built nodes has no Show plan on the map entry', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
       final st = await openPlanner(tester, h);

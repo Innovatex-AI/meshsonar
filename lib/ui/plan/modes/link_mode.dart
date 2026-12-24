@@ -776,7 +776,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
           color: MeshSonarColors.of(context).warning,
         ),
       if (m == null && v == PlanVerdict.likely && a?.existingKey != null && b?.existingKey != null)
-        const PlanLine(AppSymbols.exclamationCircle, 'The Estimate says it works, but no packets between these two have been Measured yet.', key: Key('link-never-heard')),
+        const PlanLine(AppSymbols.exclamationCircle, 'The estimate says this works. No packets between the two have been heard yet.', key: Key('link-never-heard')),
       if (m != null)
         PlanLine(
           AppSymbols.waveform,

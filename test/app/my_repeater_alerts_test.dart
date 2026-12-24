@@ -151,7 +151,7 @@ void main() {
     // Allowed, but no token came back (no internet, Apple did not answer): not a permission problem.
     final noToken = make(token: null, pushStatus: 'authorized');
     expect(await noToken.setEnabled(true), isFalse);
-    expect(noToken.error, 'This iPhone could not register for alerts. Check the connection and try again.');
+    expect(noToken.error, 'This phone could not register for alerts. Check the connection and try again.');
 
     final noKey = make(key: null);
     expect(await noKey.setEnabled(true), isFalse);

@@ -209,14 +209,14 @@ ReportDoc driveReportPdf(
             c.isNew ? 'new' : '',
           ],
       ],
-      note: 'Cells are the website\'s coverage grid (0.002° by 0.0025°, about ${u.shortLength(220)} by ${u.shortLength(210)}).',
+      note: 'A cell is about ${u.shortLength(220)} by ${u.shortLength(210)}. The cells on the map are smaller.',
     ));
 
   return ReportDoc(
     title: 'MeshSonar drive report: $title',
     subtitle: [
       'Started ${utcStamp(r.session.startedAt)}. Times in this report are UTC.',
-      'Units: ${u.description}. Contains where you drove (grid cells).',
+      'Units: ${u.description}. Contains where you drove.',
       if (weather.isNotEmpty) openMeteoCredit,
     ],
     blocks: blocks,

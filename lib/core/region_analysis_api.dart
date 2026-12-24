@@ -238,7 +238,7 @@ class RegionAnalysisApi {
   Future<Section<T>> _get<T>(http.Client c, String name, T Function(Object?) parse, [Map<String, String>? q]) async {
     try {
       final res = await c.get(endpoint(name, q), headers: {'accept': 'application/json'}).timeout(timeout);
-      if (res.statusCode != 200) return Section.failed('The server answered ${res.statusCode}.');
+      if (res.statusCode != 200) return Section.failed('The server could not answer. Try again in a moment.');
       return Section.ok(parse(jsonDecode(utf8.decode(res.bodyBytes))), offlineAsOf: offlineAsOfOf(res));
     } on TimeoutException {
       return const Section.failed('The server took too long to answer.', offline: true);

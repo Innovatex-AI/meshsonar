@@ -1,6 +1,6 @@
 // Neighbours: the repeaters this one hears directly, with SNR, how long ago, and a name when the phone's radio knows that key.
 // Read once from the binary neighbour list when the page opens (GET_NEIGHBOURS) and again only on a refresh; Newest / Strongest
-// only re-sorts what is already on the phone. "Look for neighbours" (admin) asks the repeater to send its own zero-hop discover,
+// only re-sorts what is already on the phone. "Look for neighbors" (admin) asks the repeater to send its own zero-hop discover,
 // as the official MeshCore app's Discover button does; it is never sent by itself.
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoSlidingSegmentedControl, CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';

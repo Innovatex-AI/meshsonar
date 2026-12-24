@@ -110,7 +110,7 @@ void main() {
         expect(s.availability, LayerAvailability.unsupported, reason: id);
         expect(s.detail, 'Not drawn on the Plan map.', reason: id);
       }
-      expect(m.statusOf('hexes').detail, 'Your drive is shown on the Drive map.');
+      expect(m.statusOf('hexes').detail, 'Your drive is shown on the map.');
       expect(m.statusOf(kRosterLayerId).availability, isNot(LayerAvailability.unsupported));
       expect(m.statusOf(kLabelsLayerId).availability, LayerAvailability.ready);
     });
@@ -144,7 +144,7 @@ void main() {
       await openNotHere(t);
       expect(t.widget<Switch>(find.byKey(const Key('layer-hexes'), skipOffstage: false)).onChanged, isNull);
       expect(find.byKey(const Key('layer-hexes-status'), skipOffstage: false), findsOneWidget);
-      expect(find.text('Your drive is shown on the Drive map.', skipOffstage: false), findsWidgets);
+      expect(find.text('Your drive is shown on the map.', skipOffstage: false), findsWidgets);
       // Names is under Repeaters (the switch key is unchanged).
       expect(t.getTopLeft(find.byKey(const Key('layer-labels'), skipOffstage: false)).dy, greaterThan(t.getTopLeft(find.byKey(const Key('layers-group-repeaters'), skipOffstage: false)).dy));
       await t.tap(find.byKey(const Key('layers-appearance-toggle')));

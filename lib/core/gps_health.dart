@@ -119,7 +119,7 @@ GpsHealth computeGpsHealth({
           advice: 'Allow Location for MeshSonar in $where.', action: GpsHealthAction.openAppSettings);
     case LocationAccess.approximate:
       return GpsHealth(GpsHealthKind.approximate, 'Precise Location is off.',
-          advice: 'Pings would land up to a kilometre from you. Turn on ${android ? 'Use precise location' : 'Precise Location'} in $where.',
+          advice: 'Pings would land far from where you are. Turn on ${android ? 'Use precise location' : 'Precise Location'} in $where.',
           action: GpsHealthAction.openAppSettings);
     case LocationAccess.unknown:
     case LocationAccess.granted:

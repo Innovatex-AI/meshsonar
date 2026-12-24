@@ -149,8 +149,8 @@ class PhotoError implements Exception {
   bool get retryable => kind == PhotoErrorKind.network || kind == PhotoErrorKind.stalled || kind == PhotoErrorKind.server || kind == PhotoErrorKind.rateLimited;
 
   String get message => switch (kind) {
-        PhotoErrorKind.noKey => 'Photos need a MeshSonar driver key. Set one up in Settings > Account.',
-        PhotoErrorKind.notApproved => 'Your driver key is not approved for photos (pending, revoked or banned).',
+        PhotoErrorKind.noKey => 'This phone is not set up for photos yet. Open Settings > Account.',
+        PhotoErrorKind.notApproved => 'The server does not take photos from this phone. Check Settings > Account.',
         PhotoErrorKind.tooLarge => 'That photo is too large to upload, even after shrinking.',
         PhotoErrorKind.notImage => 'That file is not a photo the server accepts.',
         PhotoErrorKind.rateLimited => 'Photo limit reached. Try again ${waitText(retryAfterS)}.',
@@ -158,7 +158,7 @@ class PhotoError implements Exception {
         PhotoErrorKind.notFound => 'That photo is already gone, or it is not yours.',
         PhotoErrorKind.network => 'Could not reach the MeshSonar server. Check your connection and try again.',
         PhotoErrorKind.stalled => 'Upload stalled — your connection is too slow right now. Try again or use Wi-Fi.',
-        PhotoErrorKind.cancelled => 'Upload cancelled.',
+        PhotoErrorKind.cancelled => 'Upload canceled.',
         PhotoErrorKind.server => 'The server could not take the photo${status == null ? '' : ' (error $status)'}. Try again.',
       };
 

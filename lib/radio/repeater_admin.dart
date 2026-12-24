@@ -403,7 +403,7 @@ class RepeaterAdminSession {
     } on RemoteRequestAborted catch (e) {
       throw e.state == RemoteState.dropped
           ? const AdminException(AdminErrorKind.busy, 'The radio is busy with another request.')
-          : const AdminException(AdminErrorKind.cancelled, 'The request was cancelled.');
+          : const AdminException(AdminErrorKind.cancelled, 'The request was canceled.');
     }
   }
 
@@ -717,7 +717,7 @@ class RepeaterAdminSession {
       final req = neighboursRequest(count: 8, offset: out.length, order: order, random: [page + 1, 7, 7, 7]);
       final b = await _binary(() => radio.binaryRequest(keyHex, req), 'neighbours', kind: RemoteKind.neighbours);
       final p = NeighbourPage.parse(b);
-      if (p == null) throw const AdminException(AdminErrorKind.radio, 'The neighbour list could not be read.');
+      if (p == null) throw const AdminException(AdminErrorKind.radio, 'The neighbor list could not be read.');
       total = p.total;
       out.addAll(p.entries);
       if (p.entries.isEmpty || out.length >= total) break;
@@ -975,7 +975,7 @@ class RepeaterAdminSession {
   Future<ActionResult> sendAdvert({required bool flood, required Confirmation confirmation}) =>
       _action(flood ? 'advert' : 'advert.zerohop', flood ? 'advert' : 'advert.zerohop', limits.advertCooldown, confirmation);
 
-  /// Asks the repeater to look for neighbours; it fills its table for about 60 s. Limit: 4 per 2 minutes.
+  /// Asks the repeater to look for neighbors; it fills its table for about 60 s. Limit: 4 per 2 minutes.
   Future<ActionResult> discoverNeighbours(Confirmation confirmation) =>
       _action('discover.neighbors', 'discover', limits.discoverCooldown, confirmation);
 
@@ -1208,8 +1208,8 @@ class RepeaterAdminSession {
 
   static String _actionText(String c) => switch (c) {
         'advert' => 'Sends a flood announce: the whole mesh hears it, using airtime on every repeater that passes it on.',
-        'advert.zerohop' => 'Sends a zero-hop announce: only direct neighbours hear it.',
-        'discover.neighbors' => 'Asks the repeater to look for neighbours. It fills its table for about a minute.',
+        'advert.zerohop' => 'Sends a zero-hop announce: only direct neighbors hear it.',
+        'discover.neighbors' => 'Asks the repeater to look for neighbors. It fills its table for about a minute.',
         'clock sync' => 'Sets the repeater\'s clock to your radio\'s clock, if that is later than its own.',
         _ => c,
       };

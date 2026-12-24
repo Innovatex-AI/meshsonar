@@ -410,7 +410,7 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
     return Column(key: const Key('plan-mode-drive'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DriveNextCard(onShow: (x) => widget.ctx.focusMap(PlanPoint(x.lat, x.lon), zoom: 14)),
       if (me != null && targets.isNotEmpty)
-        _primary(context, key: const Key('drive-next-show-map'), label: 'Show on the Drive map', symbol: AppSymbols.car, onPressed: () {
+        _primary(context, key: const Key('drive-next-show-map'), label: 'Show on the map', symbol: AppSymbols.car, onPressed: () {
           MainMapFocus.request(me, 13, showLayers: const {kPlanLayerId}, targets: _targets(targets, units, me));
           ShellScope.maybeRead(context)?.openDrive();
         }),

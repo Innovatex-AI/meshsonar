@@ -204,7 +204,7 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
   final fm = int.tryParse(s['flood.max'] ?? '');
   if (fm != null && fm < 3) {
     out.add(HealthFinding('flood-max', Severity.warn, 'Flood hop limit is very low',
-        'It only passes on floods that have travelled fewer than $fm hops, so almost nothing from farther away.',
+        'It only passes on floods that have traveled fewer than $fm hops, so almost nothing from farther away.',
         fix: 'The usual value is 64. Change it in Settings > Routing.', settingKey: 'flood.max'));
   }
 
@@ -212,13 +212,13 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
   final nb = i.neighbourCount;
   if (nb != null) {
     if (nb == 0) {
-      out.add(const HealthFinding('neighbours', Severity.warn, 'Hears no neighbours',
-          'Its neighbour list is empty. Either it is alone, its radio settings or antenna are wrong, or it was restarted a moment ago.',
-          fix: 'Check the antenna and the radio settings, then use "Look for neighbours" and read the list again in a minute.'));
+      out.add(const HealthFinding('neighbours', Severity.warn, 'Hears no neighbors',
+          'Its neighbor list is empty. Either it is alone, its radio settings or antenna are wrong, or it was restarted a moment ago.',
+          fix: 'Check the antenna and the radio settings, then use "Look for neighbors" and read the list again in a minute.'));
     } else if (nb == 1) {
-      out.add(const HealthFinding('neighbours', Severity.info, 'One neighbour', 'It hears one other repeater, so one failure cuts it off.'));
+      out.add(const HealthFinding('neighbours', Severity.info, 'One neighbor', 'It hears one other repeater, so one failure cuts it off.'));
     } else {
-      out.add(HealthFinding('neighbours', Severity.ok, 'Hears $nb neighbours', 'Its neighbour list has $nb entries.'));
+      out.add(HealthFinding('neighbours', Severity.ok, 'Hears $nb neighbors', 'Its neighbor list has $nb entries.'));
     }
   }
 
@@ -244,7 +244,7 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
           'Uptime is ${_dur(st.upTimeSecs)}, shorter than at the last check. A power loss or crash is likely.',
           fix: 'If this keeps happening, check the power supply and battery.'));
     } else if (st.upTimeSecs < 600) {
-      out.add(HealthFinding('restart', Severity.info, 'Just restarted', 'Uptime is ${_dur(st.upTimeSecs)}. Neighbour lists fill again over a few minutes.'));
+      out.add(HealthFinding('restart', Severity.info, 'Just restarted', 'Uptime is ${_dur(st.upTimeSecs)}. Neighbor lists fill again over a few minutes.'));
     }
     if (st.noiseFloorDbm > -80) {
       out.add(HealthFinding('noise', Severity.fail, 'Very high noise floor', '${st.noiseFloorDbm} dBm. Something nearby is jamming the band.',

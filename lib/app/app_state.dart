@@ -1129,7 +1129,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _catalog = c;
       notifyListeners();
     } catch (e) {
-      _logError('Fetching the region catalogue failed', e);
+      _logError('Fetching the region list failed', e);
     }
   }
 

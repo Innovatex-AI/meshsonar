@@ -77,7 +77,7 @@ class CreditsSheet extends StatelessWidget {
         Text('Map credits', style: t.textTheme.titleLarge),
         if (sourceState != null) ...[head('Base map right now'), Align(alignment: Alignment.centerLeft, key: const Key('credits-source'), child: sourceState!)],
         // What the map shows comes first (build 76): it is what most people open this sheet for; the licences follow.
-        if (colourKey != null) ...[head('What the colours mean'), KeyedSubtree(key: const Key('credits-key'), child: colourKey!)],
+        if (colourKey != null) ...[head('What the colors mean'), KeyedSubtree(key: const Key('credits-key'), child: colourKey!)],
         if (openLegend != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -94,9 +94,9 @@ class CreditsSheet extends StatelessWidget {
           key: const Key('credits-osm'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('© OpenStreetMap contributors. The map data is available under the Open Database Licence (ODbL).', style: t.textTheme.bodyMedium),
+            Text('© OpenStreetMap contributors. The map data is available under the Open Database License (ODbL).', style: t.textTheme.bodyMedium),
             link('openstreetmap.org/copyright', _osmCopyright),
-            link('Open Database Licence (ODbL)', _odbl),
+            link('Open Database License (ODbL)', _odbl),
           ],
         ),
         if (style == BaseMapStyle.topo) ...[

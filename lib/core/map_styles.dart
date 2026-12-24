@@ -30,7 +30,7 @@ enum BaseMapStyle {
   chart('chart', 'Road', 'Streets, light or dark with your theme', 19, OurBasemap.attribution),
   street('street', 'Light', 'Always light, easy to read in sun', 19, OurBasemap.attribution),
   dark('dark', 'Dark', 'Always dark, for night driving', 19, OurBasemap.attribution),
-  topo('topo', 'Topo', 'Land cover and terrain colours', 19, OurBasemap.attribution),
+  topo('topo', 'Topo', 'Land cover and terrain colors', 19, OurBasemap.attribution),
   satellite('satellite', 'Satellite', 'Aerial photos', 18, '');
 
   final String id;

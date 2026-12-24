@@ -699,7 +699,7 @@ class ConditionsMath extends StatelessWidget {
         step(
             '4. Duct',
             g == null
-                ? 'A duct forms when refractivity falls by 157 N-units per km or faster in the lowest kilometre.'
+                ? 'A duct forms when refractivity falls by 157 N-units per km or faster in the lowest kilometer.'
                 : 'Sharpest drop in the lowest km: $g N/km. A duct needs −157 or steeper: ${duct ? 'there is one at $band MHz' : 'no duct at $band MHz'}.'),
         step('5. Outlook', 'Extra range ÷ 12 = $fromRange${duct ? ', raised to at least 8 for the duct' : ''}. Outlook ${hour.outlook} of 10.',
             key: const Key('conditions-math-outlook')),

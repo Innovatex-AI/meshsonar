@@ -70,7 +70,7 @@ Future<RegionFetch<T>> fetchRegionDataset<T extends Object>(
         final b = jsonDecode(res.body);
         if (b is Map && b['error'] is String) msg = b['error'] as String;
       } catch (_) {}
-      return RegionFetch.fail(msg ?? 'The server answered ${res.statusCode}.', status: res.statusCode);
+      return RegionFetch.fail(msg ?? 'The server could not answer. Try again in a moment.', status: res.statusCode);
     }
     final String body;
     final Object? decoded;

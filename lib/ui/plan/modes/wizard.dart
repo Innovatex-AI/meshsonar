@@ -474,7 +474,7 @@ class FindSitesWizard extends StatelessWidget {
           const SizedBox(height: Gap.s),
           sitesSecondaryButton(
             key: const Key('wizard-drive-map'),
-            label: 'Show all on the Drive map',
+            label: 'Show all on the map',
             symbol: AppSymbols.car,
             onPressed: () => showTargetsOnDriveMap(context, m.targets, zoom: 11),
           ),

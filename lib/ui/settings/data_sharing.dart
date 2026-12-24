@@ -175,7 +175,7 @@ const DataCategory telemetryCategory = DataCategory(
         'antenna is mounted, and every 5 minutes while connected that this phone is still listening',
     'Repeater batteries you read: the repeater\'s key, the time, voltage, temperature and battery type. They show on the '
         'repeater\'s page',
-    'A random observer number made on this phone (not linked to you, your radio or your driver key; a new one after an '
+    'A random observer number made on this phone (not linked to you, your radio or this phone\'s key; a new one after an '
         'erase), the app version and phone platform (iOS or Android)',
   ],
   neverShared: [
@@ -185,7 +185,7 @@ const DataCategory telemetryCategory = DataCategory(
     'The contents of your own pings that you keep off the public map (their repeats go as header and signal only)',
     'Anything to other sites: an MQTT feed gets packets only if you add one yourself in Settings > Sharing & privacy',
   ],
-  destination: 'Collected only while your radio is connected and this phone has a driver key, and sent only to your '
+  destination: 'Collected only while your radio is connected and this phone is set up, and sent only to your '
       'server (the Server URL in Settings) once the server has accepted the key: every few seconds while the app is open, '
       'about once a minute while the phone keeps it running in the background.',
   offEffect: 'Turning it off stops collection at once and deletes what is still waiting on this phone.',
@@ -236,8 +236,8 @@ String ownDriveDestinationNow(AppState s) {
   final c = s.uploadSiteConfig;
   if (c != null && c.acceptsDriveV12) {
     return 'Recorded only while a drive is running, saved with that drive on this phone and shown in its drive '
-        'report. ${contextDestinationLine(s)} It goes to the server you chose (the Server URL in Settings), under your '
-        'driver key, with the drive and the privacy settings it already has (start and end trim, privacy zones). It is '
+        'report. ${contextDestinationLine(s)} It goes to the server you chose (the Server URL in Settings), under this '
+        'phone\'s key, with the drive and the privacy settings it already has (start and end trim, privacy zones). It is '
         'also in the drive\'s Export file, which is yours.';
   }
   return ownDriveDestination;
@@ -419,7 +419,7 @@ class DataFlow {
 List<DataFlow> get otherDataFlows => [
   DataFlow('Your drives',
       'Each ping\'s time, position, signal and which repeaters heard it, plus the antenna setup. Uploaded only to your '
-          'server, under your driver key, when uploads are on (Settings > Driving > Uploads). Without a key nothing is '
+          'server, under this phone\'s key, when uploads are on (Settings > Driving > Uploads). Without a key nothing is '
           'uploaded. A ping inside one of your privacy zones (Settings > Sharing & privacy) is never uploaded: it stays on '
           'this phone.'),
   DataFlow('MQTT feeds to other sites',
@@ -433,7 +433,7 @@ List<DataFlow> get otherDataFlows => [
   DataFlow('Problem reports',
       'Only when you send one. You see the whole report before it goes; secrets are removed and positions rounded.'),
   DataFlow('Region and map data',
-      'The app downloads coverage, region pages, repeater names and map tiles. Those requests carry no driver key, '
+      'The app downloads coverage, region pages, repeater names and map tiles. Those requests carry no key, '
           'except repeater names, which come from your server with your key.'),
 ];
 

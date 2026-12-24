@@ -37,7 +37,7 @@ String _plural(int n, String one, [String? many]) => n == 1 ? '1 $one' : '$n ${m
 /// [clock] formats a time ("6:10 PM", or "yesterday 6:10 PM").
 String repeatersSpeech(List<Map<String, Object?>>? rows, {required String Function(DateTime) clock}) {
   if (rows == null) return "I couldn't load your repeaters. Check the phone's connection.";
-  if (rows.isEmpty) return "You haven't added any repeaters yet. Star or claim them in My repeaters on the iPhone.";
+  if (rows.isEmpty) return "You haven't added any repeaters yet. Star or claim them in My repeaters on the phone.";
   final quiet = rows.where((r) => r['status'] == 'quiet').toList();
   final weak = rows.where((r) => r['status'] == 'weak').toList();
   final ok = rows.where((r) => r['status'] == 'ok').length;

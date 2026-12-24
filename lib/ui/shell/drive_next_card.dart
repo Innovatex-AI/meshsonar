@@ -61,7 +61,7 @@ bool showTargetsOnDriveMap(BuildContext context, List<MapFocusTarget> targets, {
   return true;
 }
 
-/// "Navigate" and "Show on the Drive map" for one place (a Find-sites result, a planned spot). Keys
+/// "Navigate" and "Show on the map" for one place (a Find-sites result, a planned spot). Keys
 /// `drive-target-navigate`, `drive-target-show-map`. Both outlined (build 77): amber is for warnings only, and the card's
 /// own main action leads.
 class DriveTargetActions extends StatelessWidget {
@@ -85,7 +85,7 @@ class DriveTargetActions extends StatelessWidget {
           key: const Key('drive-target-show-map'),
           style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           icon: const Icon(Icons.directions_car_outlined, size: 18),
-          label: const Text('Show on the Drive map'),
+          label: const Text('Show on the map'),
           onPressed: () => showTargetsOnDriveMap(context, targets ?? [MapFocusTarget(id: 'target-$lat,$lon', at: LatLng(lat, lon), label: name)]),
         ),
       ]);

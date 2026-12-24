@@ -403,7 +403,7 @@ class OwnRadioClaimFlow extends _FlowBase {
         _finish(_FlowBase._failed(state, o, _FlowBase.serverMessage(e), status: e.status));
       }
     } on _Cancelled {
-      _finish(_FlowBase._failed(state, ClaimOutcome.cancelled, 'Cancelled. Nothing was changed.'));
+      _finish(_FlowBase._failed(state, ClaimOutcome.cancelled, 'Canceled. Nothing was changed.'));
     } catch (e) {
       _finish(_FlowBase._failed(state, ClaimOutcome.serverUnavailable, 'Something went wrong. Nothing was changed. Try again.'));
     }
@@ -538,7 +538,7 @@ class RepeaterClaimFlow extends _FlowBase {
       }
       _end(ClaimOutcome.verified, 'The repeater is yours. Nothing on it was changed.', claim: claim);
     } on _Cancelled {
-      _end(ClaimOutcome.cancelled, 'Cancelled. Nothing was changed.');
+      _end(ClaimOutcome.cancelled, 'Canceled. Nothing was changed.');
     } catch (e) {
       _end(ClaimOutcome.serverUnavailable, 'Something went wrong. Nothing on the repeater was changed. Try again.');
     } finally {
@@ -573,7 +573,7 @@ class RepeaterClaimFlow extends _FlowBase {
           _restore == RestoreState.confirmed ? 'The repeater\'s name is back to normal.' : 'The name could not be confirmed. Type the commands below.');
     } on _Cancelled {
       _restore = RestoreState.failed;
-      _end(ClaimOutcome.cancelled, 'Cancelled. The repeater\'s name still needs to be put back.');
+      _end(ClaimOutcome.cancelled, 'Canceled. The repeater\'s name still needs to be put back.');
     } finally {
       try {
         await radio.logout(key);

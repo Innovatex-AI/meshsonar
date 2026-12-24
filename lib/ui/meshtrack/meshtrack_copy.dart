@@ -154,7 +154,7 @@ const String mtChatCardBody = 'See friends on the map. Make a group or join one.
 String mtChatCardLine(MeshTrackState s) {
   if (s.groups.isEmpty) return mtChatCardBody;
   final names = mtChipNames([for (final g in s.groups) g.name], maxChars: 28);
-  if (!s.sharing) return '$names. See them on the Drive map.';
+  if (!s.sharing) return '$names. See them on the map.';
   return '$names. ${mtChip(s).label}.';
 }
 

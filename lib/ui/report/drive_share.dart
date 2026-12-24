@@ -69,7 +69,7 @@ Future<void> showDriveShareSheet(BuildContext context, String sessionId, {DriveR
   final v = await showAppActionSheet<DriveShareChoice>(
     context,
     title: 'Share',
-    message: hasPings ? 'The spreadsheet and the drive file contain your exact track. The report shows where you drove (grid cells).' : null,
+    message: hasPings ? 'The spreadsheet and the drive file contain your exact track. The report shows where you drove.' : null,
     actions: [
       if (hasPings) const AppAction('Report (PDF)', DriveShareChoice.pdf, key: Key('report-export-pdf')),
       const AppAction('Summary (text)', DriveShareChoice.text, key: Key('report-export-text')),

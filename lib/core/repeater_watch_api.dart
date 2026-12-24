@@ -125,7 +125,7 @@ class RepeaterWatchApi {
       j = jsonDecode(res.body);
     } catch (_) {}
     if (res.statusCode != 200) {
-      final msg = j is Map && j['error'] is String ? j['error'] as String : 'The server answered ${res.statusCode}.';
+      final msg = j is Map && j['error'] is String ? j['error'] as String : 'The server could not answer. Try again in a moment.';
       throw RepeaterWatchException(res.statusCode == 404 ? 'This server does not have repeater alerts yet.' : msg, status: res.statusCode);
     }
     if (j is! Map<String, dynamic>) throw const RepeaterWatchException('The server sent an unreadable answer.');

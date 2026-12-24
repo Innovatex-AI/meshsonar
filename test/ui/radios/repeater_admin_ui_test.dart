@@ -223,7 +223,7 @@ void main() {
       expect(find.textContaining('hears no other repeater'), findsOneWidget);
     });
 
-    adminTest('Look for neighbours confirms first', (tester) async {
+    adminTest('Look for neighbors confirms first', (tester) async {
       final rig = await openAdmin(tester);
       await tapTab(tester, 'neighbours');
       await pumpUntilFound(tester, find.byKey(const Key('discover-neighbours')));

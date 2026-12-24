@@ -197,7 +197,7 @@ class _Frame extends StatelessWidget {
         retry: true,
       ),
       401 || 403 => (
-        text: 'The server did not accept your driver key, so weather can\'t be loaded. Check Settings > Account.',
+        text: 'The server did not accept this phone, so weather can\'t be loaded. Check Settings > Account.',
         retry: true,
       ),
       null => (

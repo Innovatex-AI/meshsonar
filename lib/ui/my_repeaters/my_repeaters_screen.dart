@@ -416,7 +416,7 @@ class _Empty extends StatelessWidget {
       const SizedBox(height: Gap.s),
       Text(
         'Claim a repeater you run, or star any repeater on its page. It shows up here with whether it is on air, what it relays, '
-        'who hears it and its neighbours. Turn on alerts and your phone tells you when one goes quiet.',
+        'who hears it and its neighbors. Turn on alerts and your phone tells you when one goes quiet.',
         style: t.textTheme.bodyMedium,
         textAlign: TextAlign.center,
       ),

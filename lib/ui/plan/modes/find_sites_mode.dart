@@ -6,7 +6,7 @@
 //     estimate (new area, people, links it would make, redundancy gain) and actions: Add to plan, Navigate (Apple Maps,
 //     like DriveNextCard) and Show (move the map there). "Verify top 5" runs the real model on the first five, one site
 //     after the other (POST plan-verify once per site; the server runs one verify at a time) and shows the model's numbers
-//     beside the estimate. "Show on the Drive map" opens the Drive tab with the picks drawn as targets (MainMapFocus).
+//     beside the estimate. "Show on the map" opens the Drive tab with the picks drawn as targets (MainMapFocus).
 //   * Guide me (wizard.dart): a Personal - Balanced - Mesh slider, then a ZIP code / address (looked up on the phone, never
 //     sent) or a point on the map, rounded to about 1 km before it leaves the phone, and two ranked lists, "For your
 //     coverage" and "To extend the mesh".
@@ -299,7 +299,7 @@ void addSiteToPlan(BuildContext context, PlanModeContext ctx, PlanSite s, String
   }
 }
 
-/// The pin of [s] as a Drive-map target (one place), for the row's "Show on the Drive map".
+/// The pin of [s] as a Drive-map target (one place), for the row's "Show on the map".
 List<MapFocusTarget> siteTargets(PlanSite s, String pin) => [MapFocusTarget(id: s.id, at: LatLng(s.at.lat, s.at.lon), label: pin)];
 
 Widget sitesPrimaryButton({required Key key, required String label, required AppSymbol symbol, required VoidCallback? onPressed, bool busy = false}) =>
@@ -320,7 +320,7 @@ Widget sitesSecondaryButton({required Key key, required String label, required A
     );
 
 /// One ranked site: its number (the pin's label), reason, stage-1 estimate, the model's numbers once verified, and the
-/// actions Add to plan, Show here, Navigate and Show on the Drive map.
+/// actions Add to plan, Show here, Navigate and Show on the map.
 class SiteRow extends StatelessWidget {
   final String keyBase;
 
@@ -421,7 +421,7 @@ class SiteRow extends StatelessWidget {
             label: Text('Show here', semanticsLabel: 'Show pin $pin on this map'),
           ),
         ]),
-        // Navigate (Apple Maps) and Show on the Drive map, the same pair every drive target has (drive_next_card.dart).
+        // Navigate (Apple Maps) and Show on the map, the same pair every drive target has (drive_next_card.dart).
         KeyedSubtree(
           key: Key('$keyBase-nav-${s.id}'),
           child: Semantics(
@@ -756,7 +756,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       const SizedBox(height: Gap.xs),
       sitesSecondaryButton(
         key: const Key('sites-drive-map'),
-        label: 'Show all on the Drive map',
+        label: 'Show all on the map',
         symbol: AppSymbols.car,
         onPressed: () => showTargetsOnDriveMap(context, focusTargetsFromSites(_sites), zoom: 11),
       ),

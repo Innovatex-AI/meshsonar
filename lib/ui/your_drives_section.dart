@@ -188,7 +188,7 @@ class _CellMap extends StatelessWidget {
     final bounds = LatLngBounds.fromPoints(pts);
     return Semantics(
       container: true,
-      label: 'Map of ${history.cells.length} grid cells where your drives heard this repeater.',
+      label: 'Map of ${history.cells.length} cells where your drives heard this repeater.',
       excludeSemantics: true,
       child: ClipRRect(
         key: const Key('your-drives-map'),

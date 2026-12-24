@@ -816,7 +816,7 @@ class CoverageBodyState extends State<CoverageBody> {
           words.add(PlanLine(AppSymbols.gauge,
               v.biasDb!.abs() < 3 ? 'The estimate matches the drives within 3 dB.' : 'The estimate is ${v.biasDb!.abs().toStringAsFixed(1)} dB ${v.biasDb! > 0 ? 'more hopeful' : 'more cautious'} than the drives.'));
         }
-        words.add(Text('Measured: every drive and observer of the region in those cells (Measured), not only this one.', style: t.textTheme.bodySmall));
+        words.add(Text('Measured by every drive and observer in this area, not only yours.', style: t.textTheme.bodySmall));
       }
     }
     return [const SizedBox(height: Gap.s), head, Column(key: const Key('coverage-verify-loop'), crossAxisAlignment: CrossAxisAlignment.stretch, children: words)];
