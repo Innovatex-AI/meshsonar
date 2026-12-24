@@ -17,10 +17,10 @@ void main() {
     });
 
     test('the line: word, heard of sent, and the strength of the median reply', () {
-      expect(v(3, 3, [10.5, 6, 7]).line, 'Good: heard on 3 of 3 pings, mostly strong');
+      expect(v(3, 3, [10.5, 6, 7]).line, 'Good: heard on 3 of 3 pings, mostly good');
       expect(v(30, 12).line, 'Patchy: heard on 12 of 30 pings');
       expect(v(30, 5, [-7, -8, null]).line, 'Poor: heard on 5 of 30 pings, mostly weak');
-      expect(v(1, 1, [0.5]).line, 'Good: heard on 1 of 1 ping, mostly good');
+      expect(v(1, 1, [0.5]).line, 'Good: heard on 1 of 1 ping, mostly fair');
     });
 
     test('nothing answered, listen-only and empty drives', () {
@@ -36,17 +36,13 @@ void main() {
         DrivePing(id: 'b', ts: t0.add(const Duration(seconds: 30)), lat: 40, lon: -83),
       ];
       final st = DriveStats.of(DriveSession(id: 's', startedAt: t0), pings);
-      expect(DriveVerdict.ofStats(st).line, 'Patchy: heard on 1 of 2 pings, mostly strong');
+      expect(DriveVerdict.ofStats(st).line, 'Patchy: heard on 1 of 2 pings, mostly excellent');
     });
   });
 
-  test('signal words: strong from +5 dB, good from 0, fair from -5, weak below', () {
-    expect(signalWord(7.5), 'Excellent');
-    expect(signalWord(2.5), 'Good');
-    expect(signalWord(-2.5), 'Fair');
-    expect(signalWord(-7.5), 'Weak');
-    expect(signalWord(-7.6), 'Edge');
-    expect(signalWord(-7.6, sf: 10), 'Good', reason: 'a slower radio setting decodes weaker signals');
+  test('signal words: the coverage map\'s bands, by the margin over what SF7 decodes (-7.5 dB)', () {
+    expect([for (final x in [9.0, 7.5, 3.5, -1.0, -5.0, -7.6]) signalWord(x)], ['Excellent', 'Excellent', 'Good', 'Fair', 'Weak', 'Edge']);
+    expect(signalWord(-7.6, sf: 10), 'Fair', reason: 'a slower radio setting decodes weaker signals');
     expect(signalWords(10.5), 'Excellent (10.5 dB)');
     expect(signalWords(null), '—');
   });

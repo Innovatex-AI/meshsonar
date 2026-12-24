@@ -140,7 +140,7 @@ ReportDoc driveReportPdf(
     final base = means.reduce((a, b) => a < b ? a : b).floorToDouble() - 5;
     blocks.add(PdfBars(
       title: 'Signal by distance to the repeater (average SNR, dB)',
-      summary: [for (final b in bands) '${distanceBandLabel(b, u)}: mean ${_db(b.meanSnr!)} dB from ${b.n}.'].join(' '),
+      summary: [for (final b in bands) '${distanceBandLabel(b, u)}: average ${_db(b.meanSnr!)} dB from ${b.n}.'].join(' '),
       labels: [for (final b in bands) distanceBandLabel(b, u)],
       values: [for (final b in bands) b.meanSnr],
       base: base < -20 ? base : -20,

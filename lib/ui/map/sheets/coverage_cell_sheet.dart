@@ -23,14 +23,14 @@ String coverageCellSummary(CoverageCellInfo? info, CoverageMeta meta, {HexCell? 
     final label = meta.labelOf(m.band);
     if (m.band == CoverageBand.noReply) return '${meta.labelOf(0)}  ·  ${m.nFail} ${m.nFail == 1 ? 'ping' : 'pings'}';
     final mean = m.snrMean;
-    return withMore('$label${mean == null ? '' : '  ·  mean ${_db(mean)}'}  ·  ${m.attempts} ${m.attempts == 1 ? 'ping' : 'pings'}');
+    return withMore('$label${mean == null ? '' : '  ·  average ${_db(mean)}'}  ·  ${m.attempts} ${m.attempts == 1 ? 'ping' : 'pings'}');
   }
   if (p != null) {
     if (p.band == 0) return 'Predicted: no coverage';
     return 'Predicted ${meta.labelOf(p.band).toLowerCase()}${p.snrEst == null ? '' : '  ·  about ${_db(p.snrEst!)}'}';
   }
   final hd = info?.heard;
-  if (hd != null) return 'Heard by phones  ·  ${hd.r} ${hd.r == 1 ? 'repeater' : 'repeaters'}${hd.snrMean == null ? '' : '  ·  mean ${_db(hd.snrMean!)}'}';
+  if (hd != null) return 'Heard by phones  ·  ${hd.r} ${hd.r == 1 ? 'repeater' : 'repeaters'}${hd.snrMean == null ? '' : '  ·  average ${_db(hd.snrMean!)}'}';
   if (mine != null) return 'Your pings here: ${mine.sent}';
   return info == null ? 'Coverage cell' : 'Nothing measured here yet';
 }
@@ -151,7 +151,7 @@ class CoverageCellSheet extends StatelessWidget {
           ]),
         ))
         ..add(stat('Heard', '${hd.n} ${hd.n == 1 ? 'time' : 'times'} from ${hd.r} ${hd.r == 1 ? 'repeater' : 'repeaters'}', key: const Key('coverage-cell-heard')))
-        ..add(stat('Mean / best SNR', '${hd.snrMean == null ? '-' : _db(hd.snrMean!)} / ${hd.snrMax == null ? '-' : _db(hd.snrMax!)}'))
+        ..add(stat('Average / best SNR', '${hd.snrMean == null ? '-' : _db(hd.snrMean!)} / ${hd.snrMax == null ? '-' : _db(hd.snrMax!)}'))
         ..add(stat('Last heard', hd.lastAt == null ? '-' : lastSeenText(hd.lastAt!, now: now)));
       for (final r in hd.repeaters) {
         final name = repeaterName?.call(r.key);

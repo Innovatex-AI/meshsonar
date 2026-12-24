@@ -35,7 +35,7 @@ void main() {
     final metric = _report().toText(weather: snaps);
     expect(metric, contains('Weather (model values for a cell of about 5 km'));
     expect(metric, contains('Temperature: 10 °C to 12 °C'));
-    expect(metric, contains('Wind: mean 5.0 m/s'.replaceAll('5.0 m/s', Units.metric.speed(5))));
+    expect(metric, contains('Wind: average 5.0 m/s'.replaceAll('5.0 m/s', Units.metric.speed(5))));
     expect(metric, contains('from the SW'));
     expect(metric, contains('Hours covered: 3'));
     expect(metric, contains(openMeteoCredit));

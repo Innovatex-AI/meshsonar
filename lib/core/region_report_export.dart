@@ -118,7 +118,8 @@ class RegionReportExport {
       ReportTable(
         id: 'activity',
         label: 'Packets by type per ${jStr(act['bucket']) ?? 'day'}',
-        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${packetTypeName(t).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
+        // The file's column names stay as they were (type_4_advert), the same as the website's.
+        head: ['at', 'total', for (final t in typeIds) 'type_${t}_${('$t' == '4' ? 'advert' : packetTypeName(t)).toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'],
         rows: [
           for (final r in actRows)
             [_leaf(r['at']), _leaf(r['total']), for (final t in typeIds) _leaf(jMap(r['byType'])['$t']) ?? 0],

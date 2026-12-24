@@ -480,12 +480,12 @@ class _Radio extends StatelessWidget {
           ..add(const SizedBox(height: Gap.l))
           ..add(ChartFrame(
             id: 'progress-noise-hour',
-            title: 'Noise floor by hour of day (mean dBm)',
+            title: 'Noise floor by hour of day (average dBm)',
             summary: 'Noisiest ${tf.hourOfDayLabel(peak.hour)}, ${_db(peak.meanDbm)} dBm; quietest '
                 '${tf.hourOfDayLabel(calm.hour)}, ${_db(calm.meanDbm)} dBm. ${hours.length} of 24 hours have readings.',
             caption: 'Every reading on every drive, by the hour of the day ($zone). Bars start at '
                 '${noiseBaseDbm.round()} dBm; taller is noisier. No bar = no readings in that hour.',
-            table: ChartTable(head: const ['Hour', 'Mean (dBm)', 'Readings'], rows: [
+            table: ChartTable(head: const ['Hour', 'Average (dBm)', 'Readings'], rows: [
               for (final h in hours) [tf.hourOfDayLabel(h.hour), _db(h.meanDbm), '${h.n}'],
             ]),
             chart: BarChart(

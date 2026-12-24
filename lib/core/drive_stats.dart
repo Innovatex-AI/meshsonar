@@ -158,7 +158,7 @@ enum DriveVerdictKind {
 }
 
 /// The one line that says how a drive went. The same text on the drive card, the drive detail header and the report
-/// headline: "Good: heard on 3 of 3 pings, mostly strong", "Patchy: heard on 12 of 30 pings", "Nothing answered",
+/// headline: "Good: heard on 3 of 3 pings, mostly good", "Patchy: heard on 12 of 30 pings", "Nothing answered",
 /// "Listen-only drive".
 class DriveVerdict {
   final DriveVerdictKind kind;

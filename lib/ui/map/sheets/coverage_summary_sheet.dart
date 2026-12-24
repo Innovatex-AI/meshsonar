@@ -15,7 +15,7 @@ String coverageSummaryLine(CoverageSummaryInfo? info) {
   final m = info?.measured;
   if (info == null) return 'Coverage summary';
   if (m == null) return info.predicted == null ? 'Nothing measured or predicted here yet' : 'Predicted only  ·  not measured';
-  return 'Summary of ${m.cells} measured ${m.cells == 1 ? 'cell' : 'cells'}${m.snrMean == null ? '' : '  ·  mean ${formatSnrShort(m.snrMean!)} dB'}  ·  ${coverageSharePct(m.share)} driven';
+  return 'Summary of ${m.cells} measured ${m.cells == 1 ? 'cell' : 'cells'}${m.snrMean == null ? '' : '  ·  average ${formatSnrShort(m.snrMean!)} dB'}  ·  ${coverageSharePct(m.share)} driven';
 }
 
 class CoverageSummarySheet extends StatelessWidget {
@@ -46,7 +46,7 @@ class CoverageSummarySheet extends StatelessWidget {
         if (m != null) ...[
           band(m.band),
           Text(
-            '${m.cells} measured ${m.cells == 1 ? 'cell' : 'cells'}${m.snrMean == null ? '' : ', mean ${formatSnrShort(m.snrMean!)} dB'}. ${coverageSharePct(m.share)} of this area driven.',
+            '${m.cells} measured ${m.cells == 1 ? 'cell' : 'cells'}${m.snrMean == null ? '' : ', average ${formatSnrShort(m.snrMean!)} dB'}. ${coverageSharePct(m.share)} of this area driven.',
             key: const Key('coverage-summary-measured'),
             style: t.textTheme.bodyLarge?.copyWith(fontFeatures: AppType.tabular),
           ),

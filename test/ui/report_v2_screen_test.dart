@@ -93,7 +93,7 @@ void main() {
     expect(find.textContaining('Transmit power changed 1 time: 22 dBm from'), findsOneWidget);
     await openRow(tester, 'distance');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-distance')), 200, scrollable: _list);
-    expect(find.bySemanticsLabel(RegExp(r'under 1\.0 km: mean 9\.0 dB from 1 reading\. 1\.0 km to 2\.0 km: mean 6\.5 dB')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'under 1\.0 km: average 9\.0 dB from 1 reading\. 1\.0 km to 2\.0 km: average 6\.5 dB')), findsOneWidget);
     await openRow(tester, 'speed');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-speed')), 200, scrollable: _list);
     await openRow(tester, 'gps');
@@ -124,7 +124,7 @@ void main() {
     await openReport(tester, h, 'rf');
     await openRow(tester, 'distance');
     await tester.scrollUntilVisible(find.byKey(const Key('chart-distance')), 200, scrollable: _list);
-    expect(find.bySemanticsLabel(RegExp(r'under 0\.6 mi: mean 9\.0 dB')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'under 0\.6 mi: average 9\.0 dB')), findsOneWidget);
     await openRow(tester, 'gps');
     await tester.scrollUntilVisible(find.byKey(const Key('report-gps-median')), 200, scrollable: _list);
     expect(tester.widget<Text>(find.byKey(const Key('report-gps-median'))).data, '18 ft'); // median 5.5 m

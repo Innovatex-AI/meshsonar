@@ -170,7 +170,7 @@ void main() {
       expect(find.text('Alpha Tower'), findsOneWidget);
       expect(find.text('da5d'), findsOneWidget);
       expect(find.byKey(const Key('coverage-cell-mine')), findsOneWidget);
-      expect(coverageCellSummary(measured, _meta), 'Good  ·  mean +6.3 dB  ·  5 pings');
+      expect(coverageCellSummary(measured, _meta), 'Good  ·  average +6.3 dB  ·  5 pings');
     });
 
     testWidgets('predicted: estimate, nearest measured cell, contributors, "not a measurement"', (t) async {

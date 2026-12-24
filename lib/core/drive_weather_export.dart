@@ -46,11 +46,11 @@ List<(String, String)> weatherFacts(List<WeatherSnapshot> s, Units u) {
     if (w.windMeanMs != null)
       (
         'Wind',
-        'mean ${u.speed(w.windMeanMs!)}${w.windMaxMs == null ? '' : ', up to ${u.speed(w.windMaxMs!)}'}'
+        'average ${u.speed(w.windMeanMs!)}${w.windMaxMs == null ? '' : ', up to ${u.speed(w.windMaxMs!)}'}'
             '${w.windMeanDirDeg == null ? '' : ', from the ${compassPoint(w.windMeanDirDeg!)}'}'
       ),
     if (w.precipTotalMm != null) ('Precipitation', u.precipitation(w.precipTotalMm!)),
-    if (w.cloudMeanPct != null) ('Cloud cover', 'mean ${w.cloudMeanPct!.round()}%'),
+    if (w.cloudMeanPct != null) ('Cloud cover', 'average ${w.cloudMeanPct!.round()}%'),
     if (press.isNotEmpty) ('Station pressure', press),
   ];
 }
