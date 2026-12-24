@@ -23,14 +23,14 @@ const Duration kMsMinPoll = Duration(seconds: 2);
 
 // ------------------------------------------------------------------------------------------------ formatting
 String msBytes(int? b) {
-  if (b == null) return '—';
+  if (b == null) return 'Unknown';
   if (b < 1000) return '$b bytes';
   if (b < 1000 * 1000) return '${(b / 1000).toStringAsFixed(b < 10000 ? 1 : 0)} KB';
   return '${(b / 1000000).toStringAsFixed(1)} MB';
 }
 
 String msDuration(int? s) {
-  if (s == null || s < 0) return '—';
+  if (s == null || s < 0) return 'Unknown';
   if (s < 60) return '$s s';
   if (s < 3600) return '${s ~/ 60} min';
   if (s < 86400) return '${s ~/ 3600} h ${(s % 3600) ~/ 60} min';
@@ -38,7 +38,7 @@ String msDuration(int? s) {
 }
 
 String msCount(int? n) {
-  if (n == null) return '—';
+  if (n == null) return 'Unknown';
   final s = '$n';
   final b = StringBuffer();
   for (var i = 0; i < s.length; i++) {
@@ -50,7 +50,7 @@ String msCount(int? n) {
 
 /// The first 8 hex of a key, upper-case, as the radio's own screens show it.
 /// The radio's MeshCore ID (first 3 bytes of its key), never a longer fragment.
-String msKeyPrefix(String? key) => key == null || key.length < 6 ? '—' : meshId(key);
+String msKeyPrefix(String? key) => key == null || key.length < 6 ? 'Unknown' : meshId(key);
 
 /// Shows the radio's own refusal text (or a plain default) as an error toast.
 void msShowError(BuildContext context, Object e) {
@@ -190,9 +190,7 @@ class MsNotReady extends StatelessWidget {
           Icons.wifi_off_rounded,
           'Not on Wi-Fi',
           text ??
-              'This phone cannot reach the radio over Wi-Fi. Check that the radio is on Wi-Fi (its Wi-Fi screen shows the '
-                  'address), that the phone is on the same network, and that the radio\'s web console is On. Bluetooth '
-                  'is not affected.',
+              'Check that the radio and this phone are on the same Wi-Fi, and that the web console is on in the radio\'s Wi-Fi settings. Bluetooth keeps working.',
           true,
         ),
       MsLinkStep.wrongRadio => (

@@ -321,7 +321,7 @@ class MsBPoller {
 
 /// "3.9 MB", "512 KB", "800 bytes".
 String msBBytes(int? b) {
-  if (b == null) return 'unknown';
+  if (b == null) return 'Unknown';
   if (b >= 1000 * 1000) return '${(b / (1000 * 1000)).toStringAsFixed(1)} MB';
   if (b >= 1000) return '${(b / 1000).round()} KB';
   return '$b bytes';

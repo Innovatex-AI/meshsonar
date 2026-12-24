@@ -15,7 +15,7 @@ class MsPairedAppsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         key: const Key('ms-paired-apps-screen'),
-        appBar: AppBar(title: const Text('Apps paired with this radio')),
+        appBar: AppBar(title: const Text('Paired apps')),
         body: MsLive<MsTokens>(
           c: c,
           load: (api) => api.tokens(),
@@ -81,7 +81,7 @@ class _AppsBodyState extends State<_AppsBody> {
     final list = widget.live.data.tokens;
     return MsBody(listKey: const Key('ms-paired-apps-list'), children: [
       if (widget.live.refreshError != null) MsBanner('Not updated: ${widget.live.refreshError}'),
-      const MsNote('Up to four apps can be paired with this radio. Pairing a fifth removes the oldest.'),
+      const MsNote('The radio keeps four paired apps. Pairing a fifth removes the oldest.'),
       if (list.isEmpty) const MsNote('No apps are paired.'),
       for (final e in list)
         Padding(
