@@ -239,6 +239,17 @@ void main() {
       expect(seen.last.queryParameters['limit'], '50');
     });
 
+    test('a clock is as wrong as its latest announces say, not as it was over the whole time', () {
+      final d = ClockInsights.parse({
+        'counts': {},
+        'nodes': [
+          {'node': node(k1, 'Orient', 'repeater'), 'severity': 'absurd', 'skewS': -1, 'skewRecentS': -12833000},
+          {'node': node(k2, 'Old', 'repeater'), 'severity': 'warning', 'skewS': 420, 'skewRecentS': null},
+        ],
+      });
+      expect([for (final r in d.nodes) r.skewS], [-12833000, 420]);
+    });
+
     testWidgets('partial data says why; a server without the read says so with Try again', (t) async {
       insightsPagesApiFactory = (b) => InsightsPagesApi(b, client: V1Client(b, client: server(seen, partial: 'Some figures arrive later.')));
       await t.pumpWidget(wrap(const RfHealthPanel(baseUrl: base)));

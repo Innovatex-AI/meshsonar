@@ -443,13 +443,13 @@ class NodePageBody extends StatelessWidget {
 
   Widget _clock(BuildContext context, NodeDetail d, NodeClock? c) {
     final sev = c?.severity ?? d.clockSeverity ?? 'no_clock';
-    final skew = c?.skewS ?? d.clockSkewS;
+    final skew = c?.skewRecentS ?? c?.skewS ?? d.clockSkewS;
     final drift = c?.driftSPerDay ?? d.clockDriftSPerDay;
     return NodeSection(id: 'clock', title: 'Clock', collapsible: true, summary: [clockSeverityLabel(sev), if (skew != null) skewText(skew)].join(' · '), children: [
       KvRow('Clock', clockSeverityLabel(sev), valueKey: const Key('node-clock')),
       if (skew != null) KvRow('Offset', skewText(skew)),
       if (drift != null) KvRow('Drift', driftText(drift)),
-      if (c?.bimodal == true) const KvRow('Note', 'Two different clocks seem to announce this key'),
+      if (c?.bimodal == true) const KvRow('Note', 'It jumps between two times, so it probably restarts without a clock'),
     ]);
   }
 
