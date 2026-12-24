@@ -95,10 +95,10 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
           style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
           icon: const Icon(Icons.verified_user_outlined),
           label: const Text('Claim my radio'),
-          onPressed: connected ? _start : null,
+          onPressed: connected && s.hasKey ? _start : null,
         ),
-        if (!connected)
-          Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Needs a connected radio.', style: t.textTheme.bodySmall)),
+        if (!connected || !s.hasKey)
+          Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text(s.hasKey ? 'Needs a connected radio.' : claimNeedsSetUp, style: t.textTheme.bodySmall)),
       ];
     } else if (!_st.finished) {
       body = [
