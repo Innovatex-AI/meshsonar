@@ -204,7 +204,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         context,
         _note(
           context,
-          'Nothing to drive to within ${units.distance(15000)} of you: every place near you has been driven and answered.',
+          'Nothing to drive to within ${units.distance(15000)} of you.',
         ),
       );
     }
@@ -214,8 +214,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Dot: driven, but no repeater answered. Ring: nobody has driven there yet. '
-            'Nearest first, within ${units.distance(15000)}.${widget.onShow == null ? '' : ' Tap a place to see it on the map.'}',
+            'Dot: driven, no reply. Ring: not driven yet.${widget.onShow == null ? '' : ' Tap a place to see it on the map.'}',
             style: t.textTheme.bodySmall?.copyWith(
               color: t.colorScheme.onSurfaceVariant,
             ),
@@ -244,7 +243,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
       bearingDegrees(me.latitude, me.longitude, x.lat, x.lon),
     );
     final what = silent
-        ? 'No reply (${x.pings} ping${x.pings == 1 ? '' : 's'}, no repeater answered)'
+        ? 'No reply to ${x.pings} ping${x.pings == 1 ? '' : 's'}'
         : 'Nobody has driven here yet';
     final show = widget.onShow;
     return AppListTile(
