@@ -146,6 +146,13 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   /// GET_STATS sub-types (and -1 = GET_BATT_AND_STORAGE) this radio said it does not support; never asked again.
   final Set<int> _unsupported = {};
 
+  /// MeshSonar commands written with [sendNoReply] whose first answer is still open: a radio that knows them says nothing,
+  /// one that does not (any of them over Wi-Fi up to firmware 2.3) answers ERR(UNSUPPORTED_CMD), which must not be taken
+  /// for the reply to the next command.
+  final Set<int> _noReplyOpen = {};
+  final Set<int> _noReplyKnown = {};
+  final Set<int> _noReplyRefused = {};
+
   int? _maxChannels;
   int? _firmwareVerCode;
   DeviceInfoFrame? _deviceInfo;
@@ -288,6 +295,19 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
         sync.acceptLate(f);
         return;
       }
+    }
+    if (_noReplyOpen.isNotEmpty) {
+      if (f is ErrFrame && f.code == ErrCode.unsupportedCmd) {
+        final code = _noReplyOpen.first;
+        _noReplyOpen.remove(code);
+        _noReplyRefused.add(code);
+        strayFrames++;
+        _log(LinkLogKind.stray, '${describeReplyForLog(data)}: the radio does not know MeshSonar 0x${code.toRadixString(16)}, not sent again on this link', code: data[0]);
+        return;
+      }
+      // The radio is past them, without a word.
+      _noReplyKnown.addAll(_noReplyOpen);
+      _noReplyOpen.clear();
     }
     final multi = _multi;
     if (multi != null) {
@@ -770,10 +790,12 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
 
   /// Writes one frame through the command queue without waiting for a reply: the MeshSonar backlog commands
   /// (lib/radio/radio_backlog.dart) are answered by push frames, which arrive on [rawPushes]. An OK/ERR the radio may
-  /// also send is a stray and is discarded. [log] false: no link log line (the thousands of FX_DATA frames of a file
-  /// transfer, lib/radio/radio_fx.dart).
+  /// also send is a stray and is discarded, and a command the radio refused is not sent again on this link. [log] false:
+  /// no link log line (the thousands of FX_DATA frames of a file transfer, lib/radio/radio_fx.dart).
   Future<void> sendNoReply(Uint8List frame, {int priority = CommandPriority.background, bool log = true}) => _commands.run(() async {
         if (!isConnected) throw StateError('radio not connected');
+        if (_noReplyRefused.contains(frame[0])) return;
+        if (!_noReplyKnown.contains(frame[0])) _noReplyOpen.add(frame[0]);
         if (log) _log(LinkLogKind.command, 'MeshSonar 0x${frame[0].toRadixString(16)} (${frame.length} bytes)', code: frame[0]);
         await _transport.send(frame);
       }, priority: priority);

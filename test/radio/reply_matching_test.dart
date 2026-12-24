@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/radio/command_queue.dart';
 import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/crypto.dart';
 import 'package:meshsonar/radio/inbound.dart';
@@ -56,6 +57,27 @@ void main() {
     expect(radio.commands.map((f) => f[0]).take(4), [Cmd.deviceQuery, Cmd.appStart, Cmd.setDeviceTime, Cmd.getDeviceTime]);
     expect(link.radioClockAheadSecs, inInclusiveRange(89, 91));
     expect(lines(), contains('clock: the radio refused the phone time (ILLEGAL_ARG); it is'));
+  });
+
+  test('a MeshSonar command the radio does not know: its error is not the answer to the next command, and it is not sent again', () async {
+    radio.addContact(bob);
+    await open();
+    unawaited(link.sendNoReply(Uint8List.fromList([0xE0, 3]), priority: CommandPriority.admin));
+    expect((await link.getContactByKey(bob))?.publicKeyHex, bob);
+    await link.sendNoReply(Uint8List.fromList([0xE0, 3]));
+    expect(radio.commands.where((f) => f[0] == 0xE0), hasLength(1));
+  });
+
+  test('a radio that takes a MeshSonar command without a word: a later "unsupported" belongs to its own command', () async {
+    radio.addContact(bob);
+    await open();
+    radio.loseReply(0xE0, count: 2);
+    unawaited(link.sendNoReply(Uint8List.fromList([0xE0, 3]), priority: CommandPriority.admin));
+    expect(await link.getContactByKey(bob), isNotNull);
+    unawaited(link.sendNoReply(Uint8List.fromList([0xE0, 3]), priority: CommandPriority.admin));
+    final f = await link.sendToolCommand(Uint8List.fromList([Cmd.getStats, 0]));
+    expect(f, isA<ErrFrame>());
+    expect(radio.commands.where((f) => f[0] == 0xE0), hasLength(2));
   });
 
   test('a reply that comes after its command timed out is discarded; the next command gets ITS OWN reply', () async {
