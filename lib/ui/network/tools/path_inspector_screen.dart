@@ -204,7 +204,11 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
-    if (!mounted || text.isEmpty) return;
+    if (!mounted) return;
+    if (text.isEmpty) {
+      setState(() => _inputError = 'The clipboard is empty. Copy a path first.');
+      return;
+    }
     setState(() {
       _text.text = text;
       _inputError = null;

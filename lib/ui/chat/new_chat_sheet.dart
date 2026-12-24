@@ -183,7 +183,11 @@ class _NewChatBodyState extends State<_NewChatBody> {
   Future<void> _pasteFromClipboard() async {
     final d = await Clipboard.getData(Clipboard.kTextPlain);
     final t = d?.text?.trim();
-    if (t == null || t.isEmpty || !mounted) return;
+    if (!mounted) return;
+    if (t == null || t.isEmpty) {
+      setState(() => _error = 'The clipboard is empty. Copy the link first.');
+      return;
+    }
     setState(() {
       _link.text = t;
       _error = null;

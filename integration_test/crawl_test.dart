@@ -364,7 +364,12 @@ class _Crawler {
   }
 
   Future<bool> _step(String id, double scroll) async {
-    final i = await _find(id, scroll);
+    var i = await _find(id, scroll);
+    // On the way back in a page may still wait for its list.
+    for (var n = 0; i == null && n < 4; n++) {
+      await pumpFor(t, const Duration(milliseconds: 700));
+      i = await _find(id, scroll);
+    }
     if (i == null) return false;
     await t.tapAt(i.center);
     await pumpFor(t, const Duration(milliseconds: 900));
@@ -611,6 +616,13 @@ void main() {
             await pumpFor(t, const Duration(milliseconds: 300));
             await t.tap(strip);
             await pumpFor(t, const Duration(milliseconds: 1500));
+            // A page that opened inside the section (an Analytics page, a channel) stays open: back to the section's list.
+            final header = find.byKey(const Key('in-place-back')).hitTestable();
+            final list = header.evaluate().isNotEmpty ? header : find.byKey(const Key('channel-back')).hitTestable();
+            if (list.evaluate().isNotEmpty) {
+              await t.tap(list.first);
+              await pumpFor(t, const Duration(milliseconds: 800));
+            }
           }
         }
       }

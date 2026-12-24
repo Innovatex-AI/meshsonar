@@ -25,6 +25,7 @@ import 'package:meshsonar/ui/network/network_share.dart';
 import 'package:meshsonar/ui/network/nodes/node_screen.dart';
 import 'package:meshsonar/ui/network/nodes/nodes_section.dart';
 import 'package:meshsonar/ui/network/nodes/observer_screen.dart';
+import 'package:meshsonar/ui/shell/shell_controller.dart';
 import 'package:meshsonar/ui/theme.dart';
 
 import '../../support/definition_v1.dart';
@@ -450,6 +451,36 @@ void main() {
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
     await settle(t);
     expect(find.byKey(const Key('region-offline-empty')), findsOneWidget);
+  });
+
+  testWidgets('observer page: "Nodes it hears" moves to the list and "Open the map" leaves for the live map', (t) async {
+    t.view.physicalSize = const Size(1170, 2532);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    // Pages open on the root navigator, above the tabs, so the button has to find the running shell itself.
+    final shell = ShellController(initial: AppTab.network);
+    ShellController.active = shell;
+    addTearDown(() => ShellController.active = null);
+    ActiveMapDefinition.notifier.value = MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
+    addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
+    await t.pumpWidget(app(Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const NetworkObserverScreen(baseUrl: base, regionSlug: 'cmh', observerId: westside))), child: const Text('go')))));
+    await t.tap(find.text('go'));
+    await settle(t);
+    final link = find.byKey(const Key('link-observer-nodes'));
+    await t.ensureVisible(link);
+    await settle(t);
+    final top = find.byKey(const Key('node-section-observer-top'), skipOffstage: false);
+    expect(t.getTopLeft(top).dy, greaterThan(844), reason: 'the list starts below the screen');
+    await t.tap(link);
+    await settle(t);
+    expect(t.getTopLeft(top).dy, inInclusiveRange(0, 700));
+    final open = find.byKey(const Key('map-preview-open'), skipOffstage: false);
+    await t.ensureVisible(open);
+    await settle(t);
+    await t.tap(open);
+    await settle(t);
+    expect(find.byType(NetworkObserverScreen), findsNothing);
+    expect(shell.tab, AppTab.network);
   });
 
   testWidgets('observer page: metrics charts, neighbour report, star and share', (t) async {

@@ -21,7 +21,7 @@ List<Widget> aboutSectionRows(BuildContext context) {
         subtitle: const Text('What went wrong, how it works, report a problem.'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () {
-          final shell = ShellScope.maybeRead(context);
+          final shell = ShellController.of(context);
           if (shell != null) {
             shell.openMore(MoreItem.help);
           } else {

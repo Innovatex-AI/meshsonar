@@ -233,7 +233,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
                           key: const Key('drives-empty-start'),
                           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                           onPressed: () {
-                            final shell = ShellScope.maybeRead(context);
+                            final shell = ShellController.of(context);
                             Navigator.of(context).popUntil((r) => r.isFirst);
                             shell?.select(AppTab.drive);
                           },

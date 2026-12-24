@@ -132,7 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       AppScope.read(context).openWebPage('/terms');
       return;
     }
-    final shell = ShellScope.maybeRead(context);
+    final shell = ShellController.of(context);
     if (shell != null) {
       shell.openMore(MoreItem.help);
       return;

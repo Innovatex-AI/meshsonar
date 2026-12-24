@@ -237,7 +237,11 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
-    if (!mounted || text.isEmpty) return;
+    if (!mounted) return;
+    if (text.isEmpty) {
+      setState(() => _inputError = 'The clipboard is empty. Copy a packet id first.');
+      return;
+    }
     await _open(text);
   }
 

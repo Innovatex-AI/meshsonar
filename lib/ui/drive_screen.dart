@@ -124,7 +124,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
     super.didChangeDependencies();
     _feedback = DeviceFeedbackScope.of(context);
     _visible = TickerMode.valuesOf(context).enabled;
-    final shell = ShellScope.maybeRead(context);
+    final shell = ShellController.of(context);
     if (!identical(shell, _shell)) {
       _shell?.removeListener(_shellChanged);
       _shell = shell;

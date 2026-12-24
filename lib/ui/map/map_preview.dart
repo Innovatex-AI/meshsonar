@@ -273,7 +273,7 @@ class MapPreview extends StatelessWidget {
   void _open(BuildContext context) {
     final at = openAt;
     if (at == null) return;
-    final shell = ShellScope.maybeOf(context);
+    final shell = ShellController.of(context);
     final z = openZoom ?? zoom;
     switch (shell?.tab) {
       case AppTab.network:

@@ -442,7 +442,15 @@ class _ImportSheetState extends State<_ImportSheet> {
 
   Future<void> _paste() async {
     final s = await widget.pasteText();
-    if (s != null && mounted) setState(() => text.text = s);
+    if (!mounted) return;
+    setState(() {
+      if (s == null || s.trim().isEmpty) {
+        error = 'The clipboard is empty. Copy the backup first.';
+      } else {
+        text.text = s;
+        error = null;
+      }
+    });
   }
 
   Future<void> _open() async {

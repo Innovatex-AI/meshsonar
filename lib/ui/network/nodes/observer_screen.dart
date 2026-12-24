@@ -13,6 +13,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../../core/network_request.dart';
 import '../../../core/time_format.dart';
@@ -144,12 +145,14 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
       Navigator.of(context).push(MaterialPageRoute<void>(settings: RouteSettings(name: path), builder: (_) => SitePageView(baseUrl: baseUrl, path: path, title: title)));
 
   /// "Nodes it hears": opens "Heard most" and brings it into view.
-  void _showHeardMost() {
-    _topOpen.expand();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _topKey.currentContext;
-      if (c != null && mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250), alignment: 0.1);
-    });
+  /// Opens "Heard most" and moves to it once the fold is open: before that the page may be too short to bring it up.
+  Future<void> _showHeardMost() async {
+    if (!_topOpen.isExpanded) {
+      _topOpen.expand();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    final c = _topKey.currentContext;
+    if (c != null && c.mounted) await Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250), alignment: 0.05);
   }
 
   @override
@@ -199,6 +202,8 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     ];
     return ListView(
       key: const Key('observer-page'),
+      // "Nodes it hears" moves down to a section, so all of them are there from the start (a dozen at most).
+      scrollCacheExtent: const ScrollCacheExtent.pixels(20000),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
       children: [

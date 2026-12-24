@@ -14,6 +14,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **My reports** opens on a phone that is not set up yet (it was blank). Alerts per conversation lists every channel.
 - Connecting a radio for the first time: the antenna question stays up while the connect page closes, and is asked once.
 - A long chart on a repeater, node or observer page opens as a table again (the page broke).
+- "Open the map" on a repeater's, node's or observer's page opens the map (it did nothing), and "Nodes it hears" moves to the list.
+- Every Paste button says so when the clipboard is empty.
 - Small maps inside a page no longer stop the page from scrolling, and the trace map names its repeaters.
 - While you place a privacy zone, the map key no longer covers the circle.
 - **Every map works the same way, in the app and on the website.** Repeaters show their names. Layers, filters, marker states and tool names use the same words in both. Filters have one Clear filters button, and the map says so when nothing matches.

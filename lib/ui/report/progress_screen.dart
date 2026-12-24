@@ -127,7 +127,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 key: const Key('progress-empty-start'),
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: () {
-                  final shell = ShellScope.maybeRead(context);
+                  final shell = ShellController.of(context);
                   Navigator.of(context).popUntil((r) => r.isFirst);
                   shell?.select(AppTab.drive);
                 },

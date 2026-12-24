@@ -90,7 +90,7 @@ class _ToolsTabState extends State<ToolsTab> {
     final nav = _nav.currentState;
     if (nav == null) return;
     if (!toolsItems.contains(item)) {
-      ShellScope.maybeRead(context)?.openMore(item);
+      ShellController.of(context)?.openMore(item);
       return;
     }
     // The Drives list reads from disk: refresh it whenever it is opened.
@@ -131,7 +131,7 @@ class ToolsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final t = Theme.of(context);
-    final shell = ShellScope.maybeRead(context);
+    final shell = ShellController.of(context);
     Widget header(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
           child: Semantics(header: true, child: Text(text, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.primary))),

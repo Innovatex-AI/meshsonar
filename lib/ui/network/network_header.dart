@@ -24,7 +24,7 @@ import '../design/app_surfaces.dart' show AppAction, showAppActionSheet, showApp
 import '../design/app_symbols.dart';
 import '../../core/time_format.dart' show relativeTime;
 import '../region/region_common.dart' show groupInt;
-import '../shell/shell_controller.dart' show ShellScope;
+import '../shell/shell_controller.dart' show ShellController;
 import '../theme.dart';
 import '../design/adaptive_tiles.dart';
 
@@ -373,7 +373,7 @@ class _PulseTile extends StatelessWidget {
       onTap: link == null
           ? null
           : () {
-              final shell = ShellScope.maybeRead(context);
+              final shell = ShellController.of(context);
               if (shell == null) return;
               if (inSheet) Navigator.of(context).maybePop();
               shell.openNetwork(link);

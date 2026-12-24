@@ -74,7 +74,7 @@ class _MoreTabState extends State<MoreTab> {
     final nav = _nav.currentState;
     if (nav == null) return;
     if (toolsItems.contains(item) || item == MoreItem.radio || item == MoreItem.repeaters) {
-      ShellScope.maybeRead(context)?.openMore(item);
+      ShellController.of(context)?.openMore(item);
       return;
     }
     // Items that are a place in Settings open its section page (and its page) over the Settings list.
