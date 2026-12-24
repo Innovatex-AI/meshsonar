@@ -1340,7 +1340,7 @@ meshsonar-infra planning `stream-7-data-collection.md`.
   on disk for 1 hour (and is dropped when the server's weather is erased or the Weather switch goes off), `pending` / `disabled` / `unavailable` are asked again only after 5 minutes, at most 50 asks a
   minute, and a failed ask shows the stored copy as "Offline - as of ...". Content: summary tiles (temperature, dew
   point, humidity, wind with the compass point it comes from, precipitation, cloud, station pressure), charts with
-  the Chart / Table switch (temperature and dew point, wind, air pressure) and "All hourly values". Pressure compares
+  the Chart / Table switch (temperature and dew point, wind, air pressure) and one closed "Charts and hourly values" line. Pressure compares
   the weather model's station pressure ("model value for about a 5 km cell") with the phone barometer ("cabin
   pressure") and says the mean difference over the hours both have. Units follow the per-quantity choices
   (temperature, speed, pressure, precipitation mm / in with distance). States: not looked up yet (the server checks

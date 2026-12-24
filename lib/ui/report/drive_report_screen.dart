@@ -408,9 +408,7 @@ class _Highlights extends StatelessWidget {
     final items = <(IconData, Color, String)>[];
     if (r.earlierDrives == 0 && r.cells.isNotEmpty) {
       items.add((Icons.flag_outlined, c.primary, 'First drive on this phone: every cell is new.'));
-    } else if (r.newGrids > 0) {
-      items.add((Icons.grid_on, c.primary, '${r.newGrids} cell${r.newGrids == 1 ? '' : 's'} you had never driven before.'));
-    }
+    } // new cells on a later drive: the "+N new" badge above
     final newReps = r.newRepeaters;
     if (newReps.isNotEmpty && r.earlierDrives > 0) {
       final names = newReps.take(3).map((x) => s.repeaterName(x.id) ?? (x.label == unknownHop ? 'an unknown one (${meshId(x.id)})' : x.label)).join(', ');
@@ -582,15 +580,6 @@ class _CellMap extends StatelessWidget {
           const SizedBox(width: 4),
           Text('new', style: t.textTheme.labelSmall),
         ]),
-      ),
-      const SizedBox(height: 4),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(
-          '${r.gridsMapped} cell${r.gridsMapped == 1 ? '' : 's'} · ${r.gridsWithCoverage} heard · ${r.newGrids} new',
-          key: const Key('report-grid-caption'),
-          style: t.textTheme.bodySmall,
-        ),
       ),
     ]);
   }
@@ -789,7 +778,7 @@ class _Spots extends StatelessWidget {
               Row(children: [
                 Icon(icon, color: color, size: 20),
                 const SizedBox(width: 6),
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                Flexible(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
               ]),
               const SizedBox(height: 8),
               Text('${c.heardPercent}%', style: numberStyle(context, size: 30, color: color)),
@@ -824,24 +813,17 @@ class _Spots extends StatelessWidget {
   }
 }
 
-/// Round 5 D-11: one group for the radio charts. Each row is a one-line reading; tapping it opens (and closes) its chart
-/// under it. Only the rows the drive has data for are listed; the noise floor row is always there.
-class _RadioDetails extends StatefulWidget {
+/// Round 5 D-11: one group for the radio charts, as [ReadingRows]. Only the rows the drive has data for are listed; the noise
+/// floor row is always there.
+class _RadioDetails extends StatelessWidget {
   final DriveReport report;
   const _RadioDetails({required this.report});
-  @override
-  State<_RadioDetails> createState() => _RadioDetailsState();
-}
-
-class _RadioDetailsState extends State<_RadioDetails> {
-  final Set<String> _open = {};
 
   @override
   Widget build(BuildContext context) {
-    final r = widget.report;
+    final r = report;
     final rf = r.rf;
     final u = AppScope.unitsOf(context);
-    final t = Theme.of(context);
     final rows = <(String, IconData, String, Widget)>[
       ('noise', Icons.graphic_eq, noiseReading(rf), NoiseSection(key: const Key('report-noise'), report: r)),
       if (rf.rssiSeries.isNotEmpty) ('rssi', Icons.network_cell, rssiReading(rf), RssiSection(key: const Key('report-rssi'), report: r)),
@@ -855,34 +837,7 @@ class _RadioDetailsState extends State<_RadioDetails> {
     return _Panel(
       key: const Key('report-radio-details'),
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, indent: 14, endIndent: 14),
-          Builder(builder: (context) {
-            final (id, icon, reading, chart) = rows[i];
-            final open = _open.contains(id);
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              InkWell(
-                key: Key('radio-row-$id'),
-                onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    child: Row(children: [
-                      Icon(icon, size: 20, color: t.colorScheme.onSurfaceVariant),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(reading, key: Key('radio-reading-$id'), style: t.textTheme.bodyLarge)),
-                      Icon(open ? Icons.expand_less : Icons.expand_more, color: t.colorScheme.onSurfaceVariant),
-                    ]),
-                  ),
-                ),
-              ),
-              if (open) Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: chart),
-            ]);
-          }),
-        ],
-      ]),
+      child: ReadingRows(rows: rows),
     );
   }
 }

@@ -360,6 +360,13 @@ void main() {
     testWidgets('the new layers are rows with the definition\'s names, and their keys read the definition\'s labels', (t) async {
       final m = await openSheet(t);
       final d = MapDefinition.parse(_body);
+      // Folded, one tap away; with nothing else to fold beside it a layer is its own row.
+      for (final id in ['coverage', 'repeaters']) {
+        final fold = find.byKey(Key('layers-more-$id-toggle'), skipOffstage: false);
+        if (fold.evaluate().isEmpty) continue;
+        await t.tap(fold);
+        await t.pumpAndSettle();
+      }
       for (final id in ['redundancy', 'snrlinks', 'estimated']) {
         expect(find.byKey(Key('layer-$id'), skipOffstage: false), findsOneWidget, reason: id);
       }

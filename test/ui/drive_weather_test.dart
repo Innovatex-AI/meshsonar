@@ -121,6 +121,12 @@ Future<void> toWeather(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The charts and the hourly table are one closed line under the numbers.
+Future<void> openCharts(WidgetTester tester) async {
+  await tester.scrollUntilVisible(find.byKey(const Key('weather-hourly')), 300, scrollable: _list);
+  await tapVisible(tester, find.text('Charts and hourly values'));
+}
+
 String text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
 /// Every string drawn by Text widgets inside the weather block (including the collapsed hourly table), joined.
@@ -144,6 +150,8 @@ void main() {
       expect(text(tester, 'weather-tile-precip'), '0.6 mm');
       expect(text(tester, 'weather-tile-cloud'), '80% on average');
       expect(text(tester, 'weather-tile-pressure'), '1010.2 hPa to 1012.4 hPa');
+      expect(find.byKey(const Key('chart-weather-temp')), findsNothing, reason: 'closed until asked for');
+      await openCharts(tester);
       expect(find.byKey(const Key('chart-weather-temp')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Temperature \(°C\)\. 3 hours, temperature from 11 °C to 13 °C')), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('chart-weather-wind')), 300, scrollable: _list);
@@ -175,13 +183,12 @@ void main() {
     testWidgets('the Chart/Table switch shows every hour; all hourly values are listed with precipitation and cloud', (tester) async {
       await open(tester);
       await toWeather(tester);
+      await openCharts(tester);
       await tester.scrollUntilVisible(find.byKey(const Key('chart-weather-temp-toggle')), 300, scrollable: _list);
       await tapVisible(tester, find.descendant(of: find.byKey(const Key('chart-weather-temp-toggle')), matching: find.text('Table')));
       expect(find.byKey(const Key('chart-weather-temp-table')), findsOneWidget);
       expect(find.text('11 °C'), findsWidgets);
       expect(find.text('13 °C'), findsWidgets);
-      await tester.scrollUntilVisible(find.byKey(const Key('weather-hourly')), 300, scrollable: _list);
-      await tapVisible(tester, find.byKey(const Key('weather-hourly')));
       await tester.scrollUntilVisible(find.text('0.4 mm'), 300, scrollable: _list);
       expect(find.text('0.4 mm'), findsOneWidget);
       expect(find.text('90%'), findsOneWidget);
@@ -220,10 +227,11 @@ void main() {
       });
       await openReport(tester, h);
       await toWeather(tester);
+      await openCharts(tester);
       await tester.scrollUntilVisible(find.byKey(const Key('chart-weather-pressure')), 300, scrollable: _list);
       expect(find.bySemanticsLabel(RegExp(r'Weather model station pressure from 1010\.2 hPa to 1012\.4 hPa over 3 hours\. 3 phone barometer readings\. The phone read higher than the weather model by 1\.7 hPa on average over 2 hours')),
           findsOneWidget);
-      expect(find.textContaining('Station pressure: a model value for about a 5 km cell'), findsOneWidget);
+      expect(find.textContaining('From a weather model for the area (about 5 km)', skipOffstage: false), findsOneWidget);
       expect(find.textContaining('Phone barometer: measured inside the car (cabin pressure)'), findsOneWidget);
       expect(find.byKey(const Key('weather-pressure-compare')), findsOneWidget);
       await tapVisible(tester, find.descendant(of: find.byKey(const Key('chart-weather-pressure-toggle')), matching: find.text('Table')));
@@ -237,6 +245,7 @@ void main() {
     testWidgets('no phone barometer readings: says there is nothing to compare, invents nothing', (tester) async {
       await open(tester);
       await toWeather(tester);
+      await openCharts(tester);
       await tester.scrollUntilVisible(find.byKey(const Key('weather-pressure-nophone')), 300, scrollable: _list);
       expect(find.byKey(const Key('weather-pressure-compare')), findsNothing);
     });

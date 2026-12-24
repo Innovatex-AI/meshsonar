@@ -95,7 +95,6 @@ void main() {
     expect(find.textContaining('New repeater heard: an unknown one (E5F6)'), findsOneWidget);
     expect(find.textContaining('isn\'t on MeshSonar\'s list'), findsOneWidget);
     expect(find.byKey(const Key('report-map')), findsOneWidget);
-    expect(find.textContaining('3 cells'), findsOneWidget);
 
     final list = find.descendant(of: find.byKey(const Key('report-list')), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.byKey(const Key('report-snr-chart')), 200, scrollable: list);

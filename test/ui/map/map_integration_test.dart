@@ -138,6 +138,8 @@ void main() {
       // What this server cannot give (Predicted, Heard by phones: no coverageV2) is in the one "Not on this map" line.
       await t.tap(find.byKey(const Key('layers-not-here-toggle'), skipOffstage: false));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('layers-more-repeaters-toggle'), skipOffstage: false));
+      await t.pumpAndSettle();
       for (final key in [
         'layer-network-coverage', 'layer-heardcells', 'layer-predicted', 'layer-hexes', 'layer-pings', //
         'layer-phones', 'layer-observers', 'layer-region-repeaters', 'layer-labels', 'layer-network', 'layer-links', 'layer-borders',
