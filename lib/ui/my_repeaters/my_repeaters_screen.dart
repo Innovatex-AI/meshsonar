@@ -1,6 +1,6 @@
 // My repeaters (app 1.0, build 100): the repeaters and rooms the person claimed or starred, wherever they are, with one status
-// word each (OK, Weak, Quiet), the figures an owner checks (last heard, relays, uptime, signal, listening stations) and the alert
-// switch. A tap opens the repeater's page (health, neighbours, traffic, reach, battery, clock, and "With your radio" to log in).
+// word each (Active, Quiet, Not heard lately), the figures an owner checks (last heard, relays, uptime, signal, listening stations), the
+// status checks through the person's own radio (lib/app/repeater_checks.dart) and the alert switch. A tap opens the repeater's page (health, neighbours, traffic, reach, battery, clock, and "With your radio" to log in).
 //
 // Data: `GET /v1/insights/repeaters?keys=` on the hub (every region, one call). The list of keys is sent to the server only for
 // that read and, with alerts on, to the repeater watch (lib/app/my_repeater_alerts.dart).
@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../app/my_repeater_alerts.dart';
+import '../../app/repeater_checks.dart';
 import '../../core/node_claim.dart';
 import '../../core/repeater_watch_api.dart';
 import '../../core/server_url.dart' show defaultServerUrl;
@@ -26,6 +27,7 @@ import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/nodes/node_ui.dart' show readableName;
 import '../network/packets/packet_ui.dart' show dotJoin, snrText;
+import '../radios/repeater_admin/admin_common.dart' show uptimeText;
 import '../region/region_common.dart' show groupInt;
 import 'my_repeaters_common.dart';
 import '../network/nodes/checkup_card.dart' show checkupColour;
@@ -55,6 +57,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   DateTime? _loadedAt;
   int _gen = 0;
   MyRepeaterAlerts? _alerts;
+  RepeaterChecks? _checks;
 
   @override
   void didChangeDependencies() {
@@ -65,6 +68,11 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
       _alerts = a..addListener(_changed);
       unawaited(a.load());
     }
+    final c = repeaterChecksOf(context);
+    if (!identical(c, _checks)) {
+      _checks?.removeListener(_changed);
+      _checks = c?..addListener(_changed);
+    }
   }
 
   void _changed() {
@@ -74,6 +82,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
   @override
   void dispose() {
     _alerts?.removeListener(_changed);
+    _checks?.removeListener(_changed);
     super.dispose();
   }
 
@@ -93,7 +102,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
       final rows = await api.repeatersByKeys(keys);
       if (!mounted || g != _gen) return;
       setState(() {
-        _rows = myRepeatersRanked(rows.where((r) => r.role == 'repeater' || r.role == 'room'));
+        _rows = myRepeatersRanked(rows.where((r) => r.role == 'repeater' || r.role == 'room'), widget.clock());
         _loadedAt = widget.clock().toUtc();
         _state = _Load.ready;
       });
@@ -123,6 +132,11 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     } finally {
       api.close();
     }
+  }
+
+  String _nameOf(String key) {
+    final r = _rows.where((r) => r.key == key).firstOrNull;
+    return r == null ? key.substring(0, 8) : readableName(_labelOf(r) ?? r.label);
   }
 
   /// The owner's own name for a claimed repeater, else the network name.
@@ -174,8 +188,12 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
-          if (_rows.isNotEmpty) _Summary(rows: _rows),
+          if (_rows.isNotEmpty) _Summary(rows: _rows, now: widget.clock()),
           const SizedBox(height: Gap.m),
+          if (_checks != null && _checks!.owned().isNotEmpty) ...[
+            ChecksCard(checks: _checks!, nameOf: _nameOf),
+            const SizedBox(height: Gap.m),
+          ],
           if (a != null) AlertsCard(alerts: a),
           const SizedBox(height: Gap.m),
           if (_rows.isEmpty)
@@ -199,6 +217,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
                 alertsOn: a?.enabled ?? false,
                 clock: widget.clock,
                 checkup: _checkups[r.key],
+                check: _checks?.owned().contains(r.key) == true ? _checks!.lastOf(r.key) : null,
+                checkGaveUp: _checks?.gaveUp(r.key) ?? false,
                 onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key),
               ),
           ],
@@ -233,18 +253,19 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
 class _Summary extends StatelessWidget {
   final List<RepeaterInsight> rows;
-  const _Summary({required this.rows});
+  final DateTime now;
+  const _Summary({required this.rows, required this.now});
 
   @override
   Widget build(BuildContext context) {
-    int n(OwnerStatus s) => rows.where((r) => ownerStatusOf(r.status) == s).length;
+    int n(OwnerStatus s) => rows.where((r) => ownerStatusOf(r, now) == s).length;
     final quiet = n(OwnerStatus.quiet), weak = n(OwnerStatus.weak), ok = n(OwnerStatus.ok);
     final t = Theme.of(context);
     final head = quiet > 0
-        ? '$quiet ${quiet == 1 ? 'repeater is' : 'repeaters are'} quiet'
+        ? '$quiet ${quiet == 1 ? 'repeater' : 'repeaters'} not heard lately'
         : weak > 0
-            ? '$weak ${weak == 1 ? 'repeater is' : 'repeaters are'} heard less often'
-            : 'All ${rows.length} ${rows.length == 1 ? 'repeater is' : 'repeaters are'} on air';
+            ? '$weak ${weak == 1 ? 'repeater is' : 'repeaters are'} quiet'
+            : 'All ${rows.length} ${rows.length == 1 ? 'repeater is' : 'repeaters are'} active';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(header: true, child: Text(head, key: const Key('my-repeaters-head'), style: t.textTheme.titleLarge)),
       const SizedBox(height: Gap.s),
@@ -303,6 +324,10 @@ class MyRepeaterTile extends StatelessWidget {
 
   /// The check-up; its headline shows under the figures when it needs a look or is down.
   final NodeCheckup? checkup;
+
+  /// The last status check over the person's own radio.
+  final RepeaterCheck? check;
+  final bool checkGaveUp;
   const MyRepeaterTile({
     super.key,
     required this.row,
@@ -313,6 +338,8 @@ class MyRepeaterTile extends StatelessWidget {
     this.alertsOn = false,
     this.clock = DateTime.now,
     this.checkup,
+    this.check,
+    this.checkGaveUp = false,
   });
 
   @override
@@ -321,14 +348,17 @@ class MyRepeaterTile extends StatelessWidget {
     final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') ? checkup : null;
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final r = row;
-    final s = ownerStatusOf(r.status);
+    final s = ownerStatusOf(r, clock());
+    final ck = check;
+    // The check line carries the battery when it is the newer reading.
+    final checkHasBattery = ck?.volts != null && (checkup?.batteryAt == null || !checkup!.batteryAt!.isAfter(ck!.at.add(const Duration(minutes: 1))));
     final heard = r.lastHeardAt == null ? 'Never heard' : 'Heard ${relativeTime(r.lastHeardAt, now: clock())}';
     final figures = dotJoin([
       if (r.relays24h != null) '${groupInt(r.relays24h!)} relayed in 24 h',
       if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'station' : 'stations'}',
       if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
-      if (checkup?.batteryText != null) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
+      if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
     ]);
     final alertLine = !alertsOn
         ? null
@@ -349,6 +379,7 @@ class MyRepeaterTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
         if (figures.isNotEmpty) Text(figures, style: mutedText),
+        if (ck != null) Text(checkLine(ck, clock(), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
         if (cu != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -422,6 +453,72 @@ class _Problem extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// "Checked 4 min ago: 4.02 V, up 12 d 3 h", or why there is nothing to show.
+String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
+  final ago = relativeTime(c.at, now: now);
+  return switch (c.outcome) {
+    CheckOutcome.answered => () {
+        final f = [if (c.volts != null) '${c.volts!.toStringAsFixed(2)} V', if (c.uptimeSecs != null) 'up ${uptimeText(c.uptimeSecs!)}'];
+        return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
+      }(),
+    CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
+    CheckOutcome.noRoute => 'Not checked: your radio has no route to it. Open it and sign in.',
+    CheckOutcome.signIn => 'Not checked yet: open it and sign in with this radio.',
+  };
+}
+
+/// "Check all" and the once-a-day switch, for the repeaters the person claimed.
+class ChecksCard extends StatelessWidget {
+  final RepeaterChecks checks;
+  final String Function(String key) nameOf;
+  const ChecksCard({super.key, required this.checks, required this.nameOf});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = checks;
+    final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
+    final n = c.owned().length;
+    final line = !c.ready
+        ? 'Connect your radio to check them.'
+        : c.checking != null
+            ? 'Asking ${nameOf(c.checking!)} (${c.done + 1} of ${c.total})'
+            : 'Asks ${n == 1 ? 'your claimed repeater' : 'your $n claimed repeaters'} for battery and uptime.';
+    return Container(
+      key: const Key('my-repeaters-checks'),
+      padding: const EdgeInsets.all(Gap.m),
+      decoration: BoxDecoration(
+        color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(Corners.card),
+        border: Border.all(color: t.colorScheme.outlineVariant),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Status check', style: t.textTheme.titleMedium),
+              Semantics(liveRegion: true, child: Text(line, key: const Key('my-repeaters-check-line'), style: muted)),
+            ]),
+          ),
+          const SizedBox(width: Gap.s),
+          if (c.running)
+            OutlinedButton(key: const Key('my-repeaters-check-stop'), onPressed: c.stop, child: const Text('Stop'))
+          else
+            FilledButton(key: const Key('my-repeaters-check-all'), onPressed: c.ready ? () => unawaited(c.checkAll()) : null, child: const Text('Check all')),
+        ]),
+        AppSwitchListTile(
+          key: const Key('my-repeaters-check-daily'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Check once a day'),
+          subtitle: Text('While the app is open and your radio is connected. Only repeaters your radio reaches directly.', style: muted),
+          value: c.daily,
+          onChanged: (on) => unawaited(c.setDaily(on)),
+        ),
+      ]),
+    );
+  }
 }
 
 /// The alerts card: off = what it does and a button; on = the quiet time, with Change and Turn off.

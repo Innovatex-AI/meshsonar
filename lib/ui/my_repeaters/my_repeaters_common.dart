@@ -1,38 +1,51 @@
 // Shared bits of My repeaters (app 1.0): the owner's status words, their colours and pill, the order, figure formats, and where
 // the alerts controller lives (one per app, file next to the UI preferences).
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../app/my_repeater_alerts.dart';
+import '../../app/repeater_checks.dart';
+import '../../core/app_foreground.dart';
+import '../../core/node_claim.dart' show ClaimNodeType;
 import '../../core/v1/insights_api.dart';
+import '../../radio/inbound.dart' show RadioContact;
+import '../../radio/protocol.dart' show AdvType;
+import '../../radio/radio_session_impl.dart' show LinkRadioSession;
+import '../../radio/repeater_admin.dart' show RepeaterAdminSession;
 import '../app.dart';
 import '../network/network_context.dart';
 import '../network/nodes/node_ui.dart' show nodeStatusColor;
+import '../radios/admin_launcher.dart' show adminVault;
+import '../radios/rooms/room_bar.dart' show radioIdOf;
 
-/// The three words an owner reads (Andy, 1.0 plan): heard in the last day, heard in the last three days, or longer ago.
+/// How a repeater is doing by when anybody last heard it, in the words the site and the app share: Active within 48 hours, Quiet up to 14 days,
+/// then Not heard lately. The names (ok, weak, quiet) are what the car's list reads.
 enum OwnerStatus { ok, weak, quiet, unknown }
 
-OwnerStatus ownerStatusOf(String insightStatus) => switch (insightStatus) {
-      'active' => OwnerStatus.ok,
-      'degraded' => OwnerStatus.weak,
-      'silent' => OwnerStatus.quiet,
-      _ => OwnerStatus.unknown,
-    };
+OwnerStatus ownerStatusOf(RepeaterInsight r, DateTime now) {
+  final at = r.lastHeardAt;
+  if (at != null) {
+    final age = now.toUtc().difference(at.toUtc());
+    return age <= const Duration(hours: 48) ? OwnerStatus.ok : (age <= const Duration(days: 14) ? OwnerStatus.weak : OwnerStatus.quiet);
+  }
+  return switch (r.status) { 'active' => OwnerStatus.ok, 'degraded' => OwnerStatus.weak, 'silent' => OwnerStatus.quiet, _ => OwnerStatus.unknown };
+}
 
 String ownerStatusWord(OwnerStatus s) => switch (s) {
-      OwnerStatus.ok => 'OK',
-      OwnerStatus.weak => 'Weak',
-      OwnerStatus.quiet => 'Quiet',
+      OwnerStatus.ok => 'Active',
+      OwnerStatus.weak => 'Quiet',
+      OwnerStatus.quiet => 'Not heard lately',
       OwnerStatus.unknown => 'No data',
     };
 
 /// What each word means, for the pill's long-press and screen readers.
 String ownerStatusMeaning(OwnerStatus s) => switch (s) {
-      OwnerStatus.ok => 'Heard in the last 24 hours',
-      OwnerStatus.weak => 'Heard in the last 3 days, not the last 24 hours',
-      OwnerStatus.quiet => 'Not heard for more than 3 days',
+      OwnerStatus.ok => 'Heard in the last 48 hours',
+      OwnerStatus.weak => 'Last heard 2 to 14 days ago',
+      OwnerStatus.quiet => 'Not heard for more than 14 days',
       OwnerStatus.unknown => 'Not enough data yet',
     };
 
@@ -66,11 +79,11 @@ class OwnerStatusPill extends StatelessWidget {
   }
 }
 
-/// Worst first (Quiet, Weak, no data, OK), then by name.
-List<RepeaterInsight> myRepeatersRanked(Iterable<RepeaterInsight> rows) {
-  int rank(String s) => switch (ownerStatusOf(s)) { OwnerStatus.quiet => 0, OwnerStatus.weak => 1, OwnerStatus.unknown => 2, OwnerStatus.ok => 3 };
+/// Worst first (Not heard lately, Quiet, no data, Active), then by name.
+List<RepeaterInsight> myRepeatersRanked(Iterable<RepeaterInsight> rows, DateTime now) {
+  int rank(RepeaterInsight r) => switch (ownerStatusOf(r, now)) { OwnerStatus.quiet => 0, OwnerStatus.weak => 1, OwnerStatus.unknown => 2, OwnerStatus.ok => 3 };
   return [...rows]..sort((a, b) {
-      final r = rank(a.status).compareTo(rank(b.status));
+      final r = rank(a).compareTo(rank(b));
       return r != 0 ? r : a.label.toLowerCase().compareTo(b.label.toLowerCase());
     });
 }
@@ -129,3 +142,55 @@ MyRepeaterAlerts myRepeaterAlertsFor(AppState app) => _alerts[app] ??= () {
         ensureKey: app.ensureKey,
       );
     }();
+
+final Expando<RepeaterChecks> _checks = Expando('repeaterChecks');
+RepeaterChecks? _memoryChecks;
+
+/// Tests: the checks used when there is no app above.
+void debugSetRepeaterChecks(RepeaterChecks? c) => _memoryChecks = c;
+
+/// The app's one set of status checks, or null without an app.
+RepeaterChecks? repeaterChecksOf(BuildContext context) {
+  final AppState? app = AppScope.maybeOf(context);
+  return app == null ? _memoryChecks : repeaterChecksFor(app);
+}
+
+/// File repeater_checks.json next to the UI preferences. The home shell starts it, so the once-a-day check does not wait for the screen.
+RepeaterChecks repeaterChecksFor(AppState app) => _checks[app] ??= () {
+      final dir = app.services.uiPrefsFile?.parent;
+      final c = RepeaterChecks(
+        file: dir == null ? null : File('${dir.path}${Platform.pathSeparator}repeater_checks.json'),
+        radio: () {
+          final s = app.radioSession;
+          return s == null || !s.isConnected || !s.supportsRepeaterAdmin ? null : _SessionCheckRadio(s);
+        },
+        owned: () => {
+          for (final c in app.claims.active)
+            if (c.nodeType == ClaimNodeType.repeater || c.nodeType == ClaimNodeType.room) c.pubkey.toLowerCase(),
+        },
+        idle: () => AppForeground.inForeground && !app.driving,
+        onBattery: (key, at, volts) => unawaited(app.repeaterReadings.add(key, at, volts: volts)),
+        clock: app.services.clock,
+      );
+      app.repeaterReadings.onReading = c.noteReading;
+      return c;
+    }();
+
+class _SessionCheckRadio implements CheckRadio {
+  final LinkRadioSession s;
+  const _SessionCheckRadio(this.s);
+
+  @override
+  Future<List<RadioContact>> contacts() async => (await s.getContacts()).contacts;
+
+  @override
+  RepeaterAdminSession session(RadioContact c) => RepeaterAdminSession(
+      radio: s, keyHex: c.publicKeyHex, nodeType: c.type == AdvType.room ? AdvType.room : AdvType.repeater, contactName: c.name, queue: s.remoteQueue, readRetries: 0);
+
+  @override
+  Future<String?> password(String keyHex, {required bool ask}) async {
+    final v = adminVault()..radioId = radioIdOf(s.selfPublicKey);
+    if (!ask && await v.faceIdOn()) return null;
+    return await v.hasSaved(keyHex) ? v.recall(keyHex) : null;
+  }
+}

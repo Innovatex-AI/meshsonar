@@ -1,0 +1,180 @@
+// The owner's status checks (lib/app/repeater_checks.dart): one status request per repeater, no login when the repeater knows this radio, never a
+// flood or a contact written, and a once-a-day check that keeps to its rules.
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/app/repeater_checks.dart';
+import 'package:meshsonar/radio/companion_link.dart';
+import 'package:meshsonar/radio/inbound.dart';
+import 'package:meshsonar/radio/protocol.dart' show Cmd;
+import 'package:meshsonar/radio/remote_request_queue.dart';
+import 'package:meshsonar/radio/repeater_admin.dart';
+
+import '../support/repeater_admin_fake.dart';
+
+Uint8List key(int n) => Uint8List.fromList(List<int>.generate(32, (i) => (n * 7 + i * 3) & 0xff)..[0] = 0xd0 + n);
+
+class _Radio implements CheckRadio {
+  final MeshCoreCompanionLink link;
+  final List<RadioContact> list;
+  final Map<String, String> passwords = {};
+  bool faceId = false;
+  final queue = RemoteRequestQueue();
+  _Radio(this.link, this.list);
+  @override
+  Future<List<RadioContact>> contacts() async => list;
+  @override
+  RepeaterAdminSession session(RadioContact c) => RepeaterAdminSession(radio: link, keyHex: c.publicKeyHex, queue: queue, readRetries: 0);
+  @override
+  Future<String?> password(String k, {required bool ask}) async => faceId && !ask ? null : passwords[k];
+}
+
+void main() {
+  late FakeAdminRepeater near, far, lost;
+  late AdminFakeTransport air;
+  late MeshCoreCompanionLink link;
+  late _Radio radio;
+  late DateTime now;
+  var idle = true, connected = true;
+  final batteries = <String, double>{};
+  final waits = <Duration>[];
+
+  RadioContact contact(FakeAdminRepeater r, int hops) => RadioContact(publicKeyHex: r.keyHex, type: 2, name: r.name, outPathLen: hops, outPath: Uint8List(0));
+
+  setUp(() async {
+    near = FakeAdminRepeater(key: key(1), name: 'Near');
+    far = FakeAdminRepeater(key: key(2), name: 'Far');
+    lost = FakeAdminRepeater(key: key(3), name: 'Lost');
+    air = AdminFakeTransport({for (final r in [near, far, lost]) r.keyHex: r});
+    link = MeshCoreCompanionLink(air, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 60));
+    await link.start();
+    radio = _Radio(link, [contact(near, 0), contact(far, 2), contact(lost, 0xFF)]);
+    for (final r in [near, far, lost]) {
+      air.contacts.add(r.keyHex);
+      r.acl[air.keyHex] = 3; // an earlier admin login from this radio
+      r.sessions.add(air.keyHex);
+    }
+    now = DateTime.utc(2026, 12, 24, 12);
+    idle = connected = true;
+    batteries.clear();
+    waits.clear();
+  });
+  tearDown(() => link.close());
+
+  RepeaterChecks make({File? file, Set<String>? owned}) => RepeaterChecks(
+        radio: () => connected ? radio : null,
+        owned: () => owned ?? {near.keyHex, far.keyHex, lost.keyHex},
+        idle: () => idle,
+        onBattery: (k, at, v) => batteries[k] = v,
+        clock: () => now,
+        delay: (d) async => waits.add(d),
+        file: file,
+      );
+  int sent(int cmd) => air.sentFrames.where((f) => f[0] == cmd).length;
+
+  test('Check all: one status request each, no login, no contact written, and nothing to a repeater without a route', () async {
+    final c = make();
+    await c.checkAll();
+    expect([c.lastOf(near.keyHex)!.outcome, c.lastOf(far.keyHex)!.outcome, c.lastOf(lost.keyHex)!.outcome],
+        [CheckOutcome.answered, CheckOutcome.answered, CheckOutcome.noRoute]);
+    expect(c.lastOf(near.keyHex)!.volts, closeTo(3.86, 0.001));
+    expect(c.lastOf(near.keyHex)!.uptimeSecs, 149365);
+    expect(sent(Cmd.sendStatusReq), 2);
+    expect(sent(Cmd.sendLogin), 0);
+    expect(sent(Cmd.addUpdateContact), 0);
+    expect(batteries.keys.toSet(), {near.keyHex, far.keyHex});
+    expect(waits, [RepeaterChecks.gap], reason: 'a pause between two repeaters');
+    expect(c.running, isFalse);
+  });
+
+  test('silent with the password on the phone: one login, one more request; without it: sign in once', () async {
+    near.acl.clear();
+    near.sessions.clear();
+    far.acl.clear();
+    far.sessions.clear();
+    radio.passwords[near.keyHex] = 'secret';
+    final c = make(owned: {near.keyHex, far.keyHex});
+    await c.checkAll();
+    expect(c.lastOf(near.keyHex)!.outcome, CheckOutcome.answered);
+    expect(sent(Cmd.sendLogin), 1);
+    expect(c.lastOf(far.keyHex)!.outcome, CheckOutcome.signIn);
+  });
+
+  test('once a day: off until turned on, direct repeaters only, not again within 24 hours', () async {
+    final c = make();
+    await c.runDaily();
+    expect(air.sentFrames.where((f) => f[0] == Cmd.sendStatusReq), isEmpty);
+    await c.setDaily(true);
+    expect(sent(Cmd.sendStatusReq), 1);
+    expect(c.lastOf(near.keyHex)!.outcome, CheckOutcome.answered);
+    expect(c.lastOf(far.keyHex), isNull);
+    expect(waits.first.inSeconds, inInclusiveRange(5, 120));
+    now = now.add(const Duration(hours: 23));
+    await c.runDaily();
+    expect(sent(Cmd.sendStatusReq), 1);
+    now = now.add(const Duration(hours: 2));
+    await c.runDaily();
+    expect(sent(Cmd.sendStatusReq), 2);
+    c.dispose();
+  });
+
+  test('once a day keeps quiet during a drive, without a radio, and after a reading the person made', () async {
+    final c = make(owned: {near.keyHex});
+    idle = false;
+    await c.setDaily(true);
+    idle = true;
+    connected = false;
+    await c.runDaily();
+    connected = true;
+    c.noteReading(near.keyHex, now, 3.9);
+    await c.runDaily();
+    expect(sent(Cmd.sendStatusReq), 0);
+    expect(c.lastOf(near.keyHex)!.volts, 3.9);
+    c.dispose();
+  });
+
+  test('once a day never prompts for Face ID, and stops after three silent days until a check by hand is answered', () async {
+    final c = make(owned: {near.keyHex});
+    await c.checkAll();
+    near.inRange = false;
+    radio
+      ..faceId = true
+      ..passwords[near.keyHex] = 'secret';
+    await c.setDaily(true);
+    for (var d = 0; d < 6; d++) {
+      now = now.add(const Duration(hours: 25));
+      await c.runDaily();
+    }
+    expect(sent(Cmd.sendStatusReq), 1 + RepeaterChecks.maxMisses);
+    expect(sent(Cmd.sendLogin), 0);
+    expect(c.gaveUp(near.keyHex), isTrue);
+    near.inRange = true;
+    await c.checkAll();
+    expect(c.gaveUp(near.keyHex), isFalse);
+    c.dispose();
+  });
+
+  test('Stop ends after the repeater being asked', () async {
+    final c = make(owned: {near.keyHex, far.keyHex});
+    c.addListener(() {
+      if (c.checking != null) c.stop();
+    });
+    await c.checkAll();
+    expect(sent(Cmd.sendStatusReq), 1);
+  });
+
+  test('the switch and the last checks survive a restart; a damaged file does not break anything', () async {
+    final dir = Directory.systemTemp.createTempSync('checks');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/c.json');
+    final a = make(file: f, owned: {near.keyHex});
+    await a.setDaily(true);
+    a.dispose();
+    final b = make(file: f);
+    expect(b.daily, isTrue);
+    expect(b.lastOf(near.keyHex)!.volts, closeTo(3.86, 0.001));
+    f.writeAsStringSync('{oops');
+    expect(make(file: f).daily, isFalse);
+  });
+}
