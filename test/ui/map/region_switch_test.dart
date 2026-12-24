@@ -136,7 +136,7 @@ void main() {
       await tester.tap(k('open'));
       await tester.pumpAndSettle();
       expect(find.text('Nearest regions'), findsOneWidget);
-      expect(find.textContaining('No MeshSonar region covers this location'), findsOneWidget);
+      expect(find.textContaining('No region covers this place yet'), findsOneWidget);
       await tester.tap(k('nearest-region-DAY'));
       await tester.pumpAndSettle();
       expect(find.text('Switch to Dayton?'), findsNothing);

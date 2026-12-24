@@ -36,7 +36,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const ValueKey('source-MeshCore Map')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Nodes 113'), findsOneWidget);
     expect(find.text('CoreScope'), findsOneWidget);
-    expect(find.textContaining('No successful pull yet'), findsOneWidget);
+    expect(find.textContaining('No data received yet'), findsOneWidget);
   });
 
   testWidgets('report 404 and sources ok: honest note, sources still shown', (t) async {

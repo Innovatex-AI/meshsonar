@@ -783,7 +783,7 @@ List<KeyItem> layerKeyItems(BuildContext context, String layerId, MapLayersModel
               KeyItem(dot(mc.silent), 'nothing heard'),
             ];
     case 'hexes':
-      if (model.coverageV2) return const [KeyItem(SizedBox.shrink(), 'same colours as Measured coverage, outlined')];
+      if (model.coverageV2) return const [KeyItem(SizedBox.shrink(), 'same colors as Measured, outlined')];
       return model.pingColors == PingColorMode.result
           ? [KeyItem(hex(mc.snrStrong), 'heard'), KeyItem(hex(mc.silent, none: true), 'not heard')]
           : [
@@ -802,7 +802,7 @@ List<KeyItem> layerKeyItems(BuildContext context, String layerId, MapLayersModel
       if (!model.coverageV2) return const [];
       final c = CoverageBandColors.of(mc.palette, Theme.of(context).brightness);
       return [
-        KeyItem(CoverageBandSwatch(band: 4, colors: c, predicted: true, size: 16), 'estimate, same colours'),
+        KeyItem(CoverageBandSwatch(band: 4, colors: c, predicted: true, size: 16), 'estimate, same colors'),
         KeyItem(CoverageBandSwatch(band: 0, colors: c, predicted: true, size: 16), 'no coverage'),
       ];
     case kRosterLayerId:

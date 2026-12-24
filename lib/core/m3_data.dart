@@ -283,12 +283,12 @@ class RepeaterEstimate {
     return v is num ? v.toDouble() : switch (confidence) { EstimateConfidence.high => 0.8, EstimateConfidence.medium => 0.6, EstimateConfidence.low => 0.4 };
   }
 
-  /// The words under a tap: how sure the position is, from the definition's `symbols.estimated.confidence`.
-  String confidenceText(MapDefinition d) {
-    final c = d.symbol('estimated')['confidence'];
-    final v = c is Map ? c[confidence.name] : null;
-    return v is String ? v : switch (confidence) { EstimateConfidence.high => 'Placed from 3 or more neighbours', EstimateConfidence.medium => 'Placed from 2 or more neighbours', EstimateConfidence.low => 'Placed from 1 neighbour, or neighbours far apart' };
-  }
+  /// How sure the position is, in plain words. (The definition's own sentences are the rule it was worked out by, in km.)
+  String get confidenceText => switch (confidence) {
+    EstimateConfidence.high => 'Good estimate',
+    EstimateConfidence.medium => 'Fair estimate',
+    EstimateConfidence.low => 'Rough guess',
+  };
 }
 
 class EstimatesAnswer {

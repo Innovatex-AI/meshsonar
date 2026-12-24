@@ -69,7 +69,7 @@ class MapDefinition {
 
   /// The Layers panel groups, in panel order.
   List<MapGroupDef> get groups => [
-    for (final g in (json['groups'] as List? ?? const []).cast<Map<String, dynamic>>()) MapGroupDef(g['id'] as String, g['name'] as String? ?? g['id'] as String),
+    for (final g in (json['groups'] as List? ?? const []).cast<Map<String, dynamic>>()) MapGroupDef(g['id'] as String, american(g['name'] as String?) ?? g['id'] as String),
   ];
 
   /// Every layer, in drawing order (bottom to top).
@@ -91,7 +91,7 @@ class MapDefinition {
 
   /// The palettes the reader can pick (Standard, Colour-blind safe), in the definition's order.
   List<PaletteDef> get paletteDefs => [
-    for (final p in palettes) PaletteDef(p['id'] as String, p['name'] as String? ?? p['id'] as String, p['blurb'] as String? ?? ''),
+    for (final p in palettes) PaletteDef(p['id'] as String, american(p['name'] as String?) ?? p['id'] as String, american(p['blurb'] as String?) ?? ''),
   ];
   String get defaultPalette => json['defaultPalette'] as String? ?? palettes.first['id'] as String;
   String get defaultBasemap => json['defaultBasemap'] as String? ?? basemaps.first['id'] as String;
@@ -132,7 +132,7 @@ class MapDefinition {
 
   /// Band labels by band number (0 No reply .. 5 Excellent, 6 Heard, no direct signal).
   Map<int, String> get bandLabels => {
-    for (final b in (json['bands'] as List? ?? const []).cast<Map<String, dynamic>>()) b['band'] as int: b['label'] as String,
+    for (final b in (json['bands'] as List? ?? const []).cast<Map<String, dynamic>>()) b['band'] as int: american(b['label'] as String)!,
   };
 
   /// `symbols.<name>` as a map (repeater, observer, phone, cluster, drivePing, link, border, selection).
@@ -330,6 +330,15 @@ class MapDefinitionStore {
 
 // ------------------------------------------------------------------------------------------------------------------ typed parts
 
+/// The definition is written in British English; the app shows American spelling. Only for text a person reads, never ids.
+String? american(String? s) => s
+    ?.replaceAll('olour', 'olor')
+    .replaceAllMapped(RegExp(r'\b([Gg])rey\b'), (m) => '${m[1]}ray')
+    .replaceAll('eighbour', 'eighbor')
+    .replaceAll('centre', 'center')
+    .replaceAll('metres', 'meters')
+    .replaceAll('Color nodes by', 'Color repeaters by');
+
 /// `#RRGGBB` (or `#RRGGBBAA`) as an ARGB int. Throws [FormatException] for anything else.
 int parseHexColour(String hex) {
   final h = hex.startsWith('#') ? hex.substring(1) : hex;
@@ -381,11 +390,11 @@ class LegendEntryDef {
     from: (j['from'] as num?)?.toInt(),
     to: (j['to'] as num?)?.toInt(),
     step: (j['step'] as num?)?.toInt(),
-    label: j['label'] as String?,
-    note: j['note'] as String?,
+    label: american(j['label'] as String?),
+    note: american(j['note'] as String?),
     symbol: j['symbol'] as String?,
     state: j['state'] as String?,
-    detail: j['detail'] as String?,
+    detail: american(j['detail'] as String?),
   );
 }
 
@@ -416,7 +425,7 @@ class MapLayerDef {
   });
   factory MapLayerDef.fromJson(Map<String, dynamic> j) => MapLayerDef(
     id: j['id'] as String,
-    name: j['name'] as String? ?? j['id'] as String,
+    name: american(j['name'] as String?) ?? j['id'] as String,
     group: j['group'] as String? ?? '',
     style: j['style'] as String? ?? '',
     tap: j['tap'] as String? ?? 'none',
@@ -425,7 +434,7 @@ class MapLayerDef {
     panelOnly: j['panelOnly'] == true,
     minZoom: (j['minZoom'] as num?)?.toDouble() ?? 0,
     maxZoom: (j['maxZoom'] as num?)?.toDouble() ?? 22,
-    hint: j['hint'] as String?,
+    hint: american(j['hint'] as String?),
     legend: [for (final e in (j['legend'] as List? ?? const [])) if (e is Map) LegendEntryDef.fromJson(e.cast<String, dynamic>())],
     section: j['section'] as String?,
   );
@@ -450,9 +459,9 @@ class LayerSectionDef {
   static List<String> _strs(Object? v) => [if (v is List) for (final e in v) if (e is String) e];
   factory LayerSectionDef.fromJson(Map<String, dynamic> j) => LayerSectionDef(
     id: j['id'] as String? ?? '',
-    name: j['name'] as String? ?? j['id'] as String? ?? '',
+    name: american(j['name'] as String?) ?? j['id'] as String? ?? '',
     kind: j['kind'] as String? ?? 'layers',
-    hint: j['hint'] as String?,
+    hint: american(j['hint'] as String?),
     layers: _strs(j['layers']),
     advanced: _strs(j['advanced']),
     collapsed: j['collapsed'] == true,
@@ -472,8 +481,8 @@ class LegendExtraDef {
     id: j['id'] as String? ?? '',
     section: j['section'] as String? ?? 'repeaters',
     symbol: j['symbol'] as String? ?? '',
-    label: j['label'] as String? ?? '',
-    detail: j['detail'] as String?,
+    label: american(j['label'] as String?) ?? '',
+    detail: american(j['detail'] as String?),
     on: j['on'] as String? ?? 'all',
   );
 }
@@ -519,7 +528,7 @@ class LegendDef {
       LegendExtraDef(id: 'meet', section: 'people', symbol: 'meet', label: 'Meet point', detail: 'The meeting place your MeshTrack group set.', on: 'drive'),
     ],
     liveTitle: 'Live packets',
-    packetTypesTitle: 'Packet colours',
+    packetTypesTitle: 'Packet colors',
     lineStylesTitle: 'Route lines',
     lineStyles: [
       LegendLineStyleDef(id: 'known', line: 'solid', label: 'Known hop', detail: 'The repeater that passed the packet on is known for sure.'),
@@ -542,16 +551,16 @@ class LegendDef {
     final styles = [
       for (final e in (ls['styles'] as List? ?? const []))
         if (e is Map && e['id'] is String && e['label'] is String)
-          LegendLineStyleDef(id: e['id'] as String, line: e['line'] as String? ?? 'solid', label: e['label'] as String, detail: e['detail'] as String?),
+          LegendLineStyleDef(id: e['id'] as String, line: e['line'] as String? ?? 'solid', label: american(e['label'] as String)!, detail: american(e['detail'] as String?)),
     ];
     return LegendDef(
       order: order.isEmpty ? b.order : order,
-      rampLabel: ramp['label'] as String? ?? b.rampLabel,
+      rampLabel: american(ramp['label'] as String?) ?? b.rampLabel,
       noReplyLabel: ramp['noReply'] as String? ?? b.noReplyLabel,
       extras: j.containsKey('extras') ? extras : b.extras,
-      liveTitle: live['title'] as String? ?? b.liveTitle,
-      packetTypesTitle: pt['title'] as String? ?? b.packetTypesTitle,
-      lineStylesTitle: ls['title'] as String? ?? b.lineStylesTitle,
+      liveTitle: american(live['title'] as String?) ?? b.liveTitle,
+      packetTypesTitle: american(pt['title'] as String?) ?? b.packetTypesTitle,
+      lineStylesTitle: american(ls['title'] as String?) ?? b.lineStylesTitle,
       lineStyles: styles.isEmpty ? b.lineStyles : styles,
     );
   }
@@ -585,10 +594,10 @@ class MapFilterDef {
     key: j['key'] as String? ?? '',
     defaultId: j['default'] as String? ?? 'all',
     available: j['available'] != false,
-    note: j['note'] as String?,
+    note: american(j['note'] as String?),
     options: [
       for (final o in (j['options'] as List? ?? const []).cast<Map<String, dynamic>>())
-        MapFilterOptionDef(o['id'] as String, o['label'] as String? ?? o['id'] as String, (o['ms'] as num?)?.toInt() ?? 0),
+        MapFilterOptionDef(o['id'] as String, american(o['label'] as String?) ?? o['id'] as String, (o['ms'] as num?)?.toInt() ?? 0),
     ],
   );
 }

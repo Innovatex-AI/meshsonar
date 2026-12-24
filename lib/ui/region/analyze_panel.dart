@@ -901,7 +901,7 @@ class _GateBody extends StatelessWidget {
       children: [
         if (g == null)
           Text(
-            'The check could not be read. The stored daily record is below; today\'s check did not answer.',
+            'Today\'s check did not load. Earlier days are below.',
             key: const Key('gate-unreadable'),
             style: t.textTheme.bodySmall,
           )

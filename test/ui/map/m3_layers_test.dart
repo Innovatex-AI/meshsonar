@@ -291,9 +291,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('estimated-sheet')), findsOneWidget);
       expect(find.text('Echo'), findsOneWidget);
-      expect(find.text('Estimated position, approximate'), findsOneWidget);
-      expect(find.textContaining('has not shared a position'), findsOneWidget);
-      expect(find.textContaining('1 located neighbour'), findsOneWidget);
+      expect(find.text('Estimated position'), findsOneWidget);
+      expect(find.textContaining('has not shared its position'), findsOneWidget);
+      expect(find.textContaining('Rough guess, from '), findsOneWidget);
     });
 
     testWidgets('Links by SNR: palette band colour with a casing, the dashed neutral line for a pair seen only relaying; Redundancy cells draw', (t) async {
@@ -427,7 +427,7 @@ void main() {
         }
       }
       expect(find.text('Seen relaying, no SNR (width = packets)'), findsOneWidget);
-      expect(find.textContaining('Link SNR (reported neighbour tables and measured /neighbors reports):'), findsOneWidget);
+      expect(find.textContaining('Link SNR (reported neighbor tables and measured /neighbors reports):'), findsOneWidget);
     });
   });
 }

@@ -61,9 +61,10 @@ class CoverageCellSheet extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: muted)),
+          Expanded(flex: 2, child: Text(label, style: muted)),
           const SizedBox(width: Gap.s),
-          Flexible(
+          Expanded(
+            flex: 3,
             child: Text(value, textAlign: TextAlign.end, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600, fontFeatures: AppType.tabular)),
           ),
         ],
@@ -104,13 +105,13 @@ class CoverageCellSheet extends StatelessWidget {
           '${m.nOk} of ${m.attempts}${m.replyRate == null ? '' : ' (${(100 * m.replyRate!).round()}%)'}',
           key: const Key('coverage-cell-replies'),
         ));
-      if (m.attempts < meta.faintBelow) rows.add(Text('Drawn faint: under ${meta.faintBelow} pings here.', style: muted));
+      if (m.attempts < meta.faintBelow) rows.add(Text('Faint on the map: under ${meta.faintBelow} pings here.', style: muted));
       // Build 76: the answer first (band, mean SNR, replies, last measured); the statistics follow, and a figure nobody
       // measured is left out instead of a row with a dash. "Lowest to highest" and "How much it varies" are the plain names
       // of the range and the standard deviation.
       if (m.lastAt != null) rows.add(stat('Last measured', lastSeenText(m.lastAt!, now: now)));
       if (m.firstAt != null) rows.add(stat('First measured', lastSeenText(m.firstAt!, now: now)));
-      if (m.snrMin != null && m.snrMax != null) rows.add(stat('Lowest to highest', '${_db(m.snrMin!)} to ${_db(m.snrMax!)}'));
+      if (m.snrMin != null && m.snrMax != null) rows.add(stat('Lowest to highest', '${formatSnrShort(m.snrMin!)} to ${_db(m.snrMax!)}'));
       if (m.snrSd != null) rows.add(stat('How much it varies', '±${m.snrSd!.toStringAsFixed(1)} dB'));
       if (m.noiseFloor != null) rows.add(stat('Noise floor', '${m.noiseFloor!.round()} dBm'));
       final src = [for (final e in m.sources.entries) if (e.value > 0) '${e.key == 'meshsonar' ? 'MeshSonar' : (e.key == 'meshmapper' ? 'MeshMapper' : e.key)} ${e.value}'];
@@ -132,7 +133,7 @@ class CoverageCellSheet extends StatelessWidget {
         ..add(stat('Estimated SNR', p.snrEst == null ? '-' : _db(p.snrEst!), key: const Key('coverage-cell-estimate')))
         ..add(stat('Nearest measured cell', p.dNearestM == null ? '-' : AppScope.unitsOf(context).distance(p.dNearestM!)))
         ..add(stat('Estimated from', '${p.contributors} measured ${p.contributors == 1 ? 'cell' : 'cells'}'))
-        ..add(Text('An estimate from nearby drives, not a measurement. Drive here to measure it.', style: muted));
+        ..add(Text('An estimate, not a measurement. Drive here to measure it.', style: muted));
     } else if (info != null && info!.heard == null) {
       rows.add(Text('Nothing measured or predicted here yet.', style: muted));
     }

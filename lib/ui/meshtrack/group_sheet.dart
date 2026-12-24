@@ -226,7 +226,7 @@ class _GroupSheetState extends State<GroupSheet> {
           crossAxisAlignment: WrapCrossAlignment.center,
           runSpacing: Gap.xs,
           children: [
-            Semantics(header: true, child: Text(mtFeatureName, style: AppType.title2.copyWith(color: c.textPrimary))),
+            Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, child: Text(mtFeatureName, style: AppType.title2.copyWith(color: c.textPrimary)))),
             if (st.groups.isNotEmpty)
               Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
                 _HeaderButton(key: const Key('mt-new'), symbol: AppSymbols.plus, label: 'New group', onPressed: () => openNewGroup(context)),

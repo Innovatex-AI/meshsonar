@@ -296,7 +296,7 @@ class _SourcesSection extends StatelessWidget {
       title: 'Sources',
       status: data.status,
       child: data.sources.isEmpty
-          ? const _Muted('No outside data sources are configured for this region. Figures above come from MeshSonar observers only.',
+          ? const _Muted('Only MeshSonar observers report on this region.',
               key: Key('sources-empty'))
           : Column(key: const Key('sources-list'), crossAxisAlignment: CrossAxisAlignment.start, children: [
               const _Muted('Other services that report nodes in this region.'),
@@ -317,9 +317,9 @@ class _SourceTile extends StatelessWidget {
     final t = Theme.of(context);
     final warn = <String>[
       if (!s.enabled) 'Disabled',
-      if (s.neverSucceeded && s.enabled) 'No successful pull yet, so the counts are not real',
-      if (s.stale && !s.neverSucceeded) 'Stale: last good data ${_ago(s.lastOkAt!, now)}',
-      if (s.prototypeOnly) 'Prototype only: verify with the operator before public release',
+      if (s.neverSucceeded && s.enabled) 'No data received yet',
+      if (s.stale && !s.neverSucceeded) 'Out of date: last data ${_ago(s.lastOkAt!, now)}',
+      if (s.prototypeOnly) 'Trial source: its numbers may be wrong',
     ];
     return Padding(
       key: ValueKey('source-${s.name}'),
