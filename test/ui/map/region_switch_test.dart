@@ -9,6 +9,7 @@ import 'package:meshsonar/ui/onboarding/ui_prefs.dart';
 import 'package:meshsonar/ui/region/region_switch_sheet.dart';
 import 'package:meshsonar/ui/region/region_switcher.dart';
 
+import 'package:meshsonar/core/api.dart' show Settings;
 import '../fakes.dart';
 import '../toast_test_kit.dart';
 
@@ -110,6 +111,7 @@ void main() {
       h.client.regionsIndexResult = index;
       h.location.currentFix = () => null;
       h.lastKnownStore = null;
+      h.settings.saved = const Settings(regionLast: 'CMH');
       await h.state.init();
       await tester.pumpAndSettle();
       await tester.pumpWidget(MaterialApp(theme: meshSonarTheme(Brightness.light), home: Scaffold(body: AppScope(state: h.state, child: RegionSwitcherSheet(state: h.state)))));

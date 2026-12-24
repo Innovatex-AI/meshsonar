@@ -246,9 +246,11 @@ void main() {
     testWidgets('build 77 plain-word sections: Map style, Signal coverage, My drive, Repeaters, People, Appearance, Filters; rows and names from the definition', (t) async {
       await openSheet(t);
       final ys = [
-        for (final g in ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance', 'filters']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
+        for (final g in ['base', 'coverage', 'drive', 'repeaters', 'people', 'appearance']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];
       expect([...ys]..sort(), ys);
+      await t.tap(find.byKey(const Key('layers-appearance-toggle')));
+      await t.pumpAndSettle();
       final rows = [
         'layer-network-coverage', // Measured first (N1); Predicted and Heard by phones need coverageV2: "Not on this map" here
         'layer-hexes', 'layer-pings', //
@@ -266,7 +268,7 @@ void main() {
       expect(find.textContaining('Range rings'), findsNothing);
     });
 
-    testWidgets('iPad-sized anchored sheet: a finger drag on the list scrolls it to the Palette', (t) async {
+    testWidgets('iPad-sized anchored sheet: a finger drag on the list scrolls it to the last row', (t) async {
       t.view.physicalSize = const Size(834, 1210);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -289,12 +291,12 @@ void main() {
       ));
       await t.pumpAndSettle();
       final list = find.descendant(of: find.byKey(const Key('layers-sheet')), matching: find.byType(Scrollable)).first;
-      expect(find.byKey(const Key('layers-palette')), findsNothing);
-      for (var i = 0; i < 20 && find.byKey(const Key('layers-palette')).evaluate().isEmpty; i++) {
+      expect(find.byKey(const Key('layers-reset')).hitTestable(), findsNothing);
+      for (var i = 0; i < 20 && find.byKey(const Key('layers-reset')).hitTestable().evaluate().isEmpty; i++) {
         await t.drag(list, const Offset(0, -250));
         await t.pumpAndSettle();
       }
-      expect(find.byKey(const Key('layers-palette')), findsOneWidget, reason: 'every row is reachable by scrolling');
+      expect(find.byKey(const Key('layers-reset')).hitTestable(), findsOneWidget, reason: 'every row is reachable by scrolling');
     });
 
     testWidgets('defaults: This drive and Ping dots on', (t) async {
@@ -337,7 +339,7 @@ void main() {
     testWidgets('inline keys sit under the rows and follow the Pings mode', (t) async {
       final m = await openSheet(t);
       expect(find.byKey(const Key('layer-pings-key')), findsOneWidget);
-      expect(find.byKey(const Key('layer-hexes-key')), findsOneWidget);
+      expect(find.byKey(const Key('layer-hexes-key')), findsNothing, reason: 'the Legend on the map has it');
       expect(find.text('no reading'), findsWidgets, reason: 'purple row in the SNR key');
       await t.tap(find.byKey(const Key('layer-color-result')));
       await t.pumpAndSettle();
@@ -345,27 +347,45 @@ void main() {
       expect(find.text('not heard'), findsWidgets);
     });
 
-    testWidgets('Filters on the main page (website names): Measured in, growth slider, Drives from; no colour by or detail', (t) async {
+    testWidgets('one Filters sheet: Measured in, Drives from, pings; the time also limits my pings; Reset clears it all', (t) async {
       final m = await openSheet(t);
-      expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsOneWidget);
-      expect(find.text('Measured in', skipOffstage: false), findsOneWidget);
-      expect(find.text('Drives from', skipOffstage: false), findsOneWidget);
+      expect(find.byType(CoverageOptionsBody, skipOffstage: false), findsNothing, reason: 'one line in Layers');
+      await t.tap(find.byKey(const Key('layers-filter')));
+      await t.pumpAndSettle();
+      expect(find.text('Measured in'), findsOneWidget);
+      expect(find.text('Drives from'), findsOneWidget);
+      expect(find.byKey(const Key('filter-repeater')), findsNothing, reason: 'no repeater heard: nothing to pick');
       for (final id in ['all', '30d', '7d', '24h']) {
-        expect(find.byKey(Key('cov-since-$id'), skipOffstage: false), findsOneWidget, reason: id);
+        expect(find.byKey(Key('cov-since-$id')), findsOneWidget, reason: id);
       }
-      expect(find.byKey(const Key('cov-color-Share heard')), findsNothing);
-      expect(find.byKey(const Key('cov-res-Auto')), findsNothing);
-      await t.ensureVisible(find.byKey(const Key('cov-since-7d'), skipOffstage: false));
       await t.tap(find.byKey(const Key('cov-since-7d')));
       await t.pump();
       expect(m.coverageQuery.since, CoverageSince.week);
-      await t.tap(find.byKey(const Key('cov-since-30d')));
-      await t.pump();
-      expect(m.coverageQuery.since, CoverageSince.month);
+      expect(m.filter.age.days, 7);
+      expect(m.activeFilterCount, 1);
       await t.tap(find.byKey(const Key('cov-source-meshmapper')));
       await t.pump();
       expect(m.coverageQuery.source, CoverageSource.meshmapper);
-      expect(find.byKey(const Key('layers-palette'), skipOffstage: false), findsOneWidget, reason: 'the palette chooser');
+      expect(m.activeFilterCount, 2);
+      await t.tap(find.byKey(const Key('filter-reset')));
+      await t.pump();
+      expect(m.activeFilterCount, 0);
+      expect(m.coverageQuery, const CoverageQuery());
+      expect(m.filter.isNone, isTrue);
+    });
+
+    testWidgets('Coverage growth is a line under Signal coverage; it opens the slider and turns Measured on', (t) async {
+      final m = await openSheet(t);
+      m.timelineFetcher = (_) async => RegionTimeline([TimelineDay(DateTime.utc(2026, 10, 10), 4, 4)]);
+      m.setLayer('measured', false);
+      await t.pumpAndSettle();
+      double y(String k) => t.getTopLeft(find.byKey(Key(k))).dy;
+      expect(y('layers-growth'), greaterThan(y('layers-group-coverage')));
+      expect(y('layers-growth'), lessThan(y('layers-group-drive')));
+      await t.tap(find.byKey(const Key('layers-growth')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('timeline-slider')), findsOneWidget);
+      expect(m.layerState.isOn('measured'), isTrue);
     });
 
     testWidgets('Reset asks first, then restores the defaults', (t) async {

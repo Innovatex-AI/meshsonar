@@ -1,26 +1,16 @@
-// The ONE Layers sheet (build 74, MAP slice 4): any map opens it with a [MapLayersModel] (layers_model.dart: the Drive map's
-// DriveMapModel, the Plan map's PageLayersModel). Build 77 (Round 1 N1) order, in plain words: Map style (real thumbnails),
-// Signal coverage (Measured first, Redundancy under Advanced), My drive, Repeaters (one switch with This region / Everywhere,
-// then names, estimated positions, lines and link quality), People and listeners, Appearance (sizes, colour by, palette, region
-// outline), Filters (the Drive map's, with a count), More (credits, guide, Reset), and last ONE "Not on this map" line that
-// opens to the layers this map cannot draw, each with its reason (never hidden). Section names and hints come from the
-// definition's `sections` (schemaMinor 10) when it has them. A layer's hint stays visible on or off.
-//
-// The website's Layers panel (plan unified-map-system §2.4-2.5, phase M2), generated from the Map
-// Definition (registry.dart [sheetRows]): Basemap, then the definition's groups (Coverage, Network, Context) with its layers,
-// names and hints (top of the map first: Measured, Heard by phones, Predicted; Moving phones, Observers, Repeaters, All MeshCore
-// repeaters, Link lines; Region borders), Filters ("Measured in" / "Drives from" from `filters`, plus the app's growth
-// timeline), Palette (Standard / Colour-blind safe from `palettes`), then credits, the guide and Reset. The app's drive panel
-// adds This drive (the definition's panel-only `drive` layer) with Ping dots, and Names under Repeaters. Each row keeps its
-// honest status line from [DriveMapModel.statusOf] and its inline key (drawn with the colour functions the map paints with).
+// The ONE Layers sheet: any map opens it with a [MapLayersModel] (layers_model.dart: the Drive map's DriveMapModel, the Plan
+// map's PageLayersModel). Short on purpose: Map style (real thumbnails), then the switches by subject (Signal coverage with Coverage
+// growth, My drive, Repeaters, People and listeners), then one line each for Filters (map_tools.dart), Icons and colors, the guide
+// and Reset. Rows, names, hints and section names come from the Map Definition (registry.dart [sheetRows]). A layer that is off
+// says what it is; one that is on says where it stands. What the map cannot draw is one "Not on this map" line.
 //
 // Non-modal (the map stays live above it, every toggle applies instantly): [showGeneratedLayersSheet] opens it in the Drive tab's
 // map's transient panel slot when given one (MapPanel `drive.layers`), else as a non-modal app sheet with detents [0.4, 0.75].
 //
-// Keys: 'layers-sheet', 'layers-done', 'layers-base-map', 'base-map-<id>', 'layers-group-<groupId>' (+ 'layers-group-filters',
-// 'layers-group-palette', 'layers-group-labels', 'layers-group-activity', 'layers-group-mine'), the switch per layer from [layerSwitchKey], 'layer-<id>-status', 'layer-<id>-retry', 'layer-<id>-key',
-// 'layer-color-snr', 'layer-color-result', 'layers-palette-<paletteId>', 'layers-filter', 'layers-credits', 'layers-legend',
-// 'layers-reset', 'network-legend'.
+// Keys: 'layers-sheet', 'layers-done', 'layers-base-map', 'base-map-<id>', 'layers-group-<sectionId>', the switch per layer from
+// [layerSwitchKey], 'layer-<id>-status', 'layer-<id>-retry', 'layer-<id>-key', 'layer-color-snr', 'layer-color-result',
+// 'layers-growth', 'layers-filter', 'layers-appearance-toggle', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
+// 'network-legend'.
 import '../../../core/time_format.dart' as tf;
 import 'dart:math' as math;
 
@@ -36,12 +26,12 @@ import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart' show AppSwitchTile;
 import '../../design/tokens.dart' show Hit;
 import '../../drive/drive_map_model.dart';
-import '../../../core/coverage_query.dart' show CoverageSince, CoverageSource;
 import 'layers_model.dart';
 import '../../theme.dart';
 import '../../../core/coverage_v2.dart' show CoverageMeta;
 import '../coverage_bands.dart';
-import '../coverage_layer_controls.dart';
+import '../coverage_layer_controls.dart' show coverageLegend;
+import '../coverage_timeline_slider.dart' show kGrowthTitle, showCoverageGrowth;
 import '../coverage_map.dart' show networkLevelColor;
 import '../sheets/coverage_cell_sheet.dart' show CoverageBandSwatch;
 import '../legend_sheet.dart' show LegendSwatch, SwatchShape, showMapLegend;
@@ -52,7 +42,6 @@ import '../legend_card.dart' show legendEntryKey;
 import '../../../core/map_basemaps.dart' show MapBasemaps;
 import '../map_layers.dart' show PingColorMode;
 import '../map_tools.dart' show showMapFilterSheet;
-import '../overlays/credits_sheet.dart' show showMapCredits;
 import 'map_layer.dart';
 import 'registry.dart';
 import 'repeater_map_source.dart';
@@ -68,22 +57,17 @@ Key layerSwitchKey(String id) => Key(switch (id) {
   _ => 'layer-$id',
 });
 
-/// Title and the line under it. Definition layers: the definition's name, and its hint while the layer is off (the website's
-/// panel). The app's drive extras keep their own words.
-({String title, String? description}) layerPresentation(BuildContext context, MapLayerSpec spec, {String? regionName, bool hasPosition = true, bool on = false}) {
+/// Title and the line under it: what the layer is while it is off (the website's panel does the same); on, the map shows it.
+({String title, String? description}) layerPresentation(BuildContext context, MapLayerSpec spec, {bool on = false}) {
   final defId = definitionLayerId(spec.id);
   final def = ActiveMapDefinition.current;
-  final l = defId == null ? null : def.layerDef(defId);
   final own = switch (spec.id) {
     'pings' => 'Each ping you sent.',
-    'hexes' => 'Your pings this session, in the same cells and colours.',
-    'heard' => 'Repeaters your pings reached (highlighted).',
-    kLabelsLayerId => 'Name beside each repeater, from street zoom; fewer when crowded.',
-    kFriendsLayerId => 'Friends sharing their position in your MeshTrack groups, and the meet-up point.',
+    kLabelsLayerId => 'Name beside each repeater, from street zoom.',
+    kFriendsLayerId => 'Friends in your MeshTrack groups and the meet-up point.',
     _ => null,
   };
-  // Build 77 (Round 1 N1): the hint stays visible with the layer on, so the person keeps the explanation of what they see.
-  return (title: layerLabel(spec.id, def), description: l == null ? own : l.hint);
+  return (title: layerLabel(spec.id, def), description: on ? null : (own ?? (defId == null ? null : def.layerDef(defId)?.hint)));
 }
 
 /// Opens the layers for [model]. On a map with a transient panel slot ([host], the Drive map's) they are the non-modal
@@ -104,7 +88,7 @@ Future<void> showGeneratedLayersSheet(BuildContext context, MapLayersModel model
         bottomSafe: false,
         onClose: () => host.close(kLayersPanelId),
         closeKey: const Key('layers-done'),
-        child: MapLayersSheet(model: model, inPanel: true),
+        child: MapLayersSheet(model: model, inPanel: true, host: host),
       ),
     );
     return Future.value();
@@ -129,7 +113,10 @@ class MapLayersSheet extends StatefulWidget {
 
   /// Inside a MapPanel: the panel's header is the title and the close button, so the sheet's own header row is left out.
   final bool inPanel;
-  const MapLayersSheet({super.key, required this.model, this.scroll, this.onDone, this.inPanel = false});
+
+  /// The map's panel slot, where Coverage growth opens in this sheet's place.
+  final MapPanelHostController? host;
+  const MapLayersSheet({super.key, required this.model, this.scroll, this.onDone, this.inPanel = false, this.host});
 
   @override
   State<MapLayersSheet> createState() => _MapLayersSheetState();
@@ -156,37 +143,28 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
   /// Every switch row the definition offers this app (flattened), and the rows it lists that the app cannot draw.
   List<SheetRow> _allRows() => [for (final (_, rows) in sheetRows()) ...rows];
 
-  /// The Layers sheet in plain words (build 77, Round 1 N1): Map style / Signal coverage (Measured first) / My drive / Repeaters
-  /// (one switch, "This region / Everywhere") / People and listeners / Appearance / Filters, then More. Hints stay visible with
-  /// the layer on or off, and what this map cannot draw is one "Not on this map" line at the bottom. No function is removed.
+  /// Map style / Signal coverage (Measured first, then Coverage growth) / My drive / Repeaters / People and listeners, then one line
+  /// each for Filters and Icons and colors (closed until wanted, as the definition's `collapsed` sections), the guide and Reset.
   List<Widget> _mainPage(BuildContext context) {
     final st = model.layerState;
     final m = model;
     final drive = m is DriveMapModel ? m : null;
-    final q = model.coverageQuery;
-    final filterCount = model.filter.activeCount + (q.since != CoverageSince.all ? 1 : 0) + (q.source != CoverageSource.all ? 1 : 0) + (q.until != null ? 1 : 0);
-    final def = ActiveMapDefinition.current;
-    final sec = {for (final x in def.layerSections) x.id: x};
-    String title(String id, String fallback) => sec[id]?.name ?? fallback;
-    String? hint(String id, String? fallback) => sec[id]?.hint ?? fallback;
-
+    final sec = {for (final x in ActiveMapDefinition.current.layerSections) x.id: x.name};
     final rows = _allRows();
     final ids = {for (final r in rows) r.id};
     bool cannotDraw(String id) => model.statusOf(id).availability == LayerAvailability.unsupported;
     final notHere = <String>[for (final r in rows) if (cannotDraw(r.id) && r.parent == null) r.id];
-    final inactive = inactiveRows();
     List<Widget> rowsOf(List<String> order, {Set<String> sub = const {}}) => [
       for (final id in order)
         if (ids.contains(id) && !notHere.contains(id)) ..._layer(context, layerSpec(id)!, st, sub: sub.contains(id)),
     ];
-    Widget section(String id, String fallback, {String? hintFallback}) => _SectionLabel(title(id, fallback), key: Key('layers-group-$id'), hint: hint(id, hintFallback));
+    Widget section(String id, String fallback) => _SectionLabel(sec[id] ?? fallback, key: Key('layers-group-$id'));
 
-    final coverage = rowsOf(['measured', 'predicted', kHeardCellsLayerId]);
-    final backup = rowsOf(['redundancy']);
+    final coverage = rowsOf(['predicted', kHeardCellsLayerId, 'redundancy']);
     final mine = rowsOf(['hexes', 'pings', 'heard', kPlanLayerId], sub: {'pings'});
     final repeaterRows = _repeaterRows(context, st, ids, notHere, drive);
     final people = rowsOf([kFriendsLayerId, 'observers', 'phones']);
-    final appearance = rowsOf(['borders']);
+    final filters = drive?.activeFilterCount ?? 0;
     return [
       if (!widget.inPanel) _Header(title: 'Layers', trailing: _TextAction(key: const Key('layers-done'), label: 'Done', onTap: widget.onDone)),
       Flexible(
@@ -195,63 +173,61 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
           shrinkWrap: true,
           padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
           children: [
-            _SectionLabel(title('style', 'Map style'), key: const Key('layers-group-base')),
+            _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
             _BaseMapPicker(model: model),
-            if (coverage.isNotEmpty || backup.isNotEmpty) ...[
-              section('coverage', 'Signal coverage', hintFallback: 'Where a radio can reach a repeater.'),
+            if (coverage.isNotEmpty || !notHere.contains('measured')) ...[
+              section('coverage', 'Signal coverage'),
+              ...rowsOf(['measured']),
+              if (drive != null && !notHere.contains('measured'))
+                _NavRow(
+                  key: const Key('layers-growth'),
+                  title: kGrowthTitle,
+                  trailing: drive.timeline.isLive ? null : drive.timeline.asOfLabel?.replaceFirst('Coverage as of ', ''),
+                  onTap: () => showCoverageGrowth(context, drive, host: widget.host),
+                ),
               ...coverage,
-              if (backup.isNotEmpty) ...[const _SubLabel('Advanced', key: Key('layers-coverage-advanced')), ...backup],
             ],
-            if (mine.isNotEmpty) ...[section('drive', 'My drive', hintFallback: 'What you measured yourself.'), ...mine],
-            if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters', hintFallback: 'The radios that pass messages on.'), ...repeaterRows],
-            if (people.isNotEmpty) ...[section('people', 'People and listeners', hintFallback: 'Listening stations, phones and your friends.'), ...people],
-            section('appearance', 'Appearance', hintFallback: 'Sizes, colours and outlines.'),
-            ...appearance,
-            const _SubLabel('Icons and names', key: Key('layers-icons-names')),
-            const MapLookControls(),
-            const ColourByControl(),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-              child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
-            ),
-            if (drive != null) ...[
-              _SectionLabel(filterCount == 0 ? title('filters', 'Filters') : '${title('filters', 'Filters')} · $filterCount', key: const Key('layers-group-filters'), hint: hint('filters', 'Show only part of the data.')),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: Gap.l), child: CoverageOptionsBody(model: drive)),
+            if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
+            if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
+            if (people.isNotEmpty) ...[section('people', 'People and listeners'), ...people],
+            const Divider(height: Gap.l),
+            if (drive != null)
               _NavRow(
                 key: const Key('layers-filter'),
-                title: 'Filter pings and cells',
-                trailing: model.filter.activeCount == 0 ? null : '${model.filter.activeCount} active',
+                title: sec['filters'] ?? 'Filters',
+                trailing: filters == 0 ? null : '$filters active',
                 onTap: () => showMapFilterSheet(context, drive),
               ),
-            ],
-            const _SectionLabel('More'),
-            _NavRow(
-              key: const Key('layers-credits'),
-              title: 'Map credits',
-              onTap: () => showMapCredits(
-                context,
-                style: model.baseStyle,
-                meshCoreCredit: st.isOn(kNetworkLayerId) ? model.repeaterFeed.global.attribution : null,
-                openLegend: () => showMapLegend(context, pingColors: model.pingColors),
-              ),
+            _Fold(
+              key: const Key('layers-group-appearance'),
+              toggleKey: const Key('layers-appearance-toggle'),
+              title: 'Icons and colors',
+              children: [
+                ...rowsOf(['borders']),
+                const MapLookControls(),
+                const ColourByControl(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
+                  child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
+                ),
+              ],
             ),
             _NavRow(
               key: const Key('layers-legend'),
               title: 'Map guide',
-              symbol: AppSymbols.infoCircle,
               onTap: () => showMapLegend(context, pingColors: model.pingColors),
             ),
+            // What this map cannot draw: one line, open for the reasons (never hidden).
+            if (notHere.isNotEmpty)
+              _Fold(
+                key: const Key('layers-not-here'),
+                toggleKey: const Key('layers-not-here-toggle'),
+                title: 'Not on this map',
+                trailing: '${notHere.length}',
+                children: [for (final id in notHere) ..._layer(context, layerSpec(id)!, st)],
+              ),
             // What Reset leaves alone is said where it matters, in its confirmation (build 76; it was a footnote here).
             _NavRow(key: const Key('layers-reset'), title: 'Reset layers', destructive: true, chevron: false, onTap: () => _confirmReset(context)),
-            // What this map cannot draw: one line at the bottom, open for the reasons (never hidden).
-            if (notHere.isNotEmpty || inactive.isNotEmpty)
-              _NotOnThisMap(
-                count: notHere.length + inactive.length,
-                children: [
-                  for (final id in notHere) ..._layer(context, layerSpec(id)!, st),
-                  for (final r in inactive) _InactiveRow(row: r),
-                ],
-              ),
           ],
         ),
       ),
@@ -277,15 +253,16 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     if (has(kLabelsLayerId)) {
       out.addAll(_layer(context, layerSpec(kLabelsLayerId)!, st, sub: true));
       // The Drive map shows fewer names while a drive runs (build 76); this brings every name back.
-      if (drive != null) {
+      // It lasts for the session, so it is offered during a drive, when names are missing.
+      if (drive != null && repeatersOn(st) && st.isOn(kLabelsLayerId) && (drive.state.driving || drive.allNamesWhileDriving)) {
         out.add(Padding(
           padding: const EdgeInsets.only(left: Gap.l),
           child: AppSwitchTile(
             title: 'All names while driving',
-            subtitle: 'Every repeater name, also during a drive. Off keeps the road readable.',
+            subtitle: drive.allNamesWhileDriving ? null : 'Off shows fewer, so the road stays readable.',
             switchKey: const Key('layer-all-names-driving'),
             value: drive.allNamesWhileDriving,
-            onChanged: repeatersOn(st) && st.isOn(kLabelsLayerId) ? (v) => drive.allNamesWhileDriving = v : null,
+            onChanged: (v) => drive.allNamesWhileDriving = v,
           ),
         ));
       }
@@ -293,7 +270,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     for (final id in const ['estimated', 'links', 'snrlinks']) {
       if (has(id)) out.addAll(_layer(context, layerSpec(id)!, st, sub: region || everywhere));
     }
-    if (drive != null && has('snrlinks')) out.addAll(_backboneRows(context, st, drive));
+    if (drive != null && has('snrlinks') && st.isOn('snrlinks')) out.addAll(_backboneRows(context, st, drive));
     return out;
   }
 
@@ -302,13 +279,10 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
   List<Widget> _backboneRows(BuildContext context, MapLayerState st, DriveMapModel drive) {
     final t = Theme.of(context);
     final mc = MeshSonarColors.of(context);
-    final linksOn = st.isOn('snrlinks');
     final bb = drive.backbone;
     final loaded = bb.of > 0;
-    final subtitle = !linksOn
-        ? 'Turn on Links by SNR first.'
-        : !drive.backboneOnly
-            ? 'Only the busiest links, the ones that carry half of everything heard, and the repeaters at their ends.'
+    final subtitle = !drive.backboneOnly
+            ? 'Only the busiest links, which carry half of the traffic.'
             : !loaded
                 ? 'Reading the links…'
                 : '${bb.links.length} of ${bb.of} links carry ${(bb.share * 100).round()}% of the traffic, through ${bb.repeaters.length} ${bb.repeaters.length == 1 ? 'repeater' : 'repeaters'}.';
@@ -320,11 +294,11 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
           subtitle: subtitle,
           switchKey: const Key('layer-backbone-only'),
           value: drive.backboneOnly,
-          onChanged: linksOn ? (v) => drive.backboneOnly = v : null,
+          onChanged: (v) => drive.backboneOnly = v,
         ),
       ),
     ];
-    if (!linksOn || !drive.backboneOnly || bb.repeaters.isEmpty) return out;
+    if (!drive.backboneOnly || bb.repeaters.isEmpty) return out;
     final alone = bb.repeaters.where((r) => r.strands != null).length;
     final top = bb.repeaters.first.packets;
     if (alone > 0) {
@@ -377,7 +351,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     final ok = await showAppActionSheet<bool>(
       context,
       title: 'Reset layers?',
-      message: 'Layers, ping colours and the coverage options go back to the defaults. The base map and your filters stay as they are.',
+      message: 'Layers, ping colors and coverage filters go back to the defaults. The map style and your ping filters stay.',
       sheetKey: const Key('layers-reset-sheet'),
       actions: const [AppAction('Reset layers', true, destructive: true, key: Key('layers-reset-confirm'))],
     );
@@ -387,7 +361,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
   List<Widget> _layer(BuildContext context, MapLayerSpec spec, MapLayerState st, {bool sub = false, bool? value, ValueChanged<bool>? onSet}) {
     final t = Theme.of(context);
     final on = value ?? st.isOn(spec.id);
-    final p = layerPresentation(context, spec, regionName: model.state.viewingRegion?.name, hasPosition: model.position != null, on: on);
+    final p = layerPresentation(context, spec, on: on);
     final statusId = spec.id;
     final status = model.statusOf(statusId);
     // A sub-switch (Ping dots, Names) works only while its parent is on.
@@ -395,7 +369,8 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     final unsupported = status.availability == LayerAvailability.unsupported;
     // Drive layers draw what this phone recorded: no status line. Server-fed layers always say where they stand.
     // A layer this map cannot draw says why (the Plan map has no drive), and Names says what it waits for.
-    final detail = (spec.serverFed || unsupported) ? status.detail : (spec.id == kLabelsLayerId && parentOff ? 'Turn on Repeaters to show names.' : null);
+    // An off layer has its hint and needs no count.
+    final detail = (spec.serverFed || unsupported) && (on || status.availability != LayerAvailability.ready) ? status.detail : (spec.id == kLabelsLayerId && parentOff ? 'Turn on Repeaters to show names.' : null);
     final tile = AppSwitchTile(
       title: p.title,
       subtitle: p.description,
@@ -432,12 +407,16 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
             ],
           ),
         ),
-      if (spec.id == 'pings' && !unsupported) _PingModeRow(model: model),
-      if (on && !unsupported) _InlineKey(layerId: spec.id, model: model),
+      if (spec.id == 'pings' && on && !parentOff && !unsupported) _PingModeRow(model: model),
+      // The Legend on the map explains what is on by default; only the layers a person adds carry their key here.
+      if (on && !unsupported && _keyedLayers.contains(spec.id)) _InlineKey(layerId: spec.id, model: model),
     ];
   }
 
 }
+
+/// Layers whose colours follow a choice made here or that are off by default: their key sits under the switch.
+const Set<String> _keyedLayers = {'pings', 'redundancy', 'snrlinks', kNetworkLayerId};
 
 // ====================================================================================================== pieces
 
@@ -482,9 +461,9 @@ class _RepeaterScope extends StatelessWidget {
         ),
       ),
         if (st.isOn(kNetworkLayerId)) _InlineKey(layerId: kNetworkLayerId, model: model),
-        // "Everywhere": what it costs, and why it may not be offered (the network layer's own hint and status).
-        if (hint != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-        if (status.detail != null)
+        // "Everywhere": what it costs before it is on, then where it stands (the network layer's own hint and status).
+        if (hint != null && on && !st.isOn(kNetworkLayerId)) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+        if (status.detail != null && (st.isOn(kNetworkLayerId) || status.availability != LayerAvailability.ready))
           Text(status.detail!, key: const Key('layer-network-status'), style: t.textTheme.bodySmall?.copyWith(color: status.availability == LayerAvailability.failed ? t.colorScheme.error : t.colorScheme.onSurfaceVariant)),
         if (status.canRetry)
           CupertinoButton(
@@ -499,72 +478,28 @@ class _RepeaterScope extends StatelessWidget {
   }
 }
 
-/// The layers this map cannot draw, as one closed line at the bottom of the sheet; open, each with its reason.
-class _NotOnThisMap extends StatefulWidget {
-  final int count;
+/// One closed line that opens in place (Icons and colors, Not on this map).
+class _Fold extends StatefulWidget {
+  final String title;
+  final String? trailing;
+  final Key toggleKey;
   final List<Widget> children;
-  const _NotOnThisMap({required this.count, required this.children});
+  const _Fold({super.key, required this.title, this.trailing, required this.toggleKey, required this.children});
 
   @override
-  State<_NotOnThisMap> createState() => _NotOnThisMapState();
+  State<_Fold> createState() => _FoldState();
 }
 
-class _NotOnThisMapState extends State<_NotOnThisMap> {
+class _FoldState extends State<_Fold> {
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Column(
-      key: const Key('layers-not-here'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _NavRow(
-          key: const Key('layers-not-here-toggle'),
-          title: 'Not on this map',
-          trailing: '${widget.count}',
-          chevron: false,
-          onTap: () => setState(() => _open = !_open),
-        ),
-        if (_open) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs),
-            child: Text('These layers are drawn on other maps.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          ),
-          ...widget.children,
-        ],
-      ],
-    );
-  }
-}
-
-/// A small heading inside a section ("Advanced").
-class _SubLabel extends StatelessWidget {
-  final String text;
-  const _SubLabel(this.text, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-      child: Text(text, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-    );
-  }
-}
-
-/// A layer of the definition the app cannot draw (Live packets, Path): a disabled switch with the reason under it.
-class _InactiveRow extends StatelessWidget {
-  final InactiveRow row;
-  const _InactiveRow({required this.row});
-
-  @override
-  Widget build(BuildContext context) => AppSwitchTile(
-    title: row.name,
-    subtitle: row.reason,
-    switchKey: Key('layer-${row.id}'),
-    value: false,
-    onChanged: null,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _NavRow(key: widget.toggleKey, title: widget.title, trailing: widget.trailing, expanded: _open, onTap: () => setState(() => _open = !_open)),
+      if (_open) ...widget.children,
+    ],
   );
 }
 
@@ -613,25 +548,16 @@ class _TextAction extends StatelessWidget {
 
 class _SectionLabel extends StatelessWidget {
   final String text;
-
-  /// One plain line under the heading (what the section is for).
-  final String? hint;
-  const _SectionLabel(this.text, {super.key, this.hint});
+  const _SectionLabel(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, Gap.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: text.isNotEmpty,
-            child: Text(text.toUpperCase(), style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, letterSpacing: 0.6)),
-          ),
-          if (hint != null) Text(hint!, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-        ],
+      child: Semantics(
+        header: true,
+        child: Text(text.toUpperCase(), style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant, letterSpacing: 0.6)),
       ),
     );
   }
@@ -640,10 +566,12 @@ class _SectionLabel extends StatelessWidget {
 class _NavRow extends StatelessWidget {
   final String title;
   final String? trailing;
-  final AppSymbol? symbol;
   final bool destructive, chevron;
+
+  /// A row that opens in place: whether it is open (the chevron points down or up). Null = it opens something else.
+  final bool? expanded;
   final VoidCallback onTap;
-  const _NavRow({super.key, required this.title, this.trailing, this.symbol, this.destructive = false, this.chevron = true, required this.onTap});
+  const _NavRow({super.key, required this.title, this.trailing, this.destructive = false, this.chevron = true, this.expanded, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -651,6 +579,7 @@ class _NavRow extends StatelessWidget {
     final ink = destructive ? t.colorScheme.error : null;
     return Semantics(
       button: true,
+      expanded: expanded,
       label: [title, ?trailing].join('. '),
       child: ExcludeSemantics(
         child: InkWell(
@@ -661,7 +590,6 @@ class _NavRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
               child: Row(
                 children: [
-                  if (symbol != null) ...[AppSymbolIcon(symbol!, size: 20, color: t.colorScheme.primary), const SizedBox(width: Gap.m)],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,7 +599,9 @@ class _NavRow extends StatelessWidget {
                     ),
                   ),
                   if (trailing != null) Text(trailing!, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                  if (chevron) ...[const SizedBox(width: Gap.xs), AppSymbolIcon(AppSymbols.chevronRight, size: 16, color: t.colorScheme.onSurfaceVariant)],
+                  if (chevron) ...[const SizedBox(width: Gap.xs), expanded == null
+                      ? AppSymbolIcon(AppSymbols.chevronRight, size: 16, color: t.colorScheme.onSurfaceVariant)
+                      : Icon(expanded! ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: t.colorScheme.onSurfaceVariant)],
                 ],
               ),
             ),
@@ -754,7 +684,7 @@ class _BaseMapPicker extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         // The chosen map's name is bold in the accent colour, so the choice reads without the tick too.
-                        Text(s.label, style: t.textTheme.labelMedium?.copyWith(fontWeight: s == sel ? FontWeight.w700 : null, color: s == sel ? t.colorScheme.primary : null), maxLines: 1),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(s.label, style: t.textTheme.labelMedium?.copyWith(fontWeight: s == sel ? FontWeight.w700 : null, color: s == sel ? t.colorScheme.primary : null), maxLines: 1)),
                       ],
                     ),
                   ),

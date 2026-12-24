@@ -182,10 +182,10 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
   /// Round 5 M4: "Drives" in the idle panel (past drives and their reports; Drives stays in More too).
   void _openDrives() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SessionsScreen()));
 
-  /// Layers or the Legend is open on a phone: it replaces the Drive panel (Round 1 F5). Never for an inspector.
+  /// Layers, the Legend or Coverage growth is open on a phone: it replaces the Drive panel (Round 1 F5). Never for an inspector.
   bool _sheetReplacesPanel(bool floating) {
     final id = _transient.currentId;
-    return !floating && (id == kLayersPanelId || id == kLegendPanelId);
+    return !floating && (id == kLayersPanelId || id == kLegendPanelId || id == kGrowthPanelId);
   }
 
   /// The Drive tab is what the person sees: it is the visible tab and the app is in front.
@@ -574,7 +574,9 @@ class _StateChips extends StatelessWidget {
           icon: Icons.cloud_off_rounded,
           text: s.regionDataOfflineLabel!,
         ),
-      CoverageAsOfBadge(model: model),
+      if (CoverageAsOfBadge.shows(model)) CoverageAsOfBadge(model: model),
+      if (model.activeFilterCount case final n when n > 0)
+        MapClearChip(key: const Key('map-filters-on'), text: n == 1 ? '1 filter on' : '$n filters on', hint: 'Clear filters', onClear: model.clearFilters),
       if (s.phoneFixNote != null && !s.driving && model.pings.isEmpty) PhoneFixNoteChip(state: s),
     ];
     return ConstrainedBox(

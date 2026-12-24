@@ -134,7 +134,7 @@ void main() {
       expect(calls.where((c) => c == 'estimates cmh'), hasLength(1), reason: 'not again while it is ready');
       expect(m.estimatesToShow.map((e) => e.key), [k('d'), k('e'), k('f')]);
       expect(m.statusOf('estimated').availability, LayerAvailability.ready);
-      expect(m.statusOf('estimated').detail, '3 repeaters with no GPS, placed from neighbours');
+      expect(m.statusOf('estimated').detail, '3 repeaters placed');
     });
 
     test('an estimate whose repeater has a position in the roster since is not drawn; freshness comes from the roster status', () async {
@@ -185,7 +185,7 @@ void main() {
       expect(m.redundancy!.cells.map((c) => c.n), [2, 1]);
       expect(m.redundancy!.unresolved, 2);
       expect(m.redundancy, same(m.redundancy), reason: 'memoised: the map keys its drawn picture on it');
-      expect(m.statusOf('redundancy').detail, contains('2 repeater ids could not be matched to one repeater and are not counted'));
+      expect(m.statusOf('redundancy').detail, endsWith('cells'));
       calls.clear();
       m.setLayer('snrlinks', true);
       await Future<void>.delayed(Duration.zero);
@@ -194,7 +194,7 @@ void main() {
       expect(m.snrLinesToShow, hasLength(2));
       expect(m.snrLinesToShow, same(m.snrLinesToShow));
       expect(m.redundancy, isNotNull, reason: 'switching the second layer on did not drop the first one\'s data');
-      expect(m.statusOf('snrlinks').detail, '2 links between located repeaters');
+      expect(m.statusOf('snrlinks').detail, '2 links');
     });
 
     test('a failed answer says so with Retry, and nothing is drawn', () async {
@@ -236,7 +236,7 @@ void main() {
       expect(m.redundancy, isNotNull);
       m.coverageQuery = const CoverageQuery(since: CoverageSince.week);
       expect(m.redundancy, isNull);
-      expect(m.statusOf('redundancy').detail, contains('Hidden while looking back'));
+      expect(m.statusOf('redundancy').detail, kHiddenByFilter);
     });
   });
 
@@ -368,9 +368,6 @@ void main() {
       expect(find.text('Estimated positions'), findsOneWidget);
       // Inline keys: identical labels to the web legend (the definition's).
       for (final l in d.layerDef('redundancy')!.legend) {
-        expect(find.text(l.label!, skipOffstage: false), findsWidgets, reason: l.label);
-      }
-      for (final l in d.layerDef('estimated')!.legend) {
         expect(find.text(l.label!, skipOffstage: false), findsWidgets, reason: l.label);
       }
       expect(find.text('Seen relaying, no SNR (width = packets)', skipOffstage: false), findsWidgets);
