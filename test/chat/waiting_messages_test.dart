@@ -96,6 +96,25 @@ void main() {
     });
   });
 
+  test('the same person over a second radio: the chat is in both lists and both badges', () {
+    final h = Harness()..bob();
+    final other = 'bb' * 32;
+    InboundDirectText from(String radio, String text) =>
+        InboundDirectText(radioId: radio, senderPrefix: bobKey.substring(0, 12), timestamp: h.clock.ms ~/ 1000, text: text);
+    h.service.handleInbound(from(radioA, 'over A'));
+    final msgs = h.store.messages;
+    expect(msgs.conversations(radioId: other), isEmpty);
+    expect(msgs.unreadMessageCount(radioId: other, nowMs: h.clock.ms), 0);
+    h.service.handleInbound(from(other, 'over B'));
+    for (final r in [radioA, other]) {
+      expect(msgs.conversations(radioId: r).single.title, 'Bob', reason: r);
+      expect(msgs.unreadConversationCount(radioId: r, nowMs: h.clock.ms), 1);
+      expect(msgs.unreadMessageCount(radioId: r, nowMs: h.clock.ms), 2);
+    }
+    expect(msgs.markAllRead(other), [h.bobConv]);
+    expect(msgs.unreadMessageCount(radioId: radioA, nowMs: h.clock.ms), 0);
+  });
+
   test('a signed text from a sender not in the contacts yet is a room post', () {
     final h = Harness();
     h.service.handleInbound(InboundDirectText(

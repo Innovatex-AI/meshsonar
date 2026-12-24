@@ -51,7 +51,11 @@ final List<Migration> chatMigrations = [
   Migration(7, 'deleted messages: remember what the person deleted so a late copy from the radio does not bring it back', _v7),
   Migration(8, 'messaging plan r2: failed-send seen flag for the Chats row, saved link previews', _v8),
   Migration(9, 'messages: id in the history the radio keeps, where the filed time comes from, typed on the radio', _v9),
+  Migration(10, 'index: which radios a chat has messages from', _v10),
 ];
+
+/// M10: an index only, so the Chats list can tell quickly whether a chat has messages from the radio on screen. Idempotent.
+void _v10(Database db) => db.execute('CREATE INDEX IF NOT EXISTS messages_conv_radio ON messages (conv_key, radio_id)');
 
 /// M9 (radio history, meshsonar-firmware docs/message-history.md). Idempotent.
 ///   * messages.history_id: the record's id in the radio's history; null when the radio has none or was not asked.

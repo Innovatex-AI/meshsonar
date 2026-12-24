@@ -361,6 +361,10 @@ SELECT cv.*,
 FROM conversations cv
 ''';
 
+  /// A chat belongs to the radio it began on and to every radio with a message in it: the same person or room reached
+  /// over two radios is one chat, shown and counted on both. Takes the radio id twice.
+  static const String _onRadio = '(cv.radio_id = ? OR EXISTS (SELECT 1 FROM messages mr WHERE mr.conv_key = cv.conv_key AND mr.radio_id = ?))';
+
   static ConversationSummary _summary(Row r) {
     final key = r['conv_key'] as String;
     final kind = ConvKind.values.firstWhere((k) => k.name == r['kind']);
@@ -385,7 +389,7 @@ FROM conversations cv
   /// Conversations with no messages are included only when [includeEmpty] (e.g. a muted contact with no history).
   List<ConversationSummary> conversations({String? radioId, bool includeSystem = false, bool includeEmpty = false}) {
     final all = db.raw
-        .select('$_listSql ${radioId == null ? '' : 'WHERE cv.radio_id = ?'} ORDER BY cv.pinned DESC, coalesce(cv.last_ts_ms, 0) DESC', [?radioId])
+        .select('$_listSql ${radioId == null ? '' : 'WHERE $_onRadio'} ORDER BY cv.pinned DESC, coalesce(cv.last_ts_ms, 0) DESC', [?radioId, ?radioId])
         .map(_summary)
         .where((c) => (includeSystem || !c.isSystem) && (includeEmpty || c.lastTsMs != null));
     return all.toList();
@@ -402,7 +406,7 @@ FROM conversations cv
   /// counted from the messages themselves (incoming, not read), so a stale denormalised counter can never inflate it.
   static const String _countable = '''
 FROM conversations cv
-WHERE (? IS NULL OR cv.radio_id = ?)
+WHERE (? IS NULL OR $_onRadio)
   AND NOT (cv.notify_mode = 'muted' AND (cv.muted_until_ms IS NULL OR cv.muted_until_ms > ?))
   AND NOT EXISTS (SELECT 1 FROM channels ch WHERE 'c:' || ch.id = cv.conv_key AND ch.kind = 'system')
   AND NOT EXISTS (SELECT 1 FROM contacts ct WHERE cv.kind <> 'channel' AND ct.radio_id = cv.radio_id AND ct.blocked = 1
@@ -412,7 +416,7 @@ WHERE (? IS NULL OR cv.radio_id = ?)
 
   /// Badge value: number of conversations with unread messages (or marked unread) the list would show for [radioId].
   int unreadConversationCount({String? radioId, required int nowMs}) {
-    final r = db.raw.select('SELECT count(*) c $_countable AND ($_liveUnread > 0 OR cv.marked_unread = 1)', [radioId, radioId, nowMs]);
+    final r = db.raw.select('SELECT count(*) c $_countable AND ($_liveUnread > 0 OR cv.marked_unread = 1)', [radioId, radioId, radioId, nowMs]);
     return r.first['c'] as int;
   }
 
@@ -429,7 +433,7 @@ WHERE (? IS NULL OR cv.radio_id = ?)
         "THEN (SELECT count(*) FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0 AND m.direction = 'in' "
         'AND ? IS NOT NULL AND instr(lower(m.text), lower(?)) > 0) '
         'ELSE $_liveUnread END AS u, cv.marked_unread AS mu $_countable)',
-        [mention, mention, radioId, radioId, nowMs]);
+        [mention, mention, radioId, radioId, radioId, nowMs]);
     return (r.first['c'] as num).toInt();
   }
 
@@ -487,11 +491,13 @@ SELECT cv.conv_key k, m.direction d, m.state s, m.sender_name n FROM conversatio
   /// Returns the conversations that changed.
   List<String> markAllRead(String radioId) => db.transaction(() {
         final keys = db.raw
-            .select("SELECT conv_key FROM conversations cv WHERE radio_id = ? AND (marked_unread = 1 OR EXISTS (SELECT 1 FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0))", [radioId])
+            .select("SELECT conv_key FROM conversations cv WHERE $_onRadio AND (marked_unread = 1 OR EXISTS (SELECT 1 FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0))", [radioId, radioId])
             .map((r) => r['conv_key'] as String)
             .toList();
-        db.raw.execute('UPDATE messages SET read = 1 WHERE radio_id = ? AND read = 0', [radioId]);
-        db.raw.execute('UPDATE conversations SET unread = 0, marked_unread = 0 WHERE radio_id = ?', [radioId]);
+        for (final k in keys) {
+          db.raw.execute('UPDATE messages SET read = 1 WHERE conv_key = ? AND read = 0', [k]);
+          db.raw.execute('UPDATE conversations SET unread = 0, marked_unread = 0 WHERE conv_key = ?', [k]);
+        }
         return keys;
       });
 
