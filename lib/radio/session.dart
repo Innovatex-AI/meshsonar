@@ -60,6 +60,22 @@ abstract interface class DeliveryLink {
   int get strayFrames;
 }
 
+/// The radio's own chat history (radio_history.dart). Apart from [RadioSession] for the same reason as [DeliveryLink].
+abstract interface class HistoryLink {
+  /// The radio on this link serves its history (MeshSonar Firmware 2.4.0 or newer).
+  bool get hasMessageHistory;
+
+  /// Pushes of this link as received; the history frames are among them.
+  Stream<Uint8List> get historyPushes;
+  Future<void> sendHistory(Uint8List frame);
+
+  /// Completes when the first message sync of this link has emptied the radio's queue.
+  Future<void> get firstDrainDone;
+
+  /// No message sync is running and no direct message waits for its confirmation.
+  bool get quietForHistory;
+}
+
 abstract class RadioSession implements ClaimRadio {
   /// This session's current link state (a session object lives as long as one link; the manager hands out a new session
   /// after a reconnect, see [RadioSessionManager.sessions]).
@@ -102,7 +118,10 @@ abstract class RadioSession implements ClaimRadio {
   /// [scope] is set on the radio right before the flood is queued; null leaves scope alone. A channel send has no ACK in
   /// the protocol: [SendStatus.accepted] means the radio will transmit it, nothing more. [priority] is the command queue
   /// class: user (default) for a typed message; MeshTrack's silent sends pass [CommandPriority.ping].
-  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user});
+  /// [secret16] = the key of the channel the text is for: the slot is checked right before the send and the message goes to
+  /// that channel or nowhere. [SendStatus.queued] means the radio did not confirm: the post may be on the air, so it must not
+  /// be sent again by itself.
+  Future<SendResult> sendChannelMessage(int channelIndex, String text, {FloodScope? scope, int priority = CommandPriority.user, Uint8List? secret16});
 
   /// Sends a direct message to the contact [publicKeyHex] (64 hex chars; the radio must have the contact, see
   /// [addOrUpdateContact]). The result carries the ack tag; a [SendConfirmedEvent] with that tag on [events] means

@@ -411,6 +411,57 @@ void main() {
     expect(h.sink.channels.length, 1);
   });
 
+  test('a channel post the radio did not answer is sent once, never again; a heard copy confirms it', () async {
+    final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+    h.sink.failNext = const RadioNoAnswer('lost', 777777);
+    final m = h.service.send(radioId: radioA, convKey: ch.convKey, text: 'hello');
+    await h.service.pump();
+    expect(get(m.id).state, MessageState.sent);
+    expect(get(m.id).tsSender, 777777, reason: 'the timestamp on the air, or its copies would not match');
+    h.clock.advance(600000);
+    await h.service.pump();
+    expect(h.sink.channels, isEmpty);
+    h.service.handleInbound(const InboundRepeatHeard(radioId: radioA, channelSlot: 1, timestamp: 777777, text: 'Me: hello', pathHashes: 'c3', hops: 1));
+    expect(get(m.id).state, MessageState.heard);
+  });
+
+  test('a channel post cut off by a crash is not posted again at the next start', () async {
+    final ch = await h.channel(1, 'Ohio', ChannelKind.private);
+    final m = h.service.send(radioId: radioA, convKey: ch.convKey, text: 'hello');
+    h.store.messages.update(m.id, state: MessageState.sending, attempt: 1);
+    h.service.start();
+    await h.service.pump();
+    expect(get(m.id).state, MessageState.sent);
+    expect(h.sink.channels, isEmpty);
+  });
+
+  test('messages wait for the radio they were written for', () async {
+    final other = 'ee' * 32;
+    h.bob();
+    final ch = await h.channel(0, 'Family', ChannelKind.private);
+    h.sink.connectedRadioId = radioA;
+    final dm = sendDm('for A');
+    final post = h.service.send(radioId: radioA, convKey: ch.convKey, text: 'private words');
+    h.sink.connectedRadioId = other;
+    for (var i = 0; i < 5; i++) {
+      await h.service.pump();
+      h.clock.advance(60000);
+      h.service.notifyRadioReady();
+    }
+    expect(h.sink.log, isEmpty);
+    expect(h.sink.channels, isEmpty);
+    expect(get(dm.id).state, MessageState.queued);
+    expect(get(post.id).state, MessageState.queued);
+    expect(() => h.service.send(radioId: other, convKey: ch.convKey, text: 'x'), throwsArgumentError, reason: 'a channel belongs to one radio');
+    h.sink.connectedRadioId = radioA;
+    h.service.notifyRadioReady();
+    await h.service.pump();
+    h.clock.advance(2000);
+    await h.service.pump();
+    expect(h.sink.directs.single.text, 'for A');
+    expect(h.sink.channels.single.text, 'private words');
+  });
+
   test('channel no longer on the radio: failed with unknownChannel', () async {
     final ch = await h.channel(1, 'Ohio', ChannelKind.private);
     final m = h.service.send(radioId: radioA, convKey: ch.convKey, text: 'hello');

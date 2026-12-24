@@ -3,9 +3,30 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 
+- **A MeshSonar radio's packets from a trip reach the right region.** The phone now also takes what the radio logged in other regions and files each packet where it was heard. Before, those waited for the radio to join Wi-Fi and were lost after about 7 days. Needs the V4 firmware after 2.4.0.
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
+- **Messages from while your phone was away show at the right time and in the right order**, with any MeshCore radio. A message from a sender whose clock is wrong now goes right after the one that reached the radio before it, instead of at the reconnect time. An open chat puts them in their place instead of at the bottom.
+- **With MeshSonar Firmware 2.4.0 or later, the phone and the radio keep the same chats.** The app uses the time each message reached the radio, adds messages you typed on the radio and messages another app already took, shows when a message typed on the radio is delivered, and passes on what you have read, both ways. On a new phone the chats still on the radio come back.
+- **Reconnecting after a while makes one sound**, not one for every waiting message.
+- **iPhone: the app keeps waiting for your radio in the background**, so it can reconnect when the radio is back in range without being opened.
+- After reinstalling the app, #wardriving pings waiting on the radio no longer show up as a chat.
+- The "waiting-message queue was full" warning only shows when the count matches a full queue.
+- **Your radio stays as you left it for other apps.** A waiting message only goes out through the radio, and to the channel, it was written for. Restoring a backup never replaces a channel that is on the radio. Renaming or deleting a channel checks that it is still in its place. A favourite set in another app stays.
+- **A drive cleans up after itself.** If the drive added #wardriving to your radio, it is taken off when the drive ends, or at the next connect if the app was closed. If you joined the channel yourself, it stays.
+- A region set for one channel no longer sticks to your other messages after a reconnect, or in another app.
+- Region names keep their capital letters, so they match what the repeaters use.
+- A channel message is not sent again when only the radio's answer was lost.
+- **With two radios, a person's chat shows in the list and the badge on both.**
+- A stored message from someone whose radio clock is days slow no longer hides far up in the chat.
+- Deleting an old message keeps your place in the chat.
+- Reactions show as words in banners, and when the message they belong to is not loaded.
+- **iPhone:** a reply typed on a notification while the app was closed is kept as a draft, and a notification says it was not sent.
+- **Android:** quiet hours, Sound and Vibrate do what they say. The standing notification says when the radio is not connected, and goes away with the app.
+- MeshSonar radios: the PIN choice 000000 is called Default PIN.
+- The Apple Watch app is gone, so the iPhone download is smaller. Alerts still reach your watch the way any iPhone notification does.
+- Simulators, Google's test-lab phones and development builds say so when they sign up, so they are left out of the install counts. A real phone sends nothing new.
 
 ## [1.0.25+134] — 2026-12-22 — No drive ping is ever left behind
 
@@ -128,7 +149,7 @@ Build 125 (uploaded, never given to testers; Android release withdrawn) drew NO 
 ## [1.0.18+119] — 2026-12-14 — Regions everywhere, new Discord invite
 
 - **Every part of the USA is in a region.** The server added 15 regions that mirror the IATA codes MeshCore observers already use (FDY Findlay, DFI Defiance, DHN Dothan, CYS Cheyenne, BFF Scottsbluff, COD Cody, GUC Aspen, EFW Ames, FAM Farmington, MUL Albany GA, HNL Honolulu, ANC Anchorage, ELI Bethel, GAL Utqiagvik, KKB Kodiak) and gave the rest of the uncovered land to the nearest region (meshcore-insights migration 0207). When the phone is outside every region it knows, the app now asks for the region list again every 10 minutes, so a new region shows while you drive instead of after a relaunch.
-- About and Help link the new MeshSonar Discord invite (discord.gg/XN3uJvnfW), the same one as the website.
+- About and Help link the new MeshSonar Discord invite, the same one as the website.
 
 ## [1.0.18+118] — 2026-12-14 — One phone, one account; Set up MeshSonar
 

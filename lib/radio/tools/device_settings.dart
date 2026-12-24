@@ -20,7 +20,9 @@ import '../../chat/backup.dart';
 import '../../chat/backup_crypto.dart';
 import '../caps.dart';
 import '../command_queue.dart';
+import '../crypto.dart' show toHex;
 import '../inbound.dart' show ContactPolicy, RadioChannel;
+import '../meshsonar_fw.dart' show meshSonarFwPattern;
 import '../protocol.dart';
 import 'radio_setup.dart' show RadioConfig;
 import 'tool_state.dart';
@@ -214,6 +216,7 @@ class RestoreReport {
   int channels = 0;
   int contacts = 0;
   int contactsTableFull = 0;
+  int channelsNoRoom = 0;
   int failed = 0;
   bool get needsReboot => identityReplaced;
 }
@@ -615,6 +618,9 @@ class DeviceSettingsTool with ToolChanges {
     });
   }
 
+  /// True for a radio with MeshSonar Firmware: PIN 0 there means the fixed default 000000, not a random PIN.
+  bool get zeroPinIsDefault => meshSonarFwPattern.hasMatch((_snapshot?.info?.firmwareVersion ?? '').trim());
+
   /// "Random PIN" (the official app's PIN type): PIN 0 makes the radio pick a new random PIN at every start and show it
   /// on its screen, so only boards with a screen should use it.
   Future<DeviceResult> setRandomPin() => _exclusive(() async {
@@ -622,6 +628,7 @@ class DeviceSettingsTool with ToolChanges {
         if (s.failure != null) return s.failure!;
         final k = deviceErrorOf(s.frame!);
         if (k != null) return DeviceResult.fail(deviceErrorText(k, what: 'a Bluetooth PIN'), k);
+        if (zeroPinIsDefault) return const DeviceResult.ok('Saved: the PIN is 000000. It applies the next time you pair.');
         return const DeviceResult.ok('Saved: the radio picks a random PIN each time it starts and shows it on its screen.');
       });
 
@@ -763,9 +770,28 @@ class DeviceSettingsTool with ToolChanges {
           return (result: DeviceResult.fail(deviceErrorText(k, what: 'importing the key'), k), report: report);
         }
       }
-      for (final ch in data.channels) {
-        if (ch.isEmpty) continue;
-        final s = await _send(encodeSetChannel(ch.index, ch.name, ch.secret));
+      // A channel that is on the radio now is never overwritten: the slots are read first, channels already there are left as
+      // they are, and the rest go into empty slots.
+      final wanted = [for (final ch in data.channels) if (!ch.isEmpty) ch];
+      List<RadioChannel>? slots;
+      if (wanted.isNotEmpty) {
+        try {
+          slots = await radio.channels();
+        } catch (_) {
+          report.failed += wanted.length;
+        }
+      }
+      final here = {for (final s in slots ?? const <RadioChannel>[]) if (!s.isEmpty) toHex(s.secret)};
+      final free = [for (final s in slots ?? const <RadioChannel>[]) if (s.isEmpty) s.index];
+      for (final ch in slots == null ? const <RadioChannel>[] : wanted) {
+        if (!here.add(toHex(ch.secret))) continue;
+        if (free.isEmpty) {
+          report.channelsNoRoom++;
+          continue;
+        }
+        final slot = free.contains(ch.index) ? ch.index : free.first; // its old slot when that is empty
+        free.remove(slot);
+        final s = await _send(encodeSetChannel(slot, ch.name, ch.secret));
         if (s.failure != null) {
           report.failed++;
           continue;
@@ -792,6 +818,7 @@ class DeviceSettingsTool with ToolChanges {
         if (report.identityReplaced) 'identity replaced',
         '${report.channels} channels',
         '${report.contacts} contacts',
+        if (report.channelsNoRoom > 0) '${report.channelsNoRoom} channels did not fit',
         if (report.contactsTableFull > 0) '${report.contactsTableFull} contacts did not fit',
         if (report.failed > 0) '${report.failed} could not be written',
       ];

@@ -516,7 +516,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       expert: true,
       help: 'How hard the repeater tries to drop packets that come back around.',
       consequence: (c, n) => 'Sets loop detection to $n${c == null ? '' : ' (now $c)'}.'),
-  _intSetting('multi.acks', 'Extra ACK copies', SettingGroup.routing, 0, 1,
+  _intSetting('multi.acks', 'Direct message acks', SettingGroup.routing, 0, 1,
       expert: true, help: '1 sends each acknowledgement twice.'),
 
   // ---------------------------------------------------------------- access

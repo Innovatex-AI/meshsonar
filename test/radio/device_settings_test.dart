@@ -338,6 +338,20 @@ void main() {
       expect(back.contacts, hasLength(1));
     });
 
+    test('restore never overwrites a channel: same key skipped, others go to empty slots, no room is said', () async {
+      RadioChannel c(int i, String n, int k) => RadioChannel(i, n, Uint8List.fromList(List.filled(16, k)));
+      final r = DeviceRadioFake()..channelList = [c(0, 'New private', 9), c(1, 'Public', 3), RadioChannel(2, '', Uint8List(16))];
+      final t = toolOf(r);
+      await t.read();
+      final data = RadioBackupData(radioName: 'x', publicKeyHex: 'aa' * 32, createdMs: 1, contacts: const [], channels: [c(0, 'Old', 1), c(1, 'Older', 2), c(4, 'Public', 3)]);
+      final res = await t.restoreBackup(data);
+      final writes = r.sent.map((s) => s.frame).where((f) => f[0] == Cmd.setChannel).toList();
+      expect(writes.map((f) => f[1]), [2]);
+      expect(res.report.channels, 1);
+      expect(res.report.channelsNoRoom, 1);
+      expect(res.result.message, contains('1 channels did not fit'));
+    });
+
     test('restore writes channels and contacts; no identity change without the flag', () async {
       final r = DeviceRadioFake()
         ..contactList = contacts
@@ -346,6 +360,7 @@ void main() {
       await t.read();
       final file = (await t.exportBackup('correct horse battery')).file!;
       final data = await t.openBackup(file, 'correct horse battery');
+      r.channelList = [RadioChannel(0, '', Uint8List(16)), RadioChannel(1, '', Uint8List(16))];
       final res = await t.restoreBackup(data);
       expect(res.report.channels, 1);
       expect(res.report.contacts, 1);

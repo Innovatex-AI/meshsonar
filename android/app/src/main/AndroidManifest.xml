@@ -52,11 +52,12 @@
             </intent-filter>
         </activity>
         <!-- The service flutter_local_notifications starts for the radio connection. Type connectedDevice (a Bluetooth
-             radio). Foreground-service types must be a subset of this list; location is declared by geolocator itself. -->
+             radio). Foreground-service types must be a subset of this list; location is declared by geolocator itself.
+             It ends with the app: the radio link lives in the app, so a service that outlived it would say "Connected" for nothing. -->
         <service
             android:name="com.dexterous.flutterlocalnotifications.ForegroundService"
             android:exported="false"
-            android:stopWithTask="false"
+            android:stopWithTask="true"
             android:foregroundServiceType="connectedDevice" />
         <!-- Notification buttons that work without opening the app (Reply typed in the shade, Mark as read):
              flutter_local_notifications hands them to lib/platform/local_notifications_plugin.dart. -->

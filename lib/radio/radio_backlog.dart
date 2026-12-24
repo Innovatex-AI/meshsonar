@@ -3,15 +3,17 @@
 // to MeshSonar as the radio (lib/core/mqtt/radio_handoff.dart). All fields little-endian.
 //
 // App -> radio (first byte is the command):
-//   0xE0 BK_INFO   u8 version (2: journal + live records, firmware 0.4+; radios on 0.3 and older ignore the byte)
+//   0xE0 BK_INFO   u8 version (2: journal + live records, firmware 0.4+; 3: the same, every record with its own region,
+//                  firmware after 2.4.0; an older radio answers with the version it speaks)
 //   0xE1 BK_GET    u32 from_seq, u8 max_records
 //   0xE2 BK_ACK    u8 n, n x (u32 first_seq, u32 last_seq)   inclusive ranges uploaded AND acked by the broker (QoS 1)
 //   0xE3 WEB_OPEN  u16 minutes
 // Radio -> app (push frames, arrive on MeshCoreCompanionLink.rawPushes):
 //   0xE8 BK_INFO_RESP u32 pending_count, u32 oldest_ts, u32 first_seq, u32 last_seq, u8 share_mode, 3 x ASCII region
-//                     (0.3+, zeros when none), u8 protocol version (0.4+: 2). 18 bytes from 0.2, 21 from 0.3, 22 from 0.4.
+//                     (0.3+, zeros when none), u8 protocol version (0.4+: 2 or 3). 18 bytes from 0.2, 21 from 0.3, 22 from 0.4.
 //   0xE9 BK_REC       u32 seq, u32 ts, u16 ms, i32 lat_e6, i32 lon_e6, i8 snr4, i8 rssi, u8 kind, u8 part, u8 parts,
-//                     u8 raw_len_total, then this part's raw bytes (the raw is split over `parts` frames; join by seq)
+//                     u8 raw_len_total, then this part's raw bytes (the raw is split over `parts` frames; join by seq).
+//                     kind bit 7 set (version 3): 3 x ASCII region the packet was heard in, then the raw bytes
 //   0xEA BK_DONE      u32 last_seq_sent, u32 remaining
 //   0xEB WEB_INFO     u8 on, u32 ipv4, u16 port, u16 minutes_left
 //   0xEE LIVE_REC     (v2 sessions) BK_REC's layout, pushed once for each packet as it is heard. The record is in the
@@ -35,8 +37,9 @@ abstract final class BkPush {
   static bool isBacklog(int code) => (code >= infoResp && code <= webInfo) || code == liveRec;
 }
 
-/// The hand-off protocol version this app speaks (sent in BK_INFO). 2 = journal + live records (firmware 0.4+).
-const int bkProtocolVersion = 2;
+/// The hand-off protocol version this app speaks (sent in BK_INFO). 2 = journal + live records (firmware 0.4+); 3 = also
+/// the records of every region, each with its own.
+const int bkProtocolVersion = 3;
 
 /// BK_INFO_RESP share_mode bits. 0 = the radio does not share. Bit 0: the radio uploads over its own Wi-Fi. Bit 1: the
 /// radio hands its records to the connected app, which uploads them as the radio.
@@ -51,6 +54,9 @@ abstract final class BkShare {
 abstract final class BkKind {
   static const int packet = 0;
   static const int gps = 1;
+
+  /// Set in the kind byte when the record's region follows the header (version 3).
+  static const int regionFlag = 0x80;
 }
 
 /// The most ranges one BK_ACK carries (u8 n).
@@ -133,8 +139,12 @@ class BkRecPart {
 
   /// A LIVE_REC (0xEE) push rather than a BK_REC answer to BK_GET.
   final bool live;
+
+  /// The region the packet was heard in (version 3); null from an older radio.
+  final String? region;
   const BkRecPart({
     this.live = false,
+    this.region,
     required this.seq,
     required this.ts,
     required this.ms,
@@ -154,7 +164,11 @@ class BkRecPart {
 class BkRecord {
   final int seq, ts, ms, latE6, lonE6, snr4, rssi, kind;
   final Uint8List raw;
+
+  /// The region the packet was heard in (version 3); null from an older radio.
+  final String? region;
   const BkRecord({
+    this.region,
     required this.seq,
     required this.ts,
     required this.ms,
@@ -203,7 +217,10 @@ Object? decodeBkPush(Uint8List f) {
     case BkPush.rec:
     case BkPush.liveRec:
       if (f.length < 25) return null;
+      final tagged = f[21] & BkKind.regionFlag != 0;
+      if (tagged && f.length < 28) return null;
       return BkRecPart(
+        region: tagged ? String.fromCharCodes(f.sublist(25, 28)) : null,
         live: f[0] == BkPush.liveRec,
         seq: d.getUint32(1, Endian.little),
         ts: d.getUint32(5, Endian.little),
@@ -212,11 +229,11 @@ Object? decodeBkPush(Uint8List f) {
         lonE6: d.getInt32(15, Endian.little),
         snr4: d.getInt8(19),
         rssi: d.getInt8(20),
-        kind: f[21],
+        kind: f[21] & ~BkKind.regionFlag,
         part: f[22],
         parts: f[23],
         rawLenTotal: f[24],
-        bytes: Uint8List.fromList(f.sublist(25)),
+        bytes: Uint8List.fromList(f.sublist(tagged ? 28 : 25)),
       );
     case BkPush.done:
       if (f.length < 9) return null;
@@ -252,14 +269,17 @@ Uint8List encodeBkInfoResp(BkInfo i) {
   return b.buffer.asUint8List();
 }
 
-/// [r] as BK_REC frames (LIVE_REC when [live]), its raw split into parts of at most [maxPart] bytes.
+/// [r] as BK_REC frames (LIVE_REC when [live]), its raw split into parts of at most [maxPart] bytes. A record with a
+/// region is written in the version 3 layout.
 List<Uint8List> encodeBkRec(BkRecord r, {int maxPart = 150, bool live = false}) {
   final parts = r.raw.isEmpty ? 1 : (r.raw.length + maxPart - 1) ~/ maxPart;
+  final region = r.region?.codeUnits;
+  final head = region == null ? 25 : 28;
   return [
     for (var p = 0; p < parts; p++)
       () {
         final chunk = r.raw.sublist(p * maxPart, ((p + 1) * maxPart).clamp(0, r.raw.length));
-        final b = ByteData(25 + chunk.length)
+        final b = ByteData(head + chunk.length)
           ..setUint8(0, live ? BkPush.liveRec : BkPush.rec)
           ..setUint32(1, r.seq, Endian.little)
           ..setUint32(5, r.ts, Endian.little)
@@ -268,11 +288,12 @@ List<Uint8List> encodeBkRec(BkRecord r, {int maxPart = 150, bool live = false}) 
           ..setInt32(15, r.lonE6, Endian.little)
           ..setInt8(19, r.snr4)
           ..setInt8(20, r.rssi)
-          ..setUint8(21, r.kind)
+          ..setUint8(21, region == null ? r.kind : r.kind | BkKind.regionFlag)
           ..setUint8(22, p)
           ..setUint8(23, parts)
           ..setUint8(24, r.raw.length);
-        final u = b.buffer.asUint8List()..setRange(25, 25 + chunk.length, chunk);
+        final u = b.buffer.asUint8List()..setRange(head, head + chunk.length, chunk);
+        if (region != null) u.setRange(25, 28, region);
         return u;
       }(),
   ];
@@ -322,7 +343,7 @@ class BkReassembler {
     _open.remove(p.seq);
     if (raw.length != cur.first.rawLenTotal) return null; // a damaged record: dropped, not acked, the radio resends it
     final f = cur.first;
-    return BkRecord(seq: f.seq, ts: f.ts, ms: f.ms, latE6: f.latE6, lonE6: f.lonE6, snr4: f.snr4, rssi: f.rssi, kind: f.kind, raw: raw);
+    return BkRecord(seq: f.seq, ts: f.ts, ms: f.ms, latE6: f.latE6, lonE6: f.lonE6, snr4: f.snr4, rssi: f.rssi, kind: f.kind, raw: raw, region: f.region);
   }
 
   void clear() => _open.clear();

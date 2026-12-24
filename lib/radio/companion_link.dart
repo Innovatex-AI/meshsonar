@@ -405,6 +405,8 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
     }
     try {
       return await p.done.future.timeout(timeout);
+    } on StateError {
+      throw LinkLostBeforeReply(); // the command was written: what the radio did with it is unknown
     } on TimeoutException {
       if (identical(_pending, p)) _pending = null;
       if (ownAck != null) {
@@ -490,8 +492,43 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
     scopeGuard
       ..reset()
       ..firmwareVerCode = _firmwareVerCode;
+    // The region override outlives a link (it is in the radio's memory until a restart), so a region another session or
+    // another app left behind is cleared before anything is sent.
+    await clearFloodScope();
     sync.requestDrain();
     return self;
+  }
+
+  /// Clears the radio's region override (command 54, 0), so sends made by the radio itself or by another app use the
+  /// radio's own default again: on every connect, at drive stop and before a planned disconnect. Best effort, and nothing
+  /// is sent to a firmware without the command (code below 8, or unknown).
+  Future<void> clearFloodScope() async {
+    if (!isConnected || (_firmwareVerCode ?? 0) < scopeKeyMinFirmware || !scopeGuard.supported) return;
+    scopeGuard.unknown();
+    try {
+      await _commands.run(() => _applyScope(FloodScope.radioDefault), priority: CommandPriority.admin);
+    } catch (_) {
+      // Not answered: the guard still counts it as set, so the next flood clears it first.
+    }
+  }
+
+  /// Called right before this link puts a channel on the radio that [ensureChannel] did not find there. Awaited, so the
+  /// caller can write down what to take off again before the radio is changed.
+  Future<void> Function(String name, Uint8List secret16)? onChannelAdding;
+
+  /// Called after [ensureChannel] added the channel in [slot].
+  void Function(int slot, String name, Uint8List secret16)? onChannelAdded;
+
+  /// Takes the channel with [secret16] off the radio when it still has the name it was added with. The slots are read
+  /// first, so nothing else is touched. Returns the slot it was in, or null when there was nothing to remove.
+  Future<int?> removeChannelIf(String name, Uint8List secret16) async {
+    for (final ch in await listChannels()) {
+      if (!_bytesEqual(ch.secret, secret16)) continue;
+      if (ch.name != name) return null;
+      await setChannel(ch.index, '', Uint8List(16));
+      return ch.index;
+    }
+    return null;
   }
 
   /// Reads one channel slot; null if the index doesn't exist.
@@ -525,7 +562,7 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
         break; // the community channel itself: best possible match
       }
       if (byName == null && ch.name.toLowerCase() == wanted.toLowerCase() && !ch.isEmpty) byName = i;
-      if (firstEmpty == null && ch.name.isEmpty) firstEmpty = i;
+      if (firstEmpty == null && ch.isEmpty) firstEmpty = i;
     }
     final found = bySecret ?? byName;
     if (found != null) return found;
@@ -535,7 +572,9 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
     if (firstEmpty == null) {
       throw CompanionException('no free channel slot on the radio for "$wanted"; free one in your companion app');
     }
+    await onChannelAdding?.call(wanted, derived);
     await setChannel(firstEmpty, wanted, derived);
+    onChannelAdded?.call(firstEmpty, wanted, derived);
     return firstEmpty;
   }
 
@@ -555,13 +594,26 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   /// No message sync is started after a send (round 3 rule 13: incoming messages are read on the radio's MSG_WAITING push
   /// and on connect; build 76 drained after every send, which put extra frames through the radio's small Bluetooth queue
   /// at the moment a confirmation was due).
-  Future<Frame> sendChannelFrame(int channelIndex, String text, {int priority = CommandPriority.normal, FloodScope? scope}) {
+  ///
+  /// [secret16]: the channel the text was written for. The slot is read in the same queue slot, right before the send; when
+  /// another app or the radio's own screen moved the channel, its new slot is used, and when it is gone nothing is sent
+  /// ([ChannelNotOnRadio]). Trouble before the send itself is a [ChannelSendNotMade]: then nothing went on the air.
+  Future<Frame> sendChannelFrame(int channelIndex, String text,
+      {int priority = CommandPriority.normal, FloodScope? scope, Uint8List? secret16}) {
     return _commands.run(() async {
-      await _applyScope(scope);
+      var slot = channelIndex;
+      try {
+        if (secret16 != null) slot = await _slotHolding(secret16, channelIndex);
+        await _applyScope(scope);
+      } on TimeoutException {
+        throw const ChannelSendNotMade('the radio is slow to answer');
+      } on LinkLostBeforeReply {
+        throw StateError('radio disconnected'); // before the message itself: nothing was sent
+      }
       var ts = _clock().toUtc().millisecondsSinceEpoch ~/ 1000;
       if (ts <= _lastSentTs) ts = _lastSentTs + 1;
       _lastAttemptTs = ts;
-      final f = await _send(encodeSendChannelText(channelIndex, ts, text));
+      final f = await _send(encodeSendChannelText(slot, ts, text));
       if (f is OkFrame || f is SentFrame || (f is UnknownFrame && f.code == Resp.sent)) _lastSentTs = ts;
       return f;
     }, priority: priority);
@@ -592,11 +644,38 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
     }, priority: priority);
   }
 
+  /// The slot that holds [secret16] now, [hint] first. Runs inside a queue slot.
+  Future<int> _slotHolding(Uint8List secret16, int hint) async {
+    Future<ChannelInfoFrame?> read(int i) async {
+      final f = await _send(encodeGetChannel(i));
+      if (f is ChannelInfoFrame) return f;
+      if (f is ErrFrame && f.code == ErrCode.notFound) return null;
+      _fail('get channel $i', f);
+    }
+
+    final there = await read(hint);
+    if (there != null && _bytesEqual(there.secret, secret16)) return hint;
+    final limit = _maxChannels ?? 64;
+    for (var i = 0; i < limit; i++) {
+      if (i == hint) continue;
+      final ch = await read(i);
+      if (ch == null) break;
+      if (_bytesEqual(ch.secret, secret16)) return i;
+    }
+    throw const ChannelNotOnRadio();
+  }
+
   /// Puts the flood scope a send wants on the radio, inside the send's queue slot (see scope_guard.dart).
   Future<void> _applyScope(FloodScope? wanted) async {
     final step = scopeGuard.commandFor(wanted);
     if (step == null) return;
-    final f = await _send(step.cmd);
+    final Frame f;
+    try {
+      f = await _send(step.cmd);
+    } catch (_) {
+      scopeGuard.unknown(); // the radio may hold the old scope or the new one
+      rethrow;
+    }
     if (f is OkFrame) {
       scopeGuard.applied(step.target);
     } else if (f is ErrFrame && (f.code == ErrCode.unsupportedCmd || f.code == ErrCode.illegalArg)) {
@@ -910,14 +989,16 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
 
   /// SELF_INFO as the radio holds it NOW (APP_START again; harmless mid-session). Another screen may have changed the radio's
   /// "other params" since [start], and SET_OTHER_PARAMS overwrites them all, so never write from a stale copy.
-  Future<SelfInfoFrame> _freshSelfFrame() async {
+  /// [mustAnswer]: throw instead of using the copy of an earlier read.
+  Future<SelfInfoFrame> _freshSelfFrame({bool mustAnswer = false}) async {
     final cached = _selfFrame;
     if (cached == null) throw StateError('radio not started');
     try {
       final f = await _command(encodeAppStart(appName), priority: CommandPriority.admin);
       if (f is SelfInfoFrame) return _selfFrame = f;
+      if (mustAnswer) _fail('read settings', f);
     } on TimeoutException {
-      // fall back to what we last knew
+      if (mustAnswer) rethrow;
     }
     return cached;
   }
@@ -955,7 +1036,7 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
 
   /// Writes [policy]. SET_OTHER_PARAMS carries the radio's other settings too, so they are sent back as SELF_INFO gave them.
   Future<void> setContactPolicy(ContactPolicy policy) async {
-    final si = await _freshSelfFrame();
+    final si = await _freshSelfFrame(mustAnswer: true);
     final manual = policy.askBeforeAdding ? (si.manualAdd | 1) : (si.manualAdd & ~1);
     final f = await _command(
         encodeSetOtherParams(manualAdd: manual, telemetryModes: si.telemetryModes, advertLocPolicy: si.advertLocPolicy, multiAcks: si.multiAcks),
@@ -1300,6 +1381,27 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   }
 }
 
+
+/// The link dropped after a command was written and before its answer: the radio may or may not have acted on it. A
+/// [StateError], so callers that only care that the link is gone need not know.
+class LinkLostBeforeReply extends StateError {
+  LinkLostBeforeReply() : super('radio disconnected');
+}
+
+/// A channel send that ended before the message was handed to the radio: nothing went on the air.
+class ChannelSendNotMade implements Exception {
+  final String message;
+  const ChannelSendNotMade(this.message);
+  @override
+  String toString() => message;
+}
+
+/// The channel a message was written for is in none of the radio's slots.
+class ChannelNotOnRadio implements Exception {
+  const ChannelNotOnRadio();
+  @override
+  String toString() => 'the channel is not on the radio';
+}
 
 /// The command in flight: its code, the reply codes that can answer it (null = any), an optional closer check, and when
 /// it was written.

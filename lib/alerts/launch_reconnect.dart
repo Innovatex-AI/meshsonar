@@ -18,9 +18,12 @@
 //  * It uses the app's normal connect path ([connect] = AppState.connect), so every other state (antenna prompt, claims,
 //    chat session binding) behaves as after a manual connect.
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
+import '../core/app_foreground.dart';
+import '../core/front_timeout.dart';
 import '../radio/radio_api.dart';
 import 'alert_prefs.dart';
 import 'ble_lifecycle_log.dart';
@@ -56,7 +59,17 @@ class LaunchReconnect extends ChangeNotifier {
     Future<void> Function(Duration d)? wait,
     this.maxAttempts = 8,
     this.watchEvery = const Duration(seconds: 60),
-  }) : wait = wait ?? ((d) => Future<void>.delayed(d));
+    bool? holdInBackground,
+  })  : holdInBackground = holdInBackground ?? Platform.isIOS,
+        wait = wait ?? ((d) => frontDelay(d, endInBackground: holdInBackground ?? Platform.isIOS));
+
+  /// iOS stops the app soon after it leaves the front. A connect request made before that stays open and wakes the app when
+  /// the radio is back (front_timeout.dart), so a waiting try is made at once.
+  final bool holdInBackground;
+  void _onFront(bool front) {
+    if (!front) unawaited(_watchTick());
+  }
+
 
   /// After the quick tries gave up: one more try this often while auto-connect is On ([_watchTick]).
   final Duration watchEvery;
@@ -166,7 +179,8 @@ class LaunchReconnect extends ChangeNotifier {
 
   void _startWatch() {
     if (!mode().onForeground || _released) return;
-    _watch?.cancel();
+    _stopWatch();
+    if (holdInBackground) AppForeground.addListener(_onFront);
     _watch = Timer.periodic(watchEvery, (_) => unawaited(_watchTick()));
     log?.add('reconnect', 'keeps trying every ${watchEvery.inSeconds} s');
   }
@@ -174,6 +188,7 @@ class LaunchReconnect extends ChangeNotifier {
   void _stopWatch() {
     _watch?.cancel();
     _watch = null;
+    AppForeground.removeListener(_onFront);
   }
 
   /// One slow try. Skipped while a quick loop or a manual connect runs, or the drive's own reconnect ([blocked]).
@@ -260,7 +275,7 @@ class LaunchReconnect extends ChangeNotifier {
   /// The app came to the front. If the link is gone, we are not already trying and the mode is Always, try again.
   Future<void> onForeground() async {
     if (!mode().onForeground) return;
-    if (_running != null || isConnected()) return;
+    if (_running != null || _watchBusy || isConnected()) return; // a try made in the background goes on
     if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
     _stopWatch();
     await run(reason: 'foreground');

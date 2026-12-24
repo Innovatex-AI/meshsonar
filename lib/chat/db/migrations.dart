@@ -50,7 +50,24 @@ final List<Migration> chatMigrations = [
   Migration(6, 'build 77 delivery rebuild: per-try state, message log, confirmed-contact flag, route modes and Probably delivered removed', _v6),
   Migration(7, 'deleted messages: remember what the person deleted so a late copy from the radio does not bring it back', _v7),
   Migration(8, 'messaging plan r2: failed-send seen flag for the Chats row, saved link previews', _v8),
+  Migration(9, 'messages: id in the history the radio keeps, where the filed time comes from, typed on the radio', _v9),
+  Migration(10, 'index: which radios a chat has messages from', _v10),
 ];
+
+/// M10: an index only, so the Chats list can tell quickly whether a chat has messages from the radio on screen. Idempotent.
+void _v10(Database db) => db.execute('CREATE INDEX IF NOT EXISTS messages_conv_radio ON messages (conv_key, radio_id)');
+
+/// M9 (radio history, meshsonar-firmware docs/message-history.md). Idempotent.
+///   * messages.history_id: the record's id in the radio's history; null when the radio has none or was not asked.
+///   * messages.filed: where ts_local_ms comes from (FiledTime): 0 the phone, as it arrived or was sent; 1 worked out
+///     for a message that waited on the radio; 2 the radio's own receive or send time.
+///   * messages.on_radio: 1 = typed on the radio's own screen, not in this app.
+void _v9(Database db) {
+  _addColumn(db, 'messages', 'history_id', 'INTEGER');
+  _addColumn(db, 'messages', 'filed', 'INTEGER NOT NULL DEFAULT 0');
+  _addColumn(db, 'messages', 'on_radio', 'INTEGER NOT NULL DEFAULT 0');
+  db.execute('CREATE INDEX IF NOT EXISTS messages_history ON messages (radio_id, history_id) WHERE history_id IS NOT NULL');
+}
 
 /// M8 (1.0.22, messaging plan r2). Idempotent.
 ///   * messages.failure_seen: 1 once the person has seen a failed own message (its chat was open). The Chats row shows a

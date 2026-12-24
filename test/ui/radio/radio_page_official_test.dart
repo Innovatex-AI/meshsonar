@@ -80,6 +80,17 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('a MeshSonar radio offers its default PIN instead of a random one', (tester) async {
+    final r = rig();
+    r.radio.fwVersion = 'v1.19.0-ms2.4.0';
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-pin')));
+    await tester.pumpAndSettle();
+    expect(find.text('Default PIN (000000)'), findsOneWidget);
+    expect(find.text('Random PIN'), findsNothing);
+    await done(tester);
+  });
+
   testWidgets('Device info counts the channels on the radio against its limit', (tester) async {
     final r = rig();
     r.radio.channelList = [

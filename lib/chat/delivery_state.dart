@@ -1,7 +1,7 @@
 // Delivery status of an own message, as MeshCore One draws it (messaging plan r2, D10 and 4.3). Pure Dart.
 //
 // Icons only, inside the bubble footer beside the time; the words below are the ONE vocabulary, read by VoiceOver and
-// TalkBack and used in Details, the watch and notifications:
+// TalkBack and used in Details and notifications:
 //
 //   state                          direct message / room       channel
 //   waiting or sending             spinner, "Sending"          spinner, "Sending"
@@ -52,7 +52,7 @@ class BubbleStatus {
   /// "2/8", or null when no try count is shown.
   String? get tryLabel => tryNow == null || tryCount == null ? null : '$tryNow/$tryCount';
 
-  /// The words for VoiceOver / TalkBack, Details, the watch and notifications.
+  /// The words for VoiceOver / TalkBack, Details and notifications.
   String get word => switch (icon) {
         StatusIcon.spinner => tryLabel != null ? StatusWords.retrying(tryNow!, tryCount!) : StatusWords.sending,
         StatusIcon.tick => delivered ? StatusWords.delivered : (repeats > 0 ? '${StatusWords.sent}. ${StatusWords.heardBy(repeats)}' : StatusWords.sent),
@@ -105,5 +105,5 @@ BubbleStatus? bubbleStatus(ChatMessage m, {int? tryCount}) {
   }
 }
 
-/// The one word for [m]'s status (Details, the watch, notifications). Empty for a received message.
+/// The one word for [m]'s status (Details, notifications). Empty for a received message.
 String statusWord(ChatMessage m, {int? tryCount}) => bubbleStatus(m, tryCount: tryCount)?.word ?? '';

@@ -216,7 +216,9 @@ void main() {
     testWidgetsT('queue warning appears in Settings with its reason and can be dismissed', (tester) async {
       useTallScreen(tester);
       final s = await install(tester);
-      s.queue.onDrained(14);
+      s.queue
+        ..capacity = 16
+        ..onDrained(14);
       await openNotifications(tester, Harness());
       await showSetting(tester, 'notif-test');
       expect(find.byKey(const Key('notif-queue')), findsOneWidget);

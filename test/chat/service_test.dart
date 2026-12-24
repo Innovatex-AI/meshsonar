@@ -266,10 +266,13 @@ void main() {
     test('a live message keeps the phone time, even from a radio whose clock is minutes slow; a clearly wrong clock too', () {
       const now = 1760000000000;
       const up = now - 3600 * 1000; // link up for an hour
-      expect(ChatService.receivedAtMs(1760000000 - 240, now, linkUpMs: up), now, reason: 'sent while connected, sender clock 4 min slow');
-      expect(ChatService.receivedAtMs(1760000000 - 600, now, linkUpMs: now - 2000), now - 600000, reason: 'sent 10 min before the link came back: stored');
-      expect(ChatService.receivedAtMs(1760000000 + 3600, now, linkUpMs: now - 2000), now, reason: 'sender clock an hour ahead');
-      expect(ChatService.receivedAtMs(100, now, linkUpMs: now - 2000), now, reason: 'sender clock never set');
+      expect(ChatService.receivedAtMs(1760000000 - 240, now, linkUpMs: up, backlog: false), now, reason: 'sent while connected, sender clock 4 min slow');
+      expect(ChatService.receivedAtMs(1760000000 - 7200, now, linkUpMs: up, backlog: false), now, reason: 'sent while connected, sender clock 2 h slow');
+      expect(ChatService.receivedAtMs(1760000000 - 600, now, linkUpMs: now - 2000), now - 600000, reason: 'waited on the radio: the sender time');
+      expect(ChatService.receivedAtMs(1760000000 + 3600, now, linkUpMs: now - 2000), now - 2000, reason: 'waited, sender clock an hour ahead: at link-up');
+      expect(ChatService.receivedAtMs(100, now, linkUpMs: now - 2000), now - 2000, reason: 'waited, sender clock never set: at link-up');
+      expect(ChatService.receivedAtMs(100, now, linkUpMs: now - 2000, afterMs: now - 900000), now - 900000, reason: 'and right after the one before it in the queue');
+      expect(ChatService.receivedAtMs(1760000000 - 7200, now, linkUpMs: up, backlog: false, room: true), now - 7200000, reason: 'an old post a room sends after the login');
       expect(ChatService.receivedAtMs(1760000000 - 600, now), now, reason: 'no link time (a live Rx-log copy)');
     });
 

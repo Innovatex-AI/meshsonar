@@ -14,6 +14,8 @@
 //     backlog and goes out later through BK_GET with the same timestamp. No duplicates: a seq published by one path is only
 //     acked by the other, a seq being published is skipped, and the server's key (observer, obs_ts, hash, path) drops
 //     a second copy that slips through. LOG_RX_DATA is never published in a v2 session.
+//   * v3 (firmware after 2.4.0): v2, and each record carries the region it was heard in. The radio offers the packets of
+//     every region, and each goes to its own region's topic whatever region the phone or the radio is in now.
 //   * v1 (firmware 0.3 and older, no version byte in BK_INFO_RESP): while in front, packets the radio pushes live
 //     (LOG_RX_DATA) are published the same way (QoS 0, not backlog) when the radio's share_mode says hand-off.
 //   * Stock MeshCore radios never get here (the puller runs for MeshSonar radios only) and never answer 0xE0.
@@ -184,7 +186,7 @@ class RadioHandoffStatus {
   final int sentThisLink;
   final BkWebInfo? web;
 
-  /// Hand-off protocol version from BK_INFO_RESP (1 for firmware 0.3 and older, 2 for 0.4+); null until it answered.
+  /// Hand-off protocol version from BK_INFO_RESP (1 for firmware 0.3 and older, 2 for 0.4 to 2.4, 3 after); null until it answered.
   final int? protocol;
   const RadioHandoffStatus({this.shareMode, this.waiting = 0, this.lastSentAt, this.sentThisLink = 0, this.web, this.protocol});
 
@@ -391,9 +393,11 @@ class RadioBacklogPuller {
     }
   }
 
-  String? _radioIata;   // from BK_INFO_RESP, used when the phone has no region picked
-  String? _topic() {
-    final code = (iata() ?? _radioIata)?.trim().toUpperCase();
+  String? _radioIata; // from BK_INFO_RESP: the region an older radio's records are filed in. The phone's only when it names none.
+
+  /// The topic for [r]: the region it was heard in, or without one (older radios) the radio's region, then the phone's.
+  String? _topic([BkRecord? r]) {
+    final code = (r?.region ?? _radioIata ?? iata())?.trim().toUpperCase();
     if (code == null || !MqttTopics.iataRe.hasMatch(code)) return null;
     return MqttTopics.packets(code, publicKeyHex);
   }
@@ -430,10 +434,11 @@ class RadioBacklogPuller {
       }
       if (!BkShare.handsOff(info.shareMode) || info.pending == 0) return;
       _radioIata = info.iata ?? _radioIata;
-      final topic = _topic();
-      debugPrint('HANDOFF topic=$topic sign=${sign() != null}');
-      if (topic == null || !await _up()) {
-        debugPrint('HANDOFF cannot publish (topic or broker)');
+      // Version 3 records name their own region, so they need none from the phone or the radio.
+      final canFile = info.version >= 3 || _topic() != null;
+      debugPrint('HANDOFF region=$canFile sign=${sign() != null}');
+      if (!canFile || !await _up()) {
+        debugPrint('HANDOFF cannot publish (region or broker)');
         next = retryPoll;
         return;
       }
@@ -473,7 +478,7 @@ class RadioBacklogPuller {
             continue;
           }
           if (_inflight.contains(r.seq)) continue;
-          if (!await _publishRecord(topic, r)) {
+          if (!await _publishRecord(r)) {
             failed = true;
             break;
           }
@@ -509,7 +514,9 @@ class RadioBacklogPuller {
   }
 
   /// Publishes [r] at QoS 1 with the radio's time (the BK_REC body for this seq); true on the broker's PUBACK.
-  Future<bool> _publishRecord(String topic, BkRecord r) async {
+  Future<bool> _publishRecord(BkRecord r) async {
+    final topic = _topic(r);
+    if (topic == null) return false;
     final now = clock();
     final body = radioPacketBody(
       name: radioName(),
@@ -569,8 +576,7 @@ class RadioBacklogPuller {
     _liveBusy = true;
     try {
       while (_liveQ.isNotEmpty && _liveOk) {
-        final topic = _topic();
-        if (topic == null || !await _up()) {
+        if (_topic(_liveQ.first) == null || !await _up()) {
           _liveQ.clear(); // no region or no broker: the backlog round takes them later
           break;
         }
@@ -582,7 +588,7 @@ class RadioBacklogPuller {
         }
         if (_inflight.contains(r.seq)) continue;
         if (!_roomInWindow()) continue; // over the broker's rate: it stays in the backlog
-        if (!await _publishRecord(topic, r)) {
+        if (!await _publishRecord(r)) {
           _liveQ.clear();
           break;
         }

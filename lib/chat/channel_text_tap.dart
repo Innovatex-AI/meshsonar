@@ -42,6 +42,9 @@ class ChannelTextEvent {
   /// flag, so this is the best signal there is; the consumer still checks the sender time is plausible.
   final bool backlog;
 
+  /// Read from the radio's own history, maybe seen before: only say whether it is chat, change nothing.
+  final bool history;
+
   static const int backlogAfterSec = 60;
 
   const ChannelTextEvent({
@@ -58,6 +61,7 @@ class ChannelTextEvent {
     required this.rssi,
     required this.receivedMs,
     required this.backlog,
+    this.history = false,
   });
 
   /// [backlog] as computed from the two clocks.

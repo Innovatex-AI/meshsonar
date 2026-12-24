@@ -157,7 +157,10 @@ mixin _ObserverWiring on ChangeNotifier {
   }
 
   void _onLink(LinkState st) {
-    if (st == LinkState.disconnected && !_userDisconnect && !_s.driving && _s._device != null) onRadioDropped?.call();
+    if (st == LinkState.disconnected && !_userDisconnect && !_s.driving && _s._device != null) {
+      onRadioDropped?.call();
+      if (!_s.connecting) notifyListeners(); // with auto-connect off nothing else would tell the screens and the standing notification
+    }
     _applyObserverState();
   }
 

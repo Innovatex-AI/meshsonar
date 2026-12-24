@@ -427,6 +427,9 @@ the deliberate-release hold; `saved_radios.json`) + `LaunchReconnect` (retry loo
 imports `AppState`, never the other way. Persist-first is unchanged and is what makes a short background wake safe: `MessageSync`
 awaits the persister (`RadioSessionChatAdapter.bind` installs `ChatService.handleInbound`, which commits to SQLite) before the next
 `SYNC_NEXT_MESSAGE`, and `ChatService` emits only after the commit, so a notification is always built from a stored row.
+Messages that waited on the radio come in one batch: the first one sounds, the others update their notification silently, and each
+conversation raises one banner in the app. On iOS the limits of a connect try count only while the app is in front
+(`core/front_timeout.dart`): a connect request made in the background stays open and iOS wakes the app when the radio is back.
 Chat wiring (the code that builds `ChatService`) calls `AlertsHost.runtime.value?.bindChat(chatService)`; the Chat UI consumes taps with
 `coordinator.takePendingOpen()` and reports the open conversation with `setVisibleConversation`. `HomeShell` switches to the Chat tab on a
 tap and hosts `InAppBannerHost` and `AlertsStatusStrip`. Native: `ios/Runner/BleWakeKeeper.swift` (experiment), badge + settings channel
@@ -478,6 +481,7 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `chat/outbox.dart` | chat | `Outbox` + `RetryPolicy`: queued sends, DM retries (flood/direct), ACK matching, give-up reasons, restart recovery. No timers inside; `ChatService` pumps it. |
 | `chat/radio_bridge.dart` | chat | `InboundMessageSource` / `OutboundMessageSink` and the event + failure types chat codes against. |
 | `chat/session_adapter.dart` | chat | The small adapter from `RadioSession` (lib/radio) to the bridge and to `ContactRadioPort`; the chat file that talks to lib/radio. |
+| `chat/radio_history_book.dart` | chat | `ChatHistoryBook`: puts the radio's history into the chat store (matching, times, own messages typed on the radio, read marks) and keeps the place in it. Rules in PROTOCOL.md section 19. |
 | `chat/contact_manager.dart`, `chat/contact_port.dart` | chat | `ContactManager` (`ChatService.contacts`): the phone-is-master contact book, incremental resumable sync, New nodes nearby, table-full handling, `ensureOnRadio` before a DM, add by link / key / nearby, removal that survives an absent radio, the ask-before-adding policy. `ContactRadioPort` is the radio as it needs it. |
 | `chat/delivery_text.dart` | chat | The words for a DM's delivery state, failure reason and route. |
 | `ui/contacts/*` | ui | The Contacts screens: `ContactsController` (lists, filters, search from `ChatService.contacts`), `ContactsView` (+ `ContactTile`, nearby rows), `ContactsTab` (builds the controller, opens a DM or room in `ConversationScreen`, rooms with the `RoomJoinBar`), `ContactProfileScreen` (+ `contact_edit_sheet`, `profile_sheets`, `profile_tiles`, `profile_widgets`), `AddContactScreen`, `QrScanScreen` (the one camera screen, channels use it too), `RadioListSheet`, `ContactsSettingsSheet`, `MessageDetails` (long-press > Details for any message). |
@@ -533,7 +537,9 @@ behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-pass
 | `radio/command_queue.dart` | radio | `CommandQueue` (one in flight, priorities), `CommandPriority`. |
 | `radio/tx_arbiter.dart` | radio | `TxArbiter` (ping gate + airtime ledger), `TxPolicy`, `TxPriority`, `RadioAirParams`. |
 | `radio/message_sync.dart` | radio | `MessageSync`: persist-first idempotent drain of the offline queue, polling fallback. |
+| `radio/radio_history.dart` | radio | Codec of the radio's message history (MeshSonar Firmware 2.4.0+) and `RadioHistorySync`: reads it after the first drain of each link, tolerates lost frames and drops, sends read marks. |
 | `radio/scope_guard.dart` | radio | `ScopeGuard`, `encodeSetFloodScope`. |
+| `radio/radio_leftovers.dart` | radio | `RadioLeftovers`: what the app added to a radio for itself, written down until it is off again. |
 | `radio/airtime.dart` | radio | `loraAirtimeMs`, `groupTextPacketBytes`, `directTextPacketBytes`. |
 | `radio/inbound.dart` | radio | `InboundMessage`, `SendResult`, `FloodScope`, `RadioContact`, `ContactListing`, `RadioChannel`, `DeviceLimits`, `RadioEvent` subclasses. |
 | `radio/ping_gate.dart` | radio | `PingGate`, `PingDecision`, `PingSkipReason`, `PingSkippedException`, `AlwaysGoPingGate`. |

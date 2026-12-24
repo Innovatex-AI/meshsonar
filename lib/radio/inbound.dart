@@ -67,6 +67,10 @@ class InboundMessage {
   /// was connected and waited in the radio's offline queue (ChatService.receivedAtMs). Null = unknown.
   final DateTime? linkUpAt;
 
+  /// Taken off the radio by the first sync after the link opened, so it waited there: [receivedAt] is not when the radio
+  /// received it.
+  final bool backlog;
+
   const InboundMessage({
     required this.kind,
     this.channelIndex,
@@ -86,6 +90,7 @@ class InboundMessage {
     this.hashSize,
     this.airMs,
     this.linkUpAt,
+    this.backlog = false,
   });
 
   bool get wasDirect => pathLen == 0xFF;

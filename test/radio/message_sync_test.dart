@@ -67,6 +67,22 @@ void main() {
     expect(src.log.length, 3, reason: 'two messages and the NO_MORE_MESSAGES answer');
   });
 
+  test('channel data of another app is read past, noted by type and size, and the message behind it arrives', () async {
+    src.queue.addAll([
+      encodeChannelDataRecv(1, 0x0102, [1, 2, 3]),
+      encodeChannelMsg(2, 'Ann: hi', timestamp: 1700000001, pathLen: 1, snrDb: 5),
+    ]);
+    final got = <InboundMessage>[], data = <List<int>>[];
+    sync.messages.listen(got.add);
+    sync.onChannelData = (type, bytes) => data.add([type, bytes]);
+    await sync.drain();
+    expect(got.single.text, 'hi');
+    expect(data, [
+      [0x0102, 3]
+    ]);
+    expect(sync.channelDataFrames, 1);
+  });
+
   test('legacy (pre-V3) frames carry no SNR', () async {
     src.queue.add(encodeChannelMsg(0, 'Bob: hi', timestamp: 5, v3: false));
     src.queue.add(encodeContactText(aKey, 'old dm', txtType: txtTypePlain, timestamp: 6, v3: false));

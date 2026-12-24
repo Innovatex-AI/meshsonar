@@ -113,8 +113,7 @@ void main() {
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         final l = lines[i].trimLeft();
-        // A `case 'retry':` is the watch's message op name, never read by a person.
-        if (l.startsWith('//') || l.startsWith('case ')) continue;
+        if (l.startsWith('//')) continue;
         for (final m in literal.allMatches(l)) {
           final text = m.group(1) ?? m.group(2) ?? '';
           if (banned.hasMatch(text)) hits.add('${f.path}:${i + 1}: $text');
