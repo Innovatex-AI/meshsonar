@@ -255,7 +255,7 @@ def stop_button():
     return b[-1][1] if b else None
 
 
-def drive(kind):
+def start_drive():
     tab("Map")
     tap("Start drive", 25)
     if seen("Your first drive", 3):
@@ -266,6 +266,10 @@ def drive(kind):
         time.sleep(3)
     if not stop_button():
         raise Miss("the drive did not start")
+
+
+def drive(kind):
+    start_drive()
     time.sleep(25)
     if not stop_button():
         raise Miss("the drive ended by itself")
@@ -273,6 +277,10 @@ def drive(kind):
         if seen(bad):
             raise Miss(f"driving with {bad}")
     shot(f"{kind}-driving")
+    stop_drive()
+
+
+def stop_drive():
     press(stop_button())
     if not seen("Stop this drive?", 8):
         raise Miss("Stop does not ask")
@@ -280,6 +288,34 @@ def drive(kind):
     time.sleep(8)
     if stop_button():
         raise Miss("the drive did not stop")
+
+
+def sent():
+    with open(f"{OUT}/radio.txt") as f:
+        return sum(1 for x in f if x.startswith(("COMMAND", "SENT channel MS:")))
+
+
+def screen_off():
+    """The car stands for more than three minutes with the screen off, then drives on: checks have to go on."""
+    start_drive()
+    time.sleep(10)
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    time.sleep(200)
+    counts = []
+    for i in range(70):
+        adb("emu", "geo", "fix", "-83.0007", f"{39.9612 + i * 0.00018:.5f}")
+        if i in (20, 69):
+            counts.append(sent())
+        time.sleep(1)
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(3)
+    if not stop_button():
+        raise Miss("the drive ended by itself")
+    stop_drive()
+    print(f"NOTE screen off: {counts[1] - counts[0]} sends in 50 s", flush=True)
+    if counts[1] <= counts[0]:
+        raise Miss("nothing was sent any more after the car stood for three minutes")
 
 
 def flow(kind, name, body):
@@ -345,6 +381,8 @@ for kind, apk in (("new", NEW), ("old", OLD), ("update", NEW)):
     flow(kind, "messages", lambda: messages(kind, kind == "new"))
     if kind != "old":
         flow(kind, "drive", lambda: drive(kind))
+        if kind == "new":
+            flow(kind, "screen-off", screen_off)
     else:  # does the version people have now recover from it? Only a record, nothing to pass
         take_location_back()
         flow(kind, "location-dropped", location)
