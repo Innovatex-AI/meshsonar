@@ -67,7 +67,7 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('review-change')));
       expect(find.text('INNO-OB-2'), findsWidgets);
       expect(find.byKey(const Key('review-new')), findsOneWidget);
-      expect(find.textContaining('Renames the repeater from "INNO-OB-2" to "Hilltop 2"'), findsOneWidget);
+      expect(find.textContaining('show the new name after its next announce'), findsOneWidget);
       expect(find.byKey(const Key('review-effect')), findsOneWidget);
       expect(rig.rep.name, 'INNO-OB-2', reason: 'review sends nothing');
       await tester.tap(find.byKey(const Key('review-apply')));

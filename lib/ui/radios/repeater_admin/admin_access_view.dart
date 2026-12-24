@@ -65,7 +65,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                     icon: Icons.group_outlined,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
-                          'Radios that logged in as admin stay on this list. Changing the admin password does not remove them. To take someone\'s access away, remove them here.',
+                          'These radios can log in without the password. Changing the password does not remove them.',
                           key: const Key('acl-warning'), style: t.textTheme.bodyMedium?.copyWith(height: 1.35)),
                       const SizedBox(height: Gap.s),
                       if (c.loadingAcl && acl == null)
@@ -81,8 +81,6 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                     title: 'Passwords',
                     icon: Icons.key_outlined,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Typed twice, then never shown again.', style: t.textTheme.bodyMedium),
-                      const SizedBox(height: Gap.xs),
                       ListTile(
                         key: const Key('set-guest-password'),
                         contentPadding: EdgeInsets.zero,
@@ -107,7 +105,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
                         minVerticalPadding: Gap.s,
                         leading: const Icon(Icons.verified_outlined),
                         title: const Text('Test a password'),
-                        subtitle: const Text('Logs in again with it. The only sure proof a changed password works.'),
+                        subtitle: const Text('Logs in again with it.'),
                         onTap: () => _test(context),
                       ),
                       if (c.isRoom)
@@ -176,7 +174,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
   Future<void> _remove(BuildContext context, AclEntry e, String? name) async {
     final ok = await confirmAction(context,
         title: 'Remove ${name ?? 'this radio'}?',
-        body: 'It can no longer log in as ${e.role.label.toLowerCase()} without the password. The list is read back afterwards. You can add it again by giving it the password.',
+        body: 'It needs the password to log in again.',
         confirmLabel: 'Remove',
         danger: true,
         confirmKey: const Key('remove-confirm'));
@@ -202,7 +200,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
       typed = t;
     } else {
       final ok = await confirmAction(context,
-          title: 'Change to ${role.label}?', body: 'The list is read back afterwards to check it.', confirmLabel: 'Change', confirmKey: const Key('role-confirm'));
+          title: 'Change to ${role.label}?', body: 'You can change it back later.', confirmLabel: 'Change', confirmKey: const Key('role-confirm'));
       if (!ok || !context.mounted) return;
     }
     await _run(context, () => c.setAclRole(full, role, typed: typed));

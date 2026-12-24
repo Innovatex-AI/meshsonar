@@ -232,7 +232,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                   InsetGroup(
                     groupKey: const Key('group-more'),
                     header: 'Repeater',
-                    footer: admin ? 'Each page asks the repeater only when you open it.' : 'Signed in as Guest. Settings and the command line need the admin password.',
+                    footer: admin ? null : 'Signed in as Guest. Settings and the command line need the admin password.',
                     rows: [
                       GroupRow(rowKey: const Key('row-telemetry'), title: 'Telemetry', onTap: () => _push('Telemetry', _TelemetryPage(controller: c))),
                       if (c.hasNeighbours)
@@ -251,8 +251,8 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
                     groupKey: const Key('group-route'),
                     header: 'Route',
                     footer: _route == null
-                        ? 'Your radio has no saved route to it, so each request floods. Your radio learns a route from the first answer.' // copy-ok: repeater admin route choice, as in the official MeshCore app
-                        : 'Your radio sends straight along this route. Reset it if the repeater stops answering; the next request floods and a new route is learned.', // copy-ok: repeater admin route choice, as in the official MeshCore app
+                        ? 'With no saved route each request floods. Your radio learns a route from the first answer.' // copy-ok: repeater admin route choice, as in the official MeshCore app
+                        : 'Reset it if the repeater stops answering. The next request floods and your radio learns a new route.', // copy-ok: repeater admin route choice, as in the official MeshCore app
                     rows: [
                       GroupRow(rowKey: const Key('route-row'), valueKey: const Key('v-route'), title: 'Saved route', value: _route ?? 'None'),
                       if (_route != null && widget.resetRoute != null) GroupRow(rowKey: const Key('route-reset'), title: 'Reset route', action: true, onTap: _confirmResetRoute),
@@ -305,7 +305,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
             ),
           ]),
         );
-    final up = st == null ? null : shortUptime(st.upTimeSecs).split(' ');
+    final up = st == null ? null : uptimeText(st.upTimeSecs).split(' ');
     final airPct = st == null || st.upTimeSecs <= 0 ? null : st.airTimeSecs * 100 / st.upTimeSecs;
     final busy = c.loadingStatus;
     // Large text: one figure per line and the button under the line, so nothing runs off the right edge.
@@ -414,7 +414,6 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     return InsetGroup(
       groupKey: const Key('group-status'),
       header: 'Status',
-      footer: st == null ? 'The clock came with the login answer. Tap Request status (or pull down) to ask for the rest: one request.' : null,
       rows: rows,
     );
   }
@@ -435,7 +434,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     final go = await showAppActionSheet<bool>(
       context,
       title: 'Reset the route?',
-      message: 'Your radio forgets its saved route to $_name. The next request floods the mesh (more airtime) and your radio learns a new route from the answer.', // copy-ok: repeater admin route choice, as in the official MeshCore app
+      message: 'The next request floods the mesh, and your radio learns a new route from the answer.', // copy-ok: repeater admin route choice, as in the official MeshCore app
       actions: const [AppAction('Reset route', true, isDefault: true, key: Key('route-reset-confirm'))],
     );
     if (go != true || !mounted) return;
@@ -471,7 +470,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     final go = await showAppActionSheet<bool>(
       context,
       title: 'Set the repeater\'s clock?',
-      message: 'It is set to your radio\'s time (your phone sets your radio\'s clock when it connects). A repeater\'s clock only ever moves forward.',
+      message: 'It is set to your radio\'s time. A repeater\'s clock can only move forward.',
       actions: const [AppAction('Sync clock', true, isDefault: true, key: Key('act-sync-clock-confirm'))],
     );
     if (go != true || !mounted) return;

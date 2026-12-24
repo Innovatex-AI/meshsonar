@@ -348,7 +348,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           const SizedBox(width: Gap.s),
           Expanded(
               child: Text(
-                  'Wrong radio settings take this repeater off the air. Nobody, including you, can reach it again until someone changes it on site. Only change these to the settings of the region you are in.',
+                  'Wrong radio settings take this repeater off the air. Nobody can reach it again until someone fixes it on site.',
                   style: TextStyle(color: t.colorScheme.onErrorContainer, height: 1.3))),
         ]),
       ),

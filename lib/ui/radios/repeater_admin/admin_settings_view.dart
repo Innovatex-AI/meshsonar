@@ -67,7 +67,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                 if (c.isObserverBuild) _observer(context),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
-                  child: Text('A section asks the repeater for its values when you open it. Passwords are under Passwords and access.',
+                  child: Text('Passwords are under Passwords and access.',
                       style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
                 ),
               ],
@@ -140,7 +140,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
           ? 'Matches the region preset: ${preset.name}.'
           : 'Differs from the region preset ${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}.');
     }
-    parts.add('Radio changes need a typed confirmation and take effect after a reboot. A wrong value takes the repeater off the air.');
+    parts.add('Changes are used after a reboot. A wrong value takes the repeater off the air.');
     return parts.join(' ');
   }
 
