@@ -647,10 +647,24 @@ class DefaultWardriveEngine implements WardriveEngine {
     );
   }
 
+  /// The automatic pings have asked for a usable fix for [noGpsHintAfter] and got none: where the car is now is not known.
+  /// (A listen-only or manual drive does not ask, so it cannot tell.)
+  bool get _positionLost {
+    final since = _noFixSinceMono;
+    return !_config.listenOnly && _config.intervalSec > 0 && since != null && _mono() - since >= noGpsHintAfter;
+  }
+
   /// Emits one rx-kind [DrivePing] per repeater heard since the last flush, then resets the window. Called at
   /// [passiveFlushInterval] elapsed, [passiveFlushDistanceM] moved, or when listen-only stops (so a partial batch
   /// is never silently lost).
   void _flushPassive() {
+    if (_positionLost) {
+      // A tunnel or Location switched off: these packets would be put on the map at the last known spot, maybe miles back.
+      _passiveBest.clear();
+      _passiveOrigin = null;
+      _passiveFlushDeadline = _clock().add(passiveFlushInterval);
+      return;
+    }
     final fix = _lastFix;
     final origin = _passiveOrigin ?? (fix == null ? null : (lat: fix.lat, lon: fix.lon));
     if (_passiveBest.isNotEmpty && origin != null) {
