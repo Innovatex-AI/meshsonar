@@ -24,12 +24,12 @@ void main() {
         radio: () => connected ? _Radio() : null,
         owned: () => owned,
         idle: () => true,
-        onBattery: (_, __, ___) {},
+        onBattery: (_, _, _) {},
         clock: () => DateTime.utc(2026, 12, 24),
         delay: (_) async {},
       );
   Future<void> show(WidgetTester t, RepeaterChecks c) => t.pumpWidget(MaterialApp(
-        home: Scaffold(body: ListenableBuilder(listenable: c, builder: (_, __) => ChecksCard(checks: c, nameOf: (k) => k))),
+        home: Scaffold(body: ListenableBuilder(listenable: c, builder: (_, _) => ChecksCard(checks: c, nameOf: (k) => k))),
       ));
 
   testWidgets('no radio: says to connect, and Check all is off', (t) async {
