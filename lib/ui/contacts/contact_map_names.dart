@@ -38,11 +38,14 @@ class ContactMapNames extends StatelessWidget {
 
     final screen = Offset.zero & camera.size;
     final middle = screen.center;
+    // Two contacts with one name in one place (a repeater that changed its key) share one name on the map.
+    final said = <(String, double, double)>{};
     final placed = placeRepeaterLabels(
       candidates: [
         for (final c in contacts)
-          if (camera.latLngToScreenOffset(LatLng(c.lat!, c.lon!)) case final at when screen.inflate(_pinRadius).contains(at))
-            LabelCandidate(
+          if (said.add((c.displayName, c.lat!, c.lon!)))
+            if (camera.latLngToScreenOffset(LatLng(c.lat!, c.lon!)) case final at when screen.inflate(_pinRadius).contains(at))
+              LabelCandidate(
               id: c.publicKey,
               text: c.displayName,
               anchor: at,
