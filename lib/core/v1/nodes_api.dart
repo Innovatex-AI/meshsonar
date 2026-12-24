@@ -61,7 +61,7 @@ String nodeRoleLabel(String r) => switch (r) {
       'room' => 'Room server',
       'companion' => 'Companion',
       'sensor' => 'Sensor',
-      _ => 'Unknown role',
+      _ => 'Role not known',
     };
 
 /// A node's status in plain words (Round 2 W4): the same words the server sends as `statusLabel` and the website

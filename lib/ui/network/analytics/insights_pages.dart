@@ -65,6 +65,9 @@ class InsightsLoader<T> extends StatefulWidget {
 
   /// Changes when the page wants a fresh load (the Signal window picker).
   final Object? reloadKey;
+
+  /// What to say in place of the server's note on what the figures cover; empty says nothing.
+  final String? covers;
   final List<Widget> header;
   final DateTime Function() clock;
   const InsightsLoader({
@@ -75,6 +78,7 @@ class InsightsLoader<T> extends StatefulWidget {
     required this.load,
     required this.build,
     this.reloadKey,
+    this.covers,
     this.header = const [],
     this.clock = DateTime.now,
   });
@@ -120,7 +124,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       final st = env.meta.status;
       setState(() {
         _data = env.data;
-        _partial = st.state == RegionDataState.partial ? st.reason : null;
+        _partial = st.state == RegionDataState.partial ? (widget.covers ?? st.reason) : null;
         _loadedAt = widget.clock().toUtc();
         _state = _Load.ready;
       });
@@ -165,7 +169,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
       case _Load.ready:
         body = [
           UpdatedLine(at: _loadedAt, clock: widget.clock, padding: EdgeInsets.zero),
-          if (_partial != null) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
+          if ((_partial ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
           const SizedBox(height: Gap.m),
           ...widget.build(context, _data as T),
         ];
@@ -437,6 +441,7 @@ class NodeCountsPanel extends StatelessWidget {
   Widget build(BuildContext context) => InsightsLoader<NodeCountInsights>(
         baseUrl: baseUrl,
         id: 'insights-nodes',
+        covers: 'Packets cover 24 hours, signal and observers 7 days.',
         what: 'the node counts',
         load: (api) => api.nodes(),
         build: (context, d) {
@@ -528,9 +533,12 @@ class RfHealthPanel extends StatelessWidget {
         excludeSemantics: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 3, child: Text(o.observer, style: t.textTheme.titleSmall)),
+            Expanded(child: Text(o.observer, style: t.textTheme.titleSmall)),
             const SizedBox(width: Gap.s),
-            Expanded(flex: 2, child: Text(_dbm(o.nowDbm), textAlign: TextAlign.end, style: numberStyle(context, size: 18, color: color))),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), // large text wraps the number, not the name away
+              child: Text(_dbm(o.nowDbm), textAlign: TextAlign.end, style: numberStyle(context, size: 18, color: color)),
+            ),
           ]),
           if (o.spark.length >= 2) ...[
             const SizedBox(height: Gap.xs),
@@ -557,6 +565,7 @@ class ClockHealthPanel extends StatelessWidget {
   Widget build(BuildContext context) => InsightsLoader<ClockInsights>(
         baseUrl: baseUrl,
         id: 'insights-clocks',
+        covers: '',
         what: 'the clock figures',
         load: (api) => api.clocks(limit: 50),
         build: (context, d) {
