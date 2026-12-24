@@ -3487,7 +3487,7 @@ const String kBundledMapDefinitionJson = r'''
     },
     {
       "id": "people",
-      "name": "People and listeners",
+      "name": "People and observers",
       "kind": "layers",
       "hint": "Observers, phones and your friends.",
       "layers": [
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "6ed6293e"
+  "version": "93b960cc"
 }
 ''';

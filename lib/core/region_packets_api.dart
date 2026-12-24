@@ -9,28 +9,6 @@ import 'package:http/http.dart' as http;
 
 import 'etag_client.dart';
 
-/// Payload type names (MeshCore header bits 2-5), same table as the site's `packet-types.ts`.
-const Map<int, String> packetTypeNames = {
-  0: 'Request',
-  1: 'Response',
-  2: 'Direct message',
-  3: 'Ack',
-  4: 'Announce',
-  5: 'Group text',
-  6: 'Group data',
-  7: 'Anonymous request',
-  8: 'Path',
-  9: 'Trace',
-  10: 'Multipart',
-  11: 'Control',
-  15: 'Raw custom',
-};
-String packetTypeName(int t) => packetTypeNames[t] ?? 'Type $t';
-
-/// 0 transport flood, 1 flood, 2 direct, 3 transport direct.
-const List<String> packetRouteNames = ['Transport flood', 'Flood', 'Direct', 'Transport direct'];
-String packetRouteName(int r) => r >= 0 && r < packetRouteNames.length ? packetRouteNames[r] : 'Route $r';
-
 /// Server data-availability state (`Sourced.state`).
 enum SourcedState { ready, partial, pending, unavailable, stale }
 

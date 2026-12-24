@@ -140,7 +140,7 @@ void main() {
     dismissAppToast();
   });
 
-  group('Settings > Radio entry', () {
+  group('Settings › Radio entry', () {
     testWidgets('stock radio: no MeshSonar row, no controller, no request to any local address', (tester) async {
       final rig = Rig();
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: stockCaps, key: rig.radio.keyHex, sign: rig.radio.sign);
@@ -563,7 +563,7 @@ void main() {
       expect(find.byKey(const Key('ms-pair-end-title')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('entry row on Settings > Radio', (tester) async {
+    testWidgets('entry row on Settings › Radio', (tester) async {
       final rig = Rig();
       final c = await rig.paired(tester);
       MsRadioHost.debugLink = (_) => MsRadioLink(caps: msCaps, key: rig.radio.keyHex);

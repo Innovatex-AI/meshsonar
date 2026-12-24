@@ -8,6 +8,7 @@ import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/platform/accessibility_channel.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/design/anchored_sheet.dart' show MapPanelHostController;
 import 'package:meshsonar/ui/design/app_symbols.dart';
 import 'package:meshsonar/ui/drive_screen.dart';
 import 'package:meshsonar/ui/onboarding/ui_prefs.dart';
@@ -296,7 +297,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('HomeShell(legacyTab: 2) opens Tools > Drives, (legacyTab: 4) opens Settings', (tester) async {
+    testWidgets('HomeShell(legacyTab: 2) opens Tools › Drives, (legacyTab: 4) opens Settings', (tester) async {
       phone(tester);
       final h = Harness();
       await h.state.init();
@@ -331,7 +332,7 @@ void main() {
       expect(find.byKey(const Key('tool-radio')), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-section-radio')), findsOneWidget, reason: 'Back returns to Settings > Radio');
+      expect(find.byKey(const Key('settings-section-radio')), findsOneWidget, reason: 'Back returns to Settings › Radio');
       await tapShellTab(tester, 'Settings'); // re-tap pops to the list
       expect(find.byKey(const Key('section-nav-radio')), findsOneWidget);
       await scrollSettingsUntil(tester, find.byKey(const Key('about')));
@@ -396,7 +397,7 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('a provider plugged into ChatTabHost shows one list (people and channels together) and the unread badge; its radio lists are at Contacts > Nodes', (tester) async {
+    testWidgets('a provider plugged into ChatTabHost shows one list (people and channels together) and the unread badge; its radio lists are at Contacts › Nodes', (tester) async {
       phone(tester);
       final h = Harness();
       ChatTabHost.provider.value = DebugFixtureChat();
@@ -407,7 +408,7 @@ void main() {
       expect(find.byKey(const Key('chat-segments')), findsNothing, reason: 'one list since 1.0.22 (messaging plan r2)');
       expect(find.text('Fixture: Alex'), findsOneWidget);
       expect(find.text('Fixture: Public'), findsOneWidget);
-      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts > Nodes');
+      expect(find.byKey(const Key('segment-radio')), findsNothing, reason: 'the radio lists are Contacts › Nodes');
       await tapShellTab(tester, 'Contacts');
       await tester.tap(find.byKey(const Key('segment-nodes')));
       await tester.pumpAndSettle();
@@ -653,7 +654,7 @@ void main() {
       await openSettingsTab(tester);
       await tester.tap(find.byKey(const Key('section-nav-radio')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('section-nav-radio')), findsNothing, reason: 'Settings > Radio covers the list');
+      expect(find.byKey(const Key('section-nav-radio')), findsNothing, reason: 'Settings › Radio covers the list');
 
       await tester.binding.handlePopRoute(); // Android Back
       await tester.pumpAndSettle();
@@ -682,6 +683,21 @@ void main() {
       final t = ShellController(initial: AppTab.tools)..toolsPageOpen = () => true;
       t.onSystemBack();
       expect(t.tab, AppTab.tools);
+      // A panel open over the map (legend, layers, a tapped repeater) closes first; the next Back leaves the tab.
+      final host = MapPanelHostController()..show(id: 'legend', builder: (_) => const SizedBox());
+      final d = ShellController(initial: AppTab.drive)..closePanel[AppTab.drive] = host.back;
+      d.onSystemBack();
+      expect((d.tab, host.isOpen), (AppTab.drive, false));
+      var inspector = true;
+      host.closeInspector = () {
+        final was = inspector;
+        inspector = false;
+        return was;
+      };
+      d.onSystemBack();
+      expect((d.tab, inspector), (AppTab.drive, false));
+      d.onSystemBack();
+      expect(d.tab, AppTab.chat);
       // Network explorer and the Planner are pages of Tools: Back returns there.
       final n = ShellController(initial: AppTab.network);
       n.onSystemBack();

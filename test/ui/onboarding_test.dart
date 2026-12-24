@@ -20,7 +20,7 @@ void main() {
     expect(find.byKey(const Key('onboarding')), findsOneWidget);
     expect(find.text('Your mesh, in one app'), findsOneWidget);
 
-    expect(find.textContaining('Settings > Sharing & privacy'), findsOneWidget, reason: 'on the page everybody sees, however they leave');
+    expect(find.textContaining('Settings › Sharing & privacy'), findsOneWidget, reason: 'on the page everybody sees, however they leave');
     expect(find.byKey(const Key('onboarding-next')), findsOneWidget);
 
     // The radio page is second and last, so Connect is one tap from the first page.

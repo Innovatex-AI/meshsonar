@@ -659,7 +659,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('AZ-3.3: "Show on map" in the packet detail draws that packet on Network > Live', (tester) async {
+    testWidgets('AZ-3.3: "Show on map" in the packet detail draws that packet on Network › Live', (tester) async {
       useV1Fixtures();
       final h = await pumpNetwork(tester);
       h.incomingLinks.add(Uri.parse('meshsonar://network/packets/c4b06ee8fc39b187?region=cmh'));

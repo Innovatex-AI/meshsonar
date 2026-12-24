@@ -60,7 +60,7 @@ const String mqttFeedsHelp =
 /// One line on what the observer is doing now, in plain words (More > Observer and the status row).
 String observerStatusLine(AppState s) {
   if (!s.settings.telemetryEnabled) {
-    return 'Off. Turn on "Share with MeshSonar" in Settings > Sharing & privacy.';
+    return 'Off. Turn on "Share with MeshSonar" in Settings › Sharing & privacy.';
   }
   if (s.radioSharesItself) return 'Your radio shares its packets itself, so this phone does not send them again.';
   if (s.observerSharing) {

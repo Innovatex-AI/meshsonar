@@ -759,7 +759,7 @@ final List<ScreenStep> screens = [
   ScreenStep('radio', (t) async {
     await popToRoots(t);
     await _openMoreRow(t, 'more-radio');
-    if (!await waitFor(t, find.byKey(const Key('more-radio-screen')), timeout: const Duration(seconds: 5))) _stepFail('radio: More > Radio did not open');
+    if (!await waitFor(t, find.byKey(const Key('more-radio-screen')), timeout: const Duration(seconds: 5))) _stepFail('radio: More › Radio did not open');
     await shot(t, 'more-radio');
     try {
       await shootFullScroll(t, 'more-radio-scroll', within: find.byKey(const Key('more-radio-screen')), skipTop: true);
@@ -767,7 +767,7 @@ final List<ScreenStep> screens = [
     await openTab(t, 'Radio');
     if (!await waitFor(t, find.byKey(const Key('radio-list')), timeout: const Duration(seconds: 5)) &&
         find.byKey(const Key('radio-not-connected')).evaluate().isEmpty) {
-      _stepFail('radio: Radio settings and region preset did not open from More > Radio');
+      _stepFail('radio: Radio settings and region preset did not open from More › Radio');
     }
     await shot(t, 'radio');
     _stepOk('radio');
@@ -786,7 +786,7 @@ final List<ScreenStep> screens = [
     );
     if (!await waitFor(t, open, timeout: const Duration(seconds: 5))) {
       if (!_droveOk) throw const _Skip();
-      _stepFail('drive-detail: the drive just saved has no card in More > Drives');
+      _stepFail('drive-detail: the drive just saved has no card in More › Drives');
     }
     await t.tap(open.first);
     await pumpFor(t, const Duration(seconds: 3));
@@ -811,9 +811,9 @@ final List<ScreenStep> screens = [
     if (!app.connected) throw const _Skip();
     await popToRoots(t);
     await _openMoreRow(t, 'more-radio');
-    if (!await waitFor(t, find.byKey(const Key('more-radio-list')), timeout: const Duration(seconds: 8))) _stepFail('j2: More > Radio did not open');
+    if (!await waitFor(t, find.byKey(const Key('more-radio-list')), timeout: const Duration(seconds: 8))) _stepFail('j2: More › Radio did not open');
     final tile = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('network-row-'));
-    if (!await scrollToFind(t, tile, find.byKey(const Key('more-radio-list')))) _stepFail('j2: no repeater rows under More > Radio with the simulated radio');
+    if (!await scrollToFind(t, tile, find.byKey(const Key('more-radio-list')))) _stepFail('j2: no repeater rows under More › Radio with the simulated radio');
     final prefix = (t.widget(tile.first).key as ValueKey<String>).value.substring('network-row-'.length).toLowerCase();
     await t.tap(tile.first, warnIfMissed: false);
     await pumpFor(t, const Duration(seconds: 1));
@@ -872,7 +872,7 @@ final List<ScreenStep> screens = [
     await openSettingsSection(t, MoreItem.observer);
     // Build 76: More > Observer lands on Settings > Sharing & privacy > Observer and MQTT feeds (status and feeds; the one
     // Share with MeshSonar switch is the first row of Sharing & privacy, behind this page).
-    expect(await waitFor(t, find.byKey(const Key('observer-status'))), isTrue, reason: 'Settings > Sharing & privacy > Observer: status');
+    expect(await waitFor(t, find.byKey(const Key('observer-status'))), isTrue, reason: 'Settings › Sharing & privacy › Observer: status');
     await shot(t, 'observer');
     final feeds = find.byKey(const Key('mqtt-add-feed'));
     await t.ensureVisible(feeds);
@@ -899,7 +899,7 @@ final List<ScreenStep> screens = [
     sc.position.jumpTo(0);
     await shot(t, 'more');
     await _openMoreRow(t, 'more-help');
-    if (!await waitFor(t, find.byKey(const Key('more-help-list')), timeout: const Duration(seconds: 5))) _stepFail('more: More > Help did not open');
+    if (!await waitFor(t, find.byKey(const Key('more-help-list')), timeout: const Duration(seconds: 5))) _stepFail('more: More › Help did not open');
     for (final k in ['more-howItWorks', 'more-method', 'more-legend', 'more-report', 'more-myReports', 'more-privacy-policy']) {
       if (find.byKey(Key(k)).evaluate().isEmpty) _stepFail('more: Help has no $k');
     }
@@ -1747,7 +1747,7 @@ final List<ScreenStep> screens = [
   ScreenStep('leaderboard', (t) async {
     await popToRoots(t);
     await _openMoreRow(t, 'more-leaderboard');
-    if (!await waitFor(t, find.byKey(const Key('leaderboard-screen')), timeout: const Duration(seconds: 8))) _stepFail('leaderboard: More > Leaderboard did not open');
+    if (!await waitFor(t, find.byKey(const Key('leaderboard-screen')), timeout: const Duration(seconds: 8))) _stepFail('leaderboard: More › Leaderboard did not open');
     await _settled(t, ['leaderboard-loading'], const Duration(seconds: 25));
     await shot(t, 'leaderboard');
     _stepNote('leaderboard', 'state: ${_firstKeyOf(t, ['leaderboard-error', 'leaderboard-offline', 'leaderboard-not-listed', 'leaderboard-loading'])} (none = a ranked list with this driver on it)');

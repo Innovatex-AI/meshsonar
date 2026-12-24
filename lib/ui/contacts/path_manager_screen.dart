@@ -240,7 +240,7 @@ class RouteAdvancedPage extends StatelessWidget {
                       onTap: route == null
                           ? null
                           : () async {
-                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You > ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' > ')} > '}${c.displayName}'));
+                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You › ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' › ')} › '}${c.displayName}'));
                               AppHaptics.selection();
                               if (context.mounted) showAppToast(context, 'Route copied');
                             },

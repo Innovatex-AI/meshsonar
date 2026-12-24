@@ -158,7 +158,7 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
     } else {
       out.add(HealthFinding('radio-preset', freqOff ? Severity.fail : Severity.warn, 'Radio differs from the region preset',
           'This repeater uses ${diffs.join(', ')}. Radios on the region preset will not hear it properly.',
-          fix: 'If this is a mistake, set the radio parameters to the region preset in Settings > Radio. If this repeater is meant to be on its own settings, leave it.',
+          fix: 'If this is a mistake, set the radio parameters to the region preset in Settings › Radio. If this repeater is meant to be on its own settings, leave it.',
           settingKey: 'radio'));
     }
   }
@@ -169,13 +169,13 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
     if (tx > i.boardLimits.maxTxDbm) {
       out.add(HealthFinding('tx', Severity.fail, 'Transmit power is above this board\'s limit',
           'TX is $tx dBm; this board is documented up to ${i.boardLimits.maxTxDbm} dBm.',
-          fix: 'Lower it in Settings > Radio, and check your local rules.', settingKey: 'tx'));
+          fix: 'Lower it in Settings › Radio, and check your local rules.', settingKey: 'tx'));
     } else if (tx > 22) {
       out.add(HealthFinding('tx', Severity.info, 'High transmit power', 'TX is $tx dBm. Fine for a board with a power amplifier, but check your local limit and antenna.',
           settingKey: 'tx'));
     } else if (tx < 5) {
       out.add(HealthFinding('tx', Severity.warn, 'Very low transmit power', 'TX is $tx dBm, so few radios will hear this repeater.',
-          fix: 'Raise it in Settings > Radio if that is not on purpose.', settingKey: 'tx'));
+          fix: 'Raise it in Settings › Radio if that is not on purpose.', settingKey: 'tx'));
     } else {
       out.add(HealthFinding('tx', Severity.ok, 'Transmit power is sensible', '$tx dBm.'));
     }
@@ -187,7 +187,7 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
     if (flood == 0) {
       out.add(HealthFinding('advert', Severity.warn, 'Never announces itself',
           'The flood announce interval is off, so the mesh only learns this repeater exists when someone sends an announce by hand.',
-          fix: 'Set it to 12 or 24 hours in Settings > Identity.', settingKey: 'flood.advert.interval'));
+          fix: 'Set it to 12 or 24 hours in Settings › Identity.', settingKey: 'flood.advert.interval'));
     } else if (flood < 6) {
       out.add(HealthFinding('advert', Severity.info, 'Frequent announces', 'A flood announce every $flood hours uses airtime on every repeater that passes it on.',
           fix: 'Most repeaters use 12 to 24 hours.', settingKey: 'flood.advert.interval'));
@@ -199,13 +199,13 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
   // ---- repeating and flood limit
   if (s['repeat'] == 'off') {
     out.add(const HealthFinding('repeat', Severity.warn, 'This node is not repeating', 'Repeat is off, so it does not forward other radios\' packets.',
-        fix: 'Turn it on in Settings > Routing unless this is a room server or an observer on purpose.', settingKey: 'repeat'));
+        fix: 'Turn it on in Settings › Routing unless this is a room server or an observer on purpose.', settingKey: 'repeat'));
   }
   final fm = int.tryParse(s['flood.max'] ?? '');
   if (fm != null && fm < 3) {
     out.add(HealthFinding('flood-max', Severity.warn, 'Flood hop limit is very low',
         'It only passes on floods that have traveled fewer than $fm hops, so almost nothing from farther away.',
-        fix: 'The usual value is 64. Change it in Settings > Routing.', settingKey: 'flood.max'));
+        fix: 'The usual value is 64. Change it in Settings › Routing.', settingKey: 'flood.max'));
   }
 
   // ---- neighbours

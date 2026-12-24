@@ -177,7 +177,7 @@ void main() {
     });
   });
 
-  group('Settings > Radio', () {
+  group('Settings › Radio', () {
     testWidgets('Auto-connect: one switch (build 77), On by default, the mid-drive footer; a change is saved', (tester) async {
       final r = install(tester, twoSaved());
       final h = Harness();

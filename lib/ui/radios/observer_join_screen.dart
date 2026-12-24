@@ -21,7 +21,7 @@ const String observerJoinTitle = 'Set up a repeater observer';
 /// The intro: the phone is already an observer; this guide is for a repeater.
 const String observerJoinIntro =
     'Your repeater can send what it hears to MeshSonar, free. (Your phone already does this while your radio is '
-    'connected: Settings > Sharing & privacy.)';
+    'connected: Settings › Sharing & privacy.)';
 
 /// The website page with the copy-paste settings for each kind of observer.
 const String observerSetupPath = '/observers/setup';
@@ -43,11 +43,11 @@ class ObserverJoinProgress {
 
   /// Why claims cannot be used right now (no key, server too old), null when they can.
   static String? claimsBlocker(AppState s) {
-    if (!s.hasKey) return 'Set this phone up first, in Settings > Account.';
+    if (!s.hasKey) return 'Set this phone up first, in Settings › Account.';
     if (s.uploadSiteConfig?.nodeClaims != true || s.uploadSiteConfig?.nodeClaimsLogin != true) {
       return 'This server does not offer claims yet.';
     }
-    if (!s.keyApproved) return 'The server has not confirmed this phone yet. See Settings > Account.';
+    if (!s.keyApproved) return 'The server has not confirmed this phone yet. See Settings › Account.';
     return null;
   }
 

@@ -513,7 +513,7 @@ void main() {
     });
   });
 
-  group('Contacts > Nodes (More > Radio until build 83)', () {
+  group('Contacts › Nodes (More › Radio until build 83)', () {
     testWidgets('lists repeaters, rooms and sensors, five per section with Show all', (tester) async {
       for (var i = 0; i < 7; i++) {
         kit.store.contacts.upsert(Contact(

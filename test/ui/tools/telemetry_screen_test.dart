@@ -126,6 +126,25 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('a long list folds to the picked contact, so Ask is on screen; Pick another opens it again', (tester) async {
+    final fake = FakeToolsRadio()..contactList = [for (var i = 0; i < 12; i++) contact((i + 16).toRadixString(16), 'Node $i', AdvType.repeater)];
+    final host = FakeToolsHost()..toolsValue = RadioTools(fake, testArbiter());
+    await pumpTool(tester, const TelemetryScreen(), host);
+    tall(tester);
+    await tester.tap(find.text('A contact'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Node 0'));
+    await tester.pump();
+    expect((find.text('Node 0').evaluate().length, find.text('Node 1').evaluate().length), (1, 0));
+    expect(find.text('Ask Node 0'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('telemetry-pick-another')));
+    await tester.pump();
+    expect(find.text('Node 1'), findsOneWidget);
+    expect(find.text('Pick a contact first.'), findsOneWidget);
+    await leave(tester);
+  });
+
   testWidgets('a contact that stays silent: a calm note, not an error', (tester) async {
     final fake = FakeToolsRadio()
       ..contactList = [contact('ab', 'Sleepy', AdvType.repeater)]

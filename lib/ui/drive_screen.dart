@@ -129,6 +129,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
       _shell?.removeListener(_shellChanged);
       _shell = shell;
       shell?.addListener(_shellChanged);
+      shell?.closePanel[AppTab.drive] = _transient.back;
     }
     final s = AppScope.read(context);
     _panel ??= _makePanel();

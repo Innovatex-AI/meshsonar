@@ -37,9 +37,9 @@ class ConnectScreen extends StatefulWidget {
 
 /// Under a failed connect: the usual cause first, then the fix for a wrong PIN or an old pairing.
 const String connectFailedTip = 'Close the MeshCore app (only one app can use the radio at a time), then tap the radio again.';
-const String connectPairingTip = 'Wrong PIN or paired before? iPhone Settings > Bluetooth > (i) > Forget This Device, then try again.';
+const String connectPairingTip = 'Wrong PIN or paired before? iPhone Settings › Bluetooth > (i) › Forget This Device, then try again.';
 const String connectPairingTipAndroid =
-    'Wrong PIN or paired before? Android Settings > Connected devices > the radio > Forget, then try again.';
+    'Wrong PIN or paired before? Android Settings › Connected devices › the radio › Forget, then try again.';
 
 /// Before the first connect: the PIN the phone will ask for (MeshCore companion firmware: a radio with a screen shows a new
 /// PIN there; one without a screen uses 123456 unless its owner set another).
@@ -293,7 +293,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.xs, left: Gap.xs),
                   child: Text(
-                    android ? 'Settings > Apps > MeshSonar > Permissions > Nearby devices (Location on Android 11 and older).' : 'Settings > MeshSonar > Bluetooth.',
+                    android ? 'Settings › Apps › MeshSonar › Permissions › Nearby devices (Location on Android 11 and older).' : 'Settings › MeshSonar › Bluetooth.',
                     style: t.textTheme.bodySmall,
                   ),
                 ),

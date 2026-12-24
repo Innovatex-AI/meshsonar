@@ -654,8 +654,8 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         final p = items[i];
         final d = p.detail;
         final title = d == null ? 'Not a valid packet' : (d.origin?.name != null ? '${packetTypeLabel(d.typeName)}: ${d.origin!.name}' : (d.channel != null
-                    ? (d.channel!.isPrivate && packetTypeLabel(d.typeName).startsWith('Channel ')
-                        ? 'Private channel ${packetTypeLabel(d.typeName).substring(8)}'
+                    ? (d.channel!.isPrivate && packetTypeLabel(d.typeName).startsWith('Group ')
+                        ? '${packetTypeLabel(d.typeName)} on a private channel'
                         : '${packetTypeLabel(d.typeName)} on ${d.channel!.label}')
                     : packetTypeLabel(d.typeName)));
         final sub = d == null

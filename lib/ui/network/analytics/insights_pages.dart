@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/v1/insights_pages_api.dart';
 import '../../../core/v1/nodes_api.dart' show nodeRoleLabel, nodeStatusLabel;
+import '../../../core/v1/packet_models.dart' show packetTypeLabel;
 import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../design/sparkline.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;

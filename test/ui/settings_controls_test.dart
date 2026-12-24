@@ -91,7 +91,7 @@ void main() {
     await slideTo(tester, 'heard-hold-slider', 6);
     expect(h.settings.saved.heardHoldPings, 7);
     expect(valueText(tester, 'heard-hold'), '7 pings');
-    expect(find.byKey(const Key('sync-every-slider')), findsNothing, reason: 'one level down, on Driving > Uploads');
+    expect(find.byKey(const Key('sync-every-slider')), findsNothing, reason: 'one level down, on Driving › Uploads');
     await slideTo(tester, 'sync-every-slider', 14);
     expect(find.byKey(const Key('settings-page-uploads')), findsOneWidget);
     expect(h.settings.saved.syncEveryMin, 15);

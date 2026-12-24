@@ -1387,7 +1387,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     final differs = radio != null && preset != null && !presetMatchesRadio(preset, radio);
     // No preset on file for the region we entered: say so, never imply the radio is right for it.
     final none = sc != null && preset == null ? ' It has no radio preset on file; check your radio with your local community.' : '';
-    final diff = differs ? ' Its suggested radio preset differs from your radio; compare in Settings > Radio > Region preset.' : '';
+    final diff = differs ? ' Its suggested radio preset differs from your radio; compare in Settings › Radio › Region preset.' : '';
     _say(manual ? 'Entered ${next.name}. Still viewing your chosen region.$none$diff' : 'Entered ${next.name}. Now showing ${next.code}.$none$diff');
     notifyListeners();
   }
@@ -4081,7 +4081,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       unawaited(ensureKey()); // normally already done at launch; this catches a phone that was offline then
       _say(_settings.autoKey
           ? 'Setting up this phone. Your drives are saved on this phone; tap Upload again in a moment.'
-          : 'This phone is not set up yet. See Settings > Account. Your drives are saved on this phone.');
+          : 'This phone is not set up yet. See Settings › Account. Your drives are saved on this phone.');
       return false;
     }
     if (_settings.keyStatus != DriverKeyStatus.approved) {
@@ -4668,7 +4668,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       return null;
     } on CmatException catch (e) {
       if (e.status == 404) return 'This server can\'t link phones from the app yet.';
-      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings > Account.';
+      if (e.status == 401) return 'This phone\'s key no longer works. Check Settings › Account.';
       return friendlyError(e, action: 'Linking');
     }
   }
@@ -4855,7 +4855,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (!quiet) unawaited(refreshDirectory(force: true)); // a manual refresh also refetches the public node map
     final key = _settings.driverKey;
     if (key == null || key.isEmpty) {
-      if (!quiet) _say('Set up this phone first, in Settings > Account.');
+      if (!quiet) _say('Set up this phone first, in Settings › Account.');
       return;
     }
     try {
@@ -4954,7 +4954,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<ProblemReportOutcome> sendProblemReport(ProblemReport report, {ReportForm? form}) async {
     final key = _settings.driverKey;
     if (!canReport || key == null) {
-      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings > Account.');
+      return const ProblemReportOutcome(sent: false, message: 'This phone is not set up to send reports. Check Settings › Account.');
     }
     if (report.tooLarge) return const ProblemReportOutcome(sent: false, message: 'The report is too large.');
     final draft = ProblemReportDraft(report: report, form: form ?? ReportForm.fromBody(report.body));

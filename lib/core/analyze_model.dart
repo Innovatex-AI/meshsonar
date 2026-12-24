@@ -522,23 +522,6 @@ Map<int, int> packetsByType(List<TrafficRow> rows) {
   };
 }
 
-const Map<int, String> _typeNames = {
-  0: 'Request',
-  1: 'Response',
-  2: 'Direct message',
-  3: 'Ack',
-  4: 'Announce',
-  5: 'Group text',
-  6: 'Group data',
-  7: 'Anonymous request',
-  8: 'Path',
-  9: 'Trace',
-  10: 'Multipart',
-  11: 'Control',
-  15: 'Raw custom',
-};
-String packetTypeName(int t) => _typeNames[t] ?? 'Type $t';
-
 // ---- repeater health
 /// The repeaters that carry the most traffic: relays in 24 h, only where the node's hop code is its own (null is left out).
 List<RepeaterHealthRow> busiest(List<RepeaterHealthRow> rows, [int n = 8]) {

@@ -292,7 +292,7 @@ class _NeedsKey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final why = switch (status) {
-      DriverKeyStatus.none => 'Set this phone up first, in Settings > Account. Then you can send a report.',
+      DriverKeyStatus.none => 'Set this phone up first, in Settings › Account. Then you can send a report.',
       DriverKeyStatus.rejected || DriverKeyStatus.revoked =>
         'This phone was removed, so the server won\'t take reports from it.',
       _ => 'The server doesn\'t know this phone, so it won\'t take reports from it.',

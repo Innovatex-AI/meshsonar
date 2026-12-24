@@ -465,7 +465,7 @@ class WhatIsSharedScreen extends StatelessWidget {
               child: AppListTile(
                 leading: const Icon(Icons.toggle_on_outlined),
                 title: Text('${dataCategories.where((c) => c.isOn(s.settings)).length} of ${dataCategories.length} on'),
-                subtitle: const Text('Change them in Settings > Sharing & privacy.'),
+                subtitle: const Text('Change them in Settings › Sharing & privacy.'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).maybePop(),
               ),

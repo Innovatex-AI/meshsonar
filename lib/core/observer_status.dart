@@ -92,9 +92,9 @@ enum ObserverCallOutcome { ok, noKey, notOnServer, keyRefused, rateLimited, offl
 
 String observerCallText(ObserverCallOutcome o) => switch (o) {
       ObserverCallOutcome.ok => 'Done.',
-      ObserverCallOutcome.noKey => 'This phone is not set up yet. Open Settings > Account.',
+      ObserverCallOutcome.noKey => 'This phone is not set up yet. Open Settings › Account.',
       ObserverCallOutcome.notOnServer => 'Your server does not report observer status yet.',
-      ObserverCallOutcome.keyRefused => 'The server did not accept this phone. Open Settings > Account.',
+      ObserverCallOutcome.keyRefused => 'The server did not accept this phone. Open Settings › Account.',
       ObserverCallOutcome.rateLimited => 'The server asked to slow down. It is tried again shortly.',
       ObserverCallOutcome.offline => 'No connection to the server. It is tried again when there is one.',
       ObserverCallOutcome.failed => 'The server could not do that right now. It is tried again shortly.',

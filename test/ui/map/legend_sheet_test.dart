@@ -292,7 +292,7 @@ void main() {
       expect(find.text('Strong: +5 dB or better'), findsOneWidget);
     });
 
-    testWidgets('from Help > Map legend', (tester) async {
+    testWidgets('from Help › Map legend', (tester) async {
       useHugeScreen(tester);
       final h = Harness();
       await h.pumpApp(tester);

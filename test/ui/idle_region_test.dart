@@ -124,7 +124,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(h.state.viewingRegion?.code, 'DAY');
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('compare in Settings > Radio > Region preset'), findsOneWidget);
+    expect(find.textContaining('compare in Settings › Radio › Region preset'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 

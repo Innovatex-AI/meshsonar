@@ -156,7 +156,7 @@ void main() {
     expect(hits, isEmpty, reason: hits.join('\n'));
   });
 
-  test('Settings > Observer, the privacy section and the disclosure use Observer, Share with MeshSonar and MQTT feed', () {
+  test('Settings › Observer, the privacy section and the disclosure use Observer, Share with MeshSonar and MQTT feed', () {
     expect(telemetryCategory.title, 'Share with MeshSonar');
     // Build 76: one master switch (Sharing & privacy, first level); the Observer page holds the status and the feeds.
     expect([for (final e in observerSettingsEntries) e.title], ['Observer status', 'MQTT feeds']);

@@ -222,7 +222,7 @@ void main() {
     final h = await open(tester);
     await showSetting(tester, 'telemetry-erase-now');
     expect(find.descendant(of: find.byKey(const Key('settings-page-observer')), matching: find.byKey(const Key('telemetry-erase-now'))), findsOneWidget,
-        reason: 'build 76: on Sharing & privacy > Observer and MQTT feeds');
+        reason: 'build 76: on Sharing & privacy › Observer and MQTT feeds');
     await tester.tap(find.byKey(const Key('telemetry-erase-now')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('telemetry-erase-now-dialog')), findsOneWidget);

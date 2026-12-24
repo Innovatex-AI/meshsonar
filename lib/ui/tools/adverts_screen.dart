@@ -13,6 +13,8 @@ import '../app.dart';
 import 'advert_facts.dart';
 import 'tool_kit.dart';
 import 'tools_host.dart';
+import '../../core/packet_words.dart';
+import '../chat/hop_names.dart' show hopNamesOf;
 
 class AdvertsScreen extends StatelessWidget {
   const AdvertsScreen({super.key});
@@ -163,7 +165,8 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
-String _where(HeardAdvert a) => a.hops == 0 ? 'Direct' : 'via ${a.path.join(' > ')}';
+/// The repeaters it came through, by name.
+String _where(BuildContext context, HeardAdvert a) => a.hops == 0 ? 'Direct' : 'via ${hopNamesOf(context, a.path).join(' › ')}';
 
 String _skewText(int secs) => 'Its clock is ${(secs.abs() / 60).round()} min off from yours';
 
@@ -184,7 +187,7 @@ class _AdvertRow extends StatelessWidget {
     final snr = a.snrDb;
     // Three short lines; the coordinates, dBm and first-heard time are one tap away in the details.
     final lines = <String>[
-      '${_cap(advertTypeName(a.nodeType))}${a.inContacts ? ', in your contacts' : ''} · ${_where(a)}',
+      '${_cap(advertTypeName(a.nodeType))}${a.inContacts ? ', in your contacts' : ''} · ${_where(context, a)}',
       if (a.scope.verdict == ScopeVerdict.inScope) a.scope.label,
       'Signal ${fmtSnr(snr)}${dist == null ? '' : ' · ${units.distance(dist, approx: true)} from you'}',
       'Heard ${fmtAgo(now.difference(a.lastSeen))}${a.count == 1 ? '' : ' · ${a.count} times'}',
@@ -231,13 +234,13 @@ class _AdvertRow extends StatelessWidget {
 
   void _detail(BuildContext context) {
     final a = advert;
-    final routeLabel = switch (a.routeType) { 0 => 'Scoped flood', 1 => 'Flood', 2 => 'Direct', 3 => 'Scoped direct', _ => 'Route ${a.routeType}' };
+    final routeLabel = packetRouteName(a.routeType);
     showToolSheet(context, key: const Key('adverts-detail'), title: a.displayName, children: [
       FactRows([
         ('Type', advertTypeName(a.nodeType)),
         ('Public key', a.keyHex),
         ('Route', routeLabel),
-        ('Path', a.hops == 0 ? 'Direct, no repeater in between' : '${a.path.join(' > ')} (${a.hashSize}-byte path hashes)'),
+        ('Path', a.hops == 0 ? 'Direct, no repeater in between' : hopNamesOf(context, a.path).join(' › ')),
         ('Signal', '${fmtSnr(a.snrDb)}${a.rssiDbm == null ? '' : ', ${a.rssiDbm!.toStringAsFixed(0)} dBm'}'),
         if (here != null && a.hasPosition) ('Distance', '${units.distance(haversineM(here!.lat, here!.lon, a.lat!, a.lon!), approx: true)} from you'),
         ('Best signal', fmtSnr(a.bestSnrDb)),

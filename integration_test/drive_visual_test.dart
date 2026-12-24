@@ -665,7 +665,7 @@ void main() {
       // NOTE 10-heard-list: the heard box ('heard-toggle') was removed in build 70. Its job, the list of what was heard, is the
       // Ping log (Medium's "Ping log" row, 'open-log'): every ping of this drive with the repeaters that heard it.
       // ignore: avoid_print
-      print('NOTE 10-heard-list via Medium > Ping log (open-log); the heard box is gone since build 70');
+      print('NOTE 10-heard-list via Medium › Ping log (open-log); the heard box is gone since build 70');
       await openMedium(t);
       try {
         if (await tapIn(t, 'drive-panel-medium', 'open-log', wait: const Duration(seconds: 2))) {

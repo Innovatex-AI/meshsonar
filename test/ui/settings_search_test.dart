@@ -148,7 +148,7 @@ void main() {
       // The welcome tour row is gone from Settings; search still finds it, and it says where it is now.
       final tour = searchSettings('welcome tour');
       expect(tour.map((e) => e.id), contains('show-intro'));
-      expect(settingsEntry('show-intro').where, 'Help & about > Help');
+      expect(settingsEntry('show-intro').where, 'Help & about › Help');
       expect(settingsEntry('show-intro').title, 'Show the intro again');
     });
 
@@ -214,7 +214,7 @@ void main() {
     useTallScreen(tester);
     await openSettings(tester);
     await search(tester, 'upload interval');
-    expect(find.textContaining('Driving > Uploads'), findsWidgets, reason: 'the result says where the row is');
+    expect(find.textContaining('Driving › Uploads'), findsWidgets, reason: 'the result says where the row is');
     await tester.tap(find.byKey(const Key('search-result-sync-every')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('settings-page-uploads')), findsOneWidget);

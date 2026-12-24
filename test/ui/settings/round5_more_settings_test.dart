@@ -28,7 +28,7 @@ void main() {
     expect(UploadWhen.manual.label, 'Only when I tap Upload', reason: 'decision 9: Upload, not Sync');
   });
 
-  testWidgets('a phone whose driver key is not made yet says so on Tools > Drives and in Uploads (O5)', (tester) async {
+  testWidgets('a phone whose driver key is not made yet says so on Tools › Drives and in Uploads (O5)', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     h.settings.autoKeyOn = true;
@@ -48,7 +48,7 @@ void main() {
     expect(find.descendant(of: _inTools('tools-drives'), matching: find.text('Your saved drives and reports')), findsOneWidget);
   });
 
-  testWidgets('Settings > Radio (app overhaul): one way into the radio\'s settings, the region preset read-only beside it, no loops', (tester) async {
+  testWidgets('Settings › Radio (app overhaul): one way into the radio\'s settings, the region preset read-only beside it, no loops', (tester) async {
     useTallScreen(tester);
     final h = Harness();
     await h.pumpApp(tester);

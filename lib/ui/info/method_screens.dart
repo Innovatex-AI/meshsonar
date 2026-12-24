@@ -33,7 +33,7 @@ List<(String, String)> howStepsFor(Units u) => <(String, String)>[
   (
     'Floods only where they add something.',
     'A flood is repeated by every repeater it reaches, so it costs the whole mesh airtime. On roads mapped in the last 3 days the app only sends zero-hop '
-        'checks: only repeaters in direct range answer and nothing is passed on. Settings > Driving turns floods off; Advanced ping settings there sets how often.',
+        'checks: only repeaters in direct range answer and nothing is passed on. Settings › Driving turns floods off; Advanced ping settings there sets how often.',
   ),
   (
     'The region\'s map fills in.',
@@ -46,33 +46,33 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
         'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
-    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools > Set up a repeater observer shows how.',
+    'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools › Set up a repeater observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
-    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colors. Set them once in Map > Layers > Appearance.',
+    'The map in this app, on meshsonar.com and on the MeshSonar V4 uses the same icons, names and colors. Set them once in Map › Layers › Appearance.',
     <String>[
-      'Links by SNR > Backbone only keeps the busiest links, the ones that carry half of everything heard.',
+      'Links by SNR › Backbone only keeps the busiest links, the ones that carry half of everything heard.',
       'Long-press the map for What\'s here: the nearest repeaters and how far they are.',
     ],
   ], fold: true),
   _Section('Check your repeaters', [
-    'Tools > My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
+    'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
         'The website and the V4 show the same check-up in the same words.',
-    'On the website, Analytics > Yours > My Messages answers "Did my message get out?" for the channel messages you sent.',
+    'On the website, Analytics › Yours › My Messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
-    'Tools > Planner draws a link over real terrain and predicts the signal at each end. Tools > Propagation Lab says whether tonight carries farther than normal air, '
+    'Tools › Planner draws a link over real terrain and predicts the signal at each end. Tools › Propagation Lab says whether tonight carries farther than normal air, '
         'from NOAA\'s hourly weather model, checked against weather balloons.',
   ], fold: true),
   _Section('Regions', [
     'A region is an area with a fixed name and border. Every ping is filed by where it was sent, not where you uploaded it, so a drive '
         'that crosses a border counts in both regions. Each region has its own site with its own map, drives and leaderboard; one sign-in works on all of them. '
         'Neighboring regions can form a group that shows a combined map.',
-    'In the app, Tools > Network explorer shows the region you are viewing; tap the region name at the top to change it.',
+    'In the app, Tools › Network explorer shows the region you are viewing; tap the region name at the top to change it.',
   ], fold: true),
   _Section('Go deeper', [
     <String>[
-      'Method (Settings > Help & about > Help > Method): every threshold behind the map, the check-up and the forecasts.',
+      'Method (Settings › Help & about › Help › Method): every threshold behind the map, the check-up and the forecasts.',
       'meshsonar.com/how-we-ping: the airtime limit and the formula.',
     ],
   ], fold: true),

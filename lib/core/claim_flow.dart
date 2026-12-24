@@ -334,7 +334,7 @@ String claimServerMessage(CmatException e) {
   }
   switch (e.status) {
       case 401:
-        return 'The server does not know this phone. See Settings > Account.';
+        return 'The server does not know this phone. See Settings › Account.';
       case 403:
         return 'The server will not take claims from this phone yet.';
       case 409:

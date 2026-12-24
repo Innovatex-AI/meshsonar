@@ -123,7 +123,7 @@ void main() {
     expect(find.text('Change in Uploads.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('battery-drive-upload')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('settings-page-uploads')), findsOneWidget, reason: 'the row opens Driving > Uploads');
+    expect(find.byKey(const Key('settings-page-uploads')), findsOneWidget, reason: 'the row opens Driving › Uploads');
     expect(PowerProfile.chosen.uploadDuringDrive, isTrue, reason: 'opening it changes nothing');
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -243,7 +243,7 @@ void main() {
       expect(e.section, 'wardriving', reason: e.id);
       expect(e.page, e.id == 'battery-mode' ? isNull : 'battery', reason: e.id);
     }
-    expect(settingsEntry('battery-gps').where, 'Driving > Advanced battery settings');
+    expect(settingsEntry('battery-gps').where, 'Driving › Advanced battery settings');
     expect(resolveSettingsTarget('battery')?.page, 'battery', reason: 'the pre-76 section id opens the page');
   });
 

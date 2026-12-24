@@ -186,9 +186,11 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
     final contacts = _contacts;
     final q = _find.text.trim().toLowerCase();
     // The picked contact stays in the list whatever is typed, so the choice is never hidden.
+    // A long list folds to the picked contact, so the Ask button is on screen; "Pick another" opens the list again.
+    final folded = _picked != null && q.isEmpty && (contacts?.length ?? 0) > 8;
     final shownContacts = [
       for (final c in contacts ?? const <RadioContact>[])
-        if (q.isEmpty || c.publicKeyHex == _picked || c.name.toLowerCase().contains(q) || c.publicKeyHex.toLowerCase().startsWith(q)) c,
+        if (folded ? c.publicKeyHex == _picked : q.isEmpty || c.publicKeyHex == _picked || c.name.toLowerCase().contains(q) || c.publicKeyHex.toLowerCase().startsWith(q)) c,
     ];
     final picked = contacts?.where((c) => c.publicKeyHex == _picked).firstOrNull;
     final pickedName = picked == null ? null : (picked.name.isEmpty ? unnamedLabel(picked.publicKeyHex, 'Node') : picked.name);
@@ -253,6 +255,16 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
               ),
           ]),
         ),
+        if (folded)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('telemetry-pick-another'),
+              style: TextButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
+              onPressed: () => setState(() => _picked = null),
+              child: const Text('Pick another'),
+            ),
+          ),
         const SizedBox(height: Gap.s),
         CooldownButton(
           key: const Key('telemetry-ask'),

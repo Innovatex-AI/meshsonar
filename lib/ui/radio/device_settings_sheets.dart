@@ -19,7 +19,7 @@ import '../design/tokens.dart';
 
 /// Where a paired radio is forgotten on this phone.
 String get _bluetoothSettings =>
-    defaultTargetPlatform == TargetPlatform.android ? 'Android Settings > Connected devices' : 'iOS Settings > Bluetooth';
+    defaultTargetPlatform == TargetPlatform.android ? 'Android Settings › Connected devices' : 'iOS Settings › Bluetooth';
 
 Widget _help(BuildContext context, String text, {Key? key, bool warn = false}) {
   final t = Theme.of(context);

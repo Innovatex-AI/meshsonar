@@ -491,15 +491,15 @@ const List<SettingsEntry> settingsEntries = [
   SettingsEntry('map-legend', 'about-section', 'Map legend',
       'What every color and symbol on the maps means.',
       was: 'About', keywords: ['legend', 'colour legend', 'color legend', 'colours', 'colors', 'key', 'hexagon', 'snr', 'grey', 'no reply', 'link lines', 'help', 'info'],
-      elsewhere: 'Help & about > Help'),
+      elsewhere: 'Help & about › Help'),
   SettingsEntry('terms-of-service-link', 'about-section', 'Terms of service', 'Use of MeshSonar, photos and chat, reports. On the website.',
       was: 'Privacy & data sharing', keywords: ['terms', 'tos', 'legal', 'rules', 'conditions'],
-      elsewhere: 'Help & about > Help'),
+      elsewhere: 'Help & about › Help'),
   // Build 77: one name, one place. The Settings row is gone; search still finds it and opens Help.
   SettingsEntry('help', 'about-section', 'Help', 'What to do when something goes wrong, how it works, the map legend, report a problem.',
       keywords: ['help', 'how it works', 'method', 'report a problem', 'bug', 'support', 'privacy policy', 'faq', 'wrong', 'fix', 'not working', 'message not delivered', 'does anyone hear me', 'won\'t connect', 'troubleshoot'], was: 'More'),
   SettingsEntry('show-intro', 'about-section', 'Show the intro again', 'The intro pages from first launch.',
-      was: 'About', keywords: ['intro', 'onboarding', 'tour', 'welcome', 'show the welcome tour'], elsewhere: 'Help & about > Help'),
+      was: 'About', keywords: ['intro', 'onboarding', 'tour', 'welcome', 'show the welcome tour'], elsewhere: 'Help & about › Help'),
 ];
 
 SettingsEntry settingsEntry(String id) {

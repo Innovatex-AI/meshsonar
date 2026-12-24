@@ -8,9 +8,9 @@ String friendlyError(Object e, {String action = 'That'}) {
   if (e is CmatException) {
     switch (e.status) {
       case 401:
-        return 'The server doesn\'t know this phone. Set it up again in Settings > Account.';
+        return 'The server doesn\'t know this phone. Set it up again in Settings › Account.';
       case 403:
-        return 'The server hasn\'t confirmed this phone yet. Your pings are saved here; check Settings > Account.';
+        return 'The server hasn\'t confirmed this phone yet. Your pings are saved here; check Settings › Account.';
       case 413:
         return 'The server said the upload was too large. Your pings are saved; try again.';
       case 429:
@@ -70,7 +70,7 @@ String friendlyReportError(Object e) {
 String friendlySyncError(String error) {
   final l = error.toLowerCase();
   if (l.contains('no driver key')) {
-    return 'This phone is not set up yet, so nothing uploads. See Settings > Account. Pings are kept on this phone.';
+    return 'This phone is not set up yet, so nothing uploads. See Settings › Account. Pings are kept on this phone.';
   }
   if (l.contains('403') || l.contains('not approved') || l.contains('forbidden')) {
     return 'Upload refused: the server hasn\'t confirmed this phone. Pings are kept on this phone.';

@@ -291,24 +291,6 @@ String clockSeverityLabel(String s) => switch (s) {
       _ => 'Not known',
     };
 
-/// Readable packet type: "TXT_MSG" -> "Direct messages".
-String packetTypeLabel(String t) => switch (t.toUpperCase()) {
-      'ADVERT' => 'Announce',
-      'GRP_TXT' => 'Channel messages',
-      'TXT_MSG' => 'Direct messages',
-      'REQ' => 'Requests',
-      'RESPONSE' => 'Responses',
-      'ANON_REQ' => 'Logins',
-      'PATH' => 'Path returns',
-      'ACK' => 'Acks',
-      'TRACE' => 'Traces',
-      'CONTROL' => 'Control',
-      'GRP_DATA' => 'Channel data',
-      'MULTIPART' => 'Multipart',
-      'RAW_CUSTOM' => 'Custom',
-      _ => t,
-    };
-
 class InsightsPagesApi {
   final V1Client v1;
   InsightsPagesApi(String baseUrl, {V1Client? client}) : v1 = client ?? V1Client(baseUrl);

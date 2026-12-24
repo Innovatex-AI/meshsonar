@@ -159,7 +159,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('settings-search')), 'welcome tour');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('search-result-show-intro')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('Help & about > Help')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('search-result-show-intro')), matching: find.textContaining('Help & about › Help')), findsOneWidget);
     await tester.tap(find.byKey(const Key('search-result-show-intro')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('more-help-list')), findsOneWidget);

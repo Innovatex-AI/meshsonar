@@ -21,7 +21,7 @@ void main() {
     }
   });
 
-  testWidgets('Help > What\'s wrong?: every linked step opens its tool', (tester) async {
+  testWidgets('Help › What\'s wrong?: every linked step opens its tool', (tester) async {
     useTallScreen(tester);
     await Harness().pumpApp(tester);
     final shell = ShellController.active!;

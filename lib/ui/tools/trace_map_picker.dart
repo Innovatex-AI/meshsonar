@@ -12,6 +12,7 @@ import '../../radio/tools/tool_frames.dart' show maxTraceHops;
 import '../design/tokens.dart';
 import '../map/map_preview.dart';
 import 'tool_kit.dart';
+import '../../radio/path_tools.dart' show unnamedLabel;
 
 /// The repeaters of [contacts] that can be placed on a map.
 List<RadioContact> traceMapCandidates(List<RadioContact> contacts) =>
@@ -108,7 +109,7 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
             padding: const EdgeInsets.all(Layout.screenMargin),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Text(
-                _picked.isEmpty ? 'No hops picked' : _picked.map((c) => c.name.isEmpty ? c.publicKeyHex.substring(0, 2) : c.name).join(' > '),
+                _picked.isEmpty ? 'No hops picked' : _picked.map((c) => c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name).join(' › '),
                 key: const Key('trace-map-count'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

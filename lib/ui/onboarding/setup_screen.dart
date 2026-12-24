@@ -369,11 +369,11 @@ class _SetupScreenState extends State<SetupScreen> {
             ? ('Setting up this phone…', 'Takes a few seconds once the phone is online.')
             : s.settings.autoKey
                 ? ('Sets itself up', 'As soon as the phone is online. Drives are kept on the phone until then.')
-                : ('Off on this phone', 'Turn it on in Settings > Account to upload drives.');
+                : ('Off on this phone', 'Turn it on in Settings › Account to upload drives.');
     return InsetGroup(
       groupKey: const Key('setup-account'),
       header: 'Account',
-      footer: 'Linking is optional. You can do it later in Settings > Account.',
+      footer: 'Linking is optional. You can do it later in Settings › Account.',
       rows: [
         InsetRow(
           key: const Key('setup-account-row'),

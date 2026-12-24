@@ -6,6 +6,7 @@
 //
 // Unknown enum values are kept as sent and shown as "other" (contract 7). Pure Dart: no Flutter imports.
 import 'v1_client.dart' show v1Time;
+import '../packet_words.dart';
 import '../hop_words.dart';
 
 /// Contract 1.5 type names by number.
@@ -46,32 +47,14 @@ int? packetRouteNumber(String name) {
   return i >= 0 ? i : int.tryParse(name);
 }
 
-/// Plain words for a type, for people.
-String packetTypeLabel(String typeName) => switch (typeName.toUpperCase()) {
-      'REQ' => 'Request',
-      'RESPONSE' => 'Response',
-      'TXT_MSG' => 'Direct message',
-      'ACK' => 'Ack',
-      'ADVERT' => 'Announce',
-      'GRP_TXT' => 'Channel message',
-      'GRP_DATA' => 'Channel data',
-      'ANON_REQ' => 'Anonymous request',
-      'PATH' => 'Path',
-      'TRACE' => 'Trace',
-      'MULTIPART' => 'Multipart',
-      'CONTROL' => 'Control',
-      'RAW_CUSTOM' => 'Custom',
-      _ => 'Other type',
-    };
+/// Plain words for a type, for people ([packetTypeNames]).
+String packetTypeLabel(String typeName) => packetTypeNames[packetTypeNumber(typeName)] ?? 'Other';
 
-/// Plain words for a route.
-String packetRouteLabel(String route) => switch (route.toUpperCase()) {
-      'TRANSPORT_FLOOD' => 'Scoped flood',
-      'FLOOD' => 'Flood',
-      'DIRECT' => 'Direct',
-      'TRANSPORT_DIRECT' => 'Scoped direct',
-      _ => 'Other route',
-    };
+/// Plain words for a route ([packetRouteNames]).
+String packetRouteLabel(String route) {
+  final r = packetRouteNumber(route);
+  return r != null && r >= 0 && r < packetRouteNames.length ? packetRouteNames[r] : 'Other';
+}
 
 String? _s(Object? v) => v is String && v.isNotEmpty ? v : null;
 int? _i(Object? v) => v is num ? v.toInt() : null;
@@ -225,9 +208,14 @@ class PacketListRow {
   String get title {
     final t = packetTypeLabel(typeName);
     // A private channel has one name whatever the server's line says (an older server sends "(channel 96, no key)").
-    if (channel != null && channel!.isPrivate && t.startsWith('Channel ')) return 'Private channel ${t.substring(8)}';
-    // The server says "Advert"; the app says "Announce" everywhere.
-    if (summary != null) return summary!.startsWith('Advert: ') ? 'Announce: ${summary!.substring(8)}' : summary!;
+    if (channel != null && channel!.isPrivate && t.startsWith('Group ')) return '$t on a private channel';
+    // The server's line may start with an older word for the type.
+    if (summary != null) {
+      for (final (was, now) in const [('Advert', 'Announce'), ('Channel message', 'Group text'), ('Channel data', 'Group data')]) {
+        if (summary!.startsWith(was)) return '$now${summary!.substring(was.length)}';
+      }
+      return summary!;
+    }
     if (origin?.name != null) return '$t: ${origin!.name}';
     if (channel != null) return '$t on ${channel!.label}';
     return t;

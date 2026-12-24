@@ -105,7 +105,7 @@ GpsHealth computeGpsHealth({
 }) {
   final dist = distance ?? _metres;
   // Where the switches are: iOS Settings > MeshSonar > Location; Android Settings > Apps > MeshSonar > Permissions > Location.
-  final where = android ? 'Settings > Apps > MeshSonar > Permissions > Location' : 'Settings > MeshSonar > Location';
+  final where = android ? 'Settings › Apps › MeshSonar › Permissions › Location' : 'Settings › MeshSonar › Location';
   switch (access) {
     case LocationAccess.servicesOff:
       return GpsHealth(GpsHealthKind.noPermission, 'Location is turned off on this phone.',
@@ -126,7 +126,7 @@ GpsHealth computeGpsHealth({
       break;
   }
   final advice = background == BackgroundLocation.whileUsing
-      ? 'Location is set to While Using: pings stop when you leave the app or lock the phone. Choose Always in Settings > MeshSonar > Location.'
+      ? 'Location is set to While Using: pings stop when you leave the app or lock the phone. Choose Always in Settings › MeshSonar › Location.'
       : null;
 
   if (!haveUsableFix) {

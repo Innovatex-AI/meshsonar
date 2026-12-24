@@ -426,22 +426,3 @@ Future<RepeaterDetailData> fetchRepeaterDetail(
     if (client == null) c.close();
   }
 }
-
-/// MeshCore payload type names (same table as the website's `packet-types.ts`).
-String packetTypeName(int t) =>
-    const {
-      0: 'Request',
-      1: 'Response',
-      2: 'Direct message',
-      3: 'Ack',
-      4: 'Announce',
-      5: 'Group text',
-      6: 'Group data',
-      7: 'Anonymous request',
-      8: 'Path',
-      9: 'Trace',
-      10: 'Multipart',
-      11: 'Control',
-      15: 'Raw custom',
-    }[t] ??
-    'Type $t';

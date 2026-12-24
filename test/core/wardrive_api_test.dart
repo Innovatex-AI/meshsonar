@@ -29,7 +29,7 @@ void main() {
     expect(driverFloodGap(floodsOn: true, floodEverySec: 30, rules: d).gap, const Duration(seconds: 30));
     expect(driverFloodGap(floodsOn: true, floodEverySec: 60, rules: d).gap, const Duration(minutes: 1));
     final off = driverFloodGap(floodsOn: false, floodEverySec: 30, rules: d);
-    expect([off.gap, off.why], [null, 'Floods are off in Settings > Driving']);
+    expect([off.gap, off.why], [null, 'Floods are off in Settings › Driving']);
     final region = driverFloodGap(floodsOn: true, floodEverySec: 30, rules: const WardriveRules(forcedMode: ForcedMode.discovery));
     expect([region.gap, region.why], [null, 'This region has floods off']);
     expect(driverFloodGap(floodsOn: true, floodEverySec: 30, rules: const WardriveRules(floodBudgetPerHour: 10)).gap, const Duration(minutes: 6),

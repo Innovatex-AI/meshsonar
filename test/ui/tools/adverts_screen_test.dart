@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('adverts-detail')), findsOneWidget);
     expect(find.textContaining(hill), findsWidgets);
-    expect(find.textContaining('Scoped flood'), findsWidgets);
+    expect(find.textContaining('Transport flood'), findsWidgets);
     expect(find.text('40.13000, -82.93000'), findsOneWidget, reason: 'the coordinates moved from the row to the details');
     expect(find.text('Distance:'), findsOneWidget);
     expect(find.text('Region:'), findsOneWidget);

@@ -76,7 +76,7 @@ void main() {
     });
   });
 
-  group('Settings > Notifications', () {
+  group('Settings › Notifications', () {
     testWidgetsT('not allowed yet: says so; Allow shows OUR explanation first, then the system prompt', (tester) async {
       useTallScreen(tester);
       final s = await install(tester);

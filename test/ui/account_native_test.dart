@@ -183,7 +183,7 @@ void main() {
     await tester.tap(find.byKey(const Key('reveal-mm-m1')));
     await tester.pumpAndSettle();
     expect(tester.widget<SelectableText>(find.byKey(const Key('reveal-text'))).data, startsWith('meshmapper://custom-api'));
-    expect(find.text('Paste it into MeshMapper > Custom API Endpoint.'), findsOneWidget);
+    expect(find.text('Paste it into MeshMapper › Custom API Endpoint.'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Copy link'), findsOneWidget);
     expect(h.ac.calls, containsAll(['reveal:driver:d2', 'reveal:mm:m1']));
     await tester.pump(keyRevealFor + const Duration(seconds: 1));

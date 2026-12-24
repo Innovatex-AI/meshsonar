@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/v1/insights_pages_api.dart';
+import 'package:meshsonar/core/v1/packet_models.dart' show packetTypeLabel;
 import 'package:meshsonar/core/v1/v1_client.dart' show V1Client, resetV1NotLive;
 import 'package:meshsonar/ui/network/analytics/analytics_section.dart';
 import 'package:meshsonar/ui/network/analytics/insights_pages.dart';
@@ -163,8 +164,8 @@ void main() {
       expect(clockSkewText(-86400 * 40), '40 days slow');
       expect(clockSkewText(-1.6e9), '51 years slow');
       expect(clockSeverityLabel('absurd'), 'Clock not set');
-      expect(packetTypeLabel('TXT_MSG'), 'Direct messages');
-      expect(packetTypeLabel('NEWKIND'), 'NEWKIND');
+      expect(packetTypeLabel('TXT_MSG'), 'Direct message');
+      expect(packetTypeLabel('NEWKIND'), 'Other');
     });
   });
 
@@ -182,7 +183,7 @@ void main() {
       expect(find.byKey(const Key('insights-signal-snr-histogram')), findsOneWidget);
       expect(find.byKey(const Key('insights-signal-rssi-histogram')), findsOneWidget);
       expect(find.text('Announce'), findsOneWidget);
-      expect(find.text('Channel messages'), findsOneWidget);
+      expect(find.text('Group text'), findsOneWidget);
       expect(find.text('Brook Echo'), findsOneWidget);
       expect(seen.last.queryParameters['window'], '24h');
       await t.tap(find.text('7 days'));

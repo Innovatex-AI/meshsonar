@@ -19,7 +19,18 @@ import 'chat_harness.dart' show closeAntennaSheet;
 import 'read_only_http.dart';
 import 'screens.dart';
 
-final String _root = Platform.environment['CRAWL_ROOT'] ?? const String.fromEnvironment('CRAWL_ROOT', defaultValue: 'settings');
+/// The pages to start from, comma separated ("settings:radio,contacts"), or "all" ([_every]): one build then walks the whole app.
+final List<String> _roots = () {
+  final v = Platform.environment['CRAWL_ROOT'] ?? const String.fromEnvironment('CRAWL_ROOT', defaultValue: 'settings');
+  return v == 'all' ? _every : v.split(',');
+}();
+const _every = [
+  'settings:display', 'settings:radio', 'settings:notifications', 'settings:wardriving', 'settings:privacy', 'settings:driver', //
+  'settings:storage', 'settings:about-section', 'settings', 'map', 'contacts', 'chats', 'tools:planner', 'tools:network', //
+  'tools:my-repeaters', 'tools:drives', 'tools:trace', 'tools:discover', 'tools:regions', 'tools:adverts', 'tools:rxLog', //
+  'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools',
+];
+String _root = _roots.first;
 final int _minutes = int.tryParse(Platform.environment['CRAWL_MINUTES'] ?? const String.fromEnvironment('CRAWL_MINUTES', defaultValue: '25')) ?? 25;
 
 /// Taps that would end the walk (the radio goes, the data goes, another app opens). They are listed, not tapped.
@@ -73,7 +84,7 @@ String _textsIn(Element root, {int max = 3}) {
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
   final dir = Platform.environment['CRAWL_CLAIMS'];
-  if (dir == null) return true;
+  if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
     f.createSync(exclusive: true);
@@ -93,6 +104,8 @@ final Set<String> _before = () {
   return {for (final l in lines) if (l.startsWith('T ')) l.substring(2)}..removeAll(opened);
 }();
 void _note(String kind, String key) => _resume?.writeAsStringSync('$kind $key\n', mode: FileMode.append, flush: true);
+
+final Map<String, String> _claimed = {};
 
 String? _tooltipAround(Element e) {
   String? tip;
@@ -499,7 +512,7 @@ class _Crawler {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('crawl $_root', (t) async {
+  testWidgets('crawl ${_roots.join(' ')}', (t) async {
     final refused = <String>[], outside = <String>[], errors = <Object>[];
     HttpOverrides.global = ReadOnlyHttp(refused);
     for (final c in ['plugins.flutter.io/url_launcher', 'plugins.flutter.io/url_launcher_linux', 'dev.fluttercommunity.plus/share']) {
@@ -536,36 +549,39 @@ void main() {
       await closeAntennaSheet(t);
       if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
     }
-    final parts = _root.split(':');
-    final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
-    Future<void> home() async {
-      if (_root == 'setup') return;
-      // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
-      for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
-        await closeAntennaSheet(t, wait: const Duration(seconds: 1));
-        final later = find.text('Not now').hitTestable();
-        if (later.evaluate().isNotEmpty) await t.tap(later.first);
-        await pumpFor(t, const Duration(seconds: 2));
-        if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+    for (final root in _roots) {
+      _root = root;
+      final parts = _root.split(':');
+      final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
+      Future<void> home() async {
+        if (_root == 'setup') return;
+        // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
+        for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
+          await closeAntennaSheet(t, wait: const Duration(seconds: 1));
+          final later = find.text('Not now').hitTestable();
+          if (later.evaluate().isNotEmpty) await t.tap(later.first);
+          await pumpFor(t, const Duration(seconds: 2));
+          if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+        }
+        await openShellTab(t, tab);
+        if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
+        if (parts.length > 1) {
+          final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
+          await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
+          await t.tap(row);
+          await pumpFor(t, const Duration(milliseconds: 1500));
+        }
       }
-      await openShellTab(t, tab);
-      if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
-      if (parts.length > 1) {
-        final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
-        await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
-        await t.tap(row);
-        await pumpFor(t, const Duration(milliseconds: 1500));
-      }
-    }
 
-    final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
-    try {
-      await home();
-      await c.walk(const [], [_root], 0);
-    } catch (e, st) {
-      _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
+      final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
+      try {
+        await home();
+        await c.walk(const [], [_root], 0);
+      } catch (e, st) {
+        _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
+      }
+      _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     }
-    _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     FlutterError.onError = prev;
-  }, timeout: Timeout(Duration(minutes: _minutes + 10)));
+  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + 10)));
 }

@@ -95,7 +95,7 @@ class AlwaysLocationScreen extends StatelessWidget {
                     final ok = await openAppSettingsPage();
                     if (!ok && context.mounted) {
                       showAppToast(context,
-                          android ? 'Open Settings, then Apps, MeshSonar, Permissions, Location.' : 'Open the Settings app, then MeshSonar > Location.');
+                          android ? 'Open Settings, then Apps, MeshSonar, Permissions, Location.' : 'Open the Settings app, then MeshSonar › Location.');
                     }
                   },
                   child: Text(t.platform == TargetPlatform.android ? 'Change it in Settings' : 'Change it in iOS Settings'),

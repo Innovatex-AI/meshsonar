@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/analyze_model.dart';
+import 'package:meshsonar/core/packet_words.dart';
 
 Map<String, dynamic> fx(String n) =>
     jsonDecode(File('test/fixtures/analyze/$n.json').readAsStringSync()) as Map<String, dynamic>;

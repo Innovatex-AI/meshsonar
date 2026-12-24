@@ -7,13 +7,7 @@ import 'dart:convert';
 
 import 'region_dataset_fetch.dart';
 import 'report_csv.dart';
-
-/// MeshCore payload type names (website src/lib/region/packet-types.ts PACKET_TYPE_NAMES).
-const Map<int, String> packetTypeNames = {
-  0: 'Request', 1: 'Response', 2: 'Direct message', 3: 'Ack', 4: 'Advert', 5: 'Group text', 6: 'Group data', //
-  7: 'Anonymous request', 8: 'Path', 9: 'Trace', 10: 'Multipart', 11: 'Control', 15: 'Raw custom',
-};
-String packetTypeName(int t) => packetTypeNames[t] ?? 'Type $t';
+import 'packet_words.dart';
 
 /// A JSON leaf as a CSV cell: strings, numbers and booleans as they are, anything else (null, missing) empty.
 Object? _leaf(Object? v) => v is String || v is num || v is bool ? v : null;

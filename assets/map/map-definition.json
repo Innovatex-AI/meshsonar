@@ -3482,7 +3482,7 @@
     },
     {
       "id": "people",
-      "name": "People and listeners",
+      "name": "People and observers",
       "kind": "layers",
       "hint": "Observers, phones and your friends.",
       "layers": [
@@ -3619,5 +3619,5 @@
       }
     }
   },
-  "version": "6ed6293e"
+  "version": "93b960cc"
 }

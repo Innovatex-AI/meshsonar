@@ -356,7 +356,7 @@ void main() {
       expect(s.count('/api/cmh/region-packets'), 1);
       expect(find.byKey(const Key('packets-unapplied')), findsOneWidget);
       expect(find.textContaining('channel, scope'), findsOneWidget);
-      expect(find.textContaining('Channel message'), findsOneWidget, reason: 'the row title is built from the fields the old read has');
+      expect(find.textContaining('Group text'), findsOneWidget, reason: 'the row title is built from the fields the old read has');
       await t.pumpWidget(const SizedBox());
     });
 
@@ -401,8 +401,8 @@ void main() {
       await t.tap(find.byKey(const Key('packets-source-mine')));
       await settle(t);
       expect(find.byKey(const Key('myradio-note')), findsOneWidget);
-      expect(find.text('Channel message on Public'), findsOneWidget);
-      await t.tap(find.text('Channel message on Public'));
+      expect(find.text('Group text on Public'), findsOneWidget);
+      await t.tap(find.text('Group text on Public'));
       await settle(t);
       expect(find.byType(NetworkPacketScreen), findsOneWidget);
       expect(find.text('Packet (your radio)'), findsOneWidget);
@@ -518,7 +518,7 @@ void main() {
       // row offers "Who passes this on".
       await open(t, s, '1c26c203910896f0');
       final title = t.widget<Text>(find.byKey(const Key('packet-detail-title'))).data!;
-      expect(title, 'Private channel message');
+      expect(title, 'Group text on a private channel');
       expect(find.byKey(const ValueKey('packet-more-Region tag')), findsOneWidget);
       expect(find.byKey(const ValueKey('packet-more-Channel ID')), findsOneWidget);
       expect(find.byKey(const Key('packet-scope-audit')), findsOneWidget);

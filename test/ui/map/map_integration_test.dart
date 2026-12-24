@@ -134,7 +134,7 @@ void main() {
       final ys = [
         for (final g in ['coverage', 'drive', 'repeaters', 'people', 'more']) t.getTopLeft(find.byKey(Key('layers-group-$g'), skipOffstage: false)).dy,
       ];
-      expect(ys, orderedEquals([...ys]..sort()), reason: 'build 77: Signal coverage, My drive, Repeaters, People and listeners, More');
+      expect(ys, orderedEquals([...ys]..sort()), reason: 'build 77: Signal coverage, My drive, Repeaters, People and observers, More');
       // What this server cannot give (Predicted, Heard by phones: no coverageV2) is in the one "Not on this map" line.
       await t.tap(find.byKey(const Key('layers-not-here-toggle'), skipOffstage: false));
       await t.pumpAndSettle();

@@ -236,12 +236,15 @@ class ShellController extends ChangeNotifier {
   /// Set by the Tools tab: true while a page is open on its own Navigator.
   bool Function()? toolsPageOpen;
 
+  /// Set by the tabs with a map: closes the panel open over it (the legend, the layers, a tapped repeater). True when one was open.
+  final Map<AppTab, bool Function()> closePanel = {};
+
   /// Android system Back on the shell (no page open above it): true when Back may leave the app. Network and the
   /// Planner go back to Tools; other tabs go to Chats first, as Android apps with a bottom bar do; a tab with a page
   /// open on its own Navigator takes the Back itself (NavigatorPopHandler) and the shell does nothing.
   bool get backLeavesApp => _tab == AppTab.chat;
   void onSystemBack() {
-    if (_tab == AppTab.chat) return;
+    if (_tab == AppTab.chat || (closePanel[_tab]?.call() ?? false)) return;
     if (_tab == AppTab.more && (morePageOpen?.call() ?? false)) return;
     if (_tab == AppTab.tools && (toolsPageOpen?.call() ?? false)) return;
     select(_tab == AppTab.network || _tab == AppTab.plan ? AppTab.tools : AppTab.chat);

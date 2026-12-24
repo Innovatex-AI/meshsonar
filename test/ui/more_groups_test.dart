@@ -20,7 +20,7 @@ void main() {
     await drain(tester);
   });
 
-  testWidgets('build 83: Tools is four groups (Your network: build 100) in a fixed order; Help sits under Settings > Help & about', (tester) async {
+  testWidgets('build 83: Tools is four groups (Your network: build 100) in a fixed order; Help sits under Settings › Help & about', (tester) async {
     tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

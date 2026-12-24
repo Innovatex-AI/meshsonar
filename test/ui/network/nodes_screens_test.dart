@@ -27,6 +27,8 @@ import 'package:meshsonar/ui/network/nodes/nodes_section.dart';
 import 'package:meshsonar/ui/network/nodes/observer_screen.dart';
 import 'package:meshsonar/ui/theme.dart';
 
+import '../../support/definition_v1.dart';
+
 String fixture(String name) => File('test/fixtures/analyzer/$name.json').readAsStringSync();
 http.Response json(String body, [int status = 200]) => http.Response(body, status, headers: {'content-type': 'application/json'});
 const base = 'https://cmh.meshsonar.com';
@@ -605,7 +607,9 @@ void main() {
       expect(find.byKey(const Key('node-map')), findsNothing);
     });
 
-    testWidgets('node page: with the bundled definition (no pages) there is no small map, as in build 73', (t) async {
+    testWidgets('node page: with a definition without pages there is no small map, as in build 73', (t) async {
+      ActiveMapDefinition.notifier.value = definitionV1;
+      addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       tall(t);
       await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
       await settle(t);
@@ -619,7 +623,7 @@ void main() {
       await settle(t);
       expect(find.byKey(const Key('observer-map')), findsOneWidget);
       expect(find.byKey(const Key('still-observer-map')), findsOneWidget);
-      ActiveMapDefinition.notifier.value = MapDefinition.bundled;
+      ActiveMapDefinition.notifier.value = definitionV1;
       await t.pumpWidget(app(const NetworkObserverScreen(key: Key('k'), baseUrl: base, regionSlug: 'cmh', observerId: westside)));
       await settle(t);
       expect(find.byKey(const Key('observer-map')), findsNothing);

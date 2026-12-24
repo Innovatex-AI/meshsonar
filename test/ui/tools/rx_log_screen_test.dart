@@ -61,17 +61,17 @@ void main() {
     });
     expect(find.text('2 heard'), findsOneWidget);
     expect(find.textContaining('Announce from Hill Top (repeater)'), findsOneWidget);
-    expect(find.text('Scoped flood, 2 hops'), findsOneWidget);
+    expect(find.text('Transport flood, 2 hops'), findsOneWidget);
     expect(find.text('Route Unknown repeater › Unknown repeater'), findsOneWidget);
     expect(find.text('Region #cmh'), findsOneWidget);
     expect(find.textContaining('+5.5 dB'), findsOneWidget);
-    expect(find.text('Channel message 1'), findsOneWidget);
+    expect(find.text('Group text 1'), findsOneWidget);
 
     await tester.tap(find.byKey(Key('rxlog-type-${PayloadType.advert}')));
     await tester.pump();
     expect(find.text('Showing 1 of 2'), findsOneWidget);
     expect(find.textContaining('Announce from Hill Top'), findsOneWidget);
-    expect(find.textContaining('Channel message on another channel'), findsNothing);
+    expect(find.textContaining('Group text on another channel'), findsNothing);
     await tester.tap(find.byKey(const Key('rxlog-filter-clear')));
     await tester.pump();
     expect(find.textContaining('Filter on'), findsNothing);
@@ -88,7 +88,7 @@ void main() {
       rig.radio.injectChatter('Bob', 'other words there', slot: 1);
     });
     expect(find.textContaining('Public: Ann: secret words here'), findsOneWidget);
-    expect(find.textContaining('Channel message on another channel'), findsOneWidget);
+    expect(find.textContaining('Group text on another channel'), findsOneWidget);
     expect(find.textContaining('other words'), findsNothing);
     expect(find.textContaining('Bob'), findsNothing);
 
@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copied 2 rows (headers only, no message text)'), findsOneWidget);
     expect(clip, startsWith('time_utc,route,payload_type'));
-    expect(clip, contains('Channel message'));
+    expect(clip, contains('Group text'));
     expect(clip, contains('Hill Top'));
     expect(clip!.contains('secret words'), isFalse);
     expect(clip!.contains('40.13'), isFalse, reason: 'positions are not exported');
@@ -170,7 +170,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await inject(tester, () => rig.radio.injectChatter('Ann', 'secret words here', slot: 1));
-    await tester.tap(find.textContaining('Channel message on another channel').first);
+    await tester.tap(find.textContaining('Group text on another channel').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('Channel hash byte:'), findsOneWidget);
     expect(find.text('one you have not joined'), findsOneWidget);

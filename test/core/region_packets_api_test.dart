@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/region_packets_api.dart';
+import 'package:meshsonar/core/packet_words.dart';
 
 const _live = {
   'status': {'state': 'ready', 'reason': null, 'computedAt': '2026-10-24T01:36:09.559Z', 'source': 'meshsonar-observers'},

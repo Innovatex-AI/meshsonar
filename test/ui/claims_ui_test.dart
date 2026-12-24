@@ -209,7 +209,7 @@ Future<void> pumpUntil(WidgetTester tester, bool Function() done, {int rounds = 
 }
 
 void main() {
-  group('Settings > Claimed radios section', () {
+  group('Settings › Claimed radios section', () {
     testWidgets('without the server capability every row says why it cannot be used', (tester) async {
       await open(tester, caps: false);
       await openSettingsTab(tester);

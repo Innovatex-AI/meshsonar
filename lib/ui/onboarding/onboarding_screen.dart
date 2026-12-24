@@ -89,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         title: 'Your mesh, in one app',
                         body: 'Chat, contacts and tools for your MeshCore radio. No account needed.',
                         note: 'Drives you record go on the shared coverage map with their GPS track, and your radio helps the '
-                            'live map. Turn either off in Settings > Sharing & privacy.',
+                            'live map. Turn either off in Settings › Sharing & privacy.',
                       ),
                       _Page(
                         key: const Key('onboarding-page-2'),

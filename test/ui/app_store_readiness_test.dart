@@ -34,7 +34,7 @@ void main() {
       expect(privacyPolicyUrl, 'https://meshsonar.com/privacy');
     });
 
-    testWidgets('Settings > Privacy & data sharing opens it', (tester) async {
+    testWidgets('Settings › Privacy & data sharing opens it', (tester) async {
       final h = await open(tester);
       await showSetting(tester, 'privacy-policy');
       await tester.tap(find.byKey(const Key('privacy-policy')));

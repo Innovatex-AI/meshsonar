@@ -162,7 +162,7 @@ void main() {
     await rig.done(tester);
   });
 
-  testWidgets('Settings > MeshTrack: Groups, Position friends see (Exact / Approximate with sizes), Update rate, Answer', (tester) async {
+  testWidgets('Settings › MeshTrack: Groups, Position friends see (Exact / Approximate with sizes), Update rate, Answer', (tester) async {
     phone(tester);
     final rig = MtRig()..units = Units.imperial;
     rig.svc.addGroup(1, 'Family');

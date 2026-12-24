@@ -15,6 +15,7 @@ import '../../core/colour_palette.dart';
 import '../../core/coverage_v2.dart' show CoverageMeta;
 import '../../core/map_definition.dart';
 import '../../core/map_definition_v2.dart';
+import '../../core/packet_words.dart';
 import '../app.dart' show AppScope;
 import '../design/anchored_sheet.dart' show MapPanelHostController;
 import '../design/tokens.dart' show AppColors;
@@ -266,7 +267,7 @@ class _LegendCardState extends State<LegendCard> {
       'coverage' => 'Signal coverage',
       'drive' => 'My drive',
       'repeaters' => 'Repeaters',
-      'people' => 'People and listeners',
+      'people' => 'People and observers',
       'appearance' => 'Appearance',
       _ => id,
     };
@@ -372,7 +373,6 @@ class _LegendCardState extends State<LegendCard> {
     final types = def.packetTypes;
     final dark = t.brightness == Brightness.dark;
     final lang = ColourLanguage.of(t.brightness);
-    const builtInNames = {4: 'Announce', 5: 'Group text', 2: 'Direct message', 3: 'Ack', 1: 'Response', 9: 'Trace', 8: 'Path', 0: 'Request'};
     const order = [4, 5, 2, 3, 1, 9, 8, 0];
     Color colourOf(int type, int slot) {
       if (types != null) {
@@ -393,7 +393,7 @@ class _LegendCardState extends State<LegendCard> {
         for (final (slot, type) in order.indexed)
           row(
             ExcludeSemantics(child: Container(width: 12, height: 12, decoration: BoxDecoration(color: colourOf(type, slot), shape: BoxShape.circle))),
-            types?.names[type] ?? builtInNames[type]!,
+            types?.names[type] ?? packetTypeNames[type]!,
             rowKey: Key('legend-packet-$type'),
           ),
         row(ExcludeSemantics(child: Container(width: 12, height: 12, decoration: BoxDecoration(color: lang.packetOther, shape: BoxShape.circle))), 'Other'),

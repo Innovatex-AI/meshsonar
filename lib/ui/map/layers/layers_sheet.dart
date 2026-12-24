@@ -1,6 +1,6 @@
 // The ONE Layers sheet: any map opens it with a [MapLayersModel] (layers_model.dart: the Drive map's DriveMapModel, the Plan
 // map's PageLayersModel). Three tabs, in the website's order: Layers (switches by subject: Signal coverage with Coverage growth,
-// My drive, Repeaters, People and listeners, More), Filters (map_tools.dart) and Style (map style thumbnails, icons, colors). Rows, names, hints and section names come from the Map Definition (registry.dart [sheetRows]). A layer that is off
+// My drive, Repeaters, People and observers, More), Filters (map_tools.dart) and Style (map style thumbnails, icons, colors). Rows, names, hints and section names come from the Map Definition (registry.dart [sheetRows]). A layer that is off
 // says what it is; one that is on says where it stands. What the map cannot draw is one "Not on this map" line.
 //
 // Non-modal (the map stays live above it, every toggle applies instantly): [showGeneratedLayersSheet] opens it in the Drive tab's
@@ -204,7 +204,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
               ],
               if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
               if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
-              if (people.isNotEmpty) ...[section('people', 'People and listeners'), ...people],
+              if (people.isNotEmpty) ...[section('people', 'People and observers'), ...people],
               const _SectionLabel('More', key: Key('layers-group-more')),
               ...rowsOf(['borders']),
               _NavRow(

@@ -261,7 +261,7 @@ class _StorageRowsState extends State<StorageRows> {
           title: Text(settingsEntry('refresh-repeaters').title),
           subtitle: !s.hasKey
               ? SettingsWhyNot('${repeaterCount == 0 ? 'None saved yet.' : '$repeaterCount saved for offline use.'} '
-                  'Downloading names needs this phone set up in Settings > Account.')
+                  'Downloading names needs this phone set up in Settings › Account.')
               : Text(repeaterCount == 0
                   ? 'None saved yet. Tap to download them.'
                   : '$repeaterCount saved. Tap to download them again.'),

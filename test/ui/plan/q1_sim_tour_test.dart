@@ -184,7 +184,7 @@ void main() {
     await shot(tester, '12-plan-targets-over-clusters');
   });
 
-  testWidgets('tour: Settings > Observer and the feed sheets', (tester) async {
+  testWidgets('tour: Settings › Observer and the feed sheets', (tester) async {
     await size(tester);
     final h = Harness();
     h.settings.saved = const Settings(driverKey: 'secretkey-abcdef-1234', keyStatus: DriverKeyStatus.approved, display: 'KD8XYZ', mqttSlots: [

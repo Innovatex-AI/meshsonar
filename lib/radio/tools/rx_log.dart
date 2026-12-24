@@ -18,6 +18,7 @@ import '../path_tools.dart' show meshId;
 import '../radio_api.dart' show RxPacket;
 import 'advert_decode.dart';
 import 'tool_state.dart';
+import '../../core/packet_words.dart';
 
 class KnownChannel {
   final String name;
@@ -53,31 +54,6 @@ bool groupPayloadBelongsTo(List<int> secret16, List<int> payload) {
   final mac = hmacSha256(key, ct);
   return mac[0] == payload[1] && mac[1] == payload[2];
 }
-
-String payloadTypeName(int t) => switch (t) {
-      PayloadType.req => 'Request',
-      PayloadType.response => 'Response',
-      PayloadType.txtMsg => 'Direct message',
-      PayloadType.ack => 'Ack',
-      PayloadType.advert => 'Announce',
-      PayloadType.grpTxt => 'Channel message',
-      PayloadType.grpData => 'Channel data',
-      PayloadType.anonReq => 'Anonymous request',
-      PayloadType.path => 'Path',
-      PayloadType.trace => 'Trace',
-      PayloadType.multipart => 'Multipart',
-      PayloadType.control => 'Control',
-      PayloadType.rawCustom => 'Custom',
-      _ => 'Type $t',
-    };
-
-String routeName(int r) => switch (r) {
-      RouteType.transportFlood => 'Scoped flood',
-      RouteType.flood => 'Flood',
-      RouteType.direct => 'Direct',
-      RouteType.transportDirect => 'Scoped direct',
-      _ => 'Route $r',
-    };
 
 class RxLogEntry {
   final int seq;
@@ -126,19 +102,19 @@ class RxLogEntry {
     final hopsText = '$n ${n == 1 ? 'hop' : 'hops'}';
     if (isTrace) return n == 0 ? 'Trace, just sent' : 'Trace, $hopsText done';
     final direct = p.routeType == RouteType.direct || p.routeType == RouteType.transportDirect;
-    if (direct) return '${routeName(p.routeType)}, ${n == 0 ? 'last hop' : '$hopsText to go'}';
-    return '${routeName(p.routeType)}, ${n == 0 ? 'no repeater' : hopsText}';
+    if (direct) return '${packetRouteName(p.routeType)}, ${n == 0 ? 'last hop' : '$hopsText to go'}';
+    return '${packetRouteName(p.routeType)}, ${n == 0 ? 'no repeater' : hopsText}';
   }
   bool get isGroup => payloadType == PayloadType.grpTxt || payloadType == PayloadType.grpData;
 
   /// The channel hash byte of a group packet (hex), for "some other channel" rows.
   String? get channelHashHex => isGroup && packet!.payload.isNotEmpty ? packet!.payload[0].toRadixString(16).padLeft(2, '0') : null;
 
-  /// One plain line: "Advert from INNO-OB-2 (repeater)", "Channel message, on Public", "Ack".
+  /// One plain line: "Announce from INNO-OB-2 (repeater)", "Group text on Public", "Ack".
   String get summary {
     final p = packet;
     if (p == null) return 'Not a valid packet ($length bytes)';
-    final t = payloadTypeName(p.payloadType);
+    final t = packetTypeName(p.payloadType);
     if (advert != null) return '$t from ${advert!.name.isEmpty ? meshId(advert!.publicKeyHex) : advert!.name} (${advertTypeName(advert!.nodeType)})';
     if (isGroup) {
       if (channelText != null) return '$knownChannel: $channelText';
@@ -309,8 +285,8 @@ class RxLog with ToolChanges {
       final p = e.packet;
       sb.writeln([
         e.at.toUtc().toIso8601String(),
-        p == null ? '' : routeName(p.routeType),
-        p == null ? 'invalid' : payloadTypeName(p.payloadType),
+        p == null ? '' : packetRouteName(p.routeType),
+        p == null ? 'invalid' : packetTypeName(p.payloadType),
         p?.pathHashSize ?? '',
         p?.hopCount ?? '',
         e.pathHex.join('>'),

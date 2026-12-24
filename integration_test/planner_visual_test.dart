@@ -666,7 +666,7 @@ void main() {
       final rows = await scrollToFind(t, tile, _key('more-radio-list'));
       if (!rows) {
         await shot(t, 'planner-29-network-no-repeater');
-        _fail('J2: no repeater rows under More > Radio with the simulated radio');
+        _fail('J2: no repeater rows under More › Radio with the simulated radio');
       } else {
         final prefix = (t.widget(tile.first).key as ValueKey<String>).value.substring('network-row-'.length).toLowerCase();
         final before = _plan(t).nodes.length;

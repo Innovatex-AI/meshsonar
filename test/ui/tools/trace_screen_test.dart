@@ -151,7 +151,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(Key('trace-map-pin-${cs[0].publicKeyHex.substring(0, 8)}')));
     await tester.pump();
-    expect(find.text('Tower > Hill'), findsOneWidget);
+    expect(find.text('Tower › Hill'), findsOneWidget);
     await tester.tap(find.byKey(const Key('trace-map-done')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('trace-hop-0')), matching: find.text('Tower')), findsOneWidget);
