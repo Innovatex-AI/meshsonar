@@ -595,6 +595,7 @@ void main() {
       _root = root;
       final parts = _root.split(':');
       final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
+      var started = false;
       Future<void> home() async {
         if (_root == 'setup') return;
         // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
@@ -619,16 +620,26 @@ void main() {
           }
           await pumpFor(t, const Duration(milliseconds: 900));
         } else if (parts.length > 1) {
+          final list = find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list'));
+          for (var n = 0; n < 3 && list.hitTestable().evaluate().isEmpty; n++) {
+            final back = find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '') == 'Back to Tools').hitTestable();
+            back.evaluate().isEmpty ? await t.binding.handlePopRoute() : await t.tap(back.first);
+            await pumpFor(t, const Duration(milliseconds: 900));
+            await openShellTab(t, tab);
+          }
           final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
           await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
           await t.tap(row);
           await pumpFor(t, const Duration(milliseconds: 1500));
           if (parts.length > 2 && parts[1] == 'planner') {
             final mode = find.byKey(Key('planner-mode-${parts[2]}'));
-            await waitFor(t, mode, timeout: const Duration(seconds: 10));
-            await t.ensureVisible(mode);
-            await t.tap(mode);
-            await pumpFor(t, const Duration(milliseconds: 1500));
+            // The modes are out of sight while one of them is open, and that is this one.
+            if (await waitFor(t, mode, timeout: Duration(seconds: started ? 3 : 10))) {
+              await t.ensureVisible(mode);
+              await t.tap(mode);
+              await pumpFor(t, const Duration(milliseconds: 1500));
+            }
+            started = true;
           } else if (parts.length > 2) {
             final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
             await t.ensureVisible(strip);
