@@ -1,9 +1,11 @@
-// Apple push for My repeaters alerts (app 1.0). Native side: ios/Runner/PushChannel.swift on channel "app.meshsonar/push".
-//   register   -> {token: hex, env: "production" | "sandbox"} or null (permission refused, no network, not iOS)
+// My repeaters alerts on this phone, channel "app.meshsonar/push". iPhone: Apple push (PushChannel in ios/Runner/AppDelegate.swift).
+// Android has no push: the phone asks the server for its alerts about every 15 minutes, also with the app closed
+// (android/app/src/main/kotlin/com/meshsonar/app/RepeaterAlerts.kt).
+//   register   -> {token: hex, env: "production" | "sandbox"} or null (permission refused, no network). Android makes its own token.
+//   watch {url} / unwatch (Android only) -> starts or stops asking [url] for alerts
 //   status     -> "authorized" | "denied" | "notDetermined" | "provisional"
 //   takeLaunchTap -> {key, event} of an alert tapped while the app was closed (once), else null
 // Calls from native: "tap" {key, event} when an alert is tapped while the app runs.
-// Android has no push yet (no Firebase); [PushChannel.supported] is false there and the screens say so.
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -21,8 +23,13 @@ class PushChannel {
 
   /// Tests replace this.
   @visibleForTesting
-  static bool Function() isSupported = () => !kIsWeb && Platform.isIOS;
+  static bool Function() isSupported = () => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
   bool get supported => isSupported();
+
+  /// The phone fetches its alerts itself ([watch]) instead of getting them pushed.
+  @visibleForTesting
+  static bool Function() isFetching = () => !kIsWeb && Platform.isAndroid;
+  bool get fetches => isFetching();
 
   final StreamController<PushTap> _taps = StreamController<PushTap>.broadcast();
   bool _listening = false;
@@ -49,7 +56,19 @@ class PushChannel {
     return (key: key, event: event is String ? event : 'quiet');
   }
 
-  /// Asks iOS for notification permission (if not decided yet) and an APNs device token.
+  /// Starts asking [url] for this phone's alerts; null stops it. Nothing to do on iPhone.
+  Future<void> watch(Uri? url) async {
+    if (!fetches) return;
+    try {
+      await (url == null ? _ch.invokeMethod<void>('unwatch') : _ch.invokeMethod<void>('watch', {'url': '$url'}));
+    } on PlatformException catch (e) {
+      debugPrint('repeater alerts: $e');
+    } on MissingPluginException {
+      return;
+    }
+  }
+
+  /// Asks for notification permission (if not decided yet) and this phone's token.
   Future<PushToken?> register() async {
     if (!supported) return null;
     try {

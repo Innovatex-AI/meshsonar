@@ -16,9 +16,11 @@ const k2 = 'c48e58a12ba6d3040af2806c373e80452ef09c6a06b4d67eb82fa9cd3b69af65';
 void main() {
   late Directory dir;
   final calls = <http.Request>[];
+  final watched = <Uri?>[];
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('mra');
     calls.clear();
+    watched.clear();
   });
   // The store's last save can still be landing in the folder when a test ends: retry the delete briefly instead of
   // failing on "Directory not empty".
@@ -33,7 +35,7 @@ void main() {
     }
   });
 
-  MyRepeaterAlerts make({String? key = 'drv', Object? token = const (token: 'ab12', env: 'sandbox'), int status = 200, bool supported = true}) {
+  MyRepeaterAlerts make({String? key = 'drv', Object? token = const (token: 'ab12', env: 'sandbox'), int status = 200, bool supported = true, bool android = false}) {
     final c = MockClient((r) async {
       calls.add(r);
       if (status != 200) return http.Response(jsonEncode({'error': 'Too many changes. Try again later.'}), status);
@@ -56,6 +58,8 @@ void main() {
       registerPush: () async => token as PushToken?,
       apiFactory: (b) => RepeaterWatchApi(b, client: c),
       pushSupported: () => supported,
+      fetches: () => android,
+      watch: (u) async => watched.add(u),
     );
   }
 
@@ -100,6 +104,26 @@ void main() {
     expect(a.watched(k1), isNull);
   });
 
+  test('Android: says so to the server, starts fetching once the server has the list, stops when turned off', () async {
+    final a = make(android: true, status: 429);
+    await a.setList([(key: k1, label: 'Hilltop')]);
+    expect(await a.setEnabled(true), isFalse);
+    expect(watched, isEmpty, reason: 'the server has no list yet');
+    calls.clear();
+    final b = make(android: true);
+    await b.setList([(key: k1, label: 'Hilltop')]);
+    expect(await b.setEnabled(true), isTrue);
+    expect((jsonDecode(calls.single.body) as Map)['platform'], 'android');
+    expect(watched, [Uri.parse('https://meshsonar.com/api/cmh/repeater-watch')]);
+    await b.setEnabled(false);
+    expect(watched.last, isNull);
+
+    calls.clear();
+    final iphone = make();
+    await iphone.setEnabled(true);
+    expect((jsonDecode(calls.single.body) as Map).containsKey('platform'), isFalse);
+  });
+
   test('saved across a restart: on, quiet time, muted, list', () async {
     final a = make();
     await a.setList([(key: k1, label: 'Hilltop'), (key: k2, label: 'W')]);
@@ -116,7 +140,7 @@ void main() {
     expect(((jsonDecode(calls.single.body) as Map)['repeaters'] as List).single, {'key': k1, 'label': 'Hilltop'});
   });
 
-  test('notifications refused, no key, Android and a server error each leave alerts off with plain words', () async {
+  test('notifications refused, no key, a computer and a server error each leave alerts off with plain words', () async {
     final denied = make(token: null);
     expect(await denied.setEnabled(true), isFalse);
     expect(denied.enabled, isFalse);
@@ -127,9 +151,9 @@ void main() {
     expect(await noKey.setEnabled(true), isFalse);
     expect(noKey.error, contains('key'));
 
-    final android = make(supported: false);
-    expect(await android.setEnabled(true), isFalse);
-    expect(android.error, contains('iPhone'));
+    final computer = make(supported: false);
+    expect(await computer.setEnabled(true), isFalse);
+    expect(computer.error, contains('iPhone or Android'));
 
     final busy = make(status: 429);
     expect(await busy.setEnabled(true), isFalse);

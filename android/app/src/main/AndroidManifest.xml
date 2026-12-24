@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- My repeaters alerts: the check for alerts goes on after the phone restarts (RepeaterAlerts.kt) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- MeshSonar radios on the local Wi-Fi (lib/core/msradio): DNS-SD (NSD) browse for _meshsonar._tcp needs multicast -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
@@ -59,6 +61,11 @@
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="connectedDevice" />
+        <!-- My repeaters alerts: asks the server for this phone's alerts about every 15 minutes, also with the app closed. -->
+        <service
+            android:name=".RepeaterAlertsJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Notification buttons that work without opening the app (Reply typed in the shade, Mark as read):
              flutter_local_notifications hands them to lib/platform/local_notifications_plugin.dart. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
