@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [1.0.26+135] — 2026-12-23 — Your messages, in the right order
 
 - The Discord link in About and Help uses an invite that never expires (discord.gg/bqwxT2pNJg). The old one stops working on 2027-01-13.
 - **Messages from while your phone was away show at the right time and in the right order**, with any MeshCore radio. A message from a sender whose clock is wrong now goes right after the one that reached the radio before it, instead of at the reconnect time. An open chat puts them in their place instead of at the bottom.
