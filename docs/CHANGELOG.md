@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 148]
+## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
 
 - **Maps for repeaters** (`lib/ui/repeaters/`): a repeater's page shows its neighbors on a map, each line in the color of its signal, and the paths that go through it, with one path at a time on a tap. Paths of another repeater with the same short ID are no longer counted. Neighbors and Reach were the same links twice and are one list. Set a repeater's place on a map (pin, typed coordinates, satellite). My repeaters shows yours on one map.
 - **A repeater that does not answer**: the app finds a new path by itself and tries up to three times. Before, a repeater whose own path back had gone stale stayed silent until you logged in again. The page says which try is running and Cancel stops it.
