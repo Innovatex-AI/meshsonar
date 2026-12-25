@@ -302,12 +302,16 @@ class PlanRadioChoice {
   const PlanRadioChoice(this.id, this.name, this.radio);
 }
 
-/// The viewed region's preset first (when it has one), then MeshCore's published US and EU/UK narrow presets.
-List<PlanRadioChoice> planRadioChoices(RadioPreset? region) => [
-      if (region != null) PlanRadioChoice('region', 'This region: ${region.name}', planRadioFor(region)),
-      const PlanRadioChoice('us', 'MeshCore US / Canada', PlanRadio.usDefault),
-      const PlanRadioChoice('eu', 'MeshCore EU / UK (narrow)', kPlanRadioEuNarrow),
-    ];
+/// The viewed region's preset first (when it has one), then MeshCore's published US and EU/UK narrow presets. One the region already
+/// uses is not offered twice: of two rows with the same values the second could never be picked.
+List<PlanRadioChoice> planRadioChoices(RadioPreset? region) {
+  final own = region == null ? null : planRadioFor(region);
+  return [
+    if (region != null) PlanRadioChoice('region', 'This region: ${region.name}', own!),
+    if (own != PlanRadio.usDefault) const PlanRadioChoice('us', 'MeshCore US / Canada', PlanRadio.usDefault),
+    if (own != kPlanRadioEuNarrow) const PlanRadioChoice('eu', 'MeshCore EU / UK (narrow)', kPlanRadioEuNarrow),
+  ];
+}
 
 /// MeshCore's published EU / UK narrow preset.
 const PlanRadio kPlanRadioEuNarrow = PlanRadio(freqMHz: 869.618, bwKHz: 62.5, sf: 8, cr: 8);

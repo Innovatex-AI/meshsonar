@@ -221,17 +221,21 @@ class GpsMonitor {
       background: _background,
       distance: distance,
       android: defaultTargetPlatform == TargetPlatform.android,
-      quietExpected: _quietExpected(newest?.fix),
+      quietExpected: _quietExpected(newest?.fix, newest == null ? null : now - newest.arrived),
     );
     _publish(health, force: force);
   }
 
-  /// The stream has a distance filter and the car is not moving: no new fix is due until it moves the filter's distance.
-  bool _quietExpected(GeoFix? newest) {
-    if (newest == null || driveGpsFilterM(tuning.mode) <= 0) return false;
-    if (governor.parked) return true;
+  /// The car is not moving. With a distance filter no new fix is due until it moves the filter's distance. Without one an
+  /// iPhone that lies still still pauses its reports for ten seconds and more (real iPhone 16 Pro Max, Dec 25 2026: ±7 ft and
+  /// "GPS lost" in turns), so for up to [gpsStillQuietFor] that is not lost GPS either.
+  bool _quietExpected(GeoFix? newest, Duration? age) {
+    if (newest == null) return false;
     final v = newest.speedMps;
-    return v != null && v < gpsStillSpeedMps;
+    final still = v != null && v < gpsStillSpeedMps;
+    // No speed at all is what an iPhone gives while it lies still; a moving phone always reports one.
+    if (driveGpsFilterM(tuning.mode) <= 0) return (still || v == null) && age != null && age < gpsStillQuietFor;
+    return governor.parked || still;
   }
 
   bool _radio() {

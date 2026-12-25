@@ -288,7 +288,6 @@ class _LoginSheetState extends State<LoginSheet> {
     final c = AppColors.of(context);
     final waiting = m.phase == LoginPhase.waiting;
     final factory = detectFactoryPassword(_pw.text);
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
     return Material(
       color: t.colorScheme.surface,
       child: SafeArea(
@@ -388,7 +387,7 @@ class _LoginSheetState extends State<LoginSheet> {
           ),
           // Pinned above the keyboard.
           Container(
-            padding: EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s + (inset > 0 ? 0 : 0)),
+            padding: EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               CupertinoButton.filled(
                 key: const Key('login-go'),

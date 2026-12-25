@@ -38,6 +38,9 @@ const double gpsGoodAccuracyM = 25;
 /// No fix for this long is worth saying so (the engine keeps using the window up to 8 s).
 const Duration gpsNoFixAfter = Duration(seconds: 8);
 
+/// How long a phone that stood still at its last fix may say nothing before it counts as lost.
+const Duration gpsStillQuietFor = Duration(seconds: 60);
+
 /// Below this speed (m/s, about 3 mph) the car counts as stopped: with a distance filter on, a quiet stream is expected.
 const double gpsStillSpeedMps = 1.5;
 

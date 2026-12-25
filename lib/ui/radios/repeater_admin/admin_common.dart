@@ -105,8 +105,8 @@ class AdminPageList extends StatelessWidget {
 /// The repeater's clock against the phone's: "Right", "3 min behind". Null when it is not known.
 String? clockText(ClockCheck? ck) {
   if (ck == null) return null;
+  if (ck.isRight) return 'Right';
   final off = ck.skewSecs.abs();
-  if (off <= 2) return 'Right';
   final amount = off >= 86400 ? '${off ~/ 86400} d' : (off >= 3600 ? '${off ~/ 3600} h' : (off >= 120 ? '${off ~/ 60} min' : '$off s'));
   return '$amount ${ck.skewSecs > 0 ? 'ahead' : 'behind'}';
 }

@@ -544,8 +544,9 @@ class ToolMap extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: Gap.xs),
-      PathKey(key: const Key('tool-map-path-key'), style: style, unplaced: spec.unplaced.length, total: spec.hops.length),
+      // A map of separate nodes has no hops and no lines to explain.
+      if (spec.chain) const SizedBox(height: Gap.xs),
+      if (spec.chain) PathKey(key: const Key('tool-map-path-key'), style: style, unplaced: spec.unplaced.length, total: spec.hops.length),
     ]);
   }
 }

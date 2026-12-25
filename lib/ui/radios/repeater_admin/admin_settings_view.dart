@@ -146,11 +146,17 @@ class AdminSettingsView extends StatelessWidget {
     try {
       var r = await c.syncClock();
       if (!context.mounted) return;
+      final clock = c.snapshot?.clock;
+      // A repeater refuses every time that is not later than its own, so also when its clock is already right.
+      if (identical(r, RepeaterAdminSession.clockIsAhead) && clock != null && clock.isRight) {
+        showAppToast(context, 'The clock is already right.', kind: AppToastKind.success);
+        return;
+      }
       if (identical(r, RepeaterAdminSession.clockIsAhead)) {
         final back = await showAppActionSheet<bool>(
           context,
           title: 'Restart it to set the clock back?',
-          message: 'Its clock is ahead, and a repeater only sets it back with a restart. It stops repeating for a few seconds.',
+          message: 'Its clock is ${clockText(clock) ?? 'ahead'}, and a repeater only sets it back with a restart. It stops repeating for a few seconds.',
           actions: const [AppAction('Restart and set the clock', true, destructive: true, key: Key('act-clock-back-confirm'))],
         );
         if (back != true || !context.mounted) return;

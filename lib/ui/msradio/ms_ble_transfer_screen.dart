@@ -179,7 +179,8 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
         _result = null;
       });
 
-  void _finish(bool ok, String text) {
+  void _finish(bool ok, String text, {Object? cause}) {
+    if (cause != null && mounted) AppScope.maybeOf(context)?.diagnostics.add('Radio file transfer: $text $cause');
     if (!mounted) return;
     setState(() {
       _job = null;
@@ -210,7 +211,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     if (bytes == null || !mounted) return;
     setState(() => _job = 'Sending the ${p.name} map pack to the radio');
     final r = await _fx.upload(FxKind.mapPack, bytes);
-    _finish(r.ok, r.ok ? 'Done. The radio has the ${p.name} map pack. ${r.message == 'Sent.' ? '' : r.message}'.trim() : r.message);
+    _finish(r.ok, r.ok ? 'Done. The radio has the ${p.name} map pack. ${r.message == 'Sent.' ? '' : r.message}'.trim() : r.message, cause: r.cause);
     if (r.ok) unawaited(_radioPack());
   }
 
@@ -242,7 +243,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     if (bytes == null || !mounted) return;
     setState(() => _job = 'Sending MeshSonar ${o.version} to the radio');
     final r = await _fx.upload(FxKind.firmware, bytes, restart: true);
-    _finish(r.ok, r.ok ? 'Done. ${r.message}' : r.message);
+    _finish(r.ok, r.ok ? 'Done. ${r.message}' : r.message, cause: r.cause);
   }
 
   Future<void> _saveLog() async {
@@ -251,7 +252,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     final r = await _fx.download();
     final b = r.bytes;
     if (!r.ok || b == null) {
-      _finish(false, r.message);
+      _finish(false, r.message, cause: r.cause);
       return;
     }
     if (b.isEmpty) {
@@ -265,7 +266,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       await widget.saveLog(b, name);
       _finish(true, 'Done. ${msBBytes(b.length)} saved as $name.');
     } catch (e) {
-      _finish(false, 'Could not save the log: $e');
+      _finish(false, 'Could not save the log. Try again.', cause: e);
     }
   }
 

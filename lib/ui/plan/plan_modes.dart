@@ -387,7 +387,7 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
           MapFocusTarget(
             id: 'drive-$i',
             at: LatLng(ts[i].lat, ts[i].lon),
-            label: '${units.distance(ts[i].distanceM)} ${compass(bearingDeg(me.latitude, me.longitude, ts[i].lat, ts[i].lon))}',
+            label: '${units.distance(ts[i].distanceM, approx: true)} ${compass(bearingDeg(me.latitude, me.longitude, ts[i].lat, ts[i].lon))}',
           ),
       ];
 

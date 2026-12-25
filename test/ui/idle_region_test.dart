@@ -11,6 +11,7 @@ import 'package:meshsonar/core/idle_region_watcher.dart';
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/startup_location.dart' show LocationAccess;
 import 'package:meshsonar/radio/radio_api.dart';
+import 'package:meshsonar/ui/map/region_center.dart';
 
 import 'fakes.dart';
 
@@ -149,12 +150,48 @@ void main() {
   GeoFix now(_IdleHarness h, {double lat = 40.0, double lon = -83.0, double acc = 30, int secondsAgo = 0}) =>
       GeoFix(lat: lat, lon: lon, accuracyM: acc, at: h.clockNow.subtract(Duration(seconds: secondsAgo)));
 
+  testWidgets('choosing another region after the location button moves the map there', (tester) async {
+    final h = _IdleHarness(access: FakeLocationAccess());
+    h.client.regionsIndexResult = const [cmh, day];
+    await h.pumpApp(tester);
+    await tester.pumpAndSettle();
+    unawaited(h.state.locateNow());
+    await tester.pump();
+    h.idle.locateCtl.add(now(h, lat: 40.01, acc: 8));
+    await tester.pumpAndSettle();
+    expect(h.state.locateAsked, isTrue);
+    await h.state.setViewingRegion(day.code);
+    await tester.pumpAndSettle();
+    expect(h.state.locateAsked, isFalse);
+    expect(idleMapPosition(h.state), isNull, reason: 'the phone is not in the region that was picked');
+  });
+
+  testWidgets('a map that shows an old position looks again by itself, without a spinner', (tester) async {
+    final h = _IdleHarness(access: FakeLocationAccess());
+    h.client.regionsIndexResult = const [cmh, day];
+    await h.pumpApp(tester);
+    await tester.pumpAndSettle();
+    unawaited(h.state.locateNow());
+    await tester.pump();
+    h.idle.locateCtl.add(now(h, lat: 40.01, acc: 8));
+    await tester.pumpAndSettle();
+    h.clockNow = h.clockNow.add(const Duration(minutes: 21));
+    expect(h.state.phoneFixNote, isNotNull);
+    h.state.refreshOldFix();
+    await tester.pump();
+    expect(h.state.locating, isFalse);
+    expect(h.idle.locateCtl.hasListener, isTrue);
+    h.idle.locateCtl.add(now(h, lat: 40.01, acc: 8));
+    await tester.pumpAndSettle();
+    expect(h.state.phoneFixNote, isNull);
+  });
+
   testWidgets('cold start: one tap runs a precise stream; a cached fix is ignored, the first fresh one moves the phone at once', (tester) async {
     final h = _IdleHarness(access: FakeLocationAccess());
     h.client.regionsIndexResult = const [cmh, day];
     await h.pumpApp(tester);
     await tester.pumpAndSettle();
-    expect(h.idle.locateCtl.hasListener, isFalse);
+    expect(h.state.locating, isFalse);
     unawaited(h.state.locateNow());
     await tester.pump();
     expect(h.state.locating, isTrue);

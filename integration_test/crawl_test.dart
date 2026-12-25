@@ -31,10 +31,12 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart' show ConversationScreen;
 import 'package:meshsonar/ui/contacts/contact_profile_screen.dart' show ContactProfileScreen;
 import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
+import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart' show RepeaterDashboardScreen;
 
 // ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'chat_harness.dart' show closeAntennaSheet;
+import '../test/ui/radios/admin_rig.dart' show makeRig;
 import 'read_only_http.dart';
 import 'screens.dart';
 
@@ -53,6 +55,7 @@ const _every = [
   'tools:noiseFloor', 'tools:telemetry', 'tools:observerJoin', 'tools:leaderboard', 'tools:conditions', 'tools', //
   'msradio', // Settings > Radio once more, with the simulated MeshSonar radio and its own pages
   'account', // Settings > Account once more, with a made-up account
+  'admin', 'admin:guest', 'admin:room', // a repeater's Dashboard behind its password, with the pretend repeater of the unit tests
 ];
 String _root = _roots.first;
 final int _minutes = int.tryParse(Platform.environment['CRAWL_MINUTES'] ?? const String.fromEnvironment('CRAWL_MINUTES', defaultValue: '25')) ?? 25;
@@ -170,6 +173,8 @@ bool _claim(String screen) {
   if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && _root != 'settings:radio' && _root != 'msradio' && _root != 'setup') return false;
   // And the tools a contact or the radio page offers have an area of their own each.
   if (RegExp(r'^(RxLog|Trace|Adverts|Telemetry|Discover|NoiseFloor|Regions)\w*Screen ').hasMatch(screen) && !_root.startsWith('tools')) return false;
+  // A page that closes (Log out) can leave the Tools list behind: that is an area of its own too.
+  if (screen.startsWith('ToolsList ') && _root != 'tools') return false;
   if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
@@ -1023,7 +1028,7 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
   _say('CRAWL_AREAS ${_roots.join(',')}');
   for (final root in _roots) {
     _root = root;
-    final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map'}[root] ?? root).split(':');
+    final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map', 'admin': 'tools', 'admin:guest': 'tools', 'admin:room': 'tools'}[root] ?? root).split(':');
     if (root == 'msradio') {
       await popToRoots(t);
       await state.disconnect();
@@ -1062,7 +1067,14 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
         await t.tap(people);
         await pumpFor(t, const Duration(milliseconds: 500));
       }
-      if (_root == 'map:layers') {
+      if (_root.startsWith('admin')) {
+        // Each way back starts at a fresh login: what a tap before it changed on the repeater is undone with it.
+        final rig = await makeRig(room: _root == 'admin:room', gateByFirmware: true);
+        await rig.controller.login(_root == 'admin:guest' ? 'guest' : 'secret');
+        unawaited(Navigator.of(t.element(find.byKey(const Key('tools-list')))).push(MaterialPageRoute<void>(
+            builder: (_) => RepeaterDashboardScreen(controller: rig.controller, keyHex: rig.rep.keyHex, routeLine: 'Direct', resetRoute: () async {}))));
+        await pumpFor(t, const Duration(milliseconds: 1500));
+      } else if (_root == 'map:layers') {
         if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
           // Another panel (a tapped repeater, the legend) may lie over the button.
           for (var n = 0; n < 3 && find.byTooltip('Close').hitTestable().evaluate().isNotEmpty; n++) {

@@ -823,9 +823,11 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       NetLiveState.live => (
         _c.filter.observerId != null
             ? 'Live · heard by ${SeenNames.of(_c.filter.observerId!) ?? 'one observer'}'
-            : _c.observersOnline == null
+            // The stream counts our own observers only. In a region that has none, packets still come in from outside feeds:
+            // "0 observers" would be wrong there. The website leaves it out too.
+            : (_c.observersOnline ?? 0) == 0
             ? 'Live'
-            : 'Live · ${_c.observersOnline} observers online',
+            : 'Live · ${_c.observersOnline} ${_c.observersOnline == 1 ? 'observer' : 'observers'}',
         cs.primary,
       ),
       NetLiveState.connecting ||

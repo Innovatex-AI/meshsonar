@@ -67,8 +67,7 @@ void main() {
       expect(st(NotificationPermission.denied, ios: false).headline, contains('Android settings'));
       expect(st(NotificationPermission.restricted).headline, contains('restricted'));
       expect(st(NotificationPermission.notDetermined).action, AlertsStatusAction.allow);
-      expect(st(NotificationPermission.granted, connected: false).detail, contains('You will not get messages while your radio is not connected'));
-      expect(st(NotificationPermission.granted, connected: false).detail, contains('16'));
+      expect(st(NotificationPermission.granted, connected: false).detail, contains('New messages wait on the radio'));
       final ok = st(NotificationPermission.granted);
       expect(ok.headline, contains('connected'));
       expect(ok.detail, contains('not guaranteed'), reason: 'no promise of background delivery');
@@ -93,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.fake.requests, 1);
       expect(find.text('Allowed, but your radio is not connected'), findsOneWidget);
-      expect(find.textContaining('You will not get messages while your radio is not connected'), findsOneWidget);
+      expect(find.textContaining('New messages wait on the radio'), findsOneWidget);
     });
 
     testWidgetsT('Not now: no system prompt', (tester) async {

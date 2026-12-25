@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.sync.syncedSessions, ['new']);
     expect(find.text('Uploaded'), findsNWidgets(2));
-    expect(find.text('Uploaded 3 new pings.'), findsOneWidget);
+    expect(find.text('Uploaded 3 new results.'), findsOneWidget);
 
     // Share > Drive file, from the card's menu (Round 5 D-5, D-6; close the upload toast first)
     dismissAppToast();

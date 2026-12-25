@@ -111,7 +111,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     FocusScope.of(context).unfocus();
     final h = raw.trim().toLowerCase();
     if (!_hash.hasMatch(h)) {
-      setState(() => _inputError = h.isEmpty ? 'Type a packet hash.' : 'A packet hash is 16 hex characters (0-9, a-f).');
+      setState(() => _inputError = h.isEmpty ? 'Type a trace ID.' : 'A trace ID is 16 characters: 0-9 and a-f.');
       return;
     }
     _text.text = h;

@@ -392,5 +392,11 @@ void main() {
     await tapKey(tester, 'prefix-check');
     expect(find.textContaining('Type 2, 4 or 6 hex characters'), findsOneWidget);
     expect(server.seen.length, 2);
+
+    // An empty box is asked about, not passed over in silence.
+    await tester.enterText(find.byKey(const Key('prefix-input')), '');
+    await tapKey(tester, 'prefix-check');
+    expect(find.text('Type an ID to check.'), findsOneWidget);
+    expect(server.seen.length, 2);
   });
 }

@@ -141,6 +141,7 @@ class ClockCheck {
 
   /// Repeater minus phone, seconds (positive = the repeater is ahead). About +-1 s of this is the trip time.
   int get skewSecs => repeaterEpoch - phoneEpoch;
+  bool get isRight => skewSecs.abs() <= 2;
 }
 
 class RepeaterSnapshot {
@@ -258,7 +259,10 @@ class ConsoleReply extends ConsoleResult {
 
 class ConsoleRefused extends ConsoleResult {
   final String reason;
-  const ConsoleRefused(this.reason);
+
+  /// True when it did go out and no answer came: the repeater may have run it.
+  final bool sent;
+  const ConsoleRefused(this.reason, {this.sent = false});
 }
 
 class ConsolePlan extends ConsoleResult {
@@ -286,6 +290,10 @@ class RepeaterAdminSession {
   final Future<void> Function(Duration) _delay;
   final int readRetries;
 
+  /// Forgets the route the radio saved, so the next request floods and the radio learns a new route from the answer. Null:
+  /// every try goes the same way.
+  final Future<void> Function()? forgetRoute;
+
   /// Every request to the repeater goes through this queue (one in flight per radio). A session made without one gets its own;
   /// the app passes the radio's shared queue (RadioSessionManager.remoteQueue) so a status refresh and a login to different
   /// nodes never overlap.
@@ -300,6 +308,7 @@ class RepeaterAdminSession {
     DateTime Function()? clock,
     Future<void> Function(Duration)? delay,
     this.readRetries = 2,
+    this.forgetRoute,
     RemoteRequestQueue? queue,
   })  : _queue = queue ?? RemoteRequestQueue(),
         keyHex = keyHex.toLowerCase(),
@@ -404,6 +413,17 @@ class RepeaterAdminSession {
       throw e.state == RemoteState.dropped
           ? const AdminException(AdminErrorKind.busy, 'The radio is busy with another request.')
           : const AdminException(AdminErrorKind.cancelled, 'The request was canceled.');
+    }
+  }
+
+  /// Before the last try of a read that got no answer: the saved route may be the part that fails, so this one floods, as
+  /// MeshCore does with the last try of a message.
+  Future<void> _lastTryFloods(int i, int tries) async {
+    if (i == 0 || i != tries - 1) return;
+    try {
+      await forgetRoute?.call();
+    } catch (_) {
+      // The try still goes out, along the old route.
     }
   }
 
@@ -530,6 +550,7 @@ class RepeaterAdminSession {
       AdminException? last;
       for (var i = 0; i < tries; i++) {
         await _takeCli();
+        await _lastTryFloods(i, tries);
         _commandsSent++;
         _note(AdminLogKind.sent, redactCommand(command));
         try {
@@ -553,6 +574,7 @@ class RepeaterAdminSession {
     return _exclusive(() async {
       AdminException? last;
       for (var i = 0; i <= readRetries; i++) {
+        await _lastTryFloods(i, readRetries + 1);
         _commandsSent++;
         _note(AdminLogKind.sent, what);
         try {
@@ -1204,7 +1226,7 @@ class RepeaterAdminSession {
           final reply = await _cli(line.trim(), idempotent: true);
           return ConsoleReply(redactReply(line, reply));
         } on AdminException catch (e) {
-          return ConsoleRefused(e.message);
+          return ConsoleRefused(e.message, sent: e.kind == AdminErrorKind.silent);
         }
       case CliKind.action:
         if (v.reason == 'reboot') {

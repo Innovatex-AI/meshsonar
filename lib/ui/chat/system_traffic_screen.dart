@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../design/app_symbols.dart';
 import '../design/state_views.dart';
 import 'message_bubble.dart';
+import 'message_format.dart' show dayLineLabel;
 
 /// Read-only list of what others posted on the wardrive channel (other drivers' pings).
 class SystemTrafficScreen extends StatefulWidget {
@@ -59,7 +60,12 @@ class _SystemTrafficScreenState extends State<SystemTrafficScreen> {
                 : ListView.builder(
                     key: const Key('traffic-list'),
                     itemCount: page.messages.length,
-                    itemBuilder: (context, i) => MessageBubble.single(message: page.messages[i], showSender: true),
+                    itemBuilder: (context, i) {
+                      final m = page.messages[i], day = dayLineLabel(m.tsLocalMs);
+                      final bubble = MessageBubble.single(message: m, showSender: true);
+                      if (i > 0 && dayLineLabel(page.messages[i - 1].tsLocalMs) == day) return bubble;
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [DayLine(text: day), bubble]);
+                    },
                   ),
           ),
         ]),

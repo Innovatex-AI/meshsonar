@@ -207,7 +207,7 @@ class RepeaterChecks extends ChangeNotifier {
   void noteReading(String keyHex, DateTime at, double? volts) {
     final k = keyHex.toLowerCase();
     if (running || !owned().contains(k) || (_last[k]?.at.isAfter(at) ?? false)) return;
-    _last[k] = RepeaterCheck(at.toUtc(), CheckOutcome.answered, volts: volts);
+    _last[k] = RepeaterCheck(at.toUtc(), CheckOutcome.answered, volts: volts, uptimeSecs: _last[k]?.uptimeSecs);
     _save();
     notifyListeners();
   }
@@ -227,6 +227,9 @@ class RepeaterChecks extends ChangeNotifier {
       var asked = false;
       for (final k in keys) {
         if (_stop || _disposed || radio() == null || (!byHand && !(_daily && idle()))) break;
+        // Before the pause between two repeaters, so the name and the number on the card always belong together.
+        _checking = k;
+        notifyListeners();
         final c = byKey[k];
         if (c == null || (!byHand && !c.pathKnown)) {
           // A daily run says nothing about what it may not ask: the row keeps its last check.
@@ -234,8 +237,6 @@ class RepeaterChecks extends ChangeNotifier {
         } else {
           if (asked) await delay(gap);
           asked = true;
-          _checking = k;
-          notifyListeners();
           if (!await _ask(r, c, byHand: byHand)) break;
         }
         _done++;
@@ -310,12 +311,28 @@ class RepeaterChecks extends ChangeNotifier {
       }
       return (CheckOutcome.answered, await s.readStatus());
     } on AdminException catch (e) {
-      if (e.kind == AdminErrorKind.silent) return (CheckOutcome.noAnswer, null);
+      if (e.kind == AdminErrorKind.silent) return await _alongLearned(r, k);
       if (e.kind == AdminErrorKind.wrongPassword) return (CheckOutcome.signIn, null);
       rethrow;
     } finally {
       s.dispose();
       if (c.pathKnown) await r.restoreRoute(c);
+    }
+  }
+
+  /// The answer to a flood can come after the wait is over. The radio has learned the route from it then, so ask once along it.
+  Future<(CheckOutcome, RepeaterStats?)> _alongLearned(CheckRadio r, String k) async {
+    final c = [for (final c in await r.contacts()) if (c.publicKeyHex.toLowerCase() == k) c].firstOrNull;
+    if (c == null || !c.pathKnown) return (CheckOutcome.noAnswer, null);
+    final s = r.session(c);
+    try {
+      s.adoptLogin(const RemoteLogin(isAdmin: false));
+      return (CheckOutcome.answered, await s.readStatus());
+    } on AdminException catch (e) {
+      if (e.kind == AdminErrorKind.silent) return (CheckOutcome.noAnswer, null);
+      rethrow;
+    } finally {
+      s.dispose();
     }
   }
 

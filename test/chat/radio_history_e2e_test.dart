@@ -330,6 +330,20 @@ void main() {
     expect(p.texts(bobConv), hasLength(1));
   });
 
+  test('a channel message typed on the radio shows how many repeaters sent it on, and the count follows', () async {
+    final r = radioWith();
+    await p.sync(r);
+    final id = r.typedChannel(1, 'hello all', at: nowSecs());
+    final ch = p.channelConv(r, 1);
+    await until(() => p.texts(ch).isNotEmpty);
+    expect(p.msg(ch, 'hello all').repeatsHeard, 1, reason: 'firmware 2.4.3 only says that it was heard');
+    r.edit(id, hops: 3);
+    await until(() => p.msg(ch, 'hello all').repeatsHeard == 3);
+    r.edit(id, hops: 2);
+    await until(() => true);
+    expect(p.msg(ch, 'hello all').repeatsHeard, 3, reason: 'the count never goes back');
+  });
+
   test('a message sent from this phone is matched, not doubled, and its late confirmation arrives with the history', () async {
     final r = radioWith();
     await p.sync(r);

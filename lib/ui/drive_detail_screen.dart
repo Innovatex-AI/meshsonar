@@ -182,8 +182,8 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
   }
 }
 
-/// "External antenna" / "Internal antenna": one spelling on the detail screen and the report.
-String? antennaText(String? type) => type == null ? null : '${type == 'external' ? 'External' : 'Internal'} antenna';
+/// "Outside antenna" / "Handheld or in-car antenna" (the drive keeps only that much of the antenna set for the radio): one spelling on the detail screen and the report.
+String? antennaText(String? type) => type == null ? null : type == 'external' ? 'Outside antenna' : 'Handheld or in-car antenna';
 
 class _Header extends StatelessWidget {
   final SessionSummary summary;
