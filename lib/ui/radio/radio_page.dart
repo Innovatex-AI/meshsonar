@@ -1198,7 +1198,10 @@ class _FrequencySheetState extends State<FrequencySheet> {
         Text('Nothing changes on the radio until you press Save to radio.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         RadioGroup<_Choice>(
           groupValue: _choice,
-          onChanged: (v) => setState(() => _choice = v ?? _choice),
+          onChanged: (v) {
+            setState(() => _choice = v ?? _choice);
+            if (_choice == _Choice.community && _list == null && !_loading) unawaited(_load());
+          },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             RadioListTile<_Choice>(
               key: const Key('setup-choice-region'),
@@ -1256,7 +1259,7 @@ class _FrequencySheetState extends State<FrequencySheet> {
             style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
             onPressed: _load,
             icon: const Icon(Icons.public),
-            label: Text(_error == null ? 'Load the community list' : 'Try again'),
+            label: const Text('Try again'),
           ),
         ]),
       );
