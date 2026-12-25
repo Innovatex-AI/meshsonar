@@ -279,8 +279,9 @@ class _UserStatsBodyState extends State<UserStatsBody> {
 
   /// Route and last-heard from what the app already knows; no extra airtime.
   List<Widget> _linkGroup(BuildContext context) {
-    final hops = _c.outPathLen;
-    final route = hops < 0 ? 'Not known yet' : (hops == 0 ? 'Direct' : '$hops ${hops == 1 ? 'repeater' : 'repeaters'}');
+    // The length byte also carries the path hash size (64 = 2-byte hashes, no hop): the hop count comes from pathHops.
+    final hops = _c.hasPath ? _c.pathHops ?? 0 : null;
+    final route = hops == null ? 'Not known yet' : (hops == 0 ? 'Direct' : '$hops ${hops == 1 ? 'repeater' : 'repeaters'}');
     final heard = widget.lastHeardMs;
     return [
       _Header('LINK'),
