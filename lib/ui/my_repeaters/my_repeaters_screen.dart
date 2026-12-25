@@ -485,7 +485,7 @@ class _Empty extends StatelessWidget {
     return ListView(key: const Key('my-repeaters-empty'), padding: const EdgeInsets.all(Gap.xl), children: [
       Icon(Icons.cell_tower, size: 48, color: t.colorScheme.primary),
       const SizedBox(height: Gap.m),
-      Text('Keep an eye on your repeaters', style: t.textTheme.titleLarge, textAlign: TextAlign.center),
+      Text('No repeaters yet', style: t.textTheme.titleLarge, textAlign: TextAlign.center),
       const SizedBox(height: Gap.s),
       Text(
         'Claim a repeater you run, or star any repeater on its page. It shows up here with whether it is on air, what it relays, '

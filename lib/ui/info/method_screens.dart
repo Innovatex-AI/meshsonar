@@ -42,7 +42,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('A drive, step by step', [howStepsFor(u)]),
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
-        'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
+        'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. A packet heard by eight of them counts once.',
     'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools › Run an observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
@@ -55,7 +55,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Check your repeaters', [
     'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not known yet, with one line on why and what to do about the worst problem. '
         'The website and the V4 show the same check-up in the same words.',
-    'On the website, Analytics › My Messages answers "Did my message get out?" for the channel messages you sent.',
+    'Tools › Network explorer › Analytics › My messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
     'Tools › Planner draws a link over real terrain and predicts the signal at each end. Tools › Propagation Lab says whether tonight carries farther than normal air, '

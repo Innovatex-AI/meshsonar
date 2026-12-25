@@ -112,7 +112,7 @@ class _MeshTrackRows extends StatelessWidget {
               ),
               for (final r in MtRate.values)
                 choice<MtRate>('meshtrack-rate', r, b.ops.rate, mtRateLabel(r),
-                    r == MtRate.smart ? 'About every minute on the highway, every 5 min in slow traffic.' : 'Half as often: gentler on a busy mesh.',
+                    r == MtRate.smart ? 'About every minute on the highway, every 5 min in slow traffic.' : 'Half as often: less airtime.',
                     b.ops.setRate),
             ]),
           ),

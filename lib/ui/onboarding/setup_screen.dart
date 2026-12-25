@@ -187,7 +187,7 @@ class _SetupScreenState extends State<SetupScreen> {
         return Scaffold(
           key: const Key('setup-screen'),
           appBar: AppBar(
-            title: const Text('Set up MeshSonar'),
+            title: const Text('Set up'),
             actions: [
               TextButton(
                 key: const Key('setup-later'),

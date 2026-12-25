@@ -54,7 +54,7 @@ class MoreHelpScreen extends StatelessWidget {
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.slideshow_outlined),
               title: const Text('Show the intro again'),
-              subtitle: const Text('Four short pages'),
+              subtitle: const Text('Two short pages'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (c2) => OnboardingScreen(replay: true, onFinish: (_) => Navigator.of(c2).pop()),
