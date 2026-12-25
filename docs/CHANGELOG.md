@@ -9,6 +9,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Planner maps** no longer have the "…" button of the Map tab. It said "What's here" but dropped a spot in the middle of the map, or did nothing. "Add a spot" and "Use the middle of the map" do that in words.
 - **Repeater admin, Duty cycle** reads "50%", not "50.0% %", and can be changed. Save was refused until you removed the decimals the page itself had filled in.
 - **Repeater admin, Test a password** asks for one when the field is empty. It closed without a word.
+- **Find a free ID**: Check with an empty box asks for an ID. It did nothing. **Trace viewer**: a wrong trace ID is called a trace ID, as the box is, not a packet hash.
 - **Repeater admin, Sync clock** on a clock that is already right says so. It offered to restart the repeater. When the clock is ahead, the question says by how much.
 - **Repeater admin, Radio**: "Fill in the region preset" shows only when the values differ from it.
 - **Repeater admin, Loop detection**: Off, Minimal, Moderate and Strict start with a capital, like every other choice.
