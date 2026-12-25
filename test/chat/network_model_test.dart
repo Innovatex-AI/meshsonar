@@ -46,6 +46,11 @@ void main() {
   group('battery chip', () {
     BatteryChipState at(int mv) => BatteryChipState.fromFrame(BattAndStorageFrame(batteryMv: mv));
 
+    test('0 mV is a board without a battery meter, not an empty battery', () {
+      expect(at(0).kind, BatteryChipKind.unavailable);
+      expect(at(0).spoken, 'Battery level not available');
+    });
+
     test('ok shows an estimated percentage, low at or under 20 percent', () {
       final ok = at(4000);
       expect(ok.kind, BatteryChipKind.ok);

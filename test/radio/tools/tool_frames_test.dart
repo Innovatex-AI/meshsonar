@@ -144,6 +144,14 @@ void main() {
       expect(r[1].text, '45.0 °C');
     });
 
+    test('0 V on channel 1 is a board without a battery meter: no reading; another channel at 0 V stays', () {
+      final r = decodeLpp(Uint8List.fromList([1, 116, 0, 0, 1, 103, 2, 188, 2, 116, 0, 0]));
+      expect([for (final x in r) (x.channel, x.kind)], [(1, LppKind.temperature), (2, LppKind.voltage)]);
+      final self = decodeSelfTelemetryPush(encodeSelfTelemetryPush(prefix6: [1, 2, 3, 4, 5, 6], voltageV: 0, mcuTempC: 70))!;
+      expect(self.voltageV, isNull);
+      expect(self.mcuTempC, 70);
+    });
+
     test('LPP: GPS, humidity, pressure; unknown type stops the parse; negative temperature', () {
       final lpp = Uint8List.fromList([...lppVoltage(3.9), ...lppTemperature(-12.3), ...lppHumidity(55.5), ...lppGps(39.9612, -82.9988, 275.5), 9, 99, 1, 2]);
       final r = decodeLpp(lpp);

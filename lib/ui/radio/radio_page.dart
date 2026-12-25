@@ -489,7 +489,11 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final tel = s.telemetry;
     final canAutoAdd = d.available(DeviceFeature.autoAdd) && policy != null && policy.autoAddSupported;
     final fw = s.firmwareVersion ?? (info == null ? null : 'code ${info.firmwareVerCode}');
-    final battText = batt == null ? null : '${(batt.batteryMv / 1000).toStringAsFixed(2)} V, about ${estimateBatteryPercent(batt.batteryMv)}%';
+    final battText = batt == null
+        ? null
+        : !batt.batteryMeasured
+        ? 'No battery meter'
+        : '${(batt.batteryMv / 1000).toStringAsFixed(2)} V, about ${estimateBatteryPercent(batt.batteryMv)}%';
     final capacity = info?.maxContacts;
     final hidden = <(String, String)>[
       for (final e in d.unavailable.entries) (_featureLabel(e.key), e.value),
@@ -927,9 +931,12 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       detents: const [0.45],
       builder: (ctx, scroll) => AppSheetScaffold(controller: scroll, title: 'Battery & storage', children: [
         InsetGroup(rows: [
-          InsetRow(key: const Key('batt-volts'), title: 'Voltage', value: '${(b.batteryMv / 1000).toStringAsFixed(2)} V'),
-          InsetRow(key: const Key('batt-percent'), title: 'Charge (estimated)', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
-          InsetRow(
+          if (!b.batteryMeasured)
+            const InsetRow(key: Key('batt-none'), title: 'Battery', value: 'No meter on this board')
+          else
+            InsetRow(key: const Key('batt-volts'), title: 'Voltage', value: '${(b.batteryMv / 1000).toStringAsFixed(2)} V'),
+          if (b.batteryMeasured) InsetRow(key: const Key('batt-percent'), title: 'Charge (estimated)', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
+          if (b.batteryMeasured) InsetRow(
             key: const Key('batt-chemistry'),
             title: 'Battery type',
             value: batteryChemistryLabel(activeBatteryChemistry),

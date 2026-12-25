@@ -30,6 +30,7 @@ class DeviceRadioFake extends FakeToolsRadio {
   int blePin = 123456;
   int autoAddCfg = 0, autoAddHops = 0;
   bool autoAddSupported = true, batterySupported = true, keyExport = true, keyImport = true, cliSupported = true;
+  int batteryMv = 3920;
   Uint8List key = Uint8List.fromList(List.generate(64, (i) => i + 1));
   Uint8List? importedKey;
   bool rebooted = false, reset = false;
@@ -123,7 +124,7 @@ class DeviceRadioFake extends FakeToolsRadio {
         return const OkFrame();
       case Cmd.getBattAndStorage:
         batteryReads++;
-        return batterySupported ? const BattAndStorageFrame(batteryMv: 3920, storageUsedKb: 100, storageTotalKb: 1000) : const ErrFrame(ErrCode.unsupportedCmd);
+        return batterySupported ? BattAndStorageFrame(batteryMv: batteryMv, storageUsedKb: 100, storageTotalKb: 1000) : const ErrFrame(ErrCode.unsupportedCmd);
       case Cmd.getAutoAddConfig:
         return autoAddSupported ? AutoAddConfigFrame(autoAddCfg, autoAddHops) : const ErrFrame(ErrCode.unsupportedCmd);
       case Cmd.setAutoAddConfig:
