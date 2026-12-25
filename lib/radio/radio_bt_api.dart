@@ -105,13 +105,13 @@ class RadioBtApi {
       if (!done.isCompleted) done.completeError(const RadioBtApiRefused());
     });
     try {
-      final answer = done.future.timeout(timeout);
-      unawaited(answer.then((_) {}, onError: (_) {})); // a refusal may come while the parts are still being written
+      unawaited(done.future.then((_) {}, onError: (_) {})); // a refusal may come while the parts are still being written
       for (final f in encodeBtApiRequest(id, '$method $path\n$body')) {
         if (_refused) break;
         await write(f);
       }
-      return await answer;
+      // Counted from here: right after a connect the parts wait their turn behind the contacts and the waiting messages.
+      return await done.future.timeout(timeout);
     } finally {
       unawaited(sub.cancel());
       unawaited(no.cancel());

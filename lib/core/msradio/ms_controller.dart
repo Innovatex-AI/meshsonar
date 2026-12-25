@@ -247,8 +247,9 @@ class MsRadioController {
   Future<bool> _connectBluetooth() async {
     final bt = _bluetooth;
     if (bt == null) return false;
-    // The client gives up by itself (RadioBtApi.timeout), so the API's own limit only has to be longer.
-    final api = MsRadioApi(baseUrl: MsBtClient.base, client: bt, queue: queue, wait: _wait, timeout: const Duration(seconds: 12));
+    // The client gives up by itself (RadioBtApi.timeout, counted from when the request is on its way), so the API's own limit
+    // only has to be longer than a busy link after a connect.
+    final api = MsRadioApi(baseUrl: MsBtClient.base, client: bt, queue: queue, wait: _wait, timeout: const Duration(seconds: 40));
     try {
       final info = await api.info();
       if (info.key?.toLowerCase() != radioKey) return false;

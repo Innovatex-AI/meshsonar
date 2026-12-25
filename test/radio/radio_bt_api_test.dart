@@ -47,6 +47,25 @@ void main() {
     await expectLater(api.call('GET', '/info'), throwsA(isA<TimeoutException>()));
   });
 
+  test('right after a connect the request waits behind the contacts: the time counts from when it is on its way', () async {
+    final pushes = StreamController<Uint8List>.broadcast();
+    final api = RadioBtApi(
+      write: (f) async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        encodeBtApiResponse(f[1], 200, utf8.encode('late')).forEach(pushes.add);
+      },
+      pushes: pushes.stream,
+      refusals: const Stream.empty(),
+      timeout: const Duration(milliseconds: 40),
+    );
+    expect(utf8.decode((await api.call('GET', '/info')).$2), 'late');
+  });
+
+  test('no link: the words are about Bluetooth, not Wi-Fi', () async {
+    final api = MsRadioApi(baseUrl: MsBtClient.base, client: MsBtClient(() => null));
+    await expectLater(api.info(), throwsA(isA<MsRadioError>().having((e) => e.message, 'message', isNot(contains('Wi-Fi')))));
+  });
+
   test('over the real link: a radio that answers ERR 1 is asked once, and the next command keeps its own reply', () async {
     final t = SimulatedTransport(meshSonar: true);
     final link = MeshCoreCompanionLink(t);
