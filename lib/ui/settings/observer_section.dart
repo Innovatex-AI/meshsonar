@@ -75,12 +75,27 @@ String observerStatusLine(AppState s) {
 }
 
 /// The Observer row on the first level: the state in a few words.
-String observerStatusCaption(AppState s) {
-  final feeds = s.settings.mqttSlots.where((x) => x.enabled).length;
+String observerStatusCaption(AppState s) => observerCaption(
+      on: s.settings.telemetryEnabled,
+      feeds: s.settings.mqttSlots.where((x) => x.enabled).length,
+      connected: s.connected,
+      radioSharesItself: s.radioSharesItself,
+      sharing: s.observerSharing,
+    );
+
+/// A MeshSonar radio that shares by itself is the finished state, not a wait: the feeds still run from this phone.
+String observerCaption({
+  required bool on,
+  required int feeds,
+  required bool connected,
+  required bool radioSharesItself,
+  required bool sharing,
+}) {
+  if (!on) return 'Off: sharing is off.';
   final f = feeds == 0 ? '' : ' · $feeds MQTT feed${feeds == 1 ? '' : 's'} on';
-  if (!s.settings.telemetryEnabled) return 'Off: sharing is off.';
-  if (s.observerSharing && s.connected) return 'Sharing now$f.';
-  return 'Waiting: ${s.connected ? 'not sharing yet' : 'no radio connected'}$f.';
+  if (radioSharesItself) return 'Your radio shares its packets itself$f.';
+  if (sharing && connected) return 'Sharing now$f.';
+  return 'Waiting: ${connected ? 'not sharing yet' : 'no radio connected'}$f.';
 }
 
 IconData _icon(BuildContext context, AppSymbol sym) {

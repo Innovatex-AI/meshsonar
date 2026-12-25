@@ -443,6 +443,16 @@ void main() {
   });
 
   group('vocabulary (build plan §4.5 item 6)', () {
+    test('the status row: a radio that shares by itself is not "not sharing yet"', () {
+      String c({bool on = true, int feeds = 0, bool connected = true, bool own = false, bool sharing = false}) =>
+          observerCaption(on: on, feeds: feeds, connected: connected, radioSharesItself: own, sharing: sharing);
+      expect(c(own: true, feeds: 2), 'Your radio shares its packets itself · 2 MQTT feeds on.');
+      expect(c(sharing: true, feeds: 1), 'Sharing now · 1 MQTT feed on.');
+      expect(c(), 'Waiting: not sharing yet.');
+      expect(c(connected: false, sharing: true), 'Waiting: no radio connected.');
+      expect(c(on: false, own: true), 'Off: sharing is off.');
+    });
+
     test('Observer, Share with MeshSonar and MQTT feed; no old terms', () {
       final all = [
         observerHelp,
