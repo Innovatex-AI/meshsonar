@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../core/msradio/msradio.dart';
 import '../design/app_surfaces.dart' show AppSheetScaffold, showAppSheet;
 import 'ms_b_common.dart';
+import '../settings/settings_kit.dart' show segmentLabel;
 
 /// Plain labels for the radio's event bits (APP-INTEGRATION.md: `event_bits`).
 const Map<String, String> kMsEventLabels = {
@@ -40,6 +41,9 @@ class MsBScreenSoundsScreen extends StatefulWidget {
 class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
   MsSettings? _s;
   String? _error, _note;
+
+  /// [_error] is from reading the page, not from an action: the next good read takes it away.
+  bool _loadFailed = false;
   bool _loading = true, _saving = false;
   double? _brightness; // while dragging
   bool _eventsOpen = false;
@@ -71,7 +75,8 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
     setState(() {
       _loading = false;
       if (s != null) _adopt(s!);
-      if (err != null) _error = err;
+      if (err != null || _loadFailed) _error = err;
+      _loadFailed = err != null;
     });
   }
 
@@ -222,7 +227,8 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
                 const SizedBox(height: 6),
                 SegmentedButton<int>(
                   key: const Key('msb-set-volume'),
-                  segments: [for (final v in const [1, 2, 3]) ButtonSegment(value: v, label: Text(msBVolumeLabel(v)))],
+                  showSelectedIcon: false,
+                  segments: [for (final v in const [1, 2, 3]) ButtonSegment(value: v, label: segmentLabel(msBVolumeLabel(v)))],
                   selected: {(snd.volume ?? 2).clamp(1, 3)},
                   onSelectionChanged: off ? null : (v) => _set((api) => api.setSettings(volume: v.first)),
                 ),

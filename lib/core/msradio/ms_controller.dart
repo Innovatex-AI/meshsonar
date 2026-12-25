@@ -57,7 +57,10 @@ class MsLinkState {
 
   /// Plain English for the screen.
   final String message;
-  const MsLinkState(this.step, {this.address, this.source, this.info, this.message = '', this.overBluetooth = false});
+
+  /// The Bluetooth link is gone (the radio restarts, is off or out of range); it is asked again when it is back.
+  final bool away;
+  const MsLinkState(this.step, {this.address, this.source, this.info, this.message = '', this.overBluetooth = false, this.away = false});
 
   bool get paired => step == MsLinkStep.paired;
 
@@ -65,6 +68,7 @@ class MsLinkState {
   String get chip => switch (step) {
         MsLinkStep.paired => overBluetooth ? 'Bluetooth' : 'Paired',
         MsLinkStep.notPaired => 'Not paired',
+        _ when away => 'Not connected',
         MsLinkStep.finding || MsLinkStep.idle => 'Looking...',
         MsLinkStep.wrongRadio => 'Wrong radio',
         MsLinkStep.notOnWifi => 'Not on Wi-Fi',
@@ -239,7 +243,7 @@ class MsRadioController {
   /// Reaches the radio over Bluetooth when its firmware can, else finds it on the local network (discovery order,
   /// [typedAddress] last) and checks the stored token. [wifi]: straight to the local network (the Pairing page).
   Future<MsLinkState> connect({String? typedAddress, bool wifi = false}) async {
-    _emit(MsLinkState(MsLinkStep.finding, address: _state.address));
+    _emit(MsLinkState(MsLinkStep.finding, address: _state.address, info: _state.info));
     if (!wifi && typedAddress == null && await _connectBluetooth()) return _state;
     return _adopt(await discovery.find(radioKey, typed: typedAddress));
   }
@@ -259,6 +263,11 @@ class MsRadioController {
     } on MsRadioError {
       return false; // this firmware has no settings over Bluetooth, or it did not answer
     }
+  }
+
+  /// The Bluetooth link dropped. A radio reached over Wi-Fi is not affected.
+  void linkGone() {
+    if (_state.overBluetooth) _emit(MsLinkState(MsLinkStep.finding, info: _state.info, overBluetooth: true, away: true));
   }
 
   /// "Enter address": uses only [address] (after the `/info` key check).

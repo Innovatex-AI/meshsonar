@@ -359,6 +359,16 @@ void main() {
     expect(r.radio.sent.where((s) => s.frame[0] == Cmd.exportPrivateKey), isEmpty, reason: 'nothing read before the button');
   });
 
+  testWidgets('a radio that does not answer the contact count: "Not read", never "Counting..." for good', (tester) async {
+    final r = rig()..radio.contactsFail = true;
+    await open(tester, r);
+    await wait(tester);
+    final row = find.byKey(const Key('row-contact-count'));
+    expect(find.descendant(of: row, matching: find.text('Not read')), findsOneWidget);
+    expect(find.text('Counting...'), findsNothing);
+    await done(tester);
+  });
+
   testWidgets('A13: the 60 s battery read runs in front only; one read on return', (tester) async {
     final r = rig();
     await open(tester, r);

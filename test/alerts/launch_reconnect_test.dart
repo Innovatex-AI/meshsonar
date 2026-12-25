@@ -543,4 +543,41 @@ void main() {
       AppForeground.debugReset();
     });
   });
+
+  group('a restart ordered from the app', () {
+    test('auto-connect Off: the radio comes back by itself, once', () async {
+      final r = Rig()..results.addAll([false, true]);
+      r.mode = AutoConnectMode.off;
+      r.lr.radioConnected();
+      r.lr.radioRestarts();
+      await r.lr.onDropped();
+      expect(r.tried, hasLength(2));
+      expect(r.lr.state, LaunchReconnectState.connected);
+
+      // The next drop is a drop: Off means Off again.
+      r.connected = false;
+      await r.lr.onDropped();
+      expect(r.tried, hasLength(2));
+    });
+
+    test('Off: the other listener asking first does not lose it', () async {
+      final r = Rig()..results.add(true);
+      r.mode = AutoConnectMode.off;
+      r.lr.radioRestarts();
+      await Future.wait([r.lr.run(reason: 'foreground'), r.lr.onDropped()]);
+      expect(r.tried, hasLength(1));
+      expect(r.connected, isTrue);
+    });
+
+    test('the person disconnects meanwhile, or the time is over: nothing', () async {
+      final r = Rig()..mode = AutoConnectMode.off;
+      r.lr.radioRestarts();
+      r.lr.cancel();
+      await r.lr.onDropped();
+      r.lr.radioConnected();
+      r.lr.radioRestarts(within: Duration.zero);
+      await r.lr.onDropped();
+      expect(r.tried, isEmpty);
+    });
+  });
 }

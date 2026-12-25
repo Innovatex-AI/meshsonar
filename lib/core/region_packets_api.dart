@@ -141,13 +141,13 @@ class HttpRegionPacketsApi implements RegionPacketsApi {
     try {
       res = await _http.get(endpoint(q), headers: {'accept': 'application/json'}).timeout(timeout);
     } on TimeoutException {
-      throw PacketsException('timed out talking to ${baseUrl.host}', offline: true);
-    } on SocketException catch (e) {
-      throw PacketsException('network error: ${e.message}', offline: true);
-    } on http.ClientException catch (e) {
-      throw PacketsException('network error: ${e.message}', offline: true);
-    } on HandshakeException catch (e) {
-      throw PacketsException('secure connection failed: ${e.message}', offline: true);
+      throw PacketsException('The server took too long to answer.', offline: true);
+    } on SocketException {
+      throw const PacketsException('No connection to the server.', offline: true);
+    } on http.ClientException {
+      throw const PacketsException('No connection to the server.', offline: true);
+    } on HandshakeException {
+      throw const PacketsException('The secure connection to the server failed.', offline: true);
     }
     Object? body;
     try {
@@ -158,9 +158,9 @@ class HttpRegionPacketsApi implements RegionPacketsApi {
     if (res.statusCode != 200) {
       final err = body is Map && body['error'] is String ? body['error'] as String : null;
       final busy = res.statusCode == 429 || res.statusCode == 503 || res.statusCode == 502 || res.statusCode == 504;
-      throw PacketsException(err ?? 'server answered ${res.statusCode}', status: res.statusCode, busy: busy);
+      throw PacketsException(err ?? 'The server answered with an error (${res.statusCode}).', status: res.statusCode, busy: busy);
     }
-    if (body is! Map) throw PacketsException('server sent an unreadable answer', status: res.statusCode);
+    if (body is! Map) throw PacketsException('The server sent something unreadable.', status: res.statusCode);
     return PacketPage.fromJson(body.cast<String, dynamic>(), offlineAsOf: offlineAsOfOf(res));
   }
 }

@@ -131,6 +131,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   bool _saving = false;
   int? _contactCount;
   int? _channelCount;
+  bool _contactsAsked = false, _channelsAsked = false; // asked and no answer: say so, never "Counting..." for good
   bool _advanced = false;
   bool _antennaOpen = false;
   final _draft = _Draft();
@@ -193,6 +194,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     setState(() {
       _loading = true;
       _failed = false;
+      _contactsAsked = _channelsAsked = false;
     });
     final s = await d.read();
     if (s != null) await setup.read();
@@ -207,9 +209,19 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     });
     if (s != null) {
       final n = await d.contactCount();
-      if (mounted) setState(() => _contactCount = n);
+      if (mounted) {
+        setState(() {
+          _contactCount = n ?? _contactCount;
+          _contactsAsked = true;
+        });
+      }
       final ch = await d.channelCount();
-      if (mounted) setState(() => _channelCount = ch);
+      if (mounted) {
+        setState(() {
+          _channelCount = ch ?? _channelCount;
+          _channelsAsked = true;
+        });
+      }
     }
   }
 
@@ -533,7 +545,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   InsetRow(
                     key: const Key('row-contact-count'),
                     title: 'Contacts',
-                    value: _contactCount == null ? 'Counting...' : (capacity == null ? '$_contactCount' : '$_contactCount of $capacity'),
+                    value: _contactCount == null ? (_contactsAsked ? 'Not read' : 'Counting...') : (capacity == null ? '$_contactCount' : '$_contactCount of $capacity'),
                   ),
                 ]),
                 InsetGroup(header: 'Security', rows: [
@@ -574,7 +586,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                     InsetRow(
                       key: const Key('row-channel-count'),
                       title: 'Channels',
-                      value: _channelCount == null ? 'Counting...' : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
+                      value: _channelCount == null ? (_channelsAsked ? 'Not read' : 'Counting...') : (info?.maxChannels == null ? '$_channelCount' : '$_channelCount of ${info!.maxChannels}'),
                     ),
                     if (info?.buildDate != null && info!.buildDate!.isNotEmpty) InsetRow(key: const Key('row-build-date'), title: 'Build date', value: info.buildDate),
                     InsetRow(key: const Key('row-view-telemetry'), title: 'View telemetry', onTap: () => _push(const TelemetryScreen())),
@@ -807,6 +819,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 key: Key('antenna-mount-${m.name}'),
                 label: Text(m.label),
                 avatar: Icon(antennaMountInfo[m]!.$1, size: 18),
+                showCheckmark: false, // it would cover the icon
                 selected: _draft.antMount == m,
                 onSelected: locked
                     ? null
@@ -907,7 +920,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   static String _autoAddSummary(ContactPolicy p) {
     final n = [p.autoAddChat, p.autoAddRepeaters, p.autoAddRooms, p.autoAddSensors].where((b) => b).length;
-    return n == 0 ? 'None' : (n == 4 ? 'All types' : '$n types');
+    return n == 0 ? 'None' : (n == 4 ? 'All types' : '$n type${n == 1 ? '' : 's'}');
   }
 
   Future<void> _copyKey(String hex) async {
@@ -1017,6 +1030,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       confirmKey: const Key('reboot-confirm-ok'),
     );
     if (ok != true || !mounted) return;
+    AppScope.maybeOf(context)?.radioRestarts();
     await _write(d.reboot);
   }
 

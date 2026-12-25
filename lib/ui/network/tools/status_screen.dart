@@ -16,7 +16,7 @@ import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
 import '../analytics/in_place_header.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine;
-import '../../design/app_surfaces.dart' show showAppToast;
+import '../../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../keep_loaded.dart' show refreshFailedText;
 import '../packets/packet_ui.dart' show dotJoin;
 import 'tool_common.dart' show kToolPagePadding;
@@ -105,7 +105,7 @@ class _StatusScreenState extends State<StatusScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ToolFrame(frameKey: const Key('tool-status'), title: 'Status', onClose: widget.onClose, body: _body(context));
+  Widget build(BuildContext context) => ToolFrame(frameKey: const Key('tool-status'), title: 'Status', onClose: widget.onClose, body: PageColumn(child: _body(context)));
 
   Widget _body(BuildContext context) {
     final t = Theme.of(context);

@@ -164,8 +164,8 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
   /// action is still announced by the map's Semantics hint).
   String _countText(int shown, int placed, int total, {bool hint = true}) {
     if (total == 0) return 'No contacts yet.';
-    final what = _filter == ContactsMapFilter.all ? '' : ' ${_filter.label.toLowerCase()}';
-    return '$shown$what on the map, $placed of $total share a position.${hint ? ' Hold the map to set your radio\'s position.' : ''}';
+    final what = _filter == ContactsMapFilter.all ? '' : '$shown ${_filter.label.toLowerCase()} on the map. ';
+    return '$what$placed of $total contacts share a position.${hint ? ' Hold the map to set your radio\'s position.' : ''}';
   }
 
   Widget _empty(BuildContext context, int total, int placed) {

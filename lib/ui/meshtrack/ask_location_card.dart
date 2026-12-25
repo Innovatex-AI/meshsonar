@@ -316,7 +316,7 @@ class _StatusRow extends StatelessWidget {
       liveRegion: true,
       button: onTap != null,
       onTap: onTap,
-      label: detail == null ? title : '$title. $detail',
+      label: detail == null ? title : '$title${title.endsWith('.') ? '' : '.'} $detail',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

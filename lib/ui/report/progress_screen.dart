@@ -27,6 +27,7 @@ import 'drive_report_screen.dart' show openDriveReport;
 import 'local_drives.dart';
 import 'server_progress.dart';
 import '../design/adaptive_tiles.dart';
+import '../settings/settings_kit.dart' show segmentLabel;
 
 void openProgress(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProgressScreen()));
@@ -161,14 +162,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       key: const Key('progress-source'),
                       showSelectedIcon: false,
                       style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                             value: ProgressSource.server,
-                            label: Text('On the server', key: Key('progress-source-server')),
+                            label: segmentLabel('On the server', key: const Key('progress-source-server')),
                             tooltip: 'Across all your drives on the server, from every phone'),
                         ButtonSegment(
                             value: ProgressSource.phone,
-                            label: Text('On this phone', key: Key('progress-source-phone')),
+                            label: segmentLabel('On this phone', key: const Key('progress-source-phone')),
                             tooltip: 'Only the drives stored on this phone'),
                       ],
                       selected: {_source},

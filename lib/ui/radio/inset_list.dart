@@ -2,6 +2,7 @@
 // holding rows separated by hairlines, an optional footer line. Rows are at least 44 pt tall, the whole row is the target.
 import 'package:flutter/material.dart';
 
+import '../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../design/app_symbols.dart';
 import '../design/tokens.dart';
 
@@ -67,6 +68,9 @@ class InsetRow extends StatelessWidget {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final color = destructive ? c.error : c.onSurface;
+    // At the largest text sizes the value goes under the title, as iOS does: beside it, "Li-ion / LiPo" was cut.
+    final under = value != null && largeAccessibilityText(context);
+    final valueStyle = t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant);
     final body = ConstrainedBox(
       constraints: BoxConstraints(minHeight: Hit.of(context)),
       child: Padding(
@@ -76,14 +80,15 @@ class InsetRow extends StatelessWidget {
             flex: 3,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: t.textTheme.bodyLarge?.copyWith(color: color)),
+              if (under) Text(value!, style: valueStyle),
               if (subtitle != null) Text(subtitle!, style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant)),
             ]),
           ),
-          if (value != null) ...[
+          if (value != null && !under) ...[
             const SizedBox(width: Gap.m),
             // Tight: the value fills its share and ends on the right, so the chevron lines up with every other row
             // (a loose fit left the rest of its share empty after a short value: "Open >" sat mid-row).
-            Flexible(flex: 2, fit: FlexFit.tight, child: Text(value!, textAlign: TextAlign.end, style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant))),
+            Flexible(flex: 2, fit: FlexFit.tight, child: Text(value!, textAlign: TextAlign.end, style: valueStyle)),
           ],
           ?trailing,
           if (onTap != null && chevron && trailing == null) ...[

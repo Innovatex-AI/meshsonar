@@ -178,6 +178,7 @@ void main() {
     expect(find.byKey(const Key('ask-location-asking')), findsOneWidget, reason: 'still asking at 29 s');
     await r.pass(tester, const Duration(seconds: 2));
     expect(find.text('No answer from Maya Chen.'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^No answer from Maya Chen\. They may be')), findsOneWidget, reason: 'one full stop for VoiceOver');
     expect(find.text('They may be out of range, or their radio does not share its location.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     await tapAsk(tester, 'ask-location-retry');

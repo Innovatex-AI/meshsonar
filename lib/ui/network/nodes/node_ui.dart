@@ -272,7 +272,7 @@ class KvRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: big
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [l, v])
-          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 140, child: l), Expanded(child: v)]),
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 160, child: l), Expanded(child: v)]),
     );
   }
 }

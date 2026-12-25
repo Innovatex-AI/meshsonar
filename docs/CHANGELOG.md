@@ -3,6 +3,24 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 148]
+
+- **iPad**: VoiceOver has the tabs on Tools and Settings too. The page inside them hid the rail from it.
+- **Largest text sizes**: a planner row keeps the repeater's name whole and puts the verdict under it; a radio setting's
+  value goes under its title ("Li-ion / LiPo" was cut); Nodes, a node's page and What's here show whole names, broken after
+  a dot, with the Short ID or distance under them; the figures on My repeaters stand under each other; map names on Trace path fit; long field names (import a plan, paste a public key) wrap.
+  The packet buttons, the choice rows and the drive bar under Layers and Legend no longer cut their words.
+- **A restart from the app comes back by itself**: after Restart on a MeshSonar radio's page the app connects again, also
+  with Auto-connect off. It stayed disconnected while the page still said Bluetooth.
+- **Largest text, Settings and Claim a repeater**: Upload's three choices and the search field's words stay inside their boxes.
+- **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
+- **Errors say what happened.** My radios, phones, observers, privacy zones and Packets showed the network library's own
+  text ("network error: Failed host lookup…", "server sent an unreadable answer").
+- **Overview**: "Repeaters, 14 days", as the website has it. It said "Repeaters known", and Nodes lists more of them.
+- **iPad**: node, observer, packet, Packet decoder and Status pages keep a readable width, like the other pages.
+- A channel has the same symbol on its info page as in Chats. The Contacts map says once how many contacts share a position.
+- Help calls the setup page by its own name, Set up. "Nodes heard in 24 h" fits on one line on an observer's page.
+
 ## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
 
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.

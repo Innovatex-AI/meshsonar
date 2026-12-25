@@ -650,6 +650,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         ChoiceChip(
           key: const Key('sites-tab-view'),
           avatar: const AppSymbolIcon(AppSymbols.map, size: 16),
+          showCheckmark: false, // it would cover the icon
           label: const Text('This view'),
           selected: _tab == _Tab.view,
           onSelected: (_) => _setTab(_Tab.view),
@@ -657,6 +658,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
         ChoiceChip(
           key: const Key('sites-tab-wizard'),
           avatar: const AppSymbolIcon(AppSymbols.person, size: 16),
+          showCheckmark: false, // it would cover the icon
           label: const Text('Guide me'),
           selected: _tab == _Tab.wizard,
           onSelected: (_) => _setTab(_Tab.wizard),

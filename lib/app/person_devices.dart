@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/api.dart';
 import '../core/person_identity.dart';
+import 'messages.dart';
 
 class PersonDevicesController extends ChangeNotifier {
   final CmatClient Function() client;
@@ -47,7 +48,7 @@ class PersonDevicesController extends ChangeNotifier {
       _askFirst = n.askFirst;
       _loadedOnce = true;
     } on CmatException catch (e) {
-      _error = e.status == 404 ? 'The server does not offer the device list right now.' : 'Could not load your devices (${e.message}).';
+      _error = e.status == 404 ? 'The server does not offer the device list right now.' : 'Could not load your devices. ${serverReason(e)}';
     } catch (e) {
       _error = 'Could not load your devices ($e).';
     }

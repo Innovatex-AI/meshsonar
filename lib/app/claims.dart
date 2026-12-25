@@ -11,6 +11,7 @@ import '../core/api.dart';
 import '../core/claim_flow.dart';
 import '../core/node_claim.dart';
 import '../radio/claim_radio.dart';
+import 'messages.dart';
 
 class ClaimController extends ChangeNotifier {
   final CmatClient Function() client;
@@ -83,7 +84,7 @@ class ClaimController extends ChangeNotifier {
       _claims = await client().myRadios(key);
       _loadedOnce = true;
     } on CmatException catch (e) {
-      _error = e.status == 401 || e.status == 403 ? 'The server does not accept this key for radios yet.' : 'Could not load your radios (${e.message}).';
+      _error = e.status == 401 || e.status == 403 ? 'The server does not accept this key for radios yet.' : 'Could not load your radios. ${serverReason(e)}';
     } catch (e) {
       _error = 'Could not load your radios ($e).';
     }

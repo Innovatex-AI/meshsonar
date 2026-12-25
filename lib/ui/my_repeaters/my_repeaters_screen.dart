@@ -309,16 +309,23 @@ class _Summary extends StatelessWidget {
                     : ok == rows.length
                         ? 'All $ok repeaters are active'
                         : '$ok of ${rows.length} repeaters are active';
+    final figures = [
+      _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok),
+      _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak),
+      _Figure(id: 'quiet', label: ownerStatusWord(OwnerStatus.quiet), value: quiet, status: OwnerStatus.quiet),
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(header: true, child: Text(head, key: const Key('my-repeaters-head'), style: t.textTheme.titleLarge)),
       const SizedBox(height: Gap.s),
-      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok)),
-        const SizedBox(width: Gap.s),
-        Expanded(child: _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak)),
-        const SizedBox(width: Gap.s),
-        Expanded(child: _Figure(id: 'quiet', label: ownerStatusWord(OwnerStatus.quiet), value: quiet, status: OwnerStatus.quiet)),
-      ])),
+      // Side by side; under each other at the largest text, where a third of the width broke the words.
+      if (largeAccessibilityText(context))
+        for (final f in figures) Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: SizedBox(width: double.infinity, child: f))
+      else
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, f) in figures.indexed) ...[if (i > 0) const SizedBox(width: Gap.s), Expanded(child: f)],
+          ]),
+        ),
     ]);
   }
 }

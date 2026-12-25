@@ -42,6 +42,9 @@ String pingHeadline(PingResult r) => switch (r.status) {
 String pingFailureBody(PingResult r, {ContactType? type}) => switch (r.status) {
       PingStatus.noReply when r.kind != PingMethod.discovery && (type == ContactType.room || type == ContactType.sensor) =>
         'Out of range, or it does not answer pings: a ${type == ContactType.room ? 'room' : 'sensor'} answers only when it also repeats messages.',
+      // MeshCore companions answer a path search only for people their owner shares telemetry with (off by default).
+      PingStatus.noReply when r.kind == PingMethod.discovery =>
+        'Out of range, or their radio does not answer pings: it does so only for people it shares telemetry with. Messages can still get through.',
       PingStatus.noReply => 'Not heard. Out of range, path out of date, or the radio is busy.',
       PingStatus.unsupported => 'This radio\'s firmware cannot search for a path. Update the radio\'s firmware to use Ping.',
       PingStatus.notConnected => 'Your radio is not connected. Connect it from the Chats or Map tab, then ping again.',

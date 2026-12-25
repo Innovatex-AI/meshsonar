@@ -910,6 +910,7 @@ class CoverageBodyState extends State<CoverageBody> {
         FilterChip(
           key: const Key('coverage-spot-arm'),
           avatar: const AppSymbolIcon(AppSymbols.pin, size: 16),
+          showCheckmark: false, // it would cover the icon
           label: Text(_spotArmed ? 'Now press and hold the map' : 'Check a place'),
           selected: _spotArmed,
           onSelected: (on) => setState(() => _spotArmed = on),

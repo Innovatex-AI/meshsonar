@@ -178,7 +178,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
             ),
             ?_handoffTile(context, c),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio || st.step == MsLinkStep.finding) MsNotReady(c),
-            InsetGroup(footer: st.paired ? null : 'Pair first to open the rest.', rows: rows),
+            InsetGroup(footer: st.paired || st.away ? null : 'Pair first to open the rest.', rows: rows),
             if (wifiRows.isNotEmpty) InsetGroup(header: 'Over Wi-Fi', footer: 'Not needed while Bluetooth is connected.', rows: wifiRows),
           ]);
         },
@@ -195,9 +195,10 @@ Widget? _handoffTile(BuildContext context, MsRadioController c) {
 /// What the radio heard and sends through this phone: "3 packets waiting, last sent 4 min ago" (pure, for tests).
 String handoffLine(RadioHandoffStatus s, DateTime now) {
   if (s.shareMode == null) return 'Upload through this phone: waiting for the radio';
+  // The radio's own Wi-Fi sharing is the finished state: nothing goes through the phone.
+  if (!s.handsOff) return s.shareMode == 0 ? 'The radio does not share its packets' : 'The radio sends its packets itself, not through this phone';
   final last = s.lastSentAt == null ? 'nothing sent yet' : 'last sent ${relativeDuration(now.difference(s.lastSentAt!))}';
-  final off = s.handsOff ? '' : '. Off on the radio';
-  return 'Upload through this phone: ${s.waiting} waiting, $last$off';
+  return 'Upload through this phone: ${s.waiting} waiting, $last';
 }
 
 /// The radio's hand-off status and the two ways to move files: "Over Bluetooth (uses this phone's internet)" (map pack,

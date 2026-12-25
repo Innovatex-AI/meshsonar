@@ -303,7 +303,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
       return ProfileRow(key: const Key('contact-no-position'), label: 'Location', value: 'Not in its advert'); // their announcements carry no position (Ask for location may still get one)
     }
     final coords = '${c.lat!.toStringAsFixed(5)}, ${c.lon!.toStringAsFixed(5)}';
-    final when = adv == null ? 'at their last advert' : 'at their last advert, ${_ago(now - adv * 1000)}';
+    final when = adv == null ? 'their last advert' : 'their last advert, ${_ago(now - adv * 1000)}';
     return Semantics(
       button: true,
       label: 'Location on map. Opens the map at ${c.displayName}. Position from $when',

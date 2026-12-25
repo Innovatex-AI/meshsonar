@@ -35,6 +35,7 @@ import 'node_routes.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
 import 'node_ui.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 import '../../../radio/path_tools.dart' show unnamedLabel;
 
 class NetworkObserverScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> with Keep
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug)),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug))),
               _ => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
@@ -210,7 +211,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
         if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
         const SizedBox(height: Gap.xs),
         // The whole name (the app bar cuts a long one short), what it is and whether it is reporting.
-        Semantics(header: true, child: Text(readableName(r.name), key: const Key('observer-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
+        Semantics(header: true, child: Text(nameToWrap(context, readableName(r.name)), key: const Key('observer-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
         const SizedBox(height: Gap.xs),
         Row(children: [
           StatusDot(r.status, size: 12),

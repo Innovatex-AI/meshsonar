@@ -1,6 +1,7 @@
 // Settings > Driving > Uploads: when drives go to the server (one choice since build 77), the interval while driving,
 // and the last upload. Drives are always saved on this phone first.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -83,21 +84,24 @@ List<Widget> drivesSectionRows(BuildContext context) {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 6),
-                child: SegmentedButton<UploadWhen>(
-                  key: const Key('upload-when'),
-                  showSelectedIcon: false,
-                  direction: Axis.vertical,
-                  // The default pill shape cut the first and last choice's words off at the rounded ends.
-                  style: SegmentedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.small))),
-                  segments: [
-                    for (final w in UploadWhen.values)
-                      ButtonSegment(
-                        value: w,
-                        label: segmentLabel(w.label, key: Key('upload-when-${w.name}')),
-                      ),
-                  ],
-                  selected: {when},
-                  onSelectionChanged: (v) => s.updateSettings(v.first.apply(s.settings)),
+                // A vertical choice gives its words all the width they ask for: kept to the row's, or the largest text runs off it.
+                child: LayoutBuilder(
+                  builder: (context, box) => SegmentedButton<UploadWhen>(
+                    key: const Key('upload-when'),
+                    showSelectedIcon: false,
+                    direction: Axis.vertical,
+                    // The default pill shape cut the first and last choice's words off at the rounded ends.
+                    style: SegmentedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.small))),
+                    segments: [
+                      for (final w in UploadWhen.values)
+                        ButtonSegment(
+                          value: w,
+                          label: ConstrainedBox(constraints: BoxConstraints(maxWidth: math.max(80, box.maxWidth - 32)), child: segmentLabel(w.label, key: Key('upload-when-${w.name}'))),
+                        ),
+                    ],
+                    selected: {when},
+                    onSelectionChanged: (v) => s.updateSettings(v.first.apply(s.settings)),
+                  ),
                 ),
               ),
               Text(when.summary, key: const Key('upload-when-summary')),

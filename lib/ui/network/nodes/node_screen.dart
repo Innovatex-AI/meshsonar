@@ -49,6 +49,7 @@ import 'node_routes.dart';
 import 'node_ui.dart';
 import 'checkup_card.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 
 class NetworkNodeScreen extends StatefulWidget {
   final String baseUrl, regionSlug, nodeKey;
@@ -89,7 +90,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles))),
               _ => const _Loading('Loading this node…'),
             },
           );
@@ -236,7 +237,7 @@ class NodePageBody extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: Gap.xs),
       // The whole name (the app bar cuts a long one short).
-      Semantics(header: true, child: Text(d.label, key: const Key('node-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
+      Semantics(header: true, child: Text(nameToWrap(context, d.label), key: const Key('node-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
       const SizedBox(height: Gap.xs),
       Row(children: [
         if (status != null) ...[StatusDot(status, size: 12), const SizedBox(width: Gap.s)],

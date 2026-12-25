@@ -14,6 +14,7 @@ import '../core/api.dart';
 import '../core/driver_settings.dart';
 import '../core/privacy_zones.dart' show ZoneScope;
 import 'privacy_zones_controller.dart' show ZoneSupport;
+import 'messages.dart';
 
 /// Where the pending edits and the last server answer are kept.
 abstract class DriverSettingsStore {
@@ -197,7 +198,7 @@ class DriverSettingsController extends ChangeNotifier {
         return _set(SettingsSyncStatus.idle);
       }
       if (s == 400 || s == 401 || s == 403) {
-        error = s == 401 ? 'The server does not recognize this phone.' : e.message;
+        error = s == 401 ? 'The server does not know this phone.' : serverReason(e);
         if (s == 400) {
           _pending.removeWhere((f, v) => sent.containsKey(f) && sent[f] == v); // would be refused forever
           await _save();

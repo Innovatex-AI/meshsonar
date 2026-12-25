@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/api.dart';
 import '../core/person_observers.dart';
+import 'messages.dart';
 
 class PersonObserversController extends ChangeNotifier {
   final CmatClient Function() client;
@@ -49,7 +50,7 @@ class PersonObserversController extends ChangeNotifier {
         _notOffered = true;
         _error = 'The server does not offer the observer list right now.';
       } else {
-        _error = 'Could not load your observers (${e.message}).';
+        _error = 'Could not load your observers. ${serverReason(e)}';
       }
     } catch (e) {
       _error = 'Could not load your observers ($e).';

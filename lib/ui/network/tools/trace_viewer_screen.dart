@@ -313,7 +313,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     final headline = total == 0
         ? 'Targets unknown'
         : v.complete
-            ? 'Complete: all $total hop${total == 1 ? '' : 's'} answered'
+            ? total == 1 ? 'Complete: the hop answered' : 'Complete: all $total hops answered'
             : 'Got through ${v.completed} of $total hop${total == 1 ? '' : 's'}';
     return [
       ToolCard(
@@ -447,7 +447,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     final t = Theme.of(context);
     final dim = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final headline = switch (r.status) {
-      TraceStatus.ok => 'Complete: all ${r.hops.length} hop${r.hops.length == 1 ? '' : 's'} answered',
+      TraceStatus.ok => r.hops.length == 1 ? 'Complete: the hop answered' : 'Complete: all ${r.hops.length} hops answered',
       TraceStatus.silent => 'No answer',
       TraceStatus.refused => 'The radio refused the trace',
       TraceStatus.notConnected => 'No radio',

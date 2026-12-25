@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/time_format.dart' as tf;
 import '../../app/app_state.dart';
+import '../../app/messages.dart';
 import '../../core/api.dart';
 import '../../core/claim_flow.dart';
 import '../../core/map_off.dart';
@@ -43,7 +44,7 @@ Future<bool> removeRadio(BuildContext context, AppState s, NodeClaim c) async {
   try {
     await s.claims.release(c.pubkey);
   } on CmatException catch (e) {
-    if (context.mounted) showAppToast(context, 'Could not remove it: ${e.message}', kind: AppToastKind.error);
+    if (context.mounted) showAppToast(context, 'Could not remove it. ${serverReason(e)}', kind: AppToastKind.error);
     return false;
   }
   await stars.removeFavourite(FavouriteKind.node, c.pubkey);
@@ -67,7 +68,7 @@ Future<void> setRadioOnMap(BuildContext context, AppState s, NodeClaim c, bool o
     await s.claims.update(c.pubkey, {'onMap': onMap});
   } on CmatException catch (e) {
     if (!context.mounted) return;
-    showAppToast(context, 'Could not save: ${e.message}', kind: AppToastKind.error);
+    showAppToast(context, 'Could not save. ${serverReason(e)}', kind: AppToastKind.error);
   }
 }
 
@@ -361,7 +362,7 @@ class _MovedCard extends StatelessWidget {
                 try {
                   await st.personDevices.noticeAct(notice.id, 'read');
                 } on CmatException catch (e) {
-                  if (context.mounted) showAppToast(context, 'Could not mark it read: ${e.message}', kind: AppToastKind.error);
+                  if (context.mounted) showAppToast(context, 'Could not mark it read. ${serverReason(e)}', kind: AppToastKind.error);
                 }
               },
               child: const Text('Got it'),
@@ -514,7 +515,7 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not save: ${e.message}';
+          _error = 'Could not save. ${serverReason(e)}';
         });
       }
     }

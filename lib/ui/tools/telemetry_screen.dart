@@ -20,6 +20,7 @@ import 'telemetry_history_card.dart';
 import 'tool_kit.dart';
 import 'tools_host.dart';
 import '../../radio/path_tools.dart' show meshId, unnamedLabel;
+import '../settings/settings_kit.dart' show segmentLabel;
 
 /// "45.0 °C" or "113.0 °F".
 String formatTemperature(double celsius, {required bool imperial}) => formatTemperatureC(celsius, imperial: imperial);
@@ -181,9 +182,9 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
               key: const Key('telemetry-mode'),
               showSelectedIcon: false,
               style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.padded, minimumSize: WidgetStatePropertyAll(Size(kToolTarget, kToolTarget))),
-              segments: const [
-                ButtonSegment(value: true, label: Text('This radio'), tooltip: 'Read this radio’s sensors'),
-                ButtonSegment(value: false, label: Text('A contact'), tooltip: 'Ask a contact over the air'),
+              segments: [
+                ButtonSegment(value: true, label: segmentLabel('This radio'), tooltip: 'Read this radio’s sensors'),
+                ButtonSegment(value: false, label: segmentLabel('A contact'), tooltip: 'Ask a contact over the air'),
               ],
               selected: {_self},
               onSelectionChanged: (s) {
