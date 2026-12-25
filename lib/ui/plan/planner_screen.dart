@@ -878,6 +878,7 @@ class PlannerScreenState extends State<PlannerScreen> {
                 planOverlay: _overlay,
                 onPlanNode: _onPlanNode,
                 onLongPress: _onLongPress,
+                moreButton: false, // it opens "What's here" on the Map tab; here it dropped a spot without a word, and "Add a spot" does that
                 onPlanNodeDrag: _onDrag,
                 onPlanNodeDragEnd: _onDragEnd,
                 extraLayers: [PlanLandcoverLayer(serverUrl: s.settings.serverUrl), PlanFootprintLayer(controller: _footprint)],

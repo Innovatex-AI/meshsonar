@@ -255,7 +255,7 @@ class _DriveNextCardState extends State<DriveNextCard> {
         silent ? Icons.circle : Icons.circle_outlined,
         color: silent ? _noReply(context) : Theme.of(context).colorScheme.primary,
       ),
-      title: Text('${units.distance(x.distanceM)} $dir'),
+      title: Text('${units.distance(x.distanceM, approx: true)} $dir'),
       subtitle: Text(what),
       // At larger text the word would squeeze the distance into a column of single letters: only the symbol is left.
       trailing: MediaQuery.textScalerOf(context).scale(10) > 12

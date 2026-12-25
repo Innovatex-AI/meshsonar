@@ -104,6 +104,8 @@ void main() {
       expect(find.byKey(const Key('plan-mode-link')), findsNothing, reason: 'the mode\'s own empty view is not repeated');
       expect(find.byKey(const Key('plan-node-list')), findsNothing);
       expect(find.byKey(const Key('plan-radio-summary')), findsNothing, reason: 'the radio row waits for the first spot');
+      expect(find.byKey(const Key('drive-map-layers')), findsOneWidget);
+      expect(find.byKey(const Key('map-more')), findsNothing, reason: "\"What's here\" is the Map tab's");
       expect(tester.widget<Text>(find.byKey(const Key('plan-name'))).data, 'Saved on this phone', reason: 'no count on an empty plan');
       expect(find.textContaining('press and hold', findRichText: true), findsNothing);
       expect(find.textContaining('Add from the network'), findsNothing);
@@ -579,6 +581,13 @@ void main() {
       MainMapFocus.overlay.clear();
       MainMapFocus.notifier.value = null;
       await drain(tester);
+    });
+
+    test('radio choices: a preset the region already uses is not listed twice', () {
+      List<String> ids(RadioPreset? r) => [for (final c in planRadioChoices(r)) c.id];
+      expect(ids(null), ['us', 'eu']);
+      expect(ids(const RadioPreset(name: 'MeshCore US Recommended', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5)), ['region', 'eu']);
+      expect(ids(const RadioPreset(name: 'Own', freqMhz: 915.0, bwKhz: 250, sf: 10, cr: 5)), ['region', 'us', 'eu']);
     });
 
     testWidgets('radio and clutter: the plan takes a preset and the sliders; every Estimate uses them', (tester) async {

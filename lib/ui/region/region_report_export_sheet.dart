@@ -68,12 +68,19 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
     await s.services.shareFile(f);
   }
 
+  /// Plain words for the person; the raw error goes to the diagnostic log.
+  void _fail(String message, Object e) {
+    if (!mounted) return;
+    AppScope.read(context).diagnostics.add('$message $e');
+    showAppToast(context, message, kind: AppToastKind.error);
+  }
+
   Future<void> _share(String name, String Function() content) async {
     setState(() => _busy = true);
     try {
       await (widget.share ?? _defaultShare)(name, content());
     } catch (e) {
-      if (mounted) showAppToast(context, 'Couldn\'t share the report. $e', kind: AppToastKind.error);
+      _fail('Couldn\'t share the report. Try again.', e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -91,7 +98,7 @@ class _RegionReportExportSheetState extends State<RegionReportExportSheet> {
         await shareReportPdf(AppScope.read(context), name, doc);
       }
     } catch (err) {
-      if (mounted) showAppToast(context, 'Couldn\'t make the PDF. Text, JSON and CSV still work. $err', kind: AppToastKind.error);
+      _fail('Couldn\'t make the PDF. The other formats still work.', err);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -3,6 +3,19 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 145]
+
+- **Planner, Radio and trees**: the US / Canada or EU / UK radio is left out when the region already uses it. It was listed twice and the second could not be picked.
+- **Planner maps** no longer have the "…" button of the Map tab. It said "What's here" but dropped a spot in the middle of the map, or did nothing. "Add a spot" and "Use the middle of the map" do that in words.
+- **Repeater admin, Duty cycle** reads "50%", not "50.0% %", and can be changed. Save was refused until you removed the decimals the page itself had filled in.
+- **Repeater admin, Test a password** asks for one when the field is empty. It closed without a word.
+- **Find a free ID**: Check with an empty box asks for an ID. It did nothing. **Trace viewer**: a wrong trace ID is called a trace ID, as the box is, not a packet hash.
+- **Where to drive**: a place has one distance. The list said 168 m, its sheet 170 m. **Findings**: "Started 2 h ago" in place of "Since 2 h ago".
+- **Live**: a region heard only through outside feeds no longer says "0 observers online", and the line fits. **Region report, radio log, radio file transfer**: a failure is said in plain words; the raw error goes to the diagnostic log.
+- **Repeater admin, Sync clock** on a clock that is already right says so. It offered to restart the repeater. When the clock is ahead, the question says by how much.
+- **Repeater admin, Radio**: "Fill in the region preset" shows only when the values differ from it.
+- **Repeater admin, Loop detection**: Off, Minimal, Moderate and Strict start with a capital, like every other choice.
+
 ## [1.0.26+144] — 2026-12-25 — A Pull button for every part of a repeater, and remove a radio or repeater
 
 - **A repeater's Dashboard and a room's Administer page open at once.** They first read the whole contact list from the radio, which takes seconds over Bluetooth, and nothing on screen said so. They now use the contacts the phone keeps and ask the radio only for that one.

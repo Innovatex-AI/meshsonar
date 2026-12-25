@@ -76,7 +76,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       case SettingKind.secret:
         break;
       default:
-        _text.text = start.endsWith('%') ? start.substring(0, start.length - 1) : start;
+        _text.text = def.bare(start);
     }
     if (widget.startAtReview != null) {
       _plan = widget.startAtReview;
@@ -345,25 +345,28 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           onChanged: (_) => setState(() {}),
         );
     final cur = c.settings['radio']?.value;
+    final want = preset == null ? const <num>[] : <num>[preset.freqMhz, preset.bwKhz, preset.sf, preset.cr];
+    final filledIn = preset != null && [for (var i = 0; i < 4; i++) num.tryParse(_radio[i].text.trim()) == want[i]].every((same) => same);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (cur != null) Text('Now: ${parseRadioParams(cur) ?? cur}', style: t.textTheme.bodyMedium),
       if (preset != null) ...[
         const SizedBox(height: Gap.xs),
         Text('Region preset (${preset.name}): ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}', key: const Key('radio-preset-line'), style: t.textTheme.bodyMedium),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            key: const Key('radio-use-preset'),
-            style: TextButton.styleFrom(minimumSize: kTarget),
-            onPressed: () => setState(() {
-              _radio[0].text = '${preset.freqMhz}';
-              _radio[1].text = '${preset.bwKhz}'.replaceFirst(RegExp(r'\.0$'), '');
-              _radio[2].text = '${preset.sf}';
-              _radio[3].text = '${preset.cr}';
-            }),
-            child: const Text('Fill in the region preset'),
+        if (!filledIn)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('radio-use-preset'),
+              style: TextButton.styleFrom(minimumSize: kTarget),
+              onPressed: () => setState(() {
+                _radio[0].text = '${preset.freqMhz}';
+                _radio[1].text = '${preset.bwKhz}'.replaceFirst(RegExp(r'\.0$'), '');
+                _radio[2].text = '${preset.sf}';
+                _radio[3].text = '${preset.cr}';
+              }),
+              child: const Text('Fill in the region preset'),
+            ),
           ),
-        ),
       ] else
         Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text('This region has no preset on file to compare with.', style: t.textTheme.bodySmall)),
       const SizedBox(height: Gap.s),

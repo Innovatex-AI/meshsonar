@@ -141,6 +141,7 @@ class ClockCheck {
 
   /// Repeater minus phone, seconds (positive = the repeater is ahead). About +-1 s of this is the trip time.
   int get skewSecs => repeaterEpoch - phoneEpoch;
+  bool get isRight => skewSecs.abs() <= 2;
 }
 
 class RepeaterSnapshot {

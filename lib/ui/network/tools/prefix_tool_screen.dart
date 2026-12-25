@@ -124,6 +124,10 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
               onPressed: _busy
                   ? null
                   : () {
+                      if (_text.text.trim().isEmpty) {
+                        setState(() => _inputError = 'Type an ID to check.');
+                        return;
+                      }
                       FocusScope.of(context).unfocus();
                       _check();
                     },
