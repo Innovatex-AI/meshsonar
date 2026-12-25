@@ -274,6 +274,7 @@ void main() {
       await r.start();
       r.h.service.handleInbound(dm(100, 'a'));
       await settle();
+      r.c.setForeground(true);
       r.h.service.markRead(r.h.bobConv);
       await settle();
       expect(r.n.cancelled, [notificationIdFor(r.h.bobConv)]);
