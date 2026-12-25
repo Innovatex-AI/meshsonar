@@ -14,7 +14,7 @@ import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/plan/plan_model.dart';
 import 'package:meshsonar/core/units.dart' show Units;
 import 'package:meshsonar/ui/app.dart' show meshSonarTheme;
-import 'package:meshsonar/ui/map/layers/map_layer.dart' show LongPressHit;
+import 'package:meshsonar/ui/map/layers/map_layer.dart' show LongPressHit, PlanNodeHit;
 import 'package:meshsonar/ui/plan/modes/height_chart.dart';
 import 'package:meshsonar/ui/plan/modes/reach_mode.dart';
 import 'package:meshsonar/ui/plan/plan_modes.dart';
@@ -93,6 +93,21 @@ void main() {
     expect(ov.targets.map((t) => t.id), contains('reach-me'));
     expect(ov.plan.links.map((l) => l.verdict.name).toList(), ['likely', 'marginal', 'unlikely']);
     expect(st.controller!.nodes, isEmpty);
+    await drain(tester);
+  });
+
+  testWidgets('a tap on a repeater on the map opens its row and brings it into view', (tester) async {
+    phone(tester);
+    final h = Harness();
+    h.client.planReachResult = _reach('plan-reach.response');
+    final st = await _openReach(tester, h);
+    final row = find.byKey(const Key('reach-row-$_mid'), skipOffstage: false);
+    expect(tester.getRect(row).top, greaterThan(800), reason: 'below the edge of the screen');
+    expect(await st.tapNodeForTest(const PlanNodeHit(nodeId: 'reach-$_mid', name: 'x', lat: 40, lon: -83)), isTrue);
+    await settle(tester);
+    await settle(tester);
+    expect(find.byKey(const Key('reach-heights-$_mid')), findsOneWidget, reason: 'its row is open');
+    expect(tester.getRect(row).bottom, lessThan(700), reason: 'and in view');
     await drain(tester);
   });
 

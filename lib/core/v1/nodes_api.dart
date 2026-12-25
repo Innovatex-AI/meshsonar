@@ -679,7 +679,7 @@ class NodeCheckup {
   const NodeCheckup({required this.verdict, required this.headline, this.findings = const [], this.regionName, this.batteryMv, this.batteryAt});
   /// "3.91 V", or null.
   String? get batteryText => batteryMv == null ? null : '${(batteryMv! / 1000).toStringAsFixed(2)} V';
-  static const verdictWord = {'healthy': 'Healthy', 'attention': 'Needs a look', 'down': 'Down', 'unknown': 'Not heard yet'};
+  static const verdictWord = {'healthy': 'Healthy', 'attention': 'Needs a look', 'down': 'Down', 'unknown': 'Not known yet'};
   String get word => verdictWord[verdict] ?? verdict;
   bool get isEmpty => headline.isEmpty && findings.isEmpty;
   factory NodeCheckup.fromJson(Object? d) {

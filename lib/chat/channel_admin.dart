@@ -4,6 +4,7 @@
 // nothing half-done. Pure Dart: the radio is reached through [ChannelRadio] (lib/chat/session_adapter.dart adapts a session).
 //
 // Every failure is a [ChannelAdminException] whose [message] is plain language for the person using the app.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -357,8 +358,30 @@ class ChannelAdmin {
   /// Brings the phone's channel rows in line with the radio's slots (run on every connect). The radio wins for what is on
   /// air: a slot another app rewrote becomes a new row and the old row keeps its history but loses the slot. Channels set
   /// up in another app appear here. The wardrive channel becomes the System channel. False: the radio's channels could not
-  /// be read, nothing was changed.
+  /// be read or not all be stored, so the caller tries again.
+  ///
+  /// One at a time: a connect, a pull to refresh and the end of a drive can ask at the same moment. Never throws: whoever
+  /// waits for the channels still has messages to take from the radio.
   Future<bool> syncFromRadio(String radioId) async {
+    while (_syncing != null) {
+      await _syncing;
+    }
+    final done = Completer<void>();
+    _syncing = done.future;
+    try {
+      return await _syncFromRadio(radioId);
+    } catch (_) {
+      onChanged(); // the channels before the one that failed are stored
+      return false;
+    } finally {
+      _syncing = null;
+      done.complete();
+    }
+  }
+
+  Future<void>? _syncing;
+
+  Future<bool> _syncFromRadio(String radioId) async {
     final r = radio();
     if (r == null) return false;
     final List<RadioSlot> slots;
