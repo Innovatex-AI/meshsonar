@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 142]
+## [1.0.26+142] — 2026-12-24 — Real ages on every list, and names instead of IDs
 
 - **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.
 - **Coming back to a page that is over 5 minutes old loads it again**: nodes, observers, analytics, Status and My repeaters. They used to keep the old list until you pulled it down. Nothing is polled while a page stays in front. A failed refresh of My repeaters keeps the list instead of replacing it with an error.
