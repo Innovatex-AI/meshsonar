@@ -8,7 +8,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.
 - **A chat keeps its name** when its contact is removed. It turned into part of a key.
 - **Large text**: button words stay centered when they wrap, the Now / New frequency table is a list, and short fields that sat side by side stack.
-- **iPad**: sheets, menus and pages of forms keep a readable width. They stretched across the whole screen.
+- **iPad**: sheets, menus and pages of forms, lists and text keep a readable width. They stretched across the whole screen.
 - **Alerts** name a contact or channel link. A channel link in an alert showed the channel's key on the locked screen.
 - **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)
 - **Repeater settings** say what MeshCore's documentation says they do: TX delays, RX delay base, interference threshold (dB above the noise floor), CAD, loop detection, the three flood hop limits. Direct message acks are "1 ack" or "2 acks", not 0 or 1. The duty cycle is on the page once: the airtime factor, its old name, shows only on firmware before 1.15. The warning above 10% is gone, it is a European limit.
@@ -20,6 +20,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
 - **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
 - **The same words as the website**: noise floor (it also said background noise), Common paths, and Short ID always written that way.
+- **Trace path, Telemetry and Discover** offer the contacts this phone saved last time at once. They waited about 5 seconds for the radio's list. "Just now" on these pages moves on by itself.
 - **Trace path** asks a second time by itself when nobody answers. One lost packet used to end it.
 - **Chats**: a contact or channel link reads "Contact: Ann" or "Channel: Hikers" in the message, the chat list and to a screen reader. It was the raw meshcore:// text.
 - **Contacts search** no longer says "Nothing new nearby right now" when the new nodes only do not match the search.

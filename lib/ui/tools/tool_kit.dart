@@ -155,7 +155,7 @@ class ToolListener extends StatefulWidget {
 
 class _ToolListenerState extends State<ToolListener> {
   final List<StreamSubscription<void>> _subs = [];
-  Timer? _timer;
+  Timer? _timer, _ages;
   bool _dirty = false;
 
   void _listen() {
@@ -184,6 +184,10 @@ class _ToolListenerState extends State<ToolListener> {
   void initState() {
     super.initState();
     _listen();
+    // "2 min ago" moves on while nothing new comes in.
+    _ages = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -201,6 +205,7 @@ class _ToolListenerState extends State<ToolListener> {
 
   @override
   void dispose() {
+    _ages?.cancel();
     _timer?.cancel();
     for (final s in _subs) {
       s.cancel();

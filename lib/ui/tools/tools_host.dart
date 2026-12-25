@@ -9,8 +9,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../../chat/models.dart' show Channel;
+import '../../chat/session_adapter.dart' show RadioSessionChatAdapter;
 import '../../core/api.dart' show RadioPreset;
 import '../../radio/crypto.dart';
+import '../../radio/inbound.dart' show RadioContact;
 import '../../radio/session.dart' show LinkState;
 import '../../radio/tools/radio_tools.dart';
 import '../../radio/tools/rx_log.dart' show KnownChannel;
@@ -46,6 +48,9 @@ abstract class ToolsHost implements Listenable {
 
   /// Channels the person has joined (names and secrets), for labelling channel packets in the Rx log.
   Future<List<KnownChannel>> knownChannels();
+
+  /// The radio's contacts as this phone last read them, at once and without asking the radio; empty when it has none saved.
+  Future<List<RadioContact>> savedContacts();
 
   /// The phone's position now, after asking permission; null when it is denied or unavailable.
   Future<({double lat, double lon})?> phonePosition();
@@ -167,6 +172,19 @@ class AppStateToolsHost implements ToolsHost {
       }
     } catch (_) {}
     return out;
+  }
+
+  @override
+  Future<List<RadioContact>> savedContacts() async {
+    try {
+      final open = s.services.openChatStore;
+      final radioId = s.radioSession?.selfPublicKey;
+      if (open == null || radioId == null) return const [];
+      final store = await open();
+      return [for (final c in store.contacts.list(radioId)) if (c.onRadio) RadioSessionChatAdapter.toRadioContact(c)];
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override

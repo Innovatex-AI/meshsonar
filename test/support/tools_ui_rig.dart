@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart' show RadioPreset;
+import 'package:meshsonar/radio/inbound.dart' show RadioContact;
 import 'package:meshsonar/radio/session.dart' show LinkState;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
 import 'package:meshsonar/radio/tools/rx_log.dart' show KnownChannel;
@@ -36,6 +37,9 @@ class FakeToolsHost extends ChangeNotifier implements ToolsHost {
   int stopDriveCalls = 0;
   int connectOpened = 0;
 
+  List<RadioContact> saved = const [];
+  @override
+  Future<List<RadioContact>> savedContacts() async => saved;
   @override
   RadioTools? get tools => toolsValue;
   @override

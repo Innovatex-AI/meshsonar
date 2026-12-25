@@ -221,6 +221,20 @@ void main() {
     expect(find.byKey(const Key('trace-ambiguous-0')), findsNothing, reason: 'df01 and df02 differ in the second byte');
   });
 
+  testWidgets('the saved contacts are offered at once, before the radio has sent its own', (tester) async {
+    final a = contact(key('aa01', 1), 'Near hill');
+    final (tools, _) = fakeTools(contacts: [a]);
+    final host = FakeToolsHost()
+      ..toolsValue = tools
+      ..saved = [a];
+    await pumpTool(tester, const TraceScreen(), host);
+    await tester.pump();
+    expect(find.byKey(const Key('trace-loading')), findsNothing);
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('trace-add-hop'))).onPressed, isNotNull);
+    await settleReal(tester, real: const Duration(milliseconds: 50));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a hop that never answers: "No answer" with what to try (two asks, each waits est timeout + 2 s, at least 4 s)', (tester) async {
     final a = contact(key('aa01', 1), 'Far hill');
     final (tools, fake) = fakeTools(contacts: [a]);

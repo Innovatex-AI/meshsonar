@@ -86,6 +86,18 @@ class _TraceBodyState extends State<_TraceBody> {
       _loading = true;
       _loadError = null;
     });
+    // The list this phone saved last time, at once; the radio's own takes seconds over Bluetooth and then replaces it.
+    if (_contacts.isEmpty) {
+      final saved = await widget.host.savedContacts();
+      if (!mounted) return;
+      if (saved.isNotEmpty) {
+        setState(() {
+          _contacts = saved;
+          _loading = false;
+          _prefill();
+        });
+      }
+    }
     try {
       final list = await widget.tools.radio.contacts();
       if (!mounted) return;
