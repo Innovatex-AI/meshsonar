@@ -235,6 +235,7 @@ void main() {
       await save(tester);
       final after = h.settings.saved.toJson()..remove('antenna_profiles')..remove('auto_key'); // the fake store loads with auto key off
       final want = before.toJson()..remove('antenna_profiles')..remove('auto_key');
+      expect(after.remove('antenna_asked'), ['abcdef0123'], reason: 'the question was shown for this radio');
       expect(after, want, reason: 'the old antenna key is kept (read-only) and nothing else changed');
       expect(h.settings.saved.antennaProfiles['abcdef0123']!.gainDbi, 5.8);
       expect(h.settings.saved.antennaProfiles['abcdef0123']!.heightM, 1.8);
@@ -248,6 +249,24 @@ void main() {
       await drain(tester);
     });
   }
+
+  testWidgets('closed without an answer, a radio that drops and comes back does not ask again', (tester) async {
+    useTallScreen(tester);
+    final h = Harness(antennaProfile: false)..approveKey();
+    await h.pumpApp(tester);
+    await connectUi(tester);
+    expect(sheet, findsOneWidget);
+    await closeSheet(tester);
+    expect(h.settings.saved.antennaAsked, {'abcdef0123'});
+    expect(Settings.fromJson(h.settings.saved.toJson()).antennaAsked, {'abcdef0123'}, reason: 'kept over a restart of the app');
+
+    await h.state.disconnect();
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(h.state.needsAntennaSetup, isTrue, reason: 'the hint on the Map tab stays');
+    await drain(tester);
+  });
 
   testWidgets('AC-11: each saved radio\'s antenna is in its actions; edit and Forget work; a forgotten radio prompts again',
       (tester) async {
