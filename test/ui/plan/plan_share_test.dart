@@ -225,7 +225,9 @@ void main() {
       final h = Harness();
       await openPlanner(tester, h);
       await openMenu(tester, 'plan-menu-import');
+      expect(find.byKey(const Key('plan-import-go')), findsNothing, reason: 'nothing to continue with yet');
       await tester.enterText(find.byKey(const Key('plan-import-field')), 'https://example.com/nope');
+      await tester.pump(); // Continue comes with the text
       await tapIn(tester, find.byKey(const Key('plan-import-go')));
       expect(find.textContaining('not a MeshSonar plan link'), findsOneWidget);
       expect(find.byKey(const Key('plan-import')), findsOneWidget);
@@ -238,6 +240,7 @@ void main() {
       final st = await openPlanner(tester, h);
       await openMenu(tester, 'plan-menu-import');
       await tester.enterText(find.byKey(const Key('plan-import-field')), _contacts());
+      await tester.pump(); // Continue comes with the text
       await tapIn(tester, find.byKey(const Key('plan-import-go')));
       expect(find.byKey(const Key('plan-import-preview')), findsOneWidget);
       expect(find.text('2 with a position; 1 without a position left out.'), findsOneWidget);
@@ -373,6 +376,7 @@ void main() {
         await settle(tester);
         await reveal(tester, find.byKey(const Key('plan-import-field')));
         await tester.enterText(find.byKey(const Key('plan-import-field')), _contacts());
+        await tester.pump(); // Continue comes with the text
         await tapIn(tester, find.byKey(const Key('plan-import-go')));
         expect(find.byKey(const Key('plan-import-preview')), findsOneWidget);
         expect(tester.takeException(), isNull);
