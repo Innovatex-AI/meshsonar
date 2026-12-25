@@ -453,7 +453,14 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   Future<SelfInfo> start() async {
     String? firmware;
     try {
-      final di = await _command(encodeDeviceQuery());
+      Frame di;
+      try {
+        di = await _command(encodeDeviceQuery());
+      } on TimeoutException {
+        // A radio that has just started can be busy for some seconds. Asked once more, the connect does not fail for that.
+        if (!isConnected) rethrow;
+        di = await _command(encodeDeviceQuery());
+      }
       if (di is DeviceInfoFrame) {
         _deviceInfo = di;
         _firmwareVerCode = di.firmwareVerCode;
