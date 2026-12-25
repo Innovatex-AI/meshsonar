@@ -633,29 +633,24 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
               child: Text('Adverts that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', style: t.textTheme.bodySmall),
             ),
           const SizedBox(height: Gap.m),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextField(
-                key: const Key('setup-lat-field'),
-                controller: _lat,
-                enabled: !_saving,
-                onChanged: (v) => setState(() => _draft.lat = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'Latitude'),
-              ),
+          _FieldPair(
+            TextField(
+              key: const Key('setup-lat-field'),
+              controller: _lat,
+              enabled: !_saving,
+              onChanged: (v) => setState(() => _draft.lat = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'Latitude'),
             ),
-            const SizedBox(width: Gap.m),
-            Expanded(
-              child: TextField(
-                key: const Key('setup-lon-field'),
-                controller: _lon,
-                enabled: !_saving,
-                onChanged: (v) => setState(() => _draft.lon = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'Longitude'),
-              ),
+            TextField(
+              key: const Key('setup-lon-field'),
+              controller: _lon,
+              enabled: !_saving,
+              onChanged: (v) => setState(() => _draft.lon = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'Longitude'),
             ),
-          ]),
+          ),
           if (posProblem != null)
             Padding(
               padding: const EdgeInsets.only(top: Gap.xs),
@@ -1282,54 +1277,62 @@ class _FrequencySheetState extends State<FrequencySheet> {
   }
 
   Widget _customFields() => Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: TextField(
-              key: const Key('setup-freq-field'),
-              controller: _freq,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: const InputDecoration(labelText: 'Frequency (MHz)'),
-            ),
+        _FieldPair(
+          TextField(
+            key: const Key('setup-freq-field'),
+            controller: _freq,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            decoration: const InputDecoration(labelText: 'Frequency (MHz)'),
           ),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: TextField(
-              key: const Key('setup-bw-field'),
-              controller: _bw,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: const InputDecoration(labelText: 'Bandwidth (kHz)'),
-            ),
+          TextField(
+            key: const Key('setup-bw-field'),
+            controller: _bw,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            decoration: const InputDecoration(labelText: 'Bandwidth (kHz)'),
           ),
-        ]),
+        ),
         const SizedBox(height: Gap.s),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: DropdownButtonFormField<int>(
-              key: const Key('setup-sf-field'),
-              initialValue: _sf,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Spreading factor'),
-              items: [for (var i = 5; i <= 12; i++) DropdownMenuItem(value: i, child: Text('SF$i'))],
-              onChanged: (v) => setState(() => _sf = v ?? _sf),
-            ),
+        _FieldPair(
+          DropdownButtonFormField<int>(
+            key: const Key('setup-sf-field'),
+            initialValue: _sf,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Spreading factor'),
+            items: [for (var i = 5; i <= 12; i++) DropdownMenuItem(value: i, child: Text('SF$i'))],
+            onChanged: (v) => setState(() => _sf = v ?? _sf),
           ),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: DropdownButtonFormField<int>(
-              key: const Key('setup-cr-field'),
-              initialValue: _cr,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Coding rate'),
-              items: [for (var i = 5; i <= 8; i++) DropdownMenuItem(value: i, child: Text('CR$i'))],
-              onChanged: (v) => setState(() => _cr = v ?? _cr),
-            ),
+          DropdownButtonFormField<int>(
+            key: const Key('setup-cr-field'),
+            initialValue: _cr,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Coding rate'),
+            items: [for (var i = 5; i <= 8; i++) DropdownMenuItem(value: i, child: Text('CR$i'))],
+            onChanged: (v) => setState(() => _cr = v ?? _cr),
           ),
-        ]),
+        ),
       ]);
+}
+
+/// Two short fields side by side; under each other at large text, where their labels were cut off.
+class _FieldPair extends StatelessWidget {
+  final Widget first, second;
+  const _FieldPair(this.first, this.second);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [first, const SizedBox(height: Gap.s), second]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: first),
+      const SizedBox(width: Gap.m),
+      Expanded(child: second),
+    ]);
+  }
 }
 
 /// Now vs new, field by field.

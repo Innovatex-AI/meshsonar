@@ -10,6 +10,11 @@ import 'alert_coordinator_test.dart' show Rig, chText, dm, settle;
 
 void main() {
   group('alertPreviewText', () {
+    test('a channel link shows its name, never its key', () {
+      const link = 'meshcore://channel/add?name=Hikers&secret=8b3387e9c5cdea6ac9e5edbaa115cd72';
+      expect(alertPreviewText('Join $link'), 'Join Channel: Hikers');
+    });
+
     test('a photo link reads "Photo", with the rest of the text as its caption', () {
       expect(alertPreviewText('https://meshsonar.com/p/AbCd1234'), 'Photo');
       expect(alertPreviewText('at the trailhead https://meshsonar.com/p/AbCd1234'), 'Photo: at the trailhead');
