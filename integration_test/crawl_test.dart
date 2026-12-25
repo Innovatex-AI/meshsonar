@@ -479,6 +479,9 @@ class _Crawler {
     for (final (id, at) in changers.take(16).toList()) {
       if (since.elapsed.inSeconds > (_lostRun < 3 ? 45 : 10)) return null;
       if (!await _step(id, at, seconds: 2) || _screenName(t) != screen) continue;
+      for (var n = 0; n < 5 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; n++) {
+        await pumpFor(t, const Duration(seconds: 1)); // its list is on the way
+      }
       final i = await _find(x.item.id, x.scroll, seconds: 2);
       if (i == null) continue;
       // The choice that brought it back brings back its neighbours too.
