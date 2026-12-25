@@ -454,7 +454,6 @@ class _RepeaterScope extends StatelessWidget {
     final on = st.isOn(kRosterLayerId) || st.isOn(kNetworkLayerId);
     final status = model.statusOf(kNetworkLayerId);
     final canEverywhere = st.isOn(kNetworkLayerId) || status.enabled;
-    final hint = ActiveMapDefinition.current.layerDef('network')?.hint;
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.l * 2, 0, Gap.l, Gap.s),
@@ -483,8 +482,8 @@ class _RepeaterScope extends StatelessWidget {
         ),
       ),
         if (st.isOn(kNetworkLayerId)) _InlineKey(layerId: kNetworkLayerId, model: model),
-        // "Everywhere": what it costs before it is on, then where it stands (the network layer's own hint and status).
-        if (hint != null && on && !st.isOn(kNetworkLayerId)) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
+        // "Everywhere": what it costs before it is on, then where it stands (the network layer's status).
+        if (canEverywhere && on && !st.isOn(kNetworkLayerId)) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Everywhere shows every repeater in the country. It loads about 4 MB.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
         if (status.detail != null && (st.isOn(kNetworkLayerId) || status.availability != LayerAvailability.ready))
           Text(status.detail!, key: const Key('layer-network-status'), style: t.textTheme.bodySmall?.copyWith(color: status.availability == LayerAvailability.failed ? t.colorScheme.error : t.colorScheme.onSurfaceVariant)),
         if (status.canRetry)

@@ -21,6 +21,11 @@ String reachHeightText(Units u, int ft) {
   return u.height(u.heightImperial ? m : (m < 3 ? (m * 2).round() / 2 : m.roundToDouble()));
 }
 
+/// The server's sentence in the reader's units, its heights written as on the chips: "From 5 m" under a chip that says 5 m.
+String reachWords(Units u, String text) => u.usPlanWords(
+      u.heightImperial ? text : text.replaceAllMapped(RegExp(r'(\d+) ft\b'), (m) => reachHeightText(u, int.parse(m[1]!))),
+    );
+
 
 /// The verdict words My spot uses (the website's Clear / Good day / Blocked).
 String reachVerdictWords(PlanVerdict v) => switch (v) {

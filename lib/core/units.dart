@@ -404,7 +404,6 @@ class Units {
 
   static String _group(int v) => v.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 
-  /// Antenna height / elevation: metres (up to 2 decimals, trimmed) or whole feet.
   /// An area given in square kilometres, in this system: "16.4 sq mi" or "42.5 km²" (one decimal).
   String area(double km2) => distanceImperial
       ? '${(km2 * 1e6 / (metresPerMile * metresPerMile)).toStringAsFixed(1)} sq mi'
@@ -423,6 +422,7 @@ class Units {
     return '${v < 0 ? '-' : ''}$s';
   }
 
+  /// Antenna height / elevation: metres (up to 2 decimals, trimmed) or whole feet.
   String height(double metres) =>
       heightImperial ? '${(metres / metresPerFoot).round()} ft' : '${_trim(metres, 2)} m';
 

@@ -430,7 +430,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
         liveRegion: true,
         child: PlanLine(
           verdictSymbol(tone),
-          sm.headline.isEmpty ? _fallbackHeadline(d, units) : units.usPlanWords(sm.headline),
+          sm.headline.isEmpty ? _fallbackHeadline(d, units) : reachWords(units, sm.headline),
           key: const Key('reach-headline'),
           color: verdictColour(context, tone),
           style: t.textTheme.titleMedium,

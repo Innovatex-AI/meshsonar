@@ -8,6 +8,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,
   estimated positions and plan spots. Pins lay on their side, and a tap on the head missed.
 - **Phones on this account** says "Each phone has its own key." It also said that no account is needed.
+- **Planner, My spot, in meters**: the answer names the height on the chip ("From 5 m"). It said 4.6 m under a chip of 5 m.
+- **Map layers**: the line under This region and Everywhere says which of the two loads the whole country.
 - **Delete my data** says when there was nothing to delete, in the same words for the phone and the server.
 
 ## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
