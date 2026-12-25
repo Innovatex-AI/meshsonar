@@ -328,7 +328,7 @@ class _Hero extends StatelessWidget {
               _HeroStat(
                 valueKey: const Key('report-grids'),
                 value: '${r.gridsMapped}',
-                label: 'cells',
+                label: r.gridsMapped == 1 ? 'cell' : 'cells',
                 badge: r.newGrids > 0 ? '+${r.newGrids} new' : null,
               ),
               _HeroStat(
@@ -339,7 +339,7 @@ class _Hero extends StatelessWidget {
               _HeroStat(
                 valueKey: const Key('report-repeaters'),
                 value: '${r.repeaters.length}',
-                label: 'repeaters',
+                label: r.repeaters.length == 1 ? 'repeater' : 'repeaters',
                 badge: r.newRepeaters.isNotEmpty ? '+${r.newRepeaters.length} new' : null,
                 repeater: true,
               ),
