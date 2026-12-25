@@ -280,7 +280,8 @@ class AppSwitchListTile extends StatelessWidget {
         value: value,
         onChanged: onChanged,
         activeThumbColor: activeThumbColor,
-        activeTrackColor: activeTrackColor,
+        // An iPhone switch is green unless told: the app's switches are orange.
+        activeTrackColor: activeTrackColor ?? Theme.of(context).colorScheme.primary,
         inactiveThumbColor: inactiveThumbColor,
         inactiveTrackColor: inactiveTrackColor,
         thumbColor: thumbColor,

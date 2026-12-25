@@ -71,6 +71,7 @@ class PlanLandcoverControl extends StatelessWidget {
             key: const Key('plan-landcover'),
             contentPadding: EdgeInsets.zero,
             value: on,
+            activeTrackColor: Theme.of(context).colorScheme.primary,
             onChanged: (v) => planLandcoverShown.value = v,
             title: const Text('Show land cover on the map'),
             subtitle: const Text('Trees, buildings and water, as the estimate reads them. Zoom in to see it.'),

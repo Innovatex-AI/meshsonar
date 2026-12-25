@@ -78,6 +78,15 @@ void main() {
       expect(jump.maxSpeedMps, isNull); // 11 km in 10 s
     });
 
+    test('the top speed is never below the average', () {
+      final r = DriveReport.compute(session: ses('s'), pings: [
+        p('a', 0, 40.0, -82.0, speed: 12),
+        p('b', 10, 40.0012, -82.0, speed: 13),
+      ]);
+      expect(r.avgSpeedMps, greaterThan(13));
+      expect(r.maxSpeedMps, r.avgSpeedMps);
+    });
+
     test('empty drive', () {
       final r = DriveReport.compute(session: ses('s'), pings: const []);
       expect(r.distanceM, 0);

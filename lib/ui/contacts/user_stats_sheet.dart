@@ -356,7 +356,7 @@ class _AutoRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: Hit.minAndroid),
         child: Row(children: [
           Expanded(child: Text('Refresh every 10 seconds', style: AppType.body.copyWith(color: AppColors.of(context).textPrimary))),
-          CupertinoSwitch(key: const Key('stats-auto'), value: on, onChanged: onChanged),
+          CupertinoSwitch(key: const Key('stats-auto'), value: on, activeTrackColor: Theme.of(context).colorScheme.primary, onChanged: onChanged),
         ]),
       );
 }

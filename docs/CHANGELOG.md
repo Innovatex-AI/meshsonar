@@ -11,6 +11,13 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Planner, My spot, in meters**: the answer names the height on the chip ("From 5 m"). It said 4.6 m under a chip of 5 m.
 - **Map layers**: the line under This region and Everywhere says which of the two loads the whole country.
 - **Delete my data** says when there was nothing to delete, in the same words for the phone and the server.
+- **Start drive brings the map to you** and follows, wherever the map was looking. It stayed on the last place you had
+  looked at, and you drove off the map.
+- **Drive report**: the top speed is never below the average speed (it said 50 km/h average, 47 km/h top).
+- **Radio settings, Firmware** on a MeshSonar radio opens the radio's own Firmware page. It opened the MeshCore flasher,
+  which would have replaced our firmware.
+- **Switches** on the MeshSonar radio pages, in the first setup, the MeshTrack bar and Land cover are orange on an iPhone, as
+  everywhere else. They were green.
 
 ## [1.0.26+149] — 2026-12-25 — Repeater maps on every repeater page, no login
 

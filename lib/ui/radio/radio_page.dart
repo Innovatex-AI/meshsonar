@@ -40,6 +40,9 @@ import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/app_widgets.dart';
 import '../design/tokens.dart';
+import '../msradio/ms_radio_host.dart' show MsRadioHost;
+import '../msradio/ms_radio_page.dart' show MsRadioPage, msOpen;
+import '../msradio/ms_sections.dart' show MsSection, msSectionScreen;
 import '../theme.dart' show numberStyle;
 import '../tools/telemetry_screen.dart';
 import '../tools/tool_kit.dart';
@@ -478,6 +481,20 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     _toast(r);
   }
 
+  /// A radio on MeshSonar Firmware updates on its own page. The flasher would put MeshCore's firmware over it.
+  Widget _firmwareRow(String? fw) {
+    final ms = MsRadioHost.instance.of(context);
+    return InsetRow(
+      key: const Key('row-firmware'),
+      title: 'Firmware',
+      subtitle: ms == null ? 'Opens the MeshCore flasher' : null,
+      value: fw,
+      onTap: ms == null
+          ? () => widget.host.openUrl(flasherUrl)
+          : () => msOpen(context, (ms.state.paired ? msSectionScreen(MsSection.firmware, ms) : null) ?? MsRadioPage(controller: ms)),
+    );
+  }
+
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ToolsHostScope(host: widget.host, child: page)));
 
   // ------------------------------------------------------------ build
@@ -556,7 +573,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 InsetGroup(header: 'Device info', rows: [
                   if (d.available(DeviceFeature.battery) && batt != null)
                     InsetRow(key: const Key('row-battery'), title: 'Battery & storage', value: battText, onTap: () => _batterySheet()),
-                  InsetRow(key: const Key('row-firmware'), title: 'Firmware', subtitle: 'Opens the MeshCore flasher', value: fw, onTap: () => widget.host.openUrl(flasherUrl)),
+                  _firmwareRow(fw),
                   InsetRow(key: const Key('row-public-key'), title: 'Public key', value: '${c.publicKeyHex.substring(0, 8)}…', onTap: () => _copyKey(c.publicKeyHex)),
                 ]),
                 // What almost nobody needs, folded: the page above is what the official app shows first.

@@ -204,6 +204,10 @@ class DriveReport {
       if (span > 0) avg = dist / span;
     }
 
+    // The phone's own speed is sampled at the pings only, so on a short drive the average can come out above it.
+    var top = maxReported ?? maxSeg;
+    if (top != null && avg != null && avg > top && avg <= 70) top = avg;
+
     // History: cells and repeater ids seen on earlier drives.
     final oldCells = <(int, int)>{};
     final oldIds = <String>{};
@@ -315,7 +319,7 @@ class DriveReport {
       distanceM: dist,
       duration: dur,
       avgSpeedMps: avg,
-      maxSpeedMps: maxReported ?? maxSeg,
+      maxSpeedMps: top,
       cells: cells,
       repeaters: repList,
       bestCell: best,

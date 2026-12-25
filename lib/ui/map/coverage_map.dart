@@ -364,6 +364,9 @@ class CoverageMap extends StatefulWidget {
   /// glance. The Names switch in Layers still turns them all off or back on.
   final bool fewerNames;
 
+  /// A drive is running. The moment it starts, the map goes to the driver and follows, wherever it was looking.
+  final bool driving;
+
   /// "What do the colours mean?" in the Credits sheet. Null = no button.
   final VoidCallback? openLegend;
 
@@ -491,6 +494,7 @@ class CoverageMap extends StatefulWidget {
     this.takesFocusRequests = false,
     this.focusTarget = 'drive',
     this.fewerNames = false,
+    this.driving = false,
     this.openLegend,
     this.viewController,
     this.banner,
@@ -1564,6 +1568,11 @@ class _CoverageMapState extends State<CoverageMap> {
     if (!identical(old.pings, widget.pings) || old.pings.length != widget.pings.length) _noteNewCells();
     if (!identical(old.heard, widget.heard)) _noteFirstHeard();
     if (old.follow != widget.follow) _follow = widget.follow;
+    if (!old.driving && widget.driving) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _goToMe();
+      });
+    }
     // The viewed region changed (or the index finished loading) while there is nothing else to look at: recentre.
     final fallbackChanged = old.fallbackCenter != widget.fallbackCenter || old.fallbackBounds != widget.fallbackBounds;
     if (fallbackChanged &&
@@ -1805,14 +1814,18 @@ class _CoverageMapState extends State<CoverageMap> {
   /// app for a fresh fix; when it lands, [didUpdateWidget] moves the camera to it (still following, zoom kept).
   void _locate() {
     if (_prefs.headingUp) _prefs.headingUp = false;
+    _goToMe();
+    widget.onLocate?.call();
+  }
+
+  void _goToMe() {
     _locateZoomPending = true;
     _recenter();
-    final pos = widget.position;
+    final pos = _livePosition;
     if (_ready && pos != null && _controller.camera.zoom < 11) {
       _locateZoomPending = false;
       _controller.move(pos, _locateZoom);
     }
-    widget.onLocate?.call();
   }
 
   void _northUp() {
