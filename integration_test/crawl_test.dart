@@ -4,23 +4,32 @@
 // CRAWL_ROOT: chats, contacts, map, tools, settings, or tools:<row> / settings:<section> for one page of those.
 // Nothing leaves the phone but reads: every other HTTP request is refused here, and links to other apps are only noted.
 // CRAWL_LATE=1 also presses what the walk leaves alone (delete, reset, disconnect) at the end of each area; see [_lateOn].
+// A row that answers a long press or a swipe is worked that way too: kinds hold, swipe-left and swipe-right.
+// CRAWL_LOOK=ios on Linux desktop draws the iPhone's menus, questions and switches.
 // COUNT <json> says how many controls and words a page has when it opens.
-// Prints one line per tap: ITEM <json> with screen, path, kind, label, result (opened / changed / nothing / error) and detail.
+// Prints one line per tap: ITEM <json> with screen, path, kind, label, result (opened / changed / nothing / error) and detail;
+// "unworked" is what an area had no time left for.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoNavigationBarBackButton;
+import 'package:flutter/cupertino.dart'
+    show CupertinoActionSheet, CupertinoActionSheetAction, CupertinoAlertDialog, CupertinoButton, CupertinoContextMenu, CupertinoDialogAction, CupertinoMenuItem, CupertinoNavigationBarBackButton;
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_slidable/flutter_slidable.dart' show Slidable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:meshsonar/app/benign_errors.dart' show isBenignError;
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/ui/design/map_panel.dart' show MapPanel;
 import 'package:meshsonar/main.dart' as app;
+import 'package:meshsonar/radio/simulator.dart' show SimulatedRadioScanner;
 import 'package:meshsonar/ui/app.dart';
+import 'package:meshsonar/ui/chat/conversation_screen.dart' show ConversationScreen;
+import 'package:meshsonar/ui/contacts/contact_profile_screen.dart' show ContactProfileScreen;
 import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
 
 // ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
@@ -58,7 +67,7 @@ final _opens = RegExp(r'scan (a )?qr|^import|choose (a )?(file|photo)|delete my 
 
 /// The answer that goes ahead, and the order: what empties the most comes last.
 final _yes = RegExp(r'^(yes|ok|delete|clear|remove|reset|reboot|restart|erase|forget|disconnect|stop|leave|wipe|continue|show)', caseSensitive: false);
-int _harm(String l) => RegExp(r'my account|remove (this )?.*key|remove key', caseSensitive: false).hasMatch(l)
+int _harm(String l) => RegExp(r'my account|remove (this )?.*key|remove key|delete.channel|remove contact', caseSensitive: false).hasMatch(l)
     ? (RegExp('account', caseSensitive: false).hasMatch(l) ? 5 : 4)
     : RegExp(r'factory|erase|on this phone|all drives|on the server', caseSensitive: false).hasMatch(l)
         ? 3
@@ -85,7 +94,7 @@ final _never = RegExp(
 final _appScreen = RegExp(r'^_?[A-Z]\w*(Screen|Page|Sheet|Dialog|Tab|View|Panel|List|Editor|Form)$');
 
 /// Keys of rows that differ only by which region, person or node they stand for.
-final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community|plan-list-node|plan-drag|link-[ab])-');
+final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community|plan-list-node|plan-drag|link-[ab]|quick-delete)-');
 
 /// The Layers and Legend panels are the same ones on every map: what one map's walk pressed there, the others leave.
 final _panels = RegExp(r'^(legend-|layers?-|map-look-|base-map-|map-colour-|map-panel-drive\.|~(Names|Repeaters|This region|Everywhere|Map guide|This drive|Ping dots|Friends|Observers)~|standard~|colour_blind~)');
@@ -93,7 +102,7 @@ final _maps = RegExp(r'^(map|map:layers|drive|tools:planner.*)$');
 final _panelDone = <String, String>{};
 
 /// Flutter's own widgets with such a name.
-final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet)$');
+final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet|DisplayFeatureSubScreen|CupertinoAlertDialog)$');
 bool _isPage(Widget w) => _appScreen.hasMatch('${w.runtimeType}') && !_framework.hasMatch('${w.runtimeType}');
 
 void _say(String s) {
@@ -112,6 +121,8 @@ String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.
 
 /// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
 String _rowOf(String id) {
+  final move = RegExp(r'^(hold|swipe-left|swipe-right):').firstMatch(id)?.group(0);
+  if (move != null) return '$move${_rowOf(id.substring(move.length))}';
   final known = _rows.firstMatch(id)?.group(0);
   if (known != null) return known;
   final kind = _idRow(id);
@@ -146,12 +157,19 @@ String _textsIn(Element root, {int max = 3}) {
 /// Pages an earlier walk worked (CRAWL_SEEN, base64, one name a line; walk_phone.sh reads them from SEEN="its logs"): not worked again.
 final Set<String> _seenBefore = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_SEEN'))).split('\n').where((l) => l.isNotEmpty).toSet();
 
+/// What an earlier walk pressed on this kind of phone and what led nowhere else: switches, links, choices (CRAWL_PRESSED, base64,
+/// "screen|item" a line; walk_phone.sh reads them from PRESSED="its logs"). The pages are opened again for the rest.
+final Set<String> _pressed = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_PRESSED'))).split('\n').where((l) => l.isNotEmpty).toSet();
+
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
   if (_seenBefore.contains(screen)) return false;
   final dir = Platform.environment['CRAWL_CLAIMS'];
   // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
-  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio' && _root != 'msradio') return false;
+  // Also when this run has no Settings > Radio: the iPhone's Contacts used all its time there and never got to the contacts.
+  if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && _root != 'settings:radio' && _root != 'msradio' && _root != 'setup') return false;
+  // And the tools a contact or the radio page offers have an area of their own each.
+  if (RegExp(r'^(RxLog|Trace|Adverts|Telemetry|Discover|NoiseFloor|Regions)\w*Screen ').hasMatch(screen) && !_root.startsWith('tools')) return false;
   if (dir == null) return _roots.length == 1 || _claimed.putIfAbsent(screen, () => _root) == _root;
   final f = File('$dir/${screen.replaceAll(RegExp(r'[^\w ]'), '_')}');
   try {
@@ -255,8 +273,27 @@ String? _kindOf(Widget w) {
   if (w is GestureDetector && w.onTap != null) return 'tap';
   // The iPhone style buttons and their segments: they listen by themselves, with no GestureDetector or InkWell inside.
   if (w is CupertinoButton && w.onPressed != null) return 'tap';
+  if (w is CupertinoActionSheetAction || w is CupertinoDialogAction && w.onPressed != null || w is CupertinoMenuItem && w.onPressed != null) return 'tap';
   if (w is StatefulWidget && w.runtimeType.toString().startsWith('_Segment<')) return 'tap';
   return null;
+}
+
+/// What else than a tap a widget answers: a long press, a swipe to either side.
+List<String> _movesOf(Widget w) => [
+      if (w is InkResponse && w.onLongPress != null || w is GestureDetector && w.onLongPress != null || w is CupertinoContextMenu) 'hold',
+      if (w is Slidable && w.enabled) ...[if (w.endActionPane != null) 'swipe-left', if (w.startActionPane != null) 'swipe-right'],
+    ];
+
+/// Whether a finger at [at] reaches [box] or something in it. A row that slides aside is itself in no hit test, only its contents are.
+bool _reaches(WidgetTester t, RenderBox box, Offset at) {
+  final hit = HitTestResult();
+  t.binding.hitTestInView(hit, at, t.view.viewId);
+  for (final h in hit.path) {
+    for (var o = h.target is RenderObject ? h.target as RenderObject : null; o != null; o = o.parent) {
+      if (o == box) return true;
+    }
+  }
+  return false;
 }
 
 /// What can be tapped now, top to bottom, on the page in front.
@@ -294,9 +331,42 @@ List<_Item> _items(WidgetTester t) {
     final n = counts[base] = (counts[base] ?? 0) + 1;
     out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, _in(e)));
   }
+  // The long presses and swipes of a row, after everything that is tapped: each is one more item of the row, under the row's own id.
+  final moves = <_Item>[];
+  for (final e in find.byWidgetPredicate((w) => _movesOf(w).isNotEmpty).evaluate()) {
+    final box = e.renderObject;
+    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) continue;
+    if (box.size.height > view.height * 0.4) continue; // the map's own long press
+    final c = box.localToGlobal(box.size.center(Offset.zero));
+    if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
+    if (!_reaches(t, box, c)) continue;
+    final text = _textsIn(e), label = text.isNotEmpty ? text : (_tooltipAround(e) ?? _rowWords(e));
+    final row = _own(e) ?? _norm(label.split(' | ').first);
+    for (final kind in _movesOf(e.widget)) {
+      if (moves.any((o) => o.kind == kind && (o.center - c).distance < 6)) continue;
+      moves.add(_Item('$kind:$row~1', kind, label, c, _in(e)));
+    }
+  }
   out.sort((a, b) => a.center.dy == b.center.dy ? a.center.dx.compareTo(b.center.dx) : a.center.dy.compareTo(b.center.dy));
-  return out;
+  return [...out, ...moves];
 }
+
+/// Does what [i] is there for: a tap, a long press or a swipe.
+Future<void> _press(WidgetTester t, _Item i) async {
+  switch (i.kind) {
+    case 'hold':
+      final finger = await t.startGesture(i.center);
+      await pumpFor(t, const Duration(milliseconds: 1300)); // the iPhone's menu takes 0.8 s to grow out of the row
+      await finger.up();
+    case 'swipe-left' || 'swipe-right':
+      await t.timedDragFrom(i.center, Offset(i.kind == 'swipe-left' ? -220 : 220, 0), const Duration(milliseconds: 300));
+    default:
+      await t.tapAt(i.center);
+  }
+}
+
+/// A pull-down menu lies over the page without being a page: [_items] then has its rows, and a tap anywhere else only closes it.
+Iterable<Element> _menu() => find.byWidgetPredicate((w) => w is CupertinoMenuItem || w is MenuItemButton).hitTestable().evaluate();
 
 int _routeDepth(WidgetTester t) {
   var n = 0;
@@ -328,10 +398,28 @@ String _screenName(WidgetTester t) {
   if (sheet.isNotEmpty) title = 'sheet: ${_textsIn(sheet.last, max: 1)}';
   final dialog = find.byWidgetPredicate((w) => w is Dialog || w is AlertDialog).evaluate();
   if (dialog.isNotEmpty) title = 'dialog: ${_textsIn(dialog.last, max: 1)}';
+  final ask = find.byWidgetPredicate((w) => w is CupertinoAlertDialog || w is CupertinoActionSheet).evaluate();
+  if (ask.isNotEmpty) title = 'dialog: ${_textsIn(ask.last, max: 1)}';
   // The app's own sheets are no BottomSheet: named by their heading, so each is a page of its own and not "a sheet, seen already".
   if (title.isEmpty) {
     final own = find.byType(DraggableScrollableSheet).evaluate().where((e) => ModalRoute.of(e) is PopupRoute && (ModalRoute.of(e)?.isCurrent ?? false));
     if (own.isNotEmpty) title = 'sheet: ${_textsIn(own.last, max: 1)}';
+  }
+  // A person, a repeater and a room have the same page with other buttons on it, and so have a channel, a direct message and a room.
+  if (title.isEmpty) {
+    title = switch (front?.widget) {
+      ConversationScreen(:final convKey) => switch (convKey.split(':').first) { 'c' => 'channel', 'd' => 'direct message', _ => 'room' },
+      ContactProfileScreen() => [for (final e in find.byType(Text).evaluate()) RegExp(r'^(\w[\w ]*) · ').firstMatch((e.widget as Text).data ?? '')?.group(1)].nonNulls.firstOrNull ?? '',
+      _ => '',
+    };
+  }
+  // A page without a widget of its own to name it (New Chat, the packet filters): its top line. All of them used to be one page, "Shell".
+  if (front == null && title.isEmpty) {
+    final box = [
+      for (final e in find.byType(Text).hitTestable().evaluate())
+        if (((e.widget as Text).data ?? '').trim().isNotEmpty) (((e.renderObject! as RenderBox).localToGlobal(Offset.zero)).dy, (e.widget as Text).data!.trim()),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    title = box.isEmpty ? '' : box.first.$2;
   }
   return _norm('${front?.widget.runtimeType ?? 'Shell'} $title');
 }
@@ -478,7 +566,7 @@ class _Crawler {
       i = await _find(id, scroll);
     }
     if (i == null) return false;
-    await t.tapAt(i.center);
+    await _press(t, i);
     await pumpFor(t, const Duration(milliseconds: 900));
     return true;
   }
@@ -529,6 +617,7 @@ class _Crawler {
   /// Back to the page at [path] from anywhere.
   Future<bool> _go(List<(String, double)> path) async {
     await popToRoots(t);
+    if (_menu().isNotEmpty) MenuController.maybeOf(_menu().first)?.close();
     await home();
     if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
@@ -544,6 +633,8 @@ class _Crawler {
         lost = 'no $id on $from';
         return false;
       }
+      // The first tap may only have closed something: a row slid aside, a menu.
+      if (_screenName(t) == from) await _step(id, at);
     }
     lost = 'on ${_screenName(t)}';
     return true;
@@ -567,12 +658,30 @@ class _Crawler {
       todo.removeWhere(last.contains);
       todo.addAll(last);
     }
+    // What the walk sends pushes the messages out of sight: they are pressed and held first.
+    if (screen.startsWith('ConversationScreen')) {
+      final held = todo.where((x) => x.item.kind == 'hold').toList();
+      todo.removeWhere(held.contains);
+      todo.insertAll(0, held);
+    }
+    // This map keeps its filter: the pins first, and "All" last.
+    if (screen.startsWith('ContactsMapScreen')) {
+      int order(_Todo x) => x.item.id.startsWith('contacts-map-pin') ? 0 : x.item.label.startsWith('All') ? 2 : 1;
+      final sorted = [for (var o = 0; o < 3; o++) ...todo.where((x) => order(x) == o)];
+      todo.setAll(0, sorted);
+    }
     // How much there is on the page as it opens, top to bottom.
     _say('COUNT ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'controls': todo.length, 'words': _read.join(' ').split(RegExp(r'\s+')).length})}');
     final known = {for (final x in todo) x.item.id};
     final home0 = _routeDepth(t);
     final changers = <(String, double)>[]; // what changed this page so far, to put it back
-    for (var n = 0; n < todo.length && DateTime.now().isBefore(end); n++) {
+    for (var n = 0; n < todo.length; n++) {
+      if (!DateTime.now().isBefore(end)) {
+        for (final x in todo.skip(n)) {
+          _say('ITEM ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id, 'in': x.item.around, 'result': 'unworked', 'detail': 'no time left'})}');
+        }
+        return;
+      }
       try {
         await _work(todo[n], todo, known, changers, home0, screen, path, trail, depth);
         trippedRun = 0;
@@ -605,9 +714,14 @@ class _Crawler {
         return;
       }
       final key = '$screen|${x.item.id}';
-      if (_before.contains(key)) return;
+      if (_before.contains(key) || _pressed.contains(key)) return;
       final panel = _maps.hasMatch(_root) && _panels.hasMatch(x.item.id);
       if (panel && (_panelDone[x.item.id] ?? _root) != _root) return;
+      // A menu left open lies over the page. Its own rows are pressed in it, and each of them closes it.
+      if (_menu().isNotEmpty && !_items(t).any((y) => y.id == x.item.id && x.before.isNotEmpty)) {
+        MenuController.maybeOf(_menu().first)?.close();
+        await pumpFor(t, const Duration(milliseconds: 600));
+      }
       var i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
@@ -632,7 +746,7 @@ class _Crawler {
       taps++;
       if (panel) _panelDone[x.item.id] ??= _root;
       _note('T', key);
-      await t.tapAt(i.center);
+      await _press(t, i);
       await pumpFor(t, const Duration(milliseconds: 1100));
       final away = ShellController.active?.tab != tab0;
       final name1 = _screenName(t), depth1 = _routeDepth(t);
@@ -725,7 +839,7 @@ class _Crawler {
         final face = _face(t), name0 = _screenName(t);
         final said = <String>[];
         taps++;
-        await t.tapAt(i.center);
+        await _press(t, i);
         await pumpFor(t, const Duration(milliseconds: 1200));
         final opened = _screenName(t);
         // Its question, answered yes; a word to type is typed.
@@ -786,6 +900,7 @@ void main() {
     }
 
     // Set before the app starts, so that the app's own filter for harmless errors lies over it.
+    if (Platform.environment['CRAWL_LOOK'] == 'ios') debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final prev = FlutterError.onError;
     FlutterError.onError = (d) => note(d.exception, d.stack);
     // An error nobody awaits (a request cancelled when its page closes) ends a test at once. The app runs on after it, and so does
@@ -800,6 +915,7 @@ void main() {
       }
     }, note);
     final failed = await done.future;
+    debugDefaultTargetPlatformOverride = null;
     FlutterError.onError = prev; // else the test framework reports that instead of the reason
     if (failed != null) Error.throwWithStackTrace(failed.$1, failed.$2);
   }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + (_lateOn ? 60 : 10))));
@@ -856,6 +972,12 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
       await pumpFor(t, const Duration(seconds: 1));
     }
     await closeAntennaSheet(t);
+    // A chat without a message has nothing to press and hold: one comes in on a channel and one from a person.
+    final radio = (state.services.simulatorScanner as SimulatedRadioScanner).lastTransport;
+    if (_root != 'setup') {
+      radio?.injectChannelMessage(0, 'Maya', 'Net check-in at 8, anyone near the bridge?');
+      radio?.injectDirectMessage('Ann KE8ANN', 'Yes! Up there by 10. Bring the long antenna.');
+    }
     if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
   }
   /// A radio is there, no question lies over the tabs: what a late tap may have taken away comes back.
@@ -913,6 +1035,12 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
       }
       await openShellTab(t, tab);
       if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
+      // Contacts keeps the list it was left on: the walk starts on its first one.
+      final people = find.byKey(const Key('segment-contacts')).hitTestable();
+      if (_root == 'contacts' && people.evaluate().isNotEmpty) {
+        await t.tap(people);
+        await pumpFor(t, const Duration(milliseconds: 500));
+      }
       if (_root == 'map:layers') {
         if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
           // Another panel (a tapped repeater, the legend) may lie over the button.
