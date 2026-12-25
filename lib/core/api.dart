@@ -818,6 +818,9 @@ class Settings {
   /// connected radio's profile.
   final Map<String, AntennaProfile> antennaProfiles;
 
+  /// Radios (public key) whose antenna question was shown. Closed without an answer, it is not asked again.
+  final Set<String> antennaAsked;
+
   /// Upload the drive when it ends (if the key is approved).
   final bool autoSync;
 
@@ -965,6 +968,7 @@ class Settings {
     this.listenWindowSec = defaultListenSec,
     this.antenna = const Antenna(type: 'internal'),
     this.antennaProfiles = const {},
+    this.antennaAsked = const {},
     this.autoSync = true,
     this.autoKey = true,
     this.syncDuringDrive = true,
@@ -1011,6 +1015,7 @@ class Settings {
     int? minDistanceM,
     int? listenWindowSec,
     Map<String, AntennaProfile>? antennaProfiles,
+    Set<String>? antennaAsked,
     bool? autoSync,
     bool? autoKey,
     bool? syncDuringDrive,
@@ -1057,6 +1062,7 @@ class Settings {
         listenWindowSec: listenWindowSec ?? this.listenWindowSec,
         antenna: antenna, // the 0.3.x setting is read-only: always kept as loaded
         antennaProfiles: antennaProfiles ?? this.antennaProfiles,
+        antennaAsked: antennaAsked ?? this.antennaAsked,
         autoSync: autoSync ?? this.autoSync,
         autoKey: autoKey ?? this.autoKey,
         syncDuringDrive: syncDuringDrive ?? this.syncDuringDrive,
@@ -1103,6 +1109,7 @@ class Settings {
         if (listenWindowSec != defaultListenSec) 'listen_window_sec': listenWindowSec,
         'antenna': antenna.toJson(),
         'antenna_profiles': {for (final e in antennaProfiles.entries) e.key: e.value.toJson()},
+        if (antennaAsked.isNotEmpty) 'antenna_asked': antennaAsked.toList()..sort(),
         'auto_sync': autoSync,
         'auto_key': autoKey,
         'sync_during_drive': syncDuringDrive,
@@ -1150,6 +1157,7 @@ class Settings {
         listenWindowSec: (_int(j['listen_window_sec']) ?? defaultListenSec).clamp(minListenSec, maxListenSec),
         antenna: _antennaFrom(j['antenna']),
         antennaProfiles: _profilesFrom(j['antenna_profiles']),
+        antennaAsked: {for (final k in (j['antenna_asked'] is List ? j['antenna_asked'] as List : const [])) if (k is String) k},
         autoSync: j['auto_sync'] is bool ? j['auto_sync'] as bool : true,
         autoKey: j['auto_key'] is bool ? j['auto_key'] as bool : true,
         syncDuringDrive: j['sync_during_drive'] is bool ? j['sync_during_drive'] as bool : true,

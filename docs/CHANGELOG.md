@@ -19,6 +19,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   The packet buttons, the choice rows and the drive bar under Layers and Legend no longer cut their words.
 - **A restart from the app comes back by itself**: after Restart on a MeshSonar radio's page the app connects again, also
   with Auto-connect off. It stayed disconnected while the page still said Bluetooth.
+- **The antenna question is asked once per radio.** Closed without an answer, it came back after every reconnect.
 - **Largest text, Settings and Claim a repeater**: Upload's three choices and the search field's words stay inside their boxes.
 - **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
 - **Errors say what happened.** My radios, phones, observers, privacy zones and Packets showed the network library's own
