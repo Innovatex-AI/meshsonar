@@ -57,7 +57,7 @@ void main() {
     await alternate(tester, until: find.byKey(const Key('telemetry-result')));
     expect(find.byKey(const Key('telemetry-result')), findsOneWidget);
     expect(find.text('Battery voltage'), findsOneWidget);
-    expect(find.text('Temperature'), findsOneWidget);
+    expect(find.text('Temperature inside the radio'), findsOneWidget);
     expect(find.textContaining('°C'), findsWidgets);
     expect(find.byKey(const Key('telemetry-latest')), findsOneWidget);
     expect(rig.tools.telemetry.latest, contains('self'));
@@ -206,6 +206,11 @@ void main() {
     expect(find.byKey(const Key('telemetry-busy')), findsOneWidget);
     await tester.pump(const Duration(seconds: 6)); // the wait is on the fake clock; the scripted radio is instant
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('No answer'), findsNothing, reason: 'one lost packet is not the end: it asks once more');
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(fake.sent.where((f) => f.frame[0] == 39), hasLength(2));
     expect(find.text('No answer'), findsOneWidget);
     expect(find.textContaining('out of range or asleep'), findsOneWidget);
     await leave(tester);

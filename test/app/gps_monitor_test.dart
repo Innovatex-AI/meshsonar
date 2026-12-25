@@ -107,6 +107,34 @@ void main() {
     });
   });
 
+  test('a phone that lies still says nothing for a while without losing GPS; a moving one that goes silent has lost it', () {
+    for (final (speed, kind) in [(0.0, GpsHealthKind.good), (12.0, GpsHealthKind.noFix)]) {
+      fakeAsync((fa) {
+        final gps = _Gps();
+        final healths = <GpsHealth>[];
+        final m = GpsMonitor(
+          location: gps,
+          clock: () => t0.add(fa.elapsed),
+          mono: () => fa.elapsed,
+          onHealth: healths.add,
+          access: () async => LocationAccess.granted,
+          background: () async => BackgroundLocation.always,
+        );
+        m.start();
+        for (var i = 0; i < 4; i++) {
+          gps.c.add(GeoFix(lat: 40.1 + i * speed / 111320.0, lon: -82.9, accuracyM: 2, speedMps: speed, at: t0.add(fa.elapsed)));
+          fa.elapse(const Duration(seconds: 1));
+        }
+        fa.elapse(const Duration(seconds: 20)); // the real iPhone's pause
+        expect(healths.last.kind, kind);
+        fa.elapse(const Duration(seconds: 60));
+        expect(healths.last.kind, GpsHealthKind.noFix, reason: 'a minute is too long, still or not');
+        unawaited(m.stop());
+        fa.flushMicrotasks();
+      });
+    }
+  });
+
   test('Precise Location off shows the prompt, and it clears when the person turns it on (re-read every 5 s while there is no fix)', () {
     fakeAsync((fa) {
       final gps = _Gps();

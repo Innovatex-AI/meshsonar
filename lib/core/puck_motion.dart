@@ -182,7 +182,8 @@ class PuckMotion {
   /// Seconds without a fix before the pose is `weak`; infinite while parked under a distance filter (no fix is due).
   double get weakAfterS {
     final base = config.weakAfter.inMicroseconds / 1e6;
-    if (distanceFilterM <= 0) return base;
+    // A phone that lies still pauses its reports even without a filter (real iPhone, Dec 25 2026).
+    if (distanceFilterM <= 0) return _parked && _fix != null ? 60 : base;
     if (_parked || _speed < config.stopSpeedMps) return double.infinity;
     return math.max(base, math.min(8.0, distanceFilterM / _speed + 1.5));
   }

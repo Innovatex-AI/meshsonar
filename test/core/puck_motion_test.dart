@@ -197,11 +197,17 @@ void main() {
       c.add(fix(5, 15, speed: 3), at(5));
       expect(c.poseAt(at(10))!.weak, isFalse);
       expect(c.poseAt(at(12))!.weak, isTrue);
-      // No filter: the 2.5 s rule as before, stopped or not.
+      // No filter: a phone that lies still pauses its reports too (real iPhone, Dec 25 2026), for a minute that is fine.
       final n = PuckMotion();
       n.add(fix(0, 0, speed: 0), at(0));
       n.add(fix(1, 0, speed: 0), at(1));
-      expect(n.poseAt(at(4))!.weak, isTrue);
+      expect(n.poseAt(at(20))!.weak, isFalse);
+      expect(n.poseAt(at(70))!.weak, isTrue);
+      // Moving without a filter: the 2.5 s rule.
+      final v = PuckMotion();
+      v.add(fix(0, 0, speed: 10), at(0));
+      v.add(fix(1, 10, speed: 10), at(1));
+      expect(v.poseAt(at(4))!.weak, isTrue);
     });
 
     test('the accuracy ring grows while the signal is down', () {
