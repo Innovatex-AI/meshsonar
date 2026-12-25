@@ -11,7 +11,7 @@ import '../widgets.dart' show SetUpPhoneFirst;
 import 'claim_repeater_screen.dart' show claimOutcomeTitle;
 import 'claim_widgets.dart';
 import '../design/adaptive_tiles.dart';
-import '../design/app_surfaces.dart' show showAppToast;
+import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 
 class ClaimRadioScreen extends StatefulWidget {
   const ClaimRadioScreen({super.key});
@@ -156,7 +156,7 @@ class _ClaimRadioScreenState extends State<ClaimRadioScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Claim my radio')),
-        body: SafeArea(child: ListView(key: const Key('claim-radio-screen'), padding: const EdgeInsets.all(Gap.l), children: body)),
+        body: PageColumn(child: SafeArea(child: ListView(key: const Key('claim-radio-screen'), padding: const EdgeInsets.all(Gap.l), children: body))),
       ),
     );
   }

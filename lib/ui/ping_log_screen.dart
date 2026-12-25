@@ -5,6 +5,7 @@
 //   PingLogScreen(sessionId: id)     a saved drive, loaded from the store (live if it's the drive in progress).
 //
 // Tap a ping → ping_detail_sheet.dart; tap a repeater → repeater_detail_sheet.dart.
+import 'design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
@@ -85,7 +86,7 @@ class _PingLogScreenState extends State<PingLogScreen> {
           Text(subtitle, style: Theme.of(context).textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
         ]),
       ),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: live
             ? _body(context, s, s.drivePings, live: true)
@@ -105,7 +106,7 @@ class _PingLogScreenState extends State<PingLogScreen> {
                   },
                 );
               }),
-      ),
+      )),
     );
   }
 

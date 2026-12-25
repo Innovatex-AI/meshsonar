@@ -23,6 +23,7 @@ import '../radio/inset_list.dart';
 import '../theme.dart' show MeshSonarColors;
 import '../tools/tool_kit.dart' show ToolMap, MapLine;
 import 'ms_common.dart';
+import 'ms_radio_page.dart' show msOpenTransfer;
 
 class MsLogScreen extends StatelessWidget {
   final MsRadioController c;
@@ -67,6 +68,7 @@ class _LogBodyState extends State<_LogBody> {
   }
 
   Future<void> _save() async {
+    if (widget.c.state.overBluetooth) return msOpenTransfer(context, widget.c);
     final api = widget.c.api;
     if (api == null) return;
     final out = <File>[];

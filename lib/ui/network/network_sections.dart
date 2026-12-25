@@ -304,7 +304,7 @@ List<AnalyticsNativeRow> regionAnalyticsRows(RegionIndexEntry r, {required Strin
       AnalyticsNativeRow(
         slug: analyticsRegionOverviewSlug,
         label: 'Overview',
-        about: 'Packets, observers, repeaters and signal at a glance',
+        about: 'Packets, observers, repeaters and signal',
         builder: (_) => KeyedSubtree(key: const Key('network-region-overview'), child: buildOverviewPanel(r.url, r.slug)),
       ),
       // Native since build 77 (Round 2 W6): the person's own starred and claimed repeaters.

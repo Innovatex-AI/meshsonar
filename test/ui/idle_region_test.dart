@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/app/services.dart';
@@ -164,6 +165,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.state.locateAsked, isFalse);
     expect(idleMapPosition(h.state), isNull, reason: 'the phone is not in the region that was picked');
+  });
+
+  testWidgets('the location button and Start drive go back to the region the phone is in', (tester) async {
+    final h = _IdleHarness(access: FakeLocationAccess());
+    h.client.regionsIndexResult = const [cmh, day];
+    await h.pumpApp(tester);
+    await tester.pumpAndSettle();
+    expect(h.state.showPhoneRegion(), isFalse, reason: 'nothing was picked');
+    await h.state.setViewingRegion(day.code);
+    await tester.pumpAndSettle();
+    expect(h.state.viewingRegion?.code, 'DAY');
+    await tester.tap(find.byKey(const Key('map-recenter')));
+    await tester.pump();
+    expect(h.state.viewingRegion?.code, 'CMH');
+    expect(find.textContaining('where you are'), findsOneWidget);
+    h.idle.locateCtl.add(now(h, lat: 40.01, acc: 8));
+    await tester.pumpAndSettle();
+    await h.state.setViewingRegion(day.code);
+    await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    await h.state.startDrive();
+    await tester.pump();
+    expect(h.state.viewingRegion?.code, 'CMH');
+    await h.state.stopDrive();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a map that shows an old position looks again by itself, without a spinner', (tester) async {

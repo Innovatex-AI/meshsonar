@@ -3,6 +3,43 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
+
+- **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.
+- **The MeshSonar radio page carries on after a drop**: it kept asking the old Bluetooth link until you left the page. Right after a connect it waits for the radio instead of saying "Not on Wi-Fi".
+- **Drive report**: one 5% step of the iPhone's battery is no longer called a 5% drop; "1 cell", "1 repeater".
+- **A chat keeps its name** when its contact is removed. It turned into part of a key.
+- **Large text**: button words stay centered when they wrap, the Now / New frequency table is a list, and short fields that sat side by side stack.
+- **Found on a real iPhone, iPad, V4 and a standard MeshCore 1.19.0 radio, over Bluetooth**:
+  - A radio picked by hand comes back itself after a drop. The app went for the starred radio.
+  - A board without a battery meter says "No meter on this board". It said "0.00 V, about 0%" and warned of a low battery.
+  - Connect asks the radio once more when it has just started and is still busy.
+  - A saved radio with a weak signal says "Weak signal, move closer", not "In range".
+  - A name that begins with a flag or another combined character shows it whole in its avatar.
+  - Auto-connect's text says that it also acts when the link drops.
+- **iPad**: sheets, menus and pages of forms, lists and text keep a readable width. They stretched across the whole screen.
+- **Alerts** name a contact or channel link. A channel link in an alert showed the channel's key on the locked screen.
+- **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)
+- **Repeater settings** say what MeshCore's documentation says they do: TX delays, RX delay base, interference threshold (dB above the noise floor), CAD, loop detection, the three flood hop limits. Direct message acks are "1 ack" or "2 acks", not 0 or 1. The duty cycle is on the page once: the airtime factor, its old name, shows only on firmware before 1.15. The warning above 10% is gone, it is a European limit.
+- **Repeater position**: "Use my phone's location" sets latitude and longitude in one go when you stand at it.
+- **One signal scale**: the map legend and the layer keys use the words of the coverage map (Excellent, Good, Fair, Weak, Edge). They also said Strong and Middling. The legend has one name, Map legend; it was also Map guide.
+- **Drive**: "0 heard" and "Heard nothing" in place of "No echo". A packet that was only overheard says "Heard from", not "Repeaters that answered". An unknown repeater's 64-character key is under Public key, not under Short ID.
+- **A node's actions**: what you do with the node first (Ping or Trace path, its page, Administer), the planner's last. "Ping" that opened Trace path is called Trace path, and the second button for the same page is gone.
+- **The map comes back to your region**: Show my location and Start drive go back to the region you are in when you had picked another one. The map showed your streets without your repeaters.
+- **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
+- **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
+- **The same words as the website**: noise floor (it also said background noise), Common paths, and Short ID always written that way.
+- **Trace path, Telemetry and Discover** offer the contacts this phone saved last time at once. They waited about 5 seconds for the radio's list. "Just now" on these pages moves on by itself.
+- **Trace path** asks a second time by itself when nobody answers. One lost packet used to end it.
+- **Chats**: a contact or channel link reads "Contact: Ann" or "Channel: Hikers" in the message, the chat list and to a screen reader. It was the raw meshcore:// text.
+- **Contacts search** no longer says "Nothing new nearby right now" when the new nodes only do not match the search.
+- **Findings** name their repeaters where the name is known.
+- **A repeater's admin page** opens with "Administer" from its contact page too. It was called Dashboard there.
+- **Login page**: a new repeater has no guest password. The page said "hello", which is a room's.
+- **My repeaters** says "heard 98% of the last 7 days", not "98% up over 7 days".
+- **Ping** counts the seconds and no longer promises "up to 45 s", then gives up after 8.
+- **Less to read**: subtitles that repeat their title, "Off by default" next to a switch that is off, the second "free and open source" and, in a release, the second simulator are gone. iPhone-only hints no longer show on Android.
+
 ## [1.0.26+146] — 2026-12-25 — Alerts for messages already read on the radio
 
 - **Message alerts on a locked phone**: a message that arrives in a chat left open on the radio's own screen counts as read there at once. The phone then showed no alert, or took it away within seconds. It now alerts, and the alert stays until you open the app. A message read on the radio later still clears its alert.

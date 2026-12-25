@@ -6,6 +6,7 @@
 // key can use it, a switch (`progress-source`) adds "On the server": the account's history across phones and installs
 // (lib/ui/report/server_progress.dart); the two are never mixed in one set of numbers.
 // Opened from the Drives tab's progress card (ProgressCard, below).
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
@@ -148,7 +149,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return Scaffold(
       key: const Key('progress-screen'),
       appBar: AppBar(title: const Text('Your progress')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: !offered
             ? _local()
             : Column(children: [
@@ -195,7 +196,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       : _local(),
                 ),
               ]),
-      ),
+      )),
     );
   }
 }

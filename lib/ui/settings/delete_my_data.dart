@@ -322,7 +322,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(settingsEntry('delete-my-data').title)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: ListView(
           key: const Key('delete-my-data-screen'),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -424,7 +424,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
             if (_acctResult != null) result(const Key('delete-account-result'), [_acctResult!]),
           ],
         ),
-      ),
+      )),
     );
   }
 }

@@ -12,6 +12,7 @@
 //   * badge: unread MESSAGES of unmuted, non-system conversations (D19), summed by [unreadMessageTotal].
 import 'reactions.dart' show reactionReadable;
 import '../core/meshtrack/mt_wire.dart' show mtReadable;
+import 'mesh_links.dart' show withMeshLinkNames;
 import 'models.dart';
 
 /// What the avatar and its small type badge show.
@@ -156,7 +157,7 @@ List<ConversationRow> buildConversationRows({
       title: title,
       avatarSeed: ch != null ? '${ch.id}' : (contact?.publicKey ?? ConvKey.body(key)),
       lastTsMs: s?.lastTsMs,
-      preview: lastText == null ? '' : (mtReadable(lastText) ?? reactionReadable(lastText) ?? lastText),
+      preview: lastText == null ? '' : (mtReadable(lastText) ?? reactionReadable(lastText) ?? withMeshLinkNames(lastText)),
       hasDraft: hasDraft,
       unread: (s?.unread ?? 0) > 0 ? s!.unread : ((s?.markedUnread ?? false) ? 1 : 0),
       failedUnseen: failedUnseen.contains(key),

@@ -33,7 +33,7 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
   @override
   void initState() {
     super.initState();
-    if (c.state.step == MsLinkStep.idle) unawaited(c.connect());
+    if (c.state.step == MsLinkStep.idle || c.state.overBluetooth) unawaited(c.connect(wifi: true));
   }
 
   Future<void> _pair({required bool askRadio}) async {
@@ -89,14 +89,14 @@ class _MsPairingScreenState extends State<MsPairingScreen> {
           final info = st.info;
           final looking = st.step == MsLinkStep.idle || st.step == MsLinkStep.finding;
           return MsBody(listKey: const Key('ms-pairing-list'), children: [
-            if (!st.paired) const MsNote('Pair to change this radio\'s MeshSonar settings over Wi-Fi. Bluetooth keeps working as before.'),
+            if (!st.paired) const MsNote('Pair to reach this radio\'s settings over Wi-Fi too. Bluetooth keeps working as before.'),
             InsetGroup(header: 'This radio', rows: [
               MsValueRow('State', st.chip),
               MsValueRow('Key', msKeyPrefix(c.radioKey)),
               MsValueRow('Address', info?.ip ?? st.address ?? 'Unknown'),
               MsValueRow('Host', info?.host ?? 'meshsonar-${c.radioKey.substring(0, 8)}.local'),
             ]),
-            if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio) MsNotReady(c),
+            if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio) MsNotReady(c, onRetry: () => c.connect(wifi: true)),
             if (st.paired)
               InsetGroup(rows: [
                 InsetRow(

@@ -128,7 +128,7 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
     final a = skew.abs();
     if (a > 600) {
       out.add(HealthFinding('clock', Severity.fail, 'Clock is wrong',
-          'The repeater\'s clock is ${_dur(a)} ${skew > 0 ? 'ahead of' : 'behind'} your phone. Observers and the server reject announces and reports with a clock that far off.',
+          'The repeater\'s clock is ${_dur(a)} ${skew > 0 ? 'ahead of' : 'behind'} your phone. Observers and the server reject adverts and reports with a clock that far off.',
           fix: skew < 0
               ? 'Tap "Sync clock". It sets the clock forward to your radio\'s time.'
               : 'Tap "Sync clock". A repeater never sets its clock backwards by itself, so it offers a restart that sets it right.'));
@@ -185,14 +185,14 @@ List<HealthFinding> evaluateHealth(HealthInput i) {
   final flood = int.tryParse(s['flood.advert.interval'] ?? '');
   if (flood != null) {
     if (flood == 0) {
-      out.add(HealthFinding('advert', Severity.warn, 'Never announces itself',
-          'The flood announce interval is off, so the mesh only learns this repeater exists when someone sends an announce by hand.',
+      out.add(HealthFinding('advert', Severity.warn, 'Never sends an advert',
+          'The flood advert interval is off, so the mesh only learns this repeater exists when someone sends one by hand.',
           fix: 'Set it to 12 or 24 hours in Settings › Identity.', settingKey: 'flood.advert.interval'));
     } else if (flood < 6) {
-      out.add(HealthFinding('advert', Severity.info, 'Frequent announces', 'A flood announce every $flood hours uses airtime on every repeater that passes it on.',
+      out.add(HealthFinding('advert', Severity.info, 'Frequent adverts', 'A flood advert every $flood hours uses airtime on every repeater that passes it on.',
           fix: 'Most repeaters use 12 to 24 hours.', settingKey: 'flood.advert.interval'));
     } else {
-      out.add(HealthFinding('advert', Severity.ok, 'Announce interval is sensible', 'A flood announce every $flood hours.'));
+      out.add(HealthFinding('advert', Severity.ok, 'Advert interval is sensible', 'A flood advert every $flood hours.'));
     }
   }
 

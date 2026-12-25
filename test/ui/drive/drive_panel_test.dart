@@ -230,7 +230,7 @@ void main() {
       expect(find.text('Start drive'), findsOneWidget);
     });
 
-    testWidgets('driving: hero shows "Listening" then the repeaters that heard the last ping, and "No echo" in warning colour', (tester) async {
+    testWidgets('driving: hero shows "Listening" then the repeaters that heard the last ping, and "0 heard" in warning colour', (tester) async {
       final h = await pumpDrive(tester, size: const Size(402, 874), navBar: 106, safeBottom: 34, drive: true);
       expect(find.byKey(const Key('dock-hero-listening')), findsOneWidget);
       h.engines.single.emit(heardPing('p1', const [Echo(repeater: 'a1', snrDb: 3), Echo(repeater: 'b2', snrDb: 1), Echo(repeater: 'a1', snrDb: 2)]));
@@ -240,7 +240,7 @@ void main() {
       h.engines.single.emit(silentPing('p2'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.widget<Text>(find.byKey(const Key('dock-hero'))).data, '0');
-      expect(tester.widget<Text>(find.byKey(const Key('dock-hero-caption'))).data, startsWith('No echo'));
+      expect(tester.widget<Text>(find.byKey(const Key('dock-hero-caption'))).data, startsWith('heard'));
       final c = AppColorsProbe.warning(tester.element(find.byKey(const Key('dock-hero'))));
       expect(tester.widget<Text>(find.byKey(const Key('dock-hero'))).style!.color, c);
       await end(tester, h);

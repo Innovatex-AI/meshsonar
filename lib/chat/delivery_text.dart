@@ -30,11 +30,11 @@ String describeFailure(ChatMessage m, List<DeliveryAttempt> attempts) {
   final flood = mine.where((a) => a.routeKnown && a.route == Route.flood).length;
   final String how;
   if (direct > 0 && flood > 0) {
-    how = '$direct along the route your radio had, then $flood to everyone nearby';
+    how = '$direct along the path your radio had, then $flood by flood';
   } else if (direct > 0) {
-    how = 'all direct along the route your radio had';
+    how = 'all direct along the path your radio had';
   } else if (flood > 0) {
-    how = 'all to everyone nearby (your radio has no route to them)';
+    how = 'all by flood (your radio has no path to them)';
   } else {
     how = 'your radio did not say how they went';
   }
@@ -47,7 +47,7 @@ String describeFailure(ChatMessage m, List<DeliveryAttempt> attempts) {
 String _clock(int ms) => tf.timeOfDay(DateTime.fromMillisecondsSinceEpoch(ms), seconds: true);
 
 /// How a try went out, in the radio's own words: "direct" / "flood", or "route not reported" when its reply was lost.
-String describeTryRoute(DeliveryAttempt a) => !a.routeKnown ? 'route not reported' : (a.route == Route.flood ? 'flood' : 'direct');
+String describeTryRoute(DeliveryAttempt a) => !a.routeKnown ? 'path not reported' : (a.route == Route.flood ? 'flood' : 'direct');
 
 /// What became of a try, in plain words. [m] is its message and [last] marks the newest try (for rows from before build 77,
 /// which have no stored outcome).
@@ -86,6 +86,6 @@ String describeTryOutcome(DeliveryAttempt a, ChatMessage m, {required bool last}
   final outcome = describeTryOutcome(a, m, last: last);
   final acked = a.outcome == TryOutcome.confirmed || (a.outcome == null && outcome.startsWith('confirmed'));
   final num = a.outcome == null ? n : a.attempt;
-  final reset = a.resetBefore ? ' · after clearing the route' : '';
+  final reset = a.resetBefore ? ' · after clearing the path' : '';
   return (text: 'Try $num · ${describeTryRoute(a)}$reset · ${(formatTime ?? _clock)(a.sentAtMs)} · $outcome', acked: acked);
 }

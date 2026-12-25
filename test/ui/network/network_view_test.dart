@@ -51,7 +51,7 @@ class FakeNetworkRadio implements NetworkRadio {
   @override
   Future<({bool ok, String message})> announce({required bool wide}) async {
     announces.add(wide);
-    return (ok: true, message: wide ? 'Announced to the whole mesh.' : 'Local announce sent.');
+    return (ok: true, message: wide ? 'Advert sent to the whole mesh.' : 'Local advert sent.');
   }
 
   @override
@@ -177,7 +177,7 @@ void main() {
       await pump(tester);
       expect(find.byKey(const Key('network-empty')), findsOneWidget);
       expect(find.text('No repeaters heard yet'), findsOneWidget);
-      expect(find.text('They appear after they announce themselves.'), findsOneWidget);
+      expect(find.text('They appear after their next advert.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('network-empty-advert')));
       await tester.pump();
       expect(radio.announces, [false]);

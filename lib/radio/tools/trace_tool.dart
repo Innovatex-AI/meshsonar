@@ -361,7 +361,11 @@ class TraceTool with ToolChanges {
   }
 
   /// Runs the trace over [stops] exactly as given (see [thereAndBack]). Never throws: every outcome is a [TraceResult].
-  Future<TraceResult> run(List<TraceStop> stops, {int hashSize = 2, ({double lat, double lon})? origin, Iterable<RadioContact> known = const []}) async {
+  /// A trace nobody answers goes out again, [tries] times in all: one lost packet on the way is enough to end it.
+  Future<TraceResult> run(List<TraceStop> stops, {int hashSize = 2, ({double lat, double lon})? origin, Iterable<RadioContact> known = const [], int tries = 1}) =>
+      _run(stops, hashSize, origin, known, 1, tries);
+
+  Future<TraceResult> _run(List<TraceStop> stops, int hashSize, ({double lat, double lon})? origin, Iterable<RadioContact> known, int attempt, int tries) async {
     final now = _clock();
     final id = now.microsecondsSinceEpoch.toString();
     TraceResult fail(TraceStatus s, String detail) =>
@@ -369,7 +373,7 @@ class TraceTool with ToolChanges {
 
     if (!radio.isConnected) return _done(fail(TraceStatus.notConnected, 'No radio is connected.'));
     if (stops.isEmpty) return _done(fail(TraceStatus.invalid, 'Pick at least one repeater for the path.'));
-    if (stops.length > maxTracePathHops) return _done(fail(TraceStatus.invalid, 'This route is too long to trace.'));
+    if (stops.length > maxTracePathHops) return _done(fail(TraceStatus.invalid, 'This path is too long to trace.'));
     if (!traceHashSizes.contains(hashSize)) return _done(fail(TraceStatus.invalid, 'A trace uses 1 or 2 byte path hashes.'));
     if (_running) return fail(TraceStatus.tooSoon, 'A trace is already running.');
     final wait = cooldown();
@@ -401,12 +405,18 @@ class TraceTool with ToolChanges {
       final data = await waiter.wait(wait);
       sw.stop();
       if (data == null && !radio.isConnected) return _done(fail(TraceStatus.notConnected, 'The radio disconnected before an answer came.'));
+      if (data == null && attempt < tries) {
+        waiter.cancel();
+        _running = false;
+        _lastRunAt = null;
+        return await _run(stops, hashSize, origin, known, attempt + 1, tries);
+      }
       if (data == null) {
         return _done(TraceResult(
             id: id,
             at: now,
             status: TraceStatus.silent,
-            detail: 'No answer in ${(wait.inMilliseconds / 1000).toStringAsFixed(0)} s. A repeater on the path may be off or out of range, '
+            detail: '${attempt == 1 ? 'No answer' : 'Asked twice, no answer'} in ${(wait.inMilliseconds / 1000).toStringAsFixed(0)} s. A repeater on the path may be off or out of range, '
                 'or your radio cannot hear the last one.',
             hashSize: hashSize,
             estTimeoutMs: reply.estTimeoutMs,

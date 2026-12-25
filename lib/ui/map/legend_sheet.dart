@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/coverage_v2.dart';
 import '../../core/network_coverage.dart';
+import '../../core/signal_scale.dart' show signalWord;
 import '../app.dart' show AppScope;
 import '../claims/claim_widgets.dart' show OwnedByYouChip;
 import '../theme.dart';
@@ -148,7 +149,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
           children: [
             Row(
               children: [
-                Expanded(child: Semantics(header: true, child: Text('Map guide', style: t.textTheme.titleLarge))),
+                Expanded(child: Semantics(header: true, child: Text('Map legend', style: t.textTheme.titleLarge))),
                 if (widget.onDone != null)
                   TextButton(key: const Key('legend-done'), onPressed: widget.onDone, child: const Text('Done')),
               ],
@@ -223,17 +224,17 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
         LegendRow(
           id: 'ping-strong',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: 10), shape: SwatchShape.dot),
-          title: 'Strong, +10 dB or better',
+          title: '${signalWord(10)}, +10 dB or better',
         ),
         LegendRow(
           id: 'ping-mid',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: 0), shape: SwatchShape.dot),
-          title: 'Middling, about 0 dB',
+          title: '${signalWord(0)}, about 0 dB',
         ),
         LegendRow(
           id: 'ping-weak',
           swatch: LegendSwatch(color: mc.forPing(heard: true, snr: -10), shape: SwatchShape.dot),
-          title: 'Weak, -10 dB or worse',
+          title: '${signalWord(-10)}, -10 dB or worse',
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Gap.xs),

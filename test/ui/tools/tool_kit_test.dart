@@ -81,7 +81,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: CooldownButton(
-            label: 'Announce nearby',
+            label: 'Zero-hop advert',
             icon: Icons.campaign,
             cooldown: () => now.isBefore(until) ? until.difference(now) : null,
             onPressed: () => taps++,
@@ -96,7 +96,7 @@ void main() {
       now = now.add(const Duration(seconds: 4));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
-      expect(find.text('Announce nearby'), findsOneWidget);
+      expect(find.text('Zero-hop advert'), findsOneWidget);
       await tester.tap(find.byType(FilledButton));
       expect(taps, 1);
       expect(tester.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(48));

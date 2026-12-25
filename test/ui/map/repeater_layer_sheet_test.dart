@@ -223,7 +223,7 @@ void main() {
       expect(find.text('Repeater'), findsOneWidget);
       // Build 77: the one time formatter (the person's own day).
       expect(find.text('3 h ago (${tf.dateOnly(now.subtract(const Duration(hours: 3)))})'), findsOneWidget);
-      expect(find.text('Last announce'), findsOneWidget);
+      expect(find.text('Last advert'), findsOneWidget);
       expect(find.text('1.1 km'), findsOneWidget);
       expect(find.text(attribution), findsOneWidget);
       final keyText = t.widget<RichText>(find.descendant(of: find.byKey(const Key('repeater-sheet-key')), matching: find.byType(RichText)));

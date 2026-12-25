@@ -890,7 +890,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       // The server's sentence is internals (counts, thresholds): one plain line, the sentence behind Details.
       if (_c.nodeListTrusted == false)
         (
-          'Routes are hidden: not enough hops match known nodes yet.',
+          'Paths are hidden: not enough hops match known nodes yet.',
           _c.nodeListReason,
         ),
       if (_c.note case final n?) brief(n),
@@ -1275,7 +1275,7 @@ class _Legend extends StatelessWidget {
       color: t.colorScheme.onSurfaceVariant,
     );
     return Semantics(
-      label: 'Route lines: solid, known hop. Dashed, likely hop. Faint dotted, hop nobody can place.',
+      label: 'Path lines: solid, known hop. Dashed, likely hop. Faint dotted, hop nobody can place.',
       excludeSemantics: true,
       child: Wrap(
         spacing: 12,
@@ -1516,7 +1516,7 @@ class _FeedRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
         ),
         icon: const Icon(Icons.route, size: 18),
-        label: const Text('Map', semanticsLabel: 'Draw its route on the map'),
+        label: const Text('Map', semanticsLabel: 'Draw its path on the map'),
         onPressed: onDraw,
       ),
     );

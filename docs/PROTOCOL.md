@@ -1154,6 +1154,17 @@ A radio running MeshSonar Firmware is plain MeshCore companion v1.18.0 over Blue
 - **Tokens:** `flutter_secure_storage`, keyed by radio key, never logged, redacted in diagnostics; a 401 drops the token.
 - **Privacy:** nothing from the radio API is sent to MeshSonar servers by the app; the radio uploads its own data. The radio's wardrive log is observed packets, never pings.
 
+### 17.1 The same API over Bluetooth (radio firmware 2.4.6 or newer)
+
+`lib/radio/radio_bt_api.dart` (frames), `lib/core/msradio/ms_bt_client.dart` (an http client over them, so `MsRadioApi` and every screen stay as they are). `MsRadioController.connect` asks `GET /info` this way first and looks on the local network only when the radio answers ERR 1 (older firmware) or not at all.
+
+| Frame | Layout |
+|---|---|
+| `0xF4` API_REQ, app to radio | id u8, part u8 (from 0), parts u8, bytes. Joined: `GET /status` or `POST /settings`, a newline, the form body (1,024 bytes at most) |
+| `0xFC` API_RESP, radio to app | id u8, part u8, parts u8, bytes. Joined: HTTP status u16, the JSON body |
+
+A frame is 172 bytes at most, one request at a time, parts in order. No token: the Bluetooth link is paired with the radio's PIN. Files (map pack, firmware, log) use section 18. Only a radio that runs MeshSonar Firmware is ever asked.
+
 ## 18. MeshSonar radio store and hand off (`lib/radio/radio_backlog.dart`, `lib/core/mqtt/radio_handoff.dart`)
 
 MeshSonar radios only (DEVICE_INFO `...-ms<ver>`). Little-endian. App to radio (written with `MeshCoreCompanionLink.sendNoReply`;

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../radio/tools/device_settings.dart';
-import '../design/app_surfaces.dart' show showAppToast;
+import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../design/tokens.dart';
 import '../theme.dart' show numberStyle;
 
@@ -66,7 +66,7 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
     return Scaffold(
       key: const Key('device-console'),
       appBar: AppBar(title: const Text('Console')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: Column(children: [
           Expanded(
             child: _entries.isEmpty
@@ -144,7 +144,7 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
             ]),
           ),
         ]),
-      ),
+      )),
     );
   }
 }

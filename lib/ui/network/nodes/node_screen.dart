@@ -6,8 +6,8 @@
 // app bar has the favourite star and Share (the region-host web link); the bell was removed in build 77 (it saved a
 // watch that never alerted).
 // Tools next to the data they answer (Round 2 N-U3): "See who shares this ID" on the short ID row opens the Prefix
-// Tool with it; a repeater or room, with a radio connected, gets a "With your radio" block ("Test the path to it",
-// "Read its battery").
+// Tool with it; a repeater or room, with a radio connected, gets a "With your radio" block ("Read its battery"; Trace path is
+// among the actions).
 // `/v1` not live: today's region-repeater fills identity, health, SNR trend, packet types, heard by and neighbours;
 // paths, reach, clock and battery do not exist there and stay hidden. Offline: the stored copy with "Offline - as of".
 import 'dart:async';
@@ -36,7 +36,6 @@ import '../../repeater_reach_section.dart';
 import '../../tools/contact_ref.dart';
 import '../../tools/telemetry_screen.dart';
 import '../../tools/tools_host.dart';
-import '../../tools/trace_screen.dart';
 import '../../your_drives_section.dart';
 import '../../theme.dart';
 import '../network_context.dart';
@@ -230,8 +229,8 @@ class NodePageBody extends StatelessWidget {
             : switch (d.positionReason) {
                 'hidden_by_owner' => 'Position hidden by the owner',
                 'off_map' => offMapLine(d.offMap),
-                'invalid' => 'The announced position is not valid',
-                _ => 'Never announced a position',
+                'invalid' => 'The position in its advert is not valid',
+                _ => 'No advert with a position yet',
               };
     final heard = d.lastHeardAt ?? d.health?.lastHeardAt;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,7 +256,7 @@ class NodePageBody extends StatelessWidget {
     final col = d.hashSize == null ? null : d.collisions[(d.hashSize ?? 1).toString()];
     // The ID this node uses on air: its own size when known, else the one-byte one.
     final shortId = d.prefixes['${d.hashSize ?? 1}'] ?? d.prefixes['1'] ?? d.prefix;
-    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last announce', children: [
+    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last advert', children: [
       KvRow('Short ID in packets', [d.prefixes['1'] ?? d.prefix, ?d.prefixes['2'], ?d.prefixes['3']].join(' · ')),
       if (shortId.isNotEmpty)
         PageLink(
@@ -268,9 +267,9 @@ class NodePageBody extends StatelessWidget {
         ),
       if (d.hashSize != null)
         KvRow('Short ID size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
-      if (col != null) KvRow('Shares its short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
+      if (col != null) KvRow('Shares its Short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
-      if (d.lastAdvertAt != null) KvRow('Last announce', relativeTime(d.lastAdvertAt)),
+      if (d.lastAdvertAt != null) KvRow('Last advert', relativeTime(d.lastAdvertAt)),
       if (d.claimed == true) const KvRow('Claimed', 'Claimed by its owner'),
     ]);
   }
@@ -405,7 +404,7 @@ class NodePageBody extends StatelessWidget {
 
   Widget _paths(BuildContext context, NodePage p) {
     final t = Theme.of(context);
-    return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Routes packets took through this node · tap one for a sample packet', children: [
+    return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Paths packets took through this node · tap one for a sample packet', children: [
       NodeMoreList(id: 'paths', children: [
       for (final r in p.paths!)
         AppListTile(
@@ -492,7 +491,7 @@ class NodePageBody extends StatelessWidget {
         if (r.differsFromNearby) const KvRow('Note', 'Its radio settings differ from nearby nodes'),
       ]);
 
-  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent announcements', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
+  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent adverts', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
         for (final a in d.recentAdverts.take(10))
           AppListTile(
             contentPadding: EdgeInsets.zero,
@@ -512,8 +511,8 @@ class NodePageBody extends StatelessWidget {
 /// be read. `partial` and `stale` are not printed: the page already hides every section it has no data for.
 bool nodeStatusNoteShown(RegionDataState state) => state == RegionDataState.pending || state == RegionDataState.unavailable;
 
-/// "With your radio" on a repeater or room page (Round 2 N-U3): the two radio tools that answer "can I reach it?" and
-/// "what is its battery?", opened for this node. Shown only while a radio is connected: with none there is nothing to
+/// "With your radio" on a repeater or room page (Round 2 N-U3): the radio tool that answers "what is its battery?",
+/// opened for this node ("can I reach it?" is Trace path, among the actions). Shown only while a radio is connected: with none there is nothing to
 /// do here, and the Tools list says how to connect one.
 class _WithYourRadio extends StatelessWidget {
   final NodeRef node;
@@ -538,11 +537,6 @@ class _WithYourRadio extends StatelessWidget {
         void open(Widget page, String route) => Navigator.of(context).push(MaterialPageRoute<void>(settings: RouteSettings(name: route), builder: (_) => page));
         return NodeSection(id: 'with-radio', title: 'With your radio', children: [
           Text('Using ${name == null || name.isEmpty ? 'your connected radio' : name}.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          PageLink(
-              id: 'node-radio-trace',
-              label: 'Test the path to it',
-              detail: 'Sends one small packet to it and shows how well each repeater heard it',
-              onTap: () => open(TraceScreen(contact: ContactRef.fromNode(node)), '/tools/radio-trace')),
           PageLink(
               id: 'node-radio-telemetry',
               label: 'Read its battery',

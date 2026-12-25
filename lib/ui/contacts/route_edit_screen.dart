@@ -165,7 +165,7 @@ class _RouteEditScreenState extends State<RouteEditScreen> {
       return;
     }
     AppHaptics.success();
-    showAppToast(context, 'Route saved on your radio', kind: AppToastKind.success);
+    showAppToast(context, 'Path saved on your radio', kind: AppToastKind.success);
     Navigator.of(context).pop(true);
   }
 
@@ -176,7 +176,7 @@ class _RouteEditScreenState extends State<RouteEditScreen> {
     if (hit == null) return null;
     final mine = _hops.firstWhere((s) => s.key.startsWith(hit.hash)).name;
     final other = hit.nodes.firstWhere((n) => n.name != mine, orElse: () => hit.nodes.last).name;
-    return '$mine and $other look the same to your radio. The route still works when only one of them is in range.';
+    return '$mine and $other look the same to your radio. The path still works when only one of them is in range.';
   }
 
   @override
@@ -194,7 +194,7 @@ class _RouteEditScreenState extends State<RouteEditScreen> {
       appBar: CupertinoNavigationBar(
         backgroundColor: col.bg,
         border: null,
-        middle: const Text('Set route'),
+        middle: const Text('Set path'),
         trailing: CupertinoButton(
           key: const Key('route-edit-save'),
           padding: EdgeInsets.zero,
@@ -239,7 +239,7 @@ class _RouteEditScreenState extends State<RouteEditScreen> {
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin + Gap.l),
-                  child: Text(full ? 'That is the longest route a radio can hold.' : 'No repeater by that name.', style: AppType.footnote.copyWith(color: col.textMuted)),
+                  child: Text(full ? 'That is the longest path a radio can hold.' : 'No repeater by that name.', style: AppType.footnote.copyWith(color: col.textMuted)),
                 )
               else
                 ProfileGroup(rows: [

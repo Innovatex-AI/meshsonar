@@ -163,7 +163,7 @@ class PingTool {
         return fail(PingStatus.notConnected, 'The radio disconnected.');
       }
       if (reply is ErrFrame) {
-        if (reply.code == ErrCode.unsupportedCmd) return fail(PingStatus.unsupported, 'This radio\'s firmware cannot search for a route.');
+        if (reply.code == ErrCode.unsupportedCmd) return fail(PingStatus.unsupported, 'This radio\'s firmware cannot search for a path.');
         if (reply.code == ErrCode.notFound) return fail(PingStatus.refused, 'The radio does not have this contact.');
         return fail(PingStatus.refused, 'The radio refused.');
       }

@@ -26,6 +26,7 @@ import '../chat/chat_service.dart';
 import '../chat/delivery_state.dart' show StatusWords;
 import '../chat/contact_manager.dart' show ContactSyncState;
 import '../chat/events.dart';
+import '../chat/mesh_links.dart' show withMeshLinkNames;
 import '../chat/models.dart';
 import '../core/meshtrack/mt_wire.dart' show MtPosition, mtReadable, parseMeshTrack;
 import '../core/photo_api.dart' show photoIdOf;
@@ -39,7 +40,8 @@ final RegExp _linkTail = RegExp(r'[.,;:!?)\]]+$');
 /// What a notification or an in-app banner says for message text [raw] instead of the raw text (round 3 C-U1, round 5
 /// A1). A MeshSonar photo link reads "Photo" ("2 photos"), with the rest of the text after it as the caption: "Photo:
 /// at the trailhead"; so a private photo's address and key are never shown. A MeshTrack machine message ("MT1 @86GV…
-/// s40 c46") reads as words: "Shared their position". Anything else is the text itself.
+/// s40 c46") reads as words: "Shared their position"; a contact or channel link by its name, never with the channel's
+/// key. Anything else is the text itself.
 String alertPreviewText(String raw) {
   final mt = mtReadable(raw);
   if (mt != null) {
@@ -47,7 +49,8 @@ String alertPreviewText(String raw) {
     return mt.endsWith(tail) ? mt.substring(0, mt.length - tail.length) : mt;
   }
   var photos = 0;
-  final rest = raw.replaceAllMapped(_linkRe, (m) {
+  final named = withMeshLinkNames(raw);
+  final rest = named.replaceAllMapped(_linkRe, (m) {
     final all = m.group(0)!;
     final tail = _linkTail.firstMatch(all)?.group(0) ?? '';
     final link = all.substring(0, all.length - tail.length);
@@ -55,7 +58,7 @@ String alertPreviewText(String raw) {
     photos++;
     return tail;
   });
-  if (photos == 0) return hidePrivatePhotoLinks(raw);
+  if (photos == 0) return hidePrivatePhotoLinks(named);
   final caption = hidePrivatePhotoLinks(rest).replaceAll(RegExp(r'[ \t]{2,}'), ' ').trim();
   final label = photos == 1 ? 'Photo' : '$photos photos';
   return caption.isEmpty || RegExp(r'^[.,;:!?)\]]+$').hasMatch(caption) ? label : '$label: $caption';
@@ -348,7 +351,7 @@ class AlertCoordinator extends ChangeNotifier {
       case ChatEventKind.messageUpdated:
         await handleUpdated(e.messageId);
       case ChatEventKind.nodeDiscovered:
-        if (prefs.newNodes && e.convKey != null) await notice(NoticeKind.newNode, 'New node nearby', '${e.name ?? 'A node'} announced itself. Add it in Contacts.', key: e.convKey);
+        if (prefs.newNodes && e.convKey != null) await notice(NoticeKind.newNode, 'New node nearby', '${e.name ?? 'A node'} sent its first advert. Add it in Contacts.', key: e.convKey);
       default:
         break;
     }

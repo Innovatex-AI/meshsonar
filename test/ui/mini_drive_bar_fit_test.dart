@@ -137,7 +137,7 @@ void main() {
     }
     // The spoken sentence and the long words are unchanged.
     await status(const EngineStatus(EngineState.pinging));
-    expect(miniBarSummary(h.state).waiting, 'Listening for echoes');
+    expect(miniBarSummary(h.state).waiting, 'Listening for repeaters');
     expect(miniBarSummary(h.state).counts, '1 ping · 1 heard');
     await status(const EngineStatus(EngineState.driving));
     await finish(tester, h);

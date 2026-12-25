@@ -140,7 +140,7 @@ void main() {
       expect(find.text('Packets per hour'), findsOneWidget);
       expect(find.byKey(const Key('overview-hops-0')), findsOneWidget);
       expect(find.text('Heard direct'), findsOneWidget);
-      expect(find.text('Announce'), findsOneWidget, reason: 'plain names, not ADVERT');
+      expect(find.text('Advert'), findsOneWidget, reason: 'plain names, not ADVERT');
       expect(find.text('Channel message'), findsOneWidget);
       expect(find.textContaining('GRP_TXT'), findsNothing);
       // The server sends one row per type number without a name; they are one row here.

@@ -180,7 +180,7 @@ class _MessageDetailsState extends State<MessageDetails> {
         // Plain word first (D6); this is where the numbers live.
         if (m.snr != null || m.rssi != null)
           ('Signal', [if (m.snr != null) signalWord(m.snr!), if (m.snr != null) 'SNR ${m.snr!.toStringAsFixed(1)} dB', if (m.rssi != null) 'RSSI ${m.rssi} dBm'].join(' · ')),
-        if (isChannel && repeats.length > 1) ('Arrived by', '${repeats.length} routes'),
+        if (isChannel && repeats.length > 1) ('Arrived by', '${repeats.length} paths'),
         ('Sent', shown.adjusted ? '${_day(shown.ms)} · Adjusted' : _day(shown.ms)),
         if (shown.adjusted) ('Original send time', _day(m.tsSender * 1000)),
         ('Received', _day(m.tsLocalMs)),
@@ -214,12 +214,12 @@ class _MessageDetailsState extends State<MessageDetails> {
             padding: EdgeInsets.zero,
             minimumSize: Size.square(Hit.of(context)),
             onPressed: () {
-              if (!openPathInspector(context, info.nodes)) showAppToast(context, 'Open Tools › Network explorer › Tools to work out the likely route.');
+              if (!openPathInspector(context, info.nodes)) showAppToast(context, 'Open Tools › Network explorer › Tools to work out the likely path.');
             },
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               AppSymbolIcon(AppSymbols.route, size: 18, color: c.accent),
               const SizedBox(width: Gap.xs),
-              Flexible(child: Text('Work out the likely route', style: AppType.body.copyWith(color: c.accent))),
+              Flexible(child: Text('Work out the likely path', style: AppType.body.copyWith(color: c.accent))),
             ]),
           ),
         if (info.nodes.isNotEmpty || info.chips.length > 1) const SizedBox(height: Gap.m),
@@ -229,13 +229,13 @@ class _MessageDetailsState extends State<MessageDetails> {
             padding: EdgeInsets.zero,
             minimumSize: Size.square(Hit.of(context)),
             onPressed: () => MessagePathMapScreen.open(context,
-                title: isChannel && m.isOutgoing ? 'Repeaters that relayed it' : (m.isOutgoing ? 'Route it took' : 'How it reached you'),
+                title: isChannel && m.isOutgoing ? 'Repeaters that relayed it' : (m.isOutgoing ? 'Path it took' : 'How it reached you'),
                 nodes: mapNodes,
                 connect: !(isChannel && m.isOutgoing)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               AppSymbolIcon(AppSymbols.map, size: 18, color: c.accent),
               const SizedBox(width: Gap.xs),
-              Text('Route on map', style: AppType.body.copyWith(color: c.accent)),
+              Text('Path on map', style: AppType.body.copyWith(color: c.accent)),
             ]),
           ),
           const SizedBox(height: Gap.s),
@@ -410,7 +410,7 @@ class _HopDiagram extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return Semantics(
-      label: 'Route: ${info.chips.join(', ')}',
+      label: 'Path: ${info.chips.join(', ')}',
       child: ExcludeSemantics(
         child: Wrap(
           key: const Key('hop-diagram'),

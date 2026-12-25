@@ -536,7 +536,7 @@ class _DockHeroState extends State<DockHero> with DriveClock {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(none ? 'No echo · $ago' : 'heard · $ago', key: const Key('dock-hero-caption'), maxLines: 1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: none ? c.warning : c.textPrimary)),
+              child: Text('heard · $ago', key: const Key('dock-hero-caption'), maxLines: 1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: none ? c.warning : c.textPrimary)),
             ),
           ],
         ),

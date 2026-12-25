@@ -193,6 +193,86 @@ void main() {
   });
 
   group('MeshSonar radio page', () {
+    testWidgets('the Bluetooth link drops with a page open: it says so, and works again by itself once the radio is back', (tester) async {
+      final radio = FakeMsRadio();
+      MsRadioLink link() => MsRadioLink(caps: msCaps, key: radio.keyHex, bluetooth: radio.bluetoothApi(), session: Object());
+      MsRadioLink? now = link();
+      late MsRadioController c;
+      MsRadioHost.debugLink = (_) => now;
+      MsRadioHost.debugMake = (l) => c = MsRadioController.forCaps(l.caps,
+          radioKey: l.key,
+          secrets: InMemoryMsSecretKv(),
+          bluetooth: MsBtClient(MsRadioHost.liveBluetooth),
+          client: MockClient((r) async => throw http.ClientException('no Wi-Fi')))!;
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
+      await tester.pumpAndSettle();
+      expect(find.text('Bluetooth'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('more-meshsonar-radio')));
+      await tester.pumpAndSettle();
+      await tapUntil(tester, find.byKey(const Key('ms-section-sharing')), find.byType(MsSharingScreen));
+
+      now = null;
+      MsRadioHost.instance.linkChanged(null);
+      await expectLater(c.api!.info(), throwsA(isA<MsRadioError>()));
+
+      now = link();
+      final asked = radio.requests.length;
+      MsRadioHost.instance.linkChanged(now);
+      await tester.pumpAndSettle();
+      expect(c.state.overBluetooth, isTrue);
+      expect(c.state.paired, isTrue);
+      expect(radio.requests.length, greaterThan(asked));
+      expect((await c.api!.info()).key, radio.keyHex);
+      expect(find.byKey(const Key('ms-no-answer')), findsNothing);
+      expect(MsRadioHost.instance.made, 1);
+    });
+
+    testWidgets('settings over Bluetooth: every section open at once, nothing asked on the network, the log goes to the transfer page', (tester) async {
+      final radio = FakeMsRadio();
+      final network = <String>[];
+      final c = MsRadioController.forCaps(msCaps,
+          radioKey: radio.keyHex,
+          secrets: InMemoryMsSecretKv(),
+          bluetooth: radio.bluetoothClient(),
+          client: MockClient((r) async {
+            network.add('${r.url}');
+            throw http.ClientException('no Wi-Fi');
+          }))!;
+      await settle(tester, c.connect());
+      expect(c.state.overBluetooth, isTrue);
+      await pumpHome(tester, MsRadioPage(controller: c), h: Harness());
+      expect(find.text('Bluetooth'), findsOneWidget);
+      expect(find.text('Pair first to open the rest.'), findsNothing);
+      await tapUntil(tester, find.byKey(const Key('ms-section-sharing')), find.byType(MsSharingScreen));
+      expect(find.byKey(const Key('ms-not-on-wifi')), findsNothing);
+      expect(radio.requests, contains('GET /api/app/v1/uplink'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(network, isEmpty);
+      // Pairing is for Wi-Fi; coming back without a pairing keeps Bluetooth.
+      await tapUntil(tester, find.byKey(const Key('ms-section-pairing')), find.byKey(const Key('ms-not-on-wifi')));
+      expect(network, isNotEmpty);
+      await tester.pageBack();
+      for (var i = 0; i < 40 && !c.state.overBluetooth; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(c.state.overBluetooth, isTrue);
+      expect(find.text('Bluetooth'), findsOneWidget);
+      c.dispose();
+    });
+
+    testWidgets('firmware without settings over Bluetooth: the Wi-Fi way as before', (tester) async {
+      final rig = Rig();
+      final c = MsRadioController.forCaps(msCaps,
+          radioKey: rig.radio.keyHex, sign: rig.radio.sign, client: rig.client, browser: rig.radio.browser, secrets: rig.secrets,
+          bluetooth: rig.radio.bluetoothClient(knows: false))!;
+      await settle(tester, c.connect());
+      expect(c.state.step, MsLinkStep.notPaired);
+      expect(c.state.overBluetooth, isFalse);
+      c.dispose();
+    });
+
     testWidgets('lists the sections in order; Owner link only with radio proof; before pairing only Pairing opens', (tester) async {
       final rig = Rig();
       final c = rig.make();

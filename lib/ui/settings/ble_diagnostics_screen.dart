@@ -71,7 +71,7 @@ class _BleDiagnosticsScreenState extends State<BleDiagnosticsScreen> {
     final s = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Background Bluetooth test')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
           child: ValueListenableBuilder<AlertsRuntime?>(
         valueListenable: AlertsHost.runtime,
         builder: (context, rt, _) {
@@ -184,7 +184,7 @@ class _BleDiagnosticsScreenState extends State<BleDiagnosticsScreen> {
             },
           );
         },
-      )),
+      ))),
     );
   }
 

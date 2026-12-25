@@ -2,6 +2,7 @@
 // they most likely stand for, best first (POST /v1/tools/path-inspect). Hops may be separated by spaces, commas or
 // arrows; a parse error shows under the field. A candidate under the server's threshold is labelled Speculative in
 // words. Tapping a hop opens the node.
+import '../../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
@@ -113,7 +114,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
       frameKey: const Key('tool-path'),
       title: 'Path inspector',
       onClose: widget.onClose,
-      body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+      body: PageColumn(child: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           TextField(
             key: const Key('path-hops'),
             controller: _text,
@@ -126,7 +127,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             decoration: InputDecoration(
               labelText: 'Hops from a packet, in order',
               hintText: 'a1 3f c4',
-              helperText: 'The short IDs in a packet\'s path. Spaces, commas or > between them.',
+              helperText: 'The Short IDs in a packet\'s path. Spaces, commas or > between them.',
               helperMaxLines: 2,
               border: const OutlineInputBorder(),
               errorText: _inputError,
@@ -174,7 +175,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             key: const Key('path-inspect'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: _busy ? null : _run,
-            child: Text(_busy ? 'Finding routes…' : 'Find routes'),
+            child: Text(_busy ? 'Finding paths…' : 'Find paths'),
           ),
           if (_busy && r == null) Padding(padding: const EdgeInsets.only(top: Gap.xl), child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160), child: const AppLoadingView(label: 'Matching the hops to repeaters'))),
           if (_error != null) ...[
@@ -187,11 +188,11 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
           if (r == null && !_busy && _error == null)
             Padding(
               padding: const EdgeInsets.only(top: Gap.l),
-              child: Text('You get the most likely full routes, best first, each on a map. Tap a repeater in a route to open it.',
+              child: Text('You get the most likely full paths, best first, each on a map. Tap a repeater in a path to open it.',
                   key: const Key('path-idle'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ),
           if (r != null) ..._results(context, r),
-        ]),
+        ])),
     );
   }
 
@@ -223,14 +224,14 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
         const AppEmptyView(
           key: Key('path-none'),
           symbol: AppSymbols.exclamationCircle,
-          title: 'No route found',
+          title: 'No path found',
           message: 'No known repeaters in this region match these hops in this order. Check for a typo, or a hop that is out of order.',
         ),
       ];
     }
     return [
       const SizedBox(height: Gap.l),
-      Semantics(header: true, child: Text('${r.candidates.length} likely route${r.candidates.length == 1 ? '' : 's'} for ${_asked.join(' → ')}', style: t.textTheme.titleMedium)),
+      Semantics(header: true, child: Text('${r.candidates.length} likely path${r.candidates.length == 1 ? '' : 's'} for ${_asked.join(' → ')}', style: t.textTheme.titleMedium)),
       if (r.unknownHops.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
@@ -253,14 +254,14 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
       if (spec.placed.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: Gap.xs),
-          child: Text('Map: none of this route\'s hops has a position here, so there is nothing to draw.', key: const Key('path-map-none'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          child: Text('Map: none of this path\'s hops has a position here, so there is nothing to draw.', key: const Key('path-map-none'), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         )
       else ...[
         StillPathMap(
           key: Key('path-map-${c.rank}'),
           spec: spec,
           style: style,
-          semanticLabel: 'Route ${c.rank} on the map: ${spec.placed.length} of ${spec.hops.length} hops placed.',
+          semanticLabel: 'Path ${c.rank} on the map: ${spec.placed.length} of ${spec.hops.length} hops placed.',
           repeaters: nodes,
         ),
         Padding(padding: const EdgeInsets.only(top: Gap.xs), child: PathKey(style: style, unplaced: unplaced.length, total: spec.hops.length)),
@@ -284,7 +285,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Semantics(
           button: true,
-          label: 'Route ${c.rank}, $facts${c.speculative ? ', a guess' : ''}. $names. ${open ? 'Hide' : 'Show'} the hops.',
+          label: 'Path ${c.rank}, $facts${c.speculative ? ', a guess' : ''}. $names. ${open ? 'Hide' : 'Show'} the hops.',
           excludeSemantics: true,
           child: InkWell(
             key: Key('path-candidate-${c.rank}-toggle'),
@@ -297,7 +298,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Wrap(spacing: Gap.s, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        Text('Route ${c.rank}', style: t.textTheme.titleSmall),
+                        Text('Path ${c.rank}', style: t.textTheme.titleSmall),
                         Text(facts, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                         if (c.speculative) const ToolPill('A guess'),
                       ]),

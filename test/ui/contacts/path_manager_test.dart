@@ -74,7 +74,7 @@ void main() {
     testWidgetsT('route card and the one sentence; no route modes (build 77)', (tester) async {
       await withRoute();
       await pumpRoute(tester, keyN(1));
-      expect(find.text('Route to Maya'), findsOneWidget);
+      expect(find.text('Path to Maya'), findsOneWidget);
       expect(find.byKey(const Key('route-chain')), findsOneWidget);
       expect(find.byKey(const Key('route-caption')), findsOneWidget);
       for (final gone in ['Automatic', 'Keep this route', 'Always search']) {
@@ -83,7 +83,7 @@ void main() {
       for (final k in ['mode-auto', 'mode-fixed', 'mode-flood']) {
         expect(find.byKey(Key(k)), findsNothing, reason: k);
       }
-      expect(find.textContaining('Your radio learns the route from replies'), findsOneWidget);
+      expect(find.textContaining('Your radio learns the path from replies'), findsOneWidget);
     });
 
     testWidgetsT('Reset route: the route is gone at once and the toast says what happens next; there is no Undo', (tester) async {
@@ -94,8 +94,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(c(keyN(1)).hasPath, isFalse);
       expect(rig.port.resets, [keyN(1)]);
-      expect(find.text('Route cleared. The next message goes to everyone nearby and your radio learns a new route.'), findsOneWidget);
-      expect(find.text('No route yet'), findsOneWidget);
+      expect(find.text('Path reset. The next message floods the mesh, and your radio learns a new path.'), findsOneWidget);
+      expect(find.text('No path yet'), findsOneWidget);
       expect(find.text('Undo'), findsNothing, reason: 'the app never writes a route back to the radio');
     });
 
@@ -104,7 +104,7 @@ void main() {
       rig.chat.contacts.attach(rig.port);
       await rig.chat.contacts.syncNow();
       await pumpRoute(tester, keyN(1));
-      expect(find.text('No route saved'), findsOneWidget);
+      expect(find.text('No path saved'), findsOneWidget);
       await tester.tap(find.byKey(const Key('route-reset')));
       await tester.pumpAndSettle();
       expect(rig.port.resets, isEmpty);
@@ -116,8 +116,8 @@ void main() {
       for (final k in ['route-find', 'route-test', 'found-card']) {
         expect(find.byKey(Key(k)), findsNothing, reason: k);
       }
-      expect(find.text('Find a route now'), findsNothing);
-      expect(find.text('Test this route'), findsNothing);
+      expect(find.text('Find a path now'), findsNothing);
+      expect(find.text('Test this path'), findsNothing);
       await tester.tap(find.byKey(const Key('route-advanced')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('adv-discover')), findsNothing);
@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(route.hexHops, ['a1', 'b2']);
       expect(clip, 'a1,b2');
-      expect(find.text('Route copied'), findsOneWidget);
+      expect(find.text('Path copied'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('route-copy-reverse')));
@@ -209,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ping-options')), findsOneWidget);
       expect(find.text('Direct only'), findsOneWidget);
-      expect(find.text('Direct only, 2-byte IDs'), findsOneWidget);
+      expect(find.text('Direct only, 2-byte path hash'), findsOneWidget);
       // A ping is a trace, which carries 1 or 2 byte IDs (the official app's rule): no 3-byte choice, never 4.
       expect(find.text('Direct only, 3-byte IDs'), findsNothing);
       expect(find.textContaining('4-byte'), findsNothing);

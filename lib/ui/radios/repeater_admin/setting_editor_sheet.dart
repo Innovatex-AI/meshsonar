@@ -329,7 +329,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
     final warn = def.key == 'name' && n > 23;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text('$n of $limit bytes${def.key == 'name' ? ' (23 fit in an announce that carries a position)' : ''}',
+      child: Text('$n of $limit bytes${def.key == 'name' ? ' (23 fit in an advert that carries a position)' : ''}',
           key: const Key('editor-bytes'), style: t.textTheme.bodySmall?.copyWith(color: over ? t.colorScheme.error : (warn ? const Color(0xFFB26A00) : t.colorScheme.onSurfaceVariant))),
     );
   }
@@ -351,7 +351,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       if (cur != null) Text('Now: ${parseRadioParams(cur) ?? cur}', style: t.textTheme.bodyMedium),
       if (preset != null) ...[
         const SizedBox(height: Gap.xs),
-        Text('Region preset (${preset.name}): ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}', key: const Key('radio-preset-line'), style: t.textTheme.bodyMedium),
+        Text('Region preset: ${preset.name}, ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}', key: const Key('radio-preset-line'), style: t.textTheme.bodyMedium),
         if (!filledIn)
           Align(
             alignment: Alignment.centerLeft,

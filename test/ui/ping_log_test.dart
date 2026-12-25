@@ -178,7 +178,7 @@ void main() {
       await tester.ensureVisible(copy);
       await tester.tap(copy);
       await tester.pumpAndSettle();
-      expect(copied, allOf(contains('Echo: Polaris Tower,'), isNot(contains('DF01'))));
+      expect(copied, allOf(contains('Answered: Polaris Tower,'), isNot(contains('DF01'))));
       expect(copied, contains('SNR +6.5 dB'));
       expect(copied, contains('SNR -4.0 dB, 2 hops'));
     });

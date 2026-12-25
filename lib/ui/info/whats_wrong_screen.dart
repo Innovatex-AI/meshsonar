@@ -1,5 +1,6 @@
 // Help > What's wrong?: the four questions people really ask, each with at most three short steps. A step that has a tool
 // opens it. No new tools here, only the way to the ones the app has.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -32,7 +33,7 @@ class WhatsWrongScreen extends StatelessWidget {
         ('heard', Icons.hearing, 'Does anyone hear me?', [
           HelpStep('Discover nearby nodes', 'Lists the repeaters that hear you directly.', (_) => onOpen(MoreItem.discover)),
           HelpStep('Check the frequency', 'Your radio must use the same preset as the repeaters around you.', (_) => onOpen(MoreItem.radioSettings)),
-          HelpStep('Announce yourself', 'Others then see your radio in their list.', (_) => onOpen(MoreItem.adverts)),
+          HelpStep('Send an advert', 'Others then see your radio in their list.', (_) => onOpen(MoreItem.adverts)),
         ]),
         ('connect', Icons.bluetooth_disabled, 'My radio won\'t connect', [
           const HelpStep('Close other apps that use it', 'A radio talks to one phone and one app at a time.'),
@@ -51,7 +52,7 @@ class WhatsWrongScreen extends StatelessWidget {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('What\'s wrong?')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: ListView(
           key: const Key('whats-wrong-list'),
@@ -85,7 +86,7 @@ class WhatsWrongScreen extends StatelessWidget {
             const SizedBox(height: Gap.xl),
           ],
         ),
-      ),
+      )),
     );
   }
 }

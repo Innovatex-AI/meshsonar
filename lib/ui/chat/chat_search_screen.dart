@@ -1,4 +1,5 @@
 // Global search across every conversation (FTS5 in the chat database). Results show where each message is from.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -71,7 +72,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
             ),
         ],
       ),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: q.isEmpty
             ? const EmptyState(icon: Icons.search_rounded, title: 'Search all messages', body: 'Type a word. Messages on this phone are searched.')
             : _results.isEmpty
@@ -106,7 +107,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
                       );
                     },
                   ),
-      ),
+      )),
     );
   }
 }

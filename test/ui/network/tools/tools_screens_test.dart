@@ -101,7 +101,7 @@ void main() {
       expect(find.byKey(Key('tool-row-${e.id}')), findsOneWidget);
       expect(tester.getSize(find.byKey(Key('tool-row-${e.id}'))).height, greaterThanOrEqualTo(44));
     }
-    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Trace path', 'Discover nearby nodes', 'Announce', 'Rx log', 'Noise floor', 'Telemetry']);
+    expect(toolEntries.where((e) => e.group == ToolGroup.radio).map((e) => e.title), ['Trace path', 'Discover nearby nodes', 'Adverts', 'Rx log', 'Noise floor', 'Telemetry']);
     // Build 77 (Round 2 W6): the three site tools locked to site admins are gone; Status is native.
     for (final gone in ['airtime', 'link', 'painter']) {
       expect(find.byKey(Key('tool-row-$gone')), findsNothing, reason: gone);

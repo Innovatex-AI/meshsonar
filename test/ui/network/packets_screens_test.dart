@@ -294,7 +294,7 @@ void main() {
       expect(q['window'], '6h');
       expect(find.byKey(const ValueKey('packets-chip-type:ADVERT')), findsOneWidget);
       expect(find.byKey(const ValueKey('packets-chip-hops')), findsOneWidget);
-      await t.tap(find.byTooltip('Remove Announce'));
+      await t.tap(find.byTooltip('Remove Advert'));
       await settle(t);
       expect(s.seen.last.queryParameters.containsKey('type'), isFalse);
       expect(s.seen.last.queryParameters['channel'], 'public');
@@ -482,7 +482,7 @@ void main() {
       tall(t);
       final s = Server();
       await open(t, s, '1add53ffce368256');
-      expect(find.text('Announce: Library Room'), findsOneWidget);
+      expect(find.text('Advert: Library Room'), findsOneWidget);
       expect(find.text('room'), findsOneWidget);
       expect(find.text('Valid'), findsWidgets);
       await scrollTo(t, find.byKey(const ValueKey('packet-hop-p1-0')));
@@ -620,7 +620,7 @@ void main() {
       expect(find.text('Encrypted end to end'), findsWidgets);
       expect(find.textContaining('could be N0CALL Mobile'), findsOneWidget);
       await scrollTo(t, find.byKey(const ValueKey('packet-path-p1')));
-      expect(find.textContaining('Route still ahead'), findsOneWidget);
+      expect(find.textContaining('Path still ahead'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await open(t, s, '50b835a910da5aac');
       expect(find.text('Trace hops'), findsOneWidget);

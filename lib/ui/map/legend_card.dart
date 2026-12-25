@@ -571,7 +571,7 @@ void toggleMapLegendPanel({
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () => showMapLegend(context, pingColors: pingColors?.call() ?? PingColorMode.snr),
                 icon: const Icon(Icons.help_outline_rounded),
-                label: const Text('Map guide'),
+                label: const Text('Map legend'),
               ),
             ),
           ],

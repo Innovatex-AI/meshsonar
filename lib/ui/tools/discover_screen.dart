@@ -51,6 +51,8 @@ class _DiscoverBodyState extends State<_DiscoverBody> {
   }
 
   Future<void> _loadContacts() async {
+    final saved = await widget.host.savedContacts();
+    if (mounted && saved.isNotEmpty) _d.setContacts(saved);
     try {
       final list = await widget.tools.radio.contacts();
       if (mounted) _d.setContacts(list);

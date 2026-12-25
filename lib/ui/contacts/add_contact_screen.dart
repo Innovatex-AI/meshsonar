@@ -185,7 +185,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Add contact')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: ListView(
           key: const Key('add-contact'),
           padding: const EdgeInsets.all(Gap.l),
@@ -235,7 +235,7 @@ class _AddContactScreenState extends State<AddContactScreen> {
             _tile(const Key('add-mine'), Icons.qr_code_2_rounded, 'Show my QR code', 'Let someone scan it to add you.', _showMine),
           ],
         ),
-      ),
+      )),
     );
   }
 }

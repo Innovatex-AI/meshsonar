@@ -165,7 +165,8 @@ class MsRadioApi {
       rethrow;
     } on http.ClientException {
       // IOClient wraps socket and HTTP failures (no route, refused, host not found) in ClientException
-      throw MsRadioError(MsErrorKind.notOnWifi, MsRadioError.defaultMessage(MsErrorKind.notOnWifi));
+      throw MsRadioError(MsErrorKind.notOnWifi,
+          baseUrl.host == 'bluetooth' ? 'The radio did not answer. Keep the phone near the radio and try again.' : MsRadioError.defaultMessage(MsErrorKind.notOnWifi));
     }
   }
 

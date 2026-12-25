@@ -36,8 +36,8 @@ class HopNode {
 }
 
 /// "Route: You, then Ridge (hash a1), then Hill, then Maya. Ridge to Hill is a weak link." for screen readers.
-String describeHopChain(List<HopNode> nodes, {String prefix = 'Route'}) {
-  if (nodes.isEmpty) return '$prefix: no route.';
+String describeHopChain(List<HopNode> nodes, {String prefix = 'Path'}) {
+  if (nodes.isEmpty) return '$prefix: no path.';
   final b = StringBuffer('$prefix: ');
   for (var i = 0; i < nodes.length; i++) {
     final n = nodes[i];

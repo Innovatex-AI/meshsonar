@@ -10,6 +10,7 @@
 // [layerSwitchKey], 'layer-<id>-status', 'layer-<id>-retry', 'layer-<id>-key', 'layer-color-snr', 'layer-color-result',
 // 'layers-growth', 'layers-more-coverage-toggle', 'layers-more-repeaters-toggle', 'layers-tab-<layers|filters|style>', 'layers-palette-<paletteId>', 'layers-legend', 'layers-reset',
 // 'network-legend'.
+import '../../../core/signal_scale.dart' show signalWord;
 import '../../../core/time_format.dart' as tf;
 import 'dart:math' as math;
 
@@ -218,7 +219,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
               ...rowsOf(['borders']),
               _NavRow(
                 key: const Key('layers-legend'),
-                title: 'Map guide',
+                title: 'Map legend',
                 onTap: () => showMapLegend(context, pingColors: model.pingColors),
               ),
               // What this map cannot draw: one line, open for the reasons (never hidden).
@@ -765,7 +766,7 @@ class _BaseMapPicker extends StatelessWidget {
   }
 }
 
-/// Signal strength | Reached or not (build 77 plain words; it was By SNR | Heard), under the Ping dots row (the dots' colours; This drive's cells always use the coverage bands with v2).
+/// Signal strength | Heard or not (build 77 plain words; it was By SNR | Heard), under the Ping dots row (the dots' colours; This drive's cells always use the coverage bands with v2).
 class _PingModeRow extends StatelessWidget {
   final MapLayersModel model;
   const _PingModeRow({required this.model});
@@ -783,7 +784,7 @@ class _PingModeRow extends StatelessWidget {
             groupValue: model.pingColors,
             children: const {
               PingColorMode.snr: Padding(padding: EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6), child: Text('Signal strength', key: Key('layer-color-snr'))),
-              PingColorMode.result: Padding(padding: EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6), child: Text('Reached or not', key: Key('layer-color-result'))),
+              PingColorMode.result: Padding(padding: EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6), child: Text('Heard or not', key: Key('layer-color-result'))),
             },
             onValueChanged: (v) {
               if (v != null) model.pingColors = v;
@@ -841,9 +842,9 @@ List<KeyItem> layerKeyItems(BuildContext context, String layerId, MapLayersModel
       return model.pingColors == PingColorMode.result
           ? [KeyItem(dot(mc.snrStrong), 'heard'), KeyItem(dot(mc.silent), 'not heard')]
           : [
-              KeyItem(dot(mc.forPing(heard: true, snr: -10)), 'weak'),
-              KeyItem(dot(mc.forPing(heard: true, snr: 0)), 'middling'),
-              KeyItem(dot(mc.forPing(heard: true, snr: 10)), 'strong'),
+              KeyItem(dot(mc.forPing(heard: true, snr: -10)), signalWord(-10).toLowerCase()),
+              KeyItem(dot(mc.forPing(heard: true, snr: 0)), signalWord(0).toLowerCase()),
+              KeyItem(dot(mc.forPing(heard: true, snr: 10)), signalWord(10).toLowerCase()),
               KeyItem(dot(mc.heardUnknown), 'no reading'),
               KeyItem(dot(mc.silent), 'nothing heard'),
             ];
@@ -852,10 +853,10 @@ List<KeyItem> layerKeyItems(BuildContext context, String layerId, MapLayersModel
       return model.pingColors == PingColorMode.result
           ? [KeyItem(hex(mc.snrStrong), 'heard'), KeyItem(hex(mc.silent, none: true), 'not heard')]
           : [
-              KeyItem(hex(mc.forPing(heard: true, snr: 10)), 'strong'),
-              KeyItem(hex(mc.forPing(heard: true, snr: 3)), 'good'),
-              KeyItem(hex(mc.forPing(heard: true, snr: -3)), 'fair'),
-              KeyItem(hex(mc.forPing(heard: true, snr: -10)), 'weak'),
+              KeyItem(hex(mc.forPing(heard: true, snr: 10)), signalWord(10).toLowerCase()),
+              KeyItem(hex(mc.forPing(heard: true, snr: 3)), signalWord(3).toLowerCase()),
+              KeyItem(hex(mc.forPing(heard: true, snr: -3)), signalWord(-3).toLowerCase()),
+              KeyItem(hex(mc.forPing(heard: true, snr: -10)), signalWord(-10).toLowerCase()),
             ];
     case 'measured':
       if (model.coverageV2) return coverageBandKey(context, model.state.coverageMeta);

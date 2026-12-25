@@ -294,7 +294,7 @@ class _ChatsListViewState extends State<ChatsListView> {
           motion: const DrawerMotion(),
           extentRatio: 0.48,
           children: [
-            _SwipeAction(key: Key('swipe-unread-${r.key}'), color: c.accent, symbol: AppSymbols.message, label: ChatListActions.unreadLabel(r), onTap: () => _actions.toggleUnread(r)),
+            _SwipeAction(key: Key('swipe-unread-${r.key}'), color: c.accent, symbol: AppSymbols.message, label: r.unread > 0 || r.markedUnread ? 'Read' : 'Unread', onTap: () => _actions.toggleUnread(r)),
             _SwipeAction(
                 key: Key('swipe-pin-${r.key}'), color: c.textMuted, symbol: r.pinned ? AppSymbols.pin : AppSymbols.pinFill, label: r.pinned ? 'Unpin' : 'Pin', onTap: () => _actions.togglePin(r)),
           ],

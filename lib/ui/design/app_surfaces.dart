@@ -49,7 +49,7 @@ class AppAction<T> {
 ///
 /// [builder] gets the sheet's [ScrollController]: attach it to the scrollable content so dragging the content hands off
 /// to dragging the sheet (use [AppSheetScaffold] for a pinned title and footer). [detents] are fractions of the available
-/// height, first = initial. A single detent of 0.9 or more on an Apple platform opens as a native stacked page sheet
+/// height, first = initial. A single detent of 0.9 or more on an iPhone opens as a native stacked page sheet
 /// (`showCupertinoSheet`); everything else uses the custom medium-detent route (spring, dim, velocity snap, keyboard
 /// aware, drag-to-dismiss that yields to inner scroll). [modal] false = no barrier, the map behind stays interactive.
 Future<T?> showAppSheet<T>(
@@ -70,7 +70,9 @@ Future<T?> showAppSheet<T>(
       if (!context.mounted) return null;
       AppHaptics.light();
       final theme = Theme.of(context);
-      final large = sorted.length == 1 && sorted.first >= 0.9 && modal && _apple(context);
+      // A page sheet fills the width, which suits a phone; a tablet gets the narrower sheet.
+      final phone = MediaQuery.sizeOf(context).shortestSide < 600;
+      final large = sorted.length == 1 && sorted.first >= 0.9 && modal && _apple(context) && phone;
       if (large) {
         return showCupertinoSheet<T>(
           context: context,
@@ -429,6 +431,28 @@ Future<bool?> showAppAlert(
 
 // ------------------------------------------------------------------------------------------------ action sheet
 
+/// Keeps an iPhone style action sheet from filling a tablet's width; a phone is narrower than the limit.
+class _SheetWidth extends StatelessWidget {
+  final Widget child;
+  const _SheetWidth({required this.child});
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(constraints: const BoxConstraints(maxWidth: Layout.sheetMaxWidth), child: child);
+}
+
+/// The content of a page of forms or lists: centered and no wider than [Layout.columnMaxWidth], so buttons and fields do
+/// not stretch across a tablet.
+class PageColumn extends StatelessWidget {
+  final Widget child;
+  const PageColumn({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: Layout.columnMaxWidth), child: child),
+      );
+}
+
 /// A short choice list or a destructive choice. Actions appear in the order given; Cancel is always last and separate.
 /// Returns the chosen action's value, or null when cancelled.
 Future<T?> showAppActionSheet<T>(
@@ -451,7 +475,7 @@ Future<T?> showAppActionSheet<T>(
           useRootNavigator: true,
           builder: (ctx) => Theme(
             data: theme,
-            child: CupertinoActionSheet(
+            child: _SheetWidth(child: CupertinoActionSheet(
               key: sheetKey,
               title: title == null ? null : Text(title),
               message: message == null ? null : Text(message),
@@ -473,7 +497,7 @@ Future<T?> showAppActionSheet<T>(
                   ),
               ],
               cancelButton: CupertinoActionSheetAction(key: cancelKey, onPressed: () => Navigator.pop(ctx), child: Text(cancelLabel)),
-            ),
+            )),
           ),
         );
       }

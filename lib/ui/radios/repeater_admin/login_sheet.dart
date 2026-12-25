@@ -205,7 +205,7 @@ class LoginSheetModel extends ChangeNotifier {
 abstract final class LoginCopy {
   static const String wrongPassword = 'That password was not accepted.';
   static String noReply(int? secs) =>
-      'No reply${secs == null ? '' : ' after $secs s'}. Wrong password, out of range, or the saved route no longer works.';
+      'No reply${secs == null ? '' : ' after $secs s'}. Wrong password, out of range, or the saved path no longer works.';
   static String busy(int ahead) => 'The radio is busy with another request${ahead > 0 ? ' (waiting 1 of ${ahead + 1})' : ''}.';
   static const String notConnected = 'Your radio is not connected. Connect it, then try again.';
   static const String waiting = 'Can take up to 30 s.';
@@ -346,7 +346,7 @@ class _LoginSheetState extends State<LoginSheet> {
                 _status(context),
                 // The two help lines show only while the field is empty: once someone types, they are noise.
                 if (_pw.text.isEmpty) Text(m.isRoom ? LoginCopy.roomField : LoginCopy.field, key: const Key('login-help'), style: t.textTheme.bodySmall),
-                if (_pw.text.isEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(factoryPasswordHint, key: const Key('login-defaults'), style: t.textTheme.bodySmall?.copyWith(color: c.textMuted))),
+                if (_pw.text.isEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(factoryPasswordHint(room: m.isRoom), key: const Key('login-defaults'), style: t.textTheme.bodySmall?.copyWith(color: c.textMuted))),
                 // A Wrap (build 76): at the largest text sizes the button ran off the right edge of the sheet.
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text('No password?', style: t.textTheme.bodyMedium),
@@ -421,7 +421,7 @@ class _LoginSheetState extends State<LoginSheet> {
       padding: const EdgeInsets.only(top: Gap.s, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Route', style: t.textTheme.bodyLarge),
+          Text('Path', style: t.textTheme.bodyLarge),
           const SizedBox(width: Gap.m),
           Expanded(
               child: Text(m.routeLine ?? 'None saved',
@@ -435,7 +435,7 @@ class _LoginSheetState extends State<LoginSheet> {
             onChanged: m.phase == LoginPhase.waiting ? null : (v) => m.setRoute(v ? LoginRoute.search : LoginRoute.saved),
           ),
         Text(
-          flood ? 'The login floods the mesh: slower and more airtime. Your radio learns a route if it works.' : 'Sent straight along the saved route. Quickest, least airtime.', // copy-ok: repeater admin route choice, as in the official MeshCore app
+          flood ? 'The login floods the mesh: slower and more airtime. Your radio learns a path if it works.' : 'Sent straight along the saved path. Quickest, least airtime.', // copy-ok: repeater admin route choice, as in the official MeshCore app
           key: const Key('login-route-help'),
           style: t.textTheme.bodySmall?.copyWith(color: c.textMuted),
         ),

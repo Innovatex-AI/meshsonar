@@ -352,7 +352,7 @@ void main() {
       expect(rig.radio.sentDirect.map((d) => d.timestamp).toSet(), hasLength(1));
       expect(rig.radio.sentFrames.where((f) => f[0] == Cmd.resetPath), isEmpty, reason: 'the radio has no route: every try is a flood and no reset is sent');
       expect(rig.store.outbox.attemptsFor(m.id), hasLength(8));
-      expect(describeFailure(got, rig.store.outbox.attemptsFor(m.id)), allOf(contains('8 tries'), contains('everyone nearby')));
+      expect(describeFailure(got, rig.store.outbox.attemptsFor(m.id)), allOf(contains('8 tries'), contains('by flood')));
       // Try again is a NEW send: a new timestamp, try number 0 again. Once confirmations flow it completes.
       rig.radio.dropAcks = false;
       await Future<void>.delayed(const Duration(milliseconds: 1100));

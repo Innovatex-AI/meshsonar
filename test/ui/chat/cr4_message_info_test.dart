@@ -80,7 +80,7 @@ void main() {
     });
 
     test('a sent channel message says how many repeaters heard it', () {
-      expect(messageInfo(msg(out: true, kind: ConvKind.channel)).routeWord, 'Sent to everyone nearby');
+      expect(messageInfo(msg(out: true, kind: ConvKind.channel)).routeWord, 'Sent by flood');
       expect(messageInfo(msg(out: true, kind: ConvKind.channel, repeats: 2)).routeWord, 'Heard by 2 repeaters');
     });
 

@@ -644,7 +644,7 @@ class ContactManager {
       case AdvertLink():
         final info = decodeAdvertPacket(p.packet);
         if (info == null || info.name.isEmpty) {
-          return const AddContactResult(error: 'That link does not hold a valid MeshCore announce, so there is nobody to add.');
+          return const AddContactResult(error: 'That link does not hold a valid MeshCore advert, so there is nobody to add.');
         }
         final r = await _add(
             publicKey: toHex(info.publicKey),
@@ -671,7 +671,7 @@ class ContactManager {
         LinkError.notMeshcore => 'That is not a MeshCore link. It should start with meshcore://',
         LinkError.badPublicKey => 'The key in that link is not valid. A contact key is 64 characters, 0-9 and a-f.',
         LinkError.badName => 'The name in that link has characters we cannot use.',
-        LinkError.badAdvert => 'That announce link is damaged or the wrong size.',
+        LinkError.badAdvert => 'That advert link is damaged or the wrong size.',
         _ => 'That link is not one we understand. Ask for a fresh contact link or QR code.',
       };
 
@@ -804,7 +804,7 @@ class ContactManager {
       final e = encodePath(route);
       await p.upload(there.copyWith(outPath: e.path, outPathLen: e.pathLen));
       final after = await p.fetch(key);
-      if (after == null) return 'Your radio did not keep the route. Try again.';
+      if (after == null) return 'Your radio did not keep the path. Try again.';
       _mergeFromRadio(id, after.copyWith(onRadio: true));
       final kept = decodePath(after.outPathLen, after.outPath ?? const []) == route;
       if (kept) {
@@ -813,7 +813,7 @@ class ContactManager {
         store.pathHistory.add(PathHistoryEntry(contactKey: key, tsMs: now, kind: 'set', hops: route.hexHops, hashSize: route.hashSize));
       }
       _changed();
-      return kept ? null : 'Your radio did not keep the route. Try again.';
+      return kept ? null : 'Your radio did not keep the path. Try again.';
     } catch (_) {
       return 'Your radio did not answer. Try again.';
     }
@@ -849,7 +849,7 @@ class ContactManager {
   Future<String?> useDiscoveredRoute(String publicKey, PathRoute route, {required bool keep}) async {
     final id = radioId;
     if (id == null) return 'Connect your radio first.';
-    if (keep) return 'A route cannot be kept by hand. The radio learns the route from the next message.';
+    if (keep) return 'A path cannot be kept by hand. The radio learns the path from the next message.';
     store.pathHistory.add(PathHistoryEntry(contactKey: publicKey, tsMs: nowMs(), kind: 'discovered', hops: route.hexHops, hashSize: route.hashSize));
     _changed();
     return null;

@@ -839,7 +839,7 @@ const String kBundledMapDefinitionJson = r'''
     },
     {
       "id": "path",
-      "name": "Route",
+      "name": "Path",
       "group": "activity",
       "defaultOn": false,
       "minZoom": 0,
@@ -851,7 +851,7 @@ const String kBundledMapDefinitionJson = r'''
       "style": "path",
       "tap": "none",
       "panelOnly": true,
-      "hint": "The route a page is showing.",
+      "hint": "The path a page is showing.",
       "legend": [
         {
           "kind": "symbol",
@@ -3374,7 +3374,7 @@ const String kBundledMapDefinitionJson = r'''
       {
         "type": 4,
         "id": "advert",
-        "name": "Announce",
+        "name": "Advert",
         "light": "#2A78D6",
         "dark": "#3987E5"
       },
@@ -3600,7 +3600,7 @@ const String kBundledMapDefinitionJson = r'''
         "from": "packetTypes"
       },
       "lineStyles": {
-        "title": "Route lines",
+        "title": "Path lines",
         "styles": [
           {
             "id": "known",
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "f8be5a9e"
+  "version": "01a9bb03"
 }
 ''';

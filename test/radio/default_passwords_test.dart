@@ -16,7 +16,8 @@ void main() {
   test('the warning copy names the risk and the fix', () {
     expect(factoryPasswordWarning, contains('Anyone nearby can log in'));
     expect(factoryPasswordWarning, contains('Change it'));
-    expect(factoryPasswordHint, allOf(contains('"password"'), contains('"hello"')));
+    expect(factoryPasswordHint(room: true), allOf(contains('"password"'), contains('"hello"')));
+    expect(factoryPasswordHint(room: false), allOf(contains('"password"'), isNot(contains('hello')))); // MeshCore: blank on a repeater
   });
 
   test('wrong password and no reply classify differently', () {

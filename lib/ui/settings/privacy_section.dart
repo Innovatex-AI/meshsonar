@@ -475,7 +475,7 @@ class WhatIsSharedScreen extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(title: Text(settingsEntry('privacy-what-shared').title)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: SingleChildScrollView(
           key: const Key('what-shared-screen'),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -530,7 +530,7 @@ class WhatIsSharedScreen extends StatelessWidget {
             ),
           ]),
         ),
-      ),
+      )),
     );
   }
 }
