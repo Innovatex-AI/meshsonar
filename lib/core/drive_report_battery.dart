@@ -55,11 +55,18 @@ String _signed(double v, int digits) {
 
 /// "Battery: 82% → 61% (−21% in 1 h 40 min, −12.6%/h), mode Balanced". [mode] is left out when unknown (drives from
 /// before build 70).
+///
+/// iOS 17 and later tell an app the battery in steps of 5% only: 77% to 76% arrives as 80% to 75%. One such step or none is
+/// said as "5% or less", never as a drop of 5%.
 String batteryLine(BatteryUse b, {BatteryMode? mode}) {
+  final tail = mode == null ? '' : ', mode ${batteryModeLabel(mode)}';
+  final inSteps = b.startPct % 5 == 0 && b.endPct % 5 == 0;
+  if (inSteps && b.changePct <= 0 && b.changePct >= -5) {
+    return 'Battery: about ${b.endPct.round()}% (5% or less used in ${formatDuration(b.span)})$tail';
+  }
   final rate = b.perHour;
   final inner = '${_signed(b.changePct, 0)}% in ${formatDuration(b.span)}${rate == null ? '' : ', ${_signed(rate, 1)}%/h'}';
-  return 'Battery: ${b.startPct.round()}% → ${b.endPct.round()}% ($inner)'
-      '${mode == null ? '' : ', mode ${batteryModeLabel(mode)}'}';
+  return 'Battery: ${b.startPct.round()}% → ${b.endPct.round()}% ($inner)$tail';
 }
 
 /// The battery line of a drive from its stored samples, or null when there are fewer than 2 battery samples.

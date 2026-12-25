@@ -27,7 +27,14 @@ void main() {
     expect(short.perHour, isNull);
     expect(batteryLine(short, mode: BatteryMode.saver), 'Battery: 90% → 89% (−1% in 5 min), mode Saver');
     final flat = batteryUseOf([(t0, 50), (t0.add(const Duration(minutes: 30)), 50)])!;
-    expect(batteryLine(flat), 'Battery: 50% → 50% (0% in 30 min, 0%/h)');
+    expect(batteryLine(flat), 'Battery: about 50% (5% or less used in 30 min)');
+  });
+
+  test('one 5% step is how iOS rounds, not a drop of 5%; two steps are a drop', () {
+    final step = batteryUseOf([(t0, 80), (t0.add(const Duration(minutes: 6)), 75)])!;
+    expect(batteryLine(step, mode: BatteryMode.balanced), 'Battery: about 75% (5% or less used in 6 min), mode Balanced');
+    final two = batteryUseOf([(t0, 80), (t0.add(const Duration(minutes: 6)), 70)])!;
+    expect(batteryLine(two), 'Battery: 80% → 70% (−10% in 6 min)');
   });
 
   test('fewer than 2 samples, or all at one time: no line', () {
