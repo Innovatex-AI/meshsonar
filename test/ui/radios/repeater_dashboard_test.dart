@@ -165,9 +165,8 @@ void main() {
       ]) {
         expect(_text(tester, 'v-$k'), v, reason: k);
       }
-      for (final k in ['v-sent-split', 'v-received-split', 'v-dups']) {
-        expect(_text(tester, k), matches(r'^[\d,]+ / [\d,]+$'), reason: k);
-      }
+      expect(_text(tester, 'v-dups'), '402');
+      expect(find.text('402 flood, 0 direct'), findsOneWidget);
     });
 
     test('a truncated status block decodes what is there and flags the rest as missing', () {
