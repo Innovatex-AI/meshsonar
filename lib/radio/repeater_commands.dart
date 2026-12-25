@@ -13,7 +13,11 @@ enum CommandGroup {
   regions('Regions'),
   gps('GPS'),
   sensors('Sensors'),
-  bridge('Bridge');
+  bridge('Bridge'),
+  // The radio's own Console (companion_commands.dart).
+  bluetooth('Bluetooth'),
+  wifi('Wi-Fi'),
+  screen('Screen');
 
   final String label;
   const CommandGroup(this.label);
@@ -159,12 +163,12 @@ class CommandOffer {
 /// What people ask a repeater first, offered while the line is empty.
 const List<String> firstCommands = ['ver', 'clock', 'neighbors', 'get radio', 'get tx', 'get repeat', 'advert', 'clock sync'];
 
-/// The command [typed] stands for: the longest that fits.
-RepeaterCommand? commandFor(String typed) {
+/// The command of [list] that [typed] stands for: the longest that fits.
+RepeaterCommand? commandFor(String typed, {List<RepeaterCommand> list = repeaterCommands}) {
   final t = typed.trimLeft().toLowerCase();
   RepeaterCommand? best;
   var length = 0;
-  for (final c in repeaterCommands) {
+  for (final c in list) {
     for (final l in [c.plainLine, c.valueLine?.trimRight()]) {
       if (l == null || l.length <= length || !(t == l || t.startsWith('$l '))) continue;
       best = c;
@@ -176,8 +180,8 @@ RepeaterCommand? commandFor(String typed) {
 
 /// [typed] as a repeater knows it: the command in small letters, its value as typed ("SET NAME Hill" is "set name Hill"). A phone starts a
 /// line with a capital, and a repeater answers "Unknown command" to one.
-String tidyCommand(String typed) {
-  final t = typed.trim(), c = commandFor(t);
+String tidyCommand(String typed, {List<RepeaterCommand> list = repeaterCommands}) {
+  final t = typed.trim(), c = commandFor(t, list: list);
   if (c == null) return t;
   final low = t.toLowerCase();
   for (final l in [c.valueLine?.trimRight(), c.plainLine]) {
@@ -187,14 +191,14 @@ String tidyCommand(String typed) {
 }
 
 /// What to put after what is [typed], in words ("1 to 22 dBm"), while its value is missing or being typed.
-String? valueHint(String typed) {
-  final c = commandFor(typed), line = c?.valueLine;
+String? valueHint(String typed, {List<RepeaterCommand> list = repeaterCommands}) {
+  final c = commandFor(typed, list: list), line = c?.valueLine;
   return line != null && typed.trimLeft().toLowerCase().startsWith(line) ? c!.value : null;
 }
 
 /// What to offer for [typed]: its values once a command is there, then the commands that start with it, then those with a word of their
 /// name or meaning that does ("power" finds `get tx`).
-List<CommandOffer> commandOffers(String typed, {required bool room, int max = 40}) {
+List<CommandOffer> commandOffers(String typed, {required bool room, int max = 40, List<RepeaterCommand> list = repeaterCommands}) {
   final t = typed.trimLeft().toLowerCase();
   if (t.isEmpty) return const [];
   final out = <CommandOffer>[];
@@ -203,13 +207,13 @@ List<CommandOffer> commandOffers(String typed, {required bool room, int max = 40
     out.add(CommandOffer(text, what, complete: complete));
   }
 
-  final now = commandFor(t), line = now?.valueLine;
+  final now = commandFor(t, list: list), line = now?.valueLine;
   if (line != null && t.startsWith(line)) {
     for (final v in now!.values) {
       if ('$line$v'.toLowerCase().startsWith(t)) add('$line$v', now.what, complete: true);
     }
   }
-  final here = [for (final c in repeaterCommands) if (c.isFor(room: room)) c];
+  final here = [for (final c in list) if (c.isFor(room: room)) c];
   void offer(RepeaterCommand c, bool Function(String line) fits) {
     final p = c.plainLine, v = c.valueLine;
     if (p != null && fits(p)) add(p, c.what, complete: true);
