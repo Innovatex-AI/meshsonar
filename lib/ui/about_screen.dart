@@ -7,7 +7,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../core/api.dart' show openMeteoCredit;
 import '../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
 import 'app.dart';
-import 'design/app_surfaces.dart' show AppToastKind, showAppToast;
+import 'design/app_surfaces.dart' show PageColumn, AppToastKind, showAppToast;
 import 'design/adaptive_tiles.dart';
 
 /// The licence notice shown in About. The full text is LICENSE in the source and on gnu.org.
@@ -95,7 +95,7 @@ class AboutScreen extends StatelessWidget {
         );
     return Scaffold(
       appBar: AppBar(title: const Text('About MeshSonar')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -181,7 +181,7 @@ class AboutScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

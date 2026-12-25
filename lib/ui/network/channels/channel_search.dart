@@ -2,6 +2,7 @@
 // hidden messages, the last 30 days. Nothing is sent under 2 characters; typing waits 300 ms before asking; 30 hits a
 // page, more as the list is scrolled. A hit shows the match in bold; tap opens its packet, "..." has Open channel and
 // Report. With [channelId] it searches that one channel.
+import '../../design/app_surfaces.dart' show PageColumn;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -175,7 +176,7 @@ class _ChannelSearchScreenState extends State<ChannelSearchScreen> {
             ),
         ],
       ),
-      body: SafeArea(child: _body(t)),
+      body: PageColumn(child: SafeArea(child: _body(t))),
     );
   }
 

@@ -3,6 +3,7 @@
 // A region's own analysis method (calibration, downloads) is data and lives in the Region tab's Analysis panels. The coverage
 // text follows coverage v2 (Nov 8 2026): one fixed H3 res-11 cell, mean SNR of the answered pings, five bands, No reply,
 // Predicted (lib/core/coverage_v2.dart, meshsonar-infra docs/planning/coverage-redesign-plan-2026-11-08.md).
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/units.dart';
@@ -151,7 +152,7 @@ class _InfoPage extends StatelessWidget {
     final m = MeshSonarColors.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: ListView(
           key: Key('$keyPrefix-list'),
@@ -185,7 +186,7 @@ class _InfoPage extends StatelessWidget {
             const SizedBox(height: Gap.xl),
           ],
         ),
-      ),
+      )),
     );
   }
 

@@ -1,6 +1,7 @@
 // The full leaderboard (the website's /drives/leaderboard and /leaderboard): opted-in drivers by distance, 30 days or all time,
 // for the viewed region or for every region. The Drive tab's trophy sheet links here. Last good answer is cached by the region
 // client, so it opens offline with an "offline copy" note.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/region_stats_api.dart';
@@ -67,7 +68,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final region = s.viewingRegion?.name;
     return Scaffold(
       appBar: AppBar(title: const Text('Leaderboard')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: RefreshIndicator(
           onRefresh: _refresh,
           child: ListView(key: const Key('leaderboard-screen'), physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(Gap.l), children: [
@@ -166,7 +167,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ]),
         ),
-      ),
+      )),
     );
   }
 }

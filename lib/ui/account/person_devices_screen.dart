@@ -92,7 +92,7 @@ class _PersonDevicesScreenState extends State<PersonDevicesScreen> {
     final fresh = notices.where((n) => n.isOpenRequest || !n.read).length;
     return Scaffold(
       appBar: AppBar(title: const Text('Devices')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: RefreshIndicator(
           onRefresh: c.refresh,
           child: ListView(
@@ -180,7 +180,7 @@ class _PersonDevicesScreenState extends State<PersonDevicesScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

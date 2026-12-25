@@ -1,5 +1,6 @@
 // Help > What's wrong?: the four questions people really ask, each with at most three short steps. A step that has a tool
 // opens it. No new tools here, only the way to the ones the app has.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -51,7 +52,7 @@ class WhatsWrongScreen extends StatelessWidget {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('What\'s wrong?')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: ListView(
           key: const Key('whats-wrong-list'),
@@ -85,7 +86,7 @@ class WhatsWrongScreen extends StatelessWidget {
             const SizedBox(height: Gap.xl),
           ],
         ),
-      ),
+      )),
     );
   }
 }

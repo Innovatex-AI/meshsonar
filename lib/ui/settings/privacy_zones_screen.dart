@@ -355,7 +355,7 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
     });
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy zones')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 720;
           final map = _mapBox(context, s, height: wide ? null : math.min(380.0, math.max(200.0, box.maxHeight * 0.36)));
@@ -379,7 +379,7 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
             ),
           ]);
         }),
-      ),
+      )),
     );
   }
 

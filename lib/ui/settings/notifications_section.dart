@@ -444,7 +444,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
         );
     return Scaffold(
       appBar: AppBar(title: const Text('Alerts per conversation')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: chat == null
             ? empty('Chat is not set up yet. Connect your radio, then come back.', const Key('notif-no-chat'))
             : list.isEmpty
@@ -473,7 +473,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
                         ),
                     ],
                   ),
-      ),
+      )),
     );
   }
 }

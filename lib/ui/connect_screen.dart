@@ -225,7 +225,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
         );
     return Scaffold(
       appBar: AppBar(title: Text(s.connected ? 'Radios' : 'Connect a radio')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         // Pull down to scan again (build 76), as every iPhone list refreshes.
         child: RefreshIndicator(
           key: const Key('connect-pull-scan'),
@@ -405,7 +405,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
           ],
         ),
         ),
-      ),
+      )),
     );
   }
 }

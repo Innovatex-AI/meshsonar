@@ -119,7 +119,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     return Scaffold(
       key: const Key('report-screen'),
       appBar: AppBar(title: const Text('Report a problem')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         // Not a lazy list: the form is short, and every field stays reachable (e.g. by a screen reader).
         child: SingleChildScrollView(
           // The description is a multi-line field (Return adds a line), so the keyboard has no Done key: a drag closes it.
@@ -223,7 +223,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -403,7 +403,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
     return Scaffold(
       key: const Key('report-preview'),
       appBar: AppBar(title: const Text('Check your report')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -510,7 +510,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

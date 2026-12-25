@@ -2,6 +2,7 @@
 // they most likely stand for, best first (POST /v1/tools/path-inspect). Hops may be separated by spaces, commas or
 // arrows; a parse error shows under the field. A candidate under the server's threshold is labelled Speculative in
 // words. Tapping a hop opens the node.
+import '../../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
@@ -113,7 +114,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
       frameKey: const Key('tool-path'),
       title: 'Path inspector',
       onClose: widget.onClose,
-      body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+      body: PageColumn(child: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           TextField(
             key: const Key('path-hops'),
             controller: _text,
@@ -191,7 +192,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
                   key: const Key('path-idle'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             ),
           if (r != null) ..._results(context, r),
-        ]),
+        ])),
     );
   }
 

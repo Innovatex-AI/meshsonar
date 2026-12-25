@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../../../core/v1/tools_api.dart';
-import '../../design/app_surfaces.dart' show showAppToast;
+import '../../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../../design/state_views.dart';
 import '../../theme.dart';
 import '../analytics/in_place_header.dart';
@@ -85,7 +85,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
       frameKey: const Key('tool-prefix'),
       title: 'Find a free ID',
       onClose: widget.onClose,
-      body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+      body: PageColumn(child: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
           ToolInputRow(
             field: TextField(
                 key: const Key('prefix-input'),
@@ -141,7 +141,7 @@ class _PrefixToolScreenState extends State<PrefixToolScreen> {
             Align(alignment: Alignment.centerLeft, child: TextButton(style: TextButton.styleFrom(minimumSize: const Size(44, 44)), onPressed: _check, child: const Text('Try again'))),
           ],
           if (r != null) ..._body(context, r),
-        ]),
+        ])),
     );
   }
 

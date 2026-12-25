@@ -1,5 +1,6 @@
 // "My reports" (the website's /me/reports): the problem reports this account filed in the last 90 days and where each stands.
 // The admin's notes and logs stay internal and are never shown.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/time_format.dart' as tf;
@@ -43,7 +44,7 @@ class _ReportsHistoryScreenState extends State<ReportsHistoryScreen> {
     final dim = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: const Text('My reports')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: !AppScope.of(context).hasKey ? ListView(padding: const EdgeInsets.all(Gap.l), children: [SetUpPhoneFirst(AppScope.of(context))]) : FutureBuilder<List<ReportRow>>(
           future: _future,
           builder: (context, snap) {
@@ -111,7 +112,7 @@ class _ReportsHistoryScreenState extends State<ReportsHistoryScreen> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }

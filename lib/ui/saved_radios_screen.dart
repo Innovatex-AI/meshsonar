@@ -327,7 +327,7 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
     final store = AlertsHost.runtime.value?.savedRadios;
     return Scaffold(
       appBar: AppBar(title: const Text('Saved radios')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: store == null
             ? const Center(
                 child: Padding(
@@ -393,7 +393,7 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
                   ],
                 ),
               ),
-      ),
+      )),
     );
   }
 }

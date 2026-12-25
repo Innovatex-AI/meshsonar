@@ -197,7 +197,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
           ),
         ],
       ),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: ListenableBuilder(
           listenable: prefs,
           builder: (context, _) => RefreshIndicator(
@@ -268,7 +268,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

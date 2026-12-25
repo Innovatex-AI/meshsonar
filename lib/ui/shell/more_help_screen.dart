@@ -2,6 +2,7 @@
 // Method, Map legend, Report a problem, My reports, Privacy policy, Terms of service. Row keys keep their old `more-*`
 // names. Build 77 (round 5 S7, S12): one name per thing ("Map legend" as in Settings, "Show the intro again" as in How it
 // works; the Settings tour row is gone) and the terms beside the privacy policy.
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/server_url.dart' show discordInviteUrl, privacyPolicyUrl;
@@ -24,7 +25,7 @@ class MoreHelpScreen extends StatelessWidget {
     final s = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Help')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: ListView(
           key: const Key('more-help-list'),
@@ -114,7 +115,7 @@ class MoreHelpScreen extends StatelessWidget {
             const SizedBox(height: Gap.xl),
           ],
         ),
-      ),
+      )),
     );
   }
 }
