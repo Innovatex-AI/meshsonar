@@ -10,6 +10,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   value goes under its title ("Li-ion / LiPo" was cut); Nodes, a node's page and What's here show whole names, broken after
   a dot, with the Short ID or distance under them; the figures on My repeaters stand under each other; map names on Trace path fit; long field names (import a plan, paste a public key) wrap.
   The packet buttons, the choice rows and the drive bar under Layers and Legend no longer cut their words.
+- **A restart from the app comes back by itself**: after Restart on a MeshSonar radio's page the app connects again, also
+  with Auto-connect off. It stayed disconnected while the page still said Bluetooth.
+- **Largest text, Settings and Claim a repeater**: Upload's three choices and the search field's words stay inside their boxes.
 - **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
 - **Errors say what happened.** My radios, phones, observers, privacy zones and Packets showed the network library's own
   text ("network error: Failed host lookup…", "server sent an unreadable answer").
