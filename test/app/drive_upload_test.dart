@@ -185,16 +185,17 @@ void main() {
     await h.state.startDrive();
     await emit(h, 'p1');
     await emit(h, 'p2');
-    await until(() => h.uploads.isNotEmpty && !h.state.uploading);
-    expect(h.uploads.length, 1);
-    expect(h.uploads.first.pings.map((p) => p.id), ['p1', 'p2']);
+    // On a slow machine a tick can land between the two pings, so they go up in one upload or in two.
+    List<String> sent() => [for (final b in h.uploads) ...b.pings.map((p) => p.id)];
+    await until(() => sent().length == 2 && !h.state.uploading);
+    expect(sent(), ['p1', 'p2']);
     expect(h.uploads.first.session.endedAt, isNull);
     await emit(h, 'p3');
     await h.state.stopDrive();
     final last = h.uploads.last;
     // p3 goes up in the final upload (or in a tick that landed just before Stop); the final one has ended_at.
     expect(last.session.endedAt, isNotNull);
-    expect([for (final b in h.uploads) ...b.pings.map((p) => p.id)], ['p1', 'p2', 'p3']);
+    expect(sent(), ['p1', 'p2', 'p3']);
     expect(h.state.lastUploadAt, isNotNull);
   });
 
