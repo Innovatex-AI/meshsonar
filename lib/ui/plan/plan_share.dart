@@ -548,8 +548,8 @@ class _PlanImportSheetState extends State<PlanImportSheet> {
       key: const Key('plan-import'),
       controller: widget.scroll,
       title: 'Import',
-      // Build 76: while the box is empty the big button is Paste (the way nearly everyone gets a link in); once there is
-      // text it is Continue. Both keep their Keys.
+      // While the box is empty the only button is Paste (the way nearly everyone gets a link in); once there is text the
+      // big one is Continue.
       primaryAction: empty
           ? FilledButton.icon(
               key: const Key('plan-import-paste'),
@@ -565,12 +565,7 @@ class _PlanImportSheetState extends State<PlanImportSheet> {
               child: const Text('Continue'),
             ),
       secondaryAction: empty
-          ? TextButton(
-              key: const Key('plan-import-go'),
-              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(Hit.min)),
-              onPressed: _go,
-              child: const Text('Continue'),
-            )
+          ? null
           : TextButton.icon(
               key: const Key('plan-import-paste'),
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(Hit.min)),
