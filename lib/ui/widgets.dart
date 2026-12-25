@@ -1,4 +1,6 @@
 // Small shared widgets and formatters. Public names here are used by other screens: keep them stable.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
@@ -202,6 +204,16 @@ class ErrorBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Checks a form's fields. A field with a mistake may be far above the button that was pressed, so the page goes to the topmost one.
+bool formOk(GlobalKey<FormState> form) {
+  final bad = form.currentState?.validateGranularly();
+  if (bad == null || bad.isEmpty) return bad != null;
+  double top(FormFieldState<Object?> f) => (f.context.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dy;
+  final first = bad.reduce((a, b) => top(a) <= top(b) ? a : b);
+  unawaited(Scrollable.ensureVisible(first.context, alignment: 0.2, duration: const Duration(milliseconds: 250)));
+  return false;
 }
 
 /// Shown where a feature waits on this phone being set up: says so and sets it up on the spot.

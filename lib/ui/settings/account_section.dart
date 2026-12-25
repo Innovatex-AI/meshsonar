@@ -606,7 +606,7 @@ class _CreateKeyScreenState extends State<CreateKeyScreen> {
   }
 
   Future<void> _create(AppState s) async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!formOk(_form)) return;
     FocusScope.of(context).unfocus();
     setState(() => _asked = true);
     final ok = await s.requestKey(name: _name.text, callsign: _callsign.text, email: _email.text);

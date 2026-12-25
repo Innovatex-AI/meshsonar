@@ -367,6 +367,21 @@ void main() {
       expect(r.h.state.settings.mqttSlots.single.wsPath, '/mqtt', reason: 'Test saves nothing');
     });
 
+    testWidgetsT('Test on a form with a wrong path goes up to that field and says so', (tester) async {
+      final r = await _open(tester, settings: const Settings(driverKey: 'k-1234567890', keyStatus: DriverKeyStatus.approved, mqttSlots: [_slotA]));
+      await showSetting(tester, 'mqtt-slot-slot-1');
+      await tester.tap(find.byKey(const Key('mqtt-slot-slot-1')));
+      await settleIo(tester);
+      await _inSheet(tester, 'mqtt-field-path');
+      await tester.enterText(find.byKey(const Key('mqtt-field-path')), 'x');
+      await _inSheet(tester, 'mqtt-slot-test');
+      await tester.tap(find.byKey(const Key('mqtt-slot-test')));
+      await settleIo(tester);
+      expect(r.engine.tested, isEmpty);
+      expect(find.text('Starts with /, e.g. /mqtt'), findsOneWidget);
+      expect(find.byKey(const Key('mqtt-field-path')).hitTestable(), findsOneWidget);
+    });
+
     testWidgetsT('Delete removes the feed at once (Undo brings it back) and its Keychain password after the window', (tester) async {
       const pw = MqttSlotSettings(id: 'slot-3', name: 'Pw', host: 'pw.example', auth: MqttAuth.password, username: 'u');
       final r = await _open(tester,

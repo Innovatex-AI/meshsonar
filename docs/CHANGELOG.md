@@ -20,6 +20,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Search in messages and in the channel log: the field sits on the bar. Its box ran into the top and right edge of the screen.
 - Status names the last full hour; free IDs are counted in bytes like the rest of that page.
 - **A phone that is not set up is set up where you need it**: on both claim pages, My radios, Run an observer, the public profile and Phones on this account. They used to send you to Settings.
+- **A form with a mistake goes to the field that has it.** On a feed, Test and Save did nothing you could see when the field was further up.
+- Send a test notification says at once that it is coming, or that notifications are not allowed. It was silent for 3 seconds.
 - Report a message says in two lines who gets the report and what they can do.
 - Map filters: the line says how many coverage cells are shown. The total beside it changed with the time filter and is gone.
 - Map style and filters: buttons that wrap to a second line no longer touch the line above.
