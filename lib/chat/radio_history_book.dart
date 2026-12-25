@@ -365,7 +365,9 @@ class ChatHistoryBook implements RadioHistoryBook {
     _lastFiled = filed;
     _touched.add(conv);
     if (r.read && (_readSent[conv] ?? 0) < r.id) _readSent[conv] = r.id;
-    if (m.read || _first || old) {
+    // Read on the radio within the minute it came in: most likely a chat left open on its screen, so the phone still alerts.
+    final justNow = !blocked && now - filed < 60000;
+    if (_first || old || (m.read && !justNow)) {
       _reload.add(conv);
     } else {
       _events.add(ChatEvent.added(m, notify: hooks.shouldNotify(conv, m), backlog: true));

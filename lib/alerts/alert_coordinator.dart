@@ -238,6 +238,7 @@ class AlertCoordinator extends ChangeNotifier {
     if (c == null) return;
     c.markRead(convKey);
     _lines.remove(convKey);
+    _readOnRadio.remove(convKey);
     unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
   }
 
@@ -268,7 +269,12 @@ class AlertCoordinator extends ChangeNotifier {
   void setForeground(bool fg) {
     if (_foreground == fg) return;
     _foreground = fg;
-    if (fg) unawaited(refreshPermission()); // the person may have changed it in system settings
+    if (!fg) return;
+    unawaited(refreshPermission()); // the person may have changed it in system settings
+    for (final convKey in _readOnRadio) {
+      unawaited(notifications.cancelConversation(notificationIdFor(convKey)));
+    }
+    _readOnRadio.clear();
   }
 
   /// The conversation currently on screen (the chat screen sets it on open and clears it on close).
@@ -442,6 +448,8 @@ class AlertCoordinator extends ChangeNotifier {
         badge: chat.unreadBadge(),
         canReply: true,
       ));
+      _alertedAt[m.convKey] = _clock();
+      _readOnRadio.remove(m.convKey);
       shown++;
     } catch (_) {
       // The message is already stored; a notification the OS refused must never become an unhandled error during a wake.
@@ -522,6 +530,12 @@ class AlertCoordinator extends ChangeNotifier {
     }
   }
 
+  /// A chat left open on the radio's own screen marks a message read the moment it arrives, with nobody looking. An alert this
+  /// young therefore stays until the app is opened.
+  static const Duration keepAlertFor = Duration(minutes: 1);
+  final Map<String, DateTime> _alertedAt = {};
+  final Set<String> _readOnRadio = {};
+
   Future<void> _onConversationChanged(String? convKey) async {
     final chat = _chat;
     if (chat == null || convKey == null) {
@@ -531,7 +545,12 @@ class AlertCoordinator extends ChangeNotifier {
     final cv = chat.conversation(convKey);
     if (cv != null && cv.unread == 0) {
       _lines.remove(convKey);
-      await notifications.cancelConversation(notificationIdFor(convKey));
+      final alerted = _alertedAt[convKey];
+      if (!_foreground && alerted != null && _clock().difference(alerted) < keepAlertFor) {
+        _readOnRadio.add(convKey);
+      } else {
+        await notifications.cancelConversation(notificationIdFor(convKey));
+      }
     }
     await _refreshBadge();
   }

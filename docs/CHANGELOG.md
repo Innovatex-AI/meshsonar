@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+146] — 2026-12-25 — Alerts for messages already read on the radio
+
+- **Message alerts on a locked phone**: a message that arrives in a chat left open on the radio's own screen counts as read there at once. The phone then showed no alert, or took it away within seconds. It now alerts, and the alert stays until you open the app. A message read on the radio later still clears its alert.
+- **Drives in a privacy zone**: the first upload of a drive now says how many pings the zone kept on the phone. It said none, which looked like lost pings. A drive that is entirely inside a zone is no longer announced to the server when its only pings are repeater checks nobody answered.
+
 ## [1.0.26+145] — 2026-12-25 — What the tests on a real iPhone and a V4 found
 
 - **GPS while standing still**: a phone that lies still is no longer called "GPS lost". iOS sends no new positions then. A moving phone without GPS still says so after 8 seconds.

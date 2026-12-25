@@ -113,6 +113,34 @@ void main() {
       return (s, pings);
     }
 
+    Map<String, dynamic> sessionOf(Map<String, dynamic> body) => (body['session'] as Map).cast<String, dynamic>();
+
+    test('the first upload already counts what the zone keeps on the phone, so the server sees no gap', () async {
+      final (s, pings) = await acrossTheZone();
+      final z = PrivacyZones([_home]);
+      final inside = pings.where((pg) => z.hides(pg.lat, pg.lon)).length;
+      await service(() async => z).syncSession(s.id);
+      expect(sessionOf(bodies.first)['recorded_pings'], pings.length);
+      expect(sessionOf(bodies.first)['held_pings'], inside);
+      expect((bodies.first['pings'] as List).length + inside, pings.length);
+    });
+
+    // A 78 second drive at home whose only record was a repeater check nobody answered went up as an empty drive that said
+    // "1 recorded, 0 held" (Dec 25 2026).
+    test('a drive at home whose only ping is "no answer" is not announced, and the ping stays on the phone', () async {
+      final s = makeSession(endedAt: null);
+      await store.startSession(s);
+      final at = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+      final pg = DrivePing(id: newId(), ts: at, lat: 39.9612, lon: -82.9988, noAnswer: true);
+      await store.appendPing(s.id, pg);
+      await store.endSession(s.id, at.add(const Duration(seconds: 78)));
+      final r = await service(() async => PrivacyZones([_home])).syncSession(s.id);
+      expect(r.error, isNull);
+      expect(bodies, isEmpty);
+      expect(await store.zoneHeldIds(s.id), {pg.id});
+      expect(await store.recordedPings(s.id), 1);
+    });
+
     test('replaying a drive across the zone: the upload body holds only the pings outside it', () async {
       final (s, pings) = await acrossTheZone();
       final z = PrivacyZones([_home]);
