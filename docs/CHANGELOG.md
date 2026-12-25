@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 150]
+## [1.0.26+150] — 2026-12-25 — Start drive finds you, upright map symbols, commands in the Console
 
 - **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,
   estimated positions and plan spots. Pins lay on their side, and a tap on the head missed.
