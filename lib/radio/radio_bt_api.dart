@@ -113,8 +113,8 @@ class RadioBtApi {
       }
       return await answer;
     } finally {
-      await sub.cancel();
-      await no.cancel();
+      unawaited(sub.cancel());
+      unawaited(no.cancel());
     }
   }
 }
