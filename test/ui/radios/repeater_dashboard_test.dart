@@ -1,5 +1,5 @@
-// The repeater admin page: nothing is asked of the repeater after a login (official MeshCore app v1.20, MeshCore One), Request
-// status asks once, role matrix, firmware gating, route row and Reset route, session end, AX layouts. Runs against the fake repeater.
+// The repeater admin page: nothing is asked of the repeater after a login (official MeshCore app v1.20), Pull on Status asks
+// once, role matrix, firmware gating, route and Reset route in the menu, session end, AX layouts. Runs against the fake repeater.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -68,7 +68,7 @@ Future<Dash> openDash(WidgetTester tester,
 
 void main() {
   group('role matrix', () {
-    adminTest('after a login nothing is asked of the repeater until Request status is tapped', (tester) async {
+    adminTest('after a login nothing is asked of the repeater until Pull is tapped', (tester) async {
       final d = await openDash(tester, status: false);
       final sent = d.rig.radio.sentFrames.length;
       final cli = d.rig.rep.received.length;
@@ -76,41 +76,49 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(d.rig.radio.sentFrames.length, sent, reason: 'no frame to the radio after the login');
       expect(d.rig.rep.received.length, cli, reason: 'no command line read after the login');
-      expect(find.text('Nothing asked yet'), findsOneWidget);
-      expect(find.text('Request status'), findsOneWidget);
-      expect(find.byKey(const Key('status-packets')), findsNothing);
-      expect(find.byKey(const Key('v-clock')), findsOneWidget, reason: 'the clock comes free with the login answer');
-      await tester.tap(find.byKey(const Key('dash-request-status')));
-      await pumpUntilFound(tester, find.byKey(const Key('status-packets')));
-      expect(_plain(tester, 'hero-battery'), '3.86 V');
-      expect(_plain(tester, 'hero-noise'), '-108 dBm');
-      expect(find.text('Refresh'), findsOneWidget);
+      expect(find.byKey(const Key('v-battery')), findsNothing);
+      expect(d.c.snapshot?.clock, isNotNull, reason: 'the clock comes free with the login answer');
+      await tester.tap(find.byKey(const Key('pull-status')));
+      await pumpUntilFound(tester, find.byKey(const Key('v-battery')));
+      expect(_text(tester, 'v-battery'), '3.86 V');
+      expect(_text(tester, 'v-noise'), '-108 dBm');
+      expect(_text(tester, 'pull-line-status'), startsWith('Pulled'));
       expect(d.rig.rep.received.length, cli, reason: 'status is one binary request, no command line');
     });
 
-    adminTest('admin sees the figures, status rows, route and every section row', (tester) async {
+    adminTest('admin has three tabs, and every section with its own Pull', (tester) async {
       final d = await openDash(tester);
-      expect(_plain(tester, 'hero-battery'), '3.86 V');
-      expect(_plain(tester, 'hero-noise'), '-108 dBm');
       expect(find.text('Admin · Via 3'), findsOneWidget);
-      for (final k in ['neighbours', 'telemetry', 'settings', 'access', 'console', 'regions']) {
+      for (final id in ['status', 'telemetry', 'neighbours']) {
+        expect(find.byKey(Key('pull-$id')), findsOneWidget, reason: id);
+      }
+      await tapTab(tester, 'settings');
+      for (final id in [...RepeaterAdminController.settingSections.keys, 'firmware']) {
+        expect(find.byKey(Key('pull-$id')), findsOneWidget, reason: id);
+      }
+      for (final k in ['regions', 'access', 'advanced']) {
         expect(find.byKey(Key('row-$k')), findsOneWidget, reason: k);
       }
-      expect(find.byKey(const Key('row-health')), findsNothing, reason: 'no invented health check in admin');
-      expect(find.byKey(const Key('dash-auto')), findsNothing);
-      expect(find.text('Via 3'), findsOneWidget);
       expect(d.c.isAdmin, isTrue);
     });
 
-    adminTest('a guest has no admin rows and gets the footer sentence', (tester) async {
+    test('every readable setting is in exactly one section', () async {
+      final rig = await makeRig();
+      final c = rig.controller;
+      await c.login('secret');
+      final all = [for (final id in [...RepeaterAdminController.settingSections.keys, 'advanced']) ...c.section(id).map((d) => d.key)];
+      expect(all.toSet().length, all.length);
+      expect(all.toSet(), {for (final d in repeaterSettings) if (!d.secret && d.getCommand != null && d.key != 'allow.read.only') d.key});
+      await rig.link.close();
+    });
+
+    adminTest('a guest has no tabs and is told why', (tester) async {
       await openDash(tester, password: 'guest');
-      expect(find.byKey(const Key('hero-battery')), findsOneWidget);
-      expect(find.byKey(const Key('row-neighbours')), findsOneWidget);
-      expect(find.byKey(const Key('row-telemetry')), findsOneWidget);
-      for (final k in ['settings', 'access', 'console']) {
-        expect(find.byKey(Key('row-$k')), findsNothing, reason: k);
-      }
-      expect(find.text('Signed in as Guest. Settings and the command line need the admin password.'), findsOneWidget);
+      expect(find.byKey(const Key('v-battery')), findsOneWidget);
+      expect(find.byKey(const Key('pull-neighbours')), findsOneWidget);
+      expect(find.byKey(const Key('admin-tabs')), findsNothing);
+      expect(find.byKey(const Key('admin-settings')), findsNothing);
+      expect(find.text('You are logged in as a guest. Settings and the command line need the admin password.'), findsOneWidget);
       expect(find.byKey(const Key('factory-nag')), findsNothing);
     });
   });
@@ -118,12 +126,12 @@ void main() {
   group('firmware gating', () {
     adminTest('Neighbours hide below remote level 2 and show from 2', (tester) async {
       await openDash(tester, level: 1);
-      expect(find.byKey(const Key('row-neighbours')), findsNothing);
+      expect(find.byKey(const Key('pull-neighbours')), findsNothing);
     });
 
     adminTest('Neighbours show at level 2', (tester) async {
       await openDash(tester, level: 2);
-      expect(find.byKey(const Key('row-neighbours')), findsOneWidget);
+      expect(find.byKey(const Key('pull-neighbours')), findsOneWidget);
     });
 
     adminTest('settings rows newer than the repeater firmware are hidden', (tester) async {
@@ -151,15 +159,14 @@ void main() {
   group('status rows and truncated blocks', () {
     adminTest('STATUS rows come from the 56-byte struct', (tester) async {
       await openDash(tester);
-      expect(find.text('Airtime TX / RX'), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const Key('v-airtime'))).data, '0.1% / 0.2%');
-      expect(tester.widget<Text>(find.byKey(const Key('v-packets'))).data, '1,165 recv · 604 sent');
-      expect(tester.widget<Text>(find.byKey(const Key('v-signal'))).data, '-103 dBm · SNR -3.0');
-      expect(tester.widget<Text>(find.byKey(const Key('v-queue'))).data, '0');
-      expect(tester.widget<Text>(find.byKey(const Key('v-errors'))).data, '8 radio · 193 bad packets');
-      expect(tester.widget<Text>(find.byKey(const Key('v-clock'))).data, 'Right', reason: 'the clock comes from the login answer');
-      for (final k in ['v-flood', 'v-direct', 'v-dups']) {
-        expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+      for (final (k, v) in [
+        ('airtime-tx', '0.1%'), ('airtime-rx', '0.2%'), ('received', '1,165'), ('sent', '604'), //
+        ('signal', '-103 dBm · -3.0 dB'), ('queue', '0'), ('errors', '8'), ('bad', '193'), ('clock', 'Right'),
+      ]) {
+        expect(_text(tester, 'v-$k'), v, reason: k);
+      }
+      for (final k in ['v-sent-split', 'v-received-split', 'v-dups']) {
+        expect(_text(tester, k), matches(r'^[\d,]+ / [\d,]+$'), reason: k);
       }
     });
 
@@ -187,31 +194,37 @@ void main() {
   });
 
   group('route', () {
-    adminTest('Reset route asks first, then forgets the saved route; the route row then says None', (tester) async {
+    adminTest('Reset route asks first, then forgets the saved route; the page then says it has none', (tester) async {
       var resets = 0;
       await openDash(tester, resetRoute: () async => resets++);
-      await tester.ensureVisible(find.byKey(const Key('route-reset')));
+      await tester.tap(find.byKey(const Key('admin-menu')));
+      await frames(tester);
+      expect(find.text('Route: Via 3'), findsOneWidget);
       await tester.tap(find.byKey(const Key('route-reset')));
       await frames(tester);
       expect(resets, 0, reason: 'nothing before the confirm');
       await tester.tap(find.byKey(const Key('route-reset-confirm')));
       await frames(tester);
       expect(resets, 1);
-      expect(tester.widget<Text>(find.byKey(const Key('v-route'))).data, 'None');
+      expect(find.textContaining('No route (floods)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('admin-menu')));
+      await frames(tester);
       expect(find.byKey(const Key('route-reset')), findsNothing);
     });
 
     adminTest('with no saved route the page says requests flood and offers no reset', (tester) async {
       await openDash(tester, route: null, resetRoute: () async {});
-      expect(tester.widget<Text>(find.byKey(const Key('v-route'))).data, 'None');
+      await tester.tap(find.byKey(const Key('admin-menu')));
+      await frames(tester);
       expect(find.byKey(const Key('route-reset')), findsNothing);
-      expect(find.textContaining('each request floods'), findsOneWidget);
+      expect(find.textContaining('requests flood'), findsOneWidget);
     });
   });
 
   group('menu and session', () {
     adminTest('Reboot repeater (Actions) confirms in an action sheet with no typed word, then reboots', (tester) async {
       final d = await openDash(tester);
+      await tapTab(tester, 'settings');
       await tester.ensureVisible(find.byKey(const Key('dash-reboot')));
       await tester.tap(find.byKey(const Key('dash-reboot')));
       await frames(tester);
@@ -298,37 +311,16 @@ void main() {
     });
   });
 
-  group('existing views are reachable', () {
-    adminTest('Settings, Access list and Console open the existing views', (tester) async {
-      await openDash(tester);
-      for (final (row, page) in [('settings', 'subpage-settings'), ('access', 'subpage-passwords-and-access'), ('console', 'subpage-command-line')]) {
-        await tester.ensureVisible(find.byKey(Key('row-$row')));
-        await tester.tap(find.byKey(Key('row-$row')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byKey(Key(page)), findsOneWidget, reason: row);
-        await pumpUntil(tester, () => !_loading(tester), rounds: 400);
-        Navigator.of(tester.element(find.byKey(Key(page)))).pop();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-      }
-    });
-
-    adminTest('Telemetry shows the battery and temperature', (tester) async {
-      await openDash(tester);
-      await tester.tap(find.byKey(const Key('row-telemetry')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      // read when the page opens (the dashboard reads only the status after a login, like the official app)
-      await pumpUntil(tester, () => find.byKey(const Key('tele-battery')).evaluate().isNotEmpty);
-      expect(find.byKey(const Key('tele-battery')), findsOneWidget);
-      expect(find.text('3.86 V'), findsWidgets);
+  group('telemetry', () {
+    adminTest('Pull shows the battery and temperature', (tester) async {
+      final d = await openDash(tester, status: false);
+      await pull(tester, d.rig, 'telemetry');
+      expect(_text(tester, 'tele-battery'), '3.86 V');
       expect(find.byKey(const Key('tele-temp')), findsOneWidget);
-      expect(find.text('Temperature'), findsOneWidget);
       expect(find.byKey(const Key('tele-battery-type')), findsNothing, reason: 'nothing to set without the app behind it');
     });
 
-    adminTest('the battery type is one choice on the Telemetry page, and goes to MeshSonar with the reading', (tester) async {
+    adminTest('the battery type is one choice on the Telemetry card, and goes to MeshSonar with the reading', (tester) async {
       final sent = <Map>[];
       final readings = RepeaterReadings(
         driverKey: () => 'driver-key-123',
@@ -340,13 +332,10 @@ void main() {
         supported: () => true,
         clock: DateTime.now,
       );
-      await openDash(tester, readings: readings);
+      final d = await openDash(tester, readings: readings);
       await settle(tester);
-      expect(sent.single['batteryMv'], 3860, reason: 'Request status');
-      await tester.tap(find.byKey(const Key('row-telemetry')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await pumpUntil(tester, () => find.byKey(const Key('tele-battery')).evaluate().isNotEmpty);
+      expect(sent.single['batteryMv'], 3860, reason: 'Pull on Status');
+      await pull(tester, d.rig, 'telemetry');
       await settle(tester);
       expect(sent.last, containsPair('tempC', 45.0));
       expect(find.text('Li-ion / LiPo'), findsOneWidget);
@@ -362,18 +351,16 @@ void main() {
   });
 
   group('a login that ends or changes while a page is open', () {
-    adminTest('the radio drops on the Settings page: back to the repeater page with the reason and Log in', (tester) async {
+    adminTest('the radio drops on a page under Settings: back to the repeater page with the reason and Log in', (tester) async {
       final d = await openDash(tester);
-      await tester.ensureVisible(find.byKey(const Key('row-settings')));
-      await tester.tap(find.byKey(const Key('row-settings')));
-      await frames(tester);
-      expect(find.byKey(const Key('subpage-settings')), findsOneWidget);
+      await openFromSettings(tester, 'advanced');
+      expect(find.byKey(const Key('subpage-advanced')), findsOneWidget);
       await tester.runAsync(() => d.rig.link.close());
-      await tester.tap(find.byKey(const Key('section-identity')));
+      await tester.tap(find.byKey(const Key('pull-setting-txdelay')));
       await pumpUntil(tester, () => d.c.stage == AdminStage.login);
       await frames(tester);
       await frames(tester);
-      expect(find.byKey(const Key('subpage-settings')), findsNothing);
+      expect(find.byKey(const Key('subpage-advanced')), findsNothing);
       expect(find.byKey(const Key('admin-open-login')), findsOneWidget);
       expect(find.textContaining('Your radio disconnected'), findsOneWidget);
     });
@@ -392,27 +379,12 @@ void main() {
       expect(d.c.signedInAsGuest, isTrue);
     });
 
-    adminTest('the Settings page reboots with the same one question as the repeater page', (tester) async {
-      final d = await openDash(tester);
-      await tester.ensureVisible(find.byKey(const Key('row-settings')));
-      await tester.tap(find.byKey(const Key('row-settings')));
-      await frames(tester);
-      await tester.ensureVisible(find.byKey(const Key('reboot-tile')));
-      await tester.tap(find.byKey(const Key('reboot-tile')));
-      await frames(tester);
-      expect(find.byKey(const Key('typed-confirm')), findsNothing);
-      await tester.tap(find.byKey(const Key('dash-reboot-confirm')));
-      await pumpUntil(tester, () => d.rig.rep.rebootCount > 0);
-      expect(d.rig.rep.rebootCount, 1);
-    });
-
     adminTest('Sync clock on a repeater that is ahead offers the restart that sets it back, and does both', (tester) async {
       final d = await openDash(tester);
       d.rig.rep.clockOffsetSecs = 900;
+      await tapTab(tester, 'settings');
       await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
       await tester.tap(find.byKey(const Key('act-sync-clock')));
-      await frames(tester);
-      await tester.tap(find.byKey(const Key('act-sync-clock-confirm')));
       await pumpUntil(tester, () => find.byKey(const Key('act-clock-back-confirm')).evaluate().isNotEmpty);
       await frames(tester);
       expect(d.rig.rep.rebootCount, 0, reason: 'asked first');
@@ -443,6 +415,4 @@ void main() {
   });
 }
 
-bool _loading(WidgetTester t) => false;
-
-String _plain(WidgetTester t, String key) => t.widget<Text>(find.byKey(Key(key))).textSpan!.toPlainText();
+String _text(WidgetTester t, String key) => t.widget<Text>(find.byKey(Key(key))).data!;

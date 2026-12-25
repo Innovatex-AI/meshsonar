@@ -73,6 +73,9 @@ class FakeAdminRepeater {
   String? dropOncePrefix;
   bool dropAllReplies = false;
 
+  /// No answer to any command that starts with this, until it is cleared.
+  String? dropPrefix;
+
   /// Commands starting with this are not executed at all and not answered (the write never arrived).
   String? ignoreOncePrefix;
 
@@ -283,7 +286,7 @@ class FakeAdminRepeater {
       dropOncePrefix = null;
       return null;
     }
-    if (dropAllReplies) return null;
+    if (dropAllReplies || (dropPrefix != null && cmd.startsWith(dropPrefix!))) return null;
     if (dropNextReplies > 0) {
       dropNextReplies--;
       return null;

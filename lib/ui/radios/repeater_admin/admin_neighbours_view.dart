@@ -1,10 +1,11 @@
-// Neighbours: the repeaters this one hears directly, with SNR, how long ago, and a name when the phone's radio knows that key.
-// Read once from the binary neighbour list when the page opens (GET_NEIGHBOURS) and again only on a refresh; Newest / Strongest
-// only re-sorts what is already on the phone. "Look for neighbors" (admin) asks the repeater to send its own zero-hop discover,
-// as the official MeshCore app's Discover button does; it is never sent by itself.
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoSlidingSegmentedControl, CupertinoSliverRefreshControl;
+// The Neighbors card: the repeaters this one hears directly, with SNR, how long ago, and a name when the phone knows that key.
+// Newest / Strongest only sorts what is already on the phone. "Discover neighbors" (admin) asks the repeater to look for them, as
+// the official MeshCore app's Discover button does; the answers come with the next Pull.
+import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:flutter/material.dart';
 
+import '../../../core/hop_words.dart';
+import '../../../core/signal_scale.dart';
 import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_wire.dart';
 import '../../design/app_type.dart';
@@ -12,86 +13,43 @@ import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'dashboard_widgets.dart';
-import '../../../core/hop_words.dart';
-import '../../../core/signal_scale.dart';
+import 'pull_card.dart';
 
-class AdminNeighboursView extends StatefulWidget {
+class AdminNeighboursCard extends StatelessWidget {
   final RepeaterAdminController controller;
-  const AdminNeighboursView({super.key, required this.controller});
-  @override
-  State<AdminNeighboursView> createState() => _AdminNeighboursViewState();
-}
+  const AdminNeighboursCard({super.key, required this.controller});
 
-class _AdminNeighboursViewState extends State<AdminNeighboursView> {
-  RepeaterAdminController get c => widget.controller;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && c.neighbours == null) c.loadNeighbours();
-    });
-  }
+  RepeaterAdminController get c => controller;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        final colors = AppColors.of(context);
-        final list = c.sortedNeighbours;
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: CustomScrollView(
-              key: const Key('admin-neighbours'),
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-              slivers: [
-                CupertinoSliverRefreshControl(onRefresh: c.loadNeighbours),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.xl),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      if (c.notices['neighbours'] != null) NoticeBanner(c.notices['neighbours']!, bannerKey: const Key('neighbours-notice')),
-                      SizedBox(
-                        width: double.infinity,
-                        child: CupertinoSlidingSegmentedControl<bool>(
-                          key: const Key('neighbour-order'),
-                          groupValue: c.neighboursByStrength,
-                          children: const {false: Text('Newest'), true: Text('Strongest')},
-                          onValueChanged: (v) {
-                            if (v != null) c.setNeighbourOrder(byStrength: v);
-                          },
-                        ),
-                      ),
-                      if (c.loadingNeighbours && list == null)
-                        const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CupertinoActivityIndicator(key: Key('neighbours-loading'))))
-                      else if (list != null && list.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(Gap.l),
-                          child: Text('No neighbors yet. This repeater hears no other repeater directly.',
-                              key: const Key('neighbours-empty'), style: AppType.body.copyWith(color: colors.textMuted)),
-                        )
-                      else if (list != null)
-                        InsetGroup(
-                          header: '${list.length} neighbor${list.length == 1 ? '' : 's'}',
-                          footer: 'Pull down to read the list again.',
-                          rows: [for (final n in list) _row(context, n)],
-                        ),
-                      if (c.isAdmin)
-                        InsetGroup(
-                          footer: 'Asks the repeaters nearby to answer. Pull down after a minute.',
-                          rows: [GroupRow(rowKey: const Key('discover-neighbours'), title: 'Look for neighbors', action: true, onTap: () => _discover(context))],
-                        ),
-                    ]),
-                  ),
-                ),
-              ],
+    final list = c.sortedNeighbours;
+    return PullCard(
+      controller: c,
+      id: 'neighbours',
+      title: list == null || list.isEmpty ? 'Neighbors' : 'Neighbors (${list.length})',
+      hint: 'The repeaters it hears directly',
+      onPull: c.loadNeighbours,
+      rows: [
+        if (list != null && list.isEmpty) const GroupRow(rowKey: Key('neighbours-empty'), title: 'It hears no other repeater directly.'),
+        if (list != null && list.length > 1)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+            child: SizedBox(
+              width: double.infinity,
+              child: CupertinoSlidingSegmentedControl<bool>(
+                key: const Key('neighbour-order'),
+                groupValue: c.neighboursByStrength,
+                children: const {false: Text('Newest'), true: Text('Strongest')},
+                onValueChanged: (v) {
+                  if (v != null) c.setNeighbourOrder(byStrength: v);
+                },
+              ),
             ),
           ),
-        );
-      },
+        for (final n in list ?? const <RepeaterNeighbour>[]) _row(context, n),
+        if (c.isAdmin && list != null) GroupRow(rowKey: const Key('discover-neighbours'), title: 'Discover neighbors', action: true, onTap: () => _discover(context)),
+      ],
     );
   }
 
@@ -124,14 +82,11 @@ class _AdminNeighboursViewState extends State<AdminNeighboursView> {
 
   Future<void> _discover(BuildContext context) async {
     final ok = await confirmAction(context,
-        title: 'Look for neighbors?',
-        body: 'The repeater asks who is nearby and listens for about a minute. Then pull down to read the list.',
-        confirmLabel: 'Look',
-        confirmKey: const Key('discover-confirm'));
+        title: 'Discover neighbors?', body: 'The repeater asks who is nearby and listens for about a minute.', confirmLabel: 'Discover', confirmKey: const Key('discover-confirm'));
     if (!ok || !context.mounted) return;
     try {
       final r = await c.discoverNeighbours();
-      if (context.mounted) showSnack(context, r.ok ? 'Looking. Read the list again in a minute.' : r.message);
+      if (context.mounted) showSnack(context, r.ok ? 'Listening. Pull Neighbors again in a minute.' : r.message);
     } on AdminException catch (e) {
       if (context.mounted) showSnack(context, e.message);
     }

@@ -1,6 +1,5 @@
 // Shared by the repeater admin widget tests: a real companion link over the fake radio and repeater, a real admin session,
 // and the controller the screens use.
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,12 +10,7 @@ import 'package:meshsonar/core/api.dart' show RadioPreset;
 import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/repeater_admin.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_controller.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_access_view.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show AirtimeChip;
-import 'package:meshsonar/ui/radios/repeater_admin/admin_console_view.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_neighbours_view.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_regions_view.dart';
-import 'package:meshsonar/ui/radios/repeater_admin/admin_settings_view.dart';
+import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart';
 import 'package:meshsonar/ui/theme.dart';
 
 import '../../support/repeater_admin_fake.dart';
@@ -108,7 +102,7 @@ void adminTest(String description, Future<void> Function(WidgetTester tester) bo
     await body(tester);
     final rig = _lastRig;
     if (rig != null) {
-      await pumpUntil(tester, () => !rig.controller.usingAirtime && !rig.controller.loadingStatus && !rig.controller.loadingSettings && !rig.controller.loadingNeighbours && !rig.controller.loadingAcl && !rig.controller.loadingRegions, rounds: 400);
+      await pumpUntil(tester, () => !rig.controller.usingAirtime && !rig.controller.pulling, rounds: 400);
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
@@ -130,59 +124,37 @@ Future<AdminRig> openAdmin(WidgetTester tester,
   addTearDown(() async {
     await tester.runAsync(() => rig.link.close());
   });
-  await tester.pumpWidget(app(AdminTabsHarness(controller: rig.controller, keyHex: rig.rep.keyHex), dark: dark, textScale: textScale));
+  if (login) await tester.runAsync(() => rig.controller.login(password));
+  await tester.pumpWidget(app(RepeaterDashboardScreen(controller: rig.controller, keyHex: rig.rep.keyHex, ownsController: false, routeLine: 'Via 3'), dark: dark, textScale: textScale));
   await tester.pump();
-  if (login) {
-    // The login itself is the login sheet's (login_sheet tests); here the controller signs in and the tabs open.
-    unawaited(rig.controller.login(password));
-    await pumpUntil(tester, () => rig.controller.stage == AdminStage.ready);
-    await frames(tester);
-    await tester.pump();
-  }
+  await frames(tester);
   return rig;
 }
 
-/// Test-only tabbed host for the admin views (Settings / Neighbours / Regions / Access / Console). The shipped
-/// screen is the single scrolling RepeaterDashboardScreen; this keeps the per-view behaviour tests (measured against the fake
-/// repeater) running one view at a time.
-class AdminTabsHarness extends StatelessWidget {
-  final RepeaterAdminController controller;
-  final String keyHex;
-  const AdminTabsHarness({super.key, required this.controller, required this.keyHex});
+/// Shows a tab of the page: 'status', 'settings' or 'console'.
+Future<void> tapTab(WidgetTester tester, String name) async {
+  await tester.tap(find.byKey(Key('tab-$name')));
+  await frames(tester);
+}
 
-  @override
-  Widget build(BuildContext context) {
-    final c = controller;
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        final tabs = <(String, Widget)>[
-          ('Settings', AdminSettingsView(controller: c)),
-          if (!c.isRoom) ('Neighbours', AdminNeighboursView(controller: c)),
-          if (!c.isRoom) ('Regions', AdminRegionsView(controller: c)),
-          ('Access', AdminAccessView(controller: c)),
-          ('Console', AdminConsoleView(controller: c)),
-        ];
-        if (c.stage != AdminStage.ready) {
-          return Scaffold(key: const Key('repeater-admin-screen'), body: Center(child: Text(c.loginError ?? 'Logged out', key: const Key('admin-login-error'))));
-        }
-        return DefaultTabController(
-          length: tabs.length,
-          child: Scaffold(
-            key: const Key('repeater-admin-screen'),
-            appBar: AppBar(
-              title: Text(c.snapshot?.identity.name ?? c.title),
-              actions: [AirtimeChip(active: c.usingAirtime)],
-              bottom: TabBar(
-                key: const Key('admin-tabs'),
-                isScrollable: true,
-                tabs: [for (final t in tabs) Tab(key: Key('tab-${t.$1.toLowerCase()}'), text: t.$1)],
-              ),
-            ),
-            body: SafeArea(top: false, child: TabBarView(physics: const NeverScrollableScrollPhysics(), children: [for (final t in tabs) t.$2])),
-          ),
-        );
-      },
-    );
-  }
+/// Taps a control, scrolling it into view first.
+Future<void> tapKey(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.tap(find.byKey(Key(key)));
+  await frames(tester);
+}
+
+/// Taps the Pull button of a card (or of one setting: 'setting-name') and waits for the answer.
+Future<void> pull(WidgetTester tester, AdminRig rig, String id) async {
+  await tester.ensureVisible(find.byKey(Key('pull-$id')));
+  await tester.tap(find.byKey(Key('pull-$id')));
+  await tester.pump();
+  await pumpUntil(tester, () => !rig.controller.pulling, rounds: 400);
+  await frames(tester);
+}
+
+/// Opens a page from the Settings tab: 'regions', 'access' or 'advanced'.
+Future<void> openFromSettings(WidgetTester tester, String row) async {
+  await tapTab(tester, 'settings');
+  await tapKey(tester, 'row-$row');
 }

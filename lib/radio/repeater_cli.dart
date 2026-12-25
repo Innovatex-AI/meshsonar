@@ -143,8 +143,8 @@ String _blockedReason(String first) {
   if (first.startsWith('reboot') && first != 'reboot') {
     return 'The repeater matches commands by prefix, so "$first" would reboot it. Only the exact word "reboot" is ever sent, from the Advanced section.';
   }
-  if (first.startsWith('password')) return 'Passwords are changed on the Access screen, which hides them and never logs them.';
-  if (first.startsWith('setperm')) return 'Access changes are made on the Access screen, where they are checked and read back.';
+  if (first.startsWith('password')) return 'Passwords are changed under Settings, Passwords and access, which hides them and never logs them.';
+  if (first.startsWith('setperm')) return 'Access changes are made under Settings, Passwords and access, where they are checked and read back.';
   if (first.startsWith('poweroff') || first.startsWith('shutdown')) {
     return 'Powering a remote repeater off strands it until someone presses a button. MeshSonar does not offer it.';
   }

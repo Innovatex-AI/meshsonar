@@ -103,16 +103,15 @@ class RepeaterAdminController extends ChangeNotifier {
   RepeaterSnapshot? snapshot;
   Map<String, SettingValue> settings = {};
   List<RepeaterNeighbour>? neighbours;
-  bool loadingNeighbours = false;
   bool neighboursByStrength = false;
   List<AclEntry>? acl;
-  bool loadingAcl = false;
   RepeaterRegions? regions;
-  bool loadingRegions = false;
-  ObserverStatus? observer;
-  bool loadingObserver = false;
 
-  /// Messages per section ('status', 'telemetry', 'settings', 'neighbours', 'regions', 'access').
+  /// Name, firmware and owner note, as a guest may read them (one request).
+  OwnerInfo? about;
+  ObserverStatus? observer;
+
+  /// Why the last pull of a section failed, by pull id ('status', 'telemetry', 'neighbours', 'radio', 'regions', 'access', ...).
   final Map<String, AdminNotice> notices = {};
 
   /// The last change made to each setting key in this visit (for "current -> new", undo and re-check).
@@ -258,7 +257,7 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    statusAt = null;
+    _endPulls();
     AdminSessions.drop(session.keyHex);
     await session.logout();
     stage = AdminStage.login;
@@ -267,22 +266,82 @@ class RepeaterAdminController extends ChangeNotifier {
     neighbours = null;
     acl = null;
     regions = null;
+    about = null;
     observer = null;
+    readOnlyPasswordSet = null;
     lastApplied.clear();
     _changed();
   }
 
   // ------------------------------------------------------------------ reads
   //
-  // Every read below runs only because the person tapped something: Request status, a section they opened, a group they
-  // expanded, a refresh button. Nothing is asked of the repeater on login, on a timer or in the background. That is how the
-  // official MeshCore app (since v1.20) and MeshCore One behave, and it keeps the mesh's shared airtime for traffic.
+  // Every read below is a pull: it runs only because the person tapped its Pull button (or changed something it lists). Nothing
+  // is asked of the repeater on login, when a page opens, on a timer or in the background, as in the official MeshCore app.
+  // The repeater answers one request at a time, so pulls tapped while one is running wait their turn, in the order tapped.
+
+  /// The pulls asked for and not finished: the first is running, the rest wait.
+  final List<String> _pulls = [];
+  final Map<String, Future<void>> _running = {};
+  Future<void> _tail = Future.value();
+
+  /// Goes up when the login ends: what still waits, or answers late, belongs to the old login and is dropped.
+  int _visit = 0;
+
+  /// When each pull last succeeded, by id.
+  final Map<String, DateTime> pulledAt = {};
+
+  bool isPending(String id) => _pulls.contains(id);
+  bool isPulling(String id) => _pulls.isNotEmpty && _pulls.first == id;
+  bool isWaiting(String id) => _pulls.indexOf(id) > 0;
+  bool get pulling => _pulls.isNotEmpty;
+
+  /// Runs [read] when it is its turn, then [store] with the answer. A second tap while it runs or waits does nothing more.
+  Future<void> _pull<T>(String id, Future<T> Function() read, void Function(T value) store) {
+    final already = _running[id];
+    if (already != null) return already;
+    _pulls.add(id);
+    _notice(id, null);
+    _changed();
+    final visit = _visit;
+    final before = _tail;
+    Future<void> run() async {
+      await before;
+      try {
+        if (_disposed || visit != _visit || stage != AdminStage.ready) return;
+        _changed();
+        final v = await read();
+        if (_disposed || visit != _visit) return;
+        store(v);
+        pulledAt[id] = now();
+      } catch (e) {
+        final quiet = e is AdminException && e.kind == AdminErrorKind.cancelled;
+        if (!quiet && visit == _visit && !_lostLink(e)) _notice(id, _msg(e));
+      } finally {
+        if (visit == _visit) {
+          _pulls.remove(id);
+          _running.remove(id);
+        }
+        _changed();
+      }
+    }
+
+    return _tail = _running[id] = run();
+  }
+
+  void _endPulls() {
+    _visit++;
+    _pulls.clear();
+    _running.clear();
+    pulledAt.clear();
+    notices.clear();
+  }
 
   String _msg(Object e) => e is AdminException ? e.message : 'Something went wrong. Try again.';
 
   /// When the radio drops or the login is lost, go back to the login screen with the reason.
   bool _lostLink(Object e) {
     if (e is AdminException && (e.kind == AdminErrorKind.radioLost || e.kind == AdminErrorKind.notLoggedIn)) {
+      _endPulls();
       stage = AdminStage.login;
       loginError = e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected. Reconnect it, then log in again.' : e.message;
       return true;
@@ -302,8 +361,8 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   /// When the last status read succeeded (null before the first).
-  DateTime? statusAt;
-  bool loadingStatus = false;
+  DateTime? get statusAt => pulledAt['status'];
+  bool get loadingStatus => isPending('status');
 
   /// The stored readings of the last 7 days (oldest first). Kept on the phone only; no screen reads it any more.
   List<StatsPoint> history = const [];
@@ -311,15 +370,14 @@ class RepeaterAdminController extends ChangeNotifier {
   /// False while the app is in the background.
   bool foreground = true;
 
-  void _stamp(RepeaterStats st) {
-    statusAt = now();
+  void _stamp(RepeaterStats st, DateTime at) {
     final repo = historyRepo;
     if (repo == null) return;
     try {
       repo.insert(
           session.keyHex,
           StatsPoint(
-              tsMs: statusAt!.millisecondsSinceEpoch,
+              tsMs: at.millisecondsSinceEpoch,
               batteryMv: st.battMilliVolts,
               noiseFloor: st.noiseFloorDbm,
               uptimeS: st.upTimeSecs,
@@ -345,47 +403,22 @@ class RepeaterAdminController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// "Request status": one GET_STATUS request (guests may ask too).
-  Future<void> refreshStatus() async {
-    if (loadingStatus) return;
-    loadingStatus = true;
-    _notice('status', null);
-    _changed();
-    try {
-      final st = await session.readStatus();
-      _setSnapshot(stats: st);
-      _stamp(st);
-      unawaited(readings?.add(session.keyHex, statusAt!, volts: st.battMilliVolts / 1000));
-    } catch (e) {
-      final quiet = e is AdminException && e.kind == AdminErrorKind.cancelled;
-      if (!quiet && !_lostLink(e)) _notice('status', _msg(e));
-    } finally {
-      loadingStatus = false;
-      _changed();
-    }
-  }
+  /// The Status card: one GET_STATUS request (guests may ask too).
+  Future<void> refreshStatus() => _pull('status', session.readStatus, (st) {
+        final at = now();
+        _setSnapshot(stats: st);
+        _stamp(st, at);
+        unawaited(readings?.add(session.keyHex, at, volts: st.battMilliVolts / 1000));
+      });
 
-  /// Reads the telemetry block (the Telemetry page, on open and on refresh).
-  Future<void> refreshTelemetry() async {
-    if (loadingTelemetry) return;
-    loadingTelemetry = true;
-    _notice('telemetry', null);
-    _changed();
-    try {
-      final t = await session.readTelemetry();
-      _setSnapshot(telemetry: t);
-      telemetryAt = now();
-      unawaited(readings?.add(session.keyHex, telemetryAt!, volts: t.voltageV, tempC: t.temperatureC));
-    } catch (e) {
-      if (!_lostLink(e)) _notice('telemetry', _msg(e));
-    } finally {
-      loadingTelemetry = false;
-      _changed();
-    }
-  }
+  /// The Telemetry card: one telemetry request.
+  Future<void> refreshTelemetry() => _pull('telemetry', session.readTelemetry, (t) {
+        _setSnapshot(telemetry: t);
+        unawaited(readings?.add(session.keyHex, now(), volts: t.voltageV, tempC: t.temperatureC));
+      });
 
-  bool loadingTelemetry = false;
-  DateTime? telemetryAt;
+  bool get loadingTelemetry => isPending('telemetry');
+  DateTime? get telemetryAt => pulledAt['telemetry'];
 
   BatteryChemistry get batteryType => readings?.typeOf(session.keyHex) ?? BatteryChemistry.liIon;
 
@@ -399,100 +432,64 @@ class RepeaterAdminController extends ChangeNotifier {
   /// "Stay logged in": the login is kept when the page closes (resumed within 10 minutes). Off by default.
   bool stayLoggedIn = false;
 
-  // ---- settings, one group at a time (MeshCore One reads a section's values when it is opened, the official app per item)
+  // ---- settings: one pull per section, and in Advanced one per setting (the official app reads per screen, never all)
 
-  /// Settings sections being read now, by id ('identity', 'radio', 'behaviour', 'advanced').
-  final Set<String> loadingSections = {};
+  /// The sections of the Settings tab, each with the settings one Pull reads. Few in each: a `get` per setting is a packet both ways.
+  static const Map<String, List<String>> settingSections = {
+    'name': ['name', 'owner.info'],
+    'radio': ['radio', 'tx'],
+    'position': ['lat', 'lon', 'advert.loc'],
+    'announces': ['advert.interval', 'flood.advert.interval'],
+    'repeating': ['repeat', 'flood.max', 'path.hash.mode'],
+  };
 
-  /// Sections read at least once in this visit.
-  final Set<String> readSections = {};
+  bool get loadingSettings => _pulls.any((id) => id.startsWith('setting:') || settingSections.containsKey(id));
 
-  bool get loadingSettings => loadingSections.isNotEmpty || loadingKeys.isNotEmpty;
-
-  /// The settings of one section of the Settings page, in screen order. Secrets are never read; the radio line and the
-  /// read-only switch are shown elsewhere.
-  List<SettingDef> section(String id) => [
-        for (final d in visibleSettings)
-          if (!d.secret && d.getCommand != null && d.key != 'allow.read.only' && _inSection(d, id)) d,
-      ];
-
-  static bool _needsRead(SettingValue? v) => v == null || v.state == ReadState.silent || v.state == ReadState.error;
-
-  static bool _inSection(SettingDef d, String id) => switch (id) {
-        'identity' => !d.expert && d.group == SettingGroup.identity,
-        'radio' => !d.expert && d.group == SettingGroup.radio,
-        'behaviour' => !d.expert && d.group == SettingGroup.routing,
-        'advanced' => d.expert,
-        _ => false,
-      };
-
-  /// Reads one section's values (one `get` per setting in it), when the person opens it. [force] reads again what is on screen.
-  Future<void> loadSection(String id, {bool force = false}) async {
-    if (loadingSections.contains(id) || !session.isAdmin) return;
-    final only = [for (final d in section(id)) if (force || _needsRead(settings[d.key])) d];
-    if (only.isEmpty) {
-      readSections.add(id);
-      _changed();
-      return;
+  /// The settings of one section, in screen order; 'advanced' is every setting without a section of its own. Secrets are never
+  /// read, and the read-only switch of a room is under Passwords and access.
+  List<SettingDef> section(String id) {
+    final readable = [
+      for (final d in visibleSettings)
+        if (!d.secret && d.getCommand != null && d.group != SettingGroup.access) d,
+    ];
+    if (id == 'advanced') {
+      final placed = {for (final keys in settingSections.values) ...keys};
+      return [for (final d in readable) if (!placed.contains(d.key)) d];
     }
-    loadingSections.add(id);
-    _notice('settings', null);
-    _changed();
-    try {
-      final got = await session.readSettings(
-        only: only,
-        onValue: (v) {
-          settings = {...settings, v.def.key: v};
-          _changed();
-        },
-        // three silent reads in a row: the repeater is gone for now; stop instead of waiting out the rest
-        giveUpAfterSilent: 3,
-      );
-      settings = {...settings, ...got};
-      readSections.add(id);
-    } catch (e) {
-      if (!_lostLink(e)) _notice('settings', _msg(e));
-    } finally {
-      loadingSections.remove(id);
-      _changed();
-    }
+    return [for (final d in readable) if (settingSections[id]!.contains(d.key)) d];
   }
 
-  /// Reads one setting (the refresh arrow on a single row).
+  /// Pull on a section: reads each of its settings, showing each as it arrives.
+  Future<void> loadSection(String id) => _pull(
+      id,
+      () => session.readSettings(
+            only: section(id),
+            onValue: (v) {
+              settings = {...settings, v.def.key: v};
+              _changed();
+            },
+            // two silent reads in a row: the repeater is out of reach for now, so stop instead of waiting out the rest
+            giveUpAfterSilent: 2,
+          ),
+      (_) {});
+
+  /// Pull on one setting (Advanced, or one that did not answer).
   Future<void> loadSetting(SettingDef d) async {
     if (!session.isAdmin || d.secret || d.getCommand == null) return;
-    loadingKeys.add(d.key);
-    _changed();
-    try {
-      final v = await session.readSetting(d);
-      settings = {...settings, d.key: v};
-    } catch (e) {
-      if (!_lostLink(e)) _notice('settings', _msg(e));
-    } finally {
-      loadingKeys.remove(d.key);
-      _changed();
-    }
+    await _pull('setting:${d.key}', () => session.readSetting(d), (v) => settings = {...settings, d.key: v});
   }
 
-  final Set<String> loadingKeys = {};
+  bool isReading(SettingDef d) => isPending('setting:${d.key}') || _pulls.any((id) => settingSections[id]?.contains(d.key) ?? false);
 
-  /// The repeater's firmware version line (`ver`), read on request from the Device group.
-  bool loadingFirmware = false;
-  Future<void> loadFirmware() async {
-    if (loadingFirmware || !session.isAdmin) return;
-    loadingFirmware = true;
-    _changed();
-    try {
-      final fw = await session.readFirmware();
-      final i = snapshot?.identity;
-      _setSnapshot(identity: RepeaterIdentity(name: i?.name, role: i?.role, firmware: fw ?? i?.firmware, board: i?.board));
-    } catch (e) {
-      if (!_lostLink(e)) _notice('settings', _msg(e));
-    } finally {
-      loadingFirmware = false;
-      _changed();
-    }
-  }
+  /// The repeater's firmware version line (`ver`).
+  Future<void> loadFirmware() => _pull('firmware', session.readFirmware, (fw) {
+        final i = snapshot?.identity;
+        _setSnapshot(identity: RepeaterIdentity(name: i?.name, role: i?.role, firmware: fw ?? i?.firmware, board: i?.board));
+        if (fw == null) throw const AdminException(AdminErrorKind.silent, 'No answer. Try again.');
+      });
+
+  /// What a guest may read about the repeater: name, firmware, owner note.
+  Future<void> loadAbout() => _pull('about', session.readOwner, (o) => about = o);
 
   /// A room server keeps identity and access settings; the radio and routing ones are the repeater's.
   bool _roomHas(SettingDef d) => d.group == SettingGroup.identity || d.group == SettingGroup.access || d.key == 'radio' || d.key == 'tx';
@@ -535,21 +532,9 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Neighbours exist on repeaters (not rooms) whose protocol level is 2 or more; an unknown level shows them.
   bool get hasNeighbours => !isRoom && (session.firmwareLevel == null || session.firmwareLevel! >= 2);
 
-  /// Read once per open or refresh, newest first; "Strongest" only sorts what is already on the phone (no second read).
-  Future<void> loadNeighbours() async {
-    if (loadingNeighbours) return;
-    loadingNeighbours = true;
-    _notice('neighbours', null);
-    _changed();
-    try {
-      neighbours = await session.readNeighbours(order: 0);
-    } catch (e) {
-      if (!_lostLink(e)) _notice('neighbours', _msg(e));
-    } finally {
-      loadingNeighbours = false;
-      _changed();
-    }
-  }
+  /// The Neighbors card. Newest / Strongest only sorts what is already on the phone.
+  Future<void> loadNeighbours() => _pull('neighbours', () => session.readNeighbours(order: 0), (l) => neighbours = l);
+  bool get loadingNeighbours => isPending('neighbours');
 
   /// The neighbour list in the chosen order.
   List<RepeaterNeighbour>? get sortedNeighbours {
@@ -573,53 +558,29 @@ class RepeaterAdminController extends ChangeNotifier {
   bool? readOnlyPasswordSet;
 
   Future<void> loadAcl() async {
-    if (loadingAcl || !session.isAdmin) return;
-    loadingAcl = true;
-    _notice('access', null);
-    _changed();
-    try {
-      acl = await session.readAcl();
-      if (!isRoom && _hasFirmwareFor('ro.password')) readOnlyPasswordSet = await session.hasReadOnlyPassword() ?? readOnlyPasswordSet;
-    } catch (e) {
-      if (!_lostLink(e)) _notice('access', _msg(e));
-    } finally {
-      loadingAcl = false;
-      _changed();
-    }
+    if (!session.isAdmin) return;
+    await _pull('access', () async {
+      final l = await session.readAcl();
+      final ro = !isRoom && _hasFirmwareFor('ro.password') ? await session.hasReadOnlyPassword() : null;
+      return (l, ro);
+    }, (r) {
+      acl = r.$1;
+      readOnlyPasswordSet = r.$2 ?? readOnlyPasswordSet;
+    });
   }
 
-  Future<void> loadRegions() async {
-    if (loadingRegions) return;
-    loadingRegions = true;
-    _notice('regions', null);
-    _changed();
-    try {
-      if (session.isAdmin) {
-        regions = await session.readRegions();
-      } else {
+  bool get loadingAcl => isPending('access');
+
+  Future<void> loadRegions() => _pull('regions', () async {
+        if (session.isAdmin) return session.readRegions();
         final names = await session.readRegionsAnon();
-        regions = RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
-      }
-    } catch (e) {
-      if (!_lostLink(e)) _notice('regions', _msg(e));
-    } finally {
-      loadingRegions = false;
-      _changed();
-    }
-  }
+        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
+      }, (r) => regions = r);
+  bool get loadingRegions => isPending('regions');
 
   Future<void> loadObserver() async {
-    if (loadingObserver || !session.isAdmin) return;
-    loadingObserver = true;
-    _changed();
-    try {
-      observer = ObserverStatus.parse(await session.readObserverRaw());
-    } catch (e) {
-      if (!_lostLink(e)) _notice('settings', _msg(e));
-    } finally {
-      loadingObserver = false;
-      _changed();
-    }
+    if (!session.isAdmin) return;
+    await _pull('observer', session.readObserverRaw, (raw) => observer = ObserverStatus.parse(raw));
   }
 
   bool get isObserverBuild => snapshot?.identity.isObserverBuild ?? false;
