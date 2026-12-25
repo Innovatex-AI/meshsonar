@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **A guest login without a reply** no longer blames a password, and "Try again" and "Try with flood" stay a guest login.
+  They sent an empty password login instead.
+
 ## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
 
 - **Maps for repeaters** (`lib/ui/repeaters/`): a repeater's page shows its neighbors on a map, each line in the color of its signal, and the paths that go through it, with one path at a time on a tap. Paths of another repeater with the same short ID are no longer counted. Neighbors and Reach were the same links twice and are one list. Set a repeater's place on a map (pin, typed coordinates, satellite). My repeaters shows yours on one map.
