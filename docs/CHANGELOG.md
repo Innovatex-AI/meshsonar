@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 143]
+## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 
 - **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.
 - **Privacy zones**: "Move to where I am" says that the zone moved. Nothing was to be seen when you were near its middle.
