@@ -359,7 +359,7 @@ class _WhoHeardState extends State<WhoHeard> {
         if (steps.isNotEmpty)
           Semantics(
             container: true,
-            label: '${ahead ? 'Route still ahead' : 'Route'}: ${describeRoute(steps)}',
+            label: '${ahead ? 'Path still ahead' : 'Path'}: ${describeRoute(steps)}',
             child: Wrap(
               key: ValueKey('packet-obs-route-${o.id}'),
               crossAxisAlignment: WrapCrossAlignment.center,

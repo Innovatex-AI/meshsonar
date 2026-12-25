@@ -834,7 +834,7 @@
     },
     {
       "id": "path",
-      "name": "Route",
+      "name": "Path",
       "group": "activity",
       "defaultOn": false,
       "minZoom": 0,
@@ -846,7 +846,7 @@
       "style": "path",
       "tap": "none",
       "panelOnly": true,
-      "hint": "The route a page is showing.",
+      "hint": "The path a page is showing.",
       "legend": [
         {
           "kind": "symbol",
@@ -3369,7 +3369,7 @@
       {
         "type": 4,
         "id": "advert",
-        "name": "Announce",
+        "name": "Advert",
         "light": "#2A78D6",
         "dark": "#3987E5"
       },
@@ -3595,7 +3595,7 @@
         "from": "packetTypes"
       },
       "lineStyles": {
-        "title": "Route lines",
+        "title": "Path lines",
         "styles": [
           {
             "id": "known",
@@ -3619,5 +3619,5 @@
       }
     }
   },
-  "version": "f8be5a9e"
+  "version": "01a9bb03"
 }
