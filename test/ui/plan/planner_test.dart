@@ -581,6 +581,13 @@ void main() {
       await drain(tester);
     });
 
+    test('radio choices: a preset the region already uses is not listed twice', () {
+      List<String> ids(RadioPreset? r) => [for (final c in planRadioChoices(r)) c.id];
+      expect(ids(null), ['us', 'eu']);
+      expect(ids(const RadioPreset(name: 'MeshCore US Recommended', freqMhz: 910.525, bwKhz: 62.5, sf: 7, cr: 5)), ['region', 'eu']);
+      expect(ids(const RadioPreset(name: 'Own', freqMhz: 915.0, bwKhz: 250, sf: 10, cr: 5)), ['region', 'us', 'eu']);
+    });
+
     testWidgets('radio and clutter: the plan takes a preset and the sliders; every Estimate uses them', (tester) async {
       phone(tester, h: 1100);
       final h = Harness();
