@@ -140,8 +140,12 @@ class SavedRadiosStore extends ChangeNotifier {
 
   SavedRadio? get starred => _byId(_starredId);
 
-  /// What auto-connect goes to: the starred radio, unless held.
-  SavedRadio? get autoConnectTarget => _held ? null : starred;
+  /// The radio connected last since the app started, by hand or by itself.
+  String? _usedId;
+
+  /// What auto-connect goes to, unless held: the radio in use when the link dropped, and at launch the starred one. A radio picked
+  /// by hand that drops comes back itself; before build 147 the app went to the starred radio in its place.
+  SavedRadio? get autoConnectTarget => _held ? null : _byId(_usedId) ?? starred;
 
   SavedRadio? byId(String id) => _byId(id);
 
@@ -273,6 +277,7 @@ class SavedRadiosStore extends ChangeNotifier {
     } else {
       _radios.add(updated);
     }
+    _usedId = id;
     if (oldId != null && _starredId == oldId) _starredId = id;
     if (!_starPinned || starred == null) {
       _starredId = id;

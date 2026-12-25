@@ -369,7 +369,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
     };
     final heard = _heardToday(ch);
     final letters = ch.name.replaceAll('#', '').trim();
-    final initial = letters.isEmpty ? '#' : letters.substring(0, 1).toUpperCase();
+    final initial = letters.isEmpty ? '#' : letters.characters.first.toUpperCase();
     final regionSub = ch.regionScope == null ? 'None: the whole mesh' : ch.regionScope!;
     return Scaffold(
       backgroundColor: col.bg,

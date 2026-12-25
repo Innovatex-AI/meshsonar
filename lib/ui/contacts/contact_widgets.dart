@@ -48,7 +48,7 @@ class ContactAvatar extends StatelessWidget {
     final style = avatarStyle(contact.publicKey, AppColors.of(context));
     final person = contact.type == ContactType.companion;
     final name = contact.displayName.trim();
-    final letter = name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
+    final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return ExcludeSemantics(
       child: Container(
         width: size,

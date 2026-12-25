@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/ui/contacts/contacts_settings_sheet.dart' show radioContactRulesOpener;
 import 'package:meshsonar/chat/contact_port.dart';
 import 'package:meshsonar/chat/models.dart';
+import 'package:meshsonar/ui/contacts/contact_widgets.dart' show ContactAvatar;
 import 'package:meshsonar/ui/contacts/contacts_view.dart';
 import 'package:meshsonar/ui/contacts/radio_list_sheet.dart';
 
@@ -44,6 +45,11 @@ Future<ContactsRig> pumpView(WidgetTester tester, {int contacts = 0, bool link =
 void main() {
   String k(int n) => keyN(n).substring(0, 8);
   Finder tile(int n) => find.byKey(Key('contact-${k(n)}'));
+
+  testWidgetsT('a name that begins with a flag shows the whole flag, not a boxed letter', (tester) async {
+    await tester.pumpWidget(hostApp(ContactAvatar(Contact(radioId: radioA, type: ContactType.companion, publicKey: keyN(1), name: '🇺🇸 511'))));
+    expect(find.text('🇺🇸'), findsOneWidget);
+  });
 
   group('states', () {
     testWidgetsT('(a) no radio ever: explains, one Connect radio button', (tester) async {

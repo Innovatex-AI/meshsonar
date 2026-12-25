@@ -1086,7 +1086,7 @@ class _Avatar extends StatelessWidget {
     final c = AppColors.of(context);
     if (kind == ConvKind.dm) {
       final style = avatarStyle(seed, c);
-      final ch = title.trim().isEmpty ? '?' : String.fromCharCode(title.trim().runes.first).toUpperCase();
+      final ch = title.trim().isEmpty ? '?' : title.trim().characters.first.toUpperCase();
       return Container(
         width: size,
         height: size,

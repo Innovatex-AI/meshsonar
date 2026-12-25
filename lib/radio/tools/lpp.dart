@@ -52,7 +52,9 @@ List<LppReading> decodeLpp(Uint8List lpp) {
     if (ch == 0 && type == 0 && bd.getUint8(at) == 0 && lpp.sublist(i).every((b) => b == 0)) break;
     switch (type) {
       case 116:
-        out.add(LppReading(ch, type, LppKind.voltage, 'Voltage', bd.getUint16(at, Endian.big) / 100, 'V'));
+        // Channel 1 is the node's own battery. A board without a battery meter answers 0 V there: not a reading.
+        final raw = bd.getUint16(at, Endian.big);
+        if (raw > 0 || ch != 1) out.add(LppReading(ch, type, LppKind.voltage, 'Voltage', raw / 100, 'V'));
       case 103:
         out.add(LppReading(ch, type, LppKind.temperature, 'Temperature', bd.getInt16(at, Endian.big) / 10, '°C'));
       case 104:

@@ -67,6 +67,7 @@ class BatteryChipState {
 
   /// A reading from CMD 20. The percentage is an estimate from the cell voltage.
   factory BatteryChipState.fromFrame(BattAndStorageFrame f) {
+    if (!f.batteryMeasured) return unavailable;
     final p = estimateBatteryPercent(f.batteryMv);
     return BatteryChipState(p <= kBatteryLowPercent ? BatteryChipKind.low : BatteryChipKind.ok, percent: p, millivolts: f.batteryMv);
   }
