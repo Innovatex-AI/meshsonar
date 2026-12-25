@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 144]
 
 - **A repeater's Dashboard and a room's Administer page open at once.** They first read the whole contact list from the radio, which takes seconds over Bluetooth, and nothing on screen said so. They now use the contacts the phone keeps and ask the radio only for that one.
+- **Ping log**: when a ping could be from two repeaters, both names fit in the row. They ran past the edge.
 
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 

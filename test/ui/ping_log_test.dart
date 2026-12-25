@@ -30,6 +30,26 @@ DrivePing at(String id, int sec, List<Echo> echoes, {Neighbor? neighbor}) => Dri
 Widget wrap(Widget child) => MaterialApp(theme: meshSonarTheme(Brightness.dark), home: Scaffold(body: child));
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('a short ID two repeaters share fits its row in the log, text size $scale', (tester) async {
+      tester.view.physicalSize = const Size(375, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final lookup = RepeaterLookup([
+        (RepeaterSource.publicMap, [
+          RepeaterRef(key: k('ab12'), name: 'KC8BGH Offband Rpt', lat: 40.2, lon: -82.9),
+          RepeaterRef(key: k('ab34'), name: 'OKI.OH.MOT.CENT.Plague', lat: 40.0, lon: -82.9),
+        ]),
+      ]);
+      await tester.pumpWidget(wrap(MediaQuery(
+        data: MediaQueryData(size: const Size(375, 700), textScaler: TextScaler.linear(scale)),
+        child: ListView(children: [PingLogRow(ping: at('p1', 1, const [Echo(repeater: 'ab', snrDb: 4)]), lookup: lookup)]),
+      )));
+      expect(find.text('KC8BGH Offband Rpt or OKI.OH.MOT.CENT.Plague'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   group('EchoTile', () {
     testWidgets('shows name, SNR, hops, RSSI, delay, distance + bearing and source', (tester) async {
       final lookup = RepeaterLookup([

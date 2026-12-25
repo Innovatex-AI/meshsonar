@@ -297,25 +297,18 @@ class _RepChip extends StatelessWidget {
     final mc = MeshSonarColors.of(context);
     final name = match.ref?.name.isNotEmpty == true ? match.ref!.name : null;
     return Container(
-      constraints: const BoxConstraints(maxWidth: 190),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: mc.repeaterTint,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (name != null)
-          Flexible(
-            child: Text(name,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurface)),
-          ),
-        if (name == null)
-        Text(
-          match.label,
-          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6),
-          style: TextStyle(fontFamily: 'monospace', fontSize: 11, fontWeight: FontWeight.w600, color: t.colorScheme.onSurfaceVariant),
-        ),
-      ]),
+      // A short ID two repeaters share names both, so the text may need a second line.
+      child: Text(
+        name ?? match.label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: t.textTheme.labelMedium?.copyWith(color: name == null ? t.colorScheme.onSurfaceVariant : t.colorScheme.onSurface),
+      ),
     );
   }
 }
