@@ -219,7 +219,7 @@ void main() {
       expect(a.endReason, ClaimEndReason.replaced);
       expect(a.releasedAt, DateTime.utc(2026, 10, 30, 10));
       expect(claimEndText(a.endReason!), 'Another owner proved control');
-      expect(claimEndText(ClaimEndReason.released), 'You released it');
+      expect(claimEndText(ClaimEndReason.released), 'You removed it');
       expect(claimEndText(ClaimEndReason.moderator), 'Removed by a moderator');
       expect(NodeClaim.parse({...claimJson(), 'status': 'released', 'releasedReason': 'brand-new'}).endReason, ClaimEndReason.unknown);
       final active = NodeClaim.parse({...claimJson(), 'status': 'active'});

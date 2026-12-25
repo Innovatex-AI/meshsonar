@@ -1,4 +1,4 @@
-// Settings > Claimed radios: the radios this driver key manages. List, give up a radio, change its name / whether its
+// Settings > My radios: the radios this driver key manages. List, remove a radio, change its name / whether its
 // position is public / notes; start "Claim my radio" or "Claim a repeater"; finish a name restore still owed. The full
 // same list is on the website (/me/radios). Observer claims show their health (hearing, quiet, deaf, offline) and battery.
 // Nothing here decides whether a radio's data counts.
@@ -12,11 +12,14 @@ import '../../core/claim_flow.dart';
 import '../../core/map_off.dart';
 import '../../core/node_claim.dart';
 import '../../core/person_identity.dart' show PersonNotice;
+import '../../core/v1/favourites_store.dart' show FavouriteKind;
 import '../app.dart';
 import '../widgets.dart' show SetUpPhoneFirst;
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import 'claim_radio_screen.dart';
 import '../account/person_observers_screen.dart';
+import '../my_repeaters/my_repeaters_common.dart' show myRepeaterAlertsOf;
+import '../network/network_context.dart' show networkFavourites;
 import 'claim_proof_label.dart';
 import 'claim_repeater_screen.dart';
 import 'claim_repeaters_screen.dart';
@@ -24,21 +27,29 @@ import 'claim_widgets.dart';
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
 
-/// Gives up a claim after a confirm, through the existing release call (Claimed radios and Claim several repeaters share it).
-Future<void> releaseRadioClaim(BuildContext context, AppState s, NodeClaim c) async {
+/// Removes a radio of yours after a confirm: the claim ends (existing release call), and it leaves My repeaters with its star and
+/// its alert. My radios, My repeaters and Claim several repeaters share it. True when it was removed.
+Future<bool> removeRadio(BuildContext context, AppState s, NodeClaim c) async {
+  final relay = c.nodeType == ClaimNodeType.repeater || c.nodeType == ClaimNodeType.room;
   final ok = await confirmSettingsChange(context,
-      dialogKey: 'release-radio',
-      title: 'Give up ${c.label}?',
-      body: 'You stop managing this radio. Its data stays and keeps counting exactly as before. You can claim it again later.',
-      confirmLabel: 'Give up',
+      dialogKey: 'remove-radio',
+      title: 'Remove ${c.label}?',
+      body: 'It leaves ${relay ? 'My radios and My repeaters' : 'My radios'}. Its name and position go back to the defaults. '
+          'Its data stays. To add it back, claim it again.',
+      confirmLabel: 'Remove',
       destructive: true);
-  if (!ok || !context.mounted) return;
+  if (!ok || !context.mounted) return false;
+  final stars = networkFavourites(context), alerts = myRepeaterAlertsOf(context);
   try {
     await s.claims.release(c.pubkey);
   } on CmatException catch (e) {
-    if (!context.mounted) return;
-    showAppToast(context, 'Could not give it up: ${e.message}', kind: AppToastKind.error);
+    if (context.mounted) showAppToast(context, 'Could not remove it: ${e.message}', kind: AppToastKind.error);
+    return false;
   }
+  await stars.removeFavourite(FavouriteKind.node, c.pubkey);
+  await alerts.removeFromList(c.pubkey);
+  if (context.mounted) showAppToast(context, '${c.label} removed.');
+  return true;
 }
 
 /// Take a claimed radio off every MeshSonar map, or put it back (site 0203, claim PATCH {onMap}). Nothing is deleted.
@@ -255,14 +266,23 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                         if (claim.notes != null) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(claim.notes!, style: t.textTheme.bodySmall)),
                         if (claim.onMap != null && claim.nodeType != ClaimNodeType.companion && claim.offMap != null) _OffMapLine(claim: claim, off: claim.offMap!),
                         const SizedBox(height: Gap.xs),
-                        // One button a card: the name, position, notes, maps and Give up are on its sheet.
-                        TextButton.icon(
-                          key: ValueKey('edit-${claim.pubkey}'),
-                          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                          icon: const Icon(Icons.edit_outlined),
-                          label: const Text('Manage'),
-                          onPressed: () => _edit(s, claim),
-                        ),
+                        // Manage: the name, position, notes and maps are on its sheet. Remove stands on the card, where people look for it.
+                        Wrap(spacing: Gap.s, children: [
+                          TextButton.icon(
+                            key: ValueKey('edit-${claim.pubkey}'),
+                            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('Manage'),
+                            onPressed: () => _edit(s, claim),
+                          ),
+                          TextButton.icon(
+                            key: ValueKey('remove-${claim.pubkey}'),
+                            style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.colorScheme.error),
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Remove'),
+                            onPressed: () => removeRadio(context, s, claim),
+                          ),
+                        ]),
                       ]),
                     ),
                   ),
@@ -447,7 +467,7 @@ class _PendingRestoreCard extends StatelessWidget {
 }
 
 /// Everything to do with one radio of yours: its name, whether its position is public, notes (Save sends only what
-/// changed), then on or off the maps, its key and proof, and giving it up.
+/// changed), then on or off the maps, its key and its proof. Remove is on its card.
 class EditRadioSheet extends StatefulWidget {
   final NodeClaim claim;
   final AppState state;
@@ -499,11 +519,6 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
     }
   }
 
-  Future<void> _giveUp() async {
-    await releaseRadioClaim(context, widget.state, widget.claim);
-    if (mounted && widget.state.claims.claimFor(widget.claim.pubkey) == null) Navigator.of(context).pop();
-  }
-
   /// What acts at once, under Save and apart from it.
   Widget _more(BuildContext context) {
     final t = Theme.of(context);
@@ -515,13 +530,6 @@ class _EditRadioSheetState extends State<EditRadioSheet> {
       if (c.verifiedAt != null) Text('Claimed ${tf.dateOnly(c.verifiedAt)}', style: t.textTheme.bodySmall),
       const SizedBox(height: Gap.xs),
       if (c.onMap != null && c.nodeType != ClaimNodeType.companion) RadioMapButton(claim: c, state: widget.state),
-      TextButton.icon(
-        key: ValueKey('release-${c.pubkey}'),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.colorScheme.error),
-        icon: const Icon(Icons.link_off),
-        label: const Text('Give up'),
-        onPressed: _giveUp,
-      ),
     ]);
   }
 

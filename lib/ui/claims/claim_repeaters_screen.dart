@@ -15,7 +15,7 @@ import '../app.dart';
 import '../design/app_surfaces.dart';
 import 'claim_proof_label.dart';
 import 'claim_widgets.dart';
-import 'my_radios_screen.dart' show releaseRadioClaim;
+import 'my_radios_screen.dart' show removeRadio;
 import '../design/adaptive_tiles.dart';
 import '../../radio/path_tools.dart' show meshId;
 
@@ -298,10 +298,10 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
                       child: TextButton.icon(
                         key: ValueKey('batch-release-${r.key}'),
                         style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: t.colorScheme.error),
-                        icon: const Icon(Icons.link_off),
-                        label: const Text('Give up'),
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Remove'),
                         onPressed: () async {
-                          await releaseRadioClaim(context, s, claim);
+                          await removeRadio(context, s, claim);
                           if (mounted) setState(() {});
                         },
                       ),

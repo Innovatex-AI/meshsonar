@@ -1,4 +1,4 @@
-// Settings > Account > My radios: the radios you manage (name, whether the position is public, giving one up), "Claim my radio"
+// Settings > Account > My radios: the radios you manage (name, whether the position is public, removing one), "Claim my radio"
 // and "Claim a repeater". A claim only manages a radio; it never decides whether its data is recorded or counted.
 import 'package:flutter/material.dart';
 
@@ -70,7 +70,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
             ? SettingsWhyNot(listWhy)
             : Text(s.claims.loadedOnce
                 ? (n == 0 ? 'None yet' : '$n ${n == 1 ? 'radio' : 'radios'}')
-                : 'Rename, hide a position, give one up.'),
+                : 'Rename, hide a position, remove one.'),
         trailing: listWhy == null ? const Icon(Icons.chevron_right) : null,
         onTap: listWhy == null ? () => open(const MyRadiosScreen()) : null,
       ),

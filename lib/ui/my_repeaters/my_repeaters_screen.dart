@@ -4,6 +4,7 @@
 //
 // Data: `GET /v1/insights/repeaters?keys=` on the hub (every region, one call). The list of keys is sent to the server only for
 // that read and, with alerts on, to the repeater watch (lib/app/my_repeater_alerts.dart).
+// Remove: the button on each row, or a swipe to the left (removeMyRepeater).
 // Entry points: Contacts (top row), Tools, Settings > Alerts, a repeater alert tap, and the Network tab's Analytics row.
 import 'dart:async';
 
@@ -21,8 +22,10 @@ import '../../core/v1/insights_api.dart';
 import '../../core/v1/nodes_api.dart' show NodeCheckup, nodesApiFactory;
 import '../app.dart';
 import '../claims/claim_repeater_screen.dart';
+import '../claims/my_radios_screen.dart' show removeRadio;
 import '../design/adaptive_tiles.dart';
 import '../design/app_surfaces.dart';
+import '../design/app_symbols.dart';
 import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/keep_loaded.dart' show refreshFailedText;
@@ -185,6 +188,8 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
     final t = Theme.of(context);
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final a = _alerts;
+    // One that was just removed leaves at once, before the list is read again.
+    final rows = [for (final r in _rows) if (keys.contains(r.key)) r];
     return RefreshIndicator(
       onRefresh: () async {
         await _load();
@@ -195,7 +200,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
         children: [
-          if (_rows.isNotEmpty) _Summary(rows: _rows, now: widget.clock()),
+          if (rows.isNotEmpty) _Summary(rows: rows, now: widget.clock()),
           KeyedSubtree(
             key: const Key('my-repeaters-updated'),
             child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
@@ -207,7 +212,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
           ],
           if (a != null) AlertsCard(alerts: a),
           const SizedBox(height: Gap.m),
-          if (_rows.isEmpty)
+          if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Gap.l),
               child: Text(
@@ -219,7 +224,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
           else ...[
             Text('Worst first. Tap one for its page.', style: muted),
             const SizedBox(height: Gap.xs),
-            for (final r in _rows)
+            for (final r in rows)
               MyRepeaterTile(
                 row: r,
                 name: _labelOf(r) ?? r.label,
@@ -231,6 +236,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
                 check: _checks?.owned().contains(r.key) == true ? _checks!.lastOf(r.key) : null,
                 checkGaveUp: _checks?.gaveUp(r.key) ?? false,
                 onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, r.key) ?? 'hub', nodeKey: r.key),
+                onRemove: () => unawaited(removeMyRepeater(context, r.key, readableName(_labelOf(r) ?? r.label))),
               ),
           ],
           const SizedBox(height: Gap.l),
@@ -255,6 +261,31 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
 
   void _claim(BuildContext context) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ClaimRepeaterScreen()));
+}
+
+/// Takes a repeater out of My repeaters. A starred one loses its star and its alert, with Undo; a claimed one asks first, because it leaves
+/// My radios too ([removeRadio]).
+Future<void> removeMyRepeater(BuildContext context, String key, String name) async {
+  final AppState? app = AppScope.maybeOf(context);
+  final claim = app?.claims.claimFor(key);
+  if (app != null && claim != null) {
+    await removeRadio(context, app, claim);
+    return;
+  }
+  final stars = networkFavourites(context), alerts = myRepeaterAlertsOf(context);
+  final k = key.toLowerCase();
+  final star = stars.favourites.where((f) => f.kind == FavouriteKind.node && f.id == k).firstOrNull;
+  if (star == null) return;
+  final muted = alerts.isMuted(k);
+  await stars.removeFavourite(FavouriteKind.node, k);
+  if (context.mounted) {
+    showAppToast(context, '$name removed.', actionLabel: 'Undo', onAction: () async {
+      if (muted) await alerts.setMuted(k, true);
+      await stars.restoreFavourite(star);
+      await alerts.addToList((key: k, label: name));
+    });
+  }
+  await alerts.removeFromList(k);
 }
 
 class _Summary extends StatelessWidget {
@@ -333,6 +364,7 @@ class MyRepeaterTile extends StatelessWidget {
   final bool muted, alertsOn;
   final DateTime Function() clock;
   final VoidCallback onTap;
+  final VoidCallback? onRemove;
 
   /// The check-up; its headline shows under the figures when it needs a look or is down.
   final NodeCheckup? checkup;
@@ -345,6 +377,7 @@ class MyRepeaterTile extends StatelessWidget {
     required this.row,
     required this.name,
     required this.onTap,
+    this.onRemove,
     this.watch,
     this.muted = false,
     this.alertsOn = false,
@@ -379,7 +412,7 @@ class MyRepeaterTile extends StatelessWidget {
             : watch?.quietAfterMin != null
                 ? 'Alert after ${quietWords(watch!.quietAfterMin!)} of silence'
                 : null;
-    return AppListTile(
+    final tile = AppListTile(
       key: Key('my-repeater-${r.key}'),
       contentPadding: EdgeInsets.zero,
       minTileHeight: 72,
@@ -408,8 +441,33 @@ class MyRepeaterTile extends StatelessWidget {
             Flexible(child: Text(alertLine, style: mutedText)),
           ]),
       ]),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: onRemove == null
+          ? const Icon(Icons.chevron_right)
+          : IconButton(
+              key: Key('my-repeater-remove-${r.key}'),
+              tooltip: 'Remove ${readableName(name)}',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: AppSymbolIcon(AppSymbols.trash, size: 20, color: t.colorScheme.onSurfaceVariant),
+              onPressed: onRemove,
+            ),
       onTap: onTap,
+    );
+    if (onRemove == null) return tile;
+    return Dismissible(
+      key: ValueKey('my-repeater-swipe-${r.key}'),
+      direction: DismissDirection.endToStart,
+      // The row leaves with the list, once it is really removed.
+      confirmDismiss: (_) async {
+        onRemove!();
+        return false;
+      },
+      background: Container(
+        color: t.colorScheme.errorContainer,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: Gap.l),
+        child: Text('Remove', style: TextStyle(color: t.colorScheme.onErrorContainer, fontWeight: FontWeight.w700)),
+      ),
+      child: tile,
     );
   }
 }

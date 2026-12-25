@@ -1,6 +1,6 @@
 // More > Observers when the server offers ID step 5 (`capabilities.radioProof`): the twin of the website page /me/observers.
 // Offers (observers whose login names one of your radios as their owner, waiting for your yes or no), your fixed observers
-// (how each was proved, last heard, health, where its position is shown; edit name and position; release) and your phones
+// (how each was proved, last heard, health, where its position is shown; edit name and position; remove) and your phones
 // (one entry per phone, the "show my radio's name" switch). Names and position go through the claim calls (one copy of those).
 // No key is shown or typed here. The caller gates the row on AppState.radioProofCapable.
 import 'dart:async';
@@ -83,16 +83,16 @@ class _PersonObserversScreenState extends State<PersonObserversScreen> {
     final ok = await showConfirmSheet(
       context,
       sheetKey: const Key('observer-release-sheet'),
-      title: 'Release this observer?',
+      title: 'Remove this observer?',
       body: 'You stop managing "${o.name}" and its name and position reset. '
           'It keeps feeding data exactly as before. Anyone who proves control can claim it.',
-      confirmLabel: 'Release',
+      confirmLabel: 'Remove',
       confirmKey: const Key('observer-release-confirm'),
       cancelKey: const Key('observer-release-cancel'),
       destructive: true,
     );
     if (!ok) return;
-    await _guard(() => c.release(o.key), 'Releasing the observer');
+    await _guard(() => c.release(o.key), 'Removing the observer');
   }
 
   @override
@@ -330,7 +330,7 @@ class _FixedCard extends StatelessWidget {
                   key: Key('observer-release-${o.key}'),
                   style: OutlinedButton.styleFrom(minimumSize: _tap, foregroundColor: t.colorScheme.error),
                   onPressed: onRelease,
-                  child: const Text('Release'),
+                  child: const Text('Remove'),
                 ),
               ],
             ),

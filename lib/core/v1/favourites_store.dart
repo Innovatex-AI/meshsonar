@@ -218,6 +218,21 @@ class NetworkFavouritesStore {
   /// Starred observer ids.
   Set<String> get favouriteObserverIds => {for (final f in _favs) if (f.kind == FavouriteKind.observer) f.id};
 
+  /// Takes the star off when there is one.
+  Future<void> removeFavourite(FavouriteKind kind, String id) async {
+    await load();
+    if (isFavourite(kind, id)) await toggleFavourite(kind, id);
+  }
+
+  /// Puts back a star that was just removed, as it was.
+  Future<void> restoreFavourite(FavouriteRef f) async {
+    await load();
+    if (isFavourite(f.kind, f.id)) return;
+    _favs = List.unmodifiable([f, ..._favs]);
+    _notify();
+    await _write();
+  }
+
   /// Stars or un-stars; returns the new state.
   Future<bool> toggleFavourite(FavouriteKind kind, String id, {String? name, String? region}) async {
     await load();

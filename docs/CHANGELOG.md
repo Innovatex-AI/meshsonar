@@ -10,6 +10,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Changing a repeater setting is one step:** type it, tap Save, done when the repeater confirms it. Only a change that can cut the repeater off, or has a warning, asks first, once. No more words to type.
 - **A guest on a repeater** can read its name, firmware and owner note.
 - Repeater admin: the route (find, set, reset) is in the page's menu. The four figures shown twice, the closed setting groups and the second Reboot button are gone.
+- **Remove a radio or repeater.** Every radio on My radios has a Remove button on its card, and every repeater on My repeaters has one at the end of its row (a swipe to the left does the same). A starred repeater goes at once, with Undo. A claimed one asks first: the claim ends and it leaves both lists. Its data stays. Before this it was called "Give up", inside Manage, and My repeaters had nothing.
+- A removed repeater no longer sends alerts, also when it was the last one on the list.
 
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 

@@ -150,6 +150,14 @@ class MyRepeaterAlerts extends ChangeNotifier {
     await setList([..._list, (key: k, label: e.label)]);
   }
 
+  /// Takes one repeater off the list, at once: with the last one gone My repeaters has nothing to load, so nothing else would tell the server.
+  Future<void> removeFromList(String key) async {
+    await load();
+    final k = key.toLowerCase();
+    _muted.remove(k);
+    if (_list.any((x) => x.key == k)) await setList([for (final x in _list) if (x.key != k) x]);
+  }
+
   /// Turns alerts on (asks for permission and this phone's token, then sends the list) or off (the server forgets this phone).
   /// Returns false with [error] set when it could not.
   Future<bool> setEnabled(bool on) async {
