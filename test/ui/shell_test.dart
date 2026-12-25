@@ -119,6 +119,21 @@ void main() {
       await drain(tester);
     });
 
+    testWidgets('iPad: VoiceOver finds all five tabs from every tab', (tester) async {
+      phone(tester, w: 834, h: 1194);
+      final handle = tester.ensureSemantics();
+      final h = Harness();
+      await h.pumpApp(tester);
+      for (final from in ['Tools', 'Settings', 'Contacts', 'Chats']) {
+        await tapShellTab(tester, from);
+        for (final t in ['Chats', 'Contacts', 'Map', 'Tools', 'Settings']) {
+          expect(find.semantics.byLabel(RegExp('$t\nTab [1-5] of 5')), findsOne, reason: '$t from $from');
+        }
+      }
+      handle.dispose();
+      await drain(tester);
+    });
+
     testWidgets('rotating between rail and bar keeps the screen you were on', (tester) async {
       phone(tester, w: 390, h: 844);
       final h = Harness();
