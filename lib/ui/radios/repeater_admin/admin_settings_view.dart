@@ -159,7 +159,7 @@ class AdminSettingsView extends StatelessWidget {
     final go = await showAppActionSheet<bool>(
       context,
       title: flood ? 'Send a flood advert?' : 'Send a zero-hop advert?',
-      message: flood ? 'Every repeater passes it on.' : 'Only radios that hear this repeater directly get it.',
+      message: flood ? 'Every repeater passes it on.' : 'Only radios that hear it directly get it.',
       actions: [AppAction('Send', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
     );
     if (go == true && context.mounted) await _sendAdvert(context, flood: flood);
@@ -193,7 +193,7 @@ class AdminSettingsView extends StatelessWidget {
           actions: const [AppAction('Restart and set the clock', true, destructive: true, key: Key('act-clock-back-confirm'))],
         );
         if (back != true || !context.mounted) return;
-        showAppToast(context, 'Restarting the repeater. This takes up to a minute and a half.');
+        showAppToast(context, 'Restarting. This takes up to a minute and a half.');
         r = await c.setClockBack();
       }
       if (context.mounted) showAppToast(context, r.ok ? 'Clock set.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);

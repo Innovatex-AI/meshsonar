@@ -255,7 +255,7 @@ class _LocationPickerState extends State<LocationPicker> {
       child: const Text('Cancel'),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: Gap.m, children: [
-      Text('Move the map to put the pin on the repeater.', style: Theme.of(context).textTheme.bodyMedium),
+      Text('Move the map until the pin is on the right spot.', style: Theme.of(context).textTheme.bodyMedium),
       if (big) ...[lat, lon] else Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: Gap.m, children: [Expanded(child: lat), Expanded(child: lon)]),
       if (big) ...[use, cancel] else Row(spacing: Gap.s, children: [cancel, Expanded(child: use)]),
     ]);

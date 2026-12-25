@@ -591,6 +591,23 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
   ),
 ]);
 
+/// `guest.password` on a room server: MeshCore's password for reading and posting in the room (not in [repeaterSettings]: the key is
+/// the same, only the words differ).
+final SettingDef roomPasswordSetting = SettingDef._(
+  key: 'guest.password',
+  label: 'Room password',
+  group: SettingGroup.access,
+  kind: SettingKind.secret,
+  danger: Danger.reversible,
+  secret: true,
+  maxBytes: 15,
+  help: 'Lets someone read and post in this room. Up to 15 characters. Never shown again after you set it.',
+  validate: (raw, _) => validateSecretText(raw, 'room password'),
+  normalize: (r) => r,
+  command: (n) => 'set guest.password $n',
+  consequence: (c, n) => 'Sets a new room password. Anyone who knows it can read and post in the room. The old one stops working.',
+);
+
 /// A setting by key; null when the app does not describe it.
 SettingDef? settingFor(String key) {
   for (final s in repeaterSettings) {

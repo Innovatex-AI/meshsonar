@@ -275,7 +275,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
             enableSuggestions: false,
             maxLength: 15,
             inputFormatters: [LengthLimitingTextInputFormatter(15)],
-            decoration: InputDecoration(labelText: 'New ${switch (def.key) { 'password' => 'admin', 'ro.password' => 'read-only', _ => 'guest' }} password', helperText: 'Up to 15 characters'),
+            decoration: const InputDecoration(labelText: 'New password', helperText: 'Up to 15 characters'),
           ),
           TextField(
             key: const Key('editor-secret-repeat'),
