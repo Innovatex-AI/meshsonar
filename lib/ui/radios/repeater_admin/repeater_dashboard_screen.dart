@@ -214,7 +214,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
   String _subtitle() => [
         c.caps.isAdmin ? 'Admin' : 'Guest',
         _route ?? 'No route (floods)', // copy-ok: repeater admin route choice, as in the official MeshCore app
-        if (c.snapshot?.identity.firmware case final fw?) fw.startsWith('v') ? fw : 'v$fw',
+        if (c.snapshot?.identity.firmware case final fw?) (fw.startsWith('v') ? fw : 'v$fw').split(' (').first, // the build date is under Settings › Firmware
       ].join(' · ');
 
   Widget _tabs() => Center(

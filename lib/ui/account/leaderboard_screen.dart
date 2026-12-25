@@ -156,7 +156,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   if (b.rows.isNotEmpty && !listed)
                     Padding(
                       padding: const EdgeInsets.only(top: Gap.m),
-                      child: Text('You are not on this list. Drivers appear after they opt in and drive.',
+                      child: Text('Not on the list? Drivers appear after they opt in and drive.',
                           key: const Key('leaderboard-not-listed'), textAlign: TextAlign.center, style: t.textTheme.bodySmall),
                     ),
                   // Round 5 D-9: the way in, where the list says how to get on it.
