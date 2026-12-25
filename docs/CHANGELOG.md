@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 144]
+## [1.0.26+144] — 2026-12-25 — A Pull button for every part of a repeater, and remove a radio or repeater
 
 - **A repeater's Dashboard and a room's Administer page open at once.** They first read the whole contact list from the radio, which takes seconds over Bluetooth, and nothing on screen said so. They now use the contacts the phone keeps and ask the radio only for that one.
 - **Ping log**: when a ping could be from two repeaters, both names fit in the row. They ran past the edge.
