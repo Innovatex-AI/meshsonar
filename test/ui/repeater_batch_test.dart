@@ -239,13 +239,12 @@ void main() {
       h.server.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.login, displayName: 'Hilltop'));
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
-      await manage(tester, k('b'));
-      dismissAppToast(); // "My radio is yours now." lies over the bottom of the sheet
-      await tester.ensureVisible(find.byKey(ValueKey('release-${k('b')}')));
+      dismissAppToast(); // "My radio is yours now." lies over the bottom of the page
+      await tester.ensureVisible(find.byKey(ValueKey('remove-${k('b')}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ValueKey('release-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('remove-${k('b')}')));
       await tester.pumpAndSettle();
-      expect(find.text('Give up Hilltop?'), findsOneWidget);
+      expect(find.text('Remove Hilltop?'), findsOneWidget);
       expect(h.server.released, isEmpty);
     });
 
@@ -412,8 +411,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(ValueKey('batch-release-${k('b')}')));
       await tester.pumpAndSettle();
-      expect(find.text('Give up Hilltop?'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('release-radio-confirm')));
+      expect(find.text('Remove Hilltop?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('remove-radio-confirm')));
       await tester.pumpAndSettle();
       expect(h.server.released, [k('b')]);
     });

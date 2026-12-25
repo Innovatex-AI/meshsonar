@@ -1082,11 +1082,11 @@ firmware reports it, and the time of the connect. Shown on the connect screen ab
 
 Needs a server that lists `nodeClaims` in its site-config capabilities and an approved driver key; otherwise the three rows
 under Settings > Claimed radios say why they cannot be used. **A claim only manages a radio** (its name, whether its position is
-public, notes, giving it up). Recording, uploading and counting never check it: every radio and every driver keeps feeding data.
+public, notes, removing it). Recording, uploading and counting never check it: every radio and every driver keeps feeding data.
 
 - **Settings > Claimed radios** lists the radios this key manages (from `my-radios`): type, how it was verified (radio signature, or an
-  observer hearing the code), position public / hidden / server default. Each card has one button, Manage: name, position, notes (sends only the changed
-  fields, `PATCH claim`), on or off the maps, the short key, the proof and Give up, which asks first and says the data keeps counting (`DELETE claim`). A link opens the website's `/me/radios`.
+  observer hearing the code), position public / hidden / server default. Each card has Manage and Remove. Manage: name, position, notes (sends only the changed
+  fields, `PATCH claim`), on or off the maps, the short key and the proof. Remove asks first, ends the claim (`DELETE claim`; the data stays) and takes the radio's star and alert off, so it leaves My repeaters too. My repeaters has the same Remove on each row; a starred one goes without a question, with Undo. A link opens the website's `/me/radios`.
 - **Claim my radio** (needs a connected radio): `claim-start(sign)` with the radio's own public key, the radio signs the
   message (Ed25519, CMD_SIGN_*), `claim-complete`. No password.
 - **Claim a repeater** (needs a connected radio within reach of the repeater): `claim-start(advert)` gives a code; the radio logs

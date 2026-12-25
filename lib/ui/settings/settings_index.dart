@@ -351,7 +351,7 @@ const List<SettingsEntry> settingsEntries = [
       page: 'driving-advanced', was: 'Wardriving', keywords: ['counter', 'observer', 'confirmed', 'heard', 'repeaters', 'hop', 'intake', 'pings sent'], info: true),
   // My radios (server ownership claims; the website's name too)
   SettingsEntry('my-radios', 'driver', 'My radios',
-      'The radios you manage: change a name, hide a position, give one up. Managing never changes whether a radio\'s data counts.',
+      'The radios you manage: change a name, hide a position, remove one. Managing never changes whether a radio\'s data counts.',
       page: 'claims', was: 'Radio claims', keywords: ['claimed', 'claim', 'own', 'owner', 'repeater', 'observer', 'manage', 'radios', 'release', 'position', 'hide']),
   SettingsEntry('claim-my-radio', 'driver', 'Claim my radio',
       'Prove the connected radio is yours: it signs a message from the server with its own key. No password, nothing over the air.',

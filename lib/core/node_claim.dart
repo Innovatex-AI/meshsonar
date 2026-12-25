@@ -56,7 +56,7 @@ ClaimEndReason parseEndReason(Object? v) => switch (v) {
     };
 
 String claimEndText(ClaimEndReason r) => switch (r) {
-      ClaimEndReason.released => 'You released it',
+      ClaimEndReason.released => 'You removed it',
       ClaimEndReason.replaced => 'Another owner proved control',
       ClaimEndReason.moderator => 'Removed by a moderator',
       ClaimEndReason.unknown => 'No longer yours',

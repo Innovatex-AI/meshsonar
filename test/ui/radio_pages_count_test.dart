@@ -116,7 +116,7 @@ void main() {
       ]);
       await _alone(t, h.state, const MyRadiosScreen());
       await claims.pumpUntil(t, () => find.byKey(ValueKey('radio-${claims.k('b')}')).evaluate().isNotEmpty);
-      await _within(t, 'My radios, two radios', controls: 5, words: 56);
+      await _within(t, 'My radios, two radios', controls: 7, words: 58);
     });
     for (final (name, screen, controls, words) in const [
       ('Claim my radio', ClaimRadioScreen(), 1, 48),

@@ -13,7 +13,7 @@ const String claimDisclosure = 'Nothing on your repeater is changed. We never se
     'Claiming only lets you manage this radio, it never affects whether its data counts.';
 
 /// A claim never decides whether data counts. Said on every claim screen.
-const String claimNeverGates = 'Claiming only lets you name a radio, hide its position and give it up. Every radio counts, claimed or not.';
+const String claimNeverGates = 'Claiming only lets you name a radio and hide its position. Every radio counts, claimed or not.';
 
 class OwnedByYouChip extends StatelessWidget {
   const OwnedByYouChip({super.key});

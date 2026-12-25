@@ -12,6 +12,7 @@ import 'package:meshsonar/core/claim_flow.dart';
 import 'package:meshsonar/core/map_off.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/node_claim.dart';
+import 'package:meshsonar/core/v1/favourites_store.dart' show FavouriteKind;
 import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
@@ -21,6 +22,7 @@ import 'package:meshsonar/ui/claims/claim_widgets.dart';
 import 'package:meshsonar/ui/claims/my_radios_screen.dart';
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show RepeaterPoint, RepeaterPointSource, kNetworkLayerId;
 import 'package:meshsonar/ui/map/sheets/repeater_sheet.dart';
+import 'package:meshsonar/ui/network/network_context.dart' show networkFavourites;
 import 'package:meshsonar/ui/settings/account_section.dart' show CreateKeyScreen;
 import 'package:meshsonar/radio/protocol.dart' show RepeaterStatus;
 import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
@@ -330,7 +332,7 @@ void main() {
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
       await manage(tester, k('c'));
-      expect(find.byKey(ValueKey('release-${k('c')}')), findsOneWidget);
+      expect(find.byKey(ValueKey('remove-${k('c')}')), findsOneWidget);
       expect(find.byKey(ValueKey('remove-from-maps-${k('c')}')), findsNothing); // a companion is never on the repeater maps
       Navigator.of(tester.element(find.byKey(const Key('edit-radio-sheet')))).pop();
       await tester.pumpAndSettle();
@@ -377,9 +379,9 @@ void main() {
       await tester.tap(find.byKey(const Key('past-radios')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Another owner proved control'), findsOneWidget);
-      expect(find.text('You released it'), findsOneWidget);
+      expect(find.text('You removed it'), findsOneWidget);
       expect(find.text('Removed by a moderator'), findsOneWidget);
-      expect(find.byKey(ValueKey('release-${k('c')}')), findsNothing);
+      expect(find.byKey(ValueKey('remove-${k('c')}')), findsNothing);
       expect(h.state.ownsRadio(k('c')), isFalse);
       expect(h.state.ownsRadio(k('b')), isTrue);
     });
@@ -395,21 +397,24 @@ void main() {
       expect(tester.widget<FilledButton>(find.byKey(const Key('claim-start'))).onPressed, isNull);
     });
 
-    testWidgets('give up: asks first, says the data keeps counting, then removes the radio', (tester) async {
+    testWidgets('Remove on the card: asks first, says the data keeps counting, then removes the radio', (tester) async {
       final h = await open(tester);
       h.claims.claims.add(NodeClaim(pubkey: k('b'), nodeType: ClaimNodeType.repeater, method: ClaimMethod.advert, displayName: 'Hilltop'));
       await openScreen(tester, const MyRadiosScreen());
       await pumpUntil(tester, () => find.byKey(ValueKey('radio-${k('b')}')).evaluate().isNotEmpty);
-      await manage(tester, k('b'));
-      await tester.ensureVisible(find.byKey(ValueKey('release-${k('b')}')));
+      final stars = networkFavourites(tester.element(find.byType(MyRadiosScreen)));
+      await tester.runAsync(() => stars.toggleFavourite(FavouriteKind.node, k('b')));
+      await tester.ensureVisible(find.byKey(ValueKey('remove-${k('b')}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ValueKey('release-${k('b')}')));
+      await tester.tap(find.byKey(ValueKey('remove-${k('b')}')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('keeps counting'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('release-radio-confirm')));
+      expect(find.textContaining('Its data stays'), findsOneWidget);
+      expect(find.textContaining('My radios and My repeaters'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('remove-radio-confirm')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
       expect(h.claims.released, [k('b')]);
-      expect(find.byKey(const Key('edit-radio-sheet')), findsNothing, reason: 'the sheet closes with the radio');
+      expect(stars.favouriteNodeKeys, isEmpty, reason: 'its star would keep it in My repeaters');
       expect(find.byKey(ValueKey('radio-${k('b')}')), findsNothing);
     });
 

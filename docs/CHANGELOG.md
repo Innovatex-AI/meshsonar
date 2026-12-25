@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Remove a radio or repeater.** Every radio on My radios has a Remove button on its card, and every repeater on My repeaters has one at the end of its row (a swipe to the left does the same). A starred repeater goes at once, with Undo. A claimed one asks first: the claim ends and it leaves both lists. Its data stays. Before this it was called "Give up", inside Manage, and My repeaters had nothing.
+- A removed repeater no longer sends alerts, also when it was the last one on the list.
+
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 
 - **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.

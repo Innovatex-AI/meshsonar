@@ -159,6 +159,47 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Remove: a starred one goes at once with its alert, Undo brings it back', (t) async {
+    await star([k1, k3]);
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    await t.tap(find.byKey(const Key('my-repeaters-alerts-on')));
+    await t.pumpAndSettle();
+    Set<Object?> sent() => ((jsonDecode(watchCalls.last.body) as Map)['repeaters'] as List).map((e) => (e as Map)['key']).toSet();
+    expect(sent(), containsAll([k1, k3]));
+    await t.tap(find.byKey(const Key('my-repeater-remove-$k3')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('my-repeater-$k3')), findsNothing);
+    expect(find.byKey(const Key('my-repeater-$k1')), findsOneWidget);
+    expect(find.text('Westside RPT removed.'), findsOneWidget);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('my-repeater-$k3')), findsOneWidget);
+    expect(sent(), contains(k3));
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('Remove by a swipe, down to the last one: the empty page, and the server stops watching it', (t) async {
+    await star([k1]);
+    // Only the asked one, as the server answers.
+    insightsApiFactory = (b) => InsightsApi(b, client: MockClient((r) async {
+          final all = repeaters();
+          final d = all['data'] as Map<String, dynamic>;
+          d['rows'] = [(d['rows'] as List).first];
+          return json(all);
+        }));
+    await pump(t, MyRepeatersScreen(clock: () => now));
+    await t.tap(find.byKey(const Key('my-repeaters-alerts-on')));
+    await t.pumpAndSettle();
+    await t.drag(find.byKey(const Key('my-repeater-$k1')), const Offset(-330, 0));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('my-repeaters-empty')), findsOneWidget);
+    expect((jsonDecode(watchCalls.last.body) as Map)['repeaters'], isEmpty);
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a device without alerts: the button says so and is off', (t) async {
     debugSetMyRepeaterAlerts(alerts(supported: false));
     await star([k1]);
