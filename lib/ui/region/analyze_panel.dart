@@ -13,6 +13,9 @@ import '../network/network_header.dart' show WhatChangedCard;
 import '../theme.dart';
 import '../network/nodes/node_routes.dart' show openNetworkNode;
 import '../../core/packet_words.dart';
+import '../../core/v1/seen_names.dart';
+import '../../radio/path_tools.dart' show unnamedLabel;
+import '../app.dart' show AppScope;
 
 class AnalyzePanel extends StatefulWidget {
   /// Region host (the server picks the region by host).
@@ -665,7 +668,7 @@ class _FindingsBody extends StatelessWidget {
                       for (final k in rows[i].refs.take(5))
                         _RepeaterLink(
                           repeaterKey: k,
-                          label: 'Repeater ${k.length > 8 ? k.substring(0, 8) : k}…',
+                          label: SeenNames.of(k) ?? AppScope.maybeOf(context)?.repeaterName(k) ?? unnamedLabel(k, 'Repeater'),
                           baseUrl: baseUrl,
                           slug: slug,
                         ),

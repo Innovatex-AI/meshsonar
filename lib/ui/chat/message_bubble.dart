@@ -23,6 +23,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../chat/bubble_grouping.dart';
 import '../../chat/delivery_state.dart';
+import '../../chat/mesh_links.dart' show meshLinkLabel, withMeshLinkNames;
 import '../../chat/models.dart';
 import '../../chat/reactions.dart' show ReactionCount;
 import '../../core/meshtrack/mt_wire.dart' show mtReadable;
@@ -304,7 +305,7 @@ class _MessageBubbleState extends State<MessageBubble> {
               }
             };
           _taps.add(r);
-          out.add(TextSpan(text: p.text, style: TextStyle(color: link, decoration: TextDecoration.underline, decorationColor: link), recognizer: r));
+          out.add(TextSpan(text: p.kind == PartKind.meshLink ? meshLinkLabel(p.text) : p.text, style: TextStyle(color: link, decoration: TextDecoration.underline, decorationColor: link), recognizer: r));
         case PartKind.mention:
           final me = mentionsMe(p.text, widget.selfName);
           out.add(TextSpan(text: mentionLabel(p.text), style: TextStyle(fontWeight: FontWeight.w700, color: me ? mentionMe : mention)));
@@ -316,7 +317,7 @@ class _MessageBubbleState extends State<MessageBubble> {
   String _spoken(String time) {
     final m = widget.message;
     final who = m.isOutgoing ? 'You' : (m.senderName ?? 'Message');
-    final body = mtReadable(m.text) ?? m.text;
+    final body = mtReadable(m.text) ?? withMeshLinkNames(m.text);
     final sb = StringBuffer('$who, $body, $time');
     if (widget.slot.timeAdjusted) sb.write(', time adjusted');
     final s = widget.status;
@@ -415,7 +416,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             child: Semantics(
               container: true,
               link: true,
-              label: 'Link, $l',
+              label: 'Link, ${withMeshLinkNames(l)}',
               onTap: () => l.toLowerCase().startsWith('meshcore://') ? w.onMeshLink?.call(l) : w.onUrl?.call(l),
               child: const SizedBox.expand(),
             ),

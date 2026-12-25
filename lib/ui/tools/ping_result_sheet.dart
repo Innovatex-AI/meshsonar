@@ -218,7 +218,6 @@ class _PingResultBodyState extends State<PingResultBody> {
     final route = r?.outRoute;
     final children = <Widget>[];
     if (_running) {
-      final est = _person || _forceDiscovery ? 'up to 45 s' : 'up to a minute on a long path';
       children.addAll([
         const SizedBox(height: Gap.l),
         const Center(child: CupertinoActivityIndicator(radius: 14)),
@@ -228,7 +227,7 @@ class _PingResultBodyState extends State<PingResultBody> {
         Text(_person || _forceDiscovery ? 'Looking for a path and waiting for the reply.' : 'Waiting for each repeater on the path to answer.',
             textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted)),
         const SizedBox(height: Gap.xs),
-        Text('$_waitSeconds s so far ($est)', key: const Key('ping-waited'), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
+        Text('$_waitSeconds s so far', key: const Key('ping-waited'), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
       ]);
     } else if (r != null) {
       children.add(Padding(
@@ -285,7 +284,7 @@ class _PingResultBodyState extends State<PingResultBody> {
       if (canWiden)
         Padding(
           padding: const EdgeInsets.only(bottom: Gap.xs),
-          child: Text('Looks for a new path through any repeater. Takes up to 45 s.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
+          child: Text('Looks for a new path through any repeater.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
         ),
       if (canAgain) _btn('ping-again', 'Ping again', () => _run(discovery: _forceDiscovery), primary: !canUse && !canWiden),
       _btn('ping-close', 'Close', () => Navigator.of(context).pop()),

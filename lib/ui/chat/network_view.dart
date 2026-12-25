@@ -253,7 +253,8 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
           slivers: [
             if (q.isEmpty) SliverToBoxAdapter(child: _radioCard(context)),
             if (q.isEmpty) const SliverToBoxAdapter(child: _Subtitle()),
-            if (connected || nearby.isNotEmpty) SliverToBoxAdapter(child: _nearbySection(context, nearby, connected)),
+            // A search with no match among the new nodes is not "nothing new nearby".
+            if (nearby.isNotEmpty || (connected && q.isEmpty)) SliverToBoxAdapter(child: _nearbySection(context, nearby, connected)),
             if (none)
               SliverToBoxAdapter(child: q.isNotEmpty ? _noMatches(q) : _empty(context, connected))
             else ...[

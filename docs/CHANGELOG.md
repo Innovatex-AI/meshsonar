@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 146] — Every screen, setting and word looked at one by one
+## [Unreleased, for build 147] — Every screen, setting and word looked at one by one
 
 - **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)
 - **Repeater settings** say what MeshCore's documentation says they do: TX delays, RX delay base, interference threshold (dB above the noise floor), CAD, loop detection, the three flood hop limits. Direct message acks are "1 ack" or "2 acks", not 0 or 1. The duty cycle is on the page once: the airtime factor, its old name, shows only on firmware before 1.15. The warning above 10% is gone, it is a European limit.
@@ -15,6 +15,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
 - **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
 - **The same words as the website**: noise floor (it also said background noise), Common paths, and Short ID always written that way.
+- **Trace path** asks a second time by itself when nobody answers. One lost packet used to end it.
+- **Chats**: a contact or channel link reads "Contact: Ann" or "Channel: Hikers" in the message, the chat list and to a screen reader. It was the raw meshcore:// text.
+- **Contacts search** no longer says "Nothing new nearby right now" when the new nodes only do not match the search.
+- **Findings** name their repeaters where the name is known.
+- **Ping** counts the seconds and no longer promises "up to 45 s", then gives up after 8.
 - **Less to read**: subtitles that repeat their title, "Off by default" next to a switch that is off, the second "free and open source" and, in a release, the second simulator are gone. iPhone-only hints no longer show on Android.
 
 ## [1.0.26+145] — 2026-12-25 — What the tests on a real iPhone and a V4 found

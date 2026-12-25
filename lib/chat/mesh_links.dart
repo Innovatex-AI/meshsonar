@@ -141,3 +141,16 @@ abstract final class MeshLinks {
     return ContactLink(name: name, publicKey: key.toLowerCase(), type: type);
   }
 }
+
+/// A meshcore:// link as people read it: "Contact: Ann", "Channel: Hikers". The link itself when it cannot be read.
+String meshLinkLabel(String link) => switch (MeshLinks.parse(link)) {
+      ContactLink(:final name) => name.isEmpty ? 'Contact' : 'Contact: $name',
+      ChannelLink(:final name) => 'Channel: $name',
+      AdvertLink() => 'Contact',
+      LinkParseError() => link,
+    };
+
+final RegExp _linkRe = RegExp(r'meshcore://[^\s<>"]+', caseSensitive: false);
+
+/// [s] with its meshcore:// links written by [meshLinkLabel], for a list row or a screen reader.
+String withMeshLinkNames(String s) => s.replaceAllMapped(_linkRe, (m) => meshLinkLabel(m[0]!));

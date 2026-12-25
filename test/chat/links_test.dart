@@ -159,4 +159,12 @@ void main() {
       expect(channelHashByte(publicChannelSecret16), radio.channelHash(radio.publicChannelSecret));
     });
   });
+
+  test('a link reads as what it adds; one that cannot be read stays as it is', () {
+    final key = 'ab' * 32;
+    expect(meshLinkLabel('meshcore://contact/add?name=Ann+B&public_key=$key&type=1'), 'Contact: Ann B');
+    expect(meshLinkLabel('meshcore://channel/add?name=Hikers&secret=${'cd' * 16}'), 'Channel: Hikers');
+    expect(meshLinkLabel('meshcore://nothing'), 'meshcore://nothing');
+    expect(withMeshLinkNames('Add me: meshcore://contact/add?name=Ann&public_key=$key&type=1 73'), 'Add me: Contact: Ann 73');
+  });
 }

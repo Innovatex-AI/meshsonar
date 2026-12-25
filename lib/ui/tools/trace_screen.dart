@@ -153,6 +153,7 @@ class _TraceBodyState extends State<_TraceBody> {
       hashSize: _hashSize,
       origin: widget.host.lastPosition,
       known: _contacts,
+      tries: 2,
     );
     if (mounted) setState(() {});
   }
