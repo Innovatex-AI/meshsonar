@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Maps for repeaters** (`lib/ui/repeaters/`): a repeater's page shows its neighbors on a map, each line in the color of its signal, and the paths that go through it, with one path at a time on a tap. Paths of another repeater with the same short ID are no longer counted. Neighbors and Reach were the same links twice and are one list. A location picker (map under a fixed pin, typed coordinates, satellite) is ready for the repeater settings.
+
 ## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
 
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.

@@ -640,7 +640,18 @@ class NodePathRow {
   final int count;
   final DateTime? lastAt;
   final String? sampleHash;
-  const NodePathRow({required this.hops, this.count = 0, this.lastAt, this.sampleHash});
+
+  /// Names of where the path starts and ends, when the server sends them (`from`, `to`).
+  final String? from, to;
+  const NodePathRow({required this.hops, this.count = 0, this.lastAt, this.sampleHash, this.from, this.to});
+
+  /// A name, or a node (`{name}` or `{node: {name}}`); a time or a node with no name is null.
+  static String? _end(Object? v) {
+    if (v is Map) return _s(v['name']) ?? (v['node'] is Map ? _s((v['node'] as Map)['name']) : null);
+    final s = _s(v);
+    return s == null || DateTime.tryParse(s) != null ? null : s;
+  }
+
   static NodePathRow? tryParse(Object? j) {
     if (j is! Map) return null;
     return NodePathRow(
@@ -648,6 +659,8 @@ class NodePathRow {
       count: _i(j['count']) ?? 0,
       lastAt: v1Time(j['lastAt']),
       sampleHash: _s(j['sampleHash']),
+      from: _end(j['from']),
+      to: _end(j['to']),
     );
   }
 }
@@ -798,6 +811,9 @@ class NodePage {
   final List<NeighbourRow>? neighbours;
   final List<NodePathRow>? paths;
   final int? totalPaths;
+
+  /// Paths that really go through this node (`meta.matchedPaths`); [totalPaths] also counts those of other nodes with its short ID.
+  final int? matchedPaths;
   final NodeReach? reach;
   final NodeClock? clock;
   final NodeBattery? battery;
@@ -816,6 +832,7 @@ class NodePage {
     this.neighbours,
     this.paths,
     this.totalPaths,
+    this.matchedPaths,
     this.reach,
     this.clock,
     this.battery,
@@ -1289,6 +1306,7 @@ class NodesApi {
         neighbours: nb?.data,
         paths: pa?.data,
         totalPaths: pa == null ? null : _i(pa.meta.raw['totalPaths']),
+        matchedPaths: pa == null ? null : _i(pa.meta.raw['matchedPaths']),
         reach: re?.data,
         clock: cl?.data,
         battery: ba == null || ba.data.isEmpty ? null : ba.data,
