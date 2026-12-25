@@ -258,7 +258,10 @@ class ConsoleReply extends ConsoleResult {
 
 class ConsoleRefused extends ConsoleResult {
   final String reason;
-  const ConsoleRefused(this.reason);
+
+  /// True when it did go out and no answer came: the repeater may have run it.
+  final bool sent;
+  const ConsoleRefused(this.reason, {this.sent = false});
 }
 
 class ConsolePlan extends ConsoleResult {
@@ -1222,7 +1225,7 @@ class RepeaterAdminSession {
           final reply = await _cli(line.trim(), idempotent: true);
           return ConsoleReply(redactReply(line, reply));
         } on AdminException catch (e) {
-          return ConsoleRefused(e.message);
+          return ConsoleRefused(e.message, sent: e.kind == AdminErrorKind.silent);
         }
       case CliKind.action:
         if (v.reason == 'reboot') {

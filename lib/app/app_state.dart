@@ -4202,7 +4202,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _lastSyncFailed = false;
     _lastUploadAt = services.clock();
     _lastUploadError = null;
-    final parts = <String>['Uploaded ${r.stored} new ping${r.stored == 1 ? '' : 's'}'];
+    final parts = <String>['Uploaded ${r.stored} new result${r.stored == 1 ? '' : 's'}'];
     if (r.duplicate > 0) parts.add('${r.duplicate} already on the server');
     if (r.rejected > 0) parts.add('${r.rejected} rejected');
     parts.addAll(contextRefusedParts(r));

@@ -494,10 +494,27 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     }
   }
 
+  double? _lastView;
+  bool _wasAtNewest = true;
+
+  /// The list got shorter (the keyboard opened, the text box grew): a person who was at the newest message stays there.
+  bool _onMetrics(ScrollMetricsNotification n) {
+    if (n.depth != 0) return false;
+    final view = n.metrics.viewportDimension, shrank = _lastView != null && view < _lastView!;
+    _lastView = view;
+    if (shrank && _wasAtNewest && !_hasNewer) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(animate: false));
+    } else {
+      _wasAtNewest = _atBottom;
+    }
+    return false;
+  }
+
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
     final away = p.pixels < p.maxScrollExtent - scrollButtonThreshold;
+    if (_lastView == p.viewportDimension) _wasAtNewest = !away || _newestInView;
     if (away && !_showJump) {
       // Where the end of the chat stands is known once this scroll is laid out.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -972,7 +989,9 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     final more = _next != null;
 
     return Stack(children: [
-      CustomScrollView(
+      NotificationListener<ScrollMetricsNotification>(
+          onNotification: _onMetrics,
+          child: CustomScrollView(
         key: const Key('conv-list'),
         controller: _scroll,
         center: _centerKey,
@@ -1014,7 +1033,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
             ),
           ),
         ],
-      ),
+      )),
       if (_showJump || _hasNewer)
         Positioned(right: Layout.screenMargin, bottom: Gap.m, child: ScrollToBottomButton(count: _newAway, onTap: _jumpToLatest)),
     ]);
