@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [1.0.26+149] — 2026-12-25 — Repeater maps on every repeater page, no login
 
 - **Repeater maps where you look for them** (`lib/ui/repeaters/network_maps.dart`): a repeater opened from Contacts shows the map of
   its neighbors and the map of the paths through it, with no login. Administer has both before any Pull. On its network page they
