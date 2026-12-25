@@ -192,7 +192,8 @@ void main() {
     final fake = FakeToolsRadio()
       ..contactList = [contact('ab', 'Sleepy', AdvType.repeater)]
       ..onSend = ((f) => const SentFrame(flood: false, tag: 1, estTimeoutMs: 100));
-    final tools = RadioTools(fake, testArbiter());
+    var now = DateTime.utc(2026, 12, 25, 15); // moves with the pumps, so the second ask can wait out the tool's spacing
+    final tools = RadioTools(fake, testArbiter(), clock: () => now);
     final host = FakeToolsHost()..toolsValue = tools;
     await pumpTool(tester, const TelemetryScreen(), host);
     tall(tester);
@@ -207,7 +208,8 @@ void main() {
     await tester.pump(const Duration(seconds: 6)); // the wait is on the fake clock; the scripted radio is instant
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('No answer'), findsNothing, reason: 'one lost packet is not the end: it asks once more');
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 40; i++) {
+      now = now.add(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
     }
     expect(fake.sent.where((f) => f.frame[0] == 39), hasLength(2));

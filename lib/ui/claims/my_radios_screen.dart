@@ -82,7 +82,7 @@ class _OffMapLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Gap.xs),
       child: Text(
-        '$offMapTitle. ${offMapReason(off)}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
+        '${off.removed && off.by == 'owner' ? 'Not on the maps: you removed it. MeshSonar still records it.' : '$offMapTitle. ${offMapReason(off)}'}${off.removed && off.stale ? ' It also has had no traffic lately, so it stays off until it is heard again.' : ''}',
         key: ValueKey('off-map-${claim.pubkey}'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.primary, fontWeight: FontWeight.w600),
       ),

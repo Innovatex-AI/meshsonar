@@ -140,14 +140,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MoreHelpScreen(onOpen: (_) {})));
   }
 
-  /// App bar Search: back to the top and into the field, from anywhere in the list.
-  void _focusSearch() {
-    if (_phoneScroll.hasClients) {
-      _phoneScroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
-    }
-    _searchFocus.requestFocus();
-  }
-
   Widget _section(BuildContext context, SettingsSectionInfo info) => SettingsSection(
         id: info.id,
         title: info.title,
@@ -307,12 +299,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings'), actions: [
         const RadioBarButton(),
-        IconButton(
-          key: const Key('settings-search-action'),
-          tooltip: 'Search settings',
-          icon: const Icon(Icons.search),
-          onPressed: _focusSearch,
-        ),
       ]),
       body: SafeArea(
         child: SettingsAnchors(

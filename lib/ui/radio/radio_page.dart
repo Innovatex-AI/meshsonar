@@ -616,7 +616,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final posProblem = _positionChanged ? RadioSetupTool.positionProblem(_num(_draft.lat), _num(_draft.lon)) : null;
     return InsetGroup(header: 'Public info', rows: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
+        // Room above for the floating label: the group clips its rows, and the label sits half outside the field.
+        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.m + Gap.xs, Layout.screenMargin, Gap.s),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           TextField(
             key: const Key('setup-name-field'),

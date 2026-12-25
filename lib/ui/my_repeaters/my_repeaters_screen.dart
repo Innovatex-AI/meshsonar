@@ -390,7 +390,8 @@ class MyRepeaterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') ? checkup : null;
+    // "Down: Not heard for 3 days" is left out: the pill and the first line say it, with the exact age.
+    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') && !checkup!.headline.startsWith('Not heard') ? checkup : null;
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final r = row;
     final s = ownerStatusOf(r, clock());

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../../app/my_repeater_alerts.dart';
 import '../design/adaptive_tiles.dart';
 import '../network/network_context.dart';
-import '../radios/admin_launcher.dart' show openRepeaterAdmin;
 import '../theme.dart';
 import 'my_repeaters_common.dart';
 import 'my_repeaters_screen.dart';
@@ -62,15 +61,6 @@ class MyRepeaterOwnerCard extends StatelessWidget {
                     onChanged: a.busy ? null : (on) => unawaited(_set(a, on)),
                   ),
                 if (a.error != null) Text(a.error!, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.error)),
-                AppListTile(
-                  key: const Key('node-owner-manage'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.settings_remote_outlined),
-                  title: const Text('Manage it over your radio'),
-                  subtitle: Text('Log in for its battery, settings, neighbors and restart', style: muted),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => openRepeaterAdmin(context, keyHex: nodeKey, name: name, isRoom: role == 'room'),
-                ),
               ]),
             );
           },
