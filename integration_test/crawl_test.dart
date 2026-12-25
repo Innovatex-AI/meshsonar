@@ -560,6 +560,13 @@ class _Crawler {
     _say('PAGE ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'shot': shots, 'words': _words()})}');
     _read.clear();
     final todo = await _list2(const []);
+    if (_root == 'setup' && screen.startsWith('SetupScreen')) {
+      // Done and "Not now" leave this page for good: the rest first, and of the two only Done ("Not now" starts every other walk).
+      todo.removeWhere((x) => x.item.label == 'Not now');
+      final last = todo.where((x) => x.item.label == 'Done').toList();
+      todo.removeWhere(last.contains);
+      todo.addAll(last);
+    }
     // How much there is on the page as it opens, top to bottom.
     _say('COUNT ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'controls': todo.length, 'words': _read.join(' ').split(RegExp(r'\s+')).length})}');
     final known = {for (final x in todo) x.item.id};
