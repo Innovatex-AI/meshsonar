@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/app/app_state.dart';
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/core/gps_health.dart';
+import 'package:meshsonar/ui/shell/mini_drive_bar.dart' show miniDriveBarHeight;
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/design/map_panel.dart';
 import 'package:meshsonar/ui/drive/dock_strip.dart';
@@ -231,7 +232,7 @@ void main() {
       expect(bar, findsOneWidget);
       final b = tester.getRect(bar);
       expect(b.bottom, closeTo(_phone.height - _tabZone, 1), reason: 'on the tab bar');
-      expect(b.height, kSheetDriveBarHeight);
+      expect(b.height, miniDriveBarHeight);
       expect(tester.getRect(_p('drive.layers')).bottom, closeTo(b.top, 1), reason: 'the sheet sits on the bar');
       expect(find.byKey(const Key('mini-bar-stop')).hitTestable(), findsOneWidget, reason: 'Stop is one tap away');
       final ping = find.byKey(const Key('ping-now')).hitTestable();
@@ -252,6 +253,20 @@ void main() {
       await h.state.stopDrive();
       await _end(tester);
     });
+
+    for (final scale in [1.6, 2.0, 3.0]) {
+      testWidgets('the bar under the sheet fits its two lines at ${scale}x text', (tester) async {
+        final h = await _pump(tester, connect: true, text: scale);
+        await h.state.startDrive();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.byKey(const Key('drive-map-layers')));
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(_p('drive.layers')).bottom, closeTo(tester.getRect(find.byKey(const Key('sheet-drive-bar'))).top, 1));
+        await h.state.stopDrive();
+        await _end(tester);
+      });
+    }
 
     testWidgets('the Ping button under the sheet sends a ping', (tester) async {
       final h = await _pump(tester, connect: true);

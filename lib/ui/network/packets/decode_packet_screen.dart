@@ -161,8 +161,8 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
             // Two thumb-sized buttons side by side: with an empty field the main one is Paste (it decodes straight away).
             Row(children: [
               Expanded(
-                child: SizedBox(
-                  height: 48,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: _hex.text.trim().isEmpty
                       ? FilledButton.icon(key: const Key('decode-paste'), onPressed: _busy ? null : _paste, icon: const Icon(Icons.content_paste), label: const Text('Paste and decode'))
                       : FilledButton.icon(key: const Key('decode-run'), onPressed: _busy ? null : _decode, icon: const Icon(Icons.manage_search), label: const Text('Decode')),
@@ -170,8 +170,8 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
               ),
               if (_hex.text.trim().isNotEmpty) ...[
                 const SizedBox(width: Gap.s),
-                SizedBox(
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: OutlinedButton.icon(key: const Key('decode-paste'), onPressed: _busy ? null : _paste, icon: const Icon(Icons.content_paste), label: const Text('Paste')),
                 ),
               ],

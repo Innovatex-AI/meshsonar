@@ -440,37 +440,37 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
     final t = Theme.of(context);
     final n = _filter.chips.length;
     // One row, always: the three actions on the left (they scroll sideways if a label grows), Share at the right end.
+    // At the largest text they wrap instead: the third was out of sight behind Share.
+    final large = largeAccessibilityText(context);
+    Widget lay(List<Widget> actions) => large ? Wrap(children: actions) : SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: actions));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.s, Gap.xs, Gap.s, 0),
       child: Row(key: const Key('packets-toolbar'), children: [
         Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              if (!_mine)
-                TextButton.icon(
-                  key: const Key('packets-filters'),
-                  onPressed: _openSheet,
-                  icon: const Icon(Icons.tune),
-                  label: Text(n == 0 ? 'Filters' : 'Filters ($n)'),
-                ),
+          child: lay([
+            if (!_mine)
               TextButton.icon(
-                key: const Key('packets-live-toggle'),
-                onPressed: () {
-                  setState(() => _live = !_live);
-                  _sync();
-                  if (_live && !_mine) unawaited(_poll());
-                },
-                icon: Icon(_live ? Icons.pause_circle_outline : Icons.play_circle_outline),
-                label: Text(_live ? (_mine || !_saver ? 'Live' : 'Live (paused in Saver)') : 'Paused'),
-                style: TextButton.styleFrom(foregroundColor: _live ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
+                key: const Key('packets-filters'),
+                onPressed: _openSheet,
+                icon: const Icon(Icons.tune),
+                label: Text(n == 0 ? 'Filters' : 'Filters ($n)'),
               ),
-              Tooltip(
-                message: 'Packet decoder',
-                child: TextButton.icon(key: const Key('packets-decode'), onPressed: _openDecode, icon: const Icon(Icons.data_object), label: const Text('Decode')),
-              ),
-            ]),
-          ),
+            TextButton.icon(
+              key: const Key('packets-live-toggle'),
+              onPressed: () {
+                setState(() => _live = !_live);
+                _sync();
+                if (_live && !_mine) unawaited(_poll());
+              },
+              icon: Icon(_live ? Icons.pause_circle_outline : Icons.play_circle_outline),
+              label: Text(_live ? (_mine || !_saver ? 'Live' : 'Live (paused in Saver)') : 'Paused'),
+              style: TextButton.styleFrom(foregroundColor: _live ? t.colorScheme.primary : t.colorScheme.onSurfaceVariant),
+            ),
+            Tooltip(
+              message: 'Packet decoder',
+              child: TextButton.icon(key: const Key('packets-decode'), onPressed: _openDecode, icon: const Icon(Icons.data_object), label: const Text('Decode')),
+            ),
+          ]),
         ),
         if (!_mine) IconButton(key: const Key('packets-share'), tooltip: 'Share this list', onPressed: _share, icon: const Icon(Icons.ios_share)),
       ]),
@@ -549,7 +549,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
             PacketNote(e.code == 'bad_filter' ? 'The server did not accept the filter: ${e.message}' : 'Packets did not load. ${e.message}',
                 key: const Key('packets-error'), icon: Icons.cloud_off),
             // Full width, thumb height; with filters on, the other way out is to drop them.
-            SizedBox(width: double.infinity, height: 48, child: FilledButton(key: const Key('packets-retry'), onPressed: _reload, child: const Text('Try again'))),
+            SizedBox(width: double.infinity, child: FilledButton(key: const Key('packets-retry'), onPressed: _reload, child: const Text('Try again'))),
             if (!_filter.isEmpty)
               SizedBox(
                   width: double.infinity,
@@ -739,7 +739,7 @@ class _PacketRowTile extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(row.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge),
+                Text(row.title, maxLines: largeAccessibilityText(context) ? 4 : 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge),
                 Text(sub, style: muted),
               ]),
             ),

@@ -176,7 +176,10 @@ Duration _elapsed(AppState s) {
 class MiniDriveBar extends StatefulWidget {
   /// Tapped on the body: open the Drive tab.
   final VoidCallback onOpen;
-  const MiniDriveBar({super.key, required this.onOpen});
+
+  /// Width that something beside the bar takes (the Ping button under Layers and the Legend).
+  final double beside;
+  const MiniDriveBar({super.key, required this.onOpen, this.beside = 0});
   @override
   State<MiniDriveBar> createState() => _MiniDriveBarState();
 }
@@ -201,7 +204,7 @@ class _MiniDriveBarState extends State<MiniDriveBar> with DriveClock {
     // sentence regardless, and Dynamic Type 2.5x still reads everywhere else.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
     // A narrow phone at large text (320 pt at 1.3x and up): Stop keeps its icon alone and the chevron goes, so the text keeps room.
-    final tight = MediaQuery.sizeOf(context).width < 360 && scaler.scale(10) >= 12.5;
+    final tight = MediaQuery.sizeOf(context).width - widget.beside < 360 && scaler.scale(10) >= 12.5;
     // Landscape: keep clear of the notch and the rounded corners.
     final safe = MediaQuery.paddingOf(context);
     // The headline already says it ("1 heard" in Discovery): no second copy on line 2.

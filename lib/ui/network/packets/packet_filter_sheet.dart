@@ -14,6 +14,7 @@ import '../../design/app_surfaces.dart' show showAppSheet;
 import '../../design/app_type.dart';
 import '../../theme.dart';
 import '../../../radio/path_tools.dart' show unnamedLabel;
+import '../../settings/settings_kit.dart' show segmentLabel;
 
 /// Finds nodes or observers by a part of their name: (id, name), best first.
 typedef NameSearch = Future<List<(String id, String name)>> Function(String text);
@@ -318,10 +319,10 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               _title(context, 'Heard by'),
               SegmentedButton<PacketSourceFilter>(
                 key: const Key('filter-source'),
-                segments: const [
-                  ButtonSegment(value: PacketSourceFilter.all, label: Text('Everyone')),
-                  ButtonSegment(value: PacketSourceFilter.ours, label: Text('MeshSonar')),
-                  ButtonSegment(value: PacketSourceFilter.outside, label: Text('Others')),
+                segments: [
+                  ButtonSegment(value: PacketSourceFilter.all, label: segmentLabel('Everyone')),
+                  ButtonSegment(value: PacketSourceFilter.ours, label: segmentLabel('MeshSonar')),
+                  ButtonSegment(value: PacketSourceFilter.outside, label: segmentLabel('Others')),
                 ],
                 selected: {_f.source},
                 onSelectionChanged: (v) => setState(() => _f = _f.copyWith(source: v.first)),
@@ -486,8 +487,8 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
             // Two thumb-sized buttons across the sheet: the main one is wide and says what it does.
             child: Row(children: [
-              SizedBox(
-                height: 48,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: OutlinedButton(
                   key: const Key('filter-clear'),
                   onPressed: () => Navigator.pop(context, (filter: PacketFilter.none, window: null)),
@@ -496,8 +497,8 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               ),
               const SizedBox(width: Gap.s),
               Expanded(
-                child: SizedBox(
-                  height: 48,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: FilledButton(
                     key: const Key('filter-apply'),
                     onPressed: () {

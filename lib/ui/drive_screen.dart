@@ -342,7 +342,7 @@ class _DriveScreenState extends State<DriveScreen> with TickerProviderStateMixin
               builder: (context, _) {
                 final stripH = stripFor(s, s.gpsHealth.value) == null ? 0.0 : kPanelStripHeight;
                 final replaced = _sheetReplacesPanel(floating);
-                final under = sheetBase() + (s.driving ? kSheetDriveBarHeight : 0);
+                final under = sheetBase() + (s.driving ? sheetDriveBarHeight(context) : 0);
                 return _MapPane(
                   state: s,
                   model: model,

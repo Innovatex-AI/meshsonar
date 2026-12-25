@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../core/msradio/msradio.dart';
 import '../design/app_surfaces.dart' show AppSheetScaffold, showAppSheet;
 import 'ms_b_common.dart';
+import '../settings/settings_kit.dart' show segmentLabel;
 
 /// Plain labels for the radio's event bits (APP-INTEGRATION.md: `event_bits`).
 const Map<String, String> kMsEventLabels = {
@@ -222,7 +223,7 @@ class _MsBScreenSoundsScreenState extends State<MsBScreenSoundsScreen> {
                 const SizedBox(height: 6),
                 SegmentedButton<int>(
                   key: const Key('msb-set-volume'),
-                  segments: [for (final v in const [1, 2, 3]) ButtonSegment(value: v, label: Text(msBVolumeLabel(v)))],
+                  segments: [for (final v in const [1, 2, 3]) ButtonSegment(value: v, label: segmentLabel(msBVolumeLabel(v)))],
                   selected: {(snd.volume ?? 2).clamp(1, 3)},
                   onSelectionChanged: off ? null : (v) => _set((api) => api.setSettings(volume: v.first)),
                 ),
