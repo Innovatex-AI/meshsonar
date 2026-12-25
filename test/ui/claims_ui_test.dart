@@ -22,7 +22,6 @@ import 'package:meshsonar/ui/claims/my_radios_screen.dart';
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show RepeaterPoint, RepeaterPointSource, kNetworkLayerId;
 import 'package:meshsonar/ui/map/sheets/repeater_sheet.dart';
 import 'package:meshsonar/ui/settings/account_section.dart' show CreateKeyScreen;
-import 'package:meshsonar/ui/settings/my_radios_section.dart' show claimsNeedKey;
 import 'package:meshsonar/radio/protocol.dart' show RepeaterStatus;
 import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
 
@@ -233,14 +232,14 @@ void main() {
       await openSettingsTab(tester);
       await showSetting(tester, 'claims-need-key');
       expect(find.byKey(const Key('claims-need-key')), findsOneWidget);
-      expect(find.text(claimsNeedKey), findsOneWidget);
+      expect(find.text('Set this phone up first.'), findsOneWidget);
       expect(find.textContaining('driver key'), findsNothing, reason: 'build 129: no key jargon');
       for (final k in ['my-radios', 'claim-my-radio', 'claim-repeater']) {
         expect(find.byKey(Key(k)), findsNothing, reason: '$k is folded into the note');
       }
       // Build 129: the button sets this phone up in place (no form to fill in).
       final calls = h.client.requestCalls;
-      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pumpAndSettle();
       expect(h.client.requestCalls, greaterThan(calls));
       expect(find.byType(CreateKeyScreen), findsNothing);
@@ -251,7 +250,7 @@ void main() {
       h.client.requestError = const SocketException('offline');
       await openSettingsTab(tester);
       await showSetting(tester, 'claims-need-key');
-      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const Key('claims-need-key')), matching: find.byType(ErrorBanner)), findsOneWidget);
     });

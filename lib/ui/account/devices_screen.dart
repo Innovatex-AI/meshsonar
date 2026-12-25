@@ -105,7 +105,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
                   key: const Key('devices-nokey'),
                   icon: Icons.key_off_outlined,
                   title: 'This phone is not set up',
-                  body: 'Then its drives upload, and your phones are listed here.',
+                  body: 'Set it up to upload its drives. Your phones are then listed here.',
                   action: FilledButton(
                     key: const Key('devices-setup'),
                     onPressed: s.keyBusy

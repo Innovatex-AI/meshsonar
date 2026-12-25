@@ -307,7 +307,7 @@ void main() {
       final h = await open(tester, key: false, setup: seed);
       await openScreen(tester);
       expect(find.byKey(const Key('delete-server-whynot')), findsOneWidget);
-      expect(find.textContaining('This phone has no key'), findsWidgets);
+      expect(find.textContaining('the server has nothing of yours'), findsWidgets);
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('delete-server-data'))).onPressed, isNull);
       expect(tester.widget<ButtonStyleButton>(find.byKey(const Key('delete-local-context'))).onPressed, isNotNull);
       expect(h.tele.erasedCategories, isEmpty);
