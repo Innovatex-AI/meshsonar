@@ -308,7 +308,9 @@ class _PrivacyZonesScreenState extends State<PrivacyZonesScreen> {
     if (p == null) return _say('No location yet. Use "Move on map" instead.');
     await _commitDraft();
     await c.setZones([...c.zones]..[i] = c.zones[i].copyWith(lat: p.lat, lon: p.lon));
-    if (mounted && _mapReady) _map.move(LatLng(c.zones[i].lat, c.zones[i].lon), _map.camera.zoom);
+    if (!mounted) return;
+    if (_mapReady) _map.move(LatLng(c.zones[i].lat, c.zones[i].lon), _map.camera.zoom);
+    _say('The zone is around where you are now.');
   }
 
   Future<void> _delete() async {

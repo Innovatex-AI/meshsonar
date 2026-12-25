@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 143]
 
 - **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.
+- **Privacy zones**: "Move to where I am" says that the zone moved. Nothing was to be seen when you were near its middle.
 
 ## [1.0.26+142] — 2026-12-24 — Real ages on every list, and names instead of IDs
 

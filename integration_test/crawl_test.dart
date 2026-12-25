@@ -658,7 +658,8 @@ class _Crawler {
       final where = {'root': l.root, 'screen': l.screen, 'path': l.trail, 'kind': l.x.item.kind, 'label': l.x.item.label, 'id': l.x.item.id, 'in': l.x.item.around, 'late': true};
       try {
         await ready();
-        var ok = await _go(l.path);
+        // A switch on the way opens its sheet only when it goes off: the second time round it does.
+        var ok = await _go(l.path) || await _go(l.path);
         for (final b in l.x.before) {
           ok = ok && await _step(b, 0);
         }
