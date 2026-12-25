@@ -53,7 +53,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
     ],
   ], fold: true),
   _Section('Check your repeaters', [
-    'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not heard yet, with one line on why and what to do about the worst problem. '
+    'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not known yet, with one line on why and what to do about the worst problem. '
         'The website and the V4 show the same check-up in the same words.',
     'On the website, Analytics › My Messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
@@ -100,7 +100,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
         'hatched and fades with distance. It is a guess from real drives, never a measurement: drive there to replace it.',
   ], fold: true),
   _Section('Repeater check-up', [
-    'Seven days of packets, one verdict: Down when a finding is bad, Needs a look when one is worth fixing, Healthy otherwise, Not heard yet when nobody heard it.',
+    'Seven days of packets, one verdict: Down when a finding is bad, Needs a look when one is worth fixing, Healthy otherwise, Not known yet when nobody heard it or its whole region sends no data.',
     <String>[
       'Down: not heard for longer than the offline limit (48 hours for a repeater unless the region sets another).',
       'Quieter than usual: silent for 1.5 times its longest gap of the week, and at least 3 hours.',

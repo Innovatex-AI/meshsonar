@@ -157,6 +157,12 @@ void main() {
     await tester.pumpAndSettle();
     final z = h.state.privacyZones.zones.single;
     expect((z.lat, z.lon), (39.9612, -82.9988));
+    // Already there: the button still answers.
+    await scrollTo(tester, k('zone-here'));
+    await tester.tap(k('zone-here'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The zone is around where you are now.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
   testWidgetsT('the website link is on this screen (build 76: Settings lost its own row) and opens <server>/me/privacy', (tester) async {

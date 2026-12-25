@@ -42,6 +42,12 @@ int? packetTypeNumber(String name) {
   return int.tryParse(name);
 }
 
+/// One name for every type the app has no word for, so that they make one "Other" row (as on the website).
+String packetTypeFolded(String name) {
+  final n = packetTypeNumber(name);
+  return packetTypeWireNames.containsKey(n) ? packetTypeWireName(n!) : 'UNKNOWN';
+}
+
 /// The number of a route name (`FLOOD` -> 1); null when unknown.
 int? packetRouteNumber(String name) {
   final i = packetRouteWireNames.indexOf(name.toUpperCase());

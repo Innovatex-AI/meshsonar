@@ -461,8 +461,11 @@ void main() {
     push(tester, const ReportsHistoryScreen());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('reports-error')), findsOneWidget);
-    expect(find.textContaining('not set up'), findsWidgets);
+    expect(find.byKey(const Key('set-up-phone')), findsOneWidget, reason: 'the button that helps, not a Try again that cannot');
+    expect(find.byKey(const Key('reports-retry')), findsNothing);
+    await tester.tap(find.byKey(const Key('set-up-phone')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('report-r1')), findsOneWidget, reason: 'set up: the reports load by themselves');
   });
 
   testWidgets('my reports: 375 pt wide at 2x text lays out with no overflow', (tester) async {

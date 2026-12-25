@@ -13,6 +13,7 @@
 import 'package:http/http.dart' as http;
 
 import '../region_overview_api.dart' show RegionDataStatus;
+import 'packet_models.dart' show packetTypeFolded;
 import 'v1_client.dart';
 
 export 'v1_client.dart' show V1Error, V1NotLive;
@@ -77,6 +78,26 @@ class InsightsOverview {
 
   bool get daily => bucket == '1d';
 
+  /// One row per number of hops.
+  static List<(int, int)> _hops(Object? d) {
+    final by = <int, int>{};
+    for (final r in _l(d)) {
+      if (r is List && r.length >= 2 && _i(r[0]) != null && _i(r[1]) != null) by.update(_i(r[0])!, (n) => n + _i(r[1])!, ifAbsent: () => _i(r[1])!);
+    }
+    return [for (final e in by.entries) (e.key, e.value)]..sort((a, b) => a.$1.compareTo(b.$1));
+  }
+
+  /// One row per type. The server sends a row "UNKNOWN" for each type number it has no name for.
+  static List<(String, int, double?)> _types(Object? d) {
+    final by = <String, (int, double?)>{};
+    for (final r in _l(d)) {
+      final type = _s(_m(r)['type']), n = _i(_m(r)['packets']), share = _d(_m(r)['share']);
+      if (type == null || n == null) continue;
+      by.update(packetTypeFolded(type), (o) => (o.$1 + n, o.$2 == null || share == null ? null : o.$2! + share), ifAbsent: () => (n, share));
+    }
+    return [for (final e in by.entries) (e.key, e.value.$1, e.value.$2)]..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
   static InsightsOverview parse(Object? d, {RegionDataStatus? status, DateTime? dataAt}) {
     final m = _m(d);
     final st = _m(m['stats']);
@@ -100,14 +121,8 @@ class InsightsOverview {
           for (final r in _l(pb['rows']))
             if (r is List && r.length > at && r.length > pk && v1Time(r[at]) != null && _i(r[pk]) != null) (v1Time(r[at])!, _i(r[pk])!),
       ]..sort((a, b) => a.$1.compareTo(b.$1)),
-      hopDistribution: [
-        for (final r in _l(m['hopDistribution']))
-          if (r is List && r.length >= 2 && _i(r[0]) != null && _i(r[1]) != null) (_i(r[0])!, _i(r[1])!),
-      ]..sort((a, b) => a.$1.compareTo(b.$1)),
-      typeMix: [
-        for (final r in _l(m['typeMix']))
-          if (_s(_m(r)['type']) != null && _i(_m(r)['packets']) != null) (_s(_m(r)['type'])!, _i(_m(r)['packets'])!, _d(_m(r)['share'])),
-      ]..sort((a, b) => b.$2.compareTo(a.$2)),
+      hopDistribution: _hops(m['hopDistribution']),
+      typeMix: _types(m['typeMix']),
       status: status,
       dataAt: dataAt,
     );

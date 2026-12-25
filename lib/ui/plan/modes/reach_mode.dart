@@ -125,6 +125,8 @@ class ReachModeBodyState extends State<ReachModeBody> {
     return PlanPoint(f.lat, f.lon);
   }
 
+  final _rowKeys = <String, GlobalKey>{};
+
   PlanPoint? _place(AppState s) => _picked ?? _phonePoint(s);
 
   MyRadioDefaults get _mine {
@@ -150,7 +152,16 @@ class ReachModeBodyState extends State<ReachModeBody> {
     setState(() => _selected = key);
     unawaited(AppHaptics.selection());
     _publish();
+    // The row that opens may be far down the list, or the sheet still on its way up.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showRow(key));
     return true;
+  }
+
+  Future<void> _showRow(String key) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final row = _rowKeys[key]?.currentContext;
+    if (!mounted || row == null || !row.mounted) return;
+    await Scrollable.ensureVisible(row, alignment: 0.1, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
   }
 
   void _usePhone() {
@@ -486,7 +497,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
     final open = _selected == r.key;
     final colour = verdictColour(context, r.verdict);
     final m = r.marginDb;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(key: _rowKeys[r.key] ??= GlobalKey(), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Semantics(
         button: true,
         expanded: open,

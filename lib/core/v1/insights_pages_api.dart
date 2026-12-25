@@ -8,6 +8,7 @@
 // 2026-12-06. Every field is optional: a missing one gives null or an empty list, never an exception or a made-up zero.
 //
 // Pure Dart: no Flutter imports.
+import 'packet_models.dart' show packetTypeFolded;
 import 'v1_client.dart';
 
 export 'v1_client.dart' show V1Envelope, V1Error, V1NotLive;
@@ -95,6 +96,19 @@ class SignalInsights {
   final List<({String observer, List<double> series})> noise;
   const SignalInsights({this.snr, this.rssi, this.snrHistogram, this.rssiHistogram, this.perHour = const [], this.byType = const [], this.noise = const []});
 
+  /// One row per type; the types without a name are added together, their SNR weighed by packets.
+  static List<({String type, int packets, double? snrMean})> _types(Object? j) {
+    final by = <String, ({int packets, int measured, double sum})>{};
+    for (final e in _l(j)) {
+      final type = _s(_m(e)['type']), n = _i(_m(e)['packets']), snr = _d(_m(e)['snrMean']);
+      if (type == null || n == null) continue;
+      final key = packetTypeFolded(type), o = by[key] ?? (packets: 0, measured: 0, sum: 0.0);
+      by[key] = (packets: o.packets + n, measured: o.measured + (snr == null ? 0 : n), sum: o.sum + (snr ?? 0) * n);
+    }
+    return [for (final e in by.entries) (type: e.key, packets: e.value.packets, snrMean: e.value.measured == 0 ? null : e.value.sum / e.value.measured)]
+      ..sort((a, b) => b.packets.compareTo(a.packets));
+  }
+
   static SignalInsights parse(Object? j) {
     final m = _m(j);
     final snr = _m(m['snr']), rssi = _m(m['rssi']);
@@ -104,10 +118,7 @@ class SignalInsights {
       snrHistogram: InsightHistogram.tryParse(snr['histogram']),
       rssiHistogram: InsightHistogram.tryParse(rssi['histogram']),
       perHour: _series(m['packetsPerHour']),
-      byType: [
-        for (final e in _l(m['byType']))
-          if (_s(_m(e)['type']) != null && _i(_m(e)['packets']) != null) (type: _s(_m(e)['type'])!, packets: _i(_m(e)['packets'])!, snrMean: _d(_m(e)['snrMean'])),
-      ]..sort((a, b) => b.packets.compareTo(a.packets)),
+      byType: _types(m['byType']),
       noise: [
         for (final e in _l(m['noiseFloor']))
           if (_observerName(_m(e)['observer']) != null)

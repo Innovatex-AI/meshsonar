@@ -20,7 +20,7 @@ class FakeEngine implements SiteWebEngine {
   final List<Uri> loads = [];
   final List<String> scripts = [];
   final List<String> history = [];
-  int backs = 0;
+  int backs = 0, reloads = 0;
   FakeEngine(this.events);
 
   @override
@@ -32,7 +32,7 @@ class FakeEngine implements SiteWebEngine {
   }
 
   @override
-  Future<void> reload() async {}
+  Future<void> reload() async => reloads++;
   @override
   Future<bool> canGoBack() async => history.length > 1;
   @override
@@ -104,6 +104,28 @@ void main() {
     expect(engine.scripts, everyElement(siteEmbedScript));
     expect(engine.scripts, isNotEmpty);
     expect(tester.takeException(), isNull);
+    await settleTimers(tester);
+  });
+
+  testWidgets('Reload reloads the page that shows, with no extra step for Back', (tester) async {
+    await pump(tester, SitePageView(baseUrl: base, path: '/analytics/rf-signal', title: 'RF / Signal'));
+    engine.finish();
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('site-page-reload')));
+    await tester.pump();
+    expect(engine.reloads, 1);
+    expect(engine.loads, hasLength(1));
+    engine.finish();
+    await tester.pump();
+    expect(find.byKey(const Key('site-page-loading')), findsNothing);
+    expect(find.byKey(const Key('site-page-close')), findsNothing, reason: 'nothing to go back to inside the page');
+    // After a failure the address is loaded again: the page that shows is not the one that failed.
+    engine.events.onMainFrameError('gone');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('site-page-reload')));
+    await tester.pump();
+    expect(engine.reloads, 1);
+    expect(engine.loads, hasLength(2));
     await settleTimers(tester);
   });
 

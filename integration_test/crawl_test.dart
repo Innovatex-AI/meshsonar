@@ -6,6 +6,7 @@
 // CRAWL_LATE=1 also presses what the walk leaves alone (delete, reset, disconnect) at the end of each area; see [_lateOn].
 // COUNT <json> says how many controls and words a page has when it opens.
 // Prints one line per tap: ITEM <json> with screen, path, kind, label, result (opened / changed / nothing / error) and detail.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:meshsonar/app/benign_errors.dart' show isBenignError;
 import 'package:meshsonar/core/antenna_profile.dart';
 import 'package:meshsonar/ui/design/map_panel.dart' show MapPanel;
 import 'package:meshsonar/main.dart' as app;
@@ -69,8 +71,9 @@ class _Late {
   final _Todo x;
   final List<(String, double)> path;
   final List<String> trail;
+  final List<(String, double)> changers; // what changed its page, to bring it back
   final bool ask; // one of [_never]; false: an item that had gone
-  _Late(this.root, this.screen, this.x, this.path, this.trail, this.ask);
+  _Late(this.root, this.screen, this.x, this.path, this.trail, this.changers, this.ask);
   int get order => ask ? _harm('${x.item.label} ${x.item.id}') : 0;
 }
 
@@ -82,7 +85,12 @@ final _never = RegExp(
 final _appScreen = RegExp(r'^_?[A-Z]\w*(Screen|Page|Sheet|Dialog|Tab|View|Panel|List|Editor|Form)$');
 
 /// Keys of rows that differ only by which region, person or node they stand for.
-final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset)-');
+final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community|plan-list-node|plan-drag|link-[ab])-');
+
+/// The Layers and Legend panels are the same ones on every map: what one map's walk pressed there, the others leave.
+final _panels = RegExp(r'^(legend-|layers?-|map-look-|base-map-|map-colour-|map-panel-drive\.|~(Names|Repeaters|This region|Everywhere|Map guide|This drive|Ping dots|Friends|Observers)~|standard~|colour_blind~)');
+final _maps = RegExp(r'^(map|map:layers|drive|tools:planner.*)$');
+final _panelDone = <String, String>{};
 
 /// Flutter's own widgets with such a name.
 final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet)$');
@@ -99,8 +107,8 @@ String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: fa
 /// Rows told apart only by a number are one kind of row.
 String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
 
-/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id.
-String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
+/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id. The planner's spots have ids of their own kind.
+String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1) ?? RegExp(r'^plan-(list-node|drag)-').firstMatch(id)?.group(0);
 
 /// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
 String _rowOf(String id) {
@@ -135,8 +143,12 @@ String _textsIn(Element root, {int max = 3}) {
   return out.join(' | ');
 }
 
+/// Pages an earlier walk worked (CRAWL_SEEN, base64, one name a line; walk_phone.sh reads them from SEEN="its logs"): not worked again.
+final Set<String> _seenBefore = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_SEEN'))).split('\n').where((l) => l.isNotEmpty).toSet();
+
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
+  if (_seenBefore.contains(screen)) return false;
   final dir = Platform.environment['CRAWL_CLAIMS'];
   // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
   if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio' && _root != 'msradio') return false;
@@ -183,7 +195,19 @@ String _rowWords(Element e) {
     out = _textsIn(a, max: 1);
     return out.isEmpty && ++i < 40;
   });
+  if (RegExp(r'^\d+ spots?\b').hasMatch(out)) out = 'spots'; // the plan's line counts them and says whether it is saved
   return out.isEmpty ? '' : '(by ${out.length > 40 ? out.substring(0, 40) : out})';
+}
+
+/// The key of the row button an item without words is ("packet-row-expand-9f3ac2d1"), when it names a thing by its id.
+String? _rowButton(Element e) {
+  String? k;
+  var i = 0;
+  e.visitAncestorElements((a) {
+    if (a.widget.key case ValueKey<String>(:final value)) k = value;
+    return k == null && ++i < 40;
+  });
+  return k != null && _idRow('$k~1') != null ? k : null;
 }
 
 /// The widgets around an item, to find it in the code.
@@ -266,7 +290,7 @@ List<_Item> _items(WidgetTester t) {
     if (text.isEmpty && c.dx < 60 && c.dy < 110 && tip == null) continue;
     if (tip == 'Back' || tip == 'Close') continue;
     // The words can change with a tap (the region's name on its button), a key does not.
-    final base = _own(e) ?? _norm('$key~${label.split(' | ').first}');
+    final base = _own(e) ?? (text.isEmpty && tip == null ? _rowButton(e) : null) ?? _norm('$key~${label.split(' | ').first}').replaceFirst(RegExp(r' \(#\)$'), ''); // "Filters (1)" is still "Filters"
     final n = counts[base] = (counts[base] ?? 0) + 1;
     out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, _in(e)));
   }
@@ -509,6 +533,13 @@ class _Crawler {
     if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
+      // Below zero: a choice made on the way, which the page may no longer need or have.
+      if (at < 0) {
+        await _step(id, 0, seconds: 3);
+        if (_screenName(t) == from) continue;
+        lost = '$id left $from';
+        return false;
+      }
       if (!await _step(id, at, wait: true)) {
         lost = 'no $id on $from';
         return false;
@@ -529,6 +560,13 @@ class _Crawler {
     _say('PAGE ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'shot': shots, 'words': _words()})}');
     _read.clear();
     final todo = await _list2(const []);
+    if (_root == 'setup' && screen.startsWith('SetupScreen')) {
+      // Done and "Not now" leave this page for good: the rest first, and of the two only Done ("Not now" starts every other walk).
+      todo.removeWhere((x) => x.item.label == 'Not now');
+      final last = todo.where((x) => x.item.label == 'Done').toList();
+      todo.removeWhere(last.contains);
+      todo.addAll(last);
+    }
     // How much there is on the page as it opens, top to bottom.
     _say('COUNT ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'controls': todo.length, 'words': _read.join(' ').split(RegExp(r'\s+')).length})}');
     final known = {for (final x in todo) x.item.id};
@@ -537,9 +575,12 @@ class _Crawler {
     for (var n = 0; n < todo.length && DateTime.now().isBefore(end); n++) {
       try {
         await _work(todo[n], todo, known, changers, home0, screen, path, trail, depth);
+        trippedRun = 0;
       } catch (e) {
+        trippedRun++;
         // One item that trips the walk does not end it.
         _say('ITEM ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'kind': todo[n].item.kind, 'label': todo[n].item.label, 'id': todo[n].item.id, 'in': todo[n].item.around, 'result': 'tripped', 'detail': '$e'.split('\n').first})}');
+        if (trippedRun >= 3) return; // nothing works any more: [broken]
         try {
           await _go(path);
         } catch (_) {}
@@ -547,13 +588,17 @@ class _Crawler {
     }
   }
 
+  /// Items that tripped the walk one after the other.
+  int trippedRun = 0;
+  bool get broken => trippedRun >= 3 || taps == 0 && seen.isEmpty;
+
   Future<void> _work(_Todo x, List<_Todo> todo, Set<String> known, List<(String, double)> changers, int home0, String screen, List<(String, double)> path, List<String> trail, int depth) async {
     {
       final where = {'root': _root, 'screen': screen, 'path': trail, 'kind': x.item.kind, 'label': x.item.label, 'id': x.item.id, 'in': x.item.around};
       final words = x.item.label.split(' | ').first, idWords = x.item.id.split('~').first.replaceAll('-', ' ');
       if ((_never.hasMatch(words) || _never.hasMatch(idWords) || (_root == 'drive' && words.startsWith('Stop'))) && !(_lateOn && _opens.hasMatch(words))) {
         if (_lateOn) {
-          later.add(_Late(_root, screen, x, path, trail, true));
+          later.add(_Late(_root, screen, x, path, trail, changers, true));
           return;
         }
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
@@ -561,17 +606,19 @@ class _Crawler {
       }
       final key = '$screen|${x.item.id}';
       if (_before.contains(key)) return;
+      final panel = _maps.hasMatch(_root) && _panels.hasMatch(x.item.id);
+      if (panel && (_panelDone[x.item.id] ?? _root) != _root) return;
       var i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
         for (final b in x.before) {
-          ok = ok && await _step(b, 0);
+          if (ok) await _step(b, 0, seconds: 3);
         }
         i = ok ? await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2) ?? await _undo(changers, x, path) : null;
       }
       _lostRun = i == null ? _lostRun + 1 : 0;
       if (i == null && _lateOn) {
-        later.add(_Late(_root, screen, x, path, trail, false));
+        later.add(_Late(_root, screen, x, path, trail, changers, false));
         return;
       }
       if (i == null) {
@@ -583,6 +630,7 @@ class _Crawler {
       final inside = find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty;
       final face = _face(t), px = await _pixels(t), depth0 = _routeDepth(t), name0 = _screenName(t), tab0 = ShellController.active?.tab;
       taps++;
+      if (panel) _panelDone[x.item.id] ??= _root;
       _note('T', key);
       await t.tapAt(i.center);
       await pumpFor(t, const Duration(milliseconds: 1100));
@@ -607,7 +655,7 @@ class _Crawler {
       if (moved) {
         if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
           _note('O', key);
-          await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
+          await walk([...path, for (final b in x.before) (b, -1.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
           _note('W', key);
         }
         await _go(path);
@@ -652,15 +700,22 @@ class _Crawler {
       final where = {'root': l.root, 'screen': l.screen, 'path': l.trail, 'kind': l.x.item.kind, 'label': l.x.item.label, 'id': l.x.item.id, 'in': l.x.item.around, 'late': true};
       try {
         await ready();
-        var ok = await _go(l.path);
-        for (final b in l.x.before) {
-          ok = ok && await _step(b, 0);
+        var ok = false;
+        _Item? i;
+        // A switch on the way opens its sheet only when it goes off, and a panel may be open already: the second time round it is the
+        // other way about.
+        for (var n = 0; n < 2 && i == null; n++) {
+          ok = await _go(l.path);
+          for (final b in l.x.before) {
+            if (ok) await _step(b, 0, seconds: 3);
+          }
+          i = ok ? await _find(l.x.item.id, l.x.scroll, seconds: n == 0 ? 8 : 3) : null;
         }
-        var i = ok ? await _find(l.x.item.id, l.x.scroll) : null;
-        for (var n = 0; ok && i == null && n < 3; n++) {
+        for (var n = 0; ok && i == null && n < 1; n++) {
           await pumpFor(t, const Duration(seconds: 1));
           i = await _find(l.x.item.id, l.x.scroll);
         }
+        if (ok && i == null) i = await _undo(l.changers, l.x, l.path);
         if (i == null) {
           _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
           continue;
@@ -720,182 +775,210 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('crawl ${_roots.join(' ')}', (t) async {
-    final refused = <String>[], outside = <String>[], errors = <Object>[];
-    HttpOverrides.global = ReadOnlyHttp(refused);
-    UrlLauncherPlatform.instance = _Links(outside);
-    // Back on a tab closes the app on Android and on a desktop, and with it the walk: that one call goes nowhere.
-    final messenger = t.binding.defaultBinaryMessenger, platform = SystemChannels.platform;
-    messenger.setMockMessageHandler(platform.name, (m) async {
-      if (platform.codec.decodeMethodCall(m).method == 'SystemNavigator.pop') return platform.codec.encodeSuccessEnvelope(null);
-      return messenger.delegate.send(platform.name, m);
-    });
-    // The phone's own Settings would cover the app, and the walk stands still behind it: noted as opened, nothing else.
-    for (final name in ['flutter.baseflow.com/geolocator_apple', 'flutter.baseflow.com/geolocator_android', 'app.meshsonar/alerts']) {
-      messenger.setMockMessageHandler(name, (m) async {
-        const codec = StandardMethodCodec();
-        final call = codec.decodeMethodCall(m);
-        if (!RegExp(r'^open\w*Settings$').hasMatch(call.method)) return messenger.delegate.send(name, m);
-        outside.add('phone settings: ${call.method}');
-        return codec.encodeSuccessEnvelope(true);
-      });
+    final errors = <Object>[];
+    // One failed read is reported again each time a page that shows it is drawn, because the page and the walk have separate zones.
+    final noted = Set<Object>.identity();
+    void note(Object e, StackTrace? st) {
+      if (!noted.add(e)) return;
+      if (isBenignError(e, st)) return _say('ERR harmless ${'$e'.split('\n').first}');
+      errors.add(e);
+      _say('ERR ${e.runtimeType} ${'$e'.split('\n').take(4).join(' / ')}\n${'${st ?? ''}'.split('\n').take(14).join('\n')}');
     }
-    for (final c in ['dev.fluttercommunity.plus/share']) {
-      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
-        outside.add('${m.method} ${m.arguments}');
-        return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
-      });
-    }
-    await app.main();
-    final prev = FlutterError.onError;
-    FlutterError.onError = (d) => errors.add(d.exceptionAsString());
-    addTearDown(() => FlutterError.onError = prev);
 
-    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
-    // comes when it comes, so whichever is up is answered until the tabs are there.
-    final tabs = find.byKey(const Key('shell-tabs'));
-    final since = Stopwatch()..start();
-    while (tabs.evaluate().isEmpty && since.elapsed < const Duration(minutes: 5)) {
-      for (final f in [find.text('Skip'), find.byKey(const Key('onboarding-look-around')), find.byKey(const Key('setup-later')), find.text('Not now')]) {
-        if (f.hitTestable().evaluate().isNotEmpty) await t.tap(f.hitTestable().first);
+    // Set before the app starts, so that the app's own filter for harmless errors lies over it.
+    final prev = FlutterError.onError;
+    FlutterError.onError = (d) => note(d.exception, d.stack);
+    // An error nobody awaits (a request cancelled when its page closes) ends a test at once. The app runs on after it, and so does
+    // the walk: it has its own zone, which notes the error against what was tapped.
+    final done = Completer<(Object, StackTrace)?>();
+    runZonedGuarded(() async {
+      try {
+        await _crawl(t, errors);
+        done.complete();
+      } catch (e, st) {
+        done.complete((e, st));
       }
-      await pumpFor(t, const Duration(seconds: 1));
-    }
-    if (tabs.evaluate().isEmpty) {
-      FlutterError.onError = prev; // else the test framework reports that instead of the reason
-      final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''].take(30).join(' | ');
-      fail('No tabs after 5 minutes. On screen: $words. Errors: ${errors.take(3).join(' / ')}');
+    }, note);
+    final failed = await done.future;
+    FlutterError.onError = prev; // else the test framework reports that instead of the reason
+    if (failed != null) Error.throwWithStackTrace(failed.$1, failed.$2);
+  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + (_lateOn ? 60 : 10))));
+}
+
+Future<void> _crawl(WidgetTester t, List<Object> errors) async {
+  final refused = <String>[], outside = <String>[];
+  HttpOverrides.global = ReadOnlyHttp(refused);
+  UrlLauncherPlatform.instance = _Links(outside);
+  // Back on a tab closes the app on Android and on a desktop, and with it the walk: that one call goes nowhere.
+  final messenger = t.binding.defaultBinaryMessenger, platform = SystemChannels.platform;
+  messenger.setMockMessageHandler(platform.name, (m) async {
+    if (platform.codec.decodeMethodCall(m).method == 'SystemNavigator.pop') return platform.codec.encodeSuccessEnvelope(null);
+    return messenger.delegate.send(platform.name, m);
+  });
+  // The phone's own Settings would cover the app, and the walk stands still behind it: noted as opened, nothing else.
+  for (final name in ['flutter.baseflow.com/geolocator_apple', 'flutter.baseflow.com/geolocator_android', 'app.meshsonar/alerts']) {
+    messenger.setMockMessageHandler(name, (m) async {
+      const codec = StandardMethodCodec();
+      final call = codec.decodeMethodCall(m);
+      if (!RegExp(r'^open\w*Settings$').hasMatch(call.method)) return messenger.delegate.send(name, m);
+      outside.add('phone settings: ${call.method}');
+      return codec.encodeSuccessEnvelope(true);
+    });
+  }
+  for (final c in ['dev.fluttercommunity.plus/share']) {
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
+      outside.add('${m.method} ${m.arguments}');
+      return m.method.startsWith('share') ? '' : true; // the share plugin answers in words
+    });
+  }
+  await app.main();
+  // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
+  // comes when it comes, so whichever is up is answered until the tabs are there.
+  final tabs = find.byKey(const Key('shell-tabs'));
+  final since = Stopwatch()..start();
+  while (tabs.evaluate().isEmpty && since.elapsed < const Duration(minutes: 5)) {
+    for (final f in [find.text('Skip'), find.byKey(const Key('onboarding-look-around')), find.byKey(const Key('setup-later')), find.text('Not now')]) {
+      if (f.hitTestable().evaluate().isNotEmpty) await t.tap(f.hitTestable().first);
     }
     await pumpFor(t, const Duration(seconds: 1));
-    final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
-    if (await state.connectSimulator()) {
+  }
+  if (tabs.evaluate().isEmpty) {
+    final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''].take(30).join(' | ');
+    fail('No tabs after 5 minutes. On screen: $words. Errors: ${errors.take(3).join(' / ')}');
+  }
+  await pumpFor(t, const Duration(seconds: 1));
+  final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
+  if (await state.connectSimulator()) {
+    await pumpFor(t, const Duration(seconds: 3));
+    // The first-time set-up page comes up over the tabs once a radio is there; CRAWL_ROOT=setup works that page.
+    if (_root != 'setup' && await waitFor(t, find.text('Not now'), timeout: const Duration(seconds: 6))) {
+      await t.tap(find.text('Not now').first);
+      await pumpFor(t, const Duration(seconds: 1));
+    }
+    await closeAntennaSheet(t);
+    if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
+  }
+  /// A radio is there, no question lies over the tabs: what a late tap may have taken away comes back.
+  Future<void> ready({bool meshSonar = false}) async {
+    await popToRoots(t);
+    for (final k in ['onboarding-look-around', 'setup-later']) {
+      final f = find.byKey(Key(k)).hitTestable();
+      if (find.text('Skip').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Skip').hitTestable().first);
+      await pumpFor(t, const Duration(milliseconds: 300));
+      if (f.evaluate().isNotEmpty) await t.tap(f.first);
+      await pumpFor(t, const Duration(milliseconds: 300));
+    }
+    if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.requestKey(name: 'Test driver'); // a removed key never comes back by itself
+    if (!state.connected) {
+      await state.connectSimulator(meshSonar: meshSonar);
       await pumpFor(t, const Duration(seconds: 3));
-      // The first-time set-up page comes up over the tabs once a radio is there; CRAWL_ROOT=setup works that page.
-      if (_root != 'setup' && await waitFor(t, find.text('Not now'), timeout: const Duration(seconds: 6))) {
-        await t.tap(find.text('Not now').first);
-        await pumpFor(t, const Duration(seconds: 1));
-      }
-      await closeAntennaSheet(t);
-      if (_root != 'setup') await pumpFor(t, const Duration(seconds: 12)); // some traffic, so lists have rows
+      if (find.text('Not now').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Not now').hitTestable().first);
+      await closeAntennaSheet(t, wait: const Duration(seconds: 2));
     }
-    /// A radio is there, no question lies over the tabs: what a late tap may have taken away comes back.
-    Future<void> ready({bool meshSonar = false}) async {
+  }
+
+  _say('CRAWL_AREAS ${_roots.join(',')}');
+  for (final root in _roots) {
+    _root = root;
+    final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map'}[root] ?? root).split(':');
+    if (root == 'msradio') {
       await popToRoots(t);
-      for (final k in ['onboarding-look-around', 'setup-later']) {
-        final f = find.byKey(Key(k)).hitTestable();
-        if (find.text('Skip').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Skip').hitTestable().first);
-        await pumpFor(t, const Duration(milliseconds: 300));
-        if (f.evaluate().isNotEmpty) await t.tap(f.first);
-        await pumpFor(t, const Duration(milliseconds: 300));
-      }
-      if (ReadOnlyHttp.madeUpAccount && !state.hasKey) await state.requestKey(name: 'Test driver'); // a removed key never comes back by itself
-      if (!state.connected) {
-        await state.connectSimulator(meshSonar: meshSonar);
-        await pumpFor(t, const Duration(seconds: 3));
-        if (find.text('Not now').hitTestable().evaluate().isNotEmpty) await t.tap(find.text('Not now').hitTestable().first);
-        await closeAntennaSheet(t, wait: const Duration(seconds: 2));
-      }
+      await state.disconnect();
+      await ready(meshSonar: true);
     }
-
-    for (final root in _roots) {
-      _root = root;
-      final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map'}[root] ?? root).split(':');
-      if (root == 'msradio') {
-        await popToRoots(t);
-        await state.disconnect();
-        await ready(meshSonar: true);
-      }
-      if (root == 'account') {
-        ReadOnlyHttp.madeUpAccount = true;
-        await state.ensureKey();
+    if (root == 'account') {
+      ReadOnlyHttp.madeUpAccount = true;
+      await state.ensureKey();
+      await pumpFor(t, const Duration(seconds: 2));
+    }
+    if (root == 'drive') {
+      await popToRoots(t);
+      await ready();
+      if (state.needsAntennaSetup) await state.saveAntennaProfile(AntennaProfile.unknown(updatedAt: DateTime.now().toUtc()));
+      await state.startDrive();
+      await pumpFor(t, const Duration(seconds: 20)); // some pings
+      _say('DRIVE recording: ${state.driving}');
+    }
+    final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
+    var started = false;
+    Future<void> home() async {
+      if (_root == 'setup') return;
+      // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
+      for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
+        await closeAntennaSheet(t, wait: const Duration(seconds: 1));
+        final later = find.text('Not now').hitTestable();
+        if (later.evaluate().isNotEmpty) await t.tap(later.first);
         await pumpFor(t, const Duration(seconds: 2));
+        if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
       }
-      if (root == 'drive') {
-        await popToRoots(t);
-        await ready();
-        if (state.needsAntennaSetup) await state.saveAntennaProfile(AntennaProfile.unknown(updatedAt: DateTime.now().toUtc()));
-        await state.startDrive();
-        await pumpFor(t, const Duration(seconds: 20)); // some pings
-        _say('DRIVE recording: ${state.driving}');
-      }
-      final tab = '${parts.first[0].toUpperCase()}${parts.first.substring(1)}';
-      var started = false;
-      Future<void> home() async {
-        if (_root == 'setup') return;
-        // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
-        for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
-          await closeAntennaSheet(t, wait: const Duration(seconds: 1));
-          final later = find.text('Not now').hitTestable();
-          if (later.evaluate().isNotEmpty) await t.tap(later.first);
-          await pumpFor(t, const Duration(seconds: 2));
-          if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
-        }
-        await openShellTab(t, tab);
-        if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
-        if (_root == 'map:layers') {
-          if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
-            // Another panel (a tapped repeater, the legend) may lie over the button.
-            for (var n = 0; n < 3 && find.byTooltip('Close').hitTestable().evaluate().isNotEmpty; n++) {
-              await t.tap(find.byTooltip('Close').hitTestable().first);
-              await pumpFor(t, const Duration(milliseconds: 500));
-            }
-            final open = find.byKey(const Key('drive-map-layers')).hitTestable();
-            if (open.evaluate().isNotEmpty) await t.tap(open);
+      await openShellTab(t, tab);
+      if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);
+      if (_root == 'map:layers') {
+        if (find.byKey(const Key('layers-done')).hitTestable().evaluate().isEmpty) {
+          // Another panel (a tapped repeater, the legend) may lie over the button.
+          for (var n = 0; n < 3 && find.byTooltip('Close').hitTestable().evaluate().isNotEmpty; n++) {
+            await t.tap(find.byTooltip('Close').hitTestable().first);
+            await pumpFor(t, const Duration(milliseconds: 500));
           }
+          final open = find.byKey(const Key('drive-map-layers')).hitTestable();
+          if (open.evaluate().isNotEmpty) await t.tap(open);
+        }
+        await pumpFor(t, const Duration(milliseconds: 900));
+      } else if (parts.length > 1) {
+        final list = find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list'));
+        for (var n = 0; n < 3 && list.hitTestable().evaluate().isEmpty; n++) {
+          final back = find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '') == 'Back to Tools').hitTestable();
+          back.evaluate().isEmpty ? await t.binding.handlePopRoute() : await t.tap(back.first);
           await pumpFor(t, const Duration(milliseconds: 900));
-        } else if (parts.length > 1) {
-          final list = find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list'));
-          for (var n = 0; n < 3 && list.hitTestable().evaluate().isEmpty; n++) {
-            final back = find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '') == 'Back to Tools').hitTestable();
-            back.evaluate().isEmpty ? await t.binding.handlePopRoute() : await t.tap(back.first);
-            await pumpFor(t, const Duration(milliseconds: 900));
-            await openShellTab(t, tab);
-          }
-          final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
-          await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
-          await t.tap(row);
-          await pumpFor(t, const Duration(milliseconds: 1500));
-          if (parts.length > 2 && parts[1] == 'planner') {
-            final mode = find.byKey(Key('planner-mode-${parts[2]}'));
-            // The modes are out of sight while one of them is open, and that is this one.
-            if (await waitFor(t, mode, timeout: Duration(seconds: started ? 3 : 10))) {
-              await t.ensureVisible(mode);
-              await t.tap(mode);
-              await pumpFor(t, const Duration(milliseconds: 1500));
-            }
-            started = true;
-          } else if (parts.length > 2) {
-            final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
-            // A phone with no position starts on All regions, which has no live map, packets or nodes: pick one.
-            if (!await waitFor(t, strip, timeout: const Duration(seconds: 8))) {
-              ShellController.active!.openNetwork(NetworkRequest.section(NetworkSection.byName(parts[2])!, region: 'cmh'));
-              await waitFor(t, strip);
-            }
-            await t.ensureVisible(strip);
-            await pumpFor(t, const Duration(milliseconds: 300));
-            await t.tap(strip);
+          await openShellTab(t, tab);
+        }
+        final row = find.byKey(Key(parts.first == 'tools' ? 'tools-${parts[1]}' : 'section-nav-${parts[1]}'));
+        await scrollToFind(t, row, find.byKey(Key(parts.first == 'tools' ? 'tools-list' : 'settings-list')));
+        await t.tap(row);
+        await pumpFor(t, const Duration(milliseconds: 1500));
+        if (parts.length > 2 && parts[1] == 'planner') {
+          final mode = find.byKey(Key('planner-mode-${parts[2]}'));
+          // The modes are out of sight while one of them is open, and that is this one.
+          if (await waitFor(t, mode, timeout: Duration(seconds: started ? 3 : 10))) {
+            await t.ensureVisible(mode);
+            await t.tap(mode);
             await pumpFor(t, const Duration(milliseconds: 1500));
-            // A page that opened inside the section (an Analytics page, a channel) stays open: back to the section's list.
-            final header = find.byKey(const Key('in-place-back')).hitTestable();
-            final list = header.evaluate().isNotEmpty ? header : find.byKey(const Key('channel-back')).hitTestable();
-            if (list.evaluate().isNotEmpty) {
-              await t.tap(list.first);
-              await pumpFor(t, const Duration(milliseconds: 800));
-            }
+          }
+          started = true;
+        } else if (parts.length > 2) {
+          final strip = find.descendant(of: find.byType(NetworkSectionStrip), matching: find.text(NetworkSection.byName(parts[2])!.label), skipOffstage: false);
+          // A phone with no position starts on All regions, which has no live map, packets or nodes: pick one.
+          if (!await waitFor(t, strip, timeout: const Duration(seconds: 8))) {
+            ShellController.active!.openNetwork(NetworkRequest.section(NetworkSection.byName(parts[2])!, region: 'cmh'));
+            await waitFor(t, strip);
+          }
+          await t.ensureVisible(strip);
+          await pumpFor(t, const Duration(milliseconds: 300));
+          await t.tap(strip);
+          await pumpFor(t, const Duration(milliseconds: 1500));
+          // A page that opened inside the section (an Analytics page, a channel) stays open: back to the section's list.
+          final header = find.byKey(const Key('in-place-back')).hitTestable();
+          final list = header.evaluate().isNotEmpty ? header : find.byKey(const Key('channel-back')).hitTestable();
+          if (list.evaluate().isNotEmpty) {
+            await t.tap(list.first);
+            await pumpFor(t, const Duration(milliseconds: 800));
           }
         }
       }
-
-      final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
-      try {
-        await home();
-        await c.walk(const [], [_root], 0);
-        if (_lateOn) await c.workLate(() => ready(meshSonar: root == 'msradio'));
-      } catch (e, st) {
-        _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
-      }
-      if (root == 'drive' && state.driving) await state.stopDrive(); // tools:drives has a drive to show now
-      _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
     }
-    FlutterError.onError = prev;
-  }, timeout: Timeout(Duration(minutes: _minutes * _roots.length + (_lateOn ? 60 : 10))));
+
+    final c = _Crawler(t, home, errors, outside, DateTime.now().add(Duration(minutes: _minutes)));
+    try {
+      await home();
+      await c.walk(const [], [_root], 0);
+      if (_lateOn && !c.broken) await c.workLate(() => ready(meshSonar: root == 'msradio'));
+    } catch (e, st) {
+      _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
+    }
+    if (root == 'drive' && state.driving) await state.stopDrive(); // tools:drives has a drive to show now
+    // A page that broke (a duplicate key, say) can leave the app unable to draw anything: the areas after it would be "done" with
+    // nothing pressed. The walk ends here instead, and scripts/walk_phone.sh starts the app again for the areas left.
+    if (c.broken) fail('CRAWL_BROKEN $_root');
+    _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
+  }
 }

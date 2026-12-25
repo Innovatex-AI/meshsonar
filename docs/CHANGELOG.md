@@ -3,9 +3,17 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [Unreleased, for build 143]
 
+- **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.
+- **Privacy zones**: "Move to where I am" says that the zone moved. Nothing was to be seen when you were near its middle.
+- **My spot** in the planner: a tap on a repeater on the map opens its row in the list and brings it into view. The row opened out of sight.
+- **My reports** on a phone that is not set up has the button that sets it up. "Try again" could only fail there.
+- **Repeater check-up**: "Not known yet" where the answer is not known, as on the website. It said "Not heard yet", also when the whole region sent no data.
 - **Channels are read in full when a radio connects.** Two parts of the app could store the same channel at the same moment. The second store failed, and with it the rest of that connect: the other channels were left out and the messages waiting on the radio were not taken until the next connect. A read that fails is now tried again, and the messages come either way.
+- **Network pages stay on the full data after a server restart.** One bad answer during a restart made the app use the older, thinner reads for 30 minutes, and a packet then said "Nobody on this server heard this packet" although it was on record. A server that has answered properly is now always asked again; the wait for any other server is 2 minutes.
+- **Reload on an Analytics page** no longer adds a step to Back. After a reload, Back first showed the same page again.
+- **Analytics › Overview** has one "Other" row for the kinds of packets without a name. With "30 days" there could be two, and the page could stop drawing right. The network search has the same fix for two repeaters with one name.
 
 ## [1.0.26+142] — 2026-12-24 — Real ages on every list, and names instead of IDs
 

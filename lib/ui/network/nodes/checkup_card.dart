@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/v1/nodes_api.dart' show CheckupFinding, NodeCheckup;
 import '../../theme.dart';
 
-/// The verdict's colour: Down = error, Needs a look = warning, Healthy = the good coverage step, Not heard yet = muted.
+/// The verdict's colour: Down = error, Needs a look = warning, Healthy = the good coverage step, Not known yet = muted.
 Color checkupColour(BuildContext context, String verdict) {
   final t = Theme.of(context);
   final mc = MeshSonarColors.of(context);

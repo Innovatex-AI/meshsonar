@@ -87,8 +87,9 @@ class LayerStatus {
 
   const LayerStatus(this.availability, {this.detail, this.canRetry = false});
 
-  /// The switch can be turned on. Unsupported or empty layers are shown disabled with the reason, never hidden.
-  bool get enabled => availability != LayerAvailability.unsupported && availability != LayerAvailability.empty;
+  /// The switch can be turned on. A layer with nothing to draw here keeps its switch: it is a wish, and data may come with
+  /// the next region. Only what the server does not offer is shown disabled, with the reason, never hidden.
+  bool get enabled => availability != LayerAvailability.unsupported;
 
   @override
   bool operator ==(Object other) =>

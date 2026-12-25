@@ -130,6 +130,14 @@ void main() {
     });
 
     test('missing or wrong fields give nulls and empty lists, never a made-up zero', () {
+      final two = SignalInsights.parse({
+        'byType': [
+          {'type': 'ADVERT', 'packets': 9, 'snrMean': 5},
+          {'type': 'UNKNOWN', 'packets': 3, 'snrMean': 4},
+          {'type': 'UNKNOWN', 'packets': 1, 'snrMean': 8},
+        ]
+      });
+      expect([for (final r in two.byType) (r.type, r.packets, r.snrMean)], [('ADVERT', 9, 5.0), ('UNKNOWN', 4, 5.0)]);
       final s = SignalInsights.parse({'snr': 'x', 'byType': [{'type': 'ADVERT'}], 'noiseFloor': [{}]});
       expect(s.snr, isNull);
       expect(s.byType, isEmpty);

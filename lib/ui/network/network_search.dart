@@ -313,9 +313,10 @@ class _NetworkSearchSheetState extends State<NetworkSearchSheet> {
                 ),
             ]),
           ),
-        for (final h in r?.hits ?? const <SearchHit>[])
+        for (final (i, h) in (r?.hits ?? const <SearchHit>[]).indexed)
           AppListTile(
-            key: ValueKey('network-search-hit-${h.kind.name}-${h.title}'),
+            // Two repeaters can have one name.
+            key: ValueKey('network-search-hit-${h.kind.name}-${h.title}${r!.hits.take(i).any((o) => o.kind == h.kind && o.title == h.title) ? '-$i' : ''}'),
             contentPadding: EdgeInsets.zero,
             leading: Icon(_icon(h.kind)),
             title: Text(h.title, maxLines: 2, overflow: TextOverflow.ellipsis),

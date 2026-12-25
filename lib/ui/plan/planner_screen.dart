@@ -153,6 +153,8 @@ class PlannerScreenState extends State<PlannerScreen> {
   @visibleForTesting
   void selectNodeForTest(String? id) => _select(id);
   @visibleForTesting
+  Future<bool> tapNodeForTest(PlanNodeHit hit) => _onPlanNode(context, hit);
+  @visibleForTesting
   Future<bool> longPressForTest(LongPressHit hit) => _onLongPress(context, hit);
 
   /// The map point under the middle of the part of the map above the sheet (where a focused place sits).
@@ -419,7 +421,11 @@ class PlannerScreenState extends State<PlannerScreen> {
   Future<bool> _onPlanNode(BuildContext context, PlanNodeHit hit) async {
     final c = _c;
     if (c == null || _moving != null || _adding) return true;
-    if (_hooks.onNodeTap?.call(hit.nodeId) == true) return true;
+    if (_hooks.onNodeTap?.call(hit.nodeId) == true) {
+      // My spot answers in its list: the sheet has to be up for that.
+      if (hit.nodeId.startsWith('reach-') && hit.nodeId != 'reach-me' && _detent == PlannerDetent.dock) setState(() => _detent = PlannerDetent.medium);
+      return true;
+    }
     if (c.plan.node(hit.nodeId) != null) {
       _select(hit.nodeId);
       return true;

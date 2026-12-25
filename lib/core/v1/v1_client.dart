@@ -11,7 +11,8 @@
 //   ([V1Envelope.offlineAsOf] then says when it was fetched).
 // - "Not live yet": while the server has no `/v1` routes, a path answers 404 without a v1 error body, or a page that is
 //   not an envelope. That is [V1NotLive], so the caller can fall back to today's `/api/cmh/*` read without showing an
-//   error. A host that said "not live" is not asked again for [notLiveMemory].
+//   error. A host that said "not live" is not asked again for [notLiveMemory]. A host that has given one proper v1 answer
+//   since the app started is live for good: a page without a v1 body from it (a server restart) is an ordinary error.
 //
 // Pure Dart: no Flutter imports.
 import 'dart:async';
@@ -229,11 +230,18 @@ DateTime? v1Time(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : nul
 /// Hosts that answered "not live" recently: `host` -> when. Shared by every [V1Client], cleared by [resetV1NotLive].
 final Map<String, DateTime> _notLive = {};
 
-/// How long a "not live" answer is believed before the host is asked again.
-const Duration notLiveMemory = Duration(minutes: 30);
+/// Hosts that gave a proper `/v1` answer (data or a v1 error) since the app started. They are never taken for "not live".
+final Set<String> _live = {};
 
-/// For tests (and a server URL change): forget which hosts had no `/v1`.
-void resetV1NotLive() => _notLive.clear();
+/// How long a "not live" answer is believed before the host is asked again. Short, because a server that restarts can give
+/// the same answer for a moment.
+const Duration notLiveMemory = Duration(minutes: 2);
+
+/// For tests (and a server URL change): forget which hosts had `/v1` and which had none.
+void resetV1NotLive() {
+  _notLive.clear();
+  _live.clear();
+}
 
 class V1Client {
   /// The host to ask (a region host such as https://cmh.meshsonar.com, or the hub); it sets the default scope.
@@ -274,9 +282,9 @@ class V1Client {
   Future<V1Envelope<T>> get<T>(String path, T Function(Object? data) parse, {Map<String, String?>? query}) async {
     final (body, res) = await _getJson(uri(path, query));
     if (body is! Map<String, dynamic> || body['meta'] is! Map<String, dynamic> || (body['meta'] as Map)['apiVersion'] is! String || !body.containsKey('data')) {
-      _markNotLive();
-      throw V1NotLive(res.request?.url ?? uri(path, query), status: res.statusCode);
+      throw _noV1(res.request?.url ?? uri(path, query), res.statusCode);
     }
+    _markLive();
     final T data;
     try {
       data = parse(body['data']);
@@ -305,9 +313,9 @@ class V1Client {
     final (body, res) = await _getJson(uri(path, query));
     final T? v = body is Map<String, dynamic> ? parse(body) : null;
     if (v == null) {
-      _markNotLive();
-      throw V1NotLive(uri(path, query), status: res.statusCode);
+      throw _noV1(uri(path, query), res.statusCode);
     }
+    _markLive();
     return (v, offlineAsOfOf(res));
   }
 
@@ -340,11 +348,11 @@ class V1Client {
     // 202 Accepted is a success too (`POST /v1/messages/{id}/report` answers it with a receipt).
     if (res.statusCode != 200 && res.statusCode != 201 && res.statusCode != 202) {
       final err = V1Error.tryParse(res.statusCode, decoded, headers: res.headers);
-      if (err != null) throw err;
-      if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 501) {
-        _markNotLive();
-        throw V1NotLive(url, status: res.statusCode);
+      if (err != null) {
+        _markLive();
+        throw err;
       }
+      if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 501) throw _noV1(url, res.statusCode);
       throw V1Error(
         status: res.statusCode,
         code: res.statusCode == 429 ? 'rate_limited' : 'http_${res.statusCode}',
@@ -353,9 +361,9 @@ class V1Client {
       );
     }
     if (decoded is! Map<String, dynamic> || decoded['meta'] is! Map<String, dynamic> || !decoded.containsKey('data')) {
-      _markNotLive();
-      throw V1NotLive(url, status: res.statusCode);
+      throw _noV1(url, res.statusCode);
     }
+    _markLive();
     final T data;
     try {
       data = parse(decoded['data']);
@@ -365,7 +373,19 @@ class V1Client {
     return V1Envelope(data: data, page: V1Page.tryParse(decoded['page']), meta: V1Meta.fromJson(decoded['meta'] as Map<String, dynamic>));
   }
 
-  void _markNotLive() => _notLive[Uri.parse(baseUrl).host] = clock();
+  void _markLive() {
+    final host = Uri.parse(baseUrl).host;
+    _live.add(host);
+    _notLive.remove(host);
+  }
+
+  /// An answer without a v1 body: a passing server problem from a host known to have `/v1`, else "not live".
+  Exception _noV1(Uri url, int status) {
+    final host = Uri.parse(baseUrl).host;
+    if (_live.contains(host)) return V1Error(status: status, code: 'no_v1_body', message: serverErrorText(503));
+    _notLive[host] = clock();
+    return V1NotLive(url, status: status);
+  }
 
   Future<(Object?, http.Response)> _getJson(Uri url) async {
     if (knownNotLive) throw V1NotLive(url);
@@ -389,12 +409,12 @@ class V1Client {
     }
     if (res.statusCode == 200) return (body, res);
     final err = V1Error.tryParse(res.statusCode, body, headers: res.headers);
-    if (err != null) throw err;
-    // No v1 error body: an old server that has no such route (404/405/501), or a plain failure.
-    if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 501) {
-      _markNotLive();
-      throw V1NotLive(url, status: res.statusCode);
+    if (err != null) {
+      _markLive();
+      throw err;
     }
+    // No v1 error body: an old server that has no such route (404/405/501), or a plain failure.
+    if (res.statusCode == 404 || res.statusCode == 405 || res.statusCode == 501) throw _noV1(url, res.statusCode);
     String? legacy;
     if (body is Map && body['error'] is String) legacy = body['error'] as String;
     throw V1Error(

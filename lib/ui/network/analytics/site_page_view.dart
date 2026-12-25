@@ -180,6 +180,9 @@ class _SitePageViewState extends State<SitePageView> {
   /// to be a blank dark page with a 2 px bar).
   bool _shownOnce = false;
 
+  /// The web view that finished a page: only that one can reload it (a tab that was hidden gets a new one).
+  SiteWebEngine? _finishedIn;
+
   /// The native link last acted on from an address change: the same address is not acted on again until the page has
   /// been somewhere else (stepping back can never loop).
   String? _handled;
@@ -265,6 +268,7 @@ class _SitePageViewState extends State<SitePageView> {
     _timer = Timer(_patience, () {
       if (mounted && _loading) _onError(_slowText);
     });
+    final failed = _error != null, before = _look;
     void set() {
       _error = null;
       _loading = true;
@@ -273,6 +277,11 @@ class _SitePageViewState extends State<SitePageView> {
 
     notify ? setState(set) : set();
     final look = _look = _lookNow();
+    // The same page again: a real reload, which leaves no extra step for Back.
+    if (identical(_finishedIn, e) && !failed && look == before) {
+      unawaited(e.reload().catchError((Object _) => _onError('The page could not be loaded.')));
+      return;
+    }
     // The address is rebuilt from scratch so an older theme or tz on it is replaced, not kept.
     final at = withoutEmbed(_current != null && isMeshSonarHost(_current!) ? _current! : start);
     unawaited(e.load(withEmbed(at, look)).catchError((Object _) => _onError('The page could not be loaded.')));
@@ -373,6 +382,7 @@ class _SitePageViewState extends State<SitePageView> {
     setState(() {
       _loading = false;
       _shownOnce = true;
+      _finishedIn = _engine;
     });
     _refreshBack();
   }

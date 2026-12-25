@@ -255,5 +255,36 @@ void main() {
       now = now.add(notLiveMemory + const Duration(minutes: 1));
       expect(c.knownNotLive, isFalse);
     });
+
+    test('a host that answered once is never taken for not live: a bare 404 or a web page is a passing error', () async {
+      http.Response good(Object data) => http.Response(jsonEncode({'data': data, 'meta': {'apiVersion': '1.0'}}), 200);
+      var answer = good(1);
+      var calls = 0;
+      final c = V1Client('https://sea.meshsonar.com', client: MockClient((r) async {
+        calls++;
+        return answer;
+      }));
+      expect((await c.get('summary', (d) => d)).data, 1);
+      for (final bad in [http.Response('', 404), http.Response('<html></html>', 200)]) {
+        answer = bad;
+        final passing = throwsA(isA<V1Error>().having((e) => e.code, 'code', 'no_v1_body').having((e) => e.notFound, 'notFound', isFalse));
+        await expectLater(c.get('packets/ab', (d) => d), passing);
+        await expectLater(c.getBare('regions', (b) => null), passing);
+        await expectLater(c.post('decode', {'hex': '00'}, (d) => d), passing);
+      }
+      expect(c.knownNotLive, isFalse);
+      answer = good(2);
+      expect((await c.get('packets/ab', (d) => d)).data, 2, reason: 'asked again at once');
+      expect(calls, 8);
+    });
+
+    test('a v1 error counts as an answer too', () async {
+      var answer = http.Response(jsonEncode({'error': {'code': 'not_found', 'message': 'No packet.'}}), 404);
+      final c = V1Client('https://sea.meshsonar.com', client: MockClient((r) async => answer));
+      await expectLater(c.get('packets/ab', (d) => d), throwsA(isA<V1Error>().having((e) => e.notFound, 'notFound', isTrue)));
+      answer = http.Response('', 404);
+      await expectLater(c.get('packets/ab', (d) => d), throwsA(isA<V1Error>().having((e) => e.notFound, 'notFound', isFalse)));
+      expect(c.knownNotLive, isFalse);
+    });
   });
 }

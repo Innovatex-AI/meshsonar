@@ -20,7 +20,8 @@ class _ReportsHistoryScreenState extends State<ReportsHistoryScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.read(context).loadServerReports();
+    // Not set up: nothing was sent from here, and nothing can be asked for. Once it is, the reports load.
+    if (AppScope.of(context).hasKey) _future ??= AppScope.read(context).loadServerReports();
   }
 
   /// Try again and pull to refresh: ends when the new answer (or its error) is in.
@@ -43,7 +44,7 @@ class _ReportsHistoryScreenState extends State<ReportsHistoryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('My reports')),
       body: SafeArea(
-        child: FutureBuilder<List<ReportRow>>(
+        child: !AppScope.of(context).hasKey ? ListView(padding: const EdgeInsets.all(Gap.l), children: [SetUpPhoneFirst(AppScope.of(context))]) : FutureBuilder<List<ReportRow>>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
