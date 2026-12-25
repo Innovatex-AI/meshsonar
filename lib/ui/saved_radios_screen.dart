@@ -59,7 +59,7 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
     [if (r.nickname != null) r.name, ?r.model].join(' · '),
     lastConnectedText(r.lastConnected, DateTime.now()),
     if (starred && !autoConnectsByItself)
-      'Your first radio. Auto-connect is off in Settings › Radio.'
+      'Your main radio. Auto-connect is off in Settings › Radio.'
     else if (starred)
       store.starPinned ? 'Connects automatically (your choice).' : 'Connects automatically (most recent radio).',
     if (r.publicKeyHex != null && r.publicKeyHex!.length >= 8) 'Radio ID ${meshId(r.publicKeyHex!)}',
@@ -247,7 +247,7 @@ class _SavedRadioCard extends StatelessWidget {
           if (starred) ...[
             const SizedBox(width: Gap.xs),
             AppSymbolIcon(AppSymbols.starFill,
-                key: ValueKey('saved-radio-star-${r.id}'), size: 18, color: c.primary, semanticLabel: autoConnectsByItself ? 'Auto-connect radio' : 'Your first radio'),
+                key: ValueKey('saved-radio-star-${r.id}'), size: 18, color: c.primary, semanticLabel: autoConnectsByItself ? 'Auto-connect radio' : 'Your main radio'),
           ],
         ]),
         subtitle: Text(lines),
