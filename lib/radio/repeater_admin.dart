@@ -762,7 +762,7 @@ class RepeaterAdminSession {
       onValue?.call(v);
       silentRun = v.state == ReadState.silent ? silentRun + 1 : 0;
       if (giveUpAfterSilent > 0 && silentRun >= giveUpAfterSilent) {
-        throw const AdminException(AdminErrorKind.silent, 'The repeater stopped answering. Tap the refresh arrow to read again.');
+        throw const AdminException(AdminErrorKind.silent, 'The repeater stopped answering. Try again.');
       }
     }
     onProgress?.call(defs.length, defs.length);
@@ -1208,13 +1208,13 @@ class RepeaterAdminSession {
         }
       case CliKind.action:
         if (v.reason == 'reboot') {
-          return const ConsoleRefused('Reboot is in Advanced on the Settings screen, behind a typed confirmation.');
+          return const ConsoleRefused('Reboot is under Actions on the Settings tab.');
         }
         return ConsoleAction(line.trim(), _actionText(line.trim()));
       case CliKind.write:
         final def = settingFor(v.settingKey!);
         if (def == null) return ConsoleRefused('MeshSonar does not know the setting "${v.settingKey}", so it is not changed from here.');
-        if (def.secret) return const ConsoleRefused('Passwords are set on the Access screen, which hides them.');
+        if (def.secret) return const ConsoleRefused('Passwords are set under Settings, Passwords and access, which hides them.');
         try {
           return ConsolePlan(await plan(def, v.value!));
         } on AdminException catch (e) {

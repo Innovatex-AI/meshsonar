@@ -1,7 +1,7 @@
-// The one sheet every repeater setting is changed in: edit -> review (current -> new, consequences, typed confirmation when
-// the change is dangerous) -> sending and reading back -> result (Verified / Could not verify / Not applied / Refused) with
-// Undo and Re-check. Nothing is sent before the review step is confirmed. Passwords are typed here, masked, and are only
-// ever passed to the controller; they are not kept in this widget's state after the sheet closes.
+// The one sheet every repeater setting is changed in: type or pick the value, tap Save, and the sheet closes when the repeater
+// has read it back. Only a change that can cut the repeater off, or has a warning, asks once first, on a page that says what will
+// happen. When the repeater does not confirm, the sheet stays and says so. Passwords are typed here, masked, and are only ever
+// passed to the controller; they are not kept in this widget's state after the sheet closes.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,7 +44,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
   _Phase _phase = _Phase.edit;
   final _text = TextEditingController();
   final _text2 = TextEditingController(); // repeat password
-  final _typed = TextEditingController();
   final List<TextEditingController> _radio = List.generate(4, (_) => TextEditingController());
   String _toggle = 'on';
   String _choice = '';
@@ -89,7 +88,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
   void dispose() {
     _text.dispose();
     _text2.dispose();
-    _typed.dispose();
     for (final r in _radio) {
       r.dispose();
     }
@@ -103,7 +101,10 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
         _ => _text.text,
       };
 
-  Future<void> _review() async {
+  /// Whether this change is asked about first. Everything else is saved at once: it can be set back the same way.
+  static bool _asks(ChangePlan p) => p.danger.index >= Danger.disruptive.index || p.typedPhrase != null || p.warnings.isNotEmpty;
+
+  Future<void> _save() async {
     if (def.kind == SettingKind.secret && _text.text != _text2.text) {
       setState(() => _error = 'The two entries are different.');
       return;
@@ -119,12 +120,16 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
     try {
       final p = await c.plan(def, def.kind == SettingKind.secret ? _text.text : _raw);
       if (!mounted) return;
+      if (p.noChange) return Navigator.of(context).pop();
       setState(() {
         _plan = p;
-        _phase = _Phase.review;
         _busy = false;
-        _typed.clear();
       });
+      if (_asks(p)) {
+        setState(() => _phase = _Phase.review);
+      } else {
+        await _apply();
+      }
     } on AdminException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -134,13 +139,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
     }
   }
 
-  bool get _confirmed {
-    final p = _plan;
-    if (p == null || p.noChange) return false;
-    final phrase = p.typedPhrase;
-    return phrase == null || _typed.text.trim() == phrase;
-  }
-
   Future<void> _apply() async {
     final p = _plan!;
     setState(() {
@@ -148,8 +146,14 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       _error = null;
     });
     try {
-      final r = await c.apply(p, Confirmation(acknowledged: true, typed: _typed.text));
+      final r = await c.apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
       if (!mounted) return;
+      // Confirmed: done. A new admin password stays on screen, with what to do next.
+      if (r.outcome == ApplyOutcome.verified && def.key != 'password') {
+        showAppToast(context, r.needsReboot ? 'Saved. Used after a reboot.' : 'Saved.', kind: AppToastKind.success);
+        Navigator.of(context).pop();
+        return;
+      }
       setState(() {
         _result = r;
         _phase = _Phase.result;
@@ -160,7 +164,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       if (!mounted) return;
       setState(() {
         _error = e.message;
-        _phase = _Phase.review;
+        _phase = widget.startAtReview != null || _asks(p) ? _Phase.review : _Phase.edit;
       });
     }
   }
@@ -196,7 +200,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
         _result = null;
         _phase = _Phase.review;
         _busy = false;
-        _typed.clear();
       });
     } on AdminException catch (e) {
       if (!mounted) return;
@@ -309,10 +312,10 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
         const SizedBox(width: Gap.m),
         Expanded(
           child: FilledButton(
-            key: const Key('editor-review'),
+            key: const Key('editor-save'),
             style: FilledButton.styleFrom(minimumSize: kTarget),
-            onPressed: _busy ? null : _review,
-            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Review change'),
+            onPressed: _busy ? null : _save,
+            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save'),
           ),
         ),
       ]),
@@ -343,20 +346,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
         );
     final cur = c.settings['radio']?.value;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        key: const Key('radio-warning'),
-        padding: const EdgeInsets.all(Gap.m),
-        decoration: BoxDecoration(color: t.colorScheme.errorContainer, borderRadius: BorderRadius.circular(Corners.chip)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.warning_amber_rounded, color: t.colorScheme.onErrorContainer),
-          const SizedBox(width: Gap.s),
-          Expanded(
-              child: Text(
-                  'Wrong radio settings take this repeater off the air. Nobody can reach it again until someone fixes it on site.',
-                  style: TextStyle(color: t.colorScheme.onErrorContainer, height: 1.3))),
-        ]),
-      ),
-      const SizedBox(height: Gap.m),
       if (cur != null) Text('Now: ${parseRadioParams(cur) ?? cur}', style: t.textTheme.bodyMedium),
       if (preset != null) ...[
         const SizedBox(height: Gap.xs),
@@ -415,15 +404,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
         Text('It is already set to this value. Nothing to change.', key: const Key('review-nochange'), style: t.textTheme.bodyLarge)
       else ...[
         Text(p.consequence, key: const Key('review-consequence'), style: t.textTheme.bodyLarge?.copyWith(height: 1.35)),
-        const SizedBox(height: Gap.s),
-        Row(children: [
-          Icon(dangerIcon(p.danger), size: 18, color: dangerColor(context, p.danger)),
-          const SizedBox(width: 6),
-          Expanded(child: Text(dangerWords(p.danger), key: const Key('review-danger'), style: t.textTheme.bodyMedium?.copyWith(color: dangerColor(context, p.danger), fontWeight: FontWeight.w600))),
-        ]),
-        const SizedBox(height: 4),
-        Text(p.effect == TakesEffect.live ? 'Takes effect as soon as it is saved.' : 'Saved now, used after the repeater reboots.',
-            key: const Key('review-effect'), style: t.textTheme.bodyMedium),
         for (final w in p.warnings)
           Padding(
             padding: const EdgeInsets.only(top: Gap.xs),
@@ -433,19 +413,6 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
               Expanded(child: Text(w, style: t.textTheme.bodyMedium)),
             ]),
           ),
-        if (p.typedPhrase != null) ...[
-          const SizedBox(height: Gap.m),
-          Text('To go on, type ${p.typedPhrase}', key: const Key('review-typed-prompt'), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-          TextField(
-            key: const Key('review-typed'),
-            controller: _typed,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(hintText: p.typedPhrase),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
       ],
       if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: _errorText(context, _error!)),
       const SizedBox(height: Gap.l),
@@ -463,7 +430,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           child: FilledButton(
             key: const Key('review-apply'),
             style: FilledButton.styleFrom(minimumSize: kTarget, backgroundColor: p.danger.index >= Danger.disruptive.index ? t.colorScheme.error : null),
-            onPressed: _confirmed ? _apply : null,
+            onPressed: p.noChange ? null : _apply,
             child: const Text('Apply'),
           ),
         ),
@@ -539,7 +506,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       Text(body, style: t.textTheme.bodyLarge?.copyWith(height: 1.35)),
       if (r.needsReboot) ...[
         const SizedBox(height: Gap.s),
-        Text('Saved. The repeater uses it after a reboot: tap Reboot repeater in Settings.',
+        Text('Saved. The repeater uses it after a reboot: tap Reboot repeater under Actions.',
             key: const Key('result-reboot'), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
       ],
       if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: _errorText(context, _error!)),
@@ -557,7 +524,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
           OutlinedButton(
             key: const Key('result-retry'),
             style: OutlinedButton.styleFrom(minimumSize: kTarget),
-            onPressed: () => setState(() => _phase = _Phase.review),
+            onPressed: () => _apply,
             child: const Text('Try again'),
           ),
         if (r.canUndo)

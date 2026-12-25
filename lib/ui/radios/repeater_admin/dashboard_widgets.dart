@@ -2,7 +2,6 @@
 // list widgets.
 import 'package:flutter/material.dart';
 
-import '../../../core/time_format.dart' as tf;
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
@@ -17,9 +16,6 @@ String groupedInt(int n) {
   }
   return b.toString();
 }
-
-/// "Updated just now" / "Updated 3 min ago" (lib/core/time_format.dart relativeTime).
-String updatedText(DateTime? at, DateTime now) => at == null ? 'Not updated yet' : 'Updated ${tf.relativeTime(at, now: now)}';
 
 /// An inset-grouped section: small caps header above, rounded block of rows, optional footer below.
 class InsetGroup extends StatelessWidget {

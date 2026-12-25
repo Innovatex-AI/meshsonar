@@ -1,212 +1,97 @@
-// Settings, laid out like MeshCore One's repeater settings: closed sections, each read from the repeater only when the person
-// opens it (one `get` per setting in it), with a refresh arrow after that. A tap on a row opens the editor sheet, which is the
-// only way anything is written. Device shows the firmware line (`ver`) on request; the observer uplink is read-only.
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoButton;
+// The Settings tab: what the repeater is set to, one card per subject with its own Pull (a `get` per setting on it). A tap on a
+// pulled row opens the editor sheet, the only way a setting is written. Below the cards: Regions, Passwords and access and
+// Advanced as pages, then the actions. In Advanced each setting has its own Pull: nobody needs all of them at once.
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_settings.dart';
-import '../../design/app_symbols.dart';
+import '../../design/app_surfaces.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
+import 'admin_access_view.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
+import 'admin_regions_view.dart';
 import 'dashboard_widgets.dart';
+import 'pull_card.dart';
 import 'setting_editor_sheet.dart';
 
-class AdminSettingsView extends StatefulWidget {
+class AdminSettingsView extends StatelessWidget {
   final RepeaterAdminController controller;
   const AdminSettingsView({super.key, required this.controller});
 
-  @override
-  State<AdminSettingsView> createState() => _AdminSettingsViewState();
-}
+  RepeaterAdminController get c => controller;
 
-class _AdminSettingsViewState extends State<AdminSettingsView> {
-  RepeaterAdminController get c => widget.controller;
-
-  /// Open sections. All start closed: nothing is read until one is opened.
-  final Set<String> _open = {};
-
-  static const _sections = [
-    ('identity', 'Name and location'),
-    ('radio', 'Radio'),
-    ('behaviour', 'Repeating and announces'),
-    ('advanced', 'Advanced'),
+  static const _cards = [
+    ('name', 'Name', 'Name and owner note'),
+    ('radio', 'Radio', 'Frequency, bandwidth, SF, CR, TX power'),
+    ('position', 'Position', 'Latitude, longitude, what it announces'),
+    ('announces', 'Announce intervals', 'How often it announces itself'),
+    ('repeating', 'Repeating', 'On or off, hop limit, path hash size'),
   ];
-
-  void _toggle(String id) {
-    setState(() => _open.contains(id) ? _open.remove(id) : _open.add(id));
-    if (_open.contains(id)) c.loadSection(id);
-  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        if (!c.isAdmin) {
-          return const Padding(
-            padding: EdgeInsets.all(Gap.xl),
-            child: Center(child: Text('You are logged in as a guest. Log in with the admin password to change settings.', key: Key('settings-guest'), textAlign: TextAlign.center)),
-          );
-        }
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              key: const Key('admin-settings'),
-              padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.xl),
-              children: [
-                if (c.notices['settings'] != null) NoticeBanner(c.notices['settings']!, bannerKey: const Key('settings-notice')),
-                if (c.session.pendingReboot.isNotEmpty) _rebootBanner(context),
-                for (final (id, title) in _sections)
-                  if (c.section(id).isNotEmpty) _section(context, id, title),
-                _deviceGroup(context),
-                if (c.isObserverBuild) _observer(context),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, 0),
-                  child: Text('Passwords are under Passwords and access.',
-                      style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
-                ),
-              ],
-            ),
-          ),
-        );
+        final colors = AppColors.of(context);
+        return AdminPageList(listKey: const Key('admin-settings'), children: [
+          if (c.session.pendingReboot.isNotEmpty) _rebootBanner(context),
+          for (final (id, title, hint) in _cards)
+            if (c.section(id).isNotEmpty) _card(id, title, hint),
+          PullCard(controller: c, id: 'firmware', title: 'Firmware', hint: 'The version it runs', onPull: c.loadFirmware, rows: [
+            if (c.snapshot?.identity.firmware case final fw?) GroupRow(rowKey: const Key('device-firmware'), valueKey: const Key('v-firmware'), title: 'Version', value: fw),
+          ]),
+          if (c.isObserverBuild) _observer(),
+          InsetGroup(groupKey: const Key('group-more'), rows: [
+            if (c.hasRegions) GroupRow(rowKey: const Key('row-regions'), title: 'Regions', onTap: () => openAdminPage(context, 'Regions', AdminRegionsView(controller: c))),
+            GroupRow(rowKey: const Key('row-access'), title: 'Passwords and access', onTap: () => openAdminPage(context, 'Passwords and access', AdminAccessView(controller: c))),
+            if (c.section('advanced').isNotEmpty) GroupRow(rowKey: const Key('row-advanced'), title: 'Advanced', onTap: () => openAdminPage(context, 'Advanced', AdminAdvancedView(controller: c))),
+          ]),
+          InsetGroup(groupKey: const Key('group-manage'), header: 'Actions', rows: [
+            GroupRow(rowKey: const Key('act-advert-local'), title: 'Announce nearby', action: true, onTap: () => _advert(context, flood: false)),
+            GroupRow(rowKey: const Key('act-advert-flood'), title: 'Announce to the mesh', action: true, onTap: () => _advert(context, flood: true)),
+            GroupRow(rowKey: const Key('act-sync-clock'), valueKey: const Key('v-clock-action'), title: 'Sync clock', value: clockText(c.snapshot?.clock), action: true, onTap: () => _syncClock(context)),
+            GroupRow(rowKey: const Key('dash-reboot'), title: 'Reboot repeater', action: true, actionColor: colors.danger, onTap: () => confirmAndReboot(context, c)),
+          ]),
+        ]);
       },
     );
   }
 
-  // ---- one section: header row (open / close, refresh), then its rows when open
-
-  Widget _section(BuildContext context, String id, String title) {
-    final colors = AppColors.of(context);
-    final open = _open.contains(id);
-    final loading = c.loadingSections.contains(id);
+  Widget _card(String id, String title, String hint) {
     final defs = c.section(id);
-    final header = Semantics(
-      button: true,
-      label: '$title, ${open ? 'open' : 'closed'}',
-      excludeSemantics: true,
-      onTap: () => _toggle(id),
-      child: GestureDetector(
-        key: Key('section-$id'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _toggle(id),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: Hit.min),
-          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.s, Gap.s),
-          child: Row(children: [
-            Expanded(child: Text(title, style: AppType.body.copyWith(fontWeight: FontWeight.w600, color: colors.textPrimary))),
-            if (loading) const Padding(padding: EdgeInsets.only(right: Gap.s), child: CupertinoActivityIndicator(radius: 8)),
-            if (open && !loading && c.readSections.contains(id))
-              CupertinoButton(
-                key: Key('section-refresh-$id'),
-                minimumSize: const Size(Hit.min, Hit.min),
-                padding: EdgeInsets.zero,
-                onPressed: () => c.loadSection(id, force: true),
-                child: AppSymbolIcon(AppSymbols.arrowClockwise, size: 18, color: colors.accent),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(left: Gap.xs, right: Gap.s),
-              child: AppSymbolIcon(open ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 14, color: colors.textMuted),
-            ),
-          ]),
-        ),
-      ),
-    );
-    return InsetGroup(
-      groupKey: Key('group-$id'),
-      footer: open ? _footer(id) : null,
-      rows: [header, if (open) for (final d in defs) _row(context, d)],
+    // Rows once something was read: a pull that got no answer at all says so on the card, without a list of blanks.
+    final any = defs.any((d) => c.settings[d.key]?.state == ReadState.ok || c.settings[d.key]?.state == ReadState.unsupported);
+    return PullCard(
+      controller: c,
+      id: id,
+      title: title,
+      hint: hint,
+      onPull: () => c.loadSection(id),
+      rows: [if (any) for (final d in defs) SettingRow(controller: c, def: d)],
+      footer: id == 'radio' && any ? _presetLine() : null,
     );
   }
 
-  String? _footer(String id) => switch (id) {
-        'radio' => _radioFooter(),
-        'advanced' => 'Most repeaters never need these.',
-        _ => null,
-      };
-
-  String _radioFooter() {
+  String? _presetLine() {
     final cur = c.settings['radio']?.value;
-    final params = cur == null ? null : parseRadioParams(cur);
+    final p = cur == null ? null : parseRadioParams(cur);
     final preset = c.regionPreset;
-    final parts = <String>[];
-    if (params != null && preset != null) {
-      final matches = (params.freqMhz - preset.freqMhz).abs() <= 0.0011 && (params.bwKhz - preset.bwKhz).abs() <= 0.051 && params.sf == preset.sf && params.cr == preset.cr;
-      parts.add(matches
-          ? 'Matches the region preset: ${preset.name}.'
-          : 'Differs from the region preset ${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}.');
-    }
-    parts.add('Changes are used after a reboot. A wrong value takes the repeater off the air.');
-    return parts.join(' ');
-  }
-
-  Widget _row(BuildContext context, SettingDef d) {
-    final v = c.settings[d.key];
-    final applied = c.lastApplied[d.key];
-    String value;
-    var enabled = true;
-    if (v == null) {
-      value = c.loadingSections.isNotEmpty || c.loadingKeys.contains(d.key) ? 'Reading…' : '—';
-    } else {
-      switch (v.state) {
-        case ReadState.ok:
-          value = shownValue(d, v.value);
-        case ReadState.unsupported:
-          value = 'Not on this firmware';
-          enabled = false;
-        case ReadState.silent:
-          value = 'No answer';
-        case ReadState.error:
-          value = 'Could not read';
-      }
-    }
-    final mark = switch (applied?.outcome) {
-      ApplyOutcome.verified => ' ✓',
-      ApplyOutcome.mismatch => ' (different)',
-      ApplyOutcome.unverified => ' (not checked)',
-      _ => '',
-    };
-    return KeyedSubtree(
-      key: Key('setting-${d.key}'),
-      child: GroupRow(
-        title: d.danger.index >= Danger.disruptive.index ? '${d.label} ⚠' : d.label,
-        value: '$value$mark',
-        valueKey: Key('setting-value-${d.key}'),
-        onTap: enabled && c.stage == AdminStage.ready ? () => showSettingEditor(context, c, d) : null,
-      ),
-    );
-  }
-
-  // ---- device: firmware line on request, reboot
-
-  Widget _deviceGroup(BuildContext context) {
-    final fw = c.snapshot?.identity.firmware;
-    final colors = AppColors.of(context);
-    return InsetGroup(
-      groupKey: const Key('group-device'),
-      header: 'Device',
-      rows: [
-        GroupRow(
-          rowKey: const Key('device-firmware'),
-          valueKey: const Key('v-firmware'),
-          title: 'Firmware',
-          value: fw ?? (c.loadingFirmware ? 'Reading…' : 'Tap to read'),
-          onTap: c.loadingFirmware ? null : c.loadFirmware,
-        ),
-        GroupRow(rowKey: const Key('reboot-tile'), title: 'Reboot repeater', action: true, actionColor: colors.danger, onTap: () => _reboot(context)),
-      ],
-    );
+    if (p == null || preset == null) return null;
+    final same = (p.freqMhz - preset.freqMhz).abs() <= 0.0011 && (p.bwKhz - preset.bwKhz).abs() <= 0.051 && p.sf == preset.sf && p.cr == preset.cr;
+    return same
+        ? 'Matches the region preset: ${preset.name}.'
+        : 'Differs from the region preset ${preset.name}: ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}.';
   }
 
   Widget _rebootBanner(BuildContext context) {
     final colors = AppColors.of(context);
     return Container(
       key: const Key('reboot-banner'),
-      margin: const EdgeInsets.only(top: Gap.s),
+      margin: const EdgeInsets.only(top: Gap.m),
       padding: const EdgeInsets.all(Gap.m),
       decoration: BoxDecoration(color: Color.alphaBlend(colors.warning.withValues(alpha: 0.14), colors.surface), borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
@@ -217,35 +102,129 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
           key: const Key('reboot-banner-go'),
           minimumSize: const Size(Hit.min, Hit.min),
           padding: const EdgeInsets.only(left: Gap.s),
-          onPressed: () => _reboot(context),
+          onPressed: () => confirmAndReboot(context, c),
           child: const Text('Reboot now'),
         ),
       ]),
     );
   }
 
-  Future<void> _reboot(BuildContext context) => confirmAndReboot(context, c);
-
-  Widget _observer(BuildContext context) {
-    final colors = AppColors.of(context);
+  Widget _observer() {
     final o = c.observer;
-    return InsetGroup(
-      groupKey: const Key('group-uplink'),
-      header: 'Observer uplink (read only)',
-      footer: 'Where this observer sends what it hears. Passwords and tokens are never read or shown.',
-      rows: [
-        if (o == null)
-          GroupRow(rowKey: const Key('load-uplink'), title: c.loadingObserver ? 'Reading the uplink…' : 'Read the uplink status', action: true, onTap: c.loadingObserver ? null : c.loadObserver)
-        else ...[
-          for (final s in o.slots) GroupRow(title: 'Slot ${s.number}: ${s.name}', value: s.ok ? 'Connected' : s.state),
-          if (o.slots.isEmpty) const GroupRow(title: 'No slot reported'),
-          GroupRow(title: 'Waiting to send', value: '${o.queueLen} of ${o.queueMax}'),
-          GroupRow(title: 'Dropped / failed', value: '${o.drops} / ${o.failed}'),
-          GroupRow(title: 'Reconnects since start', value: '${o.disconnects}'),
-          if (o.ntpOk != null) GroupRow(title: 'Network time', value: o.ntpOk! ? 'Working' : 'Not answering'),
-          GroupRow(rowKey: const Key('reload-uplink'), title: 'Read again', action: true, actionColor: colors.accent, onTap: c.loadObserver),
-        ],
+    return PullCard(controller: c, id: 'observer', title: 'Observer uplink', hint: 'Where it sends what it hears', onPull: c.loadObserver, rows: [
+      if (o != null) ...[
+        for (final s in o.slots) GroupRow(title: 'Slot ${s.number}: ${s.name}', value: s.ok ? 'Connected' : s.state),
+        if (o.slots.isEmpty) const GroupRow(title: 'No slot reported'),
+        GroupRow(title: 'Waiting to send', value: '${o.queueLen} of ${o.queueMax}'),
+        GroupRow(title: 'Dropped / failed', value: '${o.drops} / ${o.failed}'),
+        GroupRow(title: 'Reconnects since start', value: '${o.disconnects}'),
+        if (o.ntpOk != null) GroupRow(title: 'Network time', value: o.ntpOk! ? 'Working' : 'Not answering'),
       ],
+    ]);
+  }
+
+  // ---- actions (the official app's Advert, Sync clock and Reboot buttons)
+
+  Future<void> _advert(BuildContext context, {required bool flood}) async {
+    final go = await showAppActionSheet<bool>(
+      context,
+      title: flood ? 'Announce to the whole mesh?' : 'Announce nearby?',
+      message: flood ? 'Every repeater passes it on.' : 'Only radios that hear this repeater directly get it.',
+      actions: [AppAction('Announce', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
+    );
+    if (go != true || !context.mounted) return;
+    try {
+      final r = await c.sendAdvert(flood: flood);
+      if (context.mounted) showAppToast(context, r.ok ? 'Announced.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
+  }
+
+  /// Sends at once: setting the clock right harms nothing. Only the restart a clock that is ahead needs is asked about.
+  Future<void> _syncClock(BuildContext context) async {
+    try {
+      var r = await c.syncClock();
+      if (!context.mounted) return;
+      if (identical(r, RepeaterAdminSession.clockIsAhead)) {
+        final back = await showAppActionSheet<bool>(
+          context,
+          title: 'Restart it to set the clock back?',
+          message: 'Its clock is ahead, and a repeater only sets it back with a restart. It stops repeating for a few seconds.',
+          actions: const [AppAction('Restart and set the clock', true, destructive: true, key: Key('act-clock-back-confirm'))],
+        );
+        if (back != true || !context.mounted) return;
+        showAppToast(context, 'Restarting the repeater. This takes up to a minute and a half.');
+        r = await c.setClockBack();
+      }
+      if (context.mounted) showAppToast(context, r.ok ? 'Clock set.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
+  }
+}
+
+/// Advanced: the settings few repeaters need, each pulled on its own.
+class AdminAdvancedView extends StatelessWidget {
+  final RepeaterAdminController controller;
+  const AdminAdvancedView({super.key, required this.controller});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => AdminPageList(listKey: const Key('admin-advanced'), children: [
+          InsetGroup(
+            footer: 'Most repeaters never need these.',
+            rows: [for (final d in controller.section('advanced')) SettingRow(controller: controller, def: d)],
+          ),
+        ]),
+      );
+}
+
+/// One setting. Pulled: its value, and a tap edits it. Not pulled, or no answer: its own Pull button.
+class SettingRow extends StatelessWidget {
+  final RepeaterAdminController controller;
+  final SettingDef def;
+  const SettingRow({super.key, required this.controller, required this.def});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final v = c.settings[def.key];
+    final reading = c.isReading(def);
+    final known = v != null && (v.state == ReadState.ok || v.state == ReadState.unsupported);
+    if (known) {
+      final ok = v.state == ReadState.ok;
+      final mark = switch (c.lastApplied[def.key]?.outcome) {
+        ApplyOutcome.mismatch => ' (different)',
+        ApplyOutcome.unverified => ' (not checked)',
+        _ => '',
+      };
+      return GroupRow(
+        rowKey: Key('setting-${def.key}'),
+        valueKey: Key('setting-value-${def.key}'),
+        title: def.label,
+        // the radio numbers a line each, not broken inside "62.5 kHz"
+        value: ok ? '${shownValue(def, v.value).replaceFirst(' MHz, ', ' MHz\n').replaceFirst(', SF', '\nSF')}$mark' : 'Not on this firmware',
+        onTap: ok ? () => showSettingEditor(context, c, def) : null,
+      );
+    }
+    final colors = AppColors.of(context);
+    final note = c.notices['setting:${def.key}']?.text ?? (v == null || reading ? null : (v.state == ReadState.silent ? 'No answer' : 'Could not read it'));
+    return Container(
+      key: Key('setting-${def.key}'),
+      constraints: const BoxConstraints(minHeight: Hit.min),
+      padding: const EdgeInsets.fromLTRB(Gap.l, 2, Gap.s, 2),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(def.label, style: AppType.body.copyWith(color: colors.textPrimary)),
+            if (note != null) Text(note, style: AppType.footnote.copyWith(color: colors.danger)),
+          ]),
+        ),
+        const SizedBox(width: Gap.s),
+        PullButton(buttonKey: Key('pull-setting-${def.key}'), what: def.label, busy: reading, onTap: () => c.loadSetting(def)),
+      ]),
     );
   }
 }

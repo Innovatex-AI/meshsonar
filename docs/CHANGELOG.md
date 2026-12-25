@@ -8,6 +8,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A repeater's Dashboard and a room's Administer page open at once.** They first read the whole contact list from the radio, which takes seconds over Bluetooth, and nothing on screen said so. They now use the contacts the phone keeps and ask the radio only for that one.
 - **Ping log**: when a ping could be from two repeaters, both names fit in the row. They ran past the edge.
 - **Import a plan**: "Continue" shows once there is text to continue with. With an empty box it did nothing.
+- **Repeater admin, laid out again.** Three tabs, as in the official MeshCore app: Status, Settings and Command line. Every section has its own Pull button and says when it was pulled. Nothing is read until you tap one. Tap several and they run one after another.
+- **Settings are in small sections** (Name, Radio, Position, Announce intervals, Repeating, Firmware), so one Pull is two or three requests. The rarely needed ones are under Advanced, each with its own Pull.
+- **Changing a repeater setting is one step:** type it, tap Save, done when the repeater confirms it. Only a change that can cut the repeater off, or has a warning, asks first, once. No more words to type.
+- **A guest on a repeater** can read its name, firmware and owner note.
+- Repeater admin: the route (find, set, reset) is in the page's menu. The four figures shown twice, the closed setting groups and the second Reboot button are gone.
 
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 
