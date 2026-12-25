@@ -389,7 +389,7 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbors (${links.length})', collapsible: true, summary: 'One radio hop away · tap one to open it', children: [
+  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbor list (${links.length})', collapsible: true, summary: 'One radio hop away · tap one to open it', children: [
         NodeMoreList(id: 'neighbours', children: [
         for (final l in links)
           AppListTile(

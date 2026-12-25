@@ -210,7 +210,7 @@ void main() {
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
     await settle(t);
     expect(find.byKey(const Key('node-title')), findsOneWidget);
-    for (final id in ['health', 'activity', 'types', 'snr', 'heard-by', 'neighbours', 'paths', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
+    for (final id in ['health', 'activity', 'types', 'snr', 'heard-by', 'neighbours', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
       expect(find.byKey(Key('node-section-$id')), findsOneWidget, reason: id);
     }
     expect(find.text('98%'), findsOneWidget, reason: 'Heard (7 d)');
@@ -225,21 +225,20 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('node-key'))).data, '${hilltop.substring(0, 8)}…${hilltop.substring(58)}');
     expect(t.getSize(find.byKey(const Key('node-key-copy'))).height, greaterThanOrEqualTo(44));
     expect(t.getTopLeft(find.byKey(const Key('node-actions'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('node-section-health'))).dy));
-    for (final id in ['activity', 'types', 'snr', 'heard-by', 'neighbours', 'paths', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
+    for (final id in ['activity', 'types', 'snr', 'heard-by', 'neighbours', 'clock', 'battery', 'radio', 'hash', 'adverts']) {
       expect(find.descendant(of: find.byKey(Key('node-section-$id')), matching: find.byType(ExpansionTile)), findsOneWidget, reason: '$id is a closed row');
     }
-    expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsNothing, reason: 'Neighbours starts closed');
+    expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsNothing, reason: 'the neighbor list starts closed');
     await openSection(t, 'neighbours');
     expect(find.text('Could be Riverside RPT or Quarry Hill RPT'), findsNothing);
-    expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsOneWidget);
+    expect(find.textContaining('Riverside RPT or Quarry Hill RPT'), findsWidgets);
     // Neighbors and Reach were the same links twice: one list, with the direction.
     expect(find.byKey(const Key('node-section-reach')), findsNothing);
-    expect(find.text('Neighbors (3)'), findsOneWidget);
+    expect(find.text('Neighbors (3)'), findsOneWidget, reason: 'over its map');
     expect(find.text('4.8 dB · 7.9 km · both ways · 640 packets'), findsOneWidget);
     expect(find.text('8 dB · 3.6 km · one way · 210 packets'), findsOneWidget);
     // The server matched no other count, so the title is the paths in the list that go through it.
     expect(find.text('Paths through (2)'), findsOneWidget);
-    await openSection(t, 'paths');
     expect(find.text('Old Mill RPT › Hilltop RPT'), findsOneWidget);
     await openSection(t, 'hash');
     expect(find.text('Short ID in packets'), findsOneWidget);
@@ -685,7 +684,7 @@ void main() {
       tall(t);
       await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop, mapTiles: false)));
       await settle(t);
-      expect(find.byKey(const Key('node-map')), findsOneWidget);
+      expect(find.byKey(const Key('repeater-maps')), findsOneWidget);
       // Its neighbors have positions: the map of its links.
       expect(find.byKey(const Key('neighbour-map')), findsOneWidget);
       expect(find.byKey(const Key('still-node-map')), findsNothing);

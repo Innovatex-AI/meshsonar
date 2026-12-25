@@ -45,6 +45,12 @@ void main() {
     expect(k('maps-paths-none'), findsOneWidget);
   });
 
+  testWidgets('a part that did not load is not called empty', (t) async {
+    await pumpMaps(t, const NodePage(detail: NodeDetail(key: kEaston, name: 'Easton', role: 'repeater', position: PacketPosition(40.05, -82.91))));
+    expect(find.textContaining('did not load'), findsNWidgets(2));
+    expect(k('maps-place'), findsOneWidget);
+  });
+
   testWidgets('the advert position is used only when the network simply has none', (t) async {
     await pumpMaps(t, pageOf(data: false, at: null), lat: 40.1, lon: -83.0);
     expect(k('maps-place'), findsOneWidget);
@@ -54,7 +60,7 @@ void main() {
 
   for (final (what, code, key) in [('a repeater the network never heard', 404, 'maps-neighbours-none'), ('a server error', 500, 'maps-error')]) {
     testWidgets('$what still shows it on a map with a sentence', (t) async {
-      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async => http.Response('{"error":{"code":"x","message":"No."}}', code, headers: {'content-type': 'application/json'})));
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async => http.Response('{"error":{"code":"${code == 404 ? 'not_found' : 'internal'}","message":"No."}}', code, headers: {'content-type': 'application/json'})));
       addTearDown(() => nodesApiFactory = (b) => NodesApi(b));
       await t.pumpWidget(MaterialApp(
         theme: meshSonarTheme(Brightness.light),
