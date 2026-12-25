@@ -21,6 +21,7 @@ import '../design/adaptive_tiles.dart';
 import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../map/look_marker.dart';
 import '../map/map_preview.dart';
+import '../region/region_switcher.dart' show showRegionSwitcher;
 import '../widgets.dart' show StatStrip, StatTile;
 import 'tool_kit.dart' show ToolMap;
 
@@ -66,7 +67,8 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
     }
     final s = AppScope.read(context);
     final m = s.mapStart;
-    if (m.lat == null || m.lon == null) return null;
+    // The middle of the whole network is nobody's place.
+    if (m.kind != MapStartKind.phone && m.kind != MapStartKind.region || m.lat == null || m.lon == null) return null;
     _where = m.kind == MapStartKind.phone ? 'where you are' : (s.viewingRegion?.name ?? 'your region');
     return (lat: m.lat!, lon: m.lon!);
   }
@@ -74,7 +76,7 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
   Future<void> _load() async {
     final spot = _spot();
     if (spot == null) {
-      setState(() => _res = const RegionFetch.fail('Turn on location, or pick a region, to see conditions near you.'));
+      setState(() => _res = const RegionFetch.fail('Turn on location, or choose a region, to see conditions near you.'));
       return;
     }
     setState(() => _loading = true);
@@ -122,7 +124,17 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(msg, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: Gap.l),
-          FilledButton(key: const Key('conditions-retry'), onPressed: _load, child: const Text('Try again')),
+          if (_at == null)
+            FilledButton(
+              key: const Key('conditions-region'),
+              onPressed: () async {
+                await showRegionSwitcher(context);
+                if (mounted) await _load();
+              },
+              child: const Text('Choose a region'),
+            )
+          else
+            FilledButton(key: const Key('conditions-retry'), onPressed: _load, child: const Text('Try again')),
         ]),
       ),
     );
@@ -355,7 +367,7 @@ class _BalloonSectionState extends State<_BalloonSection> {
     final place = widget.where.isEmpty ? 'here' : widget.where;
     Widget pad(Widget w) => Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0), child: w);
     final f = _f;
-    if (f == null) return pad(Text('Turn on location, or pick a region, to see the nearest weather balloon.', style: t.textTheme.bodyMedium));
+    if (f == null) return pad(Text('Turn on location, or choose a region, to see the nearest weather balloon.', style: t.textTheme.bodyMedium));
     return FutureBuilder<RegionFetch<Sonde>>(
       future: f,
       builder: (context, snap) {

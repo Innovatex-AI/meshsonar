@@ -458,10 +458,12 @@ class RepeaterSpriteAtlas {
   static final Paint _paint = Paint()..filterQuality = FilterQuality.low;
 
   /// Draws [count] sprites in one call: [specs] index-aligned with [centres] (x, y pairs, logical points).
-  void draw(Canvas canvas, Float32List centres, List<int> specIndex, int count) {
+  /// [turn] (radians) turns each sprite about its own centre: minus the map's rotation keeps the symbols upright on a turned map.
+  void draw(Canvas canvas, Float32List centres, List<int> specIndex, int count, {double turn = 0}) {
     if (count == 0) return;
     final dpr = key.dpr;
     final inv = 1 / dpr;
+    final sc = inv * math.cos(turn), ss = inv * math.sin(turn), half = cellPx / 2;
     final xf = Float32List(count * 4);
     final src = Float32List(count * 4);
     for (var i = 0; i < count; i++) {
@@ -469,10 +471,10 @@ class RepeaterSpriteAtlas {
       // Snap the sprite to whole device pixels so it stays crisp while the map pans.
       final tx = ((cx * dpr) - cellPx / 2).roundToDouble() * inv;
       final ty = ((cy * dpr) - cellPx / 2).roundToDouble() * inv;
-      xf[i * 4] = inv;
-      xf[i * 4 + 1] = 0;
-      xf[i * 4 + 2] = tx;
-      xf[i * 4 + 3] = ty;
+      xf[i * 4] = sc;
+      xf[i * 4 + 1] = ss;
+      xf[i * 4 + 2] = turn == 0 ? tx : cx - (sc - ss) * half;
+      xf[i * 4 + 3] = turn == 0 ? ty : cy - (ss + sc) * half;
       final s = specIndex[i] * 4;
       src[i * 4] = rects[s];
       src[i * 4 + 1] = rects[s + 1];

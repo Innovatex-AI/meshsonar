@@ -3,10 +3,26 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [Unreleased, for build 150]
 
+- **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,
+  estimated positions and plan spots. Pins lay on their side, and a tap on the head missed.
+- **Phones on this account** says "Each phone has its own key." It also said that no account is needed.
+- **Planner, My spot, in meters**: the answer names the height on the chip ("From 5 m"). It said 4.6 m under a chip of 5 m.
+- **Map layers**: the line under This region and Everywhere says which of the two loads the whole country.
+- **Delete my data** says when there was nothing to delete, in the same words for the phone and the server.
+- **Start drive brings the map to you** and follows, wherever the map was looking. It stayed on the last place you had
+  looked at, and you drove off the map.
+- **Drive report**: the top speed is never below the average speed (it said 50 km/h average, 47 km/h top).
+- **Radio settings, Firmware** on a MeshSonar radio opens the radio's own Firmware page. It opened the MeshCore flasher,
+  which would have replaced our firmware.
+- **Switches** on the MeshSonar radio pages, in the first setup, the MeshTrack bar and Land cover are orange on an iPhone, as
+  everywhere else. They were green.
 - **Console of your own radio**: suggestions while you type, the values of a command, and the whole MeshCore list with a search, as on a
   repeater's Commands tab. A tap fills the line and never sends it.
+- **Propagation Lab without a location** has a button to choose a region. It only had Try again, which could not help, or showed the
+  weather in the middle of the whole network as "your region".
+- **A neighbor known from a repeater's report or a drive**, not from packets, no longer says "Packets 0".
 
 ## [1.0.26+149] — 2026-12-25 — Repeater maps on every repeater page, no login
 
@@ -15,6 +31,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   come first. In build 148 they were only on the network page. With no data yet: the repeater on a map and one sentence.
 - **A guest login without a reply** no longer blames a password, and "Try again" and "Try with flood" stay a guest login.
   They sent an empty password login instead.
+
 
 ## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
 

@@ -92,7 +92,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
             padding: const EdgeInsets.all(Gap.l),
             children: [
               Text(
-                'One key per phone. No account or sign-in needed.',
+                'Each phone has its own key.',
                 key: const Key('devices-intro'),
                 style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
               ),

@@ -531,6 +531,7 @@ class _MapPane extends StatelessWidget {
           regionBorders: model.regionBorders,
           takesFocusRequests: true,
           // While a drive runs the map shows about a third of the repeater names (heard and nearest first).
+          driving: s.driving,
           fewerNames: s.driving && !model.allNamesWhileDriving,
           // MeshTrack: friends' pins, trails, the meet-up point and my last sent position (additive, above the other layers).
           extraLayers: [if (model.friendsOn) ...friendsLayerWidgets(s.meshTrack!)],

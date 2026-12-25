@@ -296,7 +296,7 @@ class _ContactsViewState extends State<ContactsView> {
       card = _Card(
         key: const Key('ask-first'),
         symbol: AppSymbols.personBadgePlus,
-        text: 'Your radio saves everyone it hears as a contact, strangers too. Ask you first instead?',
+        text: 'Your radio saves everyone it hears as a contact, strangers too. Should it ask you first?',
         actions: [
           _CardButton(const Key('ask-keep'), 'Keep automatic', () => _m.answerPolicyPrompt('keep')),
           // Overhaul 12-13: the rule has one home; this opens it instead of changing it here.

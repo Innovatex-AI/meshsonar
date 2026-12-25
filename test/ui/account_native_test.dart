@@ -157,7 +157,7 @@ void main() {
     expect(find.text(_myKey), findsNothing, reason: 'the key is masked until asked for');
     expect(find.byKey(const Key('devices-key-hidden')), findsOneWidget);
     expect(find.byKey(const Key('devices-key-copy')), findsOneWidget, reason: 'copy is one tap: the key need not be on screen first');
-    expect(find.text('One key per phone. No account or sign-in needed.'), findsOneWidget, reason: 'the intro is one short line');
+    expect(find.text('Each phone has its own key.'), findsOneWidget, reason: 'the intro is one short line');
     expect(find.byKey(const Key('devices-this-next')), findsNothing, reason: 'a working key needs no next step');
     expect(find.textContaining('Works · no uploads yet · ends in 1234'), findsOneWidget, reason: 'no "created never · last upload never"');
     expect(find.byKey(const Key('devices-profile-website')), findsOneWidget, reason: 'the account note has its button to the website');

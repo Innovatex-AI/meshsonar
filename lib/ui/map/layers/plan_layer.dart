@@ -139,6 +139,7 @@ class PlanNodesLayer extends StatelessWidget {
     final t = Theme.of(context);
     return MarkerLayer(
       key: const Key('plan-layer'),
+      rotate: true,
       markers: [
         for (final n in nodes)
           Marker(

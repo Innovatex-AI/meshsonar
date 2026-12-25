@@ -58,6 +58,7 @@ class ObserverLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final at = (now ?? DateTime.now)().toUtc();
     return MarkerLayer(
+      rotate: true,
       markers: [
         for (final o in observers)
           if (showMobile && observerHasPosition(o) && o.mobile && observerOpacity(o, at) > 0)

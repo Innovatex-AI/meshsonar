@@ -208,6 +208,33 @@ void main() {
       expect(probe.badgeTaps, hasLength(1));
     });
 
+    testWidgets('on a turned map (heading-up) a pin still stands upright: its head is above its point on the screen', (t) async {
+      final s = await source(t, roster: [row(k('a'), 40.0, -83.0)]);
+      final probe = Probe();
+      await t.pumpWidget(harness(probe, [(s, kRosterLayerId)]));
+      await settle(t);
+      for (final deg in [0.0, 90.0, 200.0]) {
+        probe.controller.rotate(deg);
+        await settle(t);
+        final p = painterOf(t);
+        final it = p.scene.singles.single;
+        final lift = p.theme.headLift(it.variant, it.iconScale);
+        expect(lift, greaterThan(10), reason: 'the default symbol is a pin');
+        final tip = probe.controller.camera.latLngToScreenOffset(const LatLng(40.0, -83.0));
+        final past = lift + 15; // reached through the head only
+        probe.hits.clear();
+        await t.tapAt(tip - Offset(0, past));
+        await t.pump();
+        expect(probe.hits, hasLength(1), reason: 'above the point at $deg degrees');
+        probe.hits.clear();
+        for (final off in [Offset(past, 0), Offset(-past, 0), Offset(0, past)]) {
+          await t.tapAt(tip + off);
+          await t.pump(const Duration(milliseconds: 500));
+        }
+        expect(probe.hits, isEmpty, reason: 'nothing beside or below the point at $deg degrees');
+      }
+    });
+
     testWidgets('overlapping hit areas: the nearest centre within 14 pt wins, a badge wins otherwise', (t) async {
       // A roster single and a drive badge 20 px apart (z15: about 1 m is 3.7 px at 40 degrees; use 0.00006 deg).
       final s = await source(t, roster: [row(k('a'), 40.0, -83.0)]);

@@ -7,9 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/conditions_api.dart';
 import 'package:meshsonar/core/units.dart' show Units;
+import 'package:meshsonar/ui/app.dart' show AppScope;
+import 'package:meshsonar/ui/region/region_switcher.dart' show RegionSwitcherSheet;
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/conditions_screen.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
+
+import '../fakes.dart' show Harness;
 
 String sample() => File('test/fixtures/conditions/sample-v1.json').readAsStringSync();
 
@@ -179,6 +183,18 @@ void main() {
     await tester.tap(find.byKey(const Key('conditions-retry')));
     await tester.pumpAndSettle();
     expect(calls, 4, reason: "two requests per load: the spot and the map index");
+  });
+
+  testWidgets('no location and no region: the button opens the list of regions, not another try', (tester) async {
+    final h = Harness()..location.currentFix = () => null;
+    await h.state.init();
+    await tester.pumpWidget(AppScope(state: h.state, child: MaterialApp(theme: meshSonarTheme(Brightness.light), home: const ConditionsScreen())));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on location, or choose a region, to see conditions near you.'), findsOneWidget);
+    expect(find.byKey(const Key('conditions-retry')), findsNothing);
+    await tester.tap(find.byKey(const Key('conditions-region')));
+    await tester.pumpAndSettle();
+    expect(find.byType(RegionSwitcherSheet), findsOneWidget);
   });
 
   for (final scale in [1.0, 3.1]) {

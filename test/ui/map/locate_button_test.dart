@@ -21,7 +21,7 @@ void main() {
     view = MapViewController();
   });
 
-  Widget app({LatLng? position, bool locating = false, PuckController? puck}) => MaterialApp(
+  Widget app({LatLng? position, bool locating = false, bool driving = false, PuckController? puck}) => MaterialApp(
         theme: meshSonarTheme(Brightness.light),
         home: Scaffold(
           body: SizedBox(
@@ -39,6 +39,7 @@ void main() {
               onLayers: () {},
               onLocate: () => asked++,
               locating: locating,
+              driving: driving,
             ),
           ),
         ),
@@ -70,6 +71,26 @@ void main() {
     await t.pump();
     expect(asked, 2, reason: 'every tap locates');
     expect(prefs.headingUp, isFalse);
+  });
+
+  testWidgets('a drive that starts brings the map to the driver, wherever it was looking; a drag during the drive is left alone', (t) async {
+    const me = LatLng(40, -83);
+    await t.pumpWidget(app(position: me));
+    await t.pumpAndSettle();
+    await t.drag(find.byKey(const Key('map')), const Offset(0, -300));
+    await t.pumpAndSettle();
+    view.map.move(const LatLng(22, -82.6), 7);
+    await t.pumpAndSettle();
+    await t.pumpWidget(app(position: me, driving: true));
+    await t.pumpAndSettle();
+    expect(view.map.camera.visibleBounds.contains(me), isTrue);
+    expect(view.map.camera.zoom, greaterThan(11));
+    await t.drag(find.byKey(const Key('map')), const Offset(0, -300));
+    await t.pumpAndSettle();
+    final there = view.map.camera.center;
+    await t.pumpWidget(app(position: const LatLng(40.001, -83), driving: true));
+    await t.pumpAndSettle();
+    expect(view.map.camera.center.latitude, closeTo(there.latitude, 1e-6));
   });
 
   testWidgets('a spinner rings the button while a fix is awaited; the fix moves the camera, zooming in from an overview', (t) async {

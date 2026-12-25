@@ -73,6 +73,7 @@ List<Widget> linkLineLayers(BuildContext context, LinkSet set, {required bool la
     if (labelled.isNotEmpty)
       MarkerLayer(
         key: const Key('link-labels'),
+        rotate: true,
         markers: [
           for (final e in labelled)
             Marker(

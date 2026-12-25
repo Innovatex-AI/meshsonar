@@ -14,6 +14,7 @@ import 'package:meshsonar/radio/caps.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/ui/app.dart' show AppScope;
 import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
+import 'package:meshsonar/ui/msradio/ms_b_firmware_screen.dart';
 import 'package:meshsonar/ui/msradio/ms_common.dart' show MsValueRow;
 import 'package:meshsonar/ui/msradio/ms_log_screen.dart';
 import 'package:meshsonar/ui/msradio/ms_overview_screen.dart';
@@ -22,11 +23,17 @@ import 'package:meshsonar/ui/msradio/ms_pairing_screen.dart';
 import 'package:meshsonar/ui/msradio/ms_radio_host.dart';
 import 'package:meshsonar/ui/msradio/ms_radio_page.dart';
 import 'package:meshsonar/ui/msradio/ms_sharing_screen.dart';
+import 'package:meshsonar/ui/radio/radio_page.dart' show RadioPage;
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart' show ToolMap;
+import 'package:meshsonar/ui/tools/tools_host.dart' show ToolsHostScope;
+import 'package:meshsonar/radio/tools/radio_tools.dart' show RadioTools;
 
 import '../fakes.dart' show Harness;
+import '../../support/device_radio_fake.dart';
 import '../../support/real_io.dart';
+import '../../support/tools_rig.dart';
+import '../../support/tools_ui_rig.dart' show FakeToolsHost;
 
 RadioCaps capsFor(String ver) => RadioCaps.fromDeviceInfo(DeviceInfoFrame(firmwareVerCode: 10, firmwareVersion: ver, manufacturer: 'Heltec V4 TFT'));
 final RadioCaps msCaps = capsFor('v1.18.0-ms0.1.0');
@@ -176,6 +183,23 @@ void main() {
       await tester.tap(find.byKey(const Key('more-meshsonar-radio')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ms-radio-page')), findsOneWidget);
+    });
+
+    testWidgets('Radio settings, Firmware: a MeshSonar radio opens its own page, not the MeshCore flasher', (tester) async {
+      final rig = Rig();
+      final c = await rig.paired(tester);
+      MsRadioHost.debugLink = (_) => MsRadioLink(caps: msCaps, key: rig.radio.keyHex, sign: rig.radio.sign);
+      MsRadioHost.debugMake = (_) => c;
+      final host = FakeToolsHost()..toolsValue = RadioTools(DeviceRadioFake(), testArbiter());
+      await pumpHome(tester, ToolsHostScope(host: host, child: const RadioPage()), h: Harness());
+      tester.view.physicalSize = Size(phone.width * 3, 3600 * 3); // tall: the list builds only what is near the screen
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.text('Opens the MeshCore flasher'), findsNothing);
+      await tester.tap(find.byKey(const Key('row-firmware')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MsBFirmwareScreen), findsOneWidget);
+      expect(host.openedUrls, isEmpty);
     });
 
     testWidgets('chip: Paired with a stored token, Not on Wi-Fi when the radio cannot be reached', (tester) async {

@@ -396,6 +396,7 @@ class _SetupScreenState extends State<SetupScreen> {
           trailing: Switch.adaptive(
             key: const Key('setup-link-switch'),
             value: _linkAfter,
+            activeTrackColor: Theme.of(context).colorScheme.primary,
             onChanged: (v) => setState(() => _linkAfter = v),
           ),
         ),

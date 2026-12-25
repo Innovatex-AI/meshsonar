@@ -165,6 +165,7 @@ class MeshTrackPanelRow extends StatelessWidget {
               child: CupertinoSwitch(
                 key: const Key('mt-panel-share'),
                 value: share,
+                activeTrackColor: Theme.of(context).colorScheme.primary,
                 onChanged: !enabled
                     ? null
                     : (v) {
