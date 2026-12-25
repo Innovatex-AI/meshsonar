@@ -84,7 +84,12 @@ final _never = RegExp(
 final _appScreen = RegExp(r'^_?[A-Z]\w*(Screen|Page|Sheet|Dialog|Tab|View|Panel|List|Editor|Form)$');
 
 /// Keys of rows that differ only by which region, person or node they stand for.
-final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community)-');
+final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community|plan-list-node|plan-drag|link-[ab])-');
+
+/// The Layers and Legend panels are the same ones on every map: what one map's walk pressed there, the others leave.
+final _panels = RegExp(r'^(legend-|layers?-|map-look-|base-map-|map-colour-|map-panel-drive\.|~(Names|Repeaters|This region|Everywhere|Map guide|This drive|Ping dots|Friends|Observers)~|standard~|colour_blind~)');
+final _maps = RegExp(r'^(map|map:layers|drive|tools:planner.*)$');
+final _panelDone = <String, String>{};
 
 /// Flutter's own widgets with such a name.
 final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet)$');
@@ -567,6 +572,8 @@ class _Crawler {
       }
       final key = '$screen|${x.item.id}';
       if (_before.contains(key)) return;
+      final panel = _maps.hasMatch(_root) && _panels.hasMatch(x.item.id);
+      if (panel && (_panelDone[x.item.id] ?? _root) != _root) return;
       var i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
@@ -589,6 +596,7 @@ class _Crawler {
       final inside = find.byKey(const Key('in-place-back')).hitTestable().evaluate().isNotEmpty;
       final face = _face(t), px = await _pixels(t), depth0 = _routeDepth(t), name0 = _screenName(t), tab0 = ShellController.active?.tab;
       taps++;
+      if (panel) _panelDone[x.item.id] ??= _root;
       _note('T', key);
       await t.tapAt(i.center);
       await pumpFor(t, const Duration(milliseconds: 1100));
@@ -658,13 +666,18 @@ class _Crawler {
       final where = {'root': l.root, 'screen': l.screen, 'path': l.trail, 'kind': l.x.item.kind, 'label': l.x.item.label, 'id': l.x.item.id, 'in': l.x.item.around, 'late': true};
       try {
         await ready();
-        // A switch on the way opens its sheet only when it goes off: the second time round it does.
-        var ok = await _go(l.path) || await _go(l.path);
-        for (final b in l.x.before) {
-          ok = ok && await _step(b, 0);
+        var ok = false;
+        _Item? i;
+        // A switch on the way opens its sheet only when it goes off, and a panel may be open already: the second time round it is the
+        // other way about.
+        for (var n = 0; n < 2 && i == null; n++) {
+          ok = await _go(l.path);
+          for (final b in l.x.before) {
+            ok = ok && await _step(b, 0, seconds: n == 0 ? 8 : 3);
+          }
+          i = ok ? await _find(l.x.item.id, l.x.scroll, seconds: n == 0 ? 8 : 3) : null;
         }
-        var i = ok ? await _find(l.x.item.id, l.x.scroll) : null;
-        for (var n = 0; ok && i == null && n < 3; n++) {
+        for (var n = 0; ok && i == null && n < 1; n++) {
           await pumpFor(t, const Duration(seconds: 1));
           i = await _find(l.x.item.id, l.x.scroll);
         }
