@@ -3,9 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 147] — Every screen, setting and word looked at one by one
+## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
 
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.
+- **The MeshSonar radio page carries on after a drop**: it kept asking the old Bluetooth link until you left the page. Right after a connect it waits for the radio instead of saying "Not on Wi-Fi".
+- **Drive report**: one 5% step of the iPhone's battery is no longer called a 5% drop; "1 cell", "1 repeater".
 - **A chat keeps its name** when its contact is removed. It turned into part of a key.
 - **Large text**: button words stay centered when they wrap, the Now / New frequency table is a list, and short fields that sat side by side stack.
 - **Found on a real iPhone, iPad, V4 and a standard MeshCore 1.19.0 radio, over Bluetooth**:

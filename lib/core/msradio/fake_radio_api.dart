@@ -204,6 +204,12 @@ class FakeMsRadio {
   /// The same radio over Bluetooth: its answers cut into companion frames and joined again. [knows] false: firmware
   /// without settings over Bluetooth.
   http.Client bluetoothClient({bool knows = true}) {
+    final api = bluetoothApi(knows: knows);
+    return MsBtClient(() => api);
+  }
+
+  /// One Bluetooth link to this radio.
+  RadioBtApi bluetoothApi({bool knows = true}) {
     final pushes = StreamController<Uint8List>.broadcast();
     final refusals = StreamController<int>.broadcast();
     final join = BtApiJoiner(BtApiCode.request);
@@ -229,7 +235,7 @@ class FakeMsRadio {
       encodeBtApiResponse(m.id, a.statusCode, a.bodyBytes).forEach(pushes.add);
     }
 
-    return MsBtClient(RadioBtApi(write: write, pushes: pushes.stream, refusals: refusals.stream));
+    return RadioBtApi(write: write, pushes: pushes.stream, refusals: refusals.stream);
   }
 
   /// A DNS-SD browser that finds this radio (and [others]).
