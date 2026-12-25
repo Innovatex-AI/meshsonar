@@ -357,7 +357,7 @@ until the person turns them on. The flow follows MeshCore One (behaviour only, n
 Free, for the owner of the repeater. Files: `lib/ui/radios/` (`repeaters_screen.dart`, `admin_launcher.dart`, `repeater_admin/*`,
 `rooms/*`), logic in `lib/radio/repeater_*.dart` and `lib/app/room_sessions.dart`.
 
-**Where.** More > Radio > Repeaters and Rooms (every repeater and room your radio knows, plus the ones you claimed), or the Dashboard tile on a
+**Where.** More > Radio > Repeaters and Rooms (every repeater and room your radio knows, plus the ones you claimed), or the Administer tile on a
 repeater's profile; "Administer this repeater" on a repeater's sheet (map and Network); a room contact in Chat opens its conversation with a join bar.
 Needs a connected radio that can do it (the built-in Simulator cannot: it has no repeaters, and the screen says so).
 

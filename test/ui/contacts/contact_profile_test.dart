@@ -144,7 +144,7 @@ void main() {
       expect(find.text('2 min ago · 1.8 s'), findsOneWidget);
     });
 
-    tw('repeater: Dashboard tile opens admin, Claim shown, no Message', (tester) async {
+    tw('repeater: Administer tile opens admin, Claim shown, no Message', (tester) async {
       setScreen(tester);
       await rig.withContacts(5);
       await pumpProfile(tester, rig, keyN(5));

@@ -72,7 +72,7 @@ List<ProfileTile> profileTiles(
           enabled: connected, reason: connected ? null : needRadio, comingSoon: true));
     case ContactType.repeater:
       if (canAdmin) {
-        out.add(ProfileTile(ProfileTileId.dashboard, 'Dashboard', AppSymbols.gauge,
+        out.add(ProfileTile(ProfileTileId.dashboard, 'Administer', AppSymbols.gauge,
             enabled: connected, reason: connected ? null : 'Connect your radio to log in.'));
       }
       out.add(ping());
