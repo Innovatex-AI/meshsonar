@@ -379,17 +379,29 @@ void main() {
     });
 
     adminTest('Sync clock on a repeater that is ahead offers the restart that sets it back, and does both', (tester) async {
-      final d = await openDash(tester);
-      d.rig.rep.clockOffsetSecs = 900;
+      final d = await openDash(tester, setup: (r) => r.clockOffsetSecs = 900);
       await tapTab(tester, 'settings');
       await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
       await tester.tap(find.byKey(const Key('act-sync-clock')));
       await pumpUntil(tester, () => find.byKey(const Key('act-clock-back-confirm')).evaluate().isNotEmpty);
       await frames(tester);
       expect(d.rig.rep.rebootCount, 0, reason: 'asked first');
+      expect(find.textContaining('Its clock is 15 min ahead'), findsOneWidget);
       await tester.tap(find.byKey(const Key('act-clock-back-confirm')));
       await pumpUntil(tester, () => d.rig.rep.rebootCount == 1 && d.rig.rep.clockOffsetSecs.abs() < 5);
       expect(d.rig.rep.clockOffsetSecs.abs(), lessThan(5));
+    });
+
+    adminTest('Sync clock on a clock that is right says so and never offers a restart', (tester) async {
+      final d = await openDash(tester);
+      d.rig.rep.clockOffsetSecs = 1; // MeshCore refuses a sync that is not later than its own clock
+      await tapTab(tester, 'settings');
+      await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
+      await tester.tap(find.byKey(const Key('act-sync-clock')));
+      await pumpUntilFound(tester, find.text('The clock is already right.'));
+      expect(find.text('The clock is already right.'), findsOneWidget);
+      expect(find.byKey(const Key('act-clock-back-confirm')), findsNothing);
+      expect(d.rig.rep.rebootCount, 0);
     });
 
     adminTest('a frequency the firmware reports as 910.5250244 reads 910.525 MHz', (tester) async {
