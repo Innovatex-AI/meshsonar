@@ -284,7 +284,7 @@ class OverviewContent extends StatelessWidget {
             children: [
               Expanded(
                 child: _Card(
-                  label: 'Repeaters known',
+                  label: 'Repeaters, 14 days',
                   value: _n(o.repeaters),
                   valueKey: const Key('stat-repeaters'),
                   tapKey: const Key('stat-repeaters-open'),

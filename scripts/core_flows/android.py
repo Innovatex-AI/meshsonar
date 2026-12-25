@@ -197,7 +197,7 @@ def connect():
     if not (gone("Connect over Wi-Fi", 40) or seen("Disconnect", 5)):
         raise Miss("did not connect")
     # A new install is asked for a name and an antenna now. "Not now": a test run must not make an account on the server.
-    if seen("Set up MeshSonar", 8):
+    if seen("Name on the map", 8):
         tap("Not now")
     seen("antenna set up?", 3)
     close_questions()

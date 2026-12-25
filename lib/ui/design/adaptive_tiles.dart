@@ -18,6 +18,11 @@ import 'app_symbols.dart';
 /// True from about AX2 (body text 1.9x) up: the size where icon columns cost more than they help on a phone.
 bool largeAccessibilityText(BuildContext context) => MediaQuery.textScalerOf(context).scale(17) >= 17 * 1.9;
 
+/// [name] with places to break at the largest text: "OH.FRA.KnollsRepeater" then wraps after a dot, not inside "Knolls".
+/// Other sizes get the name as it is.
+String nameToWrap(BuildContext context, String name) =>
+    largeAccessibilityText(context) ? name.replaceAllMapped(RegExp(r'[._/&-](?=\S)'), (m) => '${m[0]}\u200B') : name;
+
 bool _isChevron(Widget? w) {
   if (w is CupertinoListTileChevron) return true;
   if (w is AppSymbolIcon) return w.symbol == AppSymbols.chevronRight;

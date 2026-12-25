@@ -586,7 +586,7 @@ class _PlanImportSheetState extends State<PlanImportSheet> {
           maxLines: 6,
           keyboardType: TextInputType.multiline,
           decoration: InputDecoration(
-            labelText: 'Link, code or contacts list',
+            label: const Text('Link, code or contacts list', maxLines: 3),
             border: const OutlineInputBorder(),
             errorText: _error,
             errorMaxLines: 4,

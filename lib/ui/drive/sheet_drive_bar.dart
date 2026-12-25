@@ -2,14 +2,18 @@
 // on a phone, so while a drive runs this bar takes the Dock's place under them: the shell's own mini drive bar (status,
 // time driven, Stop with its usual confirm; lib/ui/shell/mini_drive_bar.dart) with the Dock's Ping button beside it. No third
 // Stop surface is built: Stop is the mini bar's. Tapping the bar's body brings the Drive panel back ([onOpen]).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_state.dart';
 import '../shell/mini_drive_bar.dart';
 import 'panel/panel_dock.dart' show PingCircle, PingDebounce;
 
-/// Height of the bar: the mini drive bar's.
-const double kSheetDriveBarHeight = miniDriveBarHeight;
+/// Height of the bar: the mini drive bar's, which grows with the text up to the 1.6x that bar stops at (its two lines did
+/// not fit in 56 pt at the largest sizes).
+double sheetDriveBarHeight(BuildContext context) =>
+    math.max(miniDriveBarHeight, 11 + 35 * MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6).scale(17) / 17);
 
 class SheetDriveBar extends StatelessWidget {
   final AppState state;
@@ -30,7 +34,7 @@ class SheetDriveBar extends StatelessWidget {
       key: const Key('sheet-drive-bar'),
       color: t.colorScheme.surfaceContainerHigh,
       child: SizedBox(
-        height: kSheetDriveBarHeight,
+        height: sheetDriveBarHeight(context),
         child: Row(
           children: [
             if (ping)
@@ -38,12 +42,12 @@ class SheetDriveBar extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(left: 8 + MediaQuery.paddingOf(context).left),
                 child: SizedBox(
-                  width: kSheetDriveBarHeight,
-                  height: kSheetDriveBarHeight,
+                  width: miniDriveBarHeight,
+                  height: miniDriveBarHeight,
                   child: FittedBox(child: PingCircle(state: state, debounce: debounce, onPing: onPing)),
                 ),
               ),
-            Expanded(child: MiniDriveBar(onOpen: onOpen)),
+            Expanded(child: MiniDriveBar(onOpen: onOpen, beside: ping ? 8 + miniDriveBarHeight : 0)),
           ],
         ),
       ),

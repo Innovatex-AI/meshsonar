@@ -25,7 +25,7 @@ String friendlyError(Object e, {String action = 'That'}) {
     if (e.status! >= 500) {
       return 'The server had a problem (${e.status}). Your data is safe on this phone; try again later.';
     }
-    return e.message.isEmpty ? '$action failed.' : e.message;
+    return e.message.isEmpty ? '$action failed.' : serverSentence(e.message);
   }
   if (e is SocketException || e is HttpException) {
     return 'Can\'t reach the server. Check your signal; your data is safe on this phone.';
@@ -47,6 +47,25 @@ String friendlyError(Object e, {String action = 'That'}) {
   // Keep it to one short line.
   final firstLine = cleaned.split('\n').first;
   return firstLine.length > 160 ? '$action failed.' : '$action failed: $firstLine';
+}
+
+/// Why the server did not do something, as a sentence to put after "Could not save.": never the network library's own text.
+String serverReason(CmatException e) => switch (e.status) {
+      null => 'No connection to the server.',
+      429 => 'The server is busy. Try again in a minute.',
+      >= 500 => 'The server had a problem. Try again later.',
+      _ => serverSentence(e.message),
+    };
+
+/// The server's or the client's short error text ("server sent an unreadable answer") as a sentence.
+String serverSentence(String m) {
+  final s = m.trim();
+  if (s.isEmpty) return 'The server refused it.';
+  if (RegExp(r'^server (sent|did not return)').hasMatch(s)) return 'The server sent something unreadable.';
+  final code = RegExp(r'^server answered (\d+)').firstMatch(s);
+  if (code != null) return 'The server answered with an error (${code[1]}).';
+  final up = s[0].toUpperCase() + s.substring(1);
+  return RegExp(r'[.!?]$').hasMatch(up) ? up : '$up.';
 }
 
 /// Shown when a problem report can't be sent for a reason signal will fix; the report stays saved on the phone.

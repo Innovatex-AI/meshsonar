@@ -15,6 +15,7 @@ import '../../app.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
 import '../packets/packet_detail_screen.dart' show openNetworkPacket;
 import '../packets/packet_ui.dart' show dotJoin;
+import '../../settings/settings_kit.dart' show segmentLabel;
 
 /// The name typed last in this app run, so leaving and coming back keeps it.
 String? _lastName;
@@ -135,7 +136,7 @@ class _MyMessagesPanelState extends State<MyMessagesPanel> {
           SegmentedButton<String>(
             key: const Key('my-messages-window'),
             showSelectedIcon: false,
-            segments: [for (final (w, label) in senderReachWindows) ButtonSegment(value: w, label: Text(label))],
+            segments: [for (final (w, label) in senderReachWindows) ButtonSegment(value: w, label: segmentLabel(label))],
             selected: {_window},
             onSelectionChanged: (v) {
               setState(() => _window = v.first);

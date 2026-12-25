@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/packets_api.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 import '../../design/app_type.dart';
 import '../../theme.dart';
 import 'packet_context.dart';
@@ -122,7 +123,7 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
     return Scaffold(
       key: const Key('decode-packet-screen'),
       appBar: AppBar(title: const Text('Packet decoder')),
-      body: Column(children: [
+      body: PageColumn(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -160,8 +161,8 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
             // Two thumb-sized buttons side by side: with an empty field the main one is Paste (it decodes straight away).
             Row(children: [
               Expanded(
-                child: SizedBox(
-                  height: 48,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: _hex.text.trim().isEmpty
                       ? FilledButton.icon(key: const Key('decode-paste'), onPressed: _busy ? null : _paste, icon: const Icon(Icons.content_paste), label: const Text('Paste and decode'))
                       : FilledButton.icon(key: const Key('decode-run'), onPressed: _busy ? null : _decode, icon: const Icon(Icons.manage_search), label: const Text('Decode')),
@@ -169,8 +170,8 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
               ),
               if (_hex.text.trim().isNotEmpty) ...[
                 const SizedBox(width: Gap.s),
-                SizedBox(
-                  height: 48,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
                   child: OutlinedButton.icon(key: const Key('decode-paste'), onPressed: _busy ? null : _paste, icon: const Icon(Icons.content_paste), label: const Text('Paste')),
                 ),
               ],
@@ -208,7 +209,7 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
                 ])
               : PacketDetailBody(key: ValueKey('decode-${r.hash}-${r.source.name}'), d: r, expandSections: true),
         ),
-      ]),
+      ])),
     );
   }
 }

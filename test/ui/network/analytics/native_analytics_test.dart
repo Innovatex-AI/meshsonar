@@ -146,7 +146,7 @@ void main() {
       // The server sends one row per type number without a name; they are one row here.
       expect(find.byKey(const Key('overview-type-UNKNOWN')), findsOneWidget);
       expect(find.text('Other'), findsOneWidget);
-      // The amber "132 Repeaters known" is neutral now (W1-A: amber only for warnings).
+      // The amber "repeaters card" is neutral now (W1-A: amber only for warnings).
       final rep = t.widget<Text>(find.byKey(const Key('stat-repeaters')));
       expect(rep.style?.color, isNot(MeshSonarColors.of(t.element(find.byKey(const Key('stat-repeaters')))).warning));
       expect(t.takeException(), isNull);

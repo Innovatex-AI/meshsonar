@@ -19,6 +19,7 @@ import 'ping_detail_sheet.dart';
 import 'repeater_detail_sheet.dart';
 import 'repeater_widgets.dart';
 import 'widgets.dart';
+import 'settings/settings_kit.dart' show segmentLabel;
 
 void openPingLog(BuildContext context, {String? sessionId}) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PingLogScreen(sessionId: sessionId)));
@@ -146,8 +147,8 @@ class _PingLogScreenState extends State<PingLogScreen> {
               selectedForegroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
             ),
             segments: [
-              ButtonSegment(value: _Tab.pings, label: Text('Pings', key: const Key('log-tab-pings'))),
-              ButtonSegment(value: _Tab.repeaters, label: Text('Repeaters', key: const Key('log-tab-repeaters'))),
+              ButtonSegment(value: _Tab.pings, label: segmentLabel('Pings', key: const Key('log-tab-pings'))),
+              ButtonSegment(value: _Tab.repeaters, label: segmentLabel('Repeaters', key: const Key('log-tab-repeaters'))),
             ],
             selected: {_tab},
             onSelectionChanged: (v) => setState(() => _tab = v.first),

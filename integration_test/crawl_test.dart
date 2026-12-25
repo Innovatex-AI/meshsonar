@@ -937,7 +937,11 @@ void main() {
     if ((Platform.environment['CRAWL_DARK'] ?? const String.fromEnvironment('CRAWL_DARK')) == '1') t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
     final prev = FlutterError.onError;
-    FlutterError.onError = (d) => note(d.exception, d.stack);
+    FlutterError.onError = (d) {
+      note(d.exception, d.stack);
+      // Which widget did not fit, and the line that made it.
+      if ('${d.exception}'.contains('overflowed')) _say('ERR where ${d.toString().split('\n').where((l) => l.contains('.dart:') || l.contains('creator:')).take(4).join(' | ')}');
+    };
     // An error nobody awaits (a request cancelled when its page closes) ends a test at once. The app runs on after it, and so does
     // the walk: it has its own zone, which notes the error against what was tapped.
     final done = Completer<(Object, StackTrace)?>();

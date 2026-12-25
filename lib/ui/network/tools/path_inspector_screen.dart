@@ -17,6 +17,7 @@ import '../analytics/in_place_header.dart';
 import 'tool_common.dart';
 import 'tool_path_spec.dart';
 import '../../../core/hop_words.dart';
+import '../../settings/settings_kit.dart' show segmentLabel;
 
 class PathInspectorScreen extends StatefulWidget {
   final String baseUrl;
@@ -125,7 +126,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             onSubmitted: (_) => _run(),
             style: const TextStyle(fontFamily: 'monospace'),
             decoration: InputDecoration(
-              labelText: 'Hops from a packet, in order',
+              label: Text('Hops from a packet, in order', maxLines: 3),
               hintText: 'a1 3f c4',
               helperText: 'The Short IDs in a packet\'s path. Spaces, commas or > between them.',
               helperMaxLines: 2,
@@ -161,8 +162,8 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
               key: const Key('path-hash-size'),
               showSelectedIcon: false,
               style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 44))),
-              segments: const [
-                ButtonSegment(value: 1, label: Text('2 characters')),
+              segments: [
+                ButtonSegment(value: 1, label: segmentLabel('2 characters')),
                 ButtonSegment(value: 2, label: Text('4')),
                 ButtonSegment(value: 3, label: Text('6')),
               ],

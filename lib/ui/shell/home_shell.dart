@@ -748,7 +748,9 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                     const VerticalDivider(width: 1),
                   ],
-                  Expanded(child: content),
+                  // Its own semantic node: a page of the tabs with their own navigator (Tools, Settings) hides what was painted before
+                  // it, and that was the rail, so VoiceOver had no tabs there (iPad, 2026-12-25).
+                  Expanded(child: Semantics(container: true, explicitChildNodes: true, child: content)),
                 ]);
               })),
               bottomNavigationBar: wide || immersive

@@ -11,6 +11,7 @@ import '../core/api.dart';
 import '../core/driver_settings.dart';
 import '../core/privacy_zone_store.dart';
 import '../core/privacy_zones.dart';
+import 'messages.dart';
 
 /// Whether the server takes zones (`site-config.capabilities.driverPrivacy`).
 enum ZoneSupport { unknown, yes, no }
@@ -145,7 +146,7 @@ class PrivacyZonesController extends ChangeNotifier {
       await _commit(_state.copyWith(purge: const []), send: false);
       return r;
     } catch (e) {
-      error = e is CmatException ? e.message : 'The server could not be reached.';
+      error = e is CmatException ? serverReason(e) : 'No connection to the server.';
       _notify();
       return null;
     }
@@ -227,7 +228,7 @@ class PrivacyZonesController extends ChangeNotifier {
         return _set(ZoneSyncStatus.unsupported); // an older server answers 404 for the endpoint
       }
       if (s == 400 || s == 401 || s == 403) {
-        error = s == 401 ? 'The server does not know this phone.' : e.message;
+        error = s == 401 ? 'The server does not know this phone.' : serverReason(e);
         return _set(ZoneSyncStatus.rejected);
       }
       _set(_state.pending ? ZoneSyncStatus.offline : ZoneSyncStatus.idle); // offline, 429, 5xx: tried again at the next trigger

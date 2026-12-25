@@ -76,7 +76,7 @@ class MsChip extends StatelessWidget {
       MsLinkStep.notOnWifi || MsLinkStep.wrongRadio => (m.warning, m.onWarning),
     };
     return Semantics(
-      label: state.overBluetooth ? 'Connected over Bluetooth' : 'Wi-Fi: ${state.chip}',
+      label: state.away ? 'Not connected' : state.overBluetooth ? 'Connected over Bluetooth' : 'Wi-Fi: ${state.chip}',
       excludeSemantics: true,
       child: Container(
         key: const Key('ms-chip'),
@@ -176,6 +176,7 @@ class MsNotReady extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final step = unreachable ? MsLinkStep.notOnWifi : c.state.step;
+    if (c.state.away) return const MsAway();
     if (step == MsLinkStep.idle || step == MsLinkStep.finding) {
       return const Padding(
         key: Key('ms-finding'),
@@ -280,6 +281,9 @@ class _MsLiveState<T> extends State<MsLive<T>> {
   MsRadioError? _error;
   String? _refreshError;
   bool _busy = false;
+
+  /// The radio was away: read again when it is back.
+  bool _wasAway = false;
   DateTime? _asked;
 
   @override
@@ -288,7 +292,11 @@ class _MsLiveState<T> extends State<MsLive<T>> {
     _sub = widget.c.states.listen((s) {
       if (!mounted) return;
       setState(() {});
-      if (s.paired && !_has && !_busy) unawaited(_load());
+      if (s.away) _wasAway = true;
+      if (s.paired && (!_has || _wasAway) && !_busy) {
+        _wasAway = false;
+        unawaited(_load());
+      }
     });
     if (widget.c.state.step == MsLinkStep.idle) unawaited(widget.c.connect());
     if (widget.c.state.paired) unawaited(_load());
@@ -367,6 +375,28 @@ class _MsLiveState<T> extends State<MsLive<T>> {
     return widget.builder(
       context,
       MsLiveData<T>(_data as T, _load, (d) => setState(() => _data = d), _refreshError),
+    );
+  }
+}
+
+/// The Bluetooth link is gone. Every page of the radio carries on by itself when it is back.
+class MsAway extends StatelessWidget {
+  const MsAway({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Padding(
+      key: const Key('ms-away'),
+      padding: const EdgeInsets.all(Gap.xl),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.bluetooth_disabled_rounded, size: 40, color: t.colorScheme.onSurfaceVariant),
+        const SizedBox(height: Gap.s),
+        Text('Radio not connected', style: t.textTheme.titleMedium, textAlign: TextAlign.center),
+        const SizedBox(height: Gap.xs),
+        Text('This page carries on when the radio is connected again.',
+            style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
+      ]),
     );
   }
 }

@@ -152,6 +152,14 @@ void main() {
       await msBEnd(t, rig);
     });
 
+    test('the last result is gone once the radio runs a newer version than it names', () {
+      const old = 'This radio is up to date (2.4.5 is the newest stable).';
+      expect(msLastResult(const MsOta(fw: '2.4.6', lastResult: old)), isNull);
+      expect(msLastResult(const MsOta(fw: '2.4.5', lastResult: old)), old);
+      expect(msLastResult(const MsOta(fw: '2.4.6', lastResult: 'No Wi-Fi')), 'No Wi-Fi');
+      expect(msLastResult(const MsOta(fw: '2.4.6', lastResult: ' ')), isNull);
+    });
+
     testWidgets('pending verify: "kept after 1 minute of running" with the seconds left; busy shows the radio\'s state text', (t) async {
       msBPhone(t);
       final rig = await MsBRig.paired(t);

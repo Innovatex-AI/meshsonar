@@ -368,8 +368,13 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
       ChannelKind.system => 'Wardrive channel',
     };
     final heard = _heardToday(ch);
-    final letters = ch.name.replaceAll('#', '').trim();
-    final initial = letters.isEmpty ? '#' : letters.characters.first.toUpperCase();
+    // The symbol the channel has in the Chats list.
+    final symbol = switch (ch.kind) {
+      ChannelKind.public => AppSymbols.globe,
+      ChannelKind.hashtag => AppSymbols.numberSign,
+      ChannelKind.private => AppSymbols.lockFill,
+      ChannelKind.system => AppSymbols.waveform,
+    };
     final regionSub = ch.regionScope == null ? 'None: the whole mesh' : ch.regionScope!;
     return Scaffold(
       backgroundColor: col.bg,
@@ -397,7 +402,7 @@ class _ChannelDetailScreenState extends State<ChannelDetailScreen> {
                           height: 72,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(color: col.bubbleOut, borderRadius: BorderRadius.circular(72 * 0.28)),
-                          child: Text(initial, textScaler: TextScaler.noScaling, style: TextStyle(color: col.bubbleOutText, fontSize: 28, fontWeight: FontWeight.w600)),
+                          child: AppSymbolIcon(symbol, size: 34, color: col.bubbleOutText, scaleWithText: false),
                         ),
                         const SizedBox(height: Gap.s),
                         Text(ch.name, key: const Key('channel-title'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.title2.copyWith(color: col.textPrimary)),
@@ -564,5 +569,5 @@ class _Seg extends StatelessWidget {
   final String label;
   const _Seg(this.label);
   @override
-  Widget build(BuildContext context) => ConstrainedBox(constraints: const BoxConstraints(minHeight: 50), child: Center(child: Text(label)));
+  Widget build(BuildContext context) => ConstrainedBox(constraints: const BoxConstraints(minHeight: 50), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))));
 }

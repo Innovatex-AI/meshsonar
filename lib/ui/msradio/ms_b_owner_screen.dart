@@ -51,6 +51,9 @@ class MsBOwnerScreen extends StatefulWidget {
 class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
   MsOwner? _owner;
   String? _error, _note;
+
+  /// [_error] is from reading the page, not from an action: the next good read takes it away.
+  bool _loadFailed = false;
   bool _loading = true, _acting = false, _started = false;
 
   MsRadioApi? get _api => widget.c.api;
@@ -79,7 +82,8 @@ class _MsBOwnerScreenState extends State<MsBOwnerScreen> {
     setState(() {
       _loading = false;
       if (o != null) _owner = o;
-      if (err != null) _error = err;
+      if (err != null || _loadFailed) _error = err;
+      _loadFailed = err != null;
     });
   }
 

@@ -147,7 +147,7 @@ void main() {
       h.proof.offerError = const CmatException('There is no such offer for you', status: 404, code: 'not_found');
       await tester.tap(find.byKey(Key('offer-decline-$_offerKey')));
       await rp.settle(tester, () => h.proof.wire.contains('offer $_offerKey decline'));
-      expect(find.text('There is no such offer for you'), findsOneWidget);
+      expect(find.text('There is no such offer for you.'), findsOneWidget);
     });
   });
 
@@ -165,7 +165,7 @@ void main() {
       await tester.tap(find.byKey(Key('phone-show-name-$_phoneKey')));
       await rp.settle(tester, () => h.proof.wire.contains('pref $_phoneKey true'));
       expect(tester.widget<SwitchListTile>(find.byKey(Key('phone-show-name-$_phoneKey'))).value, isFalse);
-      expect(find.text('No such phone observer'), findsOneWidget);
+      expect(find.text('No such phone observer.'), findsOneWidget);
     });
 
     testWidgets('no radio known: the switch is off and disabled, with the hint', (tester) async {
