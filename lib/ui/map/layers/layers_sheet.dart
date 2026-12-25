@@ -397,9 +397,9 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
       subtitle: p.description,
       switchKey: layerSwitchKey(spec.id),
       // A default-on layer the server does not offer shows off and disabled (it cannot draw anything). Otherwise
-      // unsupported/empty layers cannot be switched on, and a layer that is on can always be switched off.
+      // unsupported layers cannot be switched on, and a layer that is on can always be switched off.
       value: on && !unsupported,
-      onChanged: parentOff || unsupported ? null : ((on || status.enabled) ? (onSet ?? (v) => model.setLayer(spec.id, v)) : null),
+      onChanged: parentOff || unsupported ? null : (onSet ?? (v) => model.setLayer(spec.id, v)),
     );
     return [
       if (sub) Padding(padding: const EdgeInsets.only(left: Gap.l), child: tile) else tile,

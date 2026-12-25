@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 143]
+
+- **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.
+
 ## [1.0.26+142] — 2026-12-24 — Real ages on every list, and names instead of IDs
 
 - **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.

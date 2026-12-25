@@ -307,6 +307,20 @@ void main() {
       expect(t.widget<Switch>(find.byKey(const Key('layer-hexes'))).value, isTrue);
     });
 
+    testWidgets('a layer with nothing to draw goes off and on again', (t) async {
+      final m = await openSheet(t);
+      final empty = [for (final id in ['repeaters', 'measured', 'observers', 'heard']) if (m.statusOf(id).availability == LayerAvailability.empty) id];
+      expect(empty, contains('repeaters'), reason: 'no region picked: no repeaters');
+      final sw = find.byKey(const Key('layer-region-repeaters'));
+      await t.ensureVisible(sw);
+      await t.tap(sw);
+      await t.pumpAndSettle();
+      expect(m.layerState.isOn('repeaters'), isFalse);
+      await t.tap(sw);
+      await t.pumpAndSettle();
+      expect(m.layerState.isOn('repeaters'), isTrue);
+    });
+
     testWidgets('a layer that is off shows the definition hint; Predicted / Heard say they are not on an old server', (t) async {
       final m = await openSheet(t);
       expect(m.layerState.isOn('network'), isFalse);

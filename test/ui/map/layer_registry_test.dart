@@ -176,7 +176,7 @@ void main() {
       expect(st(MapFeedState.stale, 10), const LayerStatus(LayerAvailability.stale, detail: '10 cells measured · Offline copy', canRetry: true));
       expect(st(MapFeedState.unsupported, 0), const LayerStatus(LayerAvailability.unsupported, detail: 'Not available on this server yet'));
       expect(st(MapFeedState.unsupported, 0).enabled, isFalse);
-      expect(st(MapFeedState.ready, 0).enabled, isFalse);
+      expect(st(MapFeedState.ready, 0).enabled, isTrue, reason: 'nothing measured here is no reason to lock the switch');
       expect(st(MapFeedState.failed, 0).enabled, isTrue);
       expect(st(MapFeedState.loading, 0).enabled, isTrue);
     });
@@ -255,7 +255,7 @@ void main() {
       final src = RepeaterMapSource(feed, clock: () => now);
       await t.pump();
       expect(src.statusOf('repeaters').detail, 'Pick a region to see its repeaters');
-      expect(src.statusOf('repeaters').enabled, isFalse);
+      expect(src.statusOf('repeaters').enabled, isTrue, reason: 'the switch keeps working with nothing to draw');
       feed.setRoster(cmh, const [], state: MapFeedState.loading);
       await t.pump();
       expect(src.statusOf('repeaters').detail, 'Loading CMH repeaters…');
