@@ -22,12 +22,11 @@ import '../../charts/chart_frame.dart';
 import '../../charts/time_line_chart.dart';
 import '../../map/map_preview.dart' show MapPreview;
 import '../../map/still/place_map.dart';
-import '../../map/still/still_nodes.dart' show StillNode, stillRepeatersOf;
+import '../../map/still/still_nodes.dart' show stillRepeatersOf;
 import '../../my_repeaters/owner_card.dart';
 import '../../nodes/node_actions.dart' show NodeActionBar;
 import '../../nodes/node_ref.dart';
-import '../../repeaters/neighbour_map.dart';
-import '../../repeaters/paths_map.dart';
+import '../../repeaters/network_maps.dart' show RepeaterMaps;
 import '../../../core/repeater_detail_api.dart' show DailySnr;
 import '../../../core/region_overview_api.dart' show RegionDataState;
 import '../../app.dart' show AppScope;
@@ -47,6 +46,7 @@ import '../keep_loaded.dart';
 import '../packets/packet_ui.dart' show avgSnrText, HopConfidenceBadge, plainServerText, snrText;
 import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLabel;
 import '../tools/prefix_tool_screen.dart';
+import 'node_links.dart';
 import 'node_routes.dart';
 import 'node_ui.dart';
 import 'checkup_card.dart';
@@ -160,8 +160,7 @@ class NodePageBody extends StatelessWidget {
       positionHidden: hidden,
     );
     final relay = d.role == 'repeater' || d.role == 'room';
-    final links = _links(context);
-    final paths = pathsThrough(page.paths ?? const [], d.key);
+    final links = nodeLinks(context, page, regionSlug: regionSlug);
     return ListView(
       key: const Key('node-page'),
       physics: const AlwaysScrollableScrollPhysics(),
@@ -170,30 +169,18 @@ class NodePageBody extends StatelessWidget {
         if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
         // First: what it is, whether it is alive, where it is, and what you can do with it.
         _identity(context, d, hidden),
-        // Dec 11 2026: the check-up (verdict, findings, what to do) right under the name, the same answer as the website.
-        if ((d.role == 'repeater' || d.role == 'room') && page.checkup != null) CheckupCard(page.checkup!),
-        // MAP slice 5: the node's small map (page `node`), when the definition presets one. A repeater or room with neighbors whose
-        // positions are public gets the map of its links; anything else with a public position gets the one-place map.
-        if (MapPreview.presetOf('node') != null)
-          if (relay && links.any((l) => l.onMap.point != null))
-            Padding(
-              key: const Key('node-map'),
-              padding: const EdgeInsets.only(top: Gap.s),
-              child: NeighbourMap(
-                name: d.label,
-                lat: hidden ? null : d.position?.lat,
-                lon: hidden ? null : d.position?.lon,
-                neighbours: [for (final l in links) l.onMap],
-                tiles: mapTiles ? null : false,
-                onOpen: (n) => openNetworkNode(context, baseUrl: baseUrl, regionSlug: regionSlug, nodeKey: n.key!),
-              ),
-            )
-          else if (!hidden && d.position != null)
-            Padding(
-              key: const Key('node-map'),
-              padding: const EdgeInsets.only(top: Gap.s),
-              child: StillPlaceMap(page: 'node', role: d.role, name: d.label, lat: d.position!.lat, lon: d.position!.lon, tiles: mapTiles ? null : false, nodeKey: d.key, repeaters: stillRepeatersOf(context, regionSlug: regionSlug)),
-            ),
+        // A repeater or room: the maps of its neighbors and of the paths through it, first. Anything else with a public position
+        // gets the one-place map (MAP slice 5, page `node`, when the definition presets one).
+        if (relay)
+          RepeaterMaps(page: page, baseUrl: baseUrl, regionSlug: regionSlug, tiles: mapTiles ? null : false)
+        else if (MapPreview.presetOf('node') != null && !hidden && d.position != null)
+          Padding(
+            key: const Key('node-map'),
+            padding: const EdgeInsets.only(top: Gap.s),
+            child: StillPlaceMap(page: 'node', role: d.role, name: d.label, lat: d.position!.lat, lon: d.position!.lon, tiles: mapTiles ? null : false, nodeKey: d.key, repeaters: stillRepeatersOf(context, regionSlug: regionSlug)),
+          ),
+        // Dec 11 2026: the check-up (verdict, findings, what to do), the same answer as the website.
+        if (relay && page.checkup != null) CheckupCard(page.checkup!),
         const SizedBox(height: Gap.s),
         NodeActionBar(node: ref),
         // App 1.0: the owner's block (alert for this one, manage over the radio) on a repeater they claimed or starred.
@@ -206,7 +193,6 @@ class NodePageBody extends StatelessWidget {
         if (page.activity != null) ..._activity(context, page.activity!),
         if (page.heardBy != null && page.heardBy!.isNotEmpty) _heardBy(context, page),
         if (links.isNotEmpty || (page.reach?.directObservers.isNotEmpty ?? false)) _neighbours(context, links),
-        if (paths.isNotEmpty) _paths(context, paths, hidden),
         if (page.battery != null || d.batteryMv != null) _battery(context, d, page.battery),
         if (page.clock != null || (d.clockSeverity != null && d.clockSeverity != 'no_clock')) _clock(context, d, page.clock),
         if (d.radio != null) _radio(context, d.radio!),
@@ -403,38 +389,7 @@ class NodePageBody extends StatelessWidget {
     ]);
   }
 
-  /// The nodes one radio hop away: the neighbors answer, then the links only the reach answer knows. One row each.
-  List<_NodeLink> _links(BuildContext context) {
-    final roster = {for (final n in stillRepeatersOf(context, regionSlug: regionSlug) ?? const <StillNode>[]) n.key: n};
-    final reach = {for (final l in page.reach?.links ?? const <ReachLink>[]) l.node.key: l};
-    final now = DateTime.now();
-    RepeaterNeighbour place(String? key, String name, {bool sure = true, PacketPosition? at, double? snr, DateTime? heard, int? packets}) {
-      // A hidden position stays hidden, and a node that could be another one is not placed.
-      final show = sure && !nameHidesPosition(name);
-      final r = show && at == null ? roster[key] : null;
-      return RepeaterNeighbour(
-        key: key,
-        name: name,
-        lat: show ? at?.lat ?? r?.lat : null,
-        lon: show ? at?.lon ?? r?.lon : null,
-        snrDb: snr,
-        heardAgo: heard == null ? null : now.difference(heard),
-        packets: packets,
-      );
-    }
-
-    return [
-      for (final n in page.neighbours ?? const <NeighbourRow>[])
-        _NodeLink(
-          place(n.node?.key, readableName(n.node != null && n.node!.name == null ? n.node!.key : n.label), sure: n.node != null, at: n.position, snr: n.avgSnr, heard: n.lastAt, packets: n.count),
-          row: n,
-          reach: reach.remove(n.node?.key),
-        ),
-      for (final l in reach.values) _NodeLink(place(l.node.key, readableName(l.node.name ?? l.node.key)), reach: l),
-    ];
-  }
-
-  Widget _neighbours(BuildContext context, List<_NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbors (${links.length})', collapsible: true, summary: 'One radio hop away · tap one to open it', children: [
+  Widget _neighbours(BuildContext context, List<NodeLink> links) => NodeSection(id: 'neighbours', title: 'Neighbor list (${links.length})', collapsible: true, summary: 'One radio hop away · tap one to open it', children: [
         NodeMoreList(id: 'neighbours', children: [
         for (final l in links)
           AppListTile(
@@ -454,30 +409,6 @@ class NodePageBody extends StatelessWidget {
         if (page.reach?.directObservers.isNotEmpty ?? false)
           KvRow('Observers in direct range', page.reach!.directObservers.map((o) => readableName(o.name)).join(', ')),
       ]);
-
-  Widget _paths(BuildContext context, List<NodePathRow> rows, bool hidden) {
-    final d = page.detail;
-    return NodeSection(
-      id: 'paths',
-      title: 'Paths through (${groupInt(pathsThroughCount(rows, d.key, matchedPaths: page.matchedPaths))})',
-      collapsible: true,
-      summary: 'The ways packets went through it',
-      children: [
-        PathsThroughSection(
-          nodeKey: d.key,
-          name: d.label,
-          lat: d.position?.lat,
-          lon: d.position?.lon,
-          positionHidden: hidden || d.position == null && d.positionReason != 'not_advertised',
-          rows: rows,
-          matchedPaths: page.matchedPaths,
-          showTitle: false,
-          tiles: mapTiles ? null : false,
-          onOpenPacket: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: baseUrl, regionSlug: regionSlug, hash: r.sampleHash!))),
-        ),
-      ],
-    );
-  }
 
   Widget _clock(BuildContext context, NodeDetail d, NodeClock? c) {
     final sev = c?.severity ?? d.clockSeverity ?? 'no_clock';
@@ -545,14 +476,6 @@ class NodePageBody extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: baseUrl, regionSlug: regionSlug, hash: a.hash))),
           ),
       ]);
-}
-
-/// One neighbor of the page: what the map shows, and the rows the neighbors and reach answers have for it.
-class _NodeLink {
-  final RepeaterNeighbour onMap;
-  final NeighbourRow? row;
-  final ReachLink? reach;
-  const _NodeLink(this.onMap, {this.row, this.reach});
 }
 
 /// Whether the node page prints the server's status sentence: only while its data is still being built or could not

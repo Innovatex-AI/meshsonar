@@ -13,15 +13,22 @@ import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
-import '../../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, hubUrlOf;
-
-import '../../network/nodes/node_routes.dart' show openNetworkNode;
+import '../../repeaters/network_maps.dart' show RepeaterNetworkMaps;
 import 'admin_access_view.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'admin_neighbours_view.dart';
 import 'dashboard_widgets.dart';
 import 'pull_card.dart';
+
+/// Replaced in tests: the maps load from the network.
+@visibleForTesting
+Widget Function(RepeaterAdminController c) networkMapsBuilder = defaultNetworkMaps;
+
+Widget defaultNetworkMaps(RepeaterAdminController c) {
+  final at = c.position ?? c.placeForPrefix?.call(c.session.keyHex);
+  return RepeaterNetworkMaps(nodeKey: c.session.keyHex, name: c.snapshot?.identity.name ?? c.title, lat: at?.lat, lon: at?.lon, showNeighbours: c.sortedNeighbours?.isNotEmpty != true);
+}
 
 class AdminStatusView extends StatelessWidget {
   final RepeaterAdminController controller;
@@ -48,14 +55,12 @@ class AdminStatusView extends StatelessWidget {
             footer: c.snapshot?.telemetry != null && c.readings != null && c.readings!.sharing() ? 'Your readings show on this repeater\'s MeshSonar page.' : null,
           ),
           if (c.hasNeighbours) AdminNeighboursCard(controller: c),
-          InsetGroup(rows: [
-            GroupRow(
-              rowKey: const Key('status-network'),
-              title: 'On the network',
-              detail: 'Traffic, paths through it, who hears it',
-              onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, c.session.keyHex) ?? 'hub', nodeKey: c.session.keyHex),
-            ),
-          ]),
+          // From the network, there before any Pull. Once the repeater reported its own neighbors, their map is on that card.
+          Padding(
+            key: const Key('status-network'),
+            padding: const EdgeInsets.only(top: Gap.m),
+            child: networkMapsBuilder(c),
+          ),
           if (guest) ...[
             PullCard(controller: c, id: 'about', title: 'About', hint: 'Name, firmware and owner note', onPull: c.loadAbout, rows: _about()),
             if (c.hasRegions)
