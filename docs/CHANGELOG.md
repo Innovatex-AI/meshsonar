@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased]
+
+- **Console of your own radio**: suggestions while you type, the values of a command, and the whole MeshCore list with a search, as on a
+  repeater's Commands tab. A tap fills the line and never sends it.
+
 ## [1.0.26+149] — 2026-12-25 — Repeater maps on every repeater page, no login
 
 - **Repeater maps where you look for them** (`lib/ui/repeaters/network_maps.dart`): a repeater opened from Contacts shows the map of
