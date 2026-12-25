@@ -71,8 +71,7 @@ AlertsStatus describeAlertsStatus({
     case NotificationPermission.granted:
       if (!radioConnected) {
         return const AlertsStatus('Allowed, but your radio is not connected',
-            'You will not get messages while your radio is not connected. It keeps about 16 waiting, and the app collects them when '
-                'it connects again.',
+            'New messages wait on the radio. The app collects them when it connects again.',
             Icons.bluetooth_disabled, AlertsStatusAction.none);
       }
       return AlertsStatus('Allowed and your radio is connected',

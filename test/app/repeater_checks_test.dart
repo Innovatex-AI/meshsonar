@@ -23,7 +23,11 @@ class _Radio implements CheckRadio {
   final queue = RemoteRequestQueue();
   _Radio(this.link, this.list);
   @override
-  Future<List<RadioContact>> contacts() async => list;
+  // A radio forgets the route at the reset, until an answer teaches it one again.
+  Future<List<RadioContact>> contacts() async => [
+        for (final c in list)
+          resets.length > restores.length && resets.last == c.publicKeyHex && !learns ? c.withRoute(0xFF, Uint8List(0)) : c,
+      ];
   @override
   RepeaterAdminSession session(RadioContact c) => RepeaterAdminSession(radio: link, keyHex: c.publicKeyHex, queue: queue, readRetries: 0);
   @override

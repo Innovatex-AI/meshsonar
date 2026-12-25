@@ -1220,8 +1220,11 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   }
 
   /// Picks [code] to view, or null to follow the phone's GPS region again.
-  Future<void> setViewingRegion(String? code) =>
-      updateSettings(code == null ? _settings.copyWith(clearRegionManual: true) : _settings.copyWith(regionManual: code));
+  Future<void> setViewingRegion(String? code) {
+    // A location tap earlier in this run must not hold the map where the phone is.
+    _locateAsked = false;
+    return updateSettings(code == null ? _settings.copyWith(clearRegionManual: true) : _settings.copyWith(regionManual: code));
+  }
 
   String? _viewCode;
   void _syncViewing() {
@@ -1657,10 +1660,25 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _startLocate(src, gen);
   }
 
-  void _startLocate(IdleLocationSource src, int gen) {
+  DateTime? _oldFixAskedAt;
+
+  /// A map shows the phone where it was a while ago: look again, without a question, a spinner or moving the map.
+  /// Before the first fix of this run the launch is still asking.
+  void refreshOldFix() {
+    final src = services.idleLocation;
+    final now = services.clock();
+    final asked = _oldFixAskedAt;
+    if (src == null || driving || _locating || _locateSub != null || !(_phoneFix?.live ?? false) || phoneFixNote == null) return;
+    if (_locationAccess != LocationAccess.granted && _locationAccess != LocationAccess.approximate) return;
+    if (asked != null && now.difference(asked).abs() < const Duration(minutes: 1)) return;
+    _oldFixAskedAt = now;
+    _startLocate(src, ++_locateGen, quiet: true);
+  }
+
+  void _startLocate(IdleLocationSource src, int gen, {bool quiet = false}) {
     unawaited(_locateSub?.cancel());
     _locateTimer?.cancel();
-    _locating = true;
+    _locating = !quiet;
     _locateShownAt = null;
     notifyListeners();
     GeoFix? best;

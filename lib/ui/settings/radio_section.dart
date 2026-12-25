@@ -126,7 +126,7 @@ class SavedRadiosRow extends StatelessWidget {
           subtitle: Text(
             n == 0
                 ? 'None yet. Every radio you connect to is saved here.'
-                : '$n ${n == 1 ? 'radio' : 'radios'}${star != null ? ' · auto-connect: ${star.displayName}' : ''}',
+                : '$n ${n == 1 ? 'radio' : 'radios'}${star != null && (AlertsHost.runtime.value?.prefs.autoConnect.onForeground ?? false) ? ' · auto-connect: ${star.displayName}' : ''}',
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => openSavedRadios(context),

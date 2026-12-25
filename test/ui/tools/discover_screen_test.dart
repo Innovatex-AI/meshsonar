@@ -130,7 +130,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     await advance(tester, 0.5);
     await simScan(tester);
-    expect(find.byKey(const Key('path-key')), findsOneWidget);
+    expect(find.byKey(const Key('path-key')), findsNothing, reason: 'separate nodes have no hops and no lines to explain');
     expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
     expect(find.byKey(const Key('path-lines-solid')), findsNothing);
     expect(rig, isNotNull);

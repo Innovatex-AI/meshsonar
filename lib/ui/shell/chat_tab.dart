@@ -476,10 +476,9 @@ class _StatusBanner extends StatelessWidget {
     return ChatStatusBanner(
       key: const Key('chat-status-banner'),
       kind: StatusBannerKind.warning,
-      // At large text sizes the short wording keeps the banner from eating the screen.
       message: trying
           ? 'Reconnecting to your radio…'
-          : (MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5 ? 'Radio not connected' : 'Radio not connected. Messages will send when it reconnects.'),
+          : 'Radio not connected',
       actionLabel: trying ? null : 'Connect',
       onAction: onConnect,
     );

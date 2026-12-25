@@ -78,7 +78,17 @@ Future<T?> showAppSheet<T>(
           showDragHandle: grabber,
           scrollableBuilder: (ctx, controller) => Theme(
             data: theme,
-            child: Material(color: theme.colorScheme.surface, child: SizedBox(width: double.infinity, child: builder(ctx, controller))),
+            child: Material(
+              color: theme.colorScheme.surface,
+              // The keyboard would cover what is pinned to the bottom, such as Log in.
+              child: Builder(
+                builder: (inner) => Padding(
+                  key: const Key('app-sheet-keyboard'),
+                  padding: EdgeInsets.only(bottom: keyboardAware ? MediaQuery.viewInsetsOf(inner).bottom : 0),
+                  child: SizedBox(width: double.infinity, child: builder(ctx, controller)),
+                ),
+              ),
+            ),
           ),
         );
       }
