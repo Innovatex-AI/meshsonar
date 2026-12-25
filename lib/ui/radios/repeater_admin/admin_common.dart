@@ -48,8 +48,8 @@ Future<void> confirmAndReboot(BuildContext context, RepeaterAdminController c) a
   final go = await showAppActionSheet<bool>(
     context,
     title: 'Reboot ${c.snapshot?.identity.name ?? c.title}?',
-    message: '${pending.isEmpty ? '' : 'The changes you saved take effect. '}It stops repeating for a few seconds, then comes back. Nothing is erased.',
-    actions: const [AppAction('Reboot repeater', true, destructive: true, key: Key('dash-reboot-confirm'))],
+    message: '${pending.isEmpty ? '' : 'The changes you saved take effect. '}It is off the air for a few seconds, then comes back. Nothing is erased.',
+    actions: const [AppAction('Reboot', true, destructive: true, key: Key('dash-reboot-confirm'))],
   );
   if (go != true || !context.mounted) return;
   try {

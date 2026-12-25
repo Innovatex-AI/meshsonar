@@ -48,7 +48,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
             footer: acl == null ? null : 'Changing the password does not remove these radios.',
           ),
           InsetGroup(header: 'Passwords', groupKey: const Key('card-passwords'), rows: [
-            GroupRow(rowKey: const Key('set-guest-password'), title: c.isRoom ? 'Set the room password' : 'Set the guest password', onTap: () => showSettingEditor(context, c, settingFor('guest.password')!)),
+            GroupRow(rowKey: const Key('set-guest-password'), title: c.isRoom ? 'Set the room password' : 'Set the guest password', onTap: () => showSettingEditor(context, c, c.isRoom ? roomPasswordSetting : settingFor('guest.password')!)),
             GroupRow(rowKey: const Key('set-admin-password'), title: 'Change the admin password', onTap: () => showSettingEditor(context, c, settingFor('password')!)),
             GroupRow(rowKey: const Key('test-password'), title: 'Test a password', onTap: () => _test(context)),
           ]),
@@ -157,7 +157,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
     if (role == AclRole.admin) {
       final ok = await confirmAction(context,
           title: 'Make this radio an admin?',
-          body: 'An admin can change every setting and password of this repeater, and remove you.',
+          body: 'An admin can change every setting and password here, and remove you.',
           confirmLabel: 'Make admin',
           danger: true,
           confirmKey: const Key('role-confirm'));
@@ -181,7 +181,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
           switch (r.outcome) {
             ApplyOutcome.verified => 'Saved.',
             ApplyOutcome.unverified => 'Could not verify. Pull the list again.',
-            ApplyOutcome.notApplied => 'Not applied: the repeater kept the old entry.',
+            ApplyOutcome.notApplied => 'Not applied: the old entry was kept.',
             ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
             ApplyOutcome.mismatch => 'The list shows something different. Pull it again.',
           });
@@ -200,7 +200,7 @@ class _AdminAccessViewState extends State<AdminAccessView> {
     );
     if (pw == null || pw.isEmpty || !context.mounted) return;
     final ok = await c.testPassword(pw);
-    if (context.mounted) showSnack(context, ok ? 'That password works.' : c.isAdmin ? 'No answer. That password is wrong, or the repeater did not hear you.' : 'That is the guest password. You are now signed in as Guest.');
+    if (context.mounted) showSnack(context, ok ? 'That password works.' : c.isAdmin ? 'No answer. The password is wrong, or your radio was not heard.' : 'That is the guest password. You are now signed in as Guest.');
   }
 }
 

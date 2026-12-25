@@ -343,6 +343,20 @@ void main() {
       expect(rig.rep.received.where((c) => c.startsWith('setperm')), isEmpty);
     });
 
+    adminTest('a room server: the room password says what it is for, and is set', (tester) async {
+      final rig = await openAdmin(tester, room: true);
+      await openFromSettings(tester, 'access');
+      await tapKey(tester, 'set-guest-password');
+      expect(find.text('Room password'), findsOneWidget);
+      expect(find.textContaining('read and post in this room'), findsOneWidget);
+      expect(find.textContaining('repeater'), findsNothing);
+      await tester.enterText(find.byKey(const Key('editor-secret')), 'hunter22');
+      await tester.enterText(find.byKey(const Key('editor-secret-repeat')), 'hunter22');
+      await tester.tap(find.byKey(const Key('editor-save')));
+      await pumpUntil(tester, () => find.byKey(const Key('editor-guest.password')).evaluate().isEmpty);
+      expect(rig.rep.guestPassword, 'hunter22');
+    });
+
     adminTest('guest password: masked entry twice, differing entries refused, set, verified, never displayed', (tester) async {
       final rig = await openAdmin(tester);
       await openFromSettings(tester, 'access');
@@ -374,7 +388,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('set-ro-password')));
       await tester.tap(find.byKey(const Key('set-ro-password')));
       await frames(tester);
-      expect(find.text('New read-only password'), findsOneWidget);
+      expect(find.text('New password'), findsOneWidget);
       await tester.tap(find.byKey(const Key('editor-save')));
       await tester.pump();
       expect(find.text('Enter a password.'), findsOneWidget);

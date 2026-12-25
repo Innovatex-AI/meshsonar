@@ -1131,7 +1131,7 @@ class RepeaterAdminSession {
       }
     });
     _pendingReboot.clear();
-    return const ActionResult(true, 'Reboot sent. The repeater is off the air for a few seconds.');
+    return const ActionResult(true, 'Reboot sent. It is off the air for a few seconds.');
   }
 
   /// Polls the status until the repeater answers with an uptime shorter than [uptimeBefore] (it restarted). Null if it did

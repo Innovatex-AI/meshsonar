@@ -233,7 +233,9 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Gap.l),
               child: Text(
-                'None of the ${keys.length} radios you starred or claimed is a repeater or room the network has heard.',
+                keys.length == 1
+                    ? 'The network has not heard the radio you starred or claimed as a repeater or room.'
+                    : 'None of the ${keys.length} radios you starred or claimed is a repeater or room the network has heard.',
                 key: const Key('my-repeaters-none'),
                 style: t.textTheme.bodyMedium,
               ),
