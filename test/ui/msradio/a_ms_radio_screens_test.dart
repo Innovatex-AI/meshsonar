@@ -193,6 +193,40 @@ void main() {
   });
 
   group('MeshSonar radio page', () {
+    testWidgets('the Bluetooth link drops with a page open: it says so, and works again by itself once the radio is back', (tester) async {
+      final radio = FakeMsRadio();
+      MsRadioLink link() => MsRadioLink(caps: msCaps, key: radio.keyHex, bluetooth: radio.bluetoothApi(), session: Object());
+      MsRadioLink? now = link();
+      late MsRadioController c;
+      MsRadioHost.debugLink = (_) => now;
+      MsRadioHost.debugMake = (l) => c = MsRadioController.forCaps(l.caps,
+          radioKey: l.key,
+          secrets: InMemoryMsSecretKv(),
+          bluetooth: MsBtClient(MsRadioHost.liveBluetooth),
+          client: MockClient((r) async => throw http.ClientException('no Wi-Fi')))!;
+      await pumpHome(tester, const _RadioEntryHost(), h: Harness());
+      await tester.pumpAndSettle();
+      expect(find.text('Bluetooth'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('more-meshsonar-radio')));
+      await tester.pumpAndSettle();
+      await tapUntil(tester, find.byKey(const Key('ms-section-sharing')), find.byType(MsSharingScreen));
+
+      now = null;
+      MsRadioHost.instance.linkChanged(null);
+      await expectLater(c.api!.info(), throwsA(isA<MsRadioError>()));
+
+      now = link();
+      final asked = radio.requests.length;
+      MsRadioHost.instance.linkChanged(now);
+      await tester.pumpAndSettle();
+      expect(c.state.overBluetooth, isTrue);
+      expect(c.state.paired, isTrue);
+      expect(radio.requests.length, greaterThan(asked));
+      expect((await c.api!.info()).key, radio.keyHex);
+      expect(find.byKey(const Key('ms-no-answer')), findsNothing);
+      expect(MsRadioHost.instance.made, 1);
+    });
+
     testWidgets('settings over Bluetooth: every section open at once, nothing asked on the network, the log goes to the transfer page', (tester) async {
       final radio = FakeMsRadio();
       final network = <String>[];
