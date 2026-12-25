@@ -16,7 +16,7 @@ import '../../app/chat_wiring.dart' show ChatWiring;
 import '../../platform/biometric_gate.dart';
 import '../app.dart';
 import '../chat/conversation_screen.dart' show ConversationScreen;
-import '../../chat/models.dart' show ConvKey;
+import '../../chat/models.dart' show Contact, ConvKey;
 import '../design/app_surfaces.dart';
 import 'repeater_admin/admin_controller.dart';
 import 'repeater_admin/repeater_dashboard_screen.dart';
@@ -40,27 +40,30 @@ AdminPasswordVault adminVault() {
 /// For tests: replace the vault.
 void setAdminVaultForTest(AdminPasswordVault? v) => _vault = v;
 
+/// Names and full keys of the contacts, by the first bytes of a key.
 class _Lookup {
-  final List<RadioContact> contacts;
+  final List<({String key, String name})> contacts;
   const _Lookup(this.contacts);
 
-  String? name(String prefixHex) {
+  ({String key, String name})? _only(String prefixHex) {
     final p = prefixHex.toLowerCase();
-    final hits = [for (final c in contacts) if (c.publicKeyHex.startsWith(p)) c];
-    return hits.length == 1 ? hits.single.name : null;
+    final hits = [for (final c in contacts) if (c.key.startsWith(p)) c];
+    return hits.length == 1 ? hits.single : null;
   }
 
-  String? fullKey(String prefixHex) {
-    final p = prefixHex.toLowerCase();
-    final hits = [for (final c in contacts) if (c.publicKeyHex.startsWith(p)) c];
-    return hits.length == 1 ? hits.single.publicKeyHex : null;
-  }
+  String? name(String prefixHex) => _only(prefixHex)?.name;
+  String? fullKey(String prefixHex) => _only(prefixHex)?.key;
 }
 
+/// The contacts this phone keeps of the radio. The radio is asked for its whole list only when there are none yet: over Bluetooth that
+/// takes seconds, and the page used to stay shut for as long.
 Future<_Lookup> _contacts(LinkRadioSession s) async {
+  final chat = ChatWiring.controller.value, id = chat?.radioId;
+  final kept = chat == null || id == null ? const <Contact>[] : chat.store.contacts.list(id);
+  if (kept.isNotEmpty) return _Lookup([for (final c in kept) (key: c.publicKey, name: c.displayName)]);
   try {
     final l = await s.getContacts();
-    return _Lookup(l.contacts);
+    return _Lookup([for (final c in l.contacts) (key: c.publicKeyHex, name: c.name)]);
   } catch (_) {
     return const _Lookup([]);
   }
@@ -83,7 +86,10 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   }
   final session = app.radioSession!;
   final lookup = await _contacts(session);
-  final contact = [for (final c in lookup.contacts) if (c.publicKeyHex == keyHex.toLowerCase()) c].firstOrNull;
+  final key = keyHex.toLowerCase();
+  // The radio's own copy of this one contact: its route, and whether the radio has it at all.
+  Future<RadioContact?> own() => session.getContact(key).timeout(const Duration(seconds: 3)).then<RadioContact?>((c) => c, onError: (_) => null);
+  final contact = await own();
   if (!context.mounted) return;
   final hops = appHopResolver(context);
   String nameOf(String hash) => lookup.name(hash) ?? hops.resolve(hash).label;
@@ -109,12 +115,11 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     readings: app.repeaterReadings,
     gateByFirmware: true,
   );
-  final key = keyHex.toLowerCase();
   final chat = ChatWiring.controller.value;
-  // The route is read from the radio's own contact (a local read over the link, no airtime), on open and after a login or reset.
+  final inBook = chat?.radioId != null && chat!.store.contacts.get(chat.radioId!, key) != null;
+  // The route is read again after a login or a reset (a local read over the link, no airtime).
   Future<String?> readRoute() async {
-    final l = await _contacts(session);
-    final c = [for (final c in l.contacts) if (c.publicKeyHex == key) c].firstOrNull;
+    final c = await own();
     return c == null ? null : routeLineOf(c.outPathLen, c.outPath, nameOf: nameOf);
   }
 
@@ -128,7 +133,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
             resetRoute: () async {
               await session.resetContactPath(key);
             },
-            openRoute: contact == null || chat == null
+            openRoute: chat == null || contact == null && !inBook
                 ? null
                 : (context) async {
                     await chat.service.contacts.refreshOne(key);

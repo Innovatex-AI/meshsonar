@@ -379,6 +379,12 @@ int _routeDepth(WidgetTester t) {
   return n;
 }
 
+/// A sheet's own words: "Cancel" at its top left is not its name.
+String _heading(Element e) {
+  final words = _textsIn(e, max: 4).split(' | ');
+  return words.firstWhere((w) => !const {'Cancel', 'Done', 'Back', 'Close'}.contains(w), orElse: () => words.first);
+}
+
 /// The name of the page in front: the innermost app page widget that is on screen, and the title it shows.
 String _screenName(WidgetTester t) {
   Element? front;
@@ -395,7 +401,7 @@ String _screenName(WidgetTester t) {
     title = _textsIn(e, max: 1);
   }
   final sheet = find.byType(BottomSheet).evaluate();
-  if (sheet.isNotEmpty) title = 'sheet: ${_textsIn(sheet.last, max: 1)}';
+  if (sheet.isNotEmpty) title = 'sheet: ${_heading(sheet.last)}';
   final dialog = find.byWidgetPredicate((w) => w is Dialog || w is AlertDialog).evaluate();
   if (dialog.isNotEmpty) title = 'dialog: ${_textsIn(dialog.last, max: 1)}';
   final ask = find.byWidgetPredicate((w) => w is CupertinoAlertDialog || w is CupertinoActionSheet).evaluate();
@@ -403,7 +409,7 @@ String _screenName(WidgetTester t) {
   // The app's own sheets are no BottomSheet: named by their heading, so each is a page of its own and not "a sheet, seen already".
   if (title.isEmpty) {
     final own = find.byType(DraggableScrollableSheet).evaluate().where((e) => ModalRoute.of(e) is PopupRoute && (ModalRoute.of(e)?.isCurrent ?? false));
-    if (own.isNotEmpty) title = 'sheet: ${_textsIn(own.last, max: 1)}';
+    if (own.isNotEmpty) title = 'sheet: ${_heading(own.last)}';
   }
   // A person, a repeater and a room have the same page with other buttons on it, and so have a channel, a direct message and a room.
   if (title.isEmpty) {
@@ -533,19 +539,25 @@ class _Crawler {
     return out;
   }
 
+  /// Another row of the same kind as [id], now on screen.
+  _Item? _alike(String id) {
+    final kind = _idRow(id);
+    return kind == null ? null : _items(t).where((x) => _idRow(x.id) == kind).firstOrNull;
+  }
+
   Future<_Item?> _find(String id, double scroll, {int seconds = 8}) async {
     _Item? hit() => _items(t).where((i) => i.id == id).firstOrNull;
     var i = hit();
     if (i != null) return i;
     // The list is asked for again after every wait: a page can drop it meanwhile (a log cleared a moment ago).
     var p = _list();
-    if (p == null || !p.hasPixels) return null;
+    // On a map another pin has come to lie over that one: any pin is the same control.
+    if (p == null || !p.hasPixels) return _alike(id);
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
     // A live list has moved on and that packet is gone: the row now in its place is the same control.
-    final kind = _idRow(id);
-    if (i == null && kind != null) i = _items(t).where((x) => _idRow(x.id) == kind).firstOrNull;
+    i ??= _alike(id);
     // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or [seconds].
     final since = Stopwatch()..start();
     for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < seconds && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
@@ -568,6 +580,10 @@ class _Crawler {
     if (i == null) return false;
     await _press(t, i);
     await pumpFor(t, const Duration(milliseconds: 900));
+    // A page without a name yet is still on its way in.
+    for (var n = 0; n < 6 && _screenName(t) == 'Shell '; n++) {
+      await pumpFor(t, const Duration(milliseconds: 500));
+    }
     return true;
   }
 
@@ -631,6 +647,7 @@ class _Crawler {
       }
       if (!await _step(id, at, wait: true)) {
         lost = 'no $id on $from';
+        if (_lostShots++ < 5) await shot(t, 'crawl-${_root.replaceAll(':', '-')}-lost-${(++shots).toString().padLeft(3, '0')}');
         return false;
       }
       // The first tap may only have closed something: a row slid aside, a menu.
@@ -639,6 +656,8 @@ class _Crawler {
     lost = 'on ${_screenName(t)}';
     return true;
   }
+
+  int _lostShots = 0;
 
   /// Why the last way back did not end where it should.
   String lost = '';
@@ -886,7 +905,9 @@ class _Crawler {
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // A page that opens under a finger still down cancels that finger. The test binding takes this for a touch from outside and drops it, and
+  // the row under it answers nothing any more: long presses need it let through.
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized().shouldPropagateDevicePointerEvents = true;
 
   testWidgets('crawl ${_roots.join(' ')}', (t) async {
     final errors = <Object>[];

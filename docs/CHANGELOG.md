@@ -3,6 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 144]
+
+- **A repeater's Dashboard and a room's Administer page open at once.** They first read the whole contact list from the radio, which takes seconds over Bluetooth, and nothing on screen said so. They now use the contacts the phone keeps and ask the radio only for that one.
+
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 
 - **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.

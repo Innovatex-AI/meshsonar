@@ -5,9 +5,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart' hide Radio;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/app/chat_wiring.dart';
 import 'package:meshsonar/app/services.dart';
+import 'package:meshsonar/chat/models.dart' show Contact, ContactType;
 import 'package:meshsonar/radio/admin_password_vault.dart';
 import 'package:meshsonar/radio/companion_link.dart';
+import 'package:meshsonar/radio/protocol.dart' show Cmd;
 import 'package:meshsonar/radio/radio_api.dart';
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/nodes/node_actions.dart';
@@ -15,6 +18,7 @@ import 'package:meshsonar/ui/nodes/node_ref.dart';
 import 'package:meshsonar/ui/radios/admin_launcher.dart';
 
 import '../../support/repeater_admin_fake.dart';
+import '../chat/chat_kit.dart';
 import '../fakes.dart';
 import 'admin_rig.dart' show pumpUntilFound, repKey;
 
@@ -92,6 +96,28 @@ void main() {
     await tester.tap(find.byKey(const Key('node-action-admin')));
     await pumpUntilFound(tester, find.byKey(const Key('login-title')));
     expect(find.text('Hilltop'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => h.state.radioSession?.close() ?? Future<void>.value());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('opens on the contacts this phone keeps, without asking the radio for its whole list', (tester) async {
+    useTallScreen(tester);
+    final kit = ChatKit();
+    addTearDown(kit.dispose);
+    final h = AdminHarness();
+    await tester.runAsync(() => h.state.init());
+    await tester.runAsync(() => h.state.connectSimulator());
+    kit.store.contacts.upsert(Contact(radioId: radioA, publicKey: h.rep.keyHex, type: ContactType.repeater, name: 'Hilltop', onRadio: true));
+    ChatWiring.controller.value = kit.controller;
+    addTearDown(() => ChatWiring.controller.value = null);
+    await tester.pumpWidget(AppScope(state: h.state, child: MaterialApp(home: Scaffold(body: NodeActionBar(node: NodeRef(key: h.rep.keyHex, name: 'Hilltop', kind: NodeKind.repeater, source: NodeSource.network))))));
+    await tester.pump();
+    h.transport.sentFrames.clear();
+    await tester.tap(find.byKey(const Key('node-action-admin')));
+    await pumpUntilFound(tester, find.byKey(const Key('login-title')));
+    expect([for (final f in h.transport.sentFrames) if (f.first == Cmd.getContacts) f], isEmpty, reason: 'over Bluetooth the whole list takes seconds');
+    expect([for (final f in h.transport.sentFrames) if (f.first == Cmd.getContactByKey) f], isNotEmpty, reason: 'the route comes from the radio');
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => h.state.radioSession?.close() ?? Future<void>.value());
     await tester.pump(const Duration(seconds: 10));
