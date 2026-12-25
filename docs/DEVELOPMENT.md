@@ -51,7 +51,7 @@ flutter test -d <simulator or emulator> integration_test/crawl_test.dart --dart-
 
 - `CRAWL_ROOT` is `all`, or a comma list such as `settings:radio,contacts,tools:network:packets` (the full list is `_every` in the file). `CRAWL_MINUTES` is the most time for one area.
 - Area `drive` starts a drive on the simulated radio, works the map while it records and stops it, so `tools:drives` after it has a drive and a report. `msradio` is the simulated MeshSonar radio, `account` a made-up account answered on the phone.
-- `CRAWL_LATE=1` presses delete, reset, reboot and disconnect at the end of each area and answers yes. `CRAWL_CLAIMS=<folder>` shares the pages between walks that run at once. `SEEN="<log> <log>" scripts/walk_phone.sh ...` goes on after an earlier walk: the pages in those logs are left out. `ERR` lines are errors nobody awaited; the walk goes on after them.
+- `CRAWL_LATE=1` presses delete, reset, reboot and disconnect at the end of each area and answers yes. `CRAWL_CLAIMS=<folder>` shares the pages between walks that run at once. `SEEN="<log> <log>" scripts/walk_phone.sh ...` goes on after an earlier walk: the pages in those logs are left out. `ERR` lines are errors nobody awaited; the walk goes on after them. When a page breaks the app or a run hits its time limit, the script starts the app again for the areas left (`RUN_AGAIN` in the log); an area that stopped two runs is left out.
 - `"result":"error"` is a fault. `unreached` means an earlier tap changed the page and the way back was not found. `skipped` would end the walk
   (disconnect, delete, camera). `CRAWL_DONE` ends each area.
 - `SCREEN <name>` is printed when a page opens, and the test waits so a script can take the picture. Look at the pictures too.

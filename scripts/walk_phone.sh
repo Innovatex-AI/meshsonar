@@ -31,20 +31,47 @@ picture() {
   if [ "$KIND" = ios ]; then xcrun simctl io "$ID" screenshot --type=jpeg "$1" >/dev/null 2>&1; else adb -s "$ID" exec-out screencap -p >"${1%.jpg}.png"; fi
 }
 # The page a log ends on may be half done: it is worked again.
-SEEN64=$([ -n "${SEEN:-}" ] && cat $SEEN | python3 -c '
+seen64() {
+  [ $# -eq 0 ] || cat "$@" | python3 -c '
 import base64, json, sys
 pages = []
 for l in sys.stdin:
     if "ITEM {" in l:
         try: d = json.loads(l[l.index("ITEM {") + 5:])
         except ValueError: continue
-        if len(d["path"]) > 1 and d["result"] != "unreached" and not d.get("late") and d["screen"] != "Shell ": pages.append(d["screen"])
+        if len(d["path"]) > 1 and d["result"] not in ("unreached", "tripped") and not d.get("late") and d["screen"] != "Shell ": pages.append(d["screen"])
 last = pages[-1:]
-print(base64.b64encode("\n".join(sorted(set(pages) - set(last))).encode()).decode(), end="")')
-grant &
-flutter test --no-pub -d "$ID" integration_test/crawl_test.dart --dart-define=CRAWL_ROOT="$AREAS" --dart-define=CRAWL_MINUTES="$MIN" --dart-define=CRAWL_LATE="${LATE:-1}" --dart-define=CRAWL_SEEN="$SEEN64" 2>&1 |
-  while IFS= read -r l; do
-    printf '%s\n' "$l" >>"$LOG"
-    case "$l" in *"SCREEN "*) picture "$OUT/${l##*SCREEN }.jpg" ;; esac
-  done
+print(base64.b64encode("\n".join(sorted(set(pages) - set(last))).encode()).decode(), end="")'
+}
+# The areas of a run that never came to their end, and how often each was the one a run broke or stopped in.
+left() {
+  python3 - "$LOG" <<'PY'
+import re, sys
+areas, run, done, tries = [], [], set(), {}  # run: the areas the run at hand has yet to end
+for l in [*open(sys.argv[1], errors="replace"), "CRAWL_AREAS -"]:
+    if m := re.search(r"CRAWL_AREAS (\S+)", l):
+        if run: tries[run[0]] = tries.get(run[0], 0) + 1
+        run = m[1].split(",")
+        areas = areas or run
+    elif m := re.search(r"CRAWL_DONE (\S+)", l):
+        done.add(m[1])
+        run = [a for a in run if a != m[1]]
+print(",".join(a for a in areas if a not in done and tries.get(a, 0) < 2), end="")
+PY
+}
+# One page that breaks the app, or the time limit, ends a run: the app starts again for the areas left. An area that stopped two runs is
+# left out and listed at the end.
+for RUN in 1 2 3 4 5 6; do
+  grant &
+  # shellcheck disable=SC2086
+  SEEN64=$(seen64 ${SEEN:-} $([ "$RUN" -gt 1 ] && echo "$LOG"))
+  flutter test --no-pub -d "$ID" integration_test/crawl_test.dart --dart-define=CRAWL_ROOT="$AREAS" --dart-define=CRAWL_MINUTES="$MIN" --dart-define=CRAWL_LATE="${LATE:-1}" --dart-define=CRAWL_SEEN="$SEEN64" 2>&1 |
+    while IFS= read -r l; do
+      printf '%s\n' "$l" >>"$LOG"
+      case "$l" in *"SCREEN "*) picture "$OUT/${l##*SCREEN }.jpg" ;; esac
+    done
+  AREAS=$(left)
+  [ -n "$AREAS" ] || break
+  echo "RUN_AGAIN $(date -u +%H:%M) $AREAS" >>"$LOG"
+done
 echo "WALK_ENDED $(date -u +%H:%M)" >>"$LOG"

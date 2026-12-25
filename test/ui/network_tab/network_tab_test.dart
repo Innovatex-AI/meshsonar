@@ -15,6 +15,7 @@ import 'package:meshsonar/core/network_request.dart' show networkHubSections, ne
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/v1/busy_regions_api.dart';
 import 'package:meshsonar/core/v1/network_api.dart';
+import 'package:meshsonar/core/v1/search_api.dart' show SearchApi, searchApiFactory;
 import 'package:meshsonar/core/v1/packets_api.dart' show PacketsApi, packetsApiFactory;
 import 'package:meshsonar/ui/network/analytics/analytics_section.dart';
 import 'package:meshsonar/ui/network/channels/channels_section.dart';
@@ -352,6 +353,33 @@ void main() {
     expect(find.byKey(const Key('network-search-sheet')), findsNothing);
     expect(find.byKey(const Key('network-section-body-live')), findsOneWidget, reason: 'a region hit opens the region on Live');
     expect(h.client.regionsIndexResult, isNotEmpty);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('search lists two repeaters with one name', (tester) async {
+    useV1Fixtures();
+    searchApiFactory = (b) => SearchApi(b, client: MockClient((r) async => http.Response(
+        jsonEncode({
+          'data': {
+            'query': 'hill',
+            'results': [
+              for (final k in ['a', 'b']) {'kind': 'node', 'match': 'name', 'node': {'key': k * 64, 'name': 'Hilltop', 'role': 'repeater'}},
+            ],
+          },
+          'meta': {'apiVersion': '1.0', 'status': {'state': 'ready', 'reason': null}},
+        }),
+        200,
+        headers: {'content-type': 'application/json'})));
+    addTearDown(() => searchApiFactory = (b) => SearchApi(b));
+    await pumpNetwork(tester);
+    await section(tester, 'analytics');
+    await tester.tap(find.byKey(const Key('network-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('network-search-input')), 'hill');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Hilltop'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
   });
 

@@ -568,15 +568,22 @@ class _Crawler {
     for (var n = 0; n < todo.length && DateTime.now().isBefore(end); n++) {
       try {
         await _work(todo[n], todo, known, changers, home0, screen, path, trail, depth);
+        trippedRun = 0;
       } catch (e) {
+        trippedRun++;
         // One item that trips the walk does not end it.
         _say('ITEM ${jsonEncode({'root': _root, 'screen': screen, 'path': trail, 'kind': todo[n].item.kind, 'label': todo[n].item.label, 'id': todo[n].item.id, 'in': todo[n].item.around, 'result': 'tripped', 'detail': '$e'.split('\n').first})}');
+        if (trippedRun >= 3) return; // nothing works any more: [broken]
         try {
           await _go(path);
         } catch (_) {}
       }
     }
   }
+
+  /// Items that tripped the walk one after the other.
+  int trippedRun = 0;
+  bool get broken => trippedRun >= 3 || taps == 0 && seen.isEmpty;
 
   Future<void> _work(_Todo x, List<_Todo> todo, Set<String> known, List<(String, double)> changers, int home0, String screen, List<(String, double)> path, List<String> trail, int depth) async {
     {
@@ -863,6 +870,7 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
     }
   }
 
+  _say('CRAWL_AREAS ${_roots.join(',')}');
   for (final root in _roots) {
     _root = root;
     final parts = (const {'msradio': 'settings:radio', 'account': 'settings:driver', 'drive': 'map'}[root] ?? root).split(':');
@@ -956,11 +964,14 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
     try {
       await home();
       await c.walk(const [], [_root], 0);
-      if (_lateOn) await c.workLate(() => ready(meshSonar: root == 'msradio'));
+      if (_lateOn && !c.broken) await c.workLate(() => ready(meshSonar: root == 'msradio'));
     } catch (e, st) {
       _say('CRAWL_STOPPED $e\n${st.toString().split('\n').take(12).join('\n')}');
     }
     if (root == 'drive' && state.driving) await state.stopDrive(); // tools:drives has a drive to show now
+    // A page that broke (a duplicate key, say) can leave the app unable to draw anything: the areas after it would be "done" with
+    // nothing pressed. The walk ends here instead, and scripts/walk_phone.sh starts the app again for the areas left.
+    if (c.broken) fail('CRAWL_BROKEN $_root');
     _say('CRAWL_DONE $_root pages ${c.seen.length} taps ${c.taps} refused ${refused.toSet().length}: ${refused.toSet().take(30).join(', ')}');
   }
 }

@@ -58,6 +58,8 @@ Map<String, dynamic> insightsOverview(String window) => {
         'typeMix': [
           {'type': 'GRP_TXT', 'packets': 900, 'share': 0.27},
           {'type': 'ADVERT', 'packets': 2000, 'share': 0.59},
+          {'type': 'UNKNOWN', 'packets': 5, 'share': 0.01},
+          {'type': 'UNKNOWN', 'packets': 3, 'share': 0.01},
         ],
         'hopDistribution': [
           [0, 400],
@@ -141,6 +143,9 @@ void main() {
       expect(find.text('Announce'), findsOneWidget, reason: 'plain names, not ADVERT');
       expect(find.text('Channel message'), findsOneWidget);
       expect(find.textContaining('GRP_TXT'), findsNothing);
+      // The server sends one row per type number without a name; they are one row here.
+      expect(find.byKey(const Key('overview-type-UNKNOWN')), findsOneWidget);
+      expect(find.text('Other'), findsOneWidget);
       // The amber "132 Repeaters known" is neutral now (W1-A: amber only for warnings).
       final rep = t.widget<Text>(find.byKey(const Key('stat-repeaters')));
       expect(rep.style?.color, isNot(MeshSonarColors.of(t.element(find.byKey(const Key('stat-repeaters')))).warning));
