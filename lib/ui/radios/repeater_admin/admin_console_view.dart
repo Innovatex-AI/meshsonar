@@ -104,12 +104,6 @@ class _AdminConsoleViewState extends State<AdminConsoleView> {
           key: const Key('admin-console'),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-              child: Text(
-                  'Tap a command or type one. Anything that changes a setting asks first.',
-                  style: t.textTheme.bodyMedium?.copyWith(height: 1.3)),
-            ),
-            Padding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
               // One scrolling row (build 76): seven chips wrapped onto three rows and pushed the replies off an iPhone SE.
               child: SingleChildScrollView(
@@ -126,7 +120,7 @@ class _AdminConsoleViewState extends State<AdminConsoleView> {
                 padding: const EdgeInsets.all(Gap.m),
                 decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(Corners.chip)),
                 child: _lines.isEmpty
-                    ? Text('Replies show here. Each command uses a little airtime.', style: t.textTheme.bodyMedium)
+                    ? Text('Tap a command or type one. A command that changes something asks first.', style: t.textTheme.bodyMedium)
                     : ListView.builder(
                         key: const Key('console-history'),
                         controller: _scroll,

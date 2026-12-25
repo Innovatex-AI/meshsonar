@@ -455,16 +455,23 @@ scanner at each connect (`BleEngineChoice`, file `ble_engine.txt`).
 
 `RepeaterAdminSession` (`repeater_admin.dart`) administers one repeater or room over a `RepeaterAdminRadio` (`repeater_radio.dart`), which
 `MeshCoreCompanionLink` implements and `LinkRadioSession` forwards at priority P1 with the airtime ledger counting each call. Pure Dart. It owns:
-one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; one read retry (`readRetries: 1` from the launcher) and no write retries; a light `readSnapshot` after login (status, plus `ver` once) with the clock taken from the LOGIN_SUCCESS server time (`RemoteLogin.serverEpoch`), and `readSnapshot(full: true)` for the overview open, refresh and Health check; `readSettings` that reports each value as it arrives and gives up after 3 silent reads; the rate limits; a redacted log. Writes are
+one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; one read retry (`readRetries: 1` from the launcher) and no write retries; no read after login (the clock comes from the LOGIN_SUCCESS server time, `RemoteLogin.serverEpoch`); `readSettings` that reports each value as it arrives and gives up after the caller's number of silent reads in a row; the rate limits; a redacted log. Writes are
 built only from `SettingDef`s (`repeater_settings.dart`: type, range, unit, danger, takes effect, read-back, typed phrase) after
 `classifyCommand` (`repeater_cli.dart`: exact strings only, secrets, redaction, reply parsing) accepted them. Binary requests and parsers
 are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms in `lib/app/room_sessions.dart`, remembered passwords in
 `admin_password_vault.dart` (memory, plus the Keychain only on opt-in).
 
-The UI side is one `RepeaterAdminController` (a `ChangeNotifier` holding the session and what each tab last read) behind
-`RepeaterDashboardScreen` (one scrolling page; login is the `login_sheet.dart` sheet; Status list, then the Telemetry / Neighbours / Command line / Settings / Passwords and access / Regions / Health check
-drill-in pages, then the admin-only Actions group: Announce nearby / to the mesh, Sync clock, Reboot) and one editor sheet for every change
-(`setting_editor_sheet.dart`). `admin_launcher.dart` builds the controller from `AppState.radioSession`; screens never touch the radio.
+The UI side is one `RepeaterAdminController` (a `ChangeNotifier` holding the session and what each section last read) behind
+`RepeaterDashboardScreen`: three tabs as in the official MeshCore app, Status (`admin_status_view.dart`: status, telemetry, neighbors), Settings
+(`admin_settings_view.dart`: one card per subject, then Regions, Passwords and access, Advanced, Actions) and Command line. A guest has Status only,
+with About and Regions. Login is the `login_sheet.dart` sheet; the route is in the page's menu.
+**Pulls.** Nothing is read on login, when a tab or page opens, on a timer or on a pull-down. Each section is a `PullCard` (`pull_card.dart`) with its
+own Pull button; `RepeaterAdminController._pull(id, read, store)` runs one at a time in the order tapped (`isPulling`, `isWaiting`, `pulledAt[id]`,
+`notices[id]`), and a login that ends drops what waits. `settingSections` says which settings one Pull reads; whatever has no section goes to
+Advanced, where each setting is pulled alone. Give a new setting a section there, or leave it in Advanced.
+**Changes** go through one editor sheet (`setting_editor_sheet.dart`): Save sends at once and closes when the read-back agrees. A change that is
+`Danger.disruptive` or worse, needs a phrase or has a warning is asked about once first; the sheet passes the phrase the session wants.
+`admin_launcher.dart` builds the controller from `AppState.radioSession`; screens never touch the radio.
 Tests run the whole stack against `test/support/repeater_admin_fake.dart` (a fake companion and repeater that reproduce the measured
 behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-password re-admit, rate limits).
 

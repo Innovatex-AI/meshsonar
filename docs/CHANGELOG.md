@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 144]
+
+- **Repeater admin, laid out again.** Three tabs, as in the official MeshCore app: Status, Settings and Command line. Every section has its own Pull button and says when it was pulled. Nothing is read until you tap one. Tap several and they run one after another.
+- **Settings are in small sections** (Name, Radio, Position, Announce intervals, Repeating, Firmware), so one Pull is two or three requests. The rarely needed ones are under Advanced, each with its own Pull.
+- **Changing a repeater setting is one step:** type it, tap Save, done when the repeater confirms it. Only a change that can cut the repeater off, or has a warning, asks first, once. No more words to type.
+- **A guest on a repeater** can read its name, firmware and owner note.
+- Repeater admin: the route (find, set, reset) is in the page's menu. The four figures shown twice, the closed setting groups and the second Reboot button are gone.
+
 ## [1.0.26+143] — 2026-12-25 — What pressing every control on the iPhone found
 
 - **Map layers**: a layer with nothing to show here (Repeaters, Measured coverage, Observers) can be switched on again. Once off, its switch was dead until the map had something to draw.

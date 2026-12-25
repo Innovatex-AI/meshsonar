@@ -1,11 +1,13 @@
 // Regions (flood scopes): the tree, which regions allow flooding, and the default scope. Changes are confirmed, saved and read
-// back. "Deny everything" needs a typed phrase. Creating regions is not offered: it is done once, on the repeater itself.
+// back. Creating regions is not offered: it is done once, on the repeater itself.
 import 'package:flutter/material.dart';
 
 import '../../../radio/repeater_admin.dart';
-import '../../theme.dart';
+import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
+import 'dashboard_widgets.dart';
+import 'pull_card.dart';
 
 class AdminRegionsView extends StatefulWidget {
   final RepeaterAdminController controller;
@@ -19,62 +21,28 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
   String? _busy;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && c.regions == null) c.loadRegions();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
         final r = c.regions;
-        return Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: RefreshIndicator(
-              onRefresh: c.loadRegions,
-              child: ListView(
-                key: const Key('admin-regions'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.xl),
-                children: [
-                  if (c.notices['regions'] != null) NoticeBanner(c.notices['regions']!, bannerKey: const Key('regions-notice')),
-                  Text(
-                      'A region is a named area, such as a city. This repeater only passes messages on for the regions switched on here.',
-                      style: t.textTheme.bodyMedium?.copyWith(height: 1.35)),
-                  const SizedBox(height: Gap.m),
-                  if (c.loadingRegions && r == null)
-                    const Padding(padding: EdgeInsets.all(Gap.xl), child: Center(child: CircularProgressIndicator(key: Key('regions-loading'))))
-                  else if (r != null) ...[
-                    if (!c.isAdmin) NoticeBanner(const AdminNotice('Guest: you can look, not change.', error: false)),
-                    if (r.truncated && c.isAdmin) NoticeBanner(const AdminNotice('The region list is long, so the repeater could only send names, not the tree.', error: false)),
-                    AdminCard(
-                      cardKey: const Key('card-default-region'),
-                      title: 'Default region',
-                      icon: Icons.flag_outlined,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        KeyValueRow('Used for its own announces', r.defaultScope ?? 'none (unscoped)', valueKey: const Key('v-default-region')),
-                        if (r.home != null) KeyValueRow('Home region', r.home!),
-                      ]),
-                    ),
-                    AdminCard(
-                      cardKey: const Key('card-region-tree'),
-                      title: 'Regions',
-                      icon: Icons.account_tree_outlined,
-                      child: Column(children: [for (final n in r.nodes) _node(context, r, n)]),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+        return AdminPageList(listKey: const Key('admin-regions'), children: [
+          PullCard(
+            controller: c,
+            id: 'regions',
+            title: 'Regions',
+            hint: 'The areas it passes messages on for',
+            onPull: c.loadRegions,
+            rows: [
+              if (r != null) ...[
+                GroupRow(title: 'Its own announces use', value: r.defaultScope ?? 'No region', valueKey: const Key('v-default-region')),
+                if (r.home != null && r.home != '*') GroupRow(title: 'Home region', value: r.home),
+                for (final n in r.nodes) _node(context, r, n),
+              ],
+            ],
+            footer: r == null ? null : 'It passes messages on for the regions switched on here.${r.truncated ? ' The list is long, so the repeater sent only names, not which region is inside which.' : ''}',
           ),
-        );
+        ]);
       },
     );
   }
@@ -84,14 +52,15 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
     final isDefault = r.defaultScope == n.name;
     final canEdit = c.isAdmin && _busy == null;
     return Padding(
-      padding: EdgeInsets.only(left: (n.depth.clamp(0, 4)) * 16.0),
+      padding: EdgeInsets.only(left: Gap.l + (n.depth.clamp(0, 4)) * 16.0, right: Gap.m),
       child: Container(
         key: Key('region-${n.name}'),
         constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(vertical: Gap.xs),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(n.name == '*' ? '* (everything)' : n.name, style: t.textTheme.titleSmall),
+              Text(n.name == '*' ? 'Everything' : n.name, style: t.textTheme.titleSmall),
               Text(n.floodAllowed ? 'Passed on' : 'Not passed on', style: t.textTheme.bodySmall),
               if (isDefault) Text('Default', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.primary)),
             ]),
@@ -109,11 +78,11 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
 
   Future<void> _show(BuildContext context, AppliedChange r) async {
     final msg = switch (r.outcome) {
-      ApplyOutcome.verified => 'Verified: the repeater reports the change.',
-      ApplyOutcome.unverified => 'Could not verify. Pull down to read the regions again.',
+      ApplyOutcome.verified => 'Saved.',
+      ApplyOutcome.unverified => 'Could not verify. Pull the regions again.',
       ApplyOutcome.notApplied => 'Not applied: the repeater kept its old setting.',
       ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
-      ApplyOutcome.mismatch => 'The repeater reports something different. Read the regions again.',
+      ApplyOutcome.mismatch => 'The repeater reports something different. Pull the regions again.',
     };
     showSnack(context, msg);
   }
@@ -139,13 +108,14 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
   Future<void> _flood(BuildContext context, RepeaterRegionNode n, bool allow) async {
     String typed = '';
     if (!allow && n.name == '*') {
-      final t = await typedConfirm(context,
-          title: 'Stop ALL flooding?',
+      final ok = await confirmAction(context,
+          title: 'Stop all flooding?',
           body: 'This repeater would pass on nearly nothing, in any region.',
-          phrase: 'DENY ALL',
-          confirmLabel: 'Stop flooding');
-      if (t == null || !context.mounted) return;
-      typed = t;
+          confirmLabel: 'Stop flooding',
+          danger: true,
+          confirmKey: const Key('flood-confirm'));
+      if (!ok || !context.mounted) return;
+      typed = 'DENY ALL';
     } else {
       final ok = await confirmAction(context,
           title: allow ? 'Allow flooding for ${n.name}?' : 'Stop flooding for ${n.name}?',
