@@ -302,6 +302,22 @@ void main() {
     expect(busy.tried, isEmpty, reason: "a drive's own reconnect loop or a manual connect is running");
   });
 
+  test('a radio picked by hand that drops comes back itself, not the starred one; a new start of the app goes to the starred one', () async {
+    final r = Rig();
+    await r.store.pinStar('uuid-1');
+    await r.store.recordConnect(id: 'uuid-2', name: 'Radio Two');
+    expect(r.store.starredId, 'uuid-1', reason: 'the choice of the person stays');
+    r.results.add(true);
+    await r.lr.onDropped();
+    expect(r.tried, ['uuid-2']);
+    // the same saved list after a restart
+    final again = SavedRadiosStore(initial: r.store.radios, starredId: 'uuid-1', starPinned: true);
+    expect(again.autoConnectTarget?.id, 'uuid-1');
+    // forgotten meanwhile: back to the starred one
+    await r.store.forget('uuid-2');
+    expect(r.store.autoConnectTarget?.id, 'uuid-1');
+  });
+
   test('the attempts are written to the lifecycle log', () async {
     final r = Rig()..results.add(true);
     await r.lr.run();
