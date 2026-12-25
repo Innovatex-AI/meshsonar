@@ -10,12 +10,14 @@ import '../../../app/repeater_readings.dart';
 import '../../../radio/tools/device_settings.dart' show BatteryChemistry;
 import '../../../chat/db/stats_history_repository.dart';
 import '../../../core/api.dart' show RadioPreset;
+import '../../../core/time_format.dart' show relativeDuration;
 import '../../../radio/caps.dart';
 import '../../../radio/admin_password_vault.dart';
 import '../../../radio/has_connection.dart';
 import '../../../radio/default_passwords.dart';
 import '../../../radio/login_outcome.dart';
 import '../../../radio/repeater_admin.dart';
+import '../../../radio/repeater_cli.dart' show ReplyKind, parseReply, redactCommand;
 import '../../../radio/repeater_health.dart' show ObserverStatus;
 import '../../../radio/repeater_settings.dart';
 import '../../../radio/repeater_wire.dart';
@@ -28,6 +30,19 @@ class AdminNotice {
   final bool error;
   const AdminNotice(this.text, {this.error = false});
 }
+
+enum CommandLineKind { sent, reply, problem }
+
+/// One line under Commands.
+class CommandLine {
+  final String text;
+  final CommandLineKind kind;
+  final DateTime at;
+  const CommandLine(this.text, this.kind, this.at);
+}
+
+/// Where a neighbor is and which page is its, as far as the phone knows.
+typedef KnownPlace = ({String? key, double? lat, double? lon});
 
 class RepeaterAdminController extends ChangeNotifier {
   final RepeaterAdminSession session;
@@ -43,6 +58,12 @@ class RepeaterAdminController extends ChangeNotifier {
   /// ambiguous).
   final String? Function(String prefixHex)? nameForPrefix;
   final String? Function(String prefixHex)? fullKeyForPrefix;
+
+  /// Position and full key for a key prefix, from the radio's contacts and the network's list.
+  final KnownPlace Function(String prefixHex)? placeForPrefix;
+
+  /// Texts exchanged with this repeater that an older app version kept as a chat, oldest first. They belong under Commands.
+  final List<CommandLine> earlier;
 
   /// Epoch seconds of the last advert the phone's radio heard from this repeater (contact `lastAdvert`), or 0 / null.
   final int? lastAdvertEpoch;
@@ -62,9 +83,6 @@ class RepeaterAdminController extends ChangeNotifier {
   /// The new dashboard hides settings the repeater's firmware does not have (it reads its version once admin).
   final bool gateByFirmware;
 
-  /// Where the phone is, for "Use my phone's location" on the Position card. Null in a test host: the row is not shown.
-  final Future<({double lat, double lon})?> Function()? phonePosition;
-
   RepeaterAdminController({
     required this.session,
     required this.title,
@@ -72,6 +90,8 @@ class RepeaterAdminController extends ChangeNotifier {
     this.regionPreset,
     this.nameForPrefix,
     this.fullKeyForPrefix,
+    this.placeForPrefix,
+    this.earlier = const [],
     this.lastAdvertEpoch,
     this.vault,
     this.hasConnection,
@@ -79,16 +99,40 @@ class RepeaterAdminController extends ChangeNotifier {
     this.historyRepo,
     this.readings,
     this.gateByFirmware = false,
-    this.phonePosition,
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
       _airtime = v;
       notifyListeners();
     });
+    session.onTry = _onTry;
   }
 
   StreamSubscription<bool>? _act;
   bool _airtime = false;
+  Timer? _second;
+  DateTime? _askedAt;
+
+  /// Redraws the seconds while a request is out.
+  void _onTry() {
+    if (session.currentTry == null) {
+      _second?.cancel();
+      _second = null;
+      _askedAt = null;
+    } else {
+      _askedAt ??= now();
+      _second ??= Timer.periodic(const Duration(seconds: 1), (_) => _changed());
+    }
+    _changed();
+  }
+
+  /// What the repeater page says while it waits: "Try 2 of 3, finding a new path… 14 s".
+  String? get waitingLine {
+    final t = session.currentTry, at = _askedAt;
+    if (t == null || at == null) return null;
+    final s = now().difference(at).inSeconds;
+    final what = t.number == 1 ? null : 'Try ${t.number} of ${t.of}${t.findingPath ? ', finding a new path' : ''}';
+    return '${what ?? 'Waiting for an answer'}…${s > 0 ? ' $s s' : ''}';
+  }
   bool _disposed = false;
 
   /// "Using airtime": a request is on the air or waiting for its answer.
@@ -136,6 +180,10 @@ class RepeaterAdminController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     unawaited(_act?.cancel());
+    _second?.cancel();
+    session
+      ..onTry = null
+      ..cancelRequest();
     session.dispose();
     super.dispose();
   }
@@ -197,7 +245,7 @@ class RepeaterAdminController extends ChangeNotifier {
       if (!held) AdminSessions.drop(session.keyHex);
       return false;
     }
-    session.adoptLogin(known);
+    session.adoptLogin(known, password: AdminSessions.passwordOf(session.keyHex));
     final ck = session.loginClock;
     if (ck != null && snapshot?.clock == null) _setSnapshot(clock: ck);
     _resumed = true;
@@ -224,7 +272,7 @@ class RepeaterAdminController extends ChangeNotifier {
       }
       await vault?.keep(session.keyHex, password, guest: !r.isAdmin);
       factoryPasswordInUse = detectFactoryPassword(password);
-      AdminSessions.set(session.keyHex, r);
+      AdminSessions.set(session.keyHex, r, password: password);
       loginOutcome = LoginOutcome(r.isAdmin ? LoginKind.admin : LoginKind.guest);
       // The clock comes free with the login reply; nothing else is asked until the person taps something (official app v1.20:
       // "status no longer fetched automatically after login, to save airtime"; MeshCore One does the same).
@@ -250,9 +298,10 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   void cancelLogin() {
-    // the radio cannot recall a SEND_LOGIN already on the air; the sheet just stops waiting and the queue slot frees on timeout
+    // the radio cannot recall a SEND_LOGIN already on the air; the app stops waiting and sends no further try
     if (stage == AdminStage.connecting) {
       _loginSeq++;
+      session.cancelRequest();
       stage = AdminStage.login;
       loginOutcome = const LoginOutcome(LoginKind.cancelled);
       _changed();
@@ -298,11 +347,27 @@ class RepeaterAdminController extends ChangeNotifier {
   bool isWaiting(String id) => _pulls.indexOf(id) > 0;
   bool get pulling => _pulls.isNotEmpty;
 
+  /// Marks the run of each pull that is still wanted.
+  final Map<String, Object> _wanted = {};
+
+  /// Stops a pull: the one on the air stops waiting, one in line leaves it.
+  void cancelPull(String id) {
+    if (!isPending(id)) return;
+    final running = isPulling(id);
+    _wanted.remove(id);
+    _pulls.remove(id);
+    _running.remove(id);
+    if (running) session.cancelRequest();
+    _changed();
+  }
+
   /// Runs [read] when it is its turn, then [store] with the answer. A second tap while it runs or waits does nothing more.
   Future<void> _pull<T>(String id, Future<T> Function() read, void Function(T value) store) {
     final already = _running[id];
     if (already != null) return already;
     _pulls.add(id);
+    final run_ = _wanted[id] = Object();
+    bool wanted() => identical(_wanted[id], run_);
     _notice(id, null);
     _changed();
     final visit = _visit;
@@ -310,17 +375,18 @@ class RepeaterAdminController extends ChangeNotifier {
     Future<void> run() async {
       await before;
       try {
-        if (_disposed || visit != _visit || stage != AdminStage.ready) return;
+        if (_disposed || visit != _visit || !wanted() || stage != AdminStage.ready) return;
         _changed();
         final v = await read();
-        if (_disposed || visit != _visit) return;
+        if (_disposed || visit != _visit || !wanted()) return;
         store(v);
         pulledAt[id] = now();
       } catch (e) {
         final quiet = e is AdminException && e.kind == AdminErrorKind.cancelled;
-        if (!quiet && visit == _visit && !_lostLink(e)) _notice(id, _msg(e));
+        if (!quiet && visit == _visit && wanted() && !_lostLink(e)) _notice(id, _msg(e));
       } finally {
-        if (visit == _visit) {
+        if (visit == _visit && wanted()) {
+          _wanted.remove(id);
           _pulls.remove(id);
           _running.remove(id);
         }
@@ -333,6 +399,8 @@ class RepeaterAdminController extends ChangeNotifier {
 
   void _endPulls() {
     _visit++;
+    session.cancelRequest();
+    _wanted.clear();
     _pulls.clear();
     _running.clear();
     pulledAt.clear();
@@ -471,8 +539,8 @@ class RepeaterAdminController extends ChangeNotifier {
               settings = {...settings, v.def.key: v};
               _changed();
             },
-            // two silent reads in a row: the repeater is out of reach for now, so stop instead of waiting out the rest
-            giveUpAfterSilent: 2,
+            // each read has had all its tries by then: stop instead of waiting out the rest
+            giveUpAfterSilent: 1,
           ),
       (_) {});
 
@@ -540,6 +608,16 @@ class RepeaterAdminController extends ChangeNotifier {
 
   /// The Neighbors card. Newest / Strongest only sorts what is already on the phone.
   Future<void> loadNeighbours() => _pull('neighbours', () => session.readNeighbours(order: 0), (l) => neighbours = l);
+  /// Takes one repeater off its neighbor list; it comes back when it is heard again.
+  Future<ConsoleResult> removeNeighbour(RepeaterNeighbour n) async {
+    final r = await session.console('neighbor.remove ${n.prefixHex}', confirmed: true);
+    if (r is ConsoleReply && parseReply(r.text).kind != ReplyKind.error && parseReply(r.text).kind != ReplyKind.unsupported) {
+      neighbours = [for (final x in neighbours ?? const <RepeaterNeighbour>[]) if (x.prefixHex != n.prefixHex) x];
+      _changed();
+    }
+    return r;
+  }
+
   bool get loadingNeighbours => isPending('neighbours');
 
   /// The neighbour list in the chosen order.
@@ -591,6 +669,87 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool get isObserverBuild => snapshot?.identity.isObserverBuild ?? false;
 
+  /// Its position as last read or set in this visit; null when not read, or never set.
+  KnownPlace? get position {
+    final lat = double.tryParse(settings['lat']?.value ?? ''), lon = double.tryParse(settings['lon']?.value ?? '');
+    return lat == null || lon == null || (lat == 0 && lon == 0) ? null : (key: session.keyHex, lat: lat, lon: lon);
+  }
+
+  // ------------------------------------------------------------------ commands
+
+  /// What was sent and answered in this app run, by repeater, so it is still there after a second login.
+  static final Map<String, List<CommandLine>> _commandLogs = {};
+  List<CommandLine> get commandLog => _commandLogs[session.keyHex] ??= [];
+
+  bool commandRunning = false;
+
+  void clearCommandLog() {
+    commandLog.clear();
+    _changed();
+  }
+
+  /// Sends a typed command and logs it with its answer. Returns the question to ask first when it needs one and is not [confirmed].
+  Future<String?> runCommand(String line, {bool confirmed = false}) async {
+    if (commandRunning) return null;
+    final c = line.trim();
+    void log(String text, CommandLineKind kind) {
+      commandLog.add(CommandLine(text, kind, now()));
+      if (commandLog.length > 200) commandLog.removeAt(0);
+    }
+
+    final visit = _visit;
+    commandRunning = true;
+    _changed();
+    try {
+      final asked = session.console(c, confirmed: confirmed);
+      final r = await asked;
+      if (r is ConsoleAsk) return r.consequence;
+      log(redactCommand(c), CommandLineKind.sent);
+      switch (r) {
+        case ConsoleReply(:final text):
+          await _tookEffect(c, text);
+          final secret = text.startsWith('password now:');
+          log(text.isEmpty ? 'No text in the answer.' : (secret ? 'Password changed.' : _readable(text)), CommandLineKind.reply);
+        case ConsoleRefused(:final reason):
+          log(reason, CommandLineKind.problem);
+        case ConsoleAsk():
+      }
+    } catch (e) {
+      if (visit == _visit) log(_msg(e), CommandLineKind.problem);
+    } finally {
+      commandRunning = false;
+      _changed();
+    }
+    return null;
+  }
+
+  /// An answer as people read it: without the "> " a repeater puts before a value, and its neighbors by name with how long ago and how strong
+  /// (it sends KEY:SECONDS:SNR×4).
+  String _readable(String text) {
+    final t = text.startsWith('> ') ? text.substring(2) : text;
+    return t.split('\n').map((l) {
+      final m = RegExp(r'^([0-9A-Fa-f]{8}):(\d+):(-?\d+)$').firstMatch(l.trim());
+      if (m == null) return l;
+      final snr = int.parse(m[3]!) / 4;
+      return '${nameFor(m[1]!.toLowerCase()) ?? m[1]} · heard ${relativeDuration(Duration(seconds: int.parse(m[2]!)))} · ${snr >= 0 ? '+' : ''}${snr.toStringAsFixed(1)} dB';
+    }).join('\n');
+  }
+
+  /// A change made by command shows on the other tabs too, and a new admin password is the one the next login uses.
+  Future<void> _tookEffect(String command, String reply) async {
+    if (command.startsWith('password ') && reply.startsWith('password now:')) {
+      final pw = command.substring('password '.length);
+      session.passwordChanged(pw);
+      await vault?.keep(session.keyHex, pw);
+      factoryPasswordInUse = detectFactoryPassword(pw);
+      return;
+    }
+    final set = RegExp(r'^set (\S+) (.+)$').firstMatch(command);
+    final d = set == null ? null : settingFor(set[1]!);
+    if (d == null || d.secret || !parseReply(reply).isOk) return;
+    settings = {...settings, d.key: SettingValue(d, ReadState.ok, d.normalize(set![2]!))};
+  }
+
   // ------------------------------------------------------------------ changes
 
   /// Checks a typed value and says what applying would do.
@@ -603,6 +762,7 @@ class RepeaterAdminController extends ChangeNotifier {
     final r = await session.apply(plan, c);
     if (plan.def.key == 'password' && r.outcome == ApplyOutcome.verified) {
       // The next login must use the new password, not the one just replaced.
+      session.passwordChanged(plan.next);
       await vault?.keep(session.keyHex, plan.next);
       factoryPasswordInUse = detectFactoryPassword(plan.next);
     }

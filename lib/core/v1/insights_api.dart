@@ -139,6 +139,9 @@ class RepeaterInsight {
   final double? snrMean7d, trafficShare, bridge, uptime7d;
   final String? grade;
 
+  /// Null when it has none or its owner hides it.
+  final double? lat, lon;
+
   /// The only link between two parts of the mesh (a cut point), when the server knows.
   final bool? articulation;
   const RepeaterInsight({
@@ -157,6 +160,8 @@ class RepeaterInsight {
     this.bridge,
     this.uptime7d,
     this.grade,
+    this.lat,
+    this.lon,
     this.articulation,
   });
 
@@ -195,6 +200,8 @@ List<RepeaterInsight> parseRepeaterInsights(Object? d) {
           bridge: _d(at(r, 'bridge')),
           uptime7d: _d(at(r, 'uptime7d')),
           grade: _s(at(r, 'grade')),
+          lat: _d(at(r, 'lat')),
+          lon: _d(at(r, 'lon')),
           articulation: at(r, 'articulation') is bool ? at(r, 'articulation') as bool : null,
         ),
   ];

@@ -20,6 +20,7 @@ import 'package:meshsonar/radio/claim_radio.dart' show RemoteLogin;
 import 'package:meshsonar/radio/repeater_wire.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_controller.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart';
+import 'package:meshsonar/ui/repeaters/neighbour_map.dart' show NeighbourMap;
 
 import '../../support/repeater_admin_fake.dart';
 import 'admin_rig.dart';
@@ -46,12 +47,12 @@ Future<Dash> openDash(WidgetTester tester,
     Future<void> Function()? resetRoute,
     RepeaterReadings? readings,
     bool status = true,
-    Future<({double lat, double lon})?> Function()? phonePosition,
+    KnownPlace Function(String)? places,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
   final store = ChatStore.inMemory();
   addTearDown(store.close);
-  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate, phonePosition: phonePosition)))!;
+  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate, placeForPrefix: places)))!;
   addTearDown(() async => tester.runAsync(() => rig.link.close()));
   await tester.runAsync(() async {
     await rig.controller.login(password);
@@ -119,7 +120,7 @@ void main() {
       expect(find.byKey(const Key('pull-neighbours')), findsOneWidget);
       expect(find.byKey(const Key('admin-tabs')), findsNothing);
       expect(find.byKey(const Key('admin-settings')), findsNothing);
-      expect(find.text('You are logged in as a guest. Settings and the command line need the admin password.'), findsOneWidget);
+      expect(find.text('You are logged in as a guest. Settings and commands need the admin password.'), findsOneWidget);
       expect(find.byKey(const Key('factory-nag')), findsNothing);
     });
   });
@@ -160,34 +161,33 @@ void main() {
   });
 
   group('position', () {
-    adminTest('Use my phone\'s location sets latitude and longitude after one question', (tester) async {
-      final d = await openDash(tester, phonePosition: () async => (lat: 40.12345, lon: -82.54321));
+    adminTest('Set on the map is there before anything is pulled, and both numbers are saved and read back', (tester) async {
+      final d = await openDash(tester);
       await tapTab(tester, 'settings');
-      expect(find.byKey(const Key('position-use-phone')), findsNothing, reason: 'nothing pulled yet');
-      await tester.runAsync(() => d.c.loadSection('position'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('position-use-phone')));
-      await tester.tap(find.byKey(const Key('position-use-phone')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('40.12345, -82.54321'), findsOneWidget);
-      expect(d.rig.rep.received.where((l) => l.contains('set lat')), isEmpty, reason: 'nothing before the yes');
-      await tester.tap(find.byKey(const Key('position-use-phone-confirm')));
-      await pumpUntilFound(tester, find.text('Position saved.'));
+      expect(find.byKey(const Key('position-map')), findsOneWidget);
+      expect(await tester.runAsync(() => d.c.setPosition(40.12345, -82.54321)), isNull);
       expect(d.c.settings['lat']!.value, '40.12345');
       expect(d.c.settings['lon']!.value, '-82.54321');
-      await tester.pump(const Duration(seconds: 6));
     });
+  });
 
-    adminTest('no position from the phone: says so, sends nothing', (tester) async {
-      final d = await openDash(tester, phonePosition: () async => null);
-      await tapTab(tester, 'settings');
-      await tester.runAsync(() => d.c.loadSection('position'));
+  group('neighbors', () {
+    adminTest('the ones with a known place are on a map; a tap on a row offers its page and Remove, which reads back', (tester) async {
+      final d = await openDash(tester,
+          places: (p) => '1bcee248'.startsWith(p) || p.startsWith('1bcee248') ? (key: '1bcee248${'0' * 56}', lat: 40.08, lon: -83.03) : (key: null, lat: 40.05, lon: -82.91));
+      await tester.runAsync(() => d.c.loadNeighbours());
+      await tester.pump();
+      expect(find.byType(NeighbourMap), findsOneWidget);
+      final before = d.rig.rep.neighbours.length;
+      final row = find.byKey(const Key('neighbour-1bcee248'));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('position-use-phone')));
-      await tester.tap(find.byKey(const Key('position-use-phone')));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('did not give a position'), findsOneWidget);
-      expect(d.rig.rep.received.where((l) => l.contains('set l')), isEmpty);
+      expect(find.byKey(const Key('neighbour-page')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('neighbour-remove')));
+      await pumpUntil(tester, () => !d.c.commandRunning && d.rig.rep.received.any((l) => l.startsWith('neighbor.remove')));
+      expect(d.rig.rep.received.last, startsWith('neighbor.remove 1bcee248'.substring(0, 24)));
+      expect(before, greaterThan(0));
       await tester.pump(const Duration(seconds: 6));
     });
   });

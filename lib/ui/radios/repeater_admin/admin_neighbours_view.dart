@@ -8,8 +8,12 @@ import '../../../core/hop_words.dart';
 import '../../../core/signal_scale.dart';
 import '../../../radio/repeater_admin.dart';
 import '../../../radio/repeater_wire.dart';
+import '../../design/app_surfaces.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
+import '../../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, hubUrlOf;
+import '../../network/nodes/node_routes.dart' show openNetworkNode;
+import '../../repeaters/neighbour_map.dart' as map;
 import 'admin_common.dart';
 import 'admin_controller.dart';
 import 'dashboard_widgets.dart';
@@ -32,6 +36,7 @@ class AdminNeighboursCard extends StatelessWidget {
       onPull: c.loadNeighbours,
       rows: [
         if (list != null && list.isEmpty) const GroupRow(rowKey: Key('neighbours-empty'), title: 'It hears no other repeater directly.'),
+        if (list != null && list.any((n) => _onMap(n).point != null)) Padding(padding: const EdgeInsets.all(Gap.s), child: _map(context, list)),
         if (list != null && list.length > 1)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
@@ -53,7 +58,46 @@ class AdminNeighboursCard extends StatelessWidget {
     );
   }
 
+  KnownPlace? _place(String prefix) => c.placeForPrefix?.call(prefix);
+
+  map.RepeaterNeighbour _onMap(RepeaterNeighbour n) {
+    final p = _place(n.prefixHex);
+    return map.RepeaterNeighbour(key: p?.key, name: c.nameFor(n.prefixHex) ?? unknownHop, lat: p?.lat, lon: p?.lon, snrDb: n.snrDb, heardAgo: Duration(seconds: n.secondsAgo));
+  }
+
+  Widget _map(BuildContext context, List<RepeaterNeighbour> list) {
+    final own = c.position ?? _place(c.session.keyHex);
+    return map.NeighbourMap(
+      name: c.snapshot?.identity.name ?? c.title,
+      lat: own?.lat,
+      lon: own?.lon,
+      neighbours: [for (final n in list) _onMap(n)],
+      onOpen: (n) => _open(context, n.key!),
+    );
+  }
+
+  void _open(BuildContext context, String key) =>
+      openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, key) ?? 'hub', nodeKey: key);
+
+  Future<void> _more(BuildContext context, RepeaterNeighbour n) async {
+    final key = _place(n.prefixHex)?.key;
+    final pick = await showAppActionSheet<String>(context, title: c.nameFor(n.prefixHex) ?? unknownHop, actions: [
+      if (key != null) const AppAction('Open its page', 'open', key: Key('neighbour-page')),
+      if (c.isAdmin) const AppAction('Remove from this list', 'remove', destructive: true, key: Key('neighbour-remove')),
+    ]);
+    if (!context.mounted || pick == null) return;
+    if (pick == 'open') return _open(context, key!);
+    try {
+      final r = await c.removeNeighbour(n);
+      if (!context.mounted) return;
+      showSnack(context, switch (r) { ConsoleRefused(:final reason) => reason, _ => 'Removed. It comes back when it is heard again.' });
+    } on AdminException catch (e) {
+      if (context.mounted) showSnack(context, e.message);
+    }
+  }
+
   Widget _row(BuildContext context, RepeaterNeighbour n) {
+    final canTap = c.isAdmin || _place(n.prefixHex)?.key != null;
     final colors = AppColors.of(context);
     final name = c.nameFor(n.prefixHex);
     final word = signalWord(n.snrDb).toLowerCase();
@@ -63,19 +107,25 @@ class AdminNeighboursCard extends StatelessWidget {
       container: true,
       label: '${name ?? unknownHop}, signal ${n.snrDb.toStringAsFixed(1)} decibels, $word, heard ${agoText(n.secondsAgo)}',
       excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: Hit.min),
-        padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name ?? unknownHop, style: AppType.body.copyWith(color: colors.textPrimary)),
-              Text('${name == null ? '${n.prefixHex.toUpperCase()} · ' : ''}heard ${agoText(n.secondsAgo)}', style: AppType.footnote.copyWith(color: colors.textMuted)),
-            ]),
-          ),
-          const SizedBox(width: Gap.s),
-          Text('${n.snrDb >= 0 ? '+' : ''}${n.snrDb.toStringAsFixed(1)} dB', style: AppType.num(17).copyWith(color: snrColor)),
-        ]),
+      button: canTap,
+      onTap: canTap ? () => _more(context, n) : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: canTap ? () => _more(context, n) : null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: Hit.min),
+          padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name ?? unknownHop, style: AppType.body.copyWith(color: colors.textPrimary)),
+                Text('${name == null ? '${n.prefixHex.toUpperCase()} · ' : ''}heard ${agoText(n.secondsAgo)}', style: AppType.footnote.copyWith(color: colors.textMuted)),
+              ]),
+            ),
+            const SizedBox(width: Gap.s),
+            Text('${n.snrDb >= 0 ? '+' : ''}${n.snrDb.toStringAsFixed(1)} dB', style: AppType.num(17).copyWith(color: snrColor)),
+          ]),
+        ),
       ),
     );
   }

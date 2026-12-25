@@ -369,16 +369,16 @@ off by default, shown only where a secure store exists (iOS Keychain, this devic
 A blank password is never sent (a blank one re-admits keys already on the list and proves nothing), and passwords over 15 bytes are
 refused (the radio would cut them). A wrong password and a repeater out of reach both get no answer; the screen says so in those words.
 
-**The page** has the official MeshCore app's three tabs: **Status**, **Settings** and **Command line**. Every section has its own **Pull** button, and
+**The page** has the official MeshCore app's three tabs: **Status**, **Settings** and **Commands**. Every section has its own **Pull** button, and
 nothing is read from the repeater until you tap one: not at login, not when a tab opens. Several can be tapped in a row; they run one after
-another ("Pulling…", "Next in line", "Pulled 2 min ago"). When nothing comes back the section says so and Pull tries again. The ... menu has the
+another ("Waiting for an answer… 4 s", "Next in line", "Pulled 2 min ago"), and Cancel stops the wait. A silent repeater is asked up to three times, with a new path found in between; then the section says so. The ... menu has the
 path (Find or set path, Reset path), Stay logged in and Log out; leaving logs out unless Stay logged in is on.
 
 | Tab | Section | What Pull brings |
 |---|---|---|
 | Status | Status | Battery, clock (from the login answer), uptime, airtime, last signal, noise floor, packets, duplicates, queue, errors (one request). |
 | Status | Telemetry | Battery, temperature and other sensors; the battery type is set here. |
-| Status | Neighbors | The repeaters it hears directly, newest or strongest first. Discover neighbors makes it look (confirmed). |
+| Status | Neighbors | The repeaters it hears directly, on a map and in a list, newest or strongest first. A tap opens its page or removes it. Discover neighbors makes it look (confirmed). |
 | Settings | Name, Radio, Position, Advert intervals, Repeating | The two or three settings of that subject. Radio is compared with the region preset. |
 | Settings | Firmware | The version. On an observer build a read-only Observer uplink section follows. |
 | Settings | Regions (page) | The regions it passes on, its default region; switch each on or off (confirmed). |
@@ -390,14 +390,15 @@ asked about), Reboot repeater (confirmed).
 
 A **guest** has no tabs: Status, Telemetry, Neighbors, About (name, firmware, owner note) and the region names.
 
-**Command line.** Read-only commands run at once; a command that changes something asks first; anything unknown or dangerous is refused with the reason and
-never sent; replies are shown without secrets.
+**Commands.** Type a command and what fits is offered with what it does; its values follow. A tap fills the line and never sends it. "All commands" is
+the whole MeshCore list by subject, with a search. A command goes out as typed. What can cut the repeater off or cannot be undone asks first; what works
+only over its USB cable is not sent. Passwords are masked. Neighbors come back by name. Commands and answers are never in Chats.
 
 **Every change** (the editor sheet): type or pick the value and tap **Save**. It is sent once and read back, and the sheet closes with "Saved." A change
 that can cut the repeater off, or carries a warning, is asked about once first, with what will happen in words. When the repeater does not confirm, the
 sheet stays with **Could not verify** (Check again), **Not applied** (Try again), **The repeater refused** or **Saved, but different**.
 
-**Airtime.** Everything goes through the radio session at priority P1 and is counted in the airtime ledger. Reads are tried twice at most (one retry); writes are never resent. "Waiting for ... to answer" shows
+**Airtime.** Everything goes through the radio session at priority P1 and is counted in the airtime ledger. Reads are tried three times at most; writes are never resent. "Waiting for ... to answer" shows
 at the foot of the page while an action or a change is on the air. Limits per repeater: 45 commands per minute, 3 anonymous requests per 3 minutes (a repeater answers 4 to
 everyone together), writes 2 s apart.
 

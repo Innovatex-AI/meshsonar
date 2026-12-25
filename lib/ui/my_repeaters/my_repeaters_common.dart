@@ -10,6 +10,7 @@ import '../../app/my_repeater_alerts.dart';
 import '../../app/repeater_checks.dart';
 import '../../core/app_foreground.dart';
 import '../../core/node_claim.dart' show ClaimNodeType;
+import '../../core/server_url.dart';
 import '../../core/v1/insights_api.dart';
 import '../../radio/inbound.dart' show RadioContact;
 import '../../radio/protocol.dart' show AdvType;
@@ -207,4 +208,12 @@ class _SessionCheckRadio implements CheckRadio {
       // The radio went away: it floods the next request and learns a route again.
     }
   }
+}
+
+/// The hub (all regions) URL of the server this app talks to.
+String hubUrlOf(BuildContext context) {
+  final AppState? app = AppScope.maybeOf(context);
+  final u = Uri.tryParse(app?.settings.serverUrl ?? defaultServerUrl);
+  if (u == null || u.host.isEmpty) return defaultServerUrl;
+  return u.replace(path: '', query: null, fragment: null).toString();
 }

@@ -1,5 +1,5 @@
 // One repeater's admin page, with the official MeshCore app's three tabs: Status (what the repeater measures: status, telemetry,
-// neighbors), Settings (what it is set to, and the actions) and Command line. A guest has Status only.
+// neighbors), Settings (what it is set to, and the actions) and Commands. A guest has Status only.
 //
 // Nothing is asked of the repeater until the person taps a Pull button. Each thing has its own (pull_card.dart), because a
 // repeater answers one request at a time and each one uses the mesh's airtime. The login answer already carries its clock.
@@ -14,7 +14,7 @@ import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
-import 'admin_console_view.dart';
+import 'admin_commands_view.dart';
 import 'admin_controller.dart';
 import 'admin_settings_view.dart';
 import 'admin_status_view.dart';
@@ -52,7 +52,7 @@ class RepeaterDashboardScreen extends StatefulWidget {
 enum _Tab {
   status('Status'),
   settings('Settings'),
-  console('Command line');
+  console('Commands');
 
   final String label;
   const _Tab(this.label);
@@ -199,12 +199,12 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
             if (c.caps.isAdmin) _tabs(),
             Expanded(
               child: c.caps.isAdmin
-                  // All three stay built, so what a tab shows (and the replies in Command line) is there on the way back.
-                  ? IndexedStack(index: _tab.index, children: [AdminStatusView(controller: c), AdminSettingsView(controller: c), AdminConsoleView(controller: c)])
+                  // All three stay built, so what a tab shows (and the line typed under Commands) is there on the way back.
+                  ? IndexedStack(index: _tab.index, children: [AdminStatusView(controller: c), AdminSettingsView(controller: c), AdminCommandsView(controller: c)])
                   : AdminStatusView(controller: c),
             ),
             // A pull shows on its own card; this is for what has none: an announce, a clock set, a reboot, a saved setting.
-            if (c.usingAirtime && !c.pulling) SafeArea(top: false, child: _AirtimeLine(name: _name)),
+            if (c.usingAirtime && !c.pulling && !c.commandRunning) SafeArea(top: false, child: _AirtimeLine(text: c.waitingLine ?? 'Waiting for $_name to answer…')),
           ]),
         );
       },
@@ -298,14 +298,13 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
 
 /// "Waiting for (name) to answer" while a request of this page is on the air.
 class _AirtimeLine extends StatelessWidget {
-  final String name;
-  const _AirtimeLine({required this.name});
+  final String text;
+  const _AirtimeLine({required this.text});
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Semantics(
-      liveRegion: true,
       child: Container(
         key: const Key('airtime-line'),
         width: double.infinity,
@@ -314,7 +313,7 @@ class _AirtimeLine extends StatelessWidget {
         child: Row(children: [
           const CupertinoActivityIndicator(radius: 7),
           const SizedBox(width: Gap.s),
-          Expanded(child: Text('Waiting for $name to answer…', style: AppType.footnote.copyWith(color: colors.textMuted))),
+          Expanded(child: Text(text, style: AppType.footnote.copyWith(color: colors.textMuted))),
         ]),
       ),
     );

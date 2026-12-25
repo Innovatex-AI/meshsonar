@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/radio/claim_radio.dart';
 import 'package:meshsonar/radio/companion_link.dart';
 import 'package:meshsonar/radio/inbound.dart';
+import 'package:meshsonar/radio/protocol.dart' show Cmd;
 import 'package:meshsonar/radio/radio_session_impl.dart';
 import 'package:meshsonar/radio/repeater_admin.dart';
 import 'package:meshsonar/radio/repeater_settings.dart';
@@ -32,6 +33,27 @@ Future<Rig> rig({String password = 'secret', AdminLimits limits = const AdminLim
   final s = RepeaterAdminSession(radio: link, keyHex: rep.keyHex, limits: limits, delay: (d) async {});
   if (login) await s.login(password);
   return Rig(rep, radio, link, s);
+}
+
+class _StalePathRadio extends AdminFakeTransport {
+  final FakeAdminRepeater rep;
+  bool flood = false, _broken = false;
+  _StalePathRadio(this.rep) : super({rep.keyHex: rep});
+
+  void breakPath() {
+    _broken = true;
+    flood = false;
+    rep.inRange = false;
+  }
+
+  @override
+  Future<void> send(Uint8List f) {
+    if (f[0] == Cmd.sendLogin && flood && _broken) {
+      _broken = false;
+      rep.inRange = true;
+    }
+    return super.send(f);
+  }
 }
 
 void main() {
@@ -714,41 +736,109 @@ void main() {
   });
 
   group('console', () {
-    test('reads run; the prefix-matching traps are refused and never reach the repeater', () async {
+    test('a command goes out as typed and its answer comes back', () async {
       final r = await rig();
       expect((await r.session.console('ver') as ConsoleReply).text, contains('v1.17.1.5'));
       expect((await r.session.console('get name') as ConsoleReply).text, '> INNO-OB-2');
-      for (final bad in ['advertXYZ', 'rebootnow', 'verbose', 'clockwork', 'reboot', 'poweroff', 'erase', 'password x', 'get guest.password', 'set prv.key ab', 'start ota', 'region load', 'setperm ab', 'tempradio 1,2,3,4,5', 'get acl', 'foo']) {
-        expect(await r.session.console(bad), isA<ConsoleRefused>(), reason: bad);
-      }
-      expect(r.rep.received, ['ver', 'get name']);
-      expect(r.rep.adverts, isEmpty);
-      expect(r.rep.rebootCount, 0);
-      await r.close();
-    });
-
-    test('a typed write becomes a plan that must be confirmed like any other', () async {
-      final r = await rig();
-      final c = await r.session.console('set name Console Test');
-      expect(c, isA<ConsolePlan>());
-      expect(r.rep.name, 'INNO-OB-2');
-      expect((await r.session.apply((c as ConsolePlan).plan, Confirmation.yes)).outcome, ApplyOutcome.verified);
+      expect(await r.session.console('set name Console Test'), isA<ConsoleReply>());
       expect(r.rep.name, 'Console Test');
-      final bad = await r.session.console('set name Bad:Name');
-      expect(bad, isA<ConsoleRefused>());
-      final unknown = await r.session.console('set made.up 1');
-      expect(unknown, isA<ConsoleRefused>());
+      expect(await r.session.console('advert.zerohop'), isA<ConsoleReply>());
+      expect(r.rep.adverts, ['zerohop']);
+      expect(r.rep.received, ['ver', 'get name', 'set name Console Test', 'advert.zerohop']);
       await r.close();
     });
 
-    test('an action is confirmed first', () async {
+    test('one the repeater never answers over the air, or a wrong value, is not sent', () async {
       final r = await rig();
-      final c = await r.session.console('advert.zerohop');
-      expect(c, isA<ConsoleAction>());
-      expect(r.rep.adverts, isEmpty);
-      await r.session.runConsoleAction(c as ConsoleAction, Confirmation.yes);
-      expect(r.rep.adverts, ['zerohop']);
+      for (final bad in ['', 'erase', 'set prv.key ab', 'get acl', 'log', 'region load', 'set tx', 'set name Bad:Name', 'x' * 200]) {
+        final c = await r.session.console(bad);
+        expect(c, isA<ConsoleRefused>(), reason: bad);
+        expect((c as ConsoleRefused).sent, isFalse, reason: bad);
+      }
+      expect(r.rep.received, isEmpty);
       await r.close();
+    });
+
+    test('one that can cut it off is asked about first, also when it is typed in another way ("rebootnow" reboots too)', () async {
+      final r = await rig();
+      for (final risky in ['reboot', 'rebootnow', 'poweroff', 'start ota', 'set radio 910.525,62.5,7,5', 'set repeat off', 'password newpass99']) {
+        final c = await r.session.console(risky);
+        expect(c, isA<ConsoleAsk>(), reason: risky);
+        expect((c as ConsoleAsk).consequence, isNotEmpty);
+      }
+      expect(r.rep.received, isEmpty);
+      final done = await r.session.console('reboot', confirmed: true);
+      expect((done as ConsoleReply).text, 'Sent. It does not answer this one.');
+      expect(r.rep.rebootCount, 1);
+      await r.close();
+    });
+
+    test('a change with no answer is sent once and says that it may have worked', () async {
+      final r = await rig();
+      r.rep.dropNextReplies = 1;
+      final c = await r.session.console('set name Once');
+      expect((c as ConsoleRefused).sent, isTrue);
+      expect(c.reason, contains('may still have worked'));
+      expect(r.rep.received.where((l) => l == 'set name Once').length, 1);
+      await r.close();
+    });
+  });
+
+  group('a path that stopped working', () {
+    /// The repeater answers along an old path of its own until a login comes by flood (MyMesh.cpp, handleLoginReq).
+    Future<(FakeAdminRepeater, _StalePathRadio, MeshCoreCompanionLink, RepeaterAdminSession)> stale() async {
+      final rep = FakeAdminRepeater(key: key(1));
+      final radio = _StalePathRadio(rep);
+      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+      await link.start();
+      final s = RepeaterAdminSession(radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true);
+      return (rep, radio, link, s);
+    }
+
+    test('a read finds a new path with a login by flood, by itself, and says so while it does', () async {
+      final (rep, radio, link, s) = await stale();
+      await s.login('secret');
+      radio.breakPath();
+      final tries = <String>[];
+      s.onTry = () {
+        final t = s.currentTry;
+        if (t != null) tries.add('${t.number}/${t.of}${t.findingPath ? ' path' : ''}');
+      };
+      expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
+      await Future<void>.delayed(Duration.zero);
+      expect(tries, ['1/3', '2/3 path', '2/3']);
+      expect(rep.inRange, isTrue);
+      await link.close();
+    });
+
+    test('a login goes on by flood when the saved path is silent', () async {
+      final (_, radio, link, s) = await stale();
+      radio.breakPath();
+      expect((await s.login('secret')).isAdmin, isTrue);
+      expect(radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length, 2);
+      await link.close();
+    });
+
+    test('a repeater that is really away: three tries, then it says so', () async {
+      final (rep, _, link, s) = await stale();
+      await s.login('secret');
+      rep.poweredOff = true;
+      await expectLater(s.readStatus(), throwsA(isA<AdminException>().having((e) => e.message, 'message', startsWith('No answer after 3 tries.'))));
+      await link.close();
+    });
+
+    test('Cancel ends the wait at once, and the next request works', () async {
+      final (rep, _, link, s) = await stale();
+      await s.login('secret');
+      rep.poweredOff = true;
+      final read = s.readStatus();
+      final ended = expectLater(read, throwsA(isA<AdminException>().having((e) => e.kind, 'kind', AdminErrorKind.cancelled)));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      s.cancelRequest();
+      await ended;
+      rep.poweredOff = false;
+      expect((await s.readStatus()).upTimeSecs, 149365);
+      await link.close();
     });
   });
 

@@ -12,6 +12,7 @@ import '../../radio/inbound.dart';
 import '../../radio/protocol.dart' show AdvType;
 import '../../radio/radio_session_impl.dart';
 import '../../radio/repeater_admin.dart';
+import '../../radio/repeater_cli.dart' show redactCommand;
 import '../../app/chat_wiring.dart' show ChatWiring;
 import '../../platform/biometric_gate.dart';
 import '../app.dart';
@@ -23,7 +24,6 @@ import 'repeater_admin/repeater_dashboard_screen.dart';
 import 'rooms/room_bar.dart' show radioIdOf;
 import '../chat/hop_names.dart';
 import '../contacts/path_manager_screen.dart';
-import '../tools/tools_host.dart' show AppStateToolsHost;
 
 /// The one vault of the app run: passwords in memory, and in the Keychain only if the person opts in.
 AdminPasswordVault? _vault;
@@ -94,29 +94,39 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   if (!context.mounted) return;
   final hops = appHopResolver(context);
   String nameOf(String hash) => lookup.name(hash) ?? hops.resolve(hash).label;
+  final roster = rosterOf(context);
+  KnownPlace placeOf(String p) {
+    final at = hops.resolve(p), hits = [for (final r in roster) if (r.key.toLowerCase().startsWith(p.toLowerCase())) r];
+    return (key: lookup.fullKey(p) ?? (hits.length == 1 ? hits.single.key.toLowerCase() : null), lat: at.lat, lon: at.lon);
+  }
+
+  final book = ChatWiring.controller.value;
   final controller = RepeaterAdminController(
     // The radio's one shared remote-request queue (the firmware has a single pending slot for these requests, so the Tools'
-    // telemetry and this page must take turns), and one retry on silence instead of two: a lost read costs one more wait, not
-    // two, and the person's Refresh is the next try, as in the official MeshCore app.
+    // telemetry and this page must take turns). Three tries: along the saved path, along a path found again, by flood.
     session: RepeaterAdminSession(
         radio: session,
         keyHex: keyHex,
         nodeType: isRoom ? AdvType.room : AdvType.repeater,
         contactName: name,
         queue: session.remoteQueue,
-        readRetries: 1,
+        readRetries: 2,
         forgetRoute: () => session.resetContactPath(key)),
     title: name,
     isRoom: isRoom,
     regionPreset: app.viewingPreset,
     nameForPrefix: (p) => lookup.name(p) ?? hops.resolve(p).name,
     fullKeyForPrefix: lookup.fullKey,
+    placeForPrefix: placeOf,
+    earlier: book == null || isRoom ? const [] : [
+      for (final m in book.store.messages.page(ConvKey.dm(key.substring(0, 12))).messages.reversed)
+        CommandLine(redactCommand(m.text.startsWith('> ') ? m.text.substring(2) : m.text), m.isOutgoing ? CommandLineKind.sent : CommandLineKind.reply, DateTime.fromMillisecondsSinceEpoch(m.tsLocalMs)),
+    ],
     lastAdvertEpoch: contact?.lastAdvert,
     vault: adminVault()..radioId = radioIdOf(session.selfPublicKey),
     historyRepo: ChatWiring.controller.value?.store.statsHistory,
     readings: app.repeaterReadings,
     gateByFirmware: true,
-    phonePosition: AppStateToolsHost.of(app).phonePosition,
   );
   final chat = ChatWiring.controller.value;
   final inBook = chat?.radioId != null && chat!.store.contacts.get(chat.radioId!, key) != null;

@@ -20,9 +20,6 @@ lib/ui/radios/repeater_admin/admin_access_view.dart|FilledButton|2
 lib/ui/radios/repeater_admin/admin_access_view.dart|Icons.|2
 lib/ui/radios/repeater_admin/admin_access_view.dart|TextButton|2
 lib/ui/radios/repeater_admin/admin_access_view.dart|TextField(|1
-lib/ui/radios/repeater_admin/admin_console_view.dart|CircularProgressIndicator|1
-lib/ui/radios/repeater_admin/admin_console_view.dart|Icons.|1
-lib/ui/radios/repeater_admin/admin_console_view.dart|TextField(|1
 lib/ui/radios/repeater_admin/admin_regions_view.dart|TextButton|2
 lib/ui/radios/repeater_admin/setting_editor_sheet.dart|CircularProgressIndicator|2
 lib/ui/radios/repeater_admin/setting_editor_sheet.dart|FilledButton|6

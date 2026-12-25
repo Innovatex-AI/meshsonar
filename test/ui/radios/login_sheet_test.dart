@@ -128,7 +128,7 @@ void main() {
     expect(find.byKey(const Key('login-noreply')), findsOneWidget);
     expect(find.byKey(const Key('login-wrong')), findsNothing);
     expect(find.textContaining('No reply after 24 s'), findsOneWidget);
-    expect(find.textContaining('Wrong password'), findsOneWidget, reason: 'the no-reply text always lists wrong password as a cause');
+    expect(find.textContaining('password is wrong'), findsOneWidget, reason: 'the no-reply text always lists a wrong password as a cause');
     expect(find.byKey(const Key('login-search')), findsOneWidget);
     expect(find.byKey(const Key('login-retry')), findsOneWidget);
   });

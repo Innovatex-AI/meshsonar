@@ -511,7 +511,8 @@ class NodePageBody extends StatelessWidget {
           chart: TimeLineChart(
             series: [ChartSeries(name: 'Battery', points: [for (final s in b.series) (s.$1, s.$2 / 1000)], color: pal[0])],
             yLabel: 'V',
-            xFormat: (t) => utcDayLabel(t, label: false),
+            // days alone repeat under the chart while the readings cover less than a few of them
+            xFormat: (t) => read && b.series.last.$1.difference(b.series.first.$1).inDays.abs() < 4 ? timeOfDay(t, showZone: false) : utcDayLabel(t, label: false),
             refLine: b.lowBelowMv / 1000,
             refLabel: 'low',
           ),

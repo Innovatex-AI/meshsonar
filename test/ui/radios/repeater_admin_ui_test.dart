@@ -2,6 +2,7 @@
 // without it, the settings editor with save and read-back, neighbors, regions, access, command line; guest mode; large text,
 // dark, phone and tablet sizes, semantics and tap targets.
 
+import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/ui/radios/repeater_admin/admin_controller.dart';
@@ -43,7 +44,7 @@ void main() {
       await tester.tap(find.byKey(const Key('pull-status')));
       await tester.tap(find.byKey(const Key('pull-telemetry')));
       await tester.pump();
-      expect(tester.widget<Text>(find.byKey(const Key('pull-line-status'))).data, 'Pulling…');
+      expect(tester.widget<Text>(find.byKey(const Key('pull-line-status'))).data, 'Waiting for an answer…');
       expect(tester.widget<Text>(find.byKey(const Key('pull-line-telemetry'))).data, 'Next in line');
       await tapTab(tester, 'settings');
       await tester.tap(find.byKey(const Key('pull-radio')));
@@ -416,41 +417,71 @@ void main() {
     });
   });
 
-  group('console', () {
-    adminTest('a read runs, a dangerous or unknown command is refused with the reason and never sent, a write opens the review', (tester) async {
+  group('commands', () {
+    Future<void> type(WidgetTester tester, String line) async {
+      await tester.enterText(find.byKey(const Key('console-input')), line);
+      await tester.pump();
+    }
+
+    Future<void> send(WidgetTester tester, String line) async {
+      await type(tester, line);
+      await tester.tap(find.byKey(const Key('console-send')));
+      await tester.pump();
+    }
+
+    adminTest('typing offers the commands that fit, a tap fills the line, and the value is named', (tester) async {
       final rig = await openAdmin(tester);
       await tapTab(tester, 'console');
-      await tester.enterText(find.byKey(const Key('console-input')), 'get radio');
-      await tester.tap(find.byKey(const Key('console-send')));
-      await pumpUntilFound(tester, find.textContaining('910.5250244'));
-      expect(find.textContaining('910.5250244'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('console-input')), 'rebootnow');
-      await tester.tap(find.byKey(const Key('console-send')));
-      await pumpUntilFound(tester, find.textContaining('Not sent'));
-      expect(find.textContaining('would reboot it'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('console-input')), 'get guest.password');
-      await tester.tap(find.byKey(const Key('console-send')));
-      await pumpUntilFound(tester, find.textContaining('never reads or shows passwords'));
+      await type(tester, 'get ra');
+      expect(find.byKey(const Key('command-get radio')), findsOneWidget);
+      await type(tester, 'set tx');
+      await tester.tap(find.byKey(const Key('command-set tx')));
+      await tester.pump();
+      expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).controller!.text, 'set tx ');
+      expect(find.byKey(const Key('console-hint')), findsOneWidget);
+      expect(rig.rep.received, isEmpty, reason: 'nothing is sent before Send');
+    });
+
+    adminTest('the list of all commands can be searched and fills the line', (tester) async {
+      await openAdmin(tester);
+      await tapTab(tester, 'console');
+      await tester.tap(find.byKey(const Key('console-all')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('all-commands-find')), 'neighb');
+      await tester.pump();
+      expect(find.byKey(const Key('command-neighbors')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('command-neighbors')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).controller!.text.trim(), 'neighbors');
+    });
+
+    adminTest('an answer shows, a risky one asks first, a bad one is not sent', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'console');
+      await send(tester, 'get radio');
+      await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
+      await send(tester, 'rebootnow');
+      await pumpUntilFound(tester, find.byKey(const Key('console-action-confirm')));
       expect(rig.rep.rebootCount, 0);
-      expect(rig.rep.received.last, 'get radio');
-      expect(rig.rep.received.where((c) => c.startsWith('reboot') || c.contains('password')), isEmpty);
-      await tester.enterText(find.byKey(const Key('console-input')), 'set name From Console');
-      await tester.tap(find.byKey(const Key('console-send')));
-      await pumpUntilFound(tester, find.byKey(const Key('review-apply')));
-      expect(rig.rep.name, 'INNO-OB-2');
-      await tester.tap(find.byKey(const Key('review-back')));
-      await frames(tester);
-      expect(rig.rep.name, 'INNO-OB-2');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(rig.rep.rebootCount, 0);
+      await send(tester, 'set prv.key ab');
+      await pumpUntilFound(tester, find.textContaining('USB cable'));
+      expect(rig.rep.received, ['get radio']);
     });
 
     adminTest('typed passwords are masked in the history', (tester) async {
       await openAdmin(tester);
       await tapTab(tester, 'console');
-      await tester.enterText(find.byKey(const Key('console-input')), 'password hunter22');
-      await tester.tap(find.byKey(const Key('console-send')));
-      await pumpUntilFound(tester, find.textContaining('Not sent'));
+      await send(tester, 'password hunter22');
+      await pumpUntilFound(tester, find.byKey(const Key('console-action-confirm')));
+      await tester.tap(find.byKey(const Key('console-action-confirm')));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
       expect(find.textContaining('hunter22'), findsNothing);
-      expect(find.text('> password ••••'), findsOneWidget);
+      expect(find.textContaining('password ••••'), findsOneWidget);
     });
   });
 

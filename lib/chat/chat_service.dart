@@ -533,7 +533,7 @@ class ChatService {
   }
 
   bool _shouldNotify(String convKey, ChatMessage m, {required bool blocked}) {
-    if (blocked) return false;
+    if (blocked || isRepeaterConversation(convKey, radioId: m.radioId)) return false;
     final cv = store.messages.conversation(convKey);
     if (cv == null) return true;
     if (cv.isMutedAt(nowMs())) return false;
@@ -816,12 +816,30 @@ class ChatService {
 
   // ------------------------------------------------------------------ reading
 
-  List<ConversationSummary> conversations({String? radioId, bool includeEmpty = false}) => store.messages.conversations(radioId: radioId, includeEmpty: includeEmpty);
+  /// Tells a repeater by the start of its key when it is not a contact on the radio (the network's list).
+  bool Function(String prefix)? knownRepeater;
+
+  /// Texts with a repeater are commands and answers. They are never a chat: no row, no count, no alert. What is stored stays, and shows
+  /// under Commands on the repeater's page.
+  bool isRepeaterConversation(String convKey, {String? radioId}) {
+    if (ConvKey.kindOf(convKey) != ConvKind.dm) return false;
+    final id = radioId ?? store.messages.conversation(convKey)?.radioId ?? listRadioId, prefix = ConvKey.body(convKey);
+    final type = id == null ? null : store.contacts.byPrefix(id, prefix)?.type;
+    return type == null ? knownRepeater?.call(prefix) ?? false : type == ContactType.repeater;
+  }
+
+  List<ConversationSummary> conversations({String? radioId, bool includeEmpty = false}) => [
+        for (final c in store.messages.conversations(radioId: radioId, includeEmpty: includeEmpty))
+          if (!isRepeaterConversation(c.key, radioId: radioId)) c,
+      ];
   ConversationSummary? conversation(String convKey) => store.messages.conversation(convKey);
   MessagePage page(String convKey, {MessageCursor? before, int limit = 50}) => store.messages.page(convKey, before: before, limit: limit);
   ({MessagePage page, bool hasNewer})? pageAround(String convKey, String anchorId, {int before = 20, int after = 20}) =>
       store.messages.pageAround(convKey, anchorId, before: before, after: after);
-  List<ChatMessage> search(String query, {String? convKey, int limit = 50, int offset = 0}) => store.messages.search(query, convKey: convKey, limit: limit, offset: offset);
+  List<ChatMessage> search(String query, {String? convKey, int limit = 50, int offset = 0}) => [
+        for (final m in store.messages.search(query, convKey: convKey, limit: limit, offset: offset))
+          if (!isRepeaterConversation(m.convKey, radioId: m.radioId)) m,
+      ];
   /// The radio whose Chats list is on screen: the connected one, else the last one used (ChatController keeps it in the
   /// settings table). Badges count only its conversations: exactly what the list shows.
   static const String lastRadioSetting = 'last_radio_id';
@@ -832,7 +850,17 @@ class ChatService {
   /// THE unread rule: unread incoming messages in non-muted, non-system, non-blocked conversations of the radio on screen (a
   /// "Mentions only" channel: only messages that mention this radio); a conversation marked unread with nothing unread
   /// counts one. Everything that shows a count derives from this.
-  int unreadMessages() => store.messages.unreadMessageCount(radioId: listRadioId, nowMs: nowMs(), selfName: selfName());
+  int unreadMessages() {
+    _readRepeaterTexts();
+    return store.messages.unreadMessageCount(radioId: listRadioId, nowMs: nowMs(), selfName: selfName());
+  }
+
+  /// A text with a repeater is in no chat, so nobody could open it to read it.
+  void _readRepeaterTexts() {
+    for (final c in store.messages.conversations(radioId: listRadioId)) {
+      if ((c.unread > 0 || c.markedUnread) && isRepeaterConversation(c.key, radioId: listRadioId)) store.messages.markConversationRead(c.key);
+    }
+  }
 
   /// "Mark all as read" on the radio whose list is on screen.
   void markAllRead() {
