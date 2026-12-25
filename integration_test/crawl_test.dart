@@ -288,7 +288,7 @@ List<_Item> _items(WidgetTester t) {
     if (text.isEmpty && c.dx < 60 && c.dy < 110 && tip == null) continue;
     if (tip == 'Back' || tip == 'Close') continue;
     // The words can change with a tap (the region's name on its button), a key does not.
-    final base = _own(e) ?? (text.isEmpty && tip == null ? _rowButton(e) : null) ?? _norm('$key~${label.split(' | ').first}');
+    final base = _own(e) ?? (text.isEmpty && tip == null ? _rowButton(e) : null) ?? _norm('$key~${label.split(' | ').first}').replaceFirst(RegExp(r' \(#\)$'), ''); // "Filters (1)" is still "Filters"
     final n = counts[base] = (counts[base] ?? 0) + 1;
     out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, _in(e)));
   }
