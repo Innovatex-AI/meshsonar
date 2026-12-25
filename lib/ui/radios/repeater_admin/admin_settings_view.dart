@@ -55,7 +55,7 @@ class AdminSettingsView extends StatelessWidget {
             GroupRow(rowKey: const Key('act-advert-local'), title: 'Zero-hop advert', action: true, onTap: () => _advert(context, flood: false)),
             GroupRow(rowKey: const Key('act-advert-flood'), title: 'Flood advert', action: true, onTap: () => _advert(context, flood: true)),
             GroupRow(rowKey: const Key('act-sync-clock'), valueKey: const Key('v-clock-action'), title: 'Sync clock', value: clockText(c.snapshot?.clock), action: true, onTap: () => _syncClock(context)),
-            GroupRow(rowKey: const Key('dash-reboot'), title: 'Reboot repeater', action: true, actionColor: colors.danger, onTap: () => confirmAndReboot(context, c)),
+            GroupRow(rowKey: const Key('dash-reboot'), title: 'Reboot', action: true, actionColor: colors.danger, onTap: () => confirmAndReboot(context, c)),
           ]),
         ]);
       },
@@ -189,7 +189,7 @@ class AdminSettingsView extends StatelessWidget {
         final back = await showAppActionSheet<bool>(
           context,
           title: 'Restart it to set the clock back?',
-          message: 'Its clock is ${clockText(clock) ?? 'ahead'}, and a repeater only sets it back with a restart. It stops repeating for a few seconds.',
+          message: 'Its clock is ${clockText(clock) ?? 'ahead'}, and it can only be set back with a restart. It is off the air for a few seconds.',
           actions: const [AppAction('Restart and set the clock', true, destructive: true, key: Key('act-clock-back-confirm'))],
         );
         if (back != true || !context.mounted) return;

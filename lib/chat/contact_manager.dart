@@ -950,7 +950,7 @@ class ContactManager {
         CleanupCandidate(
             e.$1,
             e.$2 <= 0
-                ? 'Never heard on this phone'
+                ? 'Not heard yet'
                 : 'Last heard ${relativeDuration(Duration(milliseconds: now - e.$2))}${e.$1.type == ContactType.repeater ? ', a repeater' : ''}')
     ];
   }

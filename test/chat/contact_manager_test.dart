@@ -571,7 +571,7 @@ void main() {
       store.messages.insert(msg('m5', 5, MessageState.sending)); // in flight
       final s = cm.cleanupSuggestions();
       expect([for (final c in s) c.contact.publicKey], [keyN(6), keyN(1), keyN(2)]);
-      expect(s[0].reason, 'Never heard on this phone');
+      expect(s[0].reason, 'Not heard yet');
       expect(s[1].reason, 'Last heard 40 d ago');
       expect(s[2].reason, 'Last heard 3 d ago, a repeater');
       expect(await cm.removeFromRadio([keyN(6), keyN(1)]), 2);

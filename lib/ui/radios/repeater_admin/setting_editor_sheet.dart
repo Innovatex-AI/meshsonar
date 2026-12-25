@@ -509,7 +509,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       Text(body, style: t.textTheme.bodyLarge?.copyWith(height: 1.35)),
       if (r.needsReboot) ...[
         const SizedBox(height: Gap.s),
-        Text('Saved. The repeater uses it after a reboot: tap Reboot repeater under Actions.',
+        Text('Saved. It is used after a reboot: tap Reboot under Actions.',
             key: const Key('result-reboot'), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
       ],
       if (_error != null) Padding(padding: const EdgeInsets.only(top: Gap.s), child: _errorText(context, _error!)),
