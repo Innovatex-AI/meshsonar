@@ -35,10 +35,11 @@ List<NodeLink> nodeLinks(BuildContext context, NodePage page, {required String r
     );
   }
 
+  // A count of 0: known from a repeater's report or a drive, not from packets.
   return [
     for (final n in page.neighbours ?? const <NeighbourRow>[])
       NodeLink(
-        place(n.node?.key, readableName(n.node != null && n.node!.name == null ? n.node!.key : n.label), sure: n.node != null, at: n.position, snr: n.avgSnr, heard: n.lastAt, packets: n.count),
+        place(n.node?.key, readableName(n.node != null && n.node!.name == null ? n.node!.key : n.label), sure: n.node != null, at: n.position, snr: n.avgSnr, heard: n.lastAt, packets: n.count == 0 ? null : n.count),
         row: n,
         reach: reach.remove(n.node?.key),
       ),

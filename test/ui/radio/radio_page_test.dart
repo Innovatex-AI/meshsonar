@@ -323,8 +323,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<IconButton>(find.byKey(const Key('console-send'))).onPressed, isNull, reason: 'Send is off while the box is empty');
     expect(find.byKey(const Key('console-q-ver')), findsOneWidget, reason: 'one-tap commands');
-    await tester.enterText(find.byKey(const Key('console-input')), 'ver');
+    // A tap fills the line and sends nothing; typing offers what fits, with its values.
+    await tester.tap(find.byKey(const Key('console-q-ver')));
     await tester.pump();
+    expect(r.radio.cliLog, isEmpty);
+    await tester.enterText(find.byKey(const Key('console-input')), 'set cad ');
+    await tester.pump();
+    expect(find.byKey(const Key('command-set cad on')), findsOneWidget);
+    expect(find.byKey(const Key('console-hint')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('console-input')), '');
+    await tester.pump();
+    // The whole list, with a search; a pick comes back to the line.
+    await tester.tap(find.byKey(const Key('console-all')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('all-commands-find')), 'firmware version');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('command-ver')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const Key('console-input'))).controller!.text, 'ver');
+    expect(r.radio.cliLog, isEmpty);
     await tester.tap(find.byKey(const Key('console-send')));
     await tester.pump();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

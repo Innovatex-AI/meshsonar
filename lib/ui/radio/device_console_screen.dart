@@ -1,12 +1,18 @@
 // Console: the radio's own command line (RUN_CLI_COMMAND 66, firmware 1.18+). Type a line, see the reply; tap a past line to
-// put it back in the box. Lines that reboot, erase or reveal the key never leave the phone (blockedCliReason).
+// put it back in the box. What fits is offered while typing and "All commands" is the whole list (as on a repeater's Commands tab); a
+// tap fills the line and never sends it. Lines that reboot, erase or reveal the key never leave the phone (blockedCliReason).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../radio/companion_commands.dart';
+import '../../radio/repeater_commands.dart';
 import '../../radio/tools/device_settings.dart';
-import '../design/app_surfaces.dart' show PageColumn, showAppToast;
+import '../design/app_surfaces.dart' show PageColumn, showAppSheet, showAppToast;
 import '../design/tokens.dart';
 import '../theme.dart' show numberStyle;
+import 'command_widgets.dart';
 
 class DeviceConsoleScreen extends StatefulWidget {
   final DeviceSettingsTool tool;
@@ -24,21 +30,36 @@ class _Entry {
 
 class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
   final _c = TextEditingController();
+  final _focus = FocusNode();
   final _entries = <_Entry>[];
   bool _busy = false;
 
   @override
   void dispose() {
     _c.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  /// Commands that only read, offered as one-tap chips (build 76): nobody should have to know what to type first.
-  static const quick = ['ver', 'get name'];
+  void _fill(String line) {
+    _c.value = TextEditingValue(text: line, selection: TextSelection.collapsed(offset: line.length));
+    _focus.requestFocus();
+    setState(() {});
+  }
 
-  Future<void> _run([String? preset]) async {
-    final line = (preset ?? _c.text).trim();
+  Future<void> _all() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final line = await showAppSheet<String>(context, detents: const [0.92], builder: (_, scroll) => AllCommandsSheet(commands: companionCommands, scroll: scroll));
+    if (line != null && mounted) _fill(line);
+  }
+
+  Future<void> _run() async {
+    final line = tidyCommand(_c.text, list: companionCommands);
     if (line.isEmpty || _busy) return;
+    if (line == '?' || line.toLowerCase() == 'help') {
+      _c.clear();
+      return _all();
+    }
     final e = _Entry(line);
     setState(() {
       _entries.add(e);
@@ -63,16 +84,18 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final mono = numberStyle(context, size: 14);
+    final offers = commandOffers(_c.text, room: false, list: companionCommands);
+    final hint = valueHint(_c.text, list: companionCommands);
     return Scaffold(
       key: const Key('device-console'),
       appBar: AppBar(title: const Text('Console')),
       body: PageColumn(child: SafeArea(
-        child: Column(children: [
+        child: LayoutBuilder(builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: _entries.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(Layout.screenMargin),
-                    child: Text('Type a command for this radio, or tap one below. Commands that restart or erase it, or show its key, are never sent.',
+                    child: Text('Type a command or pick one below. Commands that restart or erase it, or show its key, are never sent.',
                         key: const Key('console-empty'), style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant)),
                   )
                 : ListView.builder(
@@ -85,7 +108,7 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: Gap.m),
                         child: InkWell(
-                          onTap: () => setState(() => _c.text = e.line),
+                          onTap: () => _fill(e.line),
                           // Press and hold copies the reply (build 76): it could not be selected or shared before.
                           onLongPress: e.reply == null
                               ? null
@@ -102,21 +125,33 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
                     },
                   ),
           ),
-          SizedBox(
-            height: Hit.min + Gap.s,
-            child: ListView(
-              key: const Key('console-quick'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
-              children: [
-                for (final q in quick)
+          if (_c.text.trim().isEmpty)
+            SizedBox(
+              height: Hit.min + Gap.s,
+              child: ListView(
+                key: const Key('console-quick'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
+                children: [
                   Padding(
                     padding: const EdgeInsets.only(right: Gap.s),
-                    child: Center(child: ActionChip(key: Key('console-q-$q'), label: Text(q, style: mono), onPressed: _busy ? null : () => _run(q))),
+                    child: Center(child: ActionChip(key: const Key('console-all'), label: const Text('All commands', style: TextStyle(fontWeight: FontWeight.w700)), onPressed: _all)),
                   ),
-              ],
+                  for (final q in firstCompanionCommands)
+                    Padding(
+                      padding: const EdgeInsets.only(right: Gap.s),
+                      child: Center(child: ActionChip(key: Key('console-q-$q'), label: Text(q, style: mono), onPressed: () => _fill(q))),
+                    ),
+                ],
+              ),
+            )
+          else if (offers.isNotEmpty)
+            CommandOffers(offers: offers, maxHeight: math.min(220, box.maxHeight * 0.45), onPick: _fill),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.xs),
+              child: Text('Then: $hint', key: const Key('console-hint'), style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant)),
             ),
-          ),
           Container(
             decoration: BoxDecoration(border: Border(top: BorderSide(color: c.outlineVariant))),
             padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Gap.s, Gap.s),
@@ -125,6 +160,10 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
                 child: TextField(
                   key: const Key('console-input'),
                   controller: _c,
+                  focusNode: _focus,
+                  textCapitalization: TextCapitalization.none,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  smartDashesType: SmartDashesType.disabled,
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.send,
@@ -143,7 +182,7 @@ class _DeviceConsoleScreenState extends State<DeviceConsoleScreen> {
               ),
             ]),
           ),
-        ]),
+        ])),
       )),
     );
   }

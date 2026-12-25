@@ -11,6 +11,7 @@ import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
+import '../../radio/command_widgets.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
 
@@ -71,7 +72,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
 
   Future<void> _all() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final line = await showAppSheet<String>(context, detents: const [0.92], builder: (_, scroll) => _AllCommands(room: c.isRoom, scroll: scroll));
+    final line = await showAppSheet<String>(context, detents: const [0.92], builder: (_, scroll) => AllCommandsSheet(commands: [for (final x in repeaterCommands) if (x.isFor(room: c.isRoom)) x], scroll: scroll));
     if (line != null && mounted) _fill(line);
   }
 
@@ -112,7 +113,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
                   else if (typed.trim().isEmpty)
                     _first()
                   else if (offers.isNotEmpty)
-                    _offers(colors, offers, math.min(220, box.maxHeight * 0.45)),
+                    CommandOffers(offers: offers, maxHeight: math.min(220, box.maxHeight * 0.45), onPick: _fill),
                   if (hint != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, 0),
@@ -178,20 +179,6 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
         ]),
       );
 
-  Widget _offers(AppColors colors, List<CommandOffer> offers, double maxHeight) => Container(
-        key: const Key('console-offers'),
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        margin: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
-        decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(10)),
-        clipBehavior: Clip.antiAlias,
-        child: ListView.builder(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          itemCount: offers.length,
-          itemBuilder: (_, i) => _CommandRow(line: offers[i].text, what: offers[i].what, onTap: () => _fill(offers[i].text)),
-        ),
-      );
-
   Widget _line(AppColors colors) => Padding(
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
         child: Row(children: [
@@ -221,102 +208,4 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
           ),
         ]),
       );
-}
-
-class _CommandRow extends StatelessWidget {
-  final String line, what;
-  final VoidCallback onTap;
-  const _CommandRow({required this.line, required this.what, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Semantics(
-      key: Key('command-${line.trim()}'),
-      button: true,
-      label: '${line.trim()}, $what',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: Hit.min),
-          padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.xs),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(line.trim(), style: TextStyle(fontFamily: 'monospace', fontSize: 15, fontWeight: FontWeight.w600, color: colors.textPrimary)),
-            Text(what, style: AppType.footnote.copyWith(color: colors.textMuted)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-/// Every command by subject, with a search. Returns the line to fill in.
-class _AllCommands extends StatefulWidget {
-  final bool room;
-  final ScrollController scroll;
-  const _AllCommands({required this.room, required this.scroll});
-  @override
-  State<_AllCommands> createState() => _AllCommandsState();
-}
-
-class _AllCommandsState extends State<_AllCommands> {
-  String _find = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final words = _find.toLowerCase().trim();
-    final here = [
-      for (final c in repeaterCommands)
-        if (c.isFor(room: widget.room) && '${c.plainLine ?? ''} ${c.valueLine ?? ''} ${c.what}'.toLowerCase().contains(words)) c,
-    ];
-    return Material(
-      color: colors.bg,
-      child: SafeArea(
-        key: const Key('all-commands'),
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Gap.xs, 0),
-            child: Row(children: [
-              Expanded(child: Semantics(header: true, child: Text('All commands', style: AppType.headline))),
-              CupertinoButton(key: const Key('all-commands-close'), minimumSize: const Size(Hit.min, Hit.min), onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
-            child: CupertinoTextField(
-              key: const Key('all-commands-find'),
-              autocorrect: false,
-              onChanged: (v) => setState(() => _find = v),
-              placeholder: 'Search',
-              padding: const EdgeInsets.all(Gap.m),
-              prefix: Padding(padding: const EdgeInsets.only(left: Gap.m), child: AppSymbolIcon(AppSymbols.magnifyingglass, size: 18, color: colors.textMuted)),
-            ),
-          ),
-          Expanded(
-            child: ListView(controller: widget.scroll, padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.xl), children: [
-              if (here.isEmpty) Padding(padding: const EdgeInsets.all(Gap.xl), child: Text('No command matches.', textAlign: TextAlign.center, style: AppType.body.copyWith(color: colors.textMuted))),
-              for (final g in CommandGroup.values)
-                if (here.any((c) => c.group == g)) ...[
-                  Padding(padding: const EdgeInsets.only(top: Gap.l, bottom: Gap.xs), child: Semantics(header: true, child: Text(g.label, style: AppType.footnote.copyWith(color: colors.textMuted)))),
-                  Container(
-                    decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(10)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      for (final c in here)
-                        if (c.group == g) ...[
-                          if (c.plainLine case final l?) _CommandRow(line: l, what: c.what, onTap: () => Navigator.of(context).pop(l)),
-                          if (c.valueLine case final l?) _CommandRow(line: l, what: '${c.what}: ${c.value}', onTap: () => Navigator.of(context).pop(l)),
-                        ],
-                    ]),
-                  ),
-                ],
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
 }

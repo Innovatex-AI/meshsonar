@@ -1,0 +1,55 @@
+// The commands a companion radio takes on its own command line (RUN_CLI_COMMAND, firmware 1.18+), for the radio's Console: the list to
+// browse and what to offer while the person types. From MeshCore's docs/companion_cli.md. Left out: what the Console never sends
+// (tools/device_settings.dart blockedCliReason) and `set freq`, which works over USB only. The matching is repeater_commands.dart. Pure Dart.
+import 'repeater_commands.dart';
+
+const List<RepeaterCommand> companionCommands = [
+  RepeaterCommand('ver', 'Firmware version', CommandGroup.info, CommandForm.plain),
+  RepeaterCommand('name', 'Name', CommandGroup.info, CommandForm.getSet, value: 'the new name'),
+  RepeaterCommand('tz.offset', 'Time zone', CommandGroup.info, CommandForm.getSet, value: 'hours from UTC, like -5'),
+  RepeaterCommand('adc.multiplier', 'Battery reading correction', CommandGroup.info, CommandForm.getSet, value: '0 to 10, 0 is the board\'s own'),
+  RepeaterCommand('buzzer', 'Buzzer', CommandGroup.info, CommandForm.getSet, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('radio', 'Frequency, bandwidth, SF, CR', CommandGroup.radio, CommandForm.getSet, value: 'MHz,kHz,SF,CR, after a restart'),
+  RepeaterCommand('freq', 'Frequency', CommandGroup.radio, CommandForm.get),
+  RepeaterCommand('tx', 'Transmit power', CommandGroup.radio, CommandForm.getSet, value: '1 to 22 dBm'),
+  RepeaterCommand('radio.rxgain', 'Boosted receive gain', CommandGroup.radio, CommandForm.getSet, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('radio.fem.rxgain', 'Receive amplifier', CommandGroup.radio, CommandForm.getSet, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('radio.fem.txgain', 'Transmit amplifier', CommandGroup.radio, CommandForm.getSet, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('dutycycle', 'Duty cycle limit', CommandGroup.radio, CommandForm.getSet, value: '1 to 100 percent', values: ['100', '50', '10', '1']),
+  RepeaterCommand('af', 'Airtime factor (older firmware)', CommandGroup.radio, CommandForm.getSet, value: '0 to 9'),
+  RepeaterCommand('int.thresh', 'Interference threshold', CommandGroup.radio, CommandForm.getSet, value: 'dB, 0 is off'),
+  RepeaterCommand('cad', 'Listen before sending', CommandGroup.radio, CommandForm.getSet, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('agc.reset.interval', 'AGC reset', CommandGroup.radio, CommandForm.getSet, value: '0 to 1020 seconds, 0 is off'),
+  RepeaterCommand('path.hash.mode', 'Path hash size', CommandGroup.routing, CommandForm.getSet, value: '0 is 1 byte, 1 is 2, 2 is 3', values: ['0', '1', '2']),
+  RepeaterCommand('multi.acks', 'Extra acks', CommandGroup.routing, CommandForm.getSet, value: '0 or 1', values: ['0', '1']),
+  RepeaterCommand('txdelay', 'Flood delay factor', CommandGroup.routing, CommandForm.getSet, value: '0 to 2'),
+  RepeaterCommand('direct.txdelay', 'Direct delay factor', CommandGroup.routing, CommandForm.getSet, value: '0 to 2'),
+  RepeaterCommand('rxdelay', 'Receive delay', CommandGroup.routing, CommandForm.getSet, value: '0 to 20'),
+  RepeaterCommand('gps', 'GPS state', CommandGroup.gps, CommandForm.bare, value: 'on or off', values: ['on', 'off']),
+  RepeaterCommand('gps fix', 'Last GPS fix', CommandGroup.gps, CommandForm.plain),
+  RepeaterCommand('gps sync', 'Set its clock from GPS', CommandGroup.gps, CommandForm.plain),
+  RepeaterCommand('gps once', 'Get one fix now', CommandGroup.gps, CommandForm.plain),
+  RepeaterCommand('gps period', 'Time between fixes', CommandGroup.gps, CommandForm.bare, value: 'like 10m, 0 is always on', values: ['0', '10m', '1h', '1d']),
+  RepeaterCommand('gps fix_stats', 'How long fixes took', CommandGroup.gps, CommandForm.plain),
+  RepeaterCommand('gps diag', 'GPS receiver details', CommandGroup.gps, CommandForm.plain),
+  RepeaterCommand('ble.name', 'Bluetooth name', CommandGroup.bluetooth, CommandForm.getSet, value: 'the name, after a restart'),
+  RepeaterCommand('pin', 'Bluetooth PIN', CommandGroup.bluetooth, CommandForm.set, value: 'the new PIN'),
+  RepeaterCommand('wifi.status', 'Wi-Fi state', CommandGroup.wifi, CommandForm.get),
+  RepeaterCommand('wifi.ip', 'Wi-Fi address', CommandGroup.wifi, CommandForm.get),
+  RepeaterCommand('wifi.enabled', 'Wi-Fi', CommandGroup.wifi, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('wifi.ssid', 'Wi-Fi network', CommandGroup.wifi, CommandForm.getSet, value: 'the network\'s name'),
+  RepeaterCommand('wifi.pwd', 'Wi-Fi password', CommandGroup.wifi, CommandForm.set, value: 'the password'),
+  RepeaterCommand('ui.show_clock', 'Clock on the screen', CommandGroup.screen, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('ui.nd_name', 'Names in node discovery', CommandGroup.screen, CommandForm.getSet, value: '1 names, 0 keys', values: ['1', '0']),
+  RepeaterCommand('ui.gps_action', 'What the GPS key does', CommandGroup.screen, CommandForm.getSet, value: 'toggle or once', values: ['toggle', 'once']),
+  RepeaterCommand('ui.auto_off_delay', 'Screen off after', CommandGroup.screen, CommandForm.getSet, value: 'seconds, 0 is always on', values: ['15', '30', '60', '0']),
+  RepeaterCommand('ui.backlight_delay', 'Backlight off after', CommandGroup.screen, CommandForm.getSet, value: 'seconds, 0 no timeout, -1 always on, -2 always off'),
+  RepeaterCommand('ui.backlight_on_keys', 'Backlight on a key press', CommandGroup.screen, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('ui.backlight_on_msgs', 'Backlight on a message', CommandGroup.screen, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('ui.auto_off_blank', 'Blank the e-ink screen when off', CommandGroup.screen, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('ui.auto_off_keep_msgs', 'Keep the message on the e-ink screen', CommandGroup.screen, CommandForm.getSet, value: '1 on, 0 off', values: ['1', '0']),
+  RepeaterCommand('ui.max_partial', 'E-ink quick refreshes in a row', CommandGroup.screen, CommandForm.getSet, value: 'a number, 0 is none'),
+];
+
+/// Offered while the line is empty.
+const List<String> firstCompanionCommands = ['ver', 'get name', 'get radio', 'get tx', 'get path.hash.mode', 'gps', 'get wifi.status'];
