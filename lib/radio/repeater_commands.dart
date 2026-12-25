@@ -174,6 +174,18 @@ RepeaterCommand? commandFor(String typed) {
   return best;
 }
 
+/// [typed] as a repeater knows it: the command in small letters, its value as typed ("SET NAME Hill" is "set name Hill"). A phone starts a
+/// line with a capital, and a repeater answers "Unknown command" to one.
+String tidyCommand(String typed) {
+  final t = typed.trim(), c = commandFor(t);
+  if (c == null) return t;
+  final low = t.toLowerCase();
+  for (final l in [c.valueLine?.trimRight(), c.plainLine]) {
+    if (l != null && (low == l || low.startsWith('$l '))) return '$l${t.substring(l.length)}';
+  }
+  return t;
+}
+
 /// What to put after what is [typed], in words ("1 to 22 dBm"), while its value is missing or being typed.
 String? valueHint(String typed) {
   final c = commandFor(typed), line = c?.valueLine;

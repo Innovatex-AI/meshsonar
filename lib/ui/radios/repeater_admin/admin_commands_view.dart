@@ -49,8 +49,12 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
   }
 
   Future<void> _send() async {
-    final line = _in.text.trim();
+    final line = tidyCommand(_in.text);
     if (line.isEmpty || c.commandRunning) return;
+    if (line == '?' || line.toLowerCase() == 'help') {
+      _in.clear();
+      return _all();
+    }
     final ask = await c.runCommand(line);
     if (!mounted) return;
     if (ask != null) {

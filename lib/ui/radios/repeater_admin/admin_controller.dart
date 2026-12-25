@@ -17,6 +17,7 @@ import '../../../radio/has_connection.dart';
 import '../../../radio/default_passwords.dart';
 import '../../../radio/login_outcome.dart';
 import '../../../radio/repeater_admin.dart';
+import '../../../radio/repeater_commands.dart' show tidyCommand;
 import '../../../radio/repeater_cli.dart' show ReplyKind, parseReply, redactCommand;
 import '../../../radio/repeater_health.dart' show ObserverStatus;
 import '../../../radio/repeater_settings.dart';
@@ -691,7 +692,7 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Sends a typed command and logs it with its answer. Returns the question to ask first when it needs one and is not [confirmed].
   Future<String?> runCommand(String line, {bool confirmed = false}) async {
     if (commandRunning) return null;
-    final c = line.trim();
+    final c = tidyCommand(line);
     void log(String text, CommandLineKind kind) {
       commandLog.add(CommandLine(text, kind, now()));
       if (commandLog.length > 200) commandLog.removeAt(0);
