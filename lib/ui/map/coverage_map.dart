@@ -583,6 +583,8 @@ List<String> coverageMapPaintOrder() {
   for (final slot in const ['borders', 'measured', 'hexes', 'links', kNetworkLayerId, 'observers']) {
     if (!out.contains(slot)) out.add(slot); // a definition without the layer still gets the app's drawing (switch is off)
   }
+  // An estimated position is a guess: it goes under the repeaters, so it never covers one or the number on a group of them.
+  if (out.remove('estimated')) out.insert(out.indexOf(kNetworkLayerId), 'estimated');
   // The base map's names go right above the last coverage layer (F2): over the cells, under links, repeaters and people.
   final lastCoverage = math.max(out.indexOf('measured'), out.indexOf('hexes'));
   out.insert(lastCoverage + 1, 'basemapLabels');

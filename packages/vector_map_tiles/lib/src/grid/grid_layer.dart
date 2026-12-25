@@ -166,6 +166,7 @@ class _VectorTileCompositeLayerState extends State<VectorTileCompositeLayer>
           tileDisplay: const TileDisplay.fadeIn(
               duration: Duration(milliseconds: 120)),
           evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+          tileBuilder: hideOverstretchedTile,
           tileProvider: tileProvider);
     }
     final layers = <Widget>[];
@@ -297,6 +298,16 @@ class _VectorTileLayer extends StatefulWidget {
   State<StatefulWidget> createState() {
     return _VectorTileLayerState();
   }
+}
+
+/// flutter_map fills the screen with tiles from up to 5 zoom levels below while the right ones load. Those pictures hold the
+/// names too, so a map that opens far out and moves in showed a state's name as tall as the screen (Dec 25 2026). A tile drawn
+/// more than 4 times its size is hidden; the plain background shows until the right tile is there.
+@visibleForTesting
+Widget hideOverstretchedTile(
+    BuildContext context, Widget tileWidget, TileImage tile) {
+  final stretched = MapCamera.of(context).zoom.round() - tile.coordinates.z > 2;
+  return Visibility.maintain(visible: !stretched, child: tileWidget);
 }
 
 class _VectorTileLayerState extends DisposableState<_VectorTileLayer> {

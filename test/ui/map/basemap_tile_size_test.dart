@@ -1,6 +1,7 @@
 // Dec 19 2026 (slow maps): the street map is drawn as 512-point tiles one zoom level down, as MapLibre and the website draw it,
 // so a screen needs a quarter of the tiles (downloads and renders) it did with 256-point tiles. The vendored vector_map_tiles
 // (packages/vector_map_tiles) honours the tile offset in raster mode; the package as published ignored it there.
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,17 @@ class _NoTiles extends VectorTileProvider {
   }
 }
 
+TileImage _tileAt(int z) => TileImage(
+  vsync: const TestVSync(),
+  coordinates: TileCoordinates(0, 0, z),
+  imageProvider: MemoryImage(TileProvider.transparentImage),
+  onLoadComplete: (_) {},
+  onLoadError: (_, _, _) {},
+  tileDisplay: const TileDisplay.instantaneous(),
+  errorImage: null,
+  cancelLoading: Completer<void>(),
+);
+
 void main() {
   testWidgets('raster mode with TileOffset.mapbox: 512-point tiles one zoom down, still drawn to zoom 19', (t) async {
     await t.pumpWidget(MaterialApp(
@@ -50,6 +62,30 @@ void main() {
     expect(layer.minNativeZoom, 1, reason: 'no vector tile below zoom 0');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 4)); // the package trims its caches 3 s after a layer mounts
+  });
+
+  // Dec 25 2026: a map that opens far out and moves in showed a state's name as tall as the screen until the right tiles came.
+  testWidgets('a tile drawn more than 4 times its size is hidden, a closer one stands in', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: FlutterMap(
+        options: const MapOptions(initialCenter: LatLng(39.96, -83.0), initialZoom: 8),
+        children: [
+          VectorTileLayer(
+            theme: basemapTheme(BasemapSource.ours, dark: true),
+            tileProviders: TileProviders({'protomaps': _NoTiles()}),
+            layerMode: VectorTileLayerMode.raster,
+            tileOffset: TileOffset.mapbox,
+            maximumZoom: 19,
+          ),
+        ],
+      ),
+    ));
+    final layer = t.widget<TileLayer>(find.byType(TileLayer));
+    final context = t.element(find.byType(TileLayer));
+    bool shown(int z) => (layer.tileBuilder!(context, const SizedBox(), _tileAt(z)) as Visibility).visible;
+    expect([for (final z in [3, 4, 5, 6, 7, 8, 9]) shown(z)], [false, false, false, true, true, true, true]);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 4));
   });
 
   // Build 125 shipped with blank street maps: flutter_map applies zoomOffset only to URLs, so the coordinates the loader gets
