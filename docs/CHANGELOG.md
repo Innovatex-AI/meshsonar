@@ -6,6 +6,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 145]
 
 - **Planner, Radio and trees**: the US / Canada or EU / UK radio is left out when the region already uses it. It was listed twice and the second could not be picked.
+- **Repeater admin, Duty cycle** reads "50%", not "50.0% %", and can be changed. Save was refused until you removed the decimals the page itself had filled in.
+- **Repeater admin, Test a password** asks for one when the field is empty. It closed without a word.
 
 ## [1.0.26+144] — 2026-12-25 — A Pull button for every part of a repeater, and remove a radio or repeater
 

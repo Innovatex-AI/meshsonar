@@ -76,7 +76,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       case SettingKind.secret:
         break;
       default:
-        _text.text = start.endsWith('%') ? start.substring(0, start.length - 1) : start;
+        _text.text = def.bare(start);
     }
     if (widget.startAtReview != null) {
       _plan = widget.startAtReview;

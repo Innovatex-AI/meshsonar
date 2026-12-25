@@ -214,6 +214,9 @@ class _TestPasswordBody extends StatefulWidget {
 
 class _TestPasswordBodyState extends State<_TestPasswordBody> {
   final _ctl = TextEditingController();
+  String? _error;
+
+  void _go() => _ctl.text.isEmpty ? setState(() => _error = 'Enter a password.') : Navigator.of(context).pop(_ctl.text);
 
   @override
   void dispose() {
@@ -227,10 +230,10 @@ class _TestPasswordBodyState extends State<_TestPasswordBody> {
     return AppSheetScaffold(
       controller: widget.controller,
       title: 'Test a password',
-      primaryAction: FilledButton(key: const Key('test-password-go'), style: FilledButton.styleFrom(minimumSize: kTarget), onPressed: () => Navigator.of(context).pop(_ctl.text), child: const Text('Test')),
+      primaryAction: FilledButton(key: const Key('test-password-go'), style: FilledButton.styleFrom(minimumSize: kTarget), onPressed: _go, child: const Text('Test')),
       secondaryAction: TextButton(style: TextButton.styleFrom(minimumSize: kTarget), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
       children: [
-        TextField(key: const Key('test-password-field'), controller: _ctl, obscureText: true, autocorrect: false, enableSuggestions: false, maxLength: 15, decoration: const InputDecoration(labelText: 'Password to test')),
+        TextField(key: const Key('test-password-field'), controller: _ctl, obscureText: true, autocorrect: false, enableSuggestions: false, maxLength: 15, decoration: InputDecoration(labelText: 'Password to test', errorText: _error), onSubmitted: (_) => _go()),
       ],
     );
   }

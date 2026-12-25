@@ -91,6 +91,35 @@ void main() {
       expect(rig.rep.received, ['get txdelay']);
     });
 
+    adminTest('Duty cycle: one % sign, a whole number to edit, and Save without a change closes it', (tester) async {
+      final rig = await openAdmin(tester);
+      await openFromSettings(tester, 'advanced');
+      await pull(tester, rig, 'setting-dutycycle');
+      expect(find.text('50%'), findsOneWidget);
+      rig.rep.received.clear();
+      await tester.tap(find.byKey(const Key('setting-dutycycle')));
+      await frames(tester);
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '50');
+      await tester.tap(find.byKey(const Key('editor-save')));
+      await settle(tester, ms: 200);
+      await frames(tester);
+      expect(find.byKey(const Key('editor-save')), findsNothing);
+      expect(rig.rep.received.where((c) => c.startsWith('set ')), isEmpty);
+    });
+
+    adminTest('Test a password with nothing typed says so and stays open', (tester) async {
+      final rig = await openAdmin(tester);
+      await openFromSettings(tester, 'access');
+      final sent = rig.radio.sentFrames.length;
+      await tester.tap(find.byKey(const Key('test-password')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('test-password-go')));
+      await frames(tester);
+      expect(find.text('Enter a password.'), findsOneWidget);
+      expect(find.byKey(const Key('test-password-field')), findsOneWidget);
+      expect(rig.radio.sentFrames.length, sent);
+    });
+
     adminTest('logging out drops what still waits', (tester) async {
       final rig = await openAdmin(tester);
       rig.rep.received.clear();

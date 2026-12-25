@@ -189,8 +189,12 @@ class SettingDef {
     if (kind == SettingKind.toggle) return v == 'on' ? 'On' : 'Off';
     if (v.isEmpty) return 'empty';
     if (valueLabel != null) return valueLabel!(v.trim());
+    if (unit == '%') return '${bare(v)}%';
     return unit == null || kind == SettingKind.radio ? v : '$v $unit';
   }
+
+  /// The number of a stored value without its unit, as the edit field takes it: the firmware answers a duty cycle "50.0%", the field says 50.
+  String bare(String v) => unit == '%' ? v.trim().replaceFirst(RegExp(r'\s*%$'), '').replaceFirst(RegExp(r'\.0+$'), '') : v;
 }
 
 /// path.hash.mode as a size: "0" reads "1 byte", "1" "2 bytes", "2" "3 bytes". Anything else (3 is reserved) as it is.
