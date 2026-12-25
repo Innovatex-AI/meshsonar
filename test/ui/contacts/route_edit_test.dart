@@ -98,7 +98,7 @@ void main() {
     await t.pump(const Duration(seconds: 6));
   });
 
-  tw('Find route: no known way asks everyone nearby once, only after a tap', (t) async {
+  tw('Find path: no known way asks everyone nearby once, only after a tap', (t) async {
     final asked = <String>[];
     await pumpFind(
         t,
@@ -109,12 +109,12 @@ void main() {
               asked.add(k);
               return CheckOutcome.answered;
             }));
-    expect(find.text('One repeater is in range, but no known route leads on to Maya.'), findsOneWidget);
+    expect(find.text('One repeater is in range, but no known path leads on to Maya.'), findsOneWidget);
     expect(asked, isEmpty);
     await t.tap(find.byKey(const Key('route-find-ask')));
     await t.pumpAndSettle();
     expect(asked, [keyN(1)]);
-    expect(find.text('Maya answered, and your radio learned the route.'), findsOneWidget);
+    expect(find.text('Maya answered, and your radio learned the path.'), findsOneWidget);
     expect(rig.port.written, isEmpty);
   });
 

@@ -526,7 +526,7 @@ void main() {
       await t.tap(find.text('Private channels (3)'));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('channel-row-enc:fc')), findsOneWidget);
-      expect(find.byKey(const Key('channel-private-enc:aa')), findsOneWidget);
+      expect(find.byKey(const Key('channel-private-enc:aa')), findsNothing, reason: 'the heading of the closed list says it once for all');
       // Several private channels: each is "Private channel", told apart by a grey "ID aa" (Round 2 N-U5).
       expect(find.text('Private channel'), findsNWidgets(3));
       expect(t.widget<Text>(find.byKey(const Key('channel-counts-enc:aa'))).data, startsWith('ID aa · '));

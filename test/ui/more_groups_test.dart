@@ -47,7 +47,7 @@ void main() {
     }
     // Without a radio, the radio tools say once what they need, and each row still says what it does.
     expect(find.byKey(const Key('tools-needs-radio')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('tools-trace')), matching: find.text('Signal at every hop of a route')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('tools-trace')), matching: find.text('Signal at every hop of a path')), findsOneWidget);
     // Settings rows are not in Tools.
     for (final k in ['tools-settings', 'tools-radio', 'tools-help', 'tools-about']) {
       expect(find.byKey(Key(k)), findsNothing, reason: k);

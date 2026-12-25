@@ -210,7 +210,7 @@ void main() {
 
   test('W1-B: the repeater sheet\'s announce line uses the one time formatter', () {
     final now = DateTime.utc(2026, 11, 27, 15);
-    expect(advertText(now.subtract(const Duration(hours: 3)), now), 'Last announce 3 h ago (${tf.dateOnly(now.subtract(const Duration(hours: 3)))})');
+    expect(advertText(now.subtract(const Duration(hours: 3)), now), 'Last advert 3 h ago (${tf.dateOnly(now.subtract(const Duration(hours: 3)))})');
   });
 }
 

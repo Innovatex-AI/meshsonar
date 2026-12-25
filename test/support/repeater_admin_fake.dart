@@ -423,7 +423,7 @@ class FakeAdminRepeater {
     }
     if (c.startsWith('advert')) {
       adverts.add('flood');
-      return 'OK - Announced';
+      return 'OK - Advert sent';
     }
     if (c.startsWith('clock sync')) {
       final radioClock = ts0;

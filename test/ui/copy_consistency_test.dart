@@ -7,11 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 const _meshTrackDir = 'lib/ui/meshtrack';
 
 final RegExp literal = RegExp(r"'((?:[^'\\\n]|\\.)*)'|" r'"((?:[^"\\\n]|\\.)*)"');
-final RegExp _plainBanned = RegExp(r'\b(paths?|hops?|hash(es)?|flood(s|ed|ing)?|adverts?|slots?)\b', caseSensitive: false);
+final RegExp _plainBanned = RegExp(r'\b(announc(e|es|ed|ing|ement|ements)|routes?|slots?)\b', caseSensitive: false);
 final RegExp _meshTrackBanned =
     RegExp(r'\b(paths?|hops?|hash(es)?|flood(s|ed|ing)?|adverts?|slots?|beacon(s|ed|ing)?)\b', caseSensitive: false);
 
-/// The protocol words a person must not read on the screen at [path]: the plain-words list, plus "beacon" on MeshTrack's.
+/// The words a person must not read on the screen at [path]. MeshCore's app says advert and path, so ours does too (Andy, 12-25:
+/// "what the meshcore community calls it"), never announce or route. MeshTrack is not a MeshCore feature: it uses plain words only.
 RegExp bannedFor(String path) => path.startsWith(_meshTrackDir) ? _meshTrackBanned : _plainBanned;
 
 void main() {
@@ -38,10 +39,8 @@ void main() {
     expect(hits, isEmpty, reason: hits.join('\n'));
   });
 
-  // Chat plan 2.1: protocol words appear only in Details sheets, Advanced rows and the Console. A line that is one of those
-  // says so with a trailing `// copy-ok: why` comment; everything else in the primary Chat screens must use the plain words.
-  test('Chat primary screens use plain words: no Path, hops, hash, flood, Advert or "slot N"', () {
-
+  // A line that needs one of these words says why with a trailing `// copy-ok: why` comment.
+  test('Chat screens use MeshCore\'s words: advert and path, never announce, route or "slot N"', () {
     final files = <File>[
       ...Directory('lib/ui/chat').listSync().whereType<File>(),
       ...Directory('lib/ui/contacts').listSync().whereType<File>(),
@@ -73,7 +72,7 @@ void main() {
         }
       }
     }
-    expect(hits, isEmpty, reason: 'Use the plain word (Route, repeaters, Announce myself, searching; MeshTrack: share, position) or mark the line `// copy-ok: Details/Advanced`:\n${hits.join('\n')}');
+    expect(hits, isEmpty, reason: 'Use MeshCore\'s word (advert, path; MeshTrack: share, position) or mark the line `// copy-ok: why`:\n${hits.join('\n')}');
   });
 
   test('MeshTrack screens also never say "beacon" (internal word only, plan section 7); other screens are not affected', () {
@@ -81,7 +80,8 @@ void main() {
     expect(bannedFor('$_meshTrackDir/group_sheet.dart').hasMatch('beacons'), isTrue);
     expect(bannedFor('$_meshTrackDir/group_sheet.dart').hasMatch('Send my position'), isFalse);
     expect(bannedFor('lib/ui/chat/channel_detail_screen.dart').hasMatch('Beacon sent'), isFalse);
-    expect(bannedFor('lib/ui/chat/channel_detail_screen.dart').hasMatch('3 hops'), isTrue);
+    expect(bannedFor('lib/ui/chat/channel_detail_screen.dart').hasMatch('3 hops'), isFalse);
+    expect(bannedFor('lib/ui/chat/channel_detail_screen.dart').hasMatch('Announce to the mesh'), isTrue);
   });
 
   test('empty searches say the same thing everywhere (chat_copy)', () {

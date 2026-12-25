@@ -4,6 +4,7 @@
 //   "No server copy of this trace yet", which is normal for a trace nobody's observer heard.
 // - a trace the connected radio just ran ([TraceViewerScreen.local], opened from the radio Trace tool): the same hop
 //   layout from the radio's own answer, labelled "From your radio".
+import '../../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard;
 
@@ -156,7 +157,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
       frameKey: const Key('tool-trace-viewer'),
       title: local != null ? 'Your trace' : 'Trace viewer',
       onClose: widget.onClose,
-      body: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: local != null ? _localBody(context, local) : _serverBody(context)),
+      body: PageColumn(child: ListView(padding: kToolPagePadding, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: local != null ? _localBody(context, local) : _serverBody(context))),
     );
   }
 

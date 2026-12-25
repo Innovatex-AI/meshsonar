@@ -213,7 +213,7 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
 
   String _subtitle() => [
         c.caps.isAdmin ? 'Admin' : 'Guest',
-        _route ?? 'No route (floods)', // copy-ok: repeater admin route choice, as in the official MeshCore app
+        _route ?? 'No path (floods)', // copy-ok: repeater admin route choice, as in the official MeshCore app
         if (c.snapshot?.identity.firmware case final fw?) (fw.startsWith('v') ? fw : 'v$fw').split(' (').first, // the build date is under Settings › Firmware
       ].join(' · ');
 
@@ -253,16 +253,16 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
   Future<void> _confirmResetRoute() async {
     final go = await showAppActionSheet<bool>(
       context,
-      title: 'Reset the route?',
-      message: 'The next request floods the mesh, and your radio learns a new route from the answer.', // copy-ok: repeater admin route choice, as in the official MeshCore app
-      actions: const [AppAction('Reset route', true, isDefault: true, key: Key('route-reset-confirm'))],
+      title: 'Reset the path?',
+      message: 'The next request floods the mesh, and your radio learns a new path from the answer.', // copy-ok: repeater admin route choice, as in the official MeshCore app
+      actions: const [AppAction('Reset path', true, isDefault: true, key: Key('route-reset-confirm'))],
     );
     if (go != true || !mounted) return;
     try {
       await _resetRoute();
-      if (mounted) showAppToast(context, 'Route reset. The next request floods.', kind: AppToastKind.success); // copy-ok: repeater admin route choice, as in the official MeshCore app
+      if (mounted) showAppToast(context, 'Path reset. The next request floods.', kind: AppToastKind.success); // copy-ok: repeater admin route choice, as in the official MeshCore app
     } catch (_) {
-      if (mounted) showAppToast(context, 'Your radio did not reset the route. Try again.', kind: AppToastKind.error);
+      if (mounted) showAppToast(context, 'Your radio did not reset the path. Try again.', kind: AppToastKind.error);
     }
   }
 
@@ -271,10 +271,10 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
   Future<void> _menu() async {
     final v = await showAppActionSheet<String>(
       context,
-      title: 'Route: ${_route ?? 'none, so requests flood'}', // copy-ok: repeater admin route choice, as in the official MeshCore app
+      title: 'Path: ${_route ?? 'none, so requests flood'}', // copy-ok: repeater admin route choice, as in the official MeshCore app
       actions: [
-        if (widget.openRoute != null) const AppAction('Find or set route', 'route', key: Key('route-open')),
-        if (_route != null && widget.resetRoute != null) const AppAction('Reset route', 'reset', key: Key('route-reset')),
+        if (widget.openRoute != null) const AppAction('Find or set path', 'route', key: Key('route-open')),
+        if (_route != null && widget.resetRoute != null) const AppAction('Reset path', 'reset', key: Key('route-reset')),
         AppAction('Stay logged in', 'stay', checked: c.stayLoggedIn, key: const Key('dash-stay')),
         const AppAction('Log out', 'logout', key: Key('admin-menu-logout')),
       ],

@@ -44,32 +44,32 @@ void main() {
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     expect(find.byKey(const Key('adverts-empty')), findsOneWidget);
     expect(find.text('Nothing heard yet'), findsOneWidget);
-    expect(find.textContaining('when it next announces itself'), findsOneWidget);
+    expect(find.textContaining('with its next advert'), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
     expect(find.textContaining('uses about'), findsOneWidget);
     expect(find.byKey(const Key('adverts-send-local')), findsOneWidget);
     await end(tester);
   });
 
-  testWidgets('send local announce: the frame reaches the radio, a calm note shows, the button counts down', (tester) async {
+  testWidgets('zero-hop advert: the frame reaches the radio, a calm note shows, the button counts down', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     await tester.tap(find.byKey(const Key('adverts-send-local')));
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [false]);
     expect(find.byKey(const Key('adverts-result')), findsOneWidget);
-    expect(find.textContaining('Local announce sent'), findsOneWidget);
+    expect(find.textContaining('Zero-hop advert sent'), findsOneWidget);
     expect(find.textContaining('Wait'), findsOneWidget);
     await end(tester);
   });
 
-  testWidgets('whole-mesh announce sends straight away and the 5 minute cooldown applies', (tester) async {
+  testWidgets('flood advert sends straight away and the 5 minute cooldown applies', (tester) async {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     await tester.tap(find.byKey(const Key('adverts-send-flood')));
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [true]);
-    expect(find.textContaining('Announced to the whole mesh'), findsOneWidget);
+    expect(find.textContaining('Flood advert sent'), findsOneWidget);
     expect(find.text('Wait 5 min'), findsOneWidget);
     await end(tester);
   });

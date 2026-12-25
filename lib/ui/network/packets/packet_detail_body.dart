@@ -398,8 +398,8 @@ class PacketDetailBody extends StatelessWidget {
           if (s('name') != null) ('Name', s('name')!),
           ('Role', s('role') ?? 'unknown'),
           if (s('publicKey') != null) ('Public key', s('publicKey')!),
-          ('Position', pos == null ? 'not announced' : '${pos['lat']}, ${pos['lon']}'),
-          if (s('timestamp') != null) ('Announce time', tf.shortDateTime(DateTime.tryParse(s('timestamp')!), seconds: true, ifNull: 'unknown')),
+          ('Position', pos == null ? 'not in the advert' : '${pos['lat']}, ${pos['lon']}'),
+          if (s('timestamp') != null) ('Advert time', tf.shortDateTime(DateTime.tryParse(s('timestamp')!), seconds: true, ifNull: 'unknown')),
           ('Signature', sig['checked'] == true ? (sig['valid'] == true ? 'Valid' : 'Not valid') : 'Not checked on the phone'),
           if (f['clockSkewS'] is num) ('Clock', '${(f['clockSkewS'] as num).round()} s ${(f['clockSkewS'] as num) >= 0 ? 'ahead' : 'behind'}'),
           if (f['battery'] is num) ('Battery', '${f['battery']} mV'),
@@ -418,8 +418,8 @@ class PacketDetailBody extends StatelessWidget {
         ]);
       case 'direct':
         rows.addAll([
-          ('To (short ID)', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
-          ('From (short ID)', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
+          ('To (Short ID)', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
+          ('From (Short ID)', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
           if (s('mac') != null) ('MAC', s('mac')!),
           ('Content', 'Encrypted end to end'),
           if (s('note') != null) ('Note', s('note')!),
@@ -427,7 +427,7 @@ class PacketDetailBody extends StatelessWidget {
       case 'anonReq':
         final sender = f['sender'] is Map ? (f['sender'] as Map)['name'] : null;
         rows.addAll([
-          ('To (short ID)', s('destHash') ?? '?'),
+          ('To (Short ID)', s('destHash') ?? '?'),
           ('Sender key', s('senderKey') ?? '?'),
           if (sender is String) ('Sender', sender),
           ('Content', 'Encrypted end to end'),
@@ -539,7 +539,7 @@ class PacketDetailBody extends StatelessWidget {
           key: const Key('packet-path-map'),
           spec: spec,
           style: style,
-          semanticLabel: 'Map of the route: ${spec.placed.length} of ${spec.hops.length} hops have a position.',
+          semanticLabel: 'Map of the path: ${spec.placed.length} of ${spec.hops.length} hops have a position.',
           repeaters: stillRepeatersOf(context, regionSlug: regionSlug),
         ),
       ),
@@ -560,7 +560,7 @@ class PacketDetailBody extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: t.colorScheme.outlineVariant), borderRadius: BorderRadius.circular(Corners.chip)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          p.direction == 'remaining' ? 'Route still ahead' : 'Hops traveled, first repeater first',
+          p.direction == 'remaining' ? 'Path still ahead' : 'Hops traveled, first repeater first',
           style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
         if (heardBy.isNotEmpty) Text('Heard this way by ${heardBy.toSet().join(', ')}', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),

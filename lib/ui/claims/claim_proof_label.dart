@@ -12,7 +12,7 @@ import '../theme.dart';
 /// Short label, as in the plan: how this radio's owner was proven.
 String claimProofShort(ClaimMethod m) => switch (m) {
   ClaimMethod.signature => 'Proved by the radio\'s signature',
-  ClaimMethod.advert => 'Proved by its signed announce',
+  ClaimMethod.advert => 'Proved by its signed advert',
   ClaimMethod.login => 'Reported by the app',
   ClaimMethod.other => 'Proved by its owner',
 };
@@ -20,7 +20,7 @@ String claimProofShort(ClaimMethod m) => switch (m) {
 /// The website's trust line for the method.
 String claimProofWords(ClaimMethod m) => switch (m) {
   ClaimMethod.signature => "Proved with the radio's own key; we checked the signature ourselves.",
-  ClaimMethod.advert => "Proved by the radio's own signed announce, heard by a MeshSonar observer; we checked the signature ourselves.",
+  ClaimMethod.advert => "Proved by the radio's own signed advert, heard by a MeshSonar observer; we checked the signature ourselves.",
   ClaimMethod.login => 'Your app logged in as admin. We cannot check that ourselves, so a signed proof from someone else would replace it.',
   ClaimMethod.other => 'Proved by its owner.',
 };

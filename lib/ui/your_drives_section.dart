@@ -143,7 +143,7 @@ class _YourDrivesSectionState extends State<YourDrivesSection> {
         Padding(
           padding: const EdgeInsets.only(top: Gap.xs),
           child: Text(
-            '${h.sharedIdHearings} of these used a short id that other known repeaters share, so some may be another repeater.',
+            '${h.sharedIdHearings} of these used a Short ID that other known repeaters share, so some may be another repeater.',
             key: const Key('your-drives-shared'),
             style: t.textTheme.bodySmall,
           ),

@@ -96,6 +96,18 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
       _loadingContacts = true;
       _contactsError = null;
     });
+    // The list this phone saved last time, at once; the radio's own takes seconds over Bluetooth and then replaces it.
+    if (_contacts == null) {
+      final saved = await widget.host.savedContacts();
+      if (!mounted) return;
+      final ref = widget.contact;
+      if (saved.isNotEmpty && (ref == null || saved.any((c) => c.publicKeyHex == ref.keyHex))) {
+        setState(() {
+          _contacts = telemetryContactOrder(saved);
+          _loadingContacts = false;
+        });
+      }
+    }
     try {
       final c = await widget.tools.radio.contacts();
       if (!mounted) return;

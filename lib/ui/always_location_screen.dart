@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../platform/always_location.dart';
 import '../platform/open_url.dart' show openAppSettingsPage;
-import 'design/app_surfaces.dart' show showAppToast;
+import 'design/app_surfaces.dart' show PageColumn, showAppToast;
 import 'theme.dart' show Gap;
 import 'settings/data_sharing.dart' show locationPoints;
 import 'design/adaptive_tiles.dart';
@@ -64,7 +64,7 @@ class AlwaysLocationScreen extends StatelessWidget {
     return Scaffold(
       key: const Key('always-location-screen'),
       appBar: AppBar(title: const Text('Location while driving')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final points = <Widget>[
               Text(
@@ -136,7 +136,7 @@ class AlwaysLocationScreen extends StatelessWidget {
             buttons,
           ]);
         }),
-      ),
+      )),
     );
   }
 }

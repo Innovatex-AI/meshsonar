@@ -444,7 +444,7 @@ void main() {
 
     testWidgets('F3/6.3: Your coverage hexagons, the three repeater states and the green tick are explained; no "amber tower" claim', (t) async {
       await pumpGuide(t);
-      expect(find.text('Map guide'), findsOneWidget);
+      expect(find.text('Map legend'), findsOneWidget);
       expect(find.byKey(const Key('legend-section-yours')), findsOneWidget);
       expect(find.byKey(const Key('legend-row-yours-strong')), findsOneWidget);
       await pumpGuide(t, ping: PingColorMode.result);

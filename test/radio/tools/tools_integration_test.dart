@@ -76,6 +76,18 @@ void main() {
       expect(res.hops, isEmpty);
     });
 
+    test('a trace nobody answers goes out twice, with a new tag, and says so', () async {
+      final trace = TraceTool(rig.tools.radio, rig.tools.arbiter, waitSlack: Duration.zero, minWait: Duration.zero, maxWait: const Duration(milliseconds: 300));
+      List<List<int>> sent() => [for (final f in rig.radio.sentFrames) if (f[0] == ToolCmd.sendTracePath) f];
+      final n = sent().length;
+      final res = await trace.run([TraceStop(name: 'Ghost', keyHex: 'aa' * 32)], hashSize: 1, tries: 2);
+      expect(res.status, TraceStatus.silent);
+      expect(res.detail, startsWith('Asked twice, no answer in'));
+      expect(sent().length, n + 2);
+      expect(sent()[n].sublist(1, 5), isNot(sent()[n + 1].sublist(1, 5)));
+      expect(trace.running, isFalse);
+    });
+
     test('a second trace right away waits (cooldown), and an empty or oversized chain is refused without any frame', () async {
       final r = rig.nearest;
       final trace = TraceTool(rig.tools.radio, rig.tools.arbiter, waitSlack: Duration.zero, minWait: const Duration(seconds: 2));

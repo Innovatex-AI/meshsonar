@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../radio/path_tools.dart' show meshId;
 import '../core/time_format.dart' show shortDateTime;
 
 import '../core/heard.dart';
@@ -101,8 +102,8 @@ class RepeaterDetailSheet extends StatelessWidget {
     final brgNow = (ref != null && newest != null) ? m.bearingFrom(newest.lat, newest.lon) : null;
 
     final facts = <(String, String)>[
-      ('Short ID', id.toUpperCase()),
-      ('Full key', ref?.key ?? (m.ambiguous ? '${m.candidates.length} known repeaters share this id' : 'Not in any repeater list')),
+      ('Short ID', meshId(id)),
+      ('Public key', ref?.key ?? (id.length == 64 ? id.toLowerCase() : null) ?? (m.ambiguous ? '${m.candidates.length} known repeaters share this ID' : 'Not known yet')),
       if (ref != null) ('Position', '${ref.lat.toStringAsFixed(5)}, ${ref.lon.toStringAsFixed(5)}'),
       if (distNow != null) ('Distance now', formatDistanceBearing(AppScope.unitsOf(context), distNow, brgNow)),
       ('Times heard', '${hs.length}'),

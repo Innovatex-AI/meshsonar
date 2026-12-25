@@ -668,7 +668,7 @@ class _Hops extends StatelessWidget {
               ]),
         ]),
         const SizedBox(height: 6),
-        Text('Direct echoes measure your link to the repeater; multi-hop ones came back through other repeaters.',
+        Text('Direct answers measure your link to that repeater. The others came back through more repeaters.',
             style: Theme.of(context).textTheme.bodySmall),
       ]),
     );

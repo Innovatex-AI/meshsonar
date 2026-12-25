@@ -26,8 +26,8 @@ class AdminSettingsView extends StatelessWidget {
   static const _cards = [
     ('name', 'Name', 'Name and owner note'),
     ('radio', 'Radio', 'Frequency, bandwidth, SF, CR, TX power'),
-    ('position', 'Position', 'Latitude, longitude, what it announces'),
-    ('announces', 'Announce intervals', 'How often it announces itself'),
+    ('position', 'Position', 'Latitude, longitude, what adverts carry'),
+    ('announces', 'Advert intervals', 'How often it sends an advert'),
     ('repeating', 'Repeating', 'On or off, hop limit, path hash size'),
   ];
 
@@ -51,8 +51,8 @@ class AdminSettingsView extends StatelessWidget {
             if (c.section('advanced').isNotEmpty) GroupRow(rowKey: const Key('row-advanced'), title: 'Advanced', onTap: () => openAdminPage(context, 'Advanced', AdminAdvancedView(controller: c))),
           ]),
           InsetGroup(groupKey: const Key('group-manage'), header: 'Actions', rows: [
-            GroupRow(rowKey: const Key('act-advert-local'), title: 'Announce nearby', action: true, onTap: () => _advert(context, flood: false)),
-            GroupRow(rowKey: const Key('act-advert-flood'), title: 'Announce to the mesh', action: true, onTap: () => _advert(context, flood: true)),
+            GroupRow(rowKey: const Key('act-advert-local'), title: 'Zero-hop advert', action: true, onTap: () => _advert(context, flood: false)),
+            GroupRow(rowKey: const Key('act-advert-flood'), title: 'Flood advert', action: true, onTap: () => _advert(context, flood: true)),
             GroupRow(rowKey: const Key('act-sync-clock'), valueKey: const Key('v-clock-action'), title: 'Sync clock', value: clockText(c.snapshot?.clock), action: true, onTap: () => _syncClock(context)),
             GroupRow(rowKey: const Key('dash-reboot'), title: 'Reboot repeater', action: true, actionColor: colors.danger, onTap: () => confirmAndReboot(context, c)),
           ]),
@@ -71,9 +71,35 @@ class AdminSettingsView extends StatelessWidget {
       title: title,
       hint: hint,
       onPull: () => c.loadSection(id),
-      rows: [if (any) for (final d in defs) SettingRow(controller: c, def: d)],
+      rows: [
+        if (any) for (final d in defs) SettingRow(controller: c, def: d),
+        if (any && id == 'position' && c.isAdmin && c.phonePosition != null)
+          Builder(builder: (context) => GroupRow(rowKey: const Key('position-use-phone'), title: 'Use my phone\'s location', action: true, onTap: () => _usePhone(context))),
+      ],
       footer: id == 'radio' && any ? _presetLine() : null,
     );
+  }
+
+  /// For someone standing at the repeater: both values at once, instead of typing two numbers.
+  Future<void> _usePhone(BuildContext context) async {
+    final p = await c.phonePosition!();
+    if (!context.mounted) return;
+    if (p == null) {
+      return showAppToast(context, 'Your phone did not give a position. Allow location for MeshSonar, or type the position in.', kind: AppToastKind.error);
+    }
+    final go = await showAppActionSheet<bool>(
+      context,
+      title: 'Set the repeater\'s position to where you are?',
+      message: '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}. Everyone who hears its adverts can see it.',
+      actions: const [AppAction('Set position', true, isDefault: true, key: Key('position-use-phone-confirm'))],
+    );
+    if (go != true || !context.mounted) return;
+    try {
+      final why = await c.setPosition(p.lat, p.lon);
+      if (context.mounted) showAppToast(context, why ?? 'Position saved.', kind: why == null ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
   }
 
   String? _presetLine() {
@@ -128,14 +154,14 @@ class AdminSettingsView extends StatelessWidget {
   Future<void> _advert(BuildContext context, {required bool flood}) async {
     final go = await showAppActionSheet<bool>(
       context,
-      title: flood ? 'Announce to the whole mesh?' : 'Announce nearby?',
+      title: flood ? 'Send a flood advert?' : 'Send a zero-hop advert?',
       message: flood ? 'Every repeater passes it on.' : 'Only radios that hear this repeater directly get it.',
-      actions: [AppAction('Announce', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
+      actions: [AppAction('Send', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
     );
     if (go != true || !context.mounted) return;
     try {
       final r = await c.sendAdvert(flood: flood);
-      if (context.mounted) showAppToast(context, r.ok ? 'Announced.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+      if (context.mounted) showAppToast(context, r.ok ? 'Advert sent.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
     } on AdminException catch (e) {
       if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
     }

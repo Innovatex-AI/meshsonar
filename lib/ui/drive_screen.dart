@@ -25,10 +25,12 @@ import '../core/dead_area.dart';
 import '../core/power_profile.dart';
 import 'app.dart';
 import 'design/anchored_sheet.dart';
+import 'design/app_surfaces.dart' show showAppToast;
 import 'design/map_panel.dart';
 import 'drive/dead_area_chip.dart';
 import 'device_feedback.dart';
 import 'location_status.dart';
+import '../core/region_search.dart' show shortNameOf;
 import 'map/region_center.dart';
 import 'drive/drive_clock.dart';
 import 'drive/drive_controls.dart';
@@ -489,7 +491,11 @@ class _MapPane extends StatelessWidget {
           position: model.position ?? (model.pings.isEmpty ? idleMapPosition(s) : null),
           puck: model.puck,
           // The location button between drives: a fresh fix (permission asked on the tap when needed), not just a camera move.
-          onLocate: () => unawaited(s.locateNow()),
+          onLocate: () {
+            // Another region was on screen: this place comes with its own repeaters.
+            if (s.showPhoneRegion() && s.currentRegion != null) showAppToast(context, 'Showing ${shortNameOf(s.currentRegion!)}, where you are.');
+            unawaited(s.locateNow());
+          },
           locating: s.locating,
           telemetry: model.telemetry,
           rotatable: rotatable,

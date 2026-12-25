@@ -69,7 +69,7 @@ MiniBarSummary miniBarSummary(AppState s, {Units? units}) {
     waiting = 'Pings paused';
     brief = 'Paused';
   } else if (s.pinging || st.state == EngineState.pinging) {
-    waiting = 'Listening for echoes';
+    waiting = 'Listening for repeaters';
     brief = 'Listening';
   } else if (st.waitingFor == PingWait.gps) {
     waiting = 'Waiting for GPS';
@@ -157,7 +157,7 @@ MiniBarHero miniBarHero(AppState s, {Duration? elapsed}) {
     text = 'No pings yet';
     said = 'no pings yet';
   } else if (last.silent || last.heard == 0) {
-    text = 'No echo';
+    text = 'Heard nothing';
     said = 'no repeaters heard last ping';
   } else {
     text = '${last.heard} heard';

@@ -285,7 +285,7 @@ class _UserStatsBodyState extends State<UserStatsBody> {
     return [
       _Header('LINK'),
       ProfileGroup(rows: [
-        ProfileRow(key: const Key('stats-route'), label: 'Route', value: route),
+        ProfileRow(key: const Key('stats-route'), label: 'Path', value: route),
         if (heard != null) ProfileRow(key: const Key('stats-heard'), label: 'Heard', value: _ago(heard)),
       ]),
     ];

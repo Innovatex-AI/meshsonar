@@ -529,7 +529,7 @@ class LegendDef {
     ],
     liveTitle: 'Live packets',
     packetTypesTitle: 'Packet colors',
-    lineStylesTitle: 'Route lines',
+    lineStylesTitle: 'Path lines',
     lineStyles: [
       LegendLineStyleDef(id: 'known', line: 'solid', label: 'Known hop', detail: 'The repeater that passed the packet on is known for sure.'),
       LegendLineStyleDef(id: 'likely', line: 'dashed', label: 'Likely hop', detail: 'The best match for a hop that several repeaters could be.'),

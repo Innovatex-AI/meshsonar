@@ -24,8 +24,7 @@ import 'settings_pages.dart' show SettingsPageRow, SettingsPageScreen;
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String deliveryHelp = 'How hard MeshSonar tries to deliver a direct message. A message already on its way keeps '
-    'the tries it started with.';
+const String deliveryHelp = 'How often a direct message is sent again when no ack comes back. Changes apply to new messages.';
 
 /// Until a radio has connected once there is no chat database to keep these in.
 const String chatNotReadyReason = 'Connect your radio once to set this.';
@@ -292,7 +291,7 @@ class DeliveryRows extends StatelessWidget {
                 child: _CountRow(
                   id: 'delivery-direct',
                   icon: Icons.near_me_outlined,
-                  caption: 'Sent the way your radio knows to reach the contact. 1 to 4, default 4.',
+                  caption: 'Direct, over the saved path. 1 to 4, default 4.',
                   min: DeliverySettings.minDirectTries,
                   max: DeliverySettings.maxDirectTries,
                   value: d.directTries,
@@ -307,7 +306,7 @@ class DeliveryRows extends StatelessWidget {
                   key: const Key('delivery-fallback'),
                   secondary: const Icon(Icons.waves_outlined),
                   title: Text(settingsEntry('delivery-fallback').title),
-                  subtitle: why != null ? SettingsWhyNot(why) : const Text('After the attempts on the path, the route is reset and the message goes to every repeater in range.'),
+                  subtitle: why != null ? SettingsWhyNot(why) : const Text('After the direct attempts, the path is reset and the message floods the mesh.'),
                   value: d.floodFallback,
                   onChanged: why != null ? null : (v) => set(d.copyWith(floodFallback: v)),
                 ),
@@ -319,7 +318,7 @@ class DeliveryRows extends StatelessWidget {
                   child: _CountRow(
                     id: 'delivery-flood',
                     icon: Icons.repeat,
-                    caption: 'Flood attempts after the reset. 1 to 4, default 4.',
+                    caption: '1 to 4, default 4.',
                     min: DeliverySettings.minFloodTries,
                     max: DeliverySettings.maxFloodTries,
                     value: d.floodTries,
@@ -417,7 +416,7 @@ class _ConfirmTwiceTileState extends State<ConfirmTwiceTile> {
             if (why != null)
               SettingsWhyNot(why)
             else
-              const Text('2: your radio sends each delivery confirmation twice. Helps on weak links; a little more airtime.'),
+              const Text('2 sends every ack twice. Helps on weak links, uses a little more airtime.'),
           ]),
         );
     if (tools == null) return tile(acks: null, why: 'A setting of your radio itself. Connect your radio to change it.');

@@ -3,6 +3,7 @@
 export '../person_identity.dart' show MsAppNonces, signablePairText;
 export 'fake_radio_api.dart';
 export 'ms_api.dart';
+export 'ms_bt_client.dart';
 export 'ms_controller.dart';
 export 'ms_discovery.dart';
 export 'ms_errors.dart';

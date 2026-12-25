@@ -245,9 +245,10 @@ class _ChannelTile extends StatelessWidget {
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text([if (showId && r.privateId != null) 'ID ${r.privateId}', '$counts in 24 h'].join(' · '),
               key: Key('channel-counts-${r.id}'), style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (r.private)
+          // In the closed list its heading says this once for all.
+          if (r.private && !showId)
             Text('Private: the text cannot be read without its key.', key: Key('channel-private-${r.id}'), style: muted)
-          else if (last.isNotEmpty || heardIn != null)
+          else if (!r.private && (last.isNotEmpty || heardIn != null))
             // One line: who spoke last and when, then where it is heard (the hub).
             Text([if (last.isNotEmpty) 'Last: $last', ?heardIn].join(' · '), style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
         ]),

@@ -195,7 +195,7 @@ void main() {
       expect(await link.runCli(keyHex, 'get name'), '> Hilltop');
       expect(await link.runCli(keyHex, 'set name Hilltop MS7K12'), 'OK');
       expect(rep.name, 'Hilltop MS7K12');
-      expect(await link.runCli(keyHex, 'advert'), 'OK - Announced');
+      expect(await link.runCli(keyHex, 'advert'), 'OK - Advert sent');
       expect(rep.adverts, ['Hilltop MS7K12']);
       final cli = radio.sentFrames.where((f) => f[0] == Cmd.sendTxtMsg).first;
       expect(cli[1], txtTypeCliData, reason: 'a real companion radio answers type 3 with ERR 1 and only passes CLI_DATA on');

@@ -84,7 +84,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Phones on this account')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async => _load(),
           child: ListView(
@@ -159,7 +159,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -152,6 +152,10 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   final Set<int> _noReplyOpen = {};
   final Set<int> _noReplyKnown = {};
   final Set<int> _noReplyRefused = {};
+  final _refusedCommands = StreamController<int>.broadcast();
+
+  /// The code of each MeshSonar command this radio turned out not to know, as it says so.
+  Stream<int> get refusedCommands => _refusedCommands.stream;
 
   int? _maxChannels;
   int? _firmwareVerCode;
@@ -301,6 +305,7 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
         final code = _noReplyOpen.first;
         _noReplyOpen.remove(code);
         _noReplyRefused.add(code);
+        _refusedCommands.add(code);
         strayFrames++;
         _log(LinkLogKind.stray, '${describeReplyForLog(data)}: the radio does not know MeshSonar 0x${code.toRadixString(16)}, not sent again on this link', code: data[0]);
         return;
@@ -398,6 +403,7 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
     _observerRx.close();
     _control.close();
     _rawPushes.close();
+    _refusedCommands.close();
     _unsolicited.close();
     _claimEvents.close();
   }

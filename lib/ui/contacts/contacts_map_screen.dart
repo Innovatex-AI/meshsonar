@@ -172,7 +172,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final text = total == 0
         ? 'Contacts you add appear here once they share their position.'
         : placed == 0
-            ? 'None of your contacts has shared a position yet. Contacts appear here when they announce themselves with a position.'
+            ? 'None of your contacts has shared a position yet. Contacts appear here when they send an advert with a position.'
             : 'No ${_filter.label.toLowerCase()} with a position.';
     return Center(
       key: const Key('contacts-map-empty'),
@@ -233,6 +233,8 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final heardMs = c.lastHeardMs ?? (c.lastAdvertTs == null ? null : c.lastAdvertTs! * 1000);
     final heard = heardMs == null ? 'Not heard yet' : 'Heard ${tf.relativeTime(DateTime.fromMillisecondsSinceEpoch(heardMs))}';
     final canMessage = widget.onMessage != null && (c.type == ContactType.companion || c.type == ContactType.room);
+    // A repeater or a sensor has one thing to open: no list with one line in it.
+    if (!canMessage && widget.onProfile != null) return widget.onProfile!(context, c);
     final pick = await showAppActionSheet<int>(
       context,
       title: c.displayName,
@@ -251,7 +253,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
     final ok = await showAppConfirm(
       context,
       title: 'Set your radio\'s position here?',
-      message: '${at.latitude.toStringAsFixed(5)}, ${at.longitude.toStringAsFixed(5)}. Your radio sends this position when it announces itself.',
+      message: '${at.latitude.toStringAsFixed(5)}, ${at.longitude.toStringAsFixed(5)}. Your radio sends this position with its adverts.',
       confirmLabel: 'Set position',
       confirmKey: const Key('contacts-map-set-position'),
     );

@@ -499,13 +499,13 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('a silent ping reads "No echo"', (tester) async {
+    testWidgets('a silent ping reads "Heard nothing"', (tester) async {
       phone(tester);
       final h = await startDriving(tester);
       h.engines.single.emit(silentPing('p1'));
       await tester.pump(const Duration(milliseconds: 100));
       await tapShellTab(tester, 'Plan');
-      expect(tester.widget<Text>(find.byKey(const Key('mini-bar-hero'))).data, 'No echo');
+      expect(tester.widget<Text>(find.byKey(const Key('mini-bar-hero'))).data, 'Heard nothing');
       await h.state.stopDrive();
       await drain(tester);
     });
@@ -563,7 +563,7 @@ void main() {
       expect(waiting(), 'Waiting for GPS');
       e.setStatus(const EngineStatus(EngineState.pinging));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(waiting(), 'Listening for echoes');
+      expect(waiting(), 'Listening for repeaters');
       e.setStatus(const EngineStatus(EngineState.error, message: 'Radio disconnected'));
       await tester.pump(const Duration(milliseconds: 50));
       expect(waiting(), anyOf('Radio problem', 'Reconnecting…'));

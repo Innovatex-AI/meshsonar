@@ -37,7 +37,7 @@ void main() {
       expect(ids(tiles(ContactType.companion, msg: false)), isNot(contains(ProfileTileId.message)));
       expect(ids(tiles(ContactType.room, msg: false)), isNot(contains(ProfileTileId.openRoom)));
     });
-    test('no admin hook: no Dashboard tile', () => expect(ids(tiles(ContactType.repeater, admin: false)), [ProfileTileId.ping, ProfileTileId.route]));
+    test('no admin hook: no Administer tile', () => expect(ids(tiles(ContactType.repeater, admin: false)), [ProfileTileId.ping, ProfileTileId.route]));
   });
 
   group('connected x firmware', () {

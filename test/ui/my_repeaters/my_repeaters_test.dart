@@ -129,7 +129,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('my-repeaters-head'))).data, '1 repeater not heard lately');
     expect(find.descendant(of: find.byKey(Key('my-repeater-status-$k3')), matching: find.text('Not heard lately')), findsOneWidget);
     expect(find.textContaining('1,843 relayed in 24 h'), findsOneWidget);
-    expect(find.textContaining('98% up over 7 days'), findsOneWidget);
+    expect(find.textContaining('heard 98% of the last 7 days'), findsOneWidget);
     expect(find.textContaining('· room'), findsOneWidget);
     expect(find.byKey(const Key('my-repeaters-updated')), findsOneWidget);
     expect(watchCalls, isEmpty, reason: 'alerts are off: the list stays on the phone');

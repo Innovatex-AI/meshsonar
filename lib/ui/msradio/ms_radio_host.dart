@@ -16,6 +16,7 @@ import '../../platform/ms_service_browser.dart' show BonsoirMsServiceBrowser;
 import '../../platform/secure_storage.dart' show KeychainMsSecretKv;
 import '../../radio/caps.dart';
 import '../../radio/companion_link.dart' show MeshCoreCompanionLink;
+import '../../radio/radio_bt_api.dart' show RadioBtApi;
 import '../app.dart' show AppScope;
 
 /// What the host needs to know about the connected radio.
@@ -28,9 +29,12 @@ class MsRadioLink {
   /// CMD_SIGN_* over Bluetooth.
   final MsSigner? sign;
 
+  /// The radio's own settings over Bluetooth (MsBtClient); null = over Wi-Fi only.
+  final RadioBtApi? bluetooth;
+
   /// The app's Simulator radio.
   final bool simulator;
-  const MsRadioLink({required this.caps, this.key, this.sign, this.simulator = false});
+  const MsRadioLink({required this.caps, this.key, this.sign, this.bluetooth, this.simulator = false});
 
   /// The connected radio, or null when none is connected (or the link is not a MeshCore companion link).
   static MsRadioLink? of(AppState s) {
@@ -40,6 +44,7 @@ class MsRadioLink {
       caps: link.radioCaps,
       key: link.selfPublicKey,
       sign: link.sign,
+      bluetooth: RadioBtApi(write: link.sendNoReply, pushes: link.rawPushes, refusals: link.refusedCommands),
       simulator: simulatorAvailable && s.radioKind == RadioKind.simulator,
     );
   }
@@ -90,10 +95,11 @@ class MsRadioHost {
     if (link.simulator) {
       final radio = FakeMsRadio(name: 'MeshSonar Sim')..latency = const Duration(milliseconds: 250);
       return MsRadioController.forCaps(link.caps,
-          radioKey: link.key, sign: link.sign, client: radio.client, browser: radio.browser, secrets: InMemoryMsSecretKv());
+          radioKey: link.key, sign: link.sign, client: radio.client, bluetooth: radio.bluetoothClient(), browser: radio.browser, secrets: InMemoryMsSecretKv());
     }
+    final bt = link.bluetooth;
     return MsRadioController.forCaps(link.caps,
-        radioKey: link.key, sign: link.sign, secrets: KeychainMsSecretKv(), browser: const BonsoirMsServiceBrowser(),
+        radioKey: link.key, sign: link.sign, bluetooth: bt == null ? null : MsBtClient(bt), secrets: KeychainMsSecretKv(), browser: const BonsoirMsServiceBrowser(),
         // The name the radio shows when it asks to allow this app, and in its paired-apps list.
         appName: defaultTargetPlatform == TargetPlatform.android ? 'MeshSonar Android' : 'MeshSonar iOS');
   }

@@ -86,7 +86,7 @@ class CreditsSheet extends StatelessWidget {
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: openLegend,
               icon: const Icon(Icons.help_outline_rounded),
-              label: const Text('Map guide'),
+              label: const Text('Map legend'),
             ),
           ),
         head('Map data'),

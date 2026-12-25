@@ -304,7 +304,7 @@ class PlanLab {
             ? ', ${m.round()} dB above what the radio can decode'
             : ', ${(-m).round()} dB below what the radio can decode';
     final from = basis == 'repeater'
-        ? 'from $echoes drive ${echoes == 1 ? 'echo' : 'echoes'} heard from ${end == 'a' ? 'A' : 'B'}, which folds in its real power, antenna and height'
+        ? 'from $echoes drive ${echoes == 1 ? 'answer' : 'answers'} heard from ${end == 'a' ? 'A' : 'B'}, which folds in its real power, antenna and height'
         : 'from the typical repeater in our drive data';
     final cover = clutterBasis == 'typical'
         ? ' It allows for typical trees and buildings around the low end.'

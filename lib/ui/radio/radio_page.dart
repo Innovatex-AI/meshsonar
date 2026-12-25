@@ -359,8 +359,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_shareChanged && _draft.sharePosition) {
       final ok = await showAppAlert(
         context,
-        title: 'Share this radio’s position in announces?',
-        message: 'Every announce will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
+        title: 'Share this radio’s position in adverts?',
+        message: 'Every advert will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
         confirmLabel: 'Share position',
         dialogKey: const Key('row-location-confirm'),
         confirmKey: const Key('row-location-ok'),
@@ -529,7 +529,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                     switchKey: const Key('row-autoadd-all-switch'),
                   ),
                   if (canAutoAdd && !_draft.autoAdd)
-                    InsetRow(key: const Key('row-autoadd'), title: 'Still add these types', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
+                    InsetRow(key: const Key('row-autoadd'), title: 'Types still added', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
                   InsetRow(
                     key: const Key('row-contact-count'),
                     title: 'Contacts',
@@ -557,7 +557,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   ),
                   if (_advanced) ...[
                     if (setup.hasRepeatMode) _repeatRow(),
-                    if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and a full contact list', onTap: () => _autoAdd(policy, true)),
+                    if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and full list', onTap: () => _autoAdd(policy, true)),
                     InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
                     if (d.available(DeviceFeature.pathHashMode))
                       InsetRow(
@@ -634,32 +634,27 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           if (cut)
             Padding(
               padding: const EdgeInsets.only(top: Gap.xs),
-              child: Text('Announces that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', style: t.textTheme.bodySmall),
+              child: Text('Adverts that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', style: t.textTheme.bodySmall),
             ),
           const SizedBox(height: Gap.m),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: TextField(
-                key: const Key('setup-lat-field'),
-                controller: _lat,
-                enabled: !_saving,
-                onChanged: (v) => setState(() => _draft.lat = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'Latitude'),
-              ),
+          _FieldPair(
+            TextField(
+              key: const Key('setup-lat-field'),
+              controller: _lat,
+              enabled: !_saving,
+              onChanged: (v) => setState(() => _draft.lat = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'Latitude'),
             ),
-            const SizedBox(width: Gap.m),
-            Expanded(
-              child: TextField(
-                key: const Key('setup-lon-field'),
-                controller: _lon,
-                enabled: !_saving,
-                onChanged: (v) => setState(() => _draft.lon = v),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(labelText: 'Longitude'),
-              ),
+            TextField(
+              key: const Key('setup-lon-field'),
+              controller: _lon,
+              enabled: !_saving,
+              onChanged: (v) => setState(() => _draft.lon = v),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(labelText: 'Longitude'),
             ),
-          ]),
+          ),
           if (posProblem != null)
             Padding(
               padding: const EdgeInsets.only(top: Gap.xs),
@@ -677,7 +672,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       ),
       AppSwitchTile(
         key: const Key('row-location'),
-        title: 'Share position in announces',
+        title: 'Share position in adverts',
         subtitle: _draft.sharePosition ? 'Anyone who hears your radio sees this position.' : null,
         value: _draft.sharePosition,
         onChanged: _saving ? null : (v) => setState(() => _draft.sharePosition = v),
@@ -935,7 +930,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
             const InsetRow(key: Key('batt-none'), title: 'Battery', value: 'No meter on this board')
           else
             InsetRow(key: const Key('batt-volts'), title: 'Voltage', value: '${(b.batteryMv / 1000).toStringAsFixed(2)} V'),
-          if (b.batteryMeasured) InsetRow(key: const Key('batt-percent'), title: 'Charge (estimated)', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
+          if (b.batteryMeasured) InsetRow(key: const Key('batt-percent'), title: 'Charge', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
           if (b.batteryMeasured) InsetRow(
             key: const Key('batt-chemistry'),
             title: 'Battery type',
@@ -1289,54 +1284,62 @@ class _FrequencySheetState extends State<FrequencySheet> {
   }
 
   Widget _customFields() => Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: TextField(
-              key: const Key('setup-freq-field'),
-              controller: _freq,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: const InputDecoration(labelText: 'Frequency (MHz)'),
-            ),
+        _FieldPair(
+          TextField(
+            key: const Key('setup-freq-field'),
+            controller: _freq,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            decoration: const InputDecoration(labelText: 'Frequency (MHz)'),
           ),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: TextField(
-              key: const Key('setup-bw-field'),
-              controller: _bw,
-              onChanged: (_) => setState(() {}),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: const InputDecoration(labelText: 'Bandwidth (kHz)'),
-            ),
+          TextField(
+            key: const Key('setup-bw-field'),
+            controller: _bw,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+            decoration: const InputDecoration(labelText: 'Bandwidth (kHz)'),
           ),
-        ]),
+        ),
         const SizedBox(height: Gap.s),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: DropdownButtonFormField<int>(
-              key: const Key('setup-sf-field'),
-              initialValue: _sf,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Spreading factor'),
-              items: [for (var i = 5; i <= 12; i++) DropdownMenuItem(value: i, child: Text('SF$i'))],
-              onChanged: (v) => setState(() => _sf = v ?? _sf),
-            ),
+        _FieldPair(
+          DropdownButtonFormField<int>(
+            key: const Key('setup-sf-field'),
+            initialValue: _sf,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Spreading factor'),
+            items: [for (var i = 5; i <= 12; i++) DropdownMenuItem(value: i, child: Text('SF$i'))],
+            onChanged: (v) => setState(() => _sf = v ?? _sf),
           ),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: DropdownButtonFormField<int>(
-              key: const Key('setup-cr-field'),
-              initialValue: _cr,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Coding rate'),
-              items: [for (var i = 5; i <= 8; i++) DropdownMenuItem(value: i, child: Text('CR$i'))],
-              onChanged: (v) => setState(() => _cr = v ?? _cr),
-            ),
+          DropdownButtonFormField<int>(
+            key: const Key('setup-cr-field'),
+            initialValue: _cr,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Coding rate'),
+            items: [for (var i = 5; i <= 8; i++) DropdownMenuItem(value: i, child: Text('CR$i'))],
+            onChanged: (v) => setState(() => _cr = v ?? _cr),
           ),
-        ]),
+        ),
       ]);
+}
+
+/// Two short fields side by side; under each other at large text, where their labels were cut off.
+class _FieldPair extends StatelessWidget {
+  final Widget first, second;
+  const _FieldPair(this.first, this.second);
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [first, const SizedBox(height: Gap.s), second]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: first),
+      const SizedBox(width: Gap.m),
+      Expanded(child: second),
+    ]);
+  }
 }
 
 /// Now vs new, field by field.
@@ -1355,6 +1358,23 @@ class _Compare extends StatelessWidget {
       ('Spreading factor', 'SF${now.sf ?? '?'}', 'SF${target.sf}'),
       ('Coding rate', 'CR${now.cr ?? '?'}', 'CR${target.cr}'),
     ];
+    // Large text: each setting on its own line, now and new under it.
+    if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+      return Column(
+        key: const Key('setup-compare'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$1, style: t.textTheme.bodySmall),
+                Text(r.$2 == r.$3 ? r.$2 : '${r.$2} to ${r.$3}', style: r.$2 == r.$3 ? null : const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+        ],
+      );
+    }
     return Table(
       key: const Key('setup-compare'),
       columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(3), 2: FlexColumnWidth(3)},

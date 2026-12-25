@@ -87,7 +87,7 @@ class HopChain extends StatelessWidget {
     final spoken = [first, for (final n in nodes) n.description, last].join(', then ');
     final arrow = ExcludeSemantics(child: Text('›', style: AppType.footnote.copyWith(color: c.textMuted)));
     return Semantics(
-      label: 'Route: $spoken',
+      label: 'Path: $spoken',
       container: true,
       explicitChildNodes: onHop != null,
       child: Wrap(
@@ -140,7 +140,7 @@ class MessageInfoCard extends StatelessWidget {
     ];
     line(numbers.join(' · '), key: const Key('card-route'));
     if (m.isOutgoing && !isChannel && info.nodes.isNotEmpty && !info.routeIsActual) {
-      line('Saved route; this message was sent before routes were recorded.', color: c.textMuted);
+      line('Saved path; this message was sent before paths were recorded.', color: c.textMuted);
     }
     if (isChannel && m.isOutgoing) {
       line(
@@ -149,7 +149,7 @@ class MessageInfoCard extends StatelessWidget {
         color: repeats.isEmpty ? c.textMuted : null,
       );
     } else if (isChannel && repeats.length > 1) {
-      line('Arrived by ${repeats.length} routes', key: const Key('card-arrivals'));
+      line('Arrived by ${repeats.length} paths', key: const Key('card-arrivals'));
     }
     line(messageTimesLine(m), key: const Key('card-times'), color: c.textMuted);
 
@@ -187,7 +187,7 @@ class RepeatsList extends StatelessWidget {
             decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(Corners.small)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                sent ? 'Relayed by ${repeats[i].relayedBy?.description ?? 'unknown'}' : 'Route ${i + 1}: ${repeats[i].hops} ${repeats[i].hops == 1 ? 'repeater' : 'repeaters'}',
+                sent ? 'Relayed by ${repeats[i].relayedBy?.description ?? 'unknown'}' : 'Path ${i + 1}: ${repeats[i].hops} ${repeats[i].hops == 1 ? 'repeater' : 'repeaters'}',
                 style: AppType.subhead.copyWith(color: c.textPrimary, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
@@ -255,7 +255,7 @@ class MessagePathMapScreen extends StatelessWidget {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(Gap.xl),
-                      child: Text('No map for this route: none of its repeaters has shared a position.',
+                      child: Text('No map for this path: none of its repeaters has shared a position.',
                           key: const Key('path-map-none'), textAlign: TextAlign.center, style: AppType.body.copyWith(color: c.textMuted)),
                     ),
                   )
@@ -337,7 +337,7 @@ class MessagePathMapScreen extends StatelessWidget {
           style: style,
           interaction: MapPreviewInteraction.edit,
           fallbackHeight: double.infinity,
-          semanticLabel: 'Map of the route: ${spec.placed.length} of ${nodes.length} repeaters have a position.',
+          semanticLabel: 'Map of the path: ${spec.placed.length} of ${nodes.length} repeaters have a position.',
         ),
       ),
       Padding(

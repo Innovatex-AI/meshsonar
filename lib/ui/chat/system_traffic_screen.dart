@@ -1,5 +1,6 @@
 // Read-only traffic of the wardrive channel: what other drivers' pings put on it. Opened from Tools > Wardrive channel
 // (it left the Chats list in 1.0.22, messaging plan r2 R10).
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -42,7 +43,7 @@ class _SystemTrafficScreenState extends State<SystemTrafficScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text('${widget.channel.name} traffic', maxLines: 1, overflow: TextOverflow.ellipsis)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: Column(children: [
           // One short line, and only when there is a list under it (the empty state says the same thing).
           if (page.messages.isNotEmpty)
@@ -69,7 +70,7 @@ class _SystemTrafficScreenState extends State<SystemTrafficScreen> {
                   ),
           ),
         ]),
-      ),
+      )),
     );
   }
 }

@@ -113,7 +113,7 @@ void main() {
     await open(tester, m.id);
     expect(tester.widget<Text>(find.byKey(const Key('details-Status'))).data, 'Failed');
     expect(find.textContaining('No confirmation came back after 3 tries'), findsOneWidget);
-    expect(find.textContaining('all to everyone nearby'), findsOneWidget);
+    expect(find.textContaining('all by flood'), findsOneWidget);
     expect(find.textContaining('may not have you as a contact'), findsOneWidget);
     await tester.tap(find.byKey(const Key('details-copy')));
     await tester.pump();
@@ -134,7 +134,7 @@ void main() {
       rig.store.outbox.addAttempt(DeliveryAttempt(messageId: 'f2', attempt: i, sentAtMs: 1760000000000 + i, route: i < 5 ? Route.direct : Route.flood));
     }
     await open(tester, 'f2');
-    expect(find.textContaining('4 along the route your radio had, then 1 to everyone nearby'), findsOneWidget);
+    expect(find.textContaining('4 along the path your radio had, then 1 by flood'), findsOneWidget);
     expect(find.textContaining('may have changed'), findsNothing, reason: 'build 76 guessed this');
   });
 

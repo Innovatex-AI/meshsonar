@@ -56,12 +56,12 @@ List<ProfileTile> profileTiles(
       'Ping',
       AppSymbols.antenna,
       enabled: connected && fwOk,
-      reason: !connected ? needRadio : (!fwOk ? 'This radio\'s firmware cannot search for routes.' : null),
+      reason: !connected ? needRadio : (!fwOk ? 'This radio\'s firmware cannot search for paths.' : null),
       hasOptions: !person,
     );
   }
 
-  const route = ProfileTile(ProfileTileId.route, 'Route', AppSymbols.route);
+  const route = ProfileTile(ProfileTileId.route, 'Path', AppSymbols.route);
 
   switch (c.type) {
     case ContactType.companion:
@@ -72,7 +72,7 @@ List<ProfileTile> profileTiles(
           enabled: connected, reason: connected ? null : needRadio, comingSoon: true));
     case ContactType.repeater:
       if (canAdmin) {
-        out.add(ProfileTile(ProfileTileId.dashboard, 'Dashboard', AppSymbols.gauge,
+        out.add(ProfileTile(ProfileTileId.dashboard, 'Administer', AppSymbols.gauge,
             enabled: connected, reason: connected ? null : 'Connect your radio to log in.'));
       }
       out.add(ping());

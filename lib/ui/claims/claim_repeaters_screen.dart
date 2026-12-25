@@ -83,11 +83,11 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
       child: Scaffold(
         appBar: AppBar(title: const Text('Claim repeaters')),
         body: SafeArea(
-          child: ListView(
+          child: PageColumn(child: ListView(
             key: const Key('claim-several-screen'),
             padding: const EdgeInsets.all(Gap.l),
             children: !s.repeaterBatchEnabled ? _unavailable(t) : _body(context, s, b, t),
-          ),
+          )),
         ),
       ),
     );

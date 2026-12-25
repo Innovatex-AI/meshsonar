@@ -416,7 +416,7 @@ void main() {
       expect(r.contact!.lastAdvertTs, 1760000600);
       expect(port.imports, hasLength(1));
       final bad = await cm.addFromLink('meshcore://${'11' * 120}');
-      expect(bad.error, contains('valid MeshCore announce'));
+      expect(bad.error, contains('valid MeshCore advert'));
     });
 
     test('before any radio was ever connected there is nowhere to put a contact: says so', () async {

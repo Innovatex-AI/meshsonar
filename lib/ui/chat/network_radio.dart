@@ -57,7 +57,7 @@ class AppNetworkRadio implements NetworkRadio {
     if (tools == null) return (ok: false, message: connectRadioFirst);
     final found = await tools.discover.scan();
     final msg = tools.discover.message;
-    if (tools.discover.status != DiscoverStatus.done) return (ok: false, message: msg ?? 'The scan did not run.');
+    if (tools.discover.status != DiscoverStatus.done) return (ok: false, message: msg ?? 'A scan is already running.');
     if (found.isEmpty) return (ok: false, message: msg ?? 'Nothing answered.');
     return (ok: true, message: found.length == 1 ? '1 node answered.' : '${found.length} nodes answered.');
   }

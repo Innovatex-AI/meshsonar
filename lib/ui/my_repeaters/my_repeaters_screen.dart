@@ -170,7 +170,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         }
         return Scaffold(
           appBar: AppBar(title: const Text('My repeaters')),
-          body: SafeArea(top: false, child: _body(context, keys)),
+          body: SafeArea(top: false, child: PageColumn(child: _body(context, keys))),
         );
       });
 
@@ -403,7 +403,7 @@ class MyRepeaterTile extends StatelessWidget {
     final figures = dotJoin([
       // 0 is what the observers see on message routes, not what the repeater did: it can send thousands of packets a day unseen.
       if (r.relays24h != null && r.relays24h! > 0) '${groupInt(r.relays24h!)} relayed in 24 h',
-      if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
+      if (uptimePercent(r.uptime7d) != null) 'heard ${uptimePercent(r.uptime7d)}% of the last 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
       if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',
       if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
@@ -485,7 +485,7 @@ class _Empty extends StatelessWidget {
     return ListView(key: const Key('my-repeaters-empty'), padding: const EdgeInsets.all(Gap.xl), children: [
       Icon(Icons.cell_tower, size: 48, color: t.colorScheme.primary),
       const SizedBox(height: Gap.m),
-      Text('Keep an eye on your repeaters', style: t.textTheme.titleLarge, textAlign: TextAlign.center),
+      Text('No repeaters yet', style: t.textTheme.titleLarge, textAlign: TextAlign.center),
       const SizedBox(height: Gap.s),
       Text(
         'Claim a repeater you run, or star any repeater on its page. It shows up here with whether it is on air, what it relays, '
@@ -537,7 +537,7 @@ String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
         return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
       }(),
     CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
-    CheckOutcome.noRoute => 'Not checked: your radio has no route to it. Tap Check all.',
+    CheckOutcome.noRoute => 'Not checked: your radio has no path to it. Tap Check all.',
     CheckOutcome.notContact => 'Not checked: it is not a contact on this radio.',
     CheckOutcome.signIn => 'Not checked yet: open it and sign in with this radio.',
   };
@@ -584,7 +584,7 @@ class ChecksCard extends StatelessWidget {
             key: const Key('my-repeaters-check-daily'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Check once a day'),
-            subtitle: Text('While the app is open and your radio is connected. Uses the route your radio has saved for each one.', style: muted),
+            subtitle: Text('While the app is open and your radio is connected. Uses the path your radio has saved for each one.', style: muted),
             value: c.daily,
             onChanged: (on) => unawaited(c.setDaily(on)),
           ),

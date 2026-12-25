@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/msradio/msradio.dart';
 import '../../platform/file_pick.dart';
 import 'ms_b_common.dart';
+import 'ms_radio_page.dart' show msOpenTransfer;
 
 class MsBMapPackScreen extends StatefulWidget {
   final MsRadioController c;
@@ -77,6 +78,7 @@ class _MsBMapPackScreenState extends State<MsBMapPackScreen> {
   }
 
   Future<void> _send() async {
+    if (widget.c.state.overBluetooth) return msOpenTransfer(context, widget.c);
     final api = _api;
     if (api == null) return;
     PickedFile? f;
@@ -171,7 +173,10 @@ class _MsBMapPackScreenState extends State<MsBMapPackScreen> {
         ),
       ]));
       out.add(MsBBlock(
-        child: Text('An .msmp file. It replaces the pack on the radio. Stay on this Wi-Fi until it says Done.',
+        child: Text(
+            widget.c.state.overBluetooth
+                ? 'It replaces the pack on the radio.'
+                : 'An .msmp file. It replaces the pack on the radio. Stay on this Wi-Fi until it says Done.',
             style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ));
     }

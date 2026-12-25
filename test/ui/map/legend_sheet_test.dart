@@ -68,7 +68,7 @@ void main() {
       for (final id in ['pings', 'cells', 'repeaters', 'links', 'observers', 'owned', 'why']) {
         expect(find.byKey(Key('legend-section-$id')), findsOneWidget, reason: id);
       }
-      expect(find.text('Map guide'), findsOneWidget);
+      expect(find.text('Map legend'), findsOneWidget);
       expect(find.byKey(const Key('legend-palette-note')), findsOneWidget);
       final ys = [for (final id in ['pings', 'cells', 'repeaters', 'links', 'observers', 'owned', 'why']) tester.getTopLeft(find.byKey(Key('legend-section-$id'))).dy];
       expect([...ys]..sort(), ys);

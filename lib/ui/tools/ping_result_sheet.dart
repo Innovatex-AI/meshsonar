@@ -42,8 +42,8 @@ String pingHeadline(PingResult r) => switch (r.status) {
 String pingFailureBody(PingResult r, {ContactType? type}) => switch (r.status) {
       PingStatus.noReply when r.kind != PingMethod.discovery && (type == ContactType.room || type == ContactType.sensor) =>
         'Out of range, or it does not answer pings: a ${type == ContactType.room ? 'room' : 'sensor'} answers only when it also repeats messages.',
-      PingStatus.noReply => 'Not heard. Out of range, route out of date, or the radio is busy.',
-      PingStatus.unsupported => 'This radio\'s firmware cannot search for a route. Update the radio\'s firmware to use Ping.',
+      PingStatus.noReply => 'Not heard. Out of range, path out of date, or the radio is busy.',
+      PingStatus.unsupported => 'This radio\'s firmware cannot search for a path. Update the radio\'s firmware to use Ping.',
       PingStatus.notConnected => 'Your radio is not connected. Connect it from the Chats or Map tab, then ping again.',
       PingStatus.tooSoon => r.detail ?? 'A ping just ran. Try again in a few seconds.',
       PingStatus.refused => r.detail ?? 'The radio did not take the request.',
@@ -97,12 +97,12 @@ Future<PingSheetOutcome?> showPingOptions(
   final pick = await showAppActionSheet<(bool, int)>(
     context,
     title: 'Ping ${contact.displayName}',
-    message: 'Direct only skips every repeater. 2-byte IDs tell nearby repeaters apart more reliably.',
+    message: 'Direct only skips every repeater. 2-byte path hashes tell nearby repeaters apart more reliably.',
     sheetKey: const Key('ping-options'),
     actions: const [
       AppAction('Ping', (false, 1), key: Key('ping-opt-normal')),
       AppAction('Direct only', (true, 1), key: Key('ping-opt-direct')),
-      AppAction('Direct only, 2-byte IDs', (true, 2), key: Key('ping-opt-direct-2')),
+      AppAction('Direct only, 2-byte path hash', (true, 2), key: Key('ping-opt-direct-2')),
     ],
   );
   if (pick == null || !context.mounted) return null;
@@ -218,17 +218,16 @@ class _PingResultBodyState extends State<PingResultBody> {
     final route = r?.outRoute;
     final children = <Widget>[];
     if (_running) {
-      final est = _person || _forceDiscovery ? 'up to 45 s' : 'up to a minute on a long route';
       children.addAll([
         const SizedBox(height: Gap.l),
         const Center(child: CupertinoActivityIndicator(radius: 14)),
         const SizedBox(height: Gap.m),
         Text('Pinging ${_c.displayName}…', key: const Key('ping-sending'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.headline.copyWith(color: c.textPrimary)),
         // What the wait is for, so a long one does not read as a hang.
-        Text(_person || _forceDiscovery ? 'Looking for a route and waiting for the reply.' : 'Waiting for each repeater on the route to answer.',
+        Text(_person || _forceDiscovery ? 'Looking for a path and waiting for the reply.' : 'Waiting for each repeater on the path to answer.',
             textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted)),
         const SizedBox(height: Gap.xs),
-        Text('$_waitSeconds s so far ($est)', key: const Key('ping-waited'), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
+        Text('$_waitSeconds s so far', key: const Key('ping-waited'), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
       ]);
     } else if (r != null) {
       children.add(Padding(
@@ -246,17 +245,17 @@ class _PingResultBodyState extends State<PingResultBody> {
         children.add(Padding(
           padding: const EdgeInsets.only(bottom: Gap.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Route out', style: AppType.footnote.copyWith(color: c.textMuted)),
+            Text('Path out', style: AppType.footnote.copyWith(color: c.textMuted)),
             const SizedBox(height: Gap.xs),
-            HopChain(key: const Key('ping-route-out'), nodes: out, semanticsLabel: describeHopChain(out, prefix: 'Route out')),
+            HopChain(key: const Key('ping-route-out'), nodes: out, semanticsLabel: describeHopChain(out, prefix: 'Path out')),
             if (r.backRoute != null && r.kind == PingMethod.discovery) ...[
               const SizedBox(height: Gap.m),
-              Text('Route back', style: AppType.footnote.copyWith(color: c.textMuted)),
+              Text('Path back', style: AppType.footnote.copyWith(color: c.textMuted)),
               const SizedBox(height: Gap.xs),
               Builder(builder: (_) {
                 final back = routeNodes(targetName: _c.displayName, route: r.backRoute, repeaters: repeaters, roster: rosterOf(context), youLabel: _c.displayName);
                 final rev = [for (var i = 0; i < back.length; i++) back[i]];
-                return HopChain(key: const Key('ping-route-back'), nodes: [rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], semanticsLabel: describeHopChain([rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], prefix: 'Route back'));
+                return HopChain(key: const Key('ping-route-back'), nodes: [rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], semanticsLabel: describeHopChain([rev.first, ...rev.sublist(1, rev.length - 1), const HopNode('You')], prefix: 'Path back'));
               }),
             ],
             if (r.hopSnrDb.isNotEmpty) ...[
@@ -276,7 +275,7 @@ class _PingResultBodyState extends State<PingResultBody> {
     final canWiden = r != null && !r.ok && r.status == PingStatus.noReply && !(_person || _forceDiscovery) && widget.manager.connected;
     final canAgain = r != null && r.status != PingStatus.unsupported && r.status != PingStatus.notConnected;
     final buttons = <Widget>[
-      if (canUse) _btn('ping-use-route', 'Use this route', () async {
+      if (canUse) _btn('ping-use-route', 'Use this path', () async {
             final nav = Navigator.of(context);
             await widget.onUseRoute!(r.outRoute!);
             if (mounted) nav.pop(PingSheetOutcome(r.outRoute));
@@ -285,7 +284,7 @@ class _PingResultBodyState extends State<PingResultBody> {
       if (canWiden)
         Padding(
           padding: const EdgeInsets.only(bottom: Gap.xs),
-          child: Text('Looks for a new route through any repeater. Takes up to 45 s.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
+          child: Text('Looks for a new path through any repeater.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: c.textMuted)),
         ),
       if (canAgain) _btn('ping-again', 'Ping again', () => _run(discovery: _forceDiscovery), primary: !canUse && !canWiden),
       _btn('ping-close', 'Close', () => Navigator.of(context).pop()),

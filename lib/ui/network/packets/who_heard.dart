@@ -355,11 +355,11 @@ class _WhoHeardState extends State<WhoHeard> {
       padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(facts, style: t.textTheme.bodySmall),
-        if (ahead) Text(steps.isEmpty ? 'A direct packet: no route is left ahead.' : 'Route still ahead', style: muted),
+        if (ahead) Text(steps.isEmpty ? 'A direct packet: no path is left ahead.' : 'Path still ahead', style: muted),
         if (steps.isNotEmpty)
           Semantics(
             container: true,
-            label: '${ahead ? 'Route still ahead' : 'Route'}: ${describeRoute(steps)}',
+            label: '${ahead ? 'Path still ahead' : 'Path'}: ${describeRoute(steps)}',
             child: Wrap(
               key: ValueKey('packet-obs-route-${o.id}'),
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -386,7 +386,7 @@ class _WhoHeardState extends State<WhoHeard> {
                 key: ValueKey('packet-obs-inspect-${o.id}'),
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: Gap.s)),
                 icon: const Icon(Icons.alt_route, size: 18),
-                label: const Text('Work out the likely route'),
+                label: const Text('Work out the likely path'),
                 onPressed: () => widget.onInspectRoute!(o),
               ),
           ]),
@@ -446,7 +446,7 @@ Future<void> showSharedHopSheet(BuildContext context, PacketHop h, {void Functio
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             Text('One of ${total > 1 ? total : 'several'} repeaters', style: t.textTheme.titleMedium),
             const SizedBox(height: Gap.xs),
-            Text('Several repeaters share this short ID, and none is clearly the one this packet went through.', style: muted),
+            Text('Several repeaters share this Short ID, and none is clearly the one this packet went through.', style: muted),
             const SizedBox(height: Gap.s),
             if (list.isEmpty) Text('The server did not list them.', style: t.textTheme.bodyMedium),
             for (final c in list)

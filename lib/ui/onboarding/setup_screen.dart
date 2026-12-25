@@ -21,7 +21,7 @@ import '../antenna_sheet.dart';
 import '../settings/account_card.dart' show websiteName;
 import '../app.dart';
 import '../widgets.dart' show formOk;
-import '../design/app_surfaces.dart' show showAppToast;
+import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
 import '../tools/tools_host.dart';
@@ -187,7 +187,7 @@ class _SetupScreenState extends State<SetupScreen> {
         return Scaffold(
           key: const Key('setup-screen'),
           appBar: AppBar(
-            title: const Text('Set up MeshSonar'),
+            title: const Text('Set up'),
             actions: [
               TextButton(
                 key: const Key('setup-later'),
@@ -196,7 +196,7 @@ class _SetupScreenState extends State<SetupScreen> {
               ),
             ],
           ),
-          body: SafeArea(
+          body: PageColumn(child: SafeArea(
             child: Form(
               key: _form,
               child: ListView(
@@ -231,7 +231,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ],
               ),
             ),
-          ),
+          )),
         );
       },
     );
@@ -268,7 +268,7 @@ class _SetupScreenState extends State<SetupScreen> {
             InsetRow(
               key: const Key('setup-connect'),
               title: 'Connect your radio',
-              subtitle: 'Bluetooth or Wi-Fi. Its name and frequency fill in here.',
+              subtitle: 'Over Bluetooth. Its name and frequency fill in here.',
               onTap: () => host.openConnect(context),
             ),
           ],

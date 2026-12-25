@@ -21,7 +21,7 @@ import '../../../core/v1/channels_api.dart';
 import '../../../core/v1/packet_models.dart' show privateChannelName;
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
 import '../../theme.dart';
-import '../../design/app_surfaces.dart' show showAppToast;
+import '../../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../keep_loaded.dart' show refreshFailedText;
 import '../packets/packet_ui.dart' show NoPacketFeedCard, PacketNote, plainServerText;
 import 'channel_search.dart';
@@ -47,9 +47,9 @@ class ChannelReaderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
+        body: PageColumn(child: SafeArea(
           child: ChannelReaderView(baseUrl: baseUrl, regionSlug: regionSlug, channelId: channelId, title: title, onBack: () => Navigator.of(context).maybePop()),
-        ),
+        )),
       );
 }
 

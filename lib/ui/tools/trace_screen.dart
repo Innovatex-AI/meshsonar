@@ -86,6 +86,18 @@ class _TraceBodyState extends State<_TraceBody> {
       _loading = true;
       _loadError = null;
     });
+    // The list this phone saved last time, at once; the radio's own takes seconds over Bluetooth and then replaces it.
+    if (_contacts.isEmpty) {
+      final saved = await widget.host.savedContacts();
+      if (!mounted) return;
+      if (saved.isNotEmpty) {
+        setState(() {
+          _contacts = saved;
+          _loading = false;
+          _prefill();
+        });
+      }
+    }
     try {
       final list = await widget.tools.radio.contacts();
       if (!mounted) return;
@@ -153,6 +165,7 @@ class _TraceBodyState extends State<_TraceBody> {
       hashSize: _hashSize,
       origin: widget.host.lastPosition,
       known: _contacts,
+      tries: 2,
     );
     if (mounted) setState(() {});
   }
@@ -295,7 +308,7 @@ class _TraceBodyState extends State<_TraceBody> {
               Padding(
                 padding: const EdgeInsets.only(top: Gap.s),
                 child: Text(
-                  _sizeFits(2) ? '2 bytes suits most paths. Repeaters on firmware older than 1.11 need 1 byte.' : 'This route is saved with 1-byte hashes.',
+                  _sizeFits(2) ? '2 bytes suits most paths. Repeaters on firmware older than 1.11 need 1 byte.' : 'This path is saved with 1-byte hashes.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -303,11 +316,11 @@ class _TraceBodyState extends State<_TraceBody> {
                 Padding(
                   padding: const EdgeInsets.only(top: Gap.s),
                   child: NoteCard(
-                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} short ID with ${a.otherNames.join(', ')}. '
+                    'Hop ${a.index + 1} (${a.stop.name}) shares its ${_hashSize == 1 ? '1-byte' : '$_hashSize-byte'} Short ID with ${a.otherNames.join(', ')}. '
                     '${_hashSize == 1 && _sizeFits(2) ? 'Use 2 bytes to tell them apart.' : 'The answer may come from the other one.'}',
                     key: Key('trace-ambiguous-${a.index}'),
                     kind: NoteKind.info,
-                    title: 'Two repeaters, one short ID',
+                    title: 'Two repeaters, one Short ID',
                   ),
                 ),
               const SizedBox(height: Gap.l),
@@ -665,7 +678,7 @@ class _ResultCard extends StatelessWidget {
           pathPins: [if (start != null) pins.first],
           semanticLabel: pins.isEmpty
               ? 'No positions are known for this path, so there is no map.'
-              : 'Map of the route: ${out.length} ${out.length == 1 ? 'hop' : 'hops'}${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
+              : 'Map of the path: ${out.length} ${out.length == 1 ? 'hop' : 'hops'}${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
         ),
         const SizedBox(height: Gap.s),
         Align(

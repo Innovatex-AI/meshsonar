@@ -266,7 +266,7 @@ void main() {
       expect(find.byType(ChoiceChip), findsNothing);
       expect(tester.getTopLeft(tile(4)).dy, lessThan(tester.getTopLeft(tile(1)).dy));
       // D5 / C-V2: the route alone (no "Person ·" on a list of people), and how recently heard in words, not bars.
-      expect(find.text('No route yet'), findsWidgets);
+      expect(find.text('No path yet'), findsWidgets);
       expect(find.textContaining('Person ·'), findsNothing);
       expect(find.byKey(Key('contact-heard-${keyN(1).substring(0, 8)}')), findsOneWidget);
       expect(find.text('Search 7 contacts'), findsOneWidget);
@@ -425,8 +425,8 @@ void main() {
     testWidgetsT('VoiceOver: a tile reads name, type, route, heard; rows expose Message/Favourite/Ping/Remove actions', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpView(tester, contacts: 4);
-      expect(find.bySemanticsLabel(RegExp(r'^Node 1, No route yet, heard ')), findsOneWidget);
-      final data = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Node 1, No route yet')));
+      expect(find.bySemanticsLabel(RegExp(r'^Node 1, No path yet, heard ')), findsOneWidget);
+      final data = tester.getSemantics(find.bySemanticsLabel(RegExp(r'^Node 1, No path yet')));
       expect(data.getSemanticsData().customSemanticsActionIds, isNotEmpty);
       handle.dispose();
     });

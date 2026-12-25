@@ -3,6 +3,7 @@
 // A region's own analysis method (calibration, downloads) is data and lives in the Region tab's Analysis panels. The coverage
 // text follows coverage v2 (Nov 8 2026): one fixed H3 res-11 cell, mean SNR of the answered pings, five bands, No reply,
 // Predicted (lib/core/coverage_v2.dart, meshsonar-infra docs/planning/coverage-redesign-plan-2026-11-08.md).
+import '../design/app_surfaces.dart' show PageColumn;
 import 'package:flutter/material.dart';
 
 import '../../core/units.dart';
@@ -42,7 +43,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('A drive, step by step', [howStepsFor(u)]),
   _Section('Observers listen all day', [
     'An observer is a MeshCore radio that stays on and reports every packet it hears. MeshSonar takes packets from its own observers, from phones running '
-        'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. One packet heard by eight listeners counts once, with eight witnesses.',
+        'this app (what they overhear on a drive) and from other communities\' public MeshCore maps. A packet heard by eight of them counts once.',
     'An observer counts the moment its first valid packet arrives: no sign-up and no waiting. Tools › Run an observer shows how.',
   ], fold: true),
   _Section('One map everywhere', [
@@ -55,7 +56,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
   _Section('Check your repeaters', [
     'Tools › My repeaters gives each repeater a check-up: Healthy, Needs a look, Down or Not known yet, with one line on why and what to do about the worst problem. '
         'The website and the V4 show the same check-up in the same words.',
-    'On the website, Analytics › My Messages answers "Did my message get out?" for the channel messages you sent.',
+    'Tools › Network explorer › Analytics › My messages answers "Did my message get out?" for the channel messages you sent.',
   ], fold: true),
   _Section('Plan', [
     'Tools › Planner draws a link over real terrain and predicts the signal at each end. Tools › Propagation Lab says whether tonight carries farther than normal air, '
@@ -78,7 +79,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
 List<_Section> _methodSectionsFor(Units u) => <_Section>[
   _Section('What counts as heard', [
     'A ping is heard when at least one repeater repeated it straight back to the radio that sent it. Only repeaters that answered directly (one hop) count for the '
-        'map. A zero-hop check that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A flood nobody repeated '
+        'map. A zero-hop check that a repeater answered counts the same way, as one hop from each repeater that answered. A flood nobody repeated '
         'is kept: it is how a dead zone shows. A zero-hop check nobody answered is uploaded as "no answer" and shows as a dead zone only once misses come '
         'from two drives with nothing heard there.',
     <String>[
@@ -151,7 +152,7 @@ class _InfoPage extends StatelessWidget {
     final m = MeshSonarColors.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         top: false,
         child: ListView(
           key: Key('$keyPrefix-list'),
@@ -185,7 +186,7 @@ class _InfoPage extends StatelessWidget {
             const SizedBox(height: Gap.xl),
           ],
         ),
-      ),
+      )),
     );
   }
 

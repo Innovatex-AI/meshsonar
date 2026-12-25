@@ -52,7 +52,19 @@ final List<Migration> chatMigrations = [
   Migration(8, 'messaging plan r2: failed-send seen flag for the Chats row, saved link previews', _v8),
   Migration(9, 'messages: id in the history the radio keeps, where the filed time comes from, typed on the radio', _v9),
   Migration(10, 'index: which radios a chat has messages from', _v10),
+  Migration(11, 'conversations: the name of a removed contact, for the chat that stays', _v11),
 ];
+
+/// M11: a chat outlives its contact, and then keeps the contact's last name instead of showing part of a key. Idempotent.
+void _v11(Database db) {
+  _addColumn(db, 'conversations', 'last_name', 'TEXT');
+  db.execute('''
+CREATE TRIGGER IF NOT EXISTS contacts_keep_name AFTER DELETE ON contacts BEGIN
+  UPDATE conversations SET last_name = coalesce(nullif(OLD.custom_name, ''), nullif(OLD.name, ''), last_name)
+  WHERE kind != 'channel' AND radio_id = OLD.radio_id AND substr(conv_key, 3) = substr(OLD.pubkey, 1, 12);
+END
+''');
+}
 
 /// M10: an index only, so the Chats list can tell quickly whether a chat has messages from the radio on screen. Idempotent.
 void _v10(Database db) => db.execute('CREATE INDEX IF NOT EXISTS messages_conv_radio ON messages (conv_key, radio_id)');

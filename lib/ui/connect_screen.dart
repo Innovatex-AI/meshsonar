@@ -6,7 +6,7 @@
 // names the wrong-PIN / old-pairing fix.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kReleaseMode;
 import 'package:flutter/material.dart';
 
 import '../alerts/alerts_runtime.dart';
@@ -229,7 +229,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
         );
     return Scaffold(
       appBar: AppBar(title: Text(s.connected ? 'Radios' : 'Connect a radio')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         // Pull down to scan again (build 76), as every iPhone list refreshes.
         child: RefreshIndicator(
           key: const Key('connect-pull-scan'),
@@ -389,8 +389,9 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                   ),
                 ),
                 // Build 78: the same pretend radio running MeshSonar Firmware (its Wi-Fi side is a fake radio inside the app),
-                // for trying and screenshotting More > Radio > MeshSonar radio. The card above stays the default Simulator.
-                Card(
+                // for trying and screenshotting More > Radio > MeshSonar radio. The card above stays the default Simulator. Not in
+                // a release: a person needs one pretend radio, not two.
+                if (!kReleaseMode) Card(
                   child: AppListTile(
                     key: const Key('simulator-meshsonar'),
                     minTileHeight: 72,
@@ -409,7 +410,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
           ],
         ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -461,11 +462,11 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('radio-announce-sheet'),
-      title: 'Announce',
+      title: 'Send an advert',
       message: 'Tells other radios your radio’s name, and its position if you share it.',
       actions: const [
-        AppAction('Announce nearby', false, key: Key('radio-announce-nearby')),
-        AppAction('Announce to the mesh', true, key: Key('radio-announce-wide')),
+        AppAction('Zero-hop advert', false, key: Key('radio-announce-nearby')),
+        AppAction('Flood advert', true, key: Key('radio-announce-wide')),
       ],
     );
     if (wide == null || !mounted) return;
@@ -531,7 +532,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
                 OutlinedButton(
                   key: const Key('radio-announce'),
                   onPressed: _announcing ? null : _announce,
-                  child: Text(_announcing ? 'Announcing…' : 'Announce'),
+                  child: Text(_announcing ? 'Sending…' : 'Advert'),
                 ),
                 if (_claimLabel(s) case final label?)
                   OutlinedButton(

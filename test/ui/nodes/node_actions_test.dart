@@ -26,28 +26,28 @@ void main() {
   group('matrix per kind (everything available)', () {
     const plan = [NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo];
     test('repeater: the full set, in order', () {
-      expect(ids(node(NodeKind.repeater), _all), [...plan, NodeActionId.ping, NodeActionId.openPage, NodeActionId.claim, NodeActionId.admin]);
+      expect(ids(node(NodeKind.repeater), _all), [NodeActionId.ping, NodeActionId.openPage, NodeActionId.claim, NodeActionId.admin, ...plan]);
     });
     test('room: no Claim (rooms are not claimed), Admin is "Administer room"', () {
-      expect(ids(node(NodeKind.room), _all), [...plan, NodeActionId.ping, NodeActionId.openPage, NodeActionId.admin]);
-      expect(nodeActions(node(NodeKind.room), _all).last.label, 'Administer room');
-      expect(nodeActions(node(NodeKind.repeater), _all).last.label, 'Administer');
+      expect(ids(node(NodeKind.room), _all), [NodeActionId.ping, NodeActionId.openPage, NodeActionId.admin, ...plan]);
+      expect(nodeActions(node(NodeKind.room), _all).firstWhere((a) => a.id == NodeActionId.admin).label, 'Administer room');
+      expect(nodeActions(node(NodeKind.repeater), _all).firstWhere((a) => a.id == NodeActionId.admin).label, 'Administer');
     });
     test('observer: plan actions only (no radio actions, no page, no claim)', () {
       expect(ids(node(NodeKind.observer), _all), plan);
     });
     test('person: Link to… and Ping, never Plan from here / Add to plan (a person moves)', () {
-      expect(ids(node(NodeKind.companion), _all), [NodeActionId.linkTo, NodeActionId.ping]);
+      expect(ids(node(NodeKind.companion), _all), [NodeActionId.ping, NodeActionId.linkTo]);
     });
     test('sensor: a site, plus Ping with the host ping', () {
-      expect(ids(node(NodeKind.sensor), _all), [...plan, NodeActionId.ping]);
+      expect(ids(node(NodeKind.sensor), _all), [NodeActionId.ping, ...plan]);
     });
   });
 
   group('availability', () {
-    test('nothing from the host and no radio: plan actions, then dimmed Ping and Administer with the reasons', () {
+    test('nothing from the host and no radio: dimmed Ping and Administer with the reasons, then the plan actions', () {
       final a = nodeActions(node(NodeKind.repeater), const NodeActionEnv());
-      expect([for (final x in a) x.id], [NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo, NodeActionId.ping, NodeActionId.admin]);
+      expect([for (final x in a) x.id], [NodeActionId.ping, NodeActionId.admin, NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo]);
       final ping = a.firstWhere((x) => x.id == NodeActionId.ping);
       final admin = a.firstWhere((x) => x.id == NodeActionId.admin);
       expect(ping.enabled, isFalse);
@@ -72,12 +72,12 @@ void main() {
       expect(ids(node(NodeKind.repeater), const NodeActionEnv(claimAvailable: true)), contains(NodeActionId.claim));
     });
     test('a short drive hash (no full key): plan actions only; no Ping, Claim, Admin', () {
-      expect(ids(node(NodeKind.repeater, key: 'ab12'), _all), [NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo, NodeActionId.openPage]);
+      expect(ids(node(NodeKind.repeater, key: 'ab12'), _all), [NodeActionId.openPage, NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo]);
     });
     test('every action has a distinct widget key', () {
       final a = nodeActions(node(NodeKind.repeater), _all);
       expect({for (final x in a) x.widgetKey}.length, a.length);
-      expect(a.first.widgetKey, const Key('node-action-planFrom'));
+      expect(a.last.widgetKey, const Key('node-action-linkTo'));
     });
   });
 
@@ -205,7 +205,7 @@ void main() {
 
     testWidgets('buttons are at least the platform target and labelled for VoiceOver', (tester) async {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: NodeActionBar(node: node(NodeKind.room), env: const NodeActionEnv()))));
-      for (final id in [NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo, NodeActionId.ping, NodeActionId.admin]) {
+      for (final id in [NodeActionId.ping, NodeActionId.admin, NodeActionId.planFrom, NodeActionId.addToPlan, NodeActionId.linkTo]) {
         expect(tester.getSize(find.byKey(Key('node-action-${id.name}'))).height, greaterThanOrEqualTo(44), reason: id.name);
       }
       expect(find.bySemanticsLabel(RegExp(r'^Administer room, unavailable\. Connect your radio')), findsOneWidget);

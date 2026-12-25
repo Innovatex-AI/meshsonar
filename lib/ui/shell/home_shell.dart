@@ -284,9 +284,9 @@ class _HomeShellState extends State<HomeShell> {
     if (s == null) return;
     final yes = await showAppAlert(
       context,
-      title: wide ? 'Announce through repeaters?' : 'Announce nearby?',
+      title: wide ? 'Send a flood advert?' : 'Send a zero-hop advert?',
       message: 'Your radio sends its name, and its position if it shares one.',
-      confirmLabel: 'Announce',
+      confirmLabel: 'Send',
       dialogKey: const Key('announce-link-dialog'),
     );
     if (yes != true || !mounted) return;

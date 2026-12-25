@@ -77,6 +77,9 @@ abstract final class Layout {
 
   /// Sheets are a centred form-sheet on tablets.
   static const double sheetMaxWidth = 560;
+
+  /// The widest a page of forms and lists gets on a tablet (PageColumn).
+  static const double columnMaxWidth = 720;
   /// Below this height an [AppSheetScaffold] stops pinning its title and buttons and scrolls everything as one list.
   static const double sheetPinnedMinHeight = 240;
 }

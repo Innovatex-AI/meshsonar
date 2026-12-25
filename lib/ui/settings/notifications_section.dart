@@ -154,7 +154,7 @@ List<Widget> _alertStyleRows(AlertPrefs prefs, {required bool allowed}) => [
             key: const Key('notif-sound'),
             secondary: const Icon(Icons.volume_up_outlined),
             title: Text(settingsEntry('notif-sound').title),
-            subtitle: allowed ? const Text('The system sound with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
+            subtitle: allowed ? null : const SettingsWhyNot(allowNotificationsFirst),
             value: prefs.sound,
             onChanged: allowed ? prefs.setSound : null,
           ),
@@ -166,7 +166,7 @@ List<Widget> _alertStyleRows(AlertPrefs prefs, {required bool allowed}) => [
             key: const Key('notif-vibrate'),
             secondary: const Icon(Icons.vibration),
             title: Text(settingsEntry('notif-vibrate').title),
-            subtitle: allowed ? const Text('Vibrate with an alert.') : const SettingsWhyNot(allowNotificationsFirst),
+            subtitle: allowed ? null : const SettingsWhyNot(allowNotificationsFirst),
             value: prefs.vibrate,
             onChanged: allowed ? prefs.setVibrate : null,
           ),
@@ -444,7 +444,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
         );
     return Scaffold(
       appBar: AppBar(title: const Text('Alerts per conversation')),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: chat == null
             ? empty('Chat is not set up yet. Connect your radio, then come back.', const Key('notif-no-chat'))
             : list.isEmpty
@@ -473,7 +473,7 @@ class _ConversationAlertsScreenState extends State<ConversationAlertsScreen> {
                         ),
                     ],
                   ),
-      ),
+      )),
     );
   }
 }

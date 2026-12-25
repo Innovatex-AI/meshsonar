@@ -517,7 +517,7 @@ class DeviceSettingsTool with ToolChanges {
 
   /// "Share location in adverts": 0 = no, 1 = yes. A radio already sharing another way (policy 2) keeps its own policy.
   Future<DeviceResult> setShareLocation(bool on) => _setOther(
-        what: 'location sharing in announces',
+        what: 'location sharing in adverts',
         change: (f) => (manual: f.manualAdd, tel: f.telemetryModes, policy: on ? (f.advertLocPolicy == 0 ? 1 : f.advertLocPolicy) : 0, acks: f.multiAcks),
         restore: (f, was) => (manual: f.manualAdd, tel: f.telemetryModes, policy: was.advertLocPolicy, acks: f.multiAcks),
       );

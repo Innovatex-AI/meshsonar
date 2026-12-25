@@ -1,6 +1,6 @@
 // Find route (Andy, 2026-12-24: "they may check from anywhere", "How can it find paths"): which way to a repeater from where the person is now.
 // The radio asks who is in range (one zero-hop scan), the website names a way from those to the repeater over links the network has seen, and the
-// person taps Use this route. With no known way: one normal MeshCore request to everyone nearby, and the radio learns the route from the answer.
+// person taps Use this path. With no known way: one normal MeshCore request to everyone nearby, and the radio learns the route from the answer.
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
@@ -103,7 +103,7 @@ class _FindSheetState extends State<_FindSheet> {
     final why = await widget.manager.setRoute(widget.contact.publicKey, PathRoute(n, [for (final h in _hops) decodeHexPrefix(h.key, n)]));
     if (!mounted) return;
     setState(() => _saving = false);
-    showAppToast(context, why ?? 'Route saved on your radio', kind: why == null ? AppToastKind.success : AppToastKind.error);
+    showAppToast(context, why ?? 'Path saved on your radio', kind: why == null ? AppToastKind.success : AppToastKind.error);
     if (why == null) Navigator.of(context).pop();
   }
 
@@ -123,15 +123,15 @@ class _FindSheetState extends State<_FindSheet> {
     final text = switch (_step) {
       _Step.listening => 'Asking which repeaters are in range. Takes about 15 seconds.',
       _Step.found => _hops.isEmpty ? '$_name is in range of your radio.' : 'From the repeaters in range now, over links the network has seen in the last 14 days.',
-      _Step.none => _heard == 0 ? 'No repeater in range answered.' : _heard == 1 ? 'One repeater is in range, but no known route leads on to $_name.' : '$_heard repeaters are in range, but no known route leads on to $_name.',
-      _Step.asking => 'Asking everyone nearby. $_name answers if the request reaches it.',
-      _Step.learned => '$_name answered, and your radio learned the route.',
-      _Step.silent => widget.contact.hasPath ? '$_name did not answer. Your saved route is unchanged.' : '$_name did not answer.',
+      _Step.none => _heard == 0 ? 'No repeater in range answered.' : _heard == 1 ? 'One repeater is in range, but no known path leads on to $_name.' : '$_heard repeaters are in range, but no known path leads on to $_name.',
+      _Step.asking => 'Flooding the mesh. $_name answers if the request reaches it.',
+      _Step.learned => '$_name answered, and your radio learned the path.',
+      _Step.silent => widget.contact.hasPath ? '$_name did not answer. Your saved path is unchanged.' : '$_name did not answer.',
       _Step.signIn => 'Sign in to $_name once with this radio, then it can answer.',
     };
     return AppSheetScaffold(
       controller: widget.controller,
-      title: 'Find route',
+      title: 'Find path',
       children: [
         if (busy) const Padding(padding: EdgeInsets.all(Gap.l), child: Center(child: CupertinoActivityIndicator(radius: 14))),
         if (_step == _Step.found)
@@ -142,11 +142,11 @@ class _FindSheetState extends State<_FindSheet> {
         Semantics(liveRegion: true, child: Text(text, key: const Key('route-find-text'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted))),
         const SizedBox(height: Gap.l),
         if (_step == _Step.found)
-          CupertinoButton.filled(key: const Key('route-find-use'), foregroundColor: _saving ? Theme.of(context).colorScheme.onSurfaceVariant : null, onPressed: _saving ? null : _use, child: Text(_saving ? 'Saving…' : 'Use this route')),
+          CupertinoButton.filled(key: const Key('route-find-use'), foregroundColor: _saving ? Theme.of(context).colorScheme.onSurfaceVariant : null, onPressed: _saving ? null : _use, child: Text(_saving ? 'Saving…' : 'Use this path')),
         if (_step == _Step.none && canAsk)
-          CupertinoButton.filled(key: const Key('route-find-ask'), onPressed: _ask, child: const Text('Ask everyone nearby')),
+          CupertinoButton.filled(key: const Key('route-find-ask'), onPressed: _ask, child: const Text('Flood the mesh to find it')),
         if (_step == _Step.found && canAsk)
-          CupertinoButton(key: const Key('route-find-ask'), onPressed: _saving ? null : _ask, child: const Text('Ask everyone nearby instead')),
+          CupertinoButton(key: const Key('route-find-ask'), onPressed: _saving ? null : _ask, child: const Text('Flood the mesh instead')),
         if (_step == _Step.none || _step == _Step.silent) CupertinoButton(key: const Key('route-find-again'), onPressed: _search, child: const Text('Search again')),
         if (!busy) CupertinoButton(key: const Key('route-find-close'), onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
         const SizedBox(height: Gap.l),

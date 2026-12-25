@@ -62,6 +62,8 @@ class RepeaterAdminController extends ChangeNotifier {
   /// The new dashboard hides settings the repeater's firmware does not have (it reads its version once admin).
   final bool gateByFirmware;
 
+  /// Where the phone is, for "Use my phone's location" on the Position card. Null in a test host: the row is not shown.
+  final Future<({double lat, double lon})?> Function()? phonePosition;
 
   RepeaterAdminController({
     required this.session,
@@ -77,6 +79,7 @@ class RepeaterAdminController extends ChangeNotifier {
     this.historyRepo,
     this.readings,
     this.gateByFirmware = false,
+    this.phonePosition,
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
       _airtime = v;
@@ -497,8 +500,11 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Settings a screen shows for this node.
   List<SettingDef> get visibleSettings => [
         for (final d in repeaterSettings)
-          if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key) && !(d.key == 'advert.loc' && settings[d.key]?.state == ReadState.unsupported)) d,
+          if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key) && !(d.key == 'af' && !_oldDutyCycle) && !(d.key == 'advert.loc' && settings[d.key]?.state == ReadState.unsupported)) d,
       ];
+
+  /// The airtime factor and the duty cycle are one setting: `af` is what firmware before 1.15 calls it. Never both on the page.
+  bool get _oldDutyCycle => !gateByFirmware || !_hasFirmwareFor('dutycycle') || settings['dutycycle']?.state == ReadState.unsupported;
 
   /// The first firmware version (major, minor) that has each setting. Unknown keys exist everywhere.
   static const Map<String, (int, int)> settingMinFirmware = {
@@ -602,6 +608,19 @@ class RepeaterAdminController extends ChangeNotifier {
     }
     _record(r);
     return r;
+  }
+
+  /// Latitude, then longitude: MeshCore has one command for each. Stops at the first the repeater did not confirm, and says why.
+  Future<String?> setPosition(double lat, double lon) async {
+    for (final (key, v) in [('lat', lat), ('lon', lon)]) {
+      final p = await plan(settingFor(key)!, v.toStringAsFixed(5));
+      if (p.noChange) continue;
+      final r = await apply(p, Confirmation.yes);
+      if (r.outcome != ApplyOutcome.verified) {
+        return key == 'lat' ? 'The repeater did not confirm it. Pull to see what it has.' : 'Only the latitude was confirmed. Set the longitude again.';
+      }
+    }
+    return null;
   }
 
   Future<AppliedChange> recheck(AppliedChange c) async {

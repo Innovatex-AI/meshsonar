@@ -591,7 +591,7 @@ class WhatsRunningScreen extends StatelessWidget {
     final s = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(settingsEntry('battery-running').title)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: PowerProfileBuilder(builder: (context) {
           final t = Theme.of(context);
           final p = PowerProfile.current;
@@ -627,7 +627,7 @@ class WhatsRunningScreen extends StatelessWidget {
             for (final i in off) line(i),
           ]);
         }),
-      ),
+      )),
     );
   }
 }

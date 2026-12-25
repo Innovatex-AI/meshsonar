@@ -172,7 +172,7 @@ class _DiagnosticsLogScreenState extends State<DiagnosticsLogScreen> {
                 ),
               ),
             ),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: lines.isEmpty
             ? const Center(
                 key: Key('diagnostics-empty'),
@@ -197,7 +197,7 @@ class _DiagnosticsLogScreenState extends State<DiagnosticsLogScreen> {
                             style: t.textTheme.bodySmall?.copyWith(fontFamily: 'monospace')),
                       ),
               ),
-      ),
+      )),
     );
   }
 }
@@ -278,7 +278,7 @@ class _MessageLogScreenState extends State<MessageLogScreen> {
                 ),
               ),
             ),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: lines.isEmpty
             ? Center(
                 key: const Key('message-log-empty'),
@@ -308,7 +308,7 @@ class _MessageLogScreenState extends State<MessageLogScreen> {
                         child: SelectableText(shown[shown.length - i], style: t.textTheme.bodySmall?.copyWith(fontFamily: 'monospace')),
                       ),
               ),
-      ),
+      )),
     );
   }
 }

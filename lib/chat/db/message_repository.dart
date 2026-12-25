@@ -361,7 +361,7 @@ ON CONFLICT(conv_key) DO UPDATE SET
   static const String _listSql = '''
 SELECT cv.*,
   CASE WHEN cv.kind = 'channel' THEN (SELECT name FROM channels WHERE 'c:' || id = cv.conv_key)
-       ELSE (SELECT coalesce(nullif(custom_name, ''), name) FROM contacts WHERE radio_id = cv.radio_id AND substr(pubkey, 1, 12) = substr(cv.conv_key, 3) LIMIT 1) END AS title,
+       ELSE coalesce((SELECT coalesce(nullif(custom_name, ''), name) FROM contacts WHERE radio_id = cv.radio_id AND substr(pubkey, 1, 12) = substr(cv.conv_key, 3) LIMIT 1), cv.last_name) END AS title,
   (SELECT kind FROM channels WHERE 'c:' || id = cv.conv_key) AS channel_kind,
   (SELECT count(*) FROM messages m WHERE m.conv_key = cv.conv_key AND m.read = 0 AND m.direction = 'in') AS unread_live
 FROM conversations cv
@@ -378,7 +378,7 @@ FROM conversations cv
       key: key,
       kind: kind,
       radioId: r['radio_id'] as String,
-      title: (r['title'] as String?) ?? (kind == ConvKind.channel ? 'Channel ${ConvKey.body(key)}' : ConvKey.body(key)),
+      title: (r['title'] as String?) ?? (kind == ConvKind.channel ? 'Channel ${ConvKey.body(key)}' : ConvKey.body(key).substring(0, 6).toUpperCase()),
       lastPreview: r['last_preview'] as String?,
       lastTsMs: r['last_ts_ms'] as int?,
       unread: (r['unread_live'] as int?) ?? (r['unread'] as int),

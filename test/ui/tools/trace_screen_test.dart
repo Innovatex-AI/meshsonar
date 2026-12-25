@@ -215,13 +215,27 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('1 byte')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsOneWidget);
-    expect(find.textContaining('shares its 1-byte short ID with Hill B'), findsOneWidget);
+    expect(find.textContaining('shares its 1-byte Short ID with Hill B'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('2 bytes')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsNothing, reason: 'df01 and df02 differ in the second byte');
   });
 
-  testWidgets('a hop that never answers: "No answer" with what to try (the tool waits est timeout + 2 s, at least 4 s)', (tester) async {
+  testWidgets('the saved contacts are offered at once, before the radio has sent its own', (tester) async {
+    final a = contact(key('aa01', 1), 'Near hill');
+    final (tools, _) = fakeTools(contacts: [a]);
+    final host = FakeToolsHost()
+      ..toolsValue = tools
+      ..saved = [a];
+    await pumpTool(tester, const TraceScreen(), host);
+    await tester.pump();
+    expect(find.byKey(const Key('trace-loading')), findsNothing);
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('trace-add-hop'))).onPressed, isNotNull);
+    await settleReal(tester, real: const Duration(milliseconds: 50));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a hop that never answers: "No answer" with what to try (two asks, each waits est timeout + 2 s, at least 4 s)', (tester) async {
     final a = contact(key('aa01', 1), 'Far hill');
     final (tools, fake) = fakeTools(contacts: [a]);
     fake.onSend = (f) => const SentFrame(flood: false, tag: 1, estTimeoutMs: 100);
@@ -232,6 +246,8 @@ void main() {
     await tester.tap(find.byKey(Key('trace-pick-${a.publicKeyHex.substring(0, 8)}')));
     await tester.pumpAndSettle();
     await tapKey(tester, 'trace-send');
+    await advance(tester, 6);
+    expect(find.text('No answer'), findsNothing, reason: 'one lost packet: it asks again');
     await advance(tester, 6);
     expect(find.text('No answer'), findsOneWidget);
     expect(find.textContaining('off or out of range'), findsOneWidget);

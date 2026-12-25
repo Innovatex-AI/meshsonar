@@ -110,7 +110,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
     final name = _label ?? x.label ?? '';
     return Scaffold(
       appBar: AppBar(title: Text(name.isEmpty ? tf.dateTime(x.startedAt) : name)),
-      body: SafeArea(
+      body: PageColumn(child: SafeArea(
         child: FutureBuilder<ServerDriveDetail>(
           future: _future,
           builder: (context, snap) {
@@ -231,7 +231,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
             ]);
           },
         ),
-      ),
+      )),
     );
   }
 }
