@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [Unreleased, for build 145]
 
 - **Planner, Radio and trees**: the US / Canada or EU / UK radio is left out when the region already uses it. It was listed twice and the second could not be picked.
+- **Planner maps** no longer have the "…" button of the Map tab. It said "What's here" but dropped a spot in the middle of the map, or did nothing. "Add a spot" and "Use the middle of the map" do that in words.
 - **Repeater admin, Duty cycle** reads "50%", not "50.0% %", and can be changed. Save was refused until you removed the decimals the page itself had filled in.
 - **Repeater admin, Test a password** asks for one when the field is empty. It closed without a word.
 - **Repeater admin, Loop detection**: Off, Minimal, Moderate and Strict start with a capital, like every other choice.

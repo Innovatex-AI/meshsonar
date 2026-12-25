@@ -104,6 +104,8 @@ void main() {
       expect(find.byKey(const Key('plan-mode-link')), findsNothing, reason: 'the mode\'s own empty view is not repeated');
       expect(find.byKey(const Key('plan-node-list')), findsNothing);
       expect(find.byKey(const Key('plan-radio-summary')), findsNothing, reason: 'the radio row waits for the first spot');
+      expect(find.byKey(const Key('drive-map-layers')), findsOneWidget);
+      expect(find.byKey(const Key('map-more')), findsNothing, reason: "\"What's here\" is the Map tab's");
       expect(tester.widget<Text>(find.byKey(const Key('plan-name'))).data, 'Saved on this phone', reason: 'no count on an empty plan');
       expect(find.textContaining('press and hold', findRichText: true), findsNothing);
       expect(find.textContaining('Add from the network'), findsNothing);
