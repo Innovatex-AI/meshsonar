@@ -79,6 +79,15 @@ class LaunchReconnect extends ChangeNotifier {
   /// True while the slow "keep trying" loop runs after the quick tries gave up.
   bool get watching => _watch != null;
 
+  DateTime? _restartUntil;
+
+  /// The person restarted the radio from the app, so its link drops now and comes back within [within]: the app connects
+  /// again by itself then, also with auto-connect Off.
+  void radioRestarts({Duration within = const Duration(minutes: 2)}) => _restartUntil = DateTime.now().add(within);
+
+  /// A restart ordered from the app is under way.
+  bool get restartExpected => _restartUntil != null && DateTime.now().isBefore(_restartUntil!);
+
   static bool _never() => false;
   static AutoConnectMode _always() => AutoConnectMode.always;
   static Duration defaultDelay(int n) => Duration(seconds: const [1, 3, 6, 10, 15, 20, 30, 30][(n - 1).clamp(0, 7)]);
@@ -120,7 +129,11 @@ class LaunchReconnect extends ChangeNotifier {
   Future<void> _run(String reason) async {
     _cancel = false;
     final m = mode();
-    if ((reason == 'launch' && !m.atLaunch) || ((reason == 'foreground' || reason == 'dropped') && !m.onForeground)) {
+    final ordered = restartExpected;
+    _restartUntil = null;
+    if (ordered) {
+      log?.add('reconnect', 'the radio restarts: connects again when it is back');
+    } else if ((reason == 'launch' && !m.atLaunch) || ((reason == 'foreground' || reason == 'dropped') && !m.onForeground)) {
       log?.add('reconnect', 'skip ($reason): auto-connect ${m.label}');
       return;
     }
@@ -247,6 +260,7 @@ class LaunchReconnect extends ChangeNotifier {
   void cancel() {
     _cancel = true;
     _released = true;
+    _restartUntil = null;
     _stopWatch();
     _set(LaunchReconnectState.idle); // the Dock's Cancel must show at once, not after the current wait ends
   }
@@ -265,7 +279,7 @@ class LaunchReconnect extends ChangeNotifier {
   /// the front. Same rules as [onForeground]: mode Always, not when released on purpose (the store holds auto-connect),
   /// not while a drive's own reconnect or a manual connect runs ([blocked]).
   Future<void> onDropped() async {
-    if (_released || !mode().onForeground) return;
+    if (_released || !(mode().onForeground || restartExpected)) return;
     if (_running != null || isConnected()) return;
     if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
     _stopWatch(); // a fresh quick loop; it starts the slow one again if it gives up
@@ -274,7 +288,7 @@ class LaunchReconnect extends ChangeNotifier {
 
   /// The app came to the front. If the link is gone, we are not already trying and the mode is Always, try again.
   Future<void> onForeground() async {
-    if (!mode().onForeground) return;
+    if (!(mode().onForeground || restartExpected && !isConnected())) return;
     if (_running != null || _watchBusy || isConnected()) return; // a try made in the background goes on
     if (_state == LaunchReconnectState.connected) _set(LaunchReconnectState.idle);
     _stopWatch();

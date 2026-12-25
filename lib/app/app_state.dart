@@ -2704,6 +2704,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   void Function(RadioDevice device, RadioKind kind, SelfInfo info)? onRadioConnected;
   void Function()? onRadioReleased;
 
+  /// The person restarts the connected radio from the app: its link drops and is to come back within the given time.
+  void Function(Duration within)? onRadioRestarts;
+
+  /// Call just before a restart is sent to the radio: the app connects again by itself, whatever Auto-connect says.
+  void radioRestarts({Duration within = const Duration(minutes: 2)}) => onRadioRestarts?.call(within);
+
   /// Every answered battery read of the connected radio, in millivolts (0 = the board cannot tell).
   void Function(int millivolts)? onRadioBattery;
 

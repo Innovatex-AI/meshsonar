@@ -214,6 +214,10 @@ void main() {
       now = null;
       MsRadioHost.instance.linkChanged(null);
       await expectLater(c.api!.info(), throwsA(isA<MsRadioError>()));
+      await tester.pump();
+      expect(c.state.away, isTrue);
+      expect(find.byKey(const Key('ms-away')), findsOneWidget);
+      expect(find.byType(MsSharingScreen), findsOneWidget);
 
       now = link();
       final asked = radio.requests.length;
@@ -224,6 +228,7 @@ void main() {
       expect(radio.requests.length, greaterThan(asked));
       expect((await c.api!.info()).key, radio.keyHex);
       expect(find.byKey(const Key('ms-no-answer')), findsNothing);
+      expect(find.byKey(const Key('ms-away')), findsNothing);
       expect(MsRadioHost.instance.made, 1);
     });
 

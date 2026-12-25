@@ -2,12 +2,27 @@
 // size, notes, channel, whether it may be installed); "Install over Wi-Fi" (the radio downloads it itself); "Send a firmware
 // file" (a `.bin` from Files to `POST /update`); the Beta channel and Daily check switches; Restart after a confirm. While the
 // radio is busy its own state text and progress show, polled every 2 s while this screen is open and the app is in front.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/msradio/msradio.dart';
 import '../../platform/file_pick.dart';
+import '../../core/msradio/radio_downloads.dart' show compareVersions;
+import '../app.dart' show AppScope;
 import 'ms_b_common.dart';
 import 'ms_radio_page.dart' show msOpenTransfer;
+
+/// The radio's last update result, or null when there is none or it is from before the version it runs now ("2.4.5 is the
+/// newest" on a radio that runs 2.4.6).
+String? msLastResult(MsOta o) {
+  final text = o.lastResult.trim();
+  if (text.isEmpty) return null;
+  final named = RegExp(r'(\d+\.\d+\.\d+) is the newest').firstMatch(text)?[1];
+  if (named != null && o.fw != null && compareVersions(named, o.fw!) < 0) return null;
+  return text;
+}
+
 
 class MsBFirmwareScreen extends StatefulWidget {
   final MsRadioController c;
@@ -20,14 +35,20 @@ class MsBFirmwareScreen extends StatefulWidget {
 class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
   MsOta? _ota;
   String? _error, _note;
+
+  /// [_error] is from reading the page, not from an action: the next good read takes it away.
+  bool _loadFailed = false;
   bool _loading = true, _acting = false;
+
+  /// Restarting over Bluetooth: nothing is asked until the link is back ([_back]).
+  bool _restarting = false;
 
   bool _sending = false;
   int _sent = 0, _total = 0;
 
   /// Keep polling a little after an action even while the radio still reads idle (a check takes a moment to start).
   int _graceTicks = 0;
-  late final MsBPoller _poll = MsBPoller(tick: _load, want: () => mounted && (_busy || _graceTicks > 0));
+  late final MsBPoller _poll = MsBPoller(tick: _load, want: () => mounted && !_restarting && (_busy || _graceTicks > 0));
 
   MsRadioApi? get _api => widget.c.api;
 
@@ -63,7 +84,8 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
     setState(() {
       _loading = false;
       if (o != null) _ota = o;
-      if (err != null) _error = err;
+      if (err != null || _loadFailed) _error = err;
+      _loadFailed = err != null;
     });
     _poll.kick();
   }
@@ -84,7 +106,7 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
       if (err == null) _note = note;
       if (err == null && follow) _graceTicks = 3;
     });
-    await _load();
+    if (!_restarting) await _load();
   }
 
   Future<void> _restart() async {
@@ -94,7 +116,18 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
         body: 'The radio turns off and on again. Bluetooth and Wi-Fi drop for about half a minute and come back by themselves.',
         confirmLabel: 'Restart');
     if (!ok || !mounted) return;
+    AppScope.maybeOf(context)?.radioRestarts();
+    setState(() => _restarting = widget.c.state.overBluetooth);
     await _act((api) => api.otaRestart(), note: 'The radio is restarting.', follow: false);
+    if (mounted && _error != null) setState(() => _restarting = false);
+  }
+
+  /// The radio is back after a drop.
+  Future<void> _back() {
+    _restarting = false;
+    _error = null;
+    _note = null;
+    return _load();
   }
 
   Future<void> _sendFile() async {
@@ -116,6 +149,7 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
             'does not run for a minute, the radio goes back to the version it has now.',
         confirmLabel: 'Send');
     if (!ok || !mounted) return;
+    AppScope.maybeOf(context)?.radioRestarts(within: const Duration(minutes: 15));
     setState(() {
       _sending = true;
       _sent = 0;
@@ -205,7 +239,11 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
           (widget.c.state.overBluetooth ? FilledButton.tonalIcon : FilledButton.icon)(
             key: const Key('msb-fw-install'),
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-            onPressed: canInstall ? () => _act((api) => api.otaInstall(), note: 'The radio is downloading the update. It asks on its screen to restart when it is ready.') : null,
+            onPressed: canInstall ? () {
+              // The radio asks on its screen when it is ready, some minutes from now.
+              AppScope.maybeOf(context)?.radioRestarts(within: const Duration(minutes: 15));
+              unawaited(_act((api) => api.otaInstall(), note: 'The radio is downloading the update. It asks on its screen to restart when it is ready.'));
+            } : null,
             icon: const Icon(Icons.system_update),
             label: const Text('Install over Wi-Fi'),
           ),
@@ -232,7 +270,7 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
           MsBValueRow(title: 'Version', value: o.fw ?? 'Unknown'),
           MsBValueRow(title: 'Board', value: o.board ?? 'Unknown'),
           MsBValueRow(title: 'Slot', value: o.slot ?? 'Unknown'),
-          if (o.lastResult.trim().isNotEmpty) InsetRow(key: const Key('msb-fw-last'), title: 'Last result', subtitle: o.lastResult.trim(), chevron: false),
+          if (msLastResult(o) case final last?) InsetRow(key: const Key('msb-fw-last'), title: 'Last result', subtitle: last, chevron: false),
         ]),
         if (o.pendingVerify)
           MsBBlock(
@@ -299,5 +337,5 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => MsBPage(c: widget.c, id: 'firmware', title: 'Firmware', onRefresh: _load, builder: _rows);
+  Widget build(BuildContext context) => MsBPage(c: widget.c, id: 'firmware', title: 'Firmware', onRefresh: _load, onBack: _back, builder: _rows);
 }

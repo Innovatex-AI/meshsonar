@@ -24,7 +24,7 @@ String _battery(MsDevice? d) {
 String _clock(MsDevice? d) {
   if (d == null) return 'Unknown';
   if (d.clockSet == false || d.time == null) return 'Not set';
-  final src = d.clockSource == null ? '' : ' (from ${d.clockSource})';
+  final src = d.clockSource == null ? '' : ' (from ${d.clockSource == 'Phone app' ? 'the phone' : d.clockSource})';
   return '${tf.shortDateTime(d.time)}$src';
 }
 

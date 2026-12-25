@@ -1030,6 +1030,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       confirmKey: const Key('reboot-confirm-ok'),
     );
     if (ok != true || !mounted) return;
+    AppScope.maybeOf(context)?.radioRestarts();
     await _write(d.reboot);
   }
 

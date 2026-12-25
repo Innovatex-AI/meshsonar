@@ -132,6 +132,7 @@ class MsRadioHost {
     final c = _c;
     if (c == null) return;
     if (link == null) {
+      if (_live != null) c.linkGone();
       _live = null;
       return;
     }

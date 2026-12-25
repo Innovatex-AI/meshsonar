@@ -242,6 +242,8 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     final bytes = await _fetch(Uri.parse(o.url), o.size, o.sha256);
     if (bytes == null || !mounted) return;
     setState(() => _job = 'Sending MeshSonar ${o.version} to the radio');
+    // It restarts by itself when it has the file.
+    AppScope.maybeOf(context)?.radioRestarts(within: const Duration(minutes: 30));
     final r = await _fx.upload(FxKind.firmware, bytes, restart: true);
     _finish(r.ok, r.ok ? 'Done. ${r.message}' : r.message, cause: r.cause);
   }
