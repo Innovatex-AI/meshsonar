@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **My reports** on a phone that is not set up has the button that sets it up. "Try again" could only fail there.
 - **Repeater check-up**: "Not known yet" where the answer is not known, as on the website. It said "Not heard yet", also when the whole region sent no data.
 - **Channels are read in full when a radio connects.** Two parts of the app could store the same channel at the same moment. The second store failed, and with it the rest of that connect: the other channels were left out and the messages waiting on the radio were not taken until the next connect. A read that fails is now tried again, and the messages come either way.
+- **Network pages stay on the full data after a server restart.** One bad answer during a restart made the app use the older, thinner reads for 30 minutes, and a packet then said "Nobody on this server heard this packet" although it was on record. A server that has answered properly is now always asked again; the wait for any other server is 2 minutes.
 
 ## [1.0.26+142] — 2026-12-24 — Real ages on every list, and names instead of IDs
 

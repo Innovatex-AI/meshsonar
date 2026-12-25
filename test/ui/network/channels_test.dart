@@ -501,6 +501,7 @@ void main() {
     testWidgets('a server without reports says nothing was sent', (t) async {
       s.reportStatus = 404;
       await openReport(t);
+      resetV1NotLive(); // the channel read answered, so the host counts as live until here
       await t.ensureVisible(find.byKey(const Key('report-send')));
       await t.tap(find.byKey(const Key('report-send')));
       await settle(t);

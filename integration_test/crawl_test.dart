@@ -741,7 +741,10 @@ void main() {
 
   testWidgets('crawl ${_roots.join(' ')}', (t) async {
     final errors = <Object>[];
+    // One failed read is reported again each time a page that shows it is drawn, because the page and the walk have separate zones.
+    final noted = Set<Object>.identity();
     void note(Object e, StackTrace? st) {
+      if (!noted.add(e)) return;
       if (isBenignError(e, st)) return _say('ERR harmless ${'$e'.split('\n').first}');
       errors.add(e);
       _say('ERR ${e.runtimeType} ${'$e'.split('\n').take(4).join(' / ')}\n${'${st ?? ''}'.split('\n').take(14).join('\n')}');

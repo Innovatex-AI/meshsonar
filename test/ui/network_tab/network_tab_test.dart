@@ -481,9 +481,9 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('busiest regions: a server without the list says so, and the rest of the screen works', (tester) async {
+    testWidgets('busiest regions: a page that is not the list is a passing server problem with Try again, and the rest works', (tester) async {
       await openAll(tester, busyStatus: 404);
-      expect(find.byKey(const Key('busy-regions-not-live')), findsOneWidget);
+      expect(find.byKey(const Key('busy-regions-retry')), findsOneWidget);
       expect(find.byKey(const Key('network-search-field')), findsOneWidget, reason: 'the rest of the screen still works');
       await tester.pump(const Duration(seconds: 2));
     });
