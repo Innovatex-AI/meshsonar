@@ -214,6 +214,14 @@ class DefaultSyncService implements SyncService {
     );
   }
 
+  /// Every ping this drive recorded, "no answer" included.
+  Future<int> _recordedCount(String sessionId) async {
+    final st = store;
+    return st is RecordedPingCount
+        ? await (st as RecordedPingCount).recordedPings(sessionId)
+        : (await st.pings(sessionId)).length + [for (final p in await st.unsyncedPings(sessionId)) if (p.noAnswer) p].length;
+  }
+
   Future<_SessionResult> _syncOne(String key, String sessionId, _Run run, {bool contextOnly = false}) async {
     final r = _SessionResult();
     final session = await store.session(sessionId);
@@ -228,28 +236,7 @@ class DefaultSyncService implements SyncService {
     final resendToken = await ledger.sessionResendToken(sessionId);
     final rejectedBefore = await ledger.rejectedIds(sessionId);
     var pending = (await store.unsyncedPings(sessionId)).where((p) => !rejectedBefore.contains(p.id)).toList();
-    // "No answer" (a zero-hop discovery nobody answered) goes up only to a server that stores it as its own result; anywhere
-    // else it would read as a dead spot, so it stays on the phone and is not asked about again.
-    if (!run.noAnswer) {
-      final done = [for (final p in pending) if (p.noAnswer) p.id];
-      if (done.isNotEmpty) {
-        // finished only when the server said it has no place for them; otherwise they wait, unsent, for the next sync
-        if (run.noAnswerRefused) await store.markSynced(sessionId, done);
-        pending = [for (final p in pending) if (!p.noAnswer) p];
-      }
-    }
-    // What this drive recorded and what stays on the phone by design, sent with every upload so the server can flag a gap.
-    {
-      final st = store;
-      final shown = (await st.pings(sessionId)).length; // DriveStore.pings leaves "no answer" out
-      final recorded = st is RecordedPingCount
-          ? await (st as RecordedPingCount).recordedPings(sessionId)
-          : shown + [for (final p in await st.unsyncedPings(sessionId)) if (p.noAnswer) p].length;
-      final zoneHeld = await _held.zoneHeldIds(sessionId);
-      // "no answer" pings a server refused are marked done above and never sent: kept on the phone by design
-      final refused = run.noAnswerRefused ? recorded - shown : 0;
-      _tally[sessionId] = DriveTally(recorded: recorded, held: zoneHeld.length + refused);
-    }
+    // First of all the zones, so nothing below counts or sends a ping they hide.
     final gate = zones;
     if (gate != null) {
       // Fail closed: zones not known = nothing leaves the phone (the pings stay queued, the next sync tries again).
@@ -270,12 +257,35 @@ class DefaultSyncService implements SyncService {
         pending = [for (final p in pending) if (!skip.contains(p.id)) p];
         r.zoneHeld += inZone.length;
       }
-      // A drive that is entirely inside zones is not announced to the server at all (no empty drive, no times).
+      // A drive that is entirely inside zones is not announced to the server at all (no empty drive, no times). "No answer"
+      // pings count here too: DriveStore.pings leaves them out.
       if (pending.isEmpty) {
-        final all = await store.pings(sessionId);
         final held = await _held.zoneHeldIds(sessionId);
-        if (all.isNotEmpty && all.every((p) => held.contains(p.id))) return r;
+        if (held.isNotEmpty && held.length >= await _recordedCount(sessionId)) return r;
       }
+    }
+
+    // "No answer" (a zero-hop discovery nobody answered) goes up only to a server that stores it as its own result; anywhere
+    // else it would read as a dead spot, so it stays on the phone and is not asked about again.
+    if (!run.noAnswer) {
+      final done = [for (final p in pending) if (p.noAnswer) p.id];
+      if (done.isNotEmpty) {
+        // finished only when the server said it has no place for them; otherwise they wait, unsent, for the next sync
+        if (run.noAnswerRefused) await store.markSynced(sessionId, done);
+        pending = [for (final p in pending) if (!p.noAnswer) p];
+      }
+    }
+    // What this drive recorded and what stays on the phone by design, sent with every upload so the server can flag a gap.
+    // Counted after the zones above: a ping they held just now is held, not missing.
+    {
+      final shown = {for (final p in await store.pings(sessionId)) p.id}; // DriveStore.pings leaves "no answer" out
+      final recorded = await _recordedCount(sessionId);
+      final zoneHeld = await _held.zoneHeldIds(sessionId);
+      // "no answer" pings a server refused are marked done above and never sent: kept on the phone by design
+      final held = run.noAnswerRefused
+          ? recorded - shown.length + zoneHeld.where(shown.contains).length
+          : zoneHeld.length;
+      _tally[sessionId] = DriveTally(recorded: recorded, held: held);
     }
 
     try {
