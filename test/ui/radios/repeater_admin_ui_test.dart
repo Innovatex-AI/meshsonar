@@ -217,6 +217,8 @@ void main() {
       expect(find.byKey(const Key('radio-preset-line')), findsOneWidget);
       await tapKey(tester, 'radio-use-preset');
       expect(tester.widget<TextField>(find.byKey(const Key('radio-field-0'))).controller!.text, '910.525');
+      await tester.pump();
+      expect(find.byKey(const Key('radio-use-preset')), findsNothing, reason: 'nothing left to fill in');
       await tapKey(tester, 'editor-save');
       await pumpUntilFound(tester, find.byKey(const Key('review-apply')));
       expect(tester.widget<Text>(find.byKey(const Key('review-consequence'))).data, contains('takes it off the air'));
