@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 144]
+## [1.0.26+144] — 2026-12-25 — A Pull button for every part of a repeater, and remove a radio or repeater
 
 - **Repeater admin, laid out again.** Three tabs, as in the official MeshCore app: Status, Settings and Command line. Every section has its own Pull button and says when it was pulled. Nothing is read until you tap one. Tap several and they run one after another.
 - **Settings are in small sections** (Name, Radio, Position, Announce intervals, Repeating, Firmware), so one Pull is two or three requests. The rarely needed ones are under Advanced, each with its own Pull.
