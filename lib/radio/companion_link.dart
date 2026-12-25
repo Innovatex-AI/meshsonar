@@ -1208,8 +1208,7 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
   Duration _waitFromSent(SentFrame sent, Duration? override) {
     if (override != null) return override;
     if (claimReplyTimeout != null) return claimReplyTimeout!;
-    final ms = sent.estTimeoutMs * 2;
-    return Duration(milliseconds: ms.clamp(15000, 60000));
+    return Duration(milliseconds: math.max(15000, _replyMs(sent)));
   }
 
   @override
@@ -1298,12 +1297,15 @@ class MeshCoreCompanionLink implements CompanionLink, RadioStatsSource, ClaimRad
 
   // ---------------------------------------------------------------- RepeaterAdminRadio
 
-  /// How long an admin call waits after the radio took the command: the radio's own estimate plus 3 s (research packet D1),
-  /// at least 4 s.
+  /// The radio's own estimate is too short to wait for: for a flood it leaves out the hops (about 3 s, where an answer over six
+  /// hops takes 12 and a long one more than 20), and along a path it leaves out the queues of the repeaters between.
+  static int _replyMs(SentFrame sent) => sent.flood ? math.max(20000, sent.estTimeoutMs * 2) : (sent.estTimeoutMs * 2).clamp(10000, 40000);
+
+  /// How long an admin call waits after the radio took the command.
   Duration _adminWait(SentFrame sent, Duration? override) {
     if (override != null) return override;
     if (claimReplyTimeout != null) return claimReplyTimeout!;
-    return Duration(milliseconds: math.max(4000, sent.estTimeoutMs + 3000));
+    return Duration(milliseconds: _replyMs(sent));
   }
 
   Future<Uint8List> _binary(String keyHex, Uint8List frame, String what, Duration? timeout) async {

@@ -103,6 +103,9 @@ class MapPreview extends StatelessWidget {
   /// A basemap layer to draw instead of the default one (another style: Light, Dark, Topo).
   final Widget? basemap;
 
+  /// The base map to draw here instead of the person's saved choice (the location picker's satellite view), with its own credit.
+  final BaseMapStyle? style;
+
   /// Where "Open the map" goes; null = no button.
   final LatLng? openAt;
   final double? openZoom;
@@ -137,6 +140,7 @@ class MapPreview extends StatelessWidget {
     this.coverage = const {},
     this.tiles = true,
     this.basemap,
+    this.style,
     this.openAt,
     this.openZoom,
     this.layerPage = kDetailLayerPage,
@@ -292,9 +296,9 @@ class MapPreview extends StatelessWidget {
   }
 
   /// The base map the person chose (Settings / Layers), resolved for a small map: one layer, names inside.
-  static ResolvedBasemap resolvedFor(BuildContext context, {required bool coverageOn}) {
+  static ResolvedBasemap resolvedFor(BuildContext context, {required bool coverageOn, BaseMapStyle? style}) {
     final s = AppScope.maybeOf(context);
-    final choice = BaseMapStyle.effective(BaseMapStyle.parse(s?.settings.baseMapStyle), ActiveMapDefinition.current);
+    final choice = BaseMapStyle.effective(style ?? BaseMapStyle.parse(s?.settings.baseMapStyle), ActiveMapDefinition.current);
     return BaseMapStyle.resolve(choice, appDark: Theme.of(context).brightness == Brightness.dark, coverageOn: coverageOn, labelsAbove: false);
   }
 
@@ -309,7 +313,7 @@ class MapPreview extends StatelessWidget {
     final t = Theme.of(context);
     final cov = effectiveCoverage(p);
     final covLayers = _coverageLayers(context, cov);
-    final r = resolvedFor(context, coverageOn: covLayers.isNotEmpty);
+    final r = resolvedFor(context, coverageOn: covLayers.isNotEmpty, style: style);
     // The style's own background (the main map's): no navy flash before the tiles; Satellite and no tiles keep the theme's.
     final bg = tiles && basemap == null && r.base != null ? (basemapBackgroundColor(BasemapSource.ours, dark: r.dark, look: r.base!) ?? mc.mapBackground) : mc.mapBackground;
     final map = FlutterMap(

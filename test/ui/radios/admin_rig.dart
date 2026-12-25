@@ -34,7 +34,7 @@ Future<AdminRig> makeRig(
     RemoteStatsHistoryRepository? history,
     RepeaterReadings? readings,
     bool gateByFirmware = false,
-    Future<({double lat, double lon})?> Function()? phonePosition}) async {
+    KnownPlace Function(String)? placeForPrefix}) async {
   final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'INNO-OB-2');
   setup?.call(rep);
   final radio = AdminFakeTransport({rep.keyHex: rep});
@@ -54,7 +54,7 @@ Future<AdminRig> makeRig(
     historyRepo: history,
     readings: readings,
     gateByFirmware: gateByFirmware,
-    phonePosition: phonePosition,
+    placeForPrefix: placeForPrefix,
   );
   return AdminRig(rep, radio, link, controller);
 }

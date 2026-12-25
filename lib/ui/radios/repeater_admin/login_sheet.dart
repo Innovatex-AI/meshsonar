@@ -47,6 +47,9 @@ class LoginSheetModel extends ChangeNotifier {
   /// Called when the person gives up while a login is on the air.
   final VoidCallback? onCancel;
 
+  /// Which try it is on, once it is past the first ("Try 2 of 3, finding a new path").
+  final String? Function()? tryLine;
+
   /// Forget the radio's saved route to this node so the next login floods (called before a [LoginRoute.search] attempt).
   final Future<void> Function()? resetRoute;
 
@@ -60,6 +63,7 @@ class LoginSheetModel extends ChangeNotifier {
     this.queueAhead = _zero,
     this.onCancel,
     this.resetRoute,
+    this.tryLine,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -194,6 +198,10 @@ class LoginSheetModel extends ChangeNotifier {
         queueAhead: () => c.queueAhead,
         onCancel: c.cancelLogin,
         resetRoute: resetRoute,
+        tryLine: () {
+          final t = c.session.currentTry;
+          return t == null || t.number == 1 ? null : 'Try ${t.number} of ${t.of}, finding a new path';
+        },
         attempt: (pw, {required guest, required route}) async {
           final ok = guest ? await c.loginAsGuest() : await c.login(pw);
           return ok ? (c.loginOutcome ?? const LoginOutcome(LoginKind.guest)) : (c.loginOutcome ?? const LoginOutcome(LoginKind.other));
@@ -204,11 +212,10 @@ class LoginSheetModel extends ChangeNotifier {
 /// Copy for each failure, in one place so the sheet and its tests agree.
 abstract final class LoginCopy {
   static const String wrongPassword = 'That password was not accepted.';
-  static String noReply(int? secs) =>
-      'No reply${secs == null ? '' : ' after $secs s'}. Wrong password, out of range, or the saved path no longer works.';
+  static String noReply(int? secs) => 'No reply${secs == null ? '' : ' after $secs s'}. The password is wrong, or it is off or out of reach.';
   static String busy(int ahead) => 'The radio is busy with another request${ahead > 0 ? ' (waiting 1 of ${ahead + 1})' : ''}.';
   static const String notConnected = 'Your radio is not connected. Connect it, then try again.';
-  static const String waiting = 'Can take up to 30 s.';
+  static const String waiting = 'Can take a minute.';
   static const String field = 'Enter the password for this repeater.';
   static const String roomField = 'Enter the room password.';
   static const String guestNote = 'Guest access is read only.';
@@ -454,7 +461,7 @@ class _LoginSheetState extends State<LoginSheet> {
       return Row(key: const Key('login-progress'), children: [
         const CupertinoActivityIndicator(),
         const SizedBox(width: Gap.s),
-        Expanded(child: Text('Waiting for ${m.title}')),
+        Expanded(child: Text(m.tryLine?.call() ?? 'Waiting for ${m.title}')),
       ]);
     }
     if (m.phase == LoginPhase.done && o != null) {

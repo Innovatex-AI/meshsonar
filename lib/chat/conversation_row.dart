@@ -208,8 +208,8 @@ List<ConversationRow> buildConversationRows({
     return t != 0 ? t : a.key.compareTo(b.key);
   }
 
-  // The wardrive System channel is not a chat: it is in Tools (plan r2 R10).
-  return rows.where((r) => !r.isSystem).toList()..sort(cmp);
+  // The wardrive System channel is not a chat: it is in Tools (plan r2 R10). Nor are commands to a repeater: they are on its page.
+  return rows.where((r) => !r.isSystem && r.kind != RowKind.repeater).toList()..sort(cmp);
 }
 
 /// How every unread badge prints [n]: the number, capped at "99+" (tab badge, row pills, mini bars).

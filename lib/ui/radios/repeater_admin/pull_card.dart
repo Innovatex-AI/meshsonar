@@ -1,7 +1,7 @@
 // One thing the repeater can be asked for, with its own Pull button: a title, what is in it (or when it was pulled), the button,
 // and below that what came back. Nothing is asked of the repeater until Pull is tapped, as with the round arrow in the official
 // MeshCore app. Several can be tapped one after another: the first is on the air, the others say they wait.
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoButton;
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart' as tf;
@@ -33,7 +33,7 @@ class PullCard extends StatelessWidget {
     final at = c.pulledAt[id];
     final error = c.notices[id];
     final (String line, Color color) = c.isPulling(id)
-        ? ('Pulling…', colors.textMuted)
+        ? (c.waitingLine ?? 'Waiting for an answer…', colors.textMuted)
         : c.isWaiting(id)
             ? ('Next in line', colors.textMuted)
             : error != null
@@ -55,11 +55,11 @@ class PullCard extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Semantics(header: true, child: Text(title, style: AppType.body.copyWith(fontWeight: FontWeight.w600, color: colors.textPrimary))),
-                    Semantics(liveRegion: c.isPending(id) || error != null, child: Text(line, key: Key('pull-line-$id'), style: AppType.footnote.copyWith(color: color))),
+                    Semantics(liveRegion: error != null, child: Text(line, key: Key('pull-line-$id'), style: AppType.footnote.copyWith(color: color))),
                   ]),
                 ),
                 const SizedBox(width: Gap.s),
-                PullButton(buttonKey: Key('pull-$id'), what: title, busy: c.isPending(id), onTap: onPull),
+                PullButton(buttonKey: Key('pull-$id'), what: title, busy: c.isPending(id), onTap: onPull, onCancel: () => c.cancelPull(id)),
               ]),
             ),
             for (final r in rows) ...[
@@ -78,15 +78,15 @@ class PullCard extends StatelessWidget {
   }
 }
 
-/// "Pull", or a spinner while the answer is awaited. The same button for a whole section and for one setting.
+/// "Pull", or "Cancel" while the answer is awaited. The same button for a whole section and for one setting.
 class PullButton extends StatelessWidget {
   final Key buttonKey;
 
   /// What it pulls, for screen readers ("Pull Radio").
   final String what;
   final bool busy;
-  final VoidCallback onTap;
-  const PullButton({super.key, required this.buttonKey, required this.what, required this.busy, required this.onTap});
+  final VoidCallback onTap, onCancel;
+  const PullButton({super.key, required this.buttonKey, required this.what, required this.busy, required this.onTap, required this.onCancel});
 
   @override
   Widget build(BuildContext context) {
@@ -95,21 +95,20 @@ class PullButton extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      enabled: !busy,
-      label: 'Pull $what',
+      label: '${busy ? 'Cancel' : 'Pull'} $what',
       excludeSemantics: true,
-      onTap: busy ? null : onTap,
+      onTap: busy ? onCancel : onTap,
       child: CupertinoButton(
         key: buttonKey,
         minimumSize: Size(min, min),
         padding: EdgeInsets.zero,
-        onPressed: busy ? null : onTap,
+        onPressed: busy ? onCancel : onTap,
         child: Container(
           constraints: const BoxConstraints(minWidth: 76, minHeight: 34),
           padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 6),
-          decoration: BoxDecoration(color: colors.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(17)),
+          decoration: BoxDecoration(color: busy ? colors.textMuted.withValues(alpha: 0.14) : colors.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(17)),
           child: busy
-              ? const Center(widthFactor: 1, heightFactor: 1, child: CupertinoActivityIndicator(radius: 8))
+              ? Center(widthFactor: 1, heightFactor: 1, child: Text('Cancel', style: AppType.subhead.copyWith(fontWeight: FontWeight.w600, color: colors.textPrimary)))
               : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   AppSymbolIcon(AppSymbols.arrowDown, size: 14, color: colors.accent),
                   const SizedBox(width: 4),

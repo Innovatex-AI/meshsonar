@@ -9,6 +9,7 @@ import '../../../radio/repeater_settings.dart';
 import '../../design/app_surfaces.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
+import '../../repeaters/location_picker.dart' show pickLocation;
 import 'admin_access_view.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
@@ -73,33 +74,36 @@ class AdminSettingsView extends StatelessWidget {
       onPull: () => c.loadSection(id),
       rows: [
         if (any) for (final d in defs) SettingRow(controller: c, def: d),
-        if (any && id == 'position' && c.isAdmin && c.phonePosition != null)
-          Builder(builder: (context) => GroupRow(rowKey: const Key('position-use-phone'), title: 'Use my phone\'s location', action: true, onTap: () => _usePhone(context))),
+        if (id == 'position') Builder(builder: (context) => GroupRow(rowKey: const Key('position-map'), title: 'Set on the map', action: true, onTap: () => _pickPosition(context))),
       ],
       footer: id == 'radio' && any ? _presetLine() : null,
     );
   }
 
-  /// For someone standing at the repeater: both values at once, instead of typing two numbers.
-  Future<void> _usePhone(BuildContext context) async {
-    final p = await c.phonePosition!();
-    if (!context.mounted) return;
-    if (p == null) {
-      return showAppToast(context, 'Your phone did not give a position. Allow location for MeshSonar, or type the position in.', kind: AppToastKind.error);
-    }
-    final go = await showAppActionSheet<bool>(
-      context,
-      title: 'Set the repeater\'s position to where you are?',
-      message: '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}. Everyone who hears its adverts can see it.',
-      actions: const [AppAction('Set position', true, isDefault: true, key: Key('position-use-phone-confirm'))],
-    );
-    if (go != true || !context.mounted) return;
+  /// The map opens where the repeater is now, as far as anyone knows, and has a button for where the phone is.
+  Future<void> _pickPosition(BuildContext context) async {
+    final at = c.position ?? c.placeForPrefix?.call(c.session.keyHex);
+    final p = await pickLocation(context, lat: at?.lat, lon: at?.lon, name: c.snapshot?.identity.name ?? c.title);
+    if (p == null || !context.mounted) return;
+    showAppToast(context, 'Saving the position…');
     try {
-      final why = await c.setPosition(p.lat, p.lon);
-      if (context.mounted) showAppToast(context, why ?? 'Position saved.', kind: why == null ? AppToastKind.success : AppToastKind.error);
+      final why = await c.setPosition(p.latitude, p.longitude);
+      if (!context.mounted) return;
+      if (why != null) return showAppToast(context, why, kind: AppToastKind.error);
     } on AdminException catch (e) {
       if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+      return;
     }
+    final flood = await showAppActionSheet<bool>(
+      context,
+      title: 'Position saved',
+      message: 'Others see it after the next advert. Send one now?',
+      actions: const [
+        AppAction('Flood advert', true, isDefault: true, key: Key('position-advert-flood')),
+        AppAction('Zero-hop advert', false, key: Key('position-advert-local')),
+      ],
+    );
+    if (flood != null && context.mounted) await _sendAdvert(context, flood: flood);
   }
 
   String? _presetLine() {
@@ -158,7 +162,10 @@ class AdminSettingsView extends StatelessWidget {
       message: flood ? 'Every repeater passes it on.' : 'Only radios that hear this repeater directly get it.',
       actions: [AppAction('Send', true, isDefault: true, key: Key(flood ? 'act-advert-flood-confirm' : 'act-advert-local-confirm'))],
     );
-    if (go != true || !context.mounted) return;
+    if (go == true && context.mounted) await _sendAdvert(context, flood: flood);
+  }
+
+  Future<void> _sendAdvert(BuildContext context, {required bool flood}) async {
     try {
       final r = await c.sendAdvert(flood: flood);
       if (context.mounted) showAppToast(context, r.ok ? 'Advert sent.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
@@ -255,7 +262,7 @@ class SettingRow extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: Gap.s),
-        PullButton(buttonKey: Key('pull-setting-${def.key}'), what: def.label, busy: reading, onTap: () => c.loadSetting(def)),
+        PullButton(buttonKey: Key('pull-setting-${def.key}'), what: def.label, busy: reading, onTap: () => c.loadSetting(def), onCancel: () => c.cancelPull('setting:${def.key}')),
       ]),
     );
   }

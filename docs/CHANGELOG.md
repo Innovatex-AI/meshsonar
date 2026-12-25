@@ -5,6 +5,11 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased, for build 148]
 
+- **Maps for repeaters** (`lib/ui/repeaters/`): a repeater's page shows its neighbors on a map, each line in the color of its signal, and the paths that go through it, with one path at a time on a tap. Paths of another repeater with the same short ID are no longer counted. Neighbors and Reach were the same links twice and are one list. Set a repeater's place on a map (pin, typed coordinates, satellite). My repeaters shows yours on one map.
+- **A repeater that does not answer**: the app finds a new path by itself and tries up to three times. Before, a repeater whose own path back had gone stale stayed silent until you logged in again. The page says which try is running and Cancel stops it.
+- **Commands** in place of Command line on a repeater's page: suggestions while you type, the values of a command, and the whole MeshCore command list with a search. Neighbors come back by name.
+- **Commands to a repeater are never in Chats**, nor in its badge, search or alerts. Old ones show under Commands on the repeater's page; nothing is deleted.
+- **Neighbors of a repeater** are on a map; a tap opens one's page or removes it from the list.
 - **iPad**: VoiceOver has the tabs on Tools and Settings too. The page inside them hid the rail from it.
 - **Largest text sizes**: a planner row keeps the repeater's name whole and puts the verdict under it; a radio setting's
   value goes under its title ("Li-ion / LiPo" was cut); Nodes, a node's page and What's here show whole names, broken after

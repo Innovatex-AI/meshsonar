@@ -21,6 +21,7 @@ import 'claim_radio.dart';
 import 'crypto.dart' show toHex;
 import 'protocol.dart' show AdvType, maxLoginPasswordBytes;
 import 'repeater_cli.dart';
+import 'repeater_commands.dart';
 import 'repeater_radio.dart';
 import 'repeater_settings.dart';
 import 'remote_request_queue.dart';
@@ -121,6 +122,16 @@ class AdminLogEntry {
   const AdminLogEntry(this.at, this.kind, this.text);
   @override
   String toString() => '${at.toIso8601String()} ${kind.name} $text';
+}
+
+/// One try of a request: "Try 2 of 3".
+class AdminTry {
+  final int number, of;
+  final DateTime since;
+
+  /// A login by flood is under way, to learn a path that works.
+  final bool findingPath;
+  const AdminTry(this.number, this.of, this.since, {this.findingPath = false});
 }
 
 // ------------------------------------------------------------------ results
@@ -265,15 +276,11 @@ class ConsoleRefused extends ConsoleResult {
   const ConsoleRefused(this.reason, {this.sent = false});
 }
 
-class ConsolePlan extends ConsoleResult {
-  final ChangePlan plan;
-  const ConsolePlan(this.plan);
-}
-
-class ConsoleAction extends ConsoleResult {
+/// To confirm first: [consequence] says why. Send it with `console(command, confirmed: true)`.
+class ConsoleAsk extends ConsoleResult {
   final String command;
   final String consequence;
-  const ConsoleAction(this.command, this.consequence);
+  const ConsoleAsk(this.command, this.consequence);
 }
 
 // ------------------------------------------------------------------ the session
@@ -290,8 +297,8 @@ class RepeaterAdminSession {
   final Future<void> Function(Duration) _delay;
   final int readRetries;
 
-  /// Forgets the route the radio saved, so the next request floods and the radio learns a new route from the answer. Null:
-  /// every try goes the same way.
+  /// Forgets the path the radio saved, so the next request floods and the radio learns a new path from the answer. Null: every
+  /// try goes the same way, and a login is sent once.
   final Future<void> Function()? forgetRoute;
 
   /// Every request to the repeater goes through this queue (one in flight per radio). A session made without one gets its own;
@@ -333,6 +340,33 @@ class RepeaterAdminSession {
   int _commandsSent = 0;
 
   bool get loggedIn => _loggedIn;
+
+  /// The password of this login, in memory only and gone with the logout: a silent repeater may need a second login ([_findPath]).
+  String? _password;
+
+  AdminTry? _try;
+
+  /// The request on the air and how many tries it has had; null while nothing is asked.
+  AdminTry? get currentTry => _try;
+
+  /// Called when [currentTry] changes.
+  void Function()? onTry;
+
+  /// The admin password was changed: the next login uses the new one.
+  void passwordChanged(String password) => _password = password;
+
+  Completer<Never>? _stop;
+
+  /// Stops waiting for the request on the air. What was sent stays sent; a late answer is ignored.
+  void cancelRequest() {
+    final s = _stop;
+    if (s != null && !s.isCompleted) s.completeError(const AdminException(AdminErrorKind.cancelled, 'Canceled.'));
+  }
+
+  void _setTry(AdminTry? t) {
+    _try = t;
+    onTry?.call();
+  }
 
   ClockCheck? _loginClock;
 
@@ -400,11 +434,15 @@ class RepeaterAdminSession {
         isRefused: (e) => e is AdminException && e.kind != AdminErrorKind.radioLost,
         run: (ctx) async {
           _outstanding++;
+          final stop = _stop = Completer<Never>();
+          stop.future.ignore();
           if (_outstanding == 1 && !_activity.isClosed) _activity.add(true);
           try {
             return await job();
           } finally {
             _outstanding--;
+            _stop = null;
+            _setTry(null);
             if (_outstanding == 0 && !_activity.isClosed) _activity.add(false);
           }
         },
@@ -416,14 +454,60 @@ class RepeaterAdminSession {
     }
   }
 
-  /// Before the last try of a read that got no answer: the saved route may be the part that fails, so this one floods, as
-  /// MeshCore does with the last try of a message.
-  Future<void> _lastTryFloods(int i, int tries) async {
-    if (i == 0 || i != tries - 1) return;
+  /// [send], or the end of it when the person cancels.
+  Future<T> _orStop<T>(Future<T> Function() send) {
+    final stop = _stop;
+    if (stop == null) return send();
+    if (stop.isCompleted) return stop.future;
+    final f = send()..ignore();
+    return Future.any([f, stop.future]);
+  }
+
+  /// Sends a read until it is answered, at most [readRetries] + 1 times. Never for a command that changes something.
+  ///
+  /// MeshCore keeps two paths, ours to the repeater and the repeater's back to us, and either can stop working. A flood reaches
+  /// the repeater, but it answers a command along its own stored path, and only a flood LOGIN makes it forget that one
+  /// (simple_repeater MyMesh.cpp, handleLoginReq). So after the first silence the path is found again with a login, then the read
+  /// is repeated; the last try floods. MeshCore One repairs a silent repeater the same way.
+  Future<T> _tries<T>(int tries, Future<T> Function() send) async {
+    AdminException? last;
+    for (var i = 0; i < tries; i++) {
+      if (i > 0 && forgetRoute != null) {
+        i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
+      }
+      _setTry(AdminTry(i + 1, tries, _clock()));
+      try {
+        return await _orStop(send);
+      } on ClaimRadioException catch (e) {
+        last = _fromRadio(e);
+        _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
+        if (last.kind != AdminErrorKind.silent) throw last;
+      }
+    }
+    throw AdminException(AdminErrorKind.silent, tries == 1 ? last!.message : 'No answer after $tries tries. It may be off, busy or out of reach.');
+  }
+
+  Future<void> _flood() async {
     try {
       await forgetRoute?.call();
     } catch (_) {
-      // The try still goes out, along the old route.
+      // The try still goes out, along the old path.
+    }
+  }
+
+  /// A login by flood: both sides forget their old path and learn the new one from it. No answer is no failure here; the read is
+  /// tried again either way.
+  Future<void> _findPath(int tries) async {
+    _setTry(AdminTry(2, tries, _clock(), findingPath: true));
+    await _flood();
+    _note(AdminLogKind.sent, 'login (new path)');
+    try {
+      await _orStop(() => radio.login(keyHex, _password!));
+      // The radio still sends its half of the new path to the repeater.
+      await _orStop(() => _delay(const Duration(seconds: 2)));
+    } on ClaimRadioException catch (e) {
+      final ex = _fromRadio(e);
+      if (ex.kind != AdminErrorKind.silent) throw ex;
     }
   }
 
@@ -476,8 +560,9 @@ class RepeaterAdminSession {
       _note(AdminLogKind.sent, 'login');
       try {
         await _ensureContactNow();
-        final r = await radio.login(keyHex, password, timeout: timeout);
+        final r = await _loginTries(password, timeout);
         _loggedIn = true;
+        _password = password;
         _isAdmin = r.isAdmin;
         _firmwareLevel = r.firmwareLevel;
         _loginClock = _clockFromLogin(r);
@@ -499,8 +584,25 @@ class RepeaterAdminSession {
     }, kind: RemoteKind.login);
   }
 
-  /// Takes over a login this app run already made and the radio still holds (HAS_CONNECTION): no SEND_LOGIN, no password.
-  void adoptLogin(RemoteLogin l) {
+  /// The saved path first; when nothing comes back, by flood, twice. A wrong password is silent on most firmware, so it costs
+  /// the same three tries.
+  Future<RemoteLogin> _loginTries(String password, Duration? timeout) async {
+    final tries = forgetRoute == null ? 1 : 3;
+    for (var i = 1;; i++) {
+      if (i > 1) await _flood();
+      _setTry(AdminTry(i, tries, _clock(), findingPath: i > 1));
+      try {
+        return await _orStop(() => radio.login(keyHex, password, timeout: timeout));
+      } on ClaimRadioException catch (e) {
+        if (e.kind != ClaimRadioError.silent || i == tries) rethrow;
+      }
+    }
+  }
+
+  /// Takes over a login this app run already made and the radio still holds (HAS_CONNECTION): no SEND_LOGIN. [password]: as it was given then, for
+  /// [_findPath].
+  void adoptLogin(RemoteLogin l, {String? password}) {
+    _password = password ?? _password;
     _loggedIn = true;
     _isAdmin = l.isAdmin;
     _firmwareLevel = l.firmwareLevel;
@@ -511,6 +613,7 @@ class RepeaterAdminSession {
   Future<void> logout() async {
     _loggedIn = false;
     _isAdmin = false;
+    _password = null;
     await radio.logout(keyHex);
     _note(AdminLogKind.note, 'logged out');
   }
@@ -545,50 +648,33 @@ class RepeaterAdminSession {
   /// Returns the reply text (raw; the caller decides what may be shown).
   Future<String> _cli(String command, {bool idempotent = false, Duration? timeout}) {
     _requireAdmin();
-    return _exclusive(() async {
-      final tries = idempotent ? readRetries + 1 : 1;
-      AdminException? last;
-      for (var i = 0; i < tries; i++) {
+    return _exclusive(
+      () => _tries(idempotent ? readRetries + 1 : 1, () async {
         await _takeCli();
-        await _lastTryFloods(i, tries);
         _commandsSent++;
         _note(AdminLogKind.sent, redactCommand(command));
-        try {
-          final reply = await radio.runTaggedCli(keyHex, _nextTag(), command, timeout: timeout);
-          _note(AdminLogKind.reply, redactReply(command, reply));
-          return reply;
-        } on ClaimRadioException catch (e) {
-          final ex = _fromRadio(e);
-          _note(AdminLogKind.error, '${ex.kind.name}: ${redactCommand(command)}');
-          last = ex;
-          if (ex.kind != AdminErrorKind.silent) throw ex;
-        }
-      }
-      throw last!;
-    }, kind: RemoteKind.cli);
+        final reply = await radio.runTaggedCli(keyHex, _nextTag(), command, timeout: timeout);
+        _note(AdminLogKind.reply, redactReply(command, reply));
+        return reply;
+      }),
+      kind: RemoteKind.cli,
+    );
   }
 
   // ------------------------------------------------------------------ reads
 
   Future<Uint8List> _binary(Future<Uint8List> Function() send, String what, {RemoteKind kind = RemoteKind.anon, int priority = CommandPriority.admin}) {
-    return _exclusive(() async {
-      AdminException? last;
-      for (var i = 0; i <= readRetries; i++) {
-        await _lastTryFloods(i, readRetries + 1);
+    return _exclusive(
+      () => _tries(readRetries + 1, () async {
         _commandsSent++;
         _note(AdminLogKind.sent, what);
-        try {
-          final d = await send();
-          _note(AdminLogKind.reply, '$what: ${d.length} bytes');
-          return d;
-        } on ClaimRadioException catch (e) {
-          last = _fromRadio(e);
-          _note(AdminLogKind.error, '$what: ${last.kind.name}');
-          if (last.kind != AdminErrorKind.silent) throw last;
-        }
-      }
-      throw last!;
-    }, kind: kind, priority: priority);
+        final d = await send();
+        _note(AdminLogKind.reply, '$what: ${d.length} bytes');
+        return d;
+      }),
+      kind: kind,
+      priority: priority,
+    );
   }
 
   /// STATUS_REQ: works for guests too.
@@ -1212,55 +1298,25 @@ class RepeaterAdminSession {
 
   // ------------------------------------------------------------------ console
 
-  /// A line typed in the console. Reads and replies come back as text; writes come back as a [ConsolePlan] to confirm;
-  /// actions as a [ConsoleAction] to confirm; everything else as a refusal with the reason. Never sends a command that
-  /// [classifyCommand] does not allow.
-  Future<ConsoleResult> console(String line) async {
-    final v = classifyCommand(line);
-    switch (v.kind) {
-      case CliKind.blocked:
-      case CliKind.unknown:
-        return ConsoleRefused(v.reason);
-      case CliKind.read:
-        try {
-          final reply = await _cli(line.trim(), idempotent: true);
-          return ConsoleReply(redactReply(line, reply));
-        } on AdminException catch (e) {
-          return ConsoleRefused(e.message, sent: e.kind == AdminErrorKind.silent);
-        }
-      case CliKind.action:
-        if (v.reason == 'reboot') {
-          return const ConsoleRefused('Reboot is under Actions on the Settings tab.');
-        }
-        return ConsoleAction(line.trim(), _actionText(line.trim()));
-      case CliKind.write:
-        final def = settingFor(v.settingKey!);
-        if (def == null) return ConsoleRefused('MeshSonar does not know the setting "${v.settingKey}", so it is not changed from here.');
-        if (def.secret) return const ConsoleRefused('Passwords are set under Settings, Passwords and access, which hides them.');
-        try {
-          return ConsolePlan(await plan(def, v.value!));
-        } on AdminException catch (e) {
-          return ConsoleRefused(e.message);
-        }
+  /// A line typed under Commands, sent as typed, as in the official app. What cannot work over the air or has a wrong value is
+  /// refused with the reason. A command with a [commandWarning] comes back as a [ConsoleAsk]; with [confirmed] it is sent.
+  Future<ConsoleResult> console(String line, {bool confirmed = false}) async {
+    final c = tidyCommand(line);
+    final problem = commandProblem(c);
+    if (problem != null) return ConsoleRefused(problem);
+    final set = RegExp(r'^set (\S+) (.+)$').firstMatch(c);
+    final wrong = set == null ? null : settingFor(set[1]!)?.validate(set[2]!, _board);
+    if (wrong != null) return ConsoleRefused(wrong);
+    final warning = commandWarning(c);
+    if (warning != null && !confirmed) return ConsoleAsk(c, warning);
+    try {
+      return ConsoleReply(await _cli(c, idempotent: isReadCommand(c)));
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) return ConsoleRefused(e.message);
+      if (isSilentCommand(c)) return const ConsoleReply('Sent. It does not answer this one.');
+      return ConsoleRefused(isReadCommand(c) ? e.message : 'No answer. It may still have worked: read it back before you send it again.', sent: true);
     }
   }
-
-  static String _actionText(String c) => switch (c) {
-        'advert' => 'Sends a flood advert: the whole mesh hears it, using airtime on every repeater that passes it on.',
-        'advert.zerohop' => 'Sends a zero-hop advert: only direct neighbors hear it.',
-        'discover.neighbors' => 'Asks the repeater to look for neighbors. It fills its table for about a minute.',
-        'clock sync' => 'Sets the repeater\'s clock to your radio\'s clock, if that is later than its own.',
-        _ => c,
-      };
-
-  /// Runs a confirmed console action.
-  Future<ActionResult> runConsoleAction(ConsoleAction a, Confirmation c) => switch (a.command) {
-        'advert' => sendAdvert(flood: true, confirmation: c),
-        'advert.zerohop' => sendAdvert(flood: false, confirmation: c),
-        'discover.neighbors' => discoverNeighbours(c),
-        'clock sync' => syncClock(c),
-        _ => Future.error(const AdminException(AdminErrorKind.refused, 'Not an action.')),
-      };
 
   // ------------------------------------------------------------------ observer (read only)
 

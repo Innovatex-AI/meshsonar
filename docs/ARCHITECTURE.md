@@ -455,7 +455,7 @@ scanner at each connect (`BleEngineChoice`, file `ble_engine.txt`).
 
 `RepeaterAdminSession` (`repeater_admin.dart`) administers one repeater or room over a `RepeaterAdminRadio` (`repeater_radio.dart`), which
 `MeshCoreCompanionLink` implements and `LinkRadioSession` forwards at priority P1 with the airtime ledger counting each call. Pure Dart. It owns:
-one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; one read retry (`readRetries: 1` from the launcher) and no write retries; no read after login (the clock comes from the LOGIN_SUCCESS server time, `RemoteLogin.serverEpoch`); `readSettings` that reports each value as it arrives and gives up after the caller's number of silent reads in a row; the rate limits; a redacted log. Writes are
+one request at a time through the radio's shared `RemoteRequestQueue` (`RadioSessionManager.remoteQueue`; `queueAhead` counts only requests ahead of this login, via `aheadOf`); per-call timeouts from the SENT frame; up to three tries for a read, one for a change; no read after login (the clock comes from the LOGIN_SUCCESS server time, `RemoteLogin.serverEpoch`); `readSettings` that reports each value as it arrives and gives up after the caller's number of silent reads in a row; the rate limits; a redacted log. Writes are
 built only from `SettingDef`s (`repeater_settings.dart`: type, range, unit, danger, takes effect, read-back, typed phrase) after
 `classifyCommand` (`repeater_cli.dart`: exact strings only, secrets, redaction, reply parsing) accepted them. Binary requests and parsers
 are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms in `lib/app/room_sessions.dart`, remembered passwords in
@@ -463,12 +463,21 @@ are in `repeater_wire.dart`, the health check in `repeater_health.dart`, rooms i
 
 The UI side is one `RepeaterAdminController` (a `ChangeNotifier` holding the session and what each section last read) behind
 `RepeaterDashboardScreen`: three tabs as in the official MeshCore app, Status (`admin_status_view.dart`: status, telemetry, neighbors), Settings
-(`admin_settings_view.dart`: one card per subject, then Regions, Passwords and access, Advanced, Actions) and Command line. A guest has Status only,
+(`admin_settings_view.dart`: one card per subject, then Regions, Passwords and access, Advanced, Actions) and Commands (`admin_commands_view.dart`). A guest has Status only,
 with About and Regions. Login is the `login_sheet.dart` sheet; the route is in the page's menu.
 **Pulls.** Nothing is read on login, when a tab or page opens, on a timer or on a pull-down. Each section is a `PullCard` (`pull_card.dart`) with its
 own Pull button; `RepeaterAdminController._pull(id, read, store)` runs one at a time in the order tapped (`isPulling`, `isWaiting`, `pulledAt[id]`,
 `notices[id]`), and a login that ends drops what waits. `settingSections` says which settings one Pull reads; whatever has no section goes to
 Advanced, where each setting is pulled alone. Give a new setting a section there, or leave it in Advanced.
+**Silence.** MeshCore keeps two paths, ours to the repeater and the repeater's back to us. It answers a command along its own stored one, and only a
+login by flood makes it forget that. So a read tries the saved path, then logs in by flood (`_findPath`), then reads again, the last time by flood.
+A login does the same. `currentTry` / `onTry` feed the line on the page ("Try 2 of 3, finding a new path"), `cancelRequest()` ends the wait. A change is
+sent once. The password stays in memory while logged in, for that second login.
+**Commands.** `repeater_commands.dart` is the one table (what each does, its values, reads, warnings), the same list and words as the MeshSonar radio
+firmware's `MSCliCore.cpp`: change both. `session.console` sends as typed; `ConsoleAsk` means ask first.
+**Never a chat.** `ChatService.isRepeaterConversation` keeps texts with a repeater out of rows, counts, search and alerts; what is stored stays and shows
+above the log on Commands. Sensors and rooms stay chats.
+**Maps** (`lib/ui/repeaters/`): neighbors, paths through, my repeaters, the location picker.
 **Changes** go through one editor sheet (`setting_editor_sheet.dart`): Save sends at once and closes when the read-back agrees. A change that is
 `Danger.disruptive` or worse, needs a phrase or has a warning is asked about once first; the sheet passes the phrase the session wants.
 `admin_launcher.dart` builds the controller from `AppState.radioSession`; screens never touch the radio.

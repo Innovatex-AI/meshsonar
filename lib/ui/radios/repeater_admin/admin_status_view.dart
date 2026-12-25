@@ -13,6 +13,9 @@ import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
+import '../../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, hubUrlOf;
+
+import '../../network/nodes/node_routes.dart' show openNetworkNode;
 import 'admin_access_view.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
@@ -45,6 +48,14 @@ class AdminStatusView extends StatelessWidget {
             footer: c.snapshot?.telemetry != null && c.readings != null && c.readings!.sharing() ? 'Your readings show on this repeater\'s MeshSonar page.' : null,
           ),
           if (c.hasNeighbours) AdminNeighboursCard(controller: c),
+          InsetGroup(rows: [
+            GroupRow(
+              rowKey: const Key('status-network'),
+              title: 'On the network',
+              detail: 'Traffic, paths through it, who hears it',
+              onTap: () => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, c.session.keyHex) ?? 'hub', nodeKey: c.session.keyHex),
+            ),
+          ]),
           if (guest) ...[
             PullCard(controller: c, id: 'about', title: 'About', hint: 'Name, firmware and owner note', onPull: c.loadAbout, rows: _about()),
             if (c.hasRegions)
@@ -54,7 +65,7 @@ class AdminStatusView extends StatelessWidget {
               ]),
             const Padding(
               padding: EdgeInsets.fromLTRB(Gap.l, Gap.l, Gap.l, 0),
-              child: _Muted('You are logged in as a guest. Settings and the command line need the admin password.'),
+              child: _Muted('You are logged in as a guest. Settings and commands need the admin password.'),
             ),
           ],
         ]);

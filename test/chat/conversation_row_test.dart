@@ -166,7 +166,7 @@ void main() {
     expect(rows.firstWhere((r) => r.title == 'Person 3').mentionsOnly, isTrue);
   });
 
-  test('contact types pick the avatar kind', () {
+  test('contact types pick the avatar kind; a repeater is not a chat', () {
     final rows = build(
       summaries: [
         for (var i = 1; i <= 4; i++) dm(i, ts: i),
@@ -176,7 +176,7 @@ void main() {
     );
     RowKind k(String t) => rows.firstWhere((r) => r.title == t).kind;
     expect(k('Person 1'), RowKind.person);
-    expect(k('Person 2'), RowKind.repeater);
+    expect(rows.map((r) => r.title), isNot(contains('Person 2')), reason: 'its commands and answers live on its own page');
     expect(k('Person 3'), RowKind.sensor);
     expect(k('Person 4'), RowKind.room);
   });

@@ -26,8 +26,23 @@ bool? hasConnectionFromFrame(Frame f) {
 /// radio still holds the connection. Holds no password.
 class AdminSessions {
   static final Map<String, RemoteLogin> _live = {};
+
+  /// The password each login was made with, in memory only: a path that stopped working is found again with a second login.
+  static final Map<String, String> _passwords = {};
+  static String? passwordOf(String keyHex) => _passwords[keyHex.toLowerCase()];
   static RemoteLogin? of(String keyHex) => _live[keyHex.toLowerCase()];
-  static void set(String keyHex, RemoteLogin l) => _live[keyHex.toLowerCase()] = l;
-  static void drop(String keyHex) => _live.remove(keyHex.toLowerCase());
-  static void clear() => _live.clear();
+  static void set(String keyHex, RemoteLogin l, {String? password}) {
+    _live[keyHex.toLowerCase()] = l;
+    if (password != null) _passwords[keyHex.toLowerCase()] = password;
+  }
+
+  static void drop(String keyHex) {
+    _live.remove(keyHex.toLowerCase());
+    _passwords.remove(keyHex.toLowerCase());
+  }
+
+  static void clear() {
+    _live.clear();
+    _passwords.clear();
+  }
 }

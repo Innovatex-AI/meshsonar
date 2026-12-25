@@ -16,7 +16,6 @@ import '../../app/my_repeater_alerts.dart';
 import '../../app/repeater_checks.dart';
 import '../../core/node_claim.dart';
 import '../../core/repeater_watch_api.dart';
-import '../../core/server_url.dart' show defaultServerUrl;
 import '../../core/time_format.dart';
 import '../../core/v1/insights_api.dart';
 import '../../core/v1/nodes_api.dart' show NodeCheckup, nodesApiFactory;
@@ -33,6 +32,7 @@ import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
 import '../network/packets/packet_ui.dart' show dotJoin, avgSnrText;
 import '../radios/repeater_admin/admin_common.dart' show uptimeText;
 import '../region/region_common.dart' show groupInt;
+import '../repeaters/own_map.dart';
 import 'my_repeaters_common.dart';
 import '../network/nodes/checkup_card.dart' show checkupColour;
 
@@ -206,6 +206,23 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
             child: UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
           ),
           const SizedBox(height: Gap.m),
+          if (rows.any((r) => r.lat != null)) ...[
+            OwnRepeatersMap(
+              repeaters: [
+                for (final r in rows)
+                  OwnRepeater(
+                    key: r.key,
+                    name: readableName(_labelOf(r) ?? r.label),
+                    role: r.role,
+                    lat: r.lat,
+                    lon: r.lon,
+                    freshness: switch (ownerStatusOf(r, widget.clock())) { OwnerStatus.ok => 'fresh', OwnerStatus.weak => 'recent', _ => 'stale' },
+                  ),
+              ],
+              onOpen: (key) => openNetworkNode(context, baseUrl: hubUrlOf(context), regionSlug: favouriteRegionOf(context, key) ?? 'hub', nodeKey: key),
+            ),
+            const SizedBox(height: Gap.m),
+          ],
           if (_checks != null && _checks!.owned().isNotEmpty) ...[
             ChecksCard(checks: _checks!, nameOf: _nameOf),
             const SizedBox(height: Gap.m),
@@ -689,11 +706,3 @@ Future<void> showQuietTimeSheet(BuildContext context, MyRepeaterAlerts a) => sho
         ]),
       ),
     );
-
-/// The hub (all regions) URL of the server this app talks to.
-String hubUrlOf(BuildContext context) {
-  final AppState? app = AppScope.maybeOf(context);
-  final u = Uri.tryParse(app?.settings.serverUrl ?? defaultServerUrl);
-  if (u == null || u.host.isEmpty) return defaultServerUrl;
-  return u.replace(path: '', query: null, fragment: null).toString();
-}
