@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Repeater admin, Test a password** asks for one when the field is empty. It closed without a word.
 - **Find a free ID**: Check with an empty box asks for an ID. It did nothing. **Trace viewer**: a wrong trace ID is called a trace ID, as the box is, not a packet hash.
 - **Where to drive**: a place has one distance. The list said 168 m, its sheet 170 m. **Findings**: "Started 2 h ago" in place of "Since 2 h ago".
+- **Live**: a region heard only through outside feeds no longer says "0 observers online", and the line fits. **Region report, radio log, radio file transfer**: a failure is said in plain words; the raw error goes to the diagnostic log.
 - **Repeater admin, Sync clock** on a clock that is already right says so. It offered to restart the repeater. When the clock is ahead, the question says by how much.
 - **Repeater admin, Radio**: "Fill in the region preset" shows only when the values differ from it.
 - **Repeater admin, Loop detection**: Off, Minimal, Moderate and Strict start with a capital, like every other choice.

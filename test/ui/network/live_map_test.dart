@@ -305,8 +305,16 @@ void main() {
       final panel = tester.getRect(find.byKey(const Key('map-panel-live.main')));
       expect(panel.height, kMapPanelHeader);
       expect(panel.bottom, 844);
-      expect(find.text('Live · 26 observers online'), findsOneWidget);
+      expect(find.text('Live · 26 observers'), findsOneWidget);
       expect(find.text('1 packet'), findsOneWidget);
+      // A region with outside feeds only: the stream says 0, the observers are not ours but they are there.
+      await tester.runAsync(() async {
+        fake.send('event: status\ndata: {"observersOnline":0}\n\n');
+        await settle();
+      });
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Live'), findsWidgets);
+      expect(find.textContaining('0 observers'), findsNothing);
       expect(find.byKey(const Key('live-map-pause')), findsOneWidget);
       expect(find.byKey(const Key('live-panel-body')), findsNothing);
       // Nothing but the map above the header: the map's own buttons (Layers, the legend chip, the credit) belong to the map and
@@ -337,7 +345,7 @@ void main() {
         await settle();
       });
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Live · 26 observers online'), findsWidgets);
+      expect(find.text('Live · 26 observers'), findsWidgets);
       expect(find.text('1 packet'), findsOneWidget);
       expect(tester.getRect(find.byKey(const Key('map-panel-live.main'))).height, lessThanOrEqualTo(844 * 0.6 + 0.5));
       expect(find.byKey(const Key('live-feed-row-1111000011112222')), findsOneWidget);
@@ -445,12 +453,12 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 50));
       // The test font is far wider than the app's: this wording does not fit the 390 pt header here, so it is cut there...
-      final header = find.descendant(of: find.byKey(const Key('live-panel-header')), matching: find.text('Live · 26 observers online'));
+      final header = find.descendant(of: find.byKey(const Key('live-panel-header')), matching: find.text('Live · 26 observers'));
       final para = tester.renderObject<RenderParagraph>(find.descendant(of: header, matching: find.byType(RichText)));
       expect(para.didExceedMaxLines, isTrue, reason: 'the header had to cut it');
       // ...and the body says it in full.
       expect(find.byKey(const Key('live-map-status')), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const Key('live-map-status'))).data, 'Live · 26 observers online');
+      expect(tester.widget<Text>(find.byKey(const Key('live-map-status'))).data, 'Live · 26 observers');
       // A wording that fits is in the header only.
       await tester.tap(find.byKey(const Key('live-map-pause')));
       await tester.pump();

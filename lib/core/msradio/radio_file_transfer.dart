@@ -41,7 +41,10 @@ class FxResult {
 
   /// The downloaded file (kind 3).
   final Uint8List? bytes;
-  const FxResult(this.ok, this.message, {this.bytes});
+
+  /// The raw error behind [message], for the diagnostic log. Never shown.
+  final Object? cause;
+  const FxResult(this.ok, this.message, {this.bytes, this.cause});
 }
 
 class _Stop implements Exception {
@@ -205,8 +208,9 @@ class RadioFileTransfer {
       _emit(FxProgress(FxPhase.failed, kind: kind, done: _last.done, total: _last.total, message: s.r.message));
       return s.r;
     } catch (e) {
-      _emit(FxProgress(FxPhase.failed, kind: kind, done: _last.done, total: _last.total, message: 'The radio link failed: $e'));
-      return FxResult(false, 'The radio link failed: $e');
+      const m = 'The connection to the radio broke off. Stay close to it and try again.';
+      _emit(FxProgress(FxPhase.failed, kind: kind, done: _last.done, total: _last.total, message: m));
+      return FxResult(false, m, cause: e);
     } finally {
       _down = null;
       _downArm = false;
