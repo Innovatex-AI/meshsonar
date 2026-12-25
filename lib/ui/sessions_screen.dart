@@ -448,7 +448,7 @@ class _SessionCard extends StatelessWidget {
                     key: ValueKey('strip-$id'),
                     timeline: st?.timeline ?? const [],
                     snr: st?.timelineSnr ?? const [],
-                    summary: st == null ? null : 'Heard on ${st.heard} of ${st.txPings} pings, ping by ping.',
+                    summary: st == null ? null : 'Heard on ${st.heard} of ${st.txPings} ping${st.txPings == 1 ? '' : 's'}, ping by ping.',
                   ),
                 ),
                 const SizedBox(height: 6),

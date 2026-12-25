@@ -62,6 +62,7 @@ class FakeToolsRadio implements ToolsRadio {
   PacketStatsFrame? packets;
   Uint8List? selfTelemetry;
   final added = <RadioContact>[];
+  bool contactsFail = false;
   List<RadioContact> contactList = [];
   List<RadioChannel> channelList = [];
 
@@ -108,7 +109,7 @@ class FakeToolsRadio implements ToolsRadio {
   @override
   Future<Uint8List?> selfTelemetryFrame() async => selfTelemetry;
   @override
-  Future<List<RadioContact>> contacts() async => contactList;
+  Future<List<RadioContact>> contacts() async => contactsFail ? throw StateError('no answer') : contactList;
   @override
   Future<void> addContact(RadioContact contact) async => added.add(contact);
   @override

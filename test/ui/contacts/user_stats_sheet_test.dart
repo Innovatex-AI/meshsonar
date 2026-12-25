@@ -70,6 +70,16 @@ void main() {
     expect(find.text('Heard'), findsOneWidget);
   });
 
+  testWidgets('the route row counts hops, not the raw length byte (64 = 2-byte hashes, no hop)', (tester) async {
+    for (final (len, path, words) in [(64, <int>[], 'Direct'), (65, [0x12, 0x34], '1 repeater'), (2, [0x12, 0x34], '2 repeaters'), (-1, null, 'Not known yet')]) {
+      final c = maya.copyWith(outPath: path == null ? null : Uint8List.fromList(path), outPathLen: len);
+      final r = Rig()..answers(maya, [lppVoltage(3.92)]);
+      await pumpBody(tester, c, r.tool);
+      expect(find.descendant(of: find.byKey(const Key('stats-route')), matching: find.text(words)), findsOneWidget, reason: 'length byte $len');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('battery + location: position row with distance, only sensors withheld', (tester) async {
     final r = Rig()..answers(maya, [[...lppVoltage(3.8), ...lppGps(39.9612, -82.9988, 250)]]);
     await pumpBody(tester, maya, r.tool, lat: 39.9812, lon: -82.9988);
