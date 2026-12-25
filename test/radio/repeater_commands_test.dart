@@ -43,6 +43,14 @@ void main() {
     }
   });
 
+  test('a command is sent in small letters, its value as typed', () {
+    expect(tidyCommand(' VEr '), 'ver');
+    expect(tidyCommand('Get Name'), 'get name');
+    expect(tidyCommand('SET NAME Hill Top'), 'set name Hill Top');
+    expect(tidyCommand('Password Ab1'), 'password Ab1');
+    expect(tidyCommand('Test'), 'Test');
+  });
+
   test('reads may be repeated, changes may not', () {
     for (final l in ['ver', 'clock', 'neighbors', 'get name', 'region']) {
       expect(isReadCommand(l), isTrue, reason: l);

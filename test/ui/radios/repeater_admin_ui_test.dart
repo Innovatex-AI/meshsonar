@@ -485,6 +485,18 @@ void main() {
       expect(rig.rep.received, ['get radio']);
     });
 
+    adminTest('a capital from the keyboard does no harm, and "?" opens the list', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'console');
+      await send(tester, 'Get radio');
+      await pumpUntil(tester, () => !rig.controller.commandRunning);
+      await tester.pump();
+      expect(rig.rep.received, ['get radio']);
+      await send(tester, '?');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('all-commands')), findsOneWidget);
+    });
+
     adminTest('typed passwords are masked in the history', (tester) async {
       await openAdmin(tester);
       await tapTab(tester, 'console');

@@ -1301,7 +1301,7 @@ class RepeaterAdminSession {
   /// A line typed under Commands, sent as typed, as in the official app. What cannot work over the air or has a wrong value is
   /// refused with the reason. A command with a [commandWarning] comes back as a [ConsoleAsk]; with [confirmed] it is sent.
   Future<ConsoleResult> console(String line, {bool confirmed = false}) async {
-    final c = line.trim();
+    final c = tidyCommand(line);
     final problem = commandProblem(c);
     if (problem != null) return ConsoleRefused(problem);
     final set = RegExp(r'^set (\S+) (.+)$').firstMatch(c);

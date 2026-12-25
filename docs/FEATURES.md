@@ -391,7 +391,7 @@ asked about), Reboot repeater (confirmed).
 A **guest** has no tabs: Status, Telemetry, Neighbors, About (name, firmware, owner note) and the region names.
 
 **Commands.** Type a command and what fits is offered with what it does; its values follow. A tap fills the line and never sends it. "All commands" is
-the whole MeshCore list by subject, with a search. A command goes out as typed. What can cut the repeater off or cannot be undone asks first; what works
+the whole MeshCore list by subject, with a search. A command goes out in small letters with its value as typed; "?" opens the list. What can cut the repeater off or cannot be undone asks first; what works
 only over its USB cable is not sent. Passwords are masked. Neighbors come back by name. Commands and answers are never in Chats.
 
 **Every change** (the editor sheet): type or pick the value and tap **Save**. It is sent once and read back, and the sheet closes with "Saved." A change
