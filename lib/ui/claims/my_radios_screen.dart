@@ -192,7 +192,8 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
                 ),
               if (enabled) ...[
                 Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
-                  FilledButton.icon(
+                  // Only a connected radio can be claimed: the filled button is for when it can work now.
+                  (s.connected ? FilledButton.icon : FilledButton.tonalIcon)(
                     key: const Key('my-radios-claim-radio'),
                     style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
                     icon: const Icon(Icons.settings_input_antenna),
