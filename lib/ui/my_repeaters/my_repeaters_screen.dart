@@ -403,7 +403,7 @@ class MyRepeaterTile extends StatelessWidget {
     final figures = dotJoin([
       // 0 is what the observers see on message routes, not what the repeater did: it can send thousands of packets a day unseen.
       if (r.relays24h != null && r.relays24h! > 0) '${groupInt(r.relays24h!)} relayed in 24 h',
-      if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
+      if (uptimePercent(r.uptime7d) != null) 'heard ${uptimePercent(r.uptime7d)}% of the last 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
       if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',
       if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',

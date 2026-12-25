@@ -346,7 +346,7 @@ class _LoginSheetState extends State<LoginSheet> {
                 _status(context),
                 // The two help lines show only while the field is empty: once someone types, they are noise.
                 if (_pw.text.isEmpty) Text(m.isRoom ? LoginCopy.roomField : LoginCopy.field, key: const Key('login-help'), style: t.textTheme.bodySmall),
-                if (_pw.text.isEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(factoryPasswordHint, key: const Key('login-defaults'), style: t.textTheme.bodySmall?.copyWith(color: c.textMuted))),
+                if (_pw.text.isEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(factoryPasswordHint(room: m.isRoom), key: const Key('login-defaults'), style: t.textTheme.bodySmall?.copyWith(color: c.textMuted))),
                 // A Wrap (build 76): at the largest text sizes the button ran off the right edge of the sheet.
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text('No password?', style: t.textTheme.bodyMedium),

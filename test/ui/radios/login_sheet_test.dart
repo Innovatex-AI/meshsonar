@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Log in as guest'), findsOneWidget);
     expect(find.textContaining('Admin'), findsNothing);
     expect(find.byKey(const Key('login-defaults')), findsOneWidget);
-    expect(find.textContaining('"password" for admin and "hello" for guests'), findsOneWidget);
+    expect(find.textContaining('"password" for admin, guests need none'), findsOneWidget);
     expect(t.widget<CupertinoButton>(find.byKey(const Key('login-go'))).onPressed, isNull, reason: 'nothing typed yet');
     expect(find.text('Cancel'), findsOneWidget);
     expect(t.getTopLeft(find.text('Cancel')).dx, lessThan(t.getTopLeft(find.text('Log in').first).dx), reason: 'Cancel is leading');

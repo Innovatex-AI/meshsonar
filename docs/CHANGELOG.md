@@ -19,6 +19,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Chats**: a contact or channel link reads "Contact: Ann" or "Channel: Hikers" in the message, the chat list and to a screen reader. It was the raw meshcore:// text.
 - **Contacts search** no longer says "Nothing new nearby right now" when the new nodes only do not match the search.
 - **Findings** name their repeaters where the name is known.
+- **Login page**: a new repeater has no guest password. The page said "hello", which is a room's.
+- **My repeaters** says "heard 98% of the last 7 days", not "98% up over 7 days".
 - **Ping** counts the seconds and no longer promises "up to 45 s", then gives up after 8.
 - **Less to read**: subtitles that repeat their title, "Off by default" next to a switch that is off, the second "free and open source" and, in a release, the second simulator are gone. iPhone-only hints no longer show on Android.
 

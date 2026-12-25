@@ -351,7 +351,7 @@ class _SettingEditorSheetState extends State<SettingEditorSheet> {
       if (cur != null) Text('Now: ${parseRadioParams(cur) ?? cur}', style: t.textTheme.bodyMedium),
       if (preset != null) ...[
         const SizedBox(height: Gap.xs),
-        Text('Region preset (${preset.name}): ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}', key: const Key('radio-preset-line'), style: t.textTheme.bodyMedium),
+        Text('Region preset: ${preset.name}, ${preset.freqMhz} MHz, ${preset.bwKhz} kHz, SF${preset.sf}, CR${preset.cr}', key: const Key('radio-preset-line'), style: t.textTheme.bodyMedium),
         if (!filledIn)
           Align(
             alignment: Alignment.centerLeft,
