@@ -107,8 +107,8 @@ String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: fa
 /// Rows told apart only by a number are one kind of row.
 String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
 
-/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id.
-String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
+/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id. The planner's spots have ids of their own kind.
+String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1) ?? RegExp(r'^plan-(list-node|drag)-').firstMatch(id)?.group(0);
 
 /// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
 String _rowOf(String id) {
@@ -195,6 +195,7 @@ String _rowWords(Element e) {
     out = _textsIn(a, max: 1);
     return out.isEmpty && ++i < 40;
   });
+  if (RegExp(r'^\d+ spots?\b').hasMatch(out)) out = 'spots'; // the plan's line counts them and says whether it is saved
   return out.isEmpty ? '' : '(by ${out.length > 40 ? out.substring(0, 40) : out})';
 }
 
