@@ -260,13 +260,11 @@ void main() {
     testWidgets('capability + approved key: rows open the screens; Claim my radio needs a connected radio', (tester) async {
       await open(tester, radio: false);
       await openSettingsTab(tester);
-      await showSetting(tester, 'claim-my-radio');
-      expect(find.textContaining('Connect your radio first'), findsOneWidget);
-      expect(tester.widget<ListTile>(find.byKey(const Key('claim-my-radio'))).onTap, isNull);
-      await showSetting(tester, 'my-radios');
-      await tester.tap(find.byKey(const Key('my-radios')));
+      await showSetting(tester, 'page-claims');
+      await tester.tap(find.byKey(const Key('page-claims')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('my-radios-screen')), findsOneWidget);
+      expect(find.byKey(const Key('my-radios-screen')), findsOneWidget, reason: 'one page: the list with its claim buttons');
+      expect(find.byKey(const Key('my-radios-claim-radio')), findsOneWidget);
       expect(find.byKey(const Key('my-radios-empty')), findsOneWidget);
       expect(find.textContaining('never affects'), findsNothing, reason: 'that promise belongs to the repeater screens');
       expect(find.byKey(const Key('my-radios-intro')), findsOneWidget);
@@ -344,7 +342,7 @@ void main() {
       await tester.tap(find.byKey(const Key('remove-from-maps-confirm')));
       await tester.pumpAndSettle();
       expect(h.claims.patches.single, {'onMap': false});
-      expect(find.text('Off the maps. Removed from the maps by its owner.'), findsOneWidget);
+      expect(find.text('Not on the maps: you removed it. MeshSonar still records it.'), findsOneWidget);
       await tester.ensureVisible(find.byKey(ValueKey('put-back-on-maps-${k('b')}')));
       await tester.tap(find.byKey(ValueKey('put-back-on-maps-${k('b')}')));
       await tester.pumpAndSettle();

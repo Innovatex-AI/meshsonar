@@ -30,6 +30,10 @@ class MeshTrackBinding {
   /// Accuracy of [here], metres; null when unknown.
   final double? Function() hereAccuracyM;
 
+  /// Asks the phone for a new position now (Share location while the phone lies still: nothing else is asking, so the newest fix is
+  /// too old to send). Null when none came.
+  final Future<MtFix?> Function()? locate;
+
   /// My radio's name (the default group name, and who a request is for).
   final String? Function() selfName;
 
@@ -47,6 +51,7 @@ class MeshTrackBinding {
     this.units = Units.metric,
     required this.here,
     this.hereAccuracyM = _noAccuracy,
+    this.locate,
     required this.selfName,
     required this.chat,
     this.now = DateTime.now,
@@ -99,6 +104,10 @@ abstract final class MeshTrackUi {
           return f == null ? null : (lat: f.lat, lon: f.lon);
         },
         hereAccuracyM: () => s.phoneFix?.fix.accuracyM,
+        locate: () async {
+          final f = await s.freshFix();
+          return f == null ? null : MeshTrackWiring.mtFixOf(f);
+        },
         selfName: () => s.selfInfo?.name,
         chat: () => ChatWiring.controller.value,
       );

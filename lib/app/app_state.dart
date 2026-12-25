@@ -1509,6 +1509,16 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     _updateRegion(fix);
   }
 
+  /// How long a tap that needs the phone's position waits for one.
+  static const Duration freshFixWait = Duration(seconds: 15);
+
+  /// One new position for a tap that needs it now (Share location). Null when none came in [freshFixWait].
+  Future<GeoFix?> freshFix() async {
+    final fix = await fixWithin(services.location, freshFixWait, onError: (e) => _logError('Getting a GPS fix failed', e));
+    if (fix != null) _updateRegion(fix);
+    return fix;
+  }
+
   LocationAccess _locationAccess = LocationAccess.unknown;
 
   /// Location permission as last read (never prompts). Drives [locationNote].

@@ -101,6 +101,20 @@ void main() {
       await rig.done(tester);
     });
 
+    testWidgets('with no fresh position (a phone that lies still) Share location asks the phone for one', (tester) async {
+      phone(tester);
+      final rig = MtRig();
+      rig.locate = () async => MtFix(lat: rig.here!.lat, lon: rig.here!.lon, accuracyM: 5, at: rig.clock);
+      kit.bob();
+      await tester.pumpWidget(rig.host(ConversationScreen(controller: kit.controller, convKey: ConvKey.dm(bobKey))));
+      await tester.pump();
+      await plusItem(tester, 'composer-share-location');
+      await tester.pumpAndSettle();
+      final field = tester.widget<CupertinoTextField>(find.byKey(const Key('composer-field')));
+      expect(field.controller!.text, startsWith('My position: '));
+      await rig.done(tester);
+    });
+
     testWidgets('inside a privacy zone the box stays empty and the reason is said; channels get Share location too', (tester) async {
       phone(tester);
       final rig = MtRig();

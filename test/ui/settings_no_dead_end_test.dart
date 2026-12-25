@@ -392,7 +392,7 @@ void main() {
       addTearDown(tester.view.reset);
       await _open(tester, Harness());
       expect(find.byKey(const Key('settings-sections-action')), findsNothing);
-      expect(find.byKey(const Key('settings-search-action')), findsOneWidget);
+      expect(find.byKey(const Key('settings-search')), findsOneWidget);
     });
   });
 

@@ -226,7 +226,7 @@ void main() {
     expect(find.byKey(const Key('node-owner-card')), findsNothing, reason: 'not a repeater');
     await pump(t, page(k1, 'repeater'));
     expect(find.byKey(const Key('node-owner-card')), findsOneWidget);
-    expect(find.byKey(const Key('node-owner-manage')), findsOneWidget);
+    expect(find.byKey(const Key('node-owner-manage')), findsNothing, reason: 'Administer, above it on the page, is the one way in');
     expect(find.byKey(const Key('node-owner-all')), findsOneWidget);
     final a = myRepeaterAlertsOf(t.element(find.byKey(const Key('node-owner-card'))));
     await a.setList([(key: k1, label: 'Hilltop RPT')]);

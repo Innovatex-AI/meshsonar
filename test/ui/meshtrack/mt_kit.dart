@@ -174,6 +174,7 @@ class MtRig {
   late final FakeOps ops = FakeOps(svc);
   MtLatLon? here = (lat: 40.1262, lon: -82.9291); // Westerville
   double? accuracy;
+  Future<MtFix?> Function()? locate;
   ChatController? chat;
   Units units = Units.metric;
   final centred = <(double, double)>[];
@@ -184,6 +185,7 @@ class MtRig {
         units: units,
         here: () => here,
         hereAccuracyM: () => accuracy,
+        locate: locate,
         selfName: () => 'Andy',
         chat: () => chat,
         now: () => clock,
