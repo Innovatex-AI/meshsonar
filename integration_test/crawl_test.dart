@@ -729,6 +729,16 @@ void main() {
       if (platform.codec.decodeMethodCall(m).method == 'SystemNavigator.pop') return platform.codec.encodeSuccessEnvelope(null);
       return messenger.delegate.send(platform.name, m);
     });
+    // The phone's own Settings would cover the app, and the walk stands still behind it: noted as opened, nothing else.
+    for (final name in ['flutter.baseflow.com/geolocator_apple', 'flutter.baseflow.com/geolocator_android', 'app.meshsonar/alerts']) {
+      messenger.setMockMessageHandler(name, (m) async {
+        const codec = StandardMethodCodec();
+        final call = codec.decodeMethodCall(m);
+        if (!RegExp(r'^open\w*Settings$').hasMatch(call.method)) return messenger.delegate.send(name, m);
+        outside.add('phone settings: ${call.method}');
+        return codec.encodeSuccessEnvelope(true);
+      });
+    }
     for (final c in ['dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
