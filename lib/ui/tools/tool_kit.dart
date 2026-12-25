@@ -1,6 +1,7 @@
 // Shared pieces of the Tools screens: the page that explains "no radio" in plain words, a button with a visible cooldown,
 // the airtime note, notes with an icon AND words (colour never carries meaning alone), the small map, and formatters.
 // Every Tools screen is built from these so the empty / disconnected / busy / error states read the same everywhere.
+import '../design/app_surfaces.dart' show PageColumn;
 import '../map/map_preview.dart';
 import 'dart:async';
 
@@ -47,7 +48,7 @@ class ToolPage extends StatelessWidget {
         return Scaffold(
           key: Key('tool-$id'),
           appBar: AppBar(title: Text(title), actions: tools == null ? null : actions?.call(context, host, tools)),
-          body: SafeArea(child: tools == null ? ToolUnavailable(host: host, about: about) : builder(context, host, tools)),
+          body: SafeArea(child: PageColumn(child: tools == null ? ToolUnavailable(host: host, about: about) : builder(context, host, tools))),
         );
       },
     );

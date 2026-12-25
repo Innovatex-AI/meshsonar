@@ -152,11 +152,11 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
       child: Scaffold(
         appBar: AppBar(title: Text(widget.restore != null ? 'Put a name back' : 'Claim a repeater')),
         body: SafeArea(
-          child: ListView(
+          child: PageColumn(child: ListView(
             key: const Key('claim-repeater-screen'),
             padding: const EdgeInsets.all(Gap.l),
             children: body,
-          ),
+          )),
         ),
       ),
     );

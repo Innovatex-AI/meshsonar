@@ -172,7 +172,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('My radios')),
       body: SafeArea(
-        child: RefreshIndicator(
+        child: PageColumn(child: RefreshIndicator(
           onRefresh: c.refresh,
           child: ListView(
             key: const Key('my-radios-screen'),
@@ -316,7 +316,7 @@ class _MyRadiosScreenState extends State<MyRadiosScreen> {
               ],
             ],
           ),
-        ),
+        )),
       ),
     );
   }

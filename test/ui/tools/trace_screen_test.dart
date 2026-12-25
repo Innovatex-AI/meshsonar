@@ -221,7 +221,7 @@ void main() {
     expect(find.byKey(const Key('trace-ambiguous-0')), findsNothing, reason: 'df01 and df02 differ in the second byte');
   });
 
-  testWidgets('a hop that never answers: "No answer" with what to try (the tool waits est timeout + 2 s, at least 4 s)', (tester) async {
+  testWidgets('a hop that never answers: "No answer" with what to try (two asks, each waits est timeout + 2 s, at least 4 s)', (tester) async {
     final a = contact(key('aa01', 1), 'Far hill');
     final (tools, fake) = fakeTools(contacts: [a]);
     fake.onSend = (f) => const SentFrame(flood: false, tag: 1, estTimeoutMs: 100);
@@ -232,6 +232,8 @@ void main() {
     await tester.tap(find.byKey(Key('trace-pick-${a.publicKeyHex.substring(0, 8)}')));
     await tester.pumpAndSettle();
     await tapKey(tester, 'trace-send');
+    await advance(tester, 6);
+    expect(find.text('No answer'), findsNothing, reason: 'one lost packet: it asks again');
     await advance(tester, 6);
     expect(find.text('No answer'), findsOneWidget);
     expect(find.textContaining('off or out of range'), findsOneWidget);

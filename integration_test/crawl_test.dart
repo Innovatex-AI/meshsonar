@@ -314,7 +314,7 @@ List<_Item> _items(WidgetTester t) {
     final c = box.localToGlobal(box.size.center(Offset.zero));
     if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
     // Not the shell's own tab bar: every page has it, and it is walked as the roots.
-    if (e.findAncestorWidgetOfExactType<NavigationBar>() != null) continue;
+    if (e.findAncestorWidgetOfExactType<NavigationBar>() != null || e.findAncestorWidgetOfExactType<NavigationRail>() != null) continue;
     // The map around the Layers panel is worked by the map's own walk.
     if (inLayers && e.findAncestorWidgetOfExactType<MapPanel>() == null) continue;
     final same = out.indexWhere((o) => (o.center - c).distance < 6);
@@ -910,6 +910,9 @@ class _Crawler {
   }
 }
 
+/// The app's own tabs: a bar on a phone, a rail on a tablet.
+final _shellBar = find.byWidgetPredicate((w) => w.key == const Key('shell-tabs') || w.key == const Key('shell-rail'));
+
 void main() {
   // A page that opens under a finger still down cancels that finger. The test binding takes this for a touch from outside and drops it, and
   // the row under it answers nothing any more: long presses need it let through.
@@ -982,7 +985,7 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
   await app.main();
   // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
   // comes when it comes, so whichever is up is answered until the tabs are there.
-  final tabs = find.byKey(const Key('shell-tabs'));
+  final tabs = _shellBar;
   final since = Stopwatch()..start();
   while (tabs.evaluate().isEmpty && since.elapsed < const Duration(minutes: 5)) {
     for (final f in [find.text('Skip'), find.byKey(const Key('onboarding-look-around')), find.byKey(const Key('setup-later')), find.text('Not now')]) {
@@ -995,7 +998,7 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
     fail('No tabs after 5 minutes. On screen: $words. Errors: ${errors.take(3).join(' / ')}');
   }
   await pumpFor(t, const Duration(seconds: 1));
-  final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
+  final state = AppScope.of(t.element(_shellBar));
   if (await state.connectSimulator()) {
     await pumpFor(t, const Duration(seconds: 3));
     // The first-time set-up page comes up over the tabs once a radio is there; CRAWL_ROOT=setup works that page.
@@ -1058,12 +1061,12 @@ Future<void> _crawl(WidgetTester t, List<Object> errors) async {
     Future<void> home() async {
       if (_root == 'setup') return;
       // A set-up question may still be over the tabs, and no way back closes it: answer it "later".
-      for (var n = 0; n < 4 && find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty; n++) {
+      for (var n = 0; n < 4 && _shellBar.hitTestable().evaluate().isEmpty; n++) {
         await closeAntennaSheet(t, wait: const Duration(seconds: 1));
         final later = find.text('Not now').hitTestable();
         if (later.evaluate().isNotEmpty) await t.tap(later.first);
         await pumpFor(t, const Duration(seconds: 2));
-        if (find.byKey(const Key('shell-tabs')).hitTestable().evaluate().isEmpty) await popToRoots(t);
+        if (_shellBar.hitTestable().evaluate().isEmpty) await popToRoots(t);
       }
       await openShellTab(t, tab);
       if (find.byTooltip('Back').hitTestable().evaluate().isNotEmpty) await openShellTab(t, tab);

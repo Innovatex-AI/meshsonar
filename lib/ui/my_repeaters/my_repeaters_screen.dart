@@ -170,7 +170,7 @@ class _MyRepeatersScreenState extends State<MyRepeatersScreen> {
         }
         return Scaffold(
           appBar: AppBar(title: const Text('My repeaters')),
-          body: SafeArea(top: false, child: _body(context, keys)),
+          body: SafeArea(top: false, child: PageColumn(child: _body(context, keys))),
         );
       });
 

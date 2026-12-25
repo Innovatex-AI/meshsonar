@@ -18,7 +18,7 @@ import '../../core/startup_location.dart' show MapStartKind;
 import '../../core/time_format.dart' as tf;
 import '../app.dart';
 import '../design/adaptive_tiles.dart';
-import '../design/app_surfaces.dart' show showAppToast;
+import '../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../map/look_marker.dart';
 import '../map/map_preview.dart';
 import '../widgets.dart' show StatStrip, StatTile;
@@ -104,11 +104,11 @@ class _ConditionsScreenState extends State<ConditionsScreen> {
       key: const Key('tool-conditions'),
       appBar: AppBar(title: const Text('Propagation Lab')),
       body: SafeArea(
-        child: r == null || (_loading && r.data == null)
+        child: PageColumn(child: r == null || (_loading && r.data == null)
             ? const Center(child: CircularProgressIndicator.adaptive())
             : r.data == null
                 ? _unavailable(context, r)
-                : RefreshIndicator.adaptive(onRefresh: _load, child: _body(context, r.data!)),
+                : RefreshIndicator.adaptive(onRefresh: _load, child: _body(context, r.data!))),
       ),
     );
   }
