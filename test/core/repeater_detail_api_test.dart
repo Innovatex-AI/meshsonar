@@ -135,7 +135,7 @@ void main() {
   });
 
   test('packetTypeName', () {
-    expect(packetTypeName(4), 'Announce');
+    expect(packetTypeName(4), 'Advert');
     expect(packetTypeName(99), 'Type 99');
   });
 }

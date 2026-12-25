@@ -3,6 +3,18 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 146] — Every screen, setting and word looked at one by one
+
+- **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)
+- **Repeater settings** say what MeshCore's documentation says they do: TX delays, RX delay base, interference threshold (dB above the noise floor), CAD, loop detection, the three flood hop limits. Direct message acks are "1 ack" or "2 acks", not 0 or 1. The duty cycle is on the page once: the airtime factor, its old name, shows only on firmware before 1.15. The warning above 10% is gone, it is a European limit.
+- **Repeater position**: "Use my phone's location" sets latitude and longitude in one go when you stand at it.
+- **One signal scale**: the map legend and the layer keys use the words of the coverage map (Excellent, Good, Fair, Weak, Edge). They also said Strong and Middling. The legend has one name, Map legend; it was also Map guide.
+- **Drive**: "0 heard" and "Heard nothing" in place of "No echo". A packet that was only overheard says "Heard from", not "Repeaters that answered". An unknown repeater's 64-character key is under Public key, not under Short ID.
+- **A node's actions**: what you do with the node first (Ping or Trace path, its page, Administer), the planner's last. "Ping" that opened Trace path is called Trace path, and the second button for the same page is gone.
+- **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
+- **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
+- **Less to read**: subtitles that repeat their title, "Off by default" next to a switch that is off, the second "free and open source" and, in a release, the second simulator are gone. iPhone-only hints no longer show on Android.
+
 ## [1.0.26+145] — 2026-12-25 — What the tests on a real iPhone and a V4 found
 
 - **GPS while standing still**: a phone that lies still is no longer called "GPS lost". iOS sends no new positions then. A moving phone without GPS still says so after 8 seconds.

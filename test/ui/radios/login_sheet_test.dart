@@ -91,7 +91,7 @@ void main() {
     expect(find.byKey(const Key('login-route')), findsOneWidget);
     expect(find.text('2 hops · 5a › c3'), findsOneWidget);
     expect(find.byKey(const Key('login-flood')), findsOneWidget);
-    expect(find.textContaining('Sent straight along the saved route'), findsOneWidget);
+    expect(find.textContaining('Sent straight along the saved path'), findsOneWidget);
   });
 
   testWidgets('factory password warning appears for "password" and "hello" only', (t) async {

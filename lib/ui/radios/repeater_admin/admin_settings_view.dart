@@ -71,9 +71,35 @@ class AdminSettingsView extends StatelessWidget {
       title: title,
       hint: hint,
       onPull: () => c.loadSection(id),
-      rows: [if (any) for (final d in defs) SettingRow(controller: c, def: d)],
+      rows: [
+        if (any) for (final d in defs) SettingRow(controller: c, def: d),
+        if (any && id == 'position' && c.isAdmin && c.phonePosition != null)
+          Builder(builder: (context) => GroupRow(rowKey: const Key('position-use-phone'), title: 'Use my phone\'s location', action: true, onTap: () => _usePhone(context))),
+      ],
       footer: id == 'radio' && any ? _presetLine() : null,
     );
+  }
+
+  /// For someone standing at the repeater: both values at once, instead of typing two numbers.
+  Future<void> _usePhone(BuildContext context) async {
+    final p = await c.phonePosition!();
+    if (!context.mounted) return;
+    if (p == null) {
+      return showAppToast(context, 'Your phone did not give a position. Allow location for MeshSonar, or type the position in.', kind: AppToastKind.error);
+    }
+    final go = await showAppActionSheet<bool>(
+      context,
+      title: 'Set the repeater\'s position to where you are?',
+      message: '${p.lat.toStringAsFixed(5)}, ${p.lon.toStringAsFixed(5)}. Everyone who hears its adverts can see it.',
+      actions: const [AppAction('Set position', true, isDefault: true, key: Key('position-use-phone-confirm'))],
+    );
+    if (go != true || !context.mounted) return;
+    try {
+      final why = await c.setPosition(p.lat, p.lon);
+      if (context.mounted) showAppToast(context, why ?? 'Position saved.', kind: why == null ? AppToastKind.success : AppToastKind.error);
+    } on AdminException catch (e) {
+      if (context.mounted) showAppToast(context, e.message, kind: AppToastKind.error);
+    }
   }
 
   String? _presetLine() {

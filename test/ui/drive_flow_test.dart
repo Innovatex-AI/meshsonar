@@ -124,7 +124,7 @@ void main() {
     h.engines.single.emit(silentPing('quiet'));
     await settle(tester);
     expect(find.byKey(const Key('dock-hero-caption')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('dock-hero-caption'))).data, startsWith('No echo'));
+    expect(tester.widget<Text>(find.byKey(const Key('dock-hero-caption'))).data, startsWith('heard'));
     await openDrivePanel(tester);
     expect(tester.widget<Text>(find.byKey(const Key('stat-snr'))).data, 'none');
     expect(h.store.pingsBySession.values.single.single.echoes, isEmpty);

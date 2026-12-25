@@ -59,7 +59,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
       if (e.path != null && e.path!.length > 1) 'path ${e.path!.map((x) => lookup.resolve(x).label).join(' › ')}',
       if (m.ref != null) 'key ${m.ref!.key}',
     ];
-    b.writeln('Echo: ${parts.join(', ')}');
+    b.writeln('${p.kind == PingKind.rx ? 'Heard from' : 'Answered'}: ${parts.join(', ')}');
   }
   final n = p.neighbor;
   if (n != null) {
@@ -152,7 +152,7 @@ class PingDetailSheet extends StatelessWidget {
         ),
         if (p.echoes.isNotEmpty) ...[
           // Plain words (build 76): "Echoes" is the radio term; the count is how many repeaters answered.
-          _Heading('Repeaters that answered', '${repeatersHeard(p).length}'),
+          _Heading(p.kind == PingKind.rx ? 'Heard from' : 'Repeaters that answered', '${repeatersHeard(p).length}'),
           for (final e in p.echoes) ...[
             EchoTile(
               echo: e,

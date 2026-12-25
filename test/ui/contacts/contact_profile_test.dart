@@ -110,14 +110,14 @@ void main() {
       await tester.tap(find.byKey(const Key('tile-route')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('route-chain')), findsOneWidget, reason: 'the Route screen, not a sheet');
-      expect(find.text('Route to Ann KE8ANN'), findsOneWidget);
+      expect(find.text('Path to Ann KE8ANN'), findsOneWidget);
     });
 
     tw('person without a route: says so', (tester) async {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
-      expect(find.text('Person · No route yet'), findsOneWidget);
+      expect(find.text('Person · No path yet'), findsOneWidget);
       expect(find.byKey(const Key('contact-last-delivery')), findsNothing);
     });
 
@@ -126,7 +126,7 @@ void main() {
       await rig.withContacts(1);
       rig.store.db.raw.execute("UPDATE contacts SET path_mode = 'flood', force_flood = 1");
       await pumpProfile(tester, rig, keyN(1));
-      expect(find.text('Person · No route yet'), findsOneWidget);
+      expect(find.text('Person · No path yet'), findsOneWidget);
       expect(find.textContaining('Searching'), findsNothing);
       expect(find.byKey(const Key('contact-route-row')), findsNothing, reason: 'the header says it; the Route tile opens it');
       await scrollTo(tester, find.byKey(const Key('contact-key-row')));
@@ -148,7 +148,7 @@ void main() {
       setScreen(tester);
       await rig.withContacts(5);
       await pumpProfile(tester, rig, keyN(5));
-      expect(find.text('Repeater · No route yet'), findsOneWidget);
+      expect(find.text('Repeater · No path yet'), findsOneWidget);
       expect(find.byKey(const Key('tile-message')), findsNothing);
       expect(find.byKey(const Key('fake-claim')), findsOneWidget);
       await tester.tap(find.byKey(const Key('tile-dashboard')));
@@ -371,7 +371,7 @@ void main() {
       await pumpProfile(tester, rig, keyN(1));
       await tester.tap(find.byKey(const Key('tile-route')));
       await tester.pumpAndSettle();
-      expect(find.text('No route saved'), findsOneWidget);
+      expect(find.text('No path saved'), findsOneWidget);
       await tester.tap(find.byKey(const Key('route-reset')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('reset-route-confirm')), findsNothing);
@@ -381,7 +381,7 @@ void main() {
       setScreen(tester);
       await rig.withContacts(1);
       await pumpProfile(tester, rig, keyN(1));
-      expect(find.text('Person · No route yet'), findsOneWidget);
+      expect(find.text('Person · No path yet'), findsOneWidget);
       rig.store.contacts.setPath(radioA, keyN(1), Uint8List.fromList([0xab, 0xcd]), 2);
       rig.chat.contacts.onChanged();
       await tester.pumpAndSettle();

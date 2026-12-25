@@ -97,12 +97,12 @@ Future<PingSheetOutcome?> showPingOptions(
   final pick = await showAppActionSheet<(bool, int)>(
     context,
     title: 'Ping ${contact.displayName}',
-    message: 'Direct only skips every repeater. 2-byte IDs tell nearby repeaters apart more reliably.',
+    message: 'Direct only skips every repeater. 2-byte path hashes tell nearby repeaters apart more reliably.',
     sheetKey: const Key('ping-options'),
     actions: const [
       AppAction('Ping', (false, 1), key: Key('ping-opt-normal')),
       AppAction('Direct only', (true, 1), key: Key('ping-opt-direct')),
-      AppAction('Direct only, 2-byte IDs', (true, 2), key: Key('ping-opt-direct-2')),
+      AppAction('Direct only, 2-byte path hash', (true, 2), key: Key('ping-opt-direct-2')),
     ],
   );
   if (pick == null || !context.mounted) return null;

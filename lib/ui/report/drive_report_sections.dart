@@ -356,11 +356,11 @@ String txPowerReading(DriveRf rf) {
       : 'Transmit power: changed ${c.length - 1} time${c.length == 2 ? '' : 's'}';
 }
 
-/// "Echoes: 80% direct".
+/// "Answers: 80% direct".
 String hopsReading(Map<int, int> hops) {
   final total = hops.values.fold<int>(0, (a, b) => a + b);
-  if (total == 0) return 'Echoes: none';
-  return 'Echoes: ${(100 * (hops[1] ?? 0) / total).round()}% direct';
+  if (total == 0) return 'Answers: none';
+  return 'Answers: ${(100 * (hops[1] ?? 0) / total).round()}% direct';
 }
 
 /// "Signal by distance: Strong under 1.0 km, Weak at 10 km and more" (the nearest and the farthest band with replies).

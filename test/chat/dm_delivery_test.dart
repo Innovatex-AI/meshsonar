@@ -269,7 +269,7 @@ void main() {
       final tries = h.service.deliveryTries(m.id);
       final lines = [for (var i = 0; i < tries.length; i++) describeAttempt(tries[i], i + 1, get(m.id), last: i == tries.length - 1, formatTime: (_) => 'T').text];
       expect(lines.first, 'Try 1 · direct · T · no confirmation');
-      expect(lines[4], 'Try 5 · flood · after clearing the route · T · no confirmation');
+      expect(lines[4], 'Try 5 · flood · after clearing the path · T · no confirmation');
       expect(lines.last, 'Try 8 · flood · T · no confirmation');
       expect(describeFailure(get(m.id), tries),
           startsWith('No confirmation came back after 8 tries: 4 along the route your radio had, then 4 to everyone nearby.'));
@@ -286,7 +286,7 @@ void main() {
       final m = sendDm('hi');
       await h.service.pump();
       final t = h.service.deliveryTries(m.id).single;
-      expect(describeTryRoute(t), 'route not reported');
+      expect(describeTryRoute(t), 'path not reported');
       expect(describeTryOutcome(t, get(m.id), last: true), 'the radio did not answer; it may have gone out');
     });
 

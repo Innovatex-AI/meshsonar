@@ -499,13 +499,13 @@ void main() {
       await drain(tester);
     });
 
-    testWidgets('a silent ping reads "No echo"', (tester) async {
+    testWidgets('a silent ping reads "Heard nothing"', (tester) async {
       phone(tester);
       final h = await startDriving(tester);
       h.engines.single.emit(silentPing('p1'));
       await tester.pump(const Duration(milliseconds: 100));
       await tapShellTab(tester, 'Plan');
-      expect(tester.widget<Text>(find.byKey(const Key('mini-bar-hero'))).data, 'No echo');
+      expect(tester.widget<Text>(find.byKey(const Key('mini-bar-hero'))).data, 'Heard nothing');
       await h.state.stopDrive();
       await drain(tester);
     });

@@ -181,7 +181,7 @@ void main() {
       expect(find.text('510'), findsOneWidget, reason: 'packets in the window: 120 + 160 + 90 + 140');
       expect(find.byKey(const Key('insights-signal-snr-histogram')), findsOneWidget);
       expect(find.byKey(const Key('insights-signal-rssi-histogram')), findsOneWidget);
-      expect(find.text('Announce'), findsOneWidget);
+      expect(find.text('Advert'), findsOneWidget);
       expect(find.text('Channel message'), findsOneWidget);
       expect(find.text('Brook Echo'), findsOneWidget);
       expect(seen.last.queryParameters['window'], '24h');

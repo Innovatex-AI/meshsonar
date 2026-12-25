@@ -481,7 +481,7 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 50));
       expect(c.nodeListTrusted, isFalse);
-      final line = find.text('Routes are hidden: not enough hops match known nodes yet.');
+      final line = find.text('Paths are hidden: not enough hops match known nodes yet.');
       expect(line, findsOneWidget);
       expect(tester.getSize(line).height, lessThan(40), reason: 'one or two lines, not a paragraph');
       expect(find.textContaining('949 of 2,592'), findsNothing, reason: 'the internals are behind Details');
@@ -545,14 +545,14 @@ void main() {
       expect(rows, findsWidgets);
       expect(y(rows.first) + 44, lessThanOrEqualTo(874 - bar), reason: 'the first feed row shows above the tab bar (the test font is taller than the app\'s)');
       expect(y(rows.first), greaterThan(heading));
-      expect(find.text('Routes are hidden: not enough hops match known nodes yet.').hitTestable(), findsNothing, reason: 'notes come after the feed');
+      expect(find.text('Paths are hidden: not enough hops match known nodes yet.').hitTestable(), findsNothing, reason: 'notes come after the feed');
       // The body scrolls: the last feed row, then the legend and the note, come up above the tab bar.
       final body = find.byKey(const Key('live-panel-body'));
-      for (var i = 0; i < 12 && find.text('Routes are hidden: not enough hops match known nodes yet.').hitTestable().evaluate().isEmpty; i++) {
+      for (var i = 0; i < 12 && find.text('Paths are hidden: not enough hops match known nodes yet.').hitTestable().evaluate().isEmpty; i++) {
         await tester.drag(body, const Offset(0, -200));
         await tester.pump(const Duration(milliseconds: 300));
       }
-      final note = find.text('Routes are hidden: not enough hops match known nodes yet.');
+      final note = find.text('Paths are hidden: not enough hops match known nodes yet.');
       expect(note.hitTestable(), findsOneWidget);
       expect(tester.getRect(note).bottom, lessThanOrEqualTo(874 - bar));
       expect(tester.getRect(rows.last).bottom, lessThan(y(note)), reason: 'feed first, then legend and notes');

@@ -149,7 +149,7 @@ class _MapLegendSheetState extends State<MapLegendSheet> {
           children: [
             Row(
               children: [
-                Expanded(child: Semantics(header: true, child: Text('Map guide', style: t.textTheme.titleLarge))),
+                Expanded(child: Semantics(header: true, child: Text('Map legend', style: t.textTheme.titleLarge))),
                 if (widget.onDone != null)
                   TextButton(key: const Key('legend-done'), onPressed: widget.onDone, child: const Text('Done')),
               ],

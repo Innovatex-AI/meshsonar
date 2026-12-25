@@ -78,7 +78,7 @@ List<_Section> _howSectionsFor(Units u) => <_Section>[
 List<_Section> _methodSectionsFor(Units u) => <_Section>[
   _Section('What counts as heard', [
     'A ping is heard when at least one repeater repeated it straight back to the radio that sent it. Only repeaters that answered directly (one hop) count for the '
-        'map. A zero-hop check that a repeater answered counts the same way, as a one-hop echo from each repeater that answered. A flood nobody repeated '
+        'map. A zero-hop check that a repeater answered counts the same way, as one hop from each repeater that answered. A flood nobody repeated '
         'is kept: it is how a dead zone shows. A zero-hop check nobody answered is uploaded as "no answer" and shows as a dead zone only once misses come '
         'from two drives with nothing heard there.',
     <String>[

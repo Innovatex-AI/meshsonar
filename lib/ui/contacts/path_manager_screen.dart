@@ -266,7 +266,7 @@ class RouteAdvancedPage extends StatelessWidget {
                       ),
                   ]),
                   if (history.isNotEmpty) ...[
-                    _label(col, 'ROUTE HISTORY'),
+                    _label(col, 'PATH HISTORY'),
                     ProfileGroup(rows: [
                       for (final h in history)
                         ProfileRow(

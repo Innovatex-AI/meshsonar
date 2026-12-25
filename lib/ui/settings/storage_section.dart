@@ -14,7 +14,7 @@ import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
-const String storageHelp = 'What MeshSonar keeps on this phone, and what clearing each one costs.';
+const String storageHelp = 'What the app keeps on this phone.';
 
 List<Widget> storageSectionRows(BuildContext context) => const [StorageRows()];
 

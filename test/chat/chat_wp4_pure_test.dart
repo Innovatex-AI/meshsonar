@@ -180,9 +180,9 @@ void main() {
     });
 
     test('route subtitle words', () {
-      expect(dmRouteText(null), 'No route yet');
+      expect(dmRouteText(null), 'No path yet');
       final c = Contact(radioId: radio, publicKey: 'b0'.padRight(64, '0'), type: ContactType.companion, name: 'M');
-      expect(dmRouteText(c), 'No route yet');
+      expect(dmRouteText(c), 'No path yet');
       expect(dmRouteText(c.copyWith(outPathLen: 0, outPath: Uint8List(0))), 'Direct');
       expect(dmRouteText(c.copyWith(outPathLen: 1, outPath: Uint8List.fromList([1]))), 'Via 1 repeater');
       expect(roomSubtitle(joined: false), 'Room · Not joined');

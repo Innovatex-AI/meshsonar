@@ -145,7 +145,7 @@ class ScriptedLink extends FakeLink implements ClaimRadio {
     }
     if (command == 'advert') {
       if (goQuietAfterAdvert) _quiet = true;
-      return 'OK - Announced';
+      return 'OK - Advert sent';
     }
     return 'Unknown command';
   }

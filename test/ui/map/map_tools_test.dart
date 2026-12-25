@@ -223,7 +223,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('map-key-pings')), findsOneWidget);
       expect(find.text('+10 dB'), findsOneWidget, reason: 'default ping colours are by SNR');
-      expect(find.textContaining('last announce'), findsNothing, reason: 'no repeater layer data: no repeater line');
+      expect(find.textContaining('last advert'), findsNothing, reason: 'no repeater layer data: no repeater line');
       model.pingColors = PingColorMode.result;
       await tester.pump();
       expect(find.text('+10 dB'), findsNothing);

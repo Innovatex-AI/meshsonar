@@ -328,7 +328,7 @@ until the person turns them on. The flow follows MeshCore One (behaviour only, n
   Delete. A tap on a bubble does nothing; links, coordinates and the retry arrow take taps. No reactions are sent; reactions others
   send show as up to 3 pills then "+n" (room reactions too).
 - **Details**: a sent message: Status, Sent, Round trip, Heard; a received one: Hops, Path hash size, Region, Signal, Sent (marked
-  Adjusted), Original send time (only when adjusted), Received; the hop chain, the route map, every try with its outcome.
+  Adjusted), Original send time (only when adjusted), Received; the hop chain, the path map, every try with its outcome.
 - **Composer**: "+", the field (1 to 5 lines), Send. Limits: 150 bytes for a person or room, 139 minus the radio name minus 2
   for a channel. Nothing is ever cut: within 20 bytes the counter shows used/limit, red when over, and Send is off. Send stays in
   place, greyed, when the text cannot go (empty, too long, radio not connected, within 1 s of the last send). Radio not
@@ -372,20 +372,20 @@ refused (the radio would cut them). A wrong password and a repeater out of reach
 **The page** has the official MeshCore app's three tabs: **Status**, **Settings** and **Command line**. Every section has its own **Pull** button, and
 nothing is read from the repeater until you tap one: not at login, not when a tab opens. Several can be tapped in a row; they run one after
 another ("Pulling…", "Next in line", "Pulled 2 min ago"). When nothing comes back the section says so and Pull tries again. The ... menu has the
-route (Find or set route, Reset route), Stay logged in and Log out; leaving logs out unless Stay logged in is on.
+path (Find or set path, Reset path), Stay logged in and Log out; leaving logs out unless Stay logged in is on.
 
 | Tab | Section | What Pull brings |
 |---|---|---|
 | Status | Status | Battery, clock (from the login answer), uptime, airtime, last signal, noise floor, packets, duplicates, queue, errors (one request). |
 | Status | Telemetry | Battery, temperature and other sensors; the battery type is set here. |
 | Status | Neighbors | The repeaters it hears directly, newest or strongest first. Discover neighbors makes it look (confirmed). |
-| Settings | Name, Radio, Position, Announce intervals, Repeating | The two or three settings of that subject. Radio is compared with the region preset. |
+| Settings | Name, Radio, Position, Advert intervals, Repeating | The two or three settings of that subject. Radio is compared with the region preset. |
 | Settings | Firmware | The version. On an observer build a read-only Observer uplink section follows. |
 | Settings | Regions (page) | The regions it passes on, its default region; switch each on or off (confirmed). |
 | Settings | Passwords and access (page) | The access list with roles, the read-only password (MeshCore 1.19); below it set the guest or admin password, test a password. |
 | Settings | Advanced (page) | The settings few repeaters need, each with its own Pull. |
 
-**Actions**, at the foot of Settings: Announce nearby and Announce to the mesh (confirmed), Sync clock (at once; a clock that is ahead needs a restart, which is
+**Actions**, at the foot of Settings: Zero-hop advert and Flood advert (confirmed), Sync clock (at once; a clock that is ahead needs a restart, which is
 asked about), Reboot repeater (confirmed).
 
 A **guest** has no tabs: Status, Telemetry, Neighbors, About (name, firmware, owner note) and the region names.
@@ -1033,20 +1033,20 @@ name), or show your own contact QR to someone else. Wrong input is explained und
 "Open Channels to join it". With the radio away the contact is saved and goes onto the radio when it connects.
 
 **Contact profile** (replaced the old contact details screen). Name (rename, reset), type, key with Copy and QR, "on your radio" status, position on a small map with the time of
-their last advert, route (hops, the repeaters on it, last heard), "Always send by flood", Reset route, notes, favourite, Share
+their last advert, path (hops, the repeaters on it, last heard), "Always send by flood", Reset path, notes, favourite, Share
 contact (link, QR, or "Send to radios nearby"), Block, Remove (says what it does; optionally deletes the messages), Message,
 Claim (repeaters) and Admin (repeaters, when the remote-admin screen exists). Rooms show details only: posting to a room needs a
 login that arrives with room support.
 
 **Direct messages.** Written in the shared conversation screen; its title says how the next message travels (Direct, Via N repeaters,
-Searching, No route yet). A new contact is reached by flood; the radio learns the
-route from the reply and later messages go direct. Delivery under each message: Waiting, Sending, Waiting for confirmation (try n of m, with Cancel), Delivered in 2.4 s, Not delivered.
-Build 77, the official MeshCore flow: up to 4 tries along the route the radio has, then one route reset, then up to 4 to everyone
-nearby (Settings > Messages > Message delivery: direct 1-4, flood 0-4, fallback on/off); with no route every try goes to everyone
+Searching, No path yet). A new contact is reached by flood; the radio learns the
+path from the reply and later messages go direct. Delivery under each message: Waiting, Sending, Waiting for confirmation (try n of m, with Cancel), Delivered in 2.4 s, Not delivered.
+Build 77, the official MeshCore flow: up to 4 tries along the path the radio has, then one path reset, then up to 4 to everyone
+nearby (Settings > Messages > Message delivery: direct 1-4, flood 0-4, fallback on/off); with no path every try goes to everyone
 nearby. Each try waits the radio's own estimate x 1.2. The try number goes to the radio untouched, so every try is a new packet.
 A confirmation for any try turns the message Delivered, even after Not delivered. Try again is a new message. "They need to add
 you as a contact" shows until a contact has ever confirmed. A full radio contact list says so; nothing is removed from the radio.
-A message that gets no confirmation says what was tried and offers Try again; its details have the message log (exportable). Long-press a message > Details shows each try, the route, hops, signal, and the explanation.
+A message that gets no confirmation says what was tried and offers Try again; its details have the message log (exportable). Long-press a message > Details shows each try, the path, hops, signal, and the explanation.
 
 ## Saved radios
 
@@ -1111,7 +1111,7 @@ queue at a class below chat and pings, so tool traffic can never hold up a messa
 
 - **Trace path** (`trace`). Pick repeaters and rooms from the radio's contact list (names resolved), order them, choose the hash width (1, 2 or
   4 bytes; default 2), send `SEND_TRACE_PATH`. Shows each hop's SNR with a word (strong / good / fair / weak, the website's levels), "heard
-  back at" for the return, distance per hop and in total (partial when a hop has no position), the route on a map with numbered pins and SNR
+  back at" for the return, distance per hop and in total (partial when a hop has no position), the path on a map with numbered pins and SNR
   coloured lines. A 1-byte hash that another known repeater shares is flagged by name. A missing or out-of-range hop is silence from the radio:
   the screen waits the radio's own estimate plus 2 s and then says "No answer" with what to try (the last hop must be one this radio hears
   directly). Save a trace (kept on the phone, newest 40), compare two saved traces or one against the latest (per-hop change in words),
@@ -1124,7 +1124,7 @@ queue at a class below chat and pings, so tool traffic can never hold up a messa
   heard (RX log and pushes): name, type, hops and path, SNR, first/last seen, position and distance, clock skew over 2 min, whether the radio keeps
   it as a contact, and the **region scope check**: "in scope: #cmh" when the packet's transport code matches the viewed region's name, "scoped to
   another region", or "unscoped". A heard advert is a hint, not proof (no signature check in the app).
-- **Rx log** (`rx-log`). Live list of every packet the radio hears, header-decoded: route, payload type, hops, hash size, path hashes, SNR/RSSI,
+- **Rx log** (`rx-log`). Live list of every packet the radio hears, header-decoded: path, payload type, hops, hash size, path hashes, SNR/RSSI,
   length. Counts by type (tap to filter), filter sheet, pause (counts keep running), clear, copy as CSV (headers only). Privacy, said on screen
   and enforced in code: a channel the person has joined is recognised by its 2-byte MAC and, since build 86, its text messages are
   decrypted and shown ("Public: Alice: hi"; the same text Chats shows); other channels and direct messages stay sealed; the export

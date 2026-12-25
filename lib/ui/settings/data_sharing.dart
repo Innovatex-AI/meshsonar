@@ -311,9 +311,12 @@ DataCategory _driveCategory(
 String? _barometerStatus(AppState s) => switch (s.barometerStatus) {
       SensorStatus.unsupported => 'This phone has no barometer support, so nothing is read.',
       SensorStatus.unavailable =>
-        'No readings on the last drive. The phone has no barometer, or on iPhone Motion & Fitness access is off for '
-            'MeshSonar.',
-      SensorStatus.notStarted => 'Read during your next drive. An iPhone asks for Motion & Fitness access the first time.',
+        defaultTargetPlatform == TargetPlatform.iOS
+          ? 'No readings on the last drive. This iPhone has no barometer, or Motion & Fitness access is off for MeshSonar.'
+          : 'No readings on the last drive. This phone has no barometer.',
+      SensorStatus.notStarted => defaultTargetPlatform == TargetPlatform.iOS
+          ? 'Read during your next drive. The iPhone asks for Motion & Fitness access the first time.'
+          : 'Read during your next drive.',
       SensorStatus.reading => 'Reading the barometer during this drive.',
     };
 

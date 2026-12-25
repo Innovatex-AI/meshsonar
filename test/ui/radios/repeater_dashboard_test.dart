@@ -46,11 +46,12 @@ Future<Dash> openDash(WidgetTester tester,
     Future<void> Function()? resetRoute,
     RepeaterReadings? readings,
     bool status = true,
+    Future<({double lat, double lon})?> Function()? phonePosition,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
   final store = ChatStore.inMemory();
   addTearDown(store.close);
-  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate)))!;
+  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate, phonePosition: phonePosition)))!;
   addTearDown(() async => tester.runAsync(() => rig.link.close()));
   await tester.runAsync(() async {
     await rig.controller.login(password);
@@ -143,16 +144,51 @@ void main() {
       expect(keys, isNot(contains('loop.detect')));
       expect(keys, isNot(contains('owner.info')));
       expect(keys, contains('name'));
+      expect(keys, contains('af'), reason: 'firmware before 1.15 knows the duty cycle as the airtime factor');
       expect(d.c.hasRegions, isTrue, reason: '1.11 has regions (1.10)');
     });
 
     adminTest('a new repeater keeps every row; an unknown firmware hides nothing', (tester) async {
       final d = await openDash(tester);
       expect(d.c.visibleSettings.map((s) => s.key), containsAll(['dutycycle', 'path.hash.mode', 'loop.detect', 'owner.info']));
+      expect(d.c.visibleSettings.map((s) => s.key), isNot(contains('af')), reason: 'the duty cycle is the same setting');
       final old = await openDash(tester, setup: (r) => r.firmware = 'v1.9.0');
       expect(old.c.hasRegions, isTrue, reason: 'unknown until the firmware line is read');
       await tester.runAsync(() => old.c.loadFirmware());
       expect(old.c.hasRegions, isFalse);
+    });
+  });
+
+  group('position', () {
+    adminTest('Use my phone\'s location sets latitude and longitude after one question', (tester) async {
+      final d = await openDash(tester, phonePosition: () async => (lat: 40.12345, lon: -82.54321));
+      await tapTab(tester, 'settings');
+      expect(find.byKey(const Key('position-use-phone')), findsNothing, reason: 'nothing pulled yet');
+      await tester.runAsync(() => d.c.loadSection('position'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('position-use-phone')));
+      await tester.tap(find.byKey(const Key('position-use-phone')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('40.12345, -82.54321'), findsOneWidget);
+      expect(d.rig.rep.received.where((l) => l.contains('set lat')), isEmpty, reason: 'nothing before the yes');
+      await tester.tap(find.byKey(const Key('position-use-phone-confirm')));
+      await pumpUntilFound(tester, find.text('Position saved.'));
+      expect(d.c.settings['lat']!.value, '40.12345');
+      expect(d.c.settings['lon']!.value, '-82.54321');
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    adminTest('no position from the phone: says so, sends nothing', (tester) async {
+      final d = await openDash(tester, phonePosition: () async => null);
+      await tapTab(tester, 'settings');
+      await tester.runAsync(() => d.c.loadSection('position'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('position-use-phone')));
+      await tester.tap(find.byKey(const Key('position-use-phone')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('did not give a position'), findsOneWidget);
+      expect(d.rig.rep.received.where((l) => l.contains('set l')), isEmpty);
+      await tester.pump(const Duration(seconds: 6));
     });
   });
 
@@ -198,14 +234,14 @@ void main() {
       await openDash(tester, resetRoute: () async => resets++);
       await tester.tap(find.byKey(const Key('admin-menu')));
       await frames(tester);
-      expect(find.text('Route: Via 3'), findsOneWidget);
+      expect(find.text('Path: Via 3'), findsOneWidget);
       await tester.tap(find.byKey(const Key('route-reset')));
       await frames(tester);
       expect(resets, 0, reason: 'nothing before the confirm');
       await tester.tap(find.byKey(const Key('route-reset-confirm')));
       await frames(tester);
       expect(resets, 1);
-      expect(find.textContaining('No route (floods)'), findsOneWidget);
+      expect(find.textContaining('No path (floods)'), findsOneWidget);
       await tester.tap(find.byKey(const Key('admin-menu')));
       await frames(tester);
       expect(find.byKey(const Key('route-reset')), findsNothing);

@@ -44,7 +44,7 @@ void main() {
     await pumpTool(tester, const AdvertsScreen(), host, device: Device.ipad);
     expect(find.byKey(const Key('adverts-empty')), findsOneWidget);
     expect(find.text('Nothing heard yet'), findsOneWidget);
-    expect(find.textContaining('when it next announces itself'), findsOneWidget);
+    expect(find.textContaining('when it next adverts itself'), findsOneWidget);
     expect(find.byKey(const Key('airtime-note')), findsOneWidget);
     expect(find.textContaining('uses about'), findsOneWidget);
     expect(find.byKey(const Key('adverts-send-local')), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [false]);
     expect(find.byKey(const Key('adverts-result')), findsOneWidget);
-    expect(find.textContaining('Local announce sent'), findsOneWidget);
+    expect(find.textContaining('Local advert sent'), findsOneWidget);
     expect(find.textContaining('Wait'), findsOneWidget);
     await end(tester);
   });
@@ -69,7 +69,7 @@ void main() {
     await tester.tap(find.byKey(const Key('adverts-send-flood')));
     await settleReal(tester);
     expect(rig.radio.sentAdverts, [true]);
-    expect(find.textContaining('Announced to the whole mesh'), findsOneWidget);
+    expect(find.textContaining('Advert sent to the whole mesh'), findsOneWidget);
     expect(find.text('Wait 5 min'), findsOneWidget);
     await end(tester);
   });

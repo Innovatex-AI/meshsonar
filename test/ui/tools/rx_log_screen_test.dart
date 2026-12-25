@@ -60,9 +60,9 @@ void main() {
       rig.radio.injectChatter('Ann', 'hello', slot: 0);
     });
     expect(find.text('2 heard'), findsOneWidget);
-    expect(find.textContaining('Announce from Hill Top (repeater)'), findsOneWidget);
+    expect(find.textContaining('Advert from Hill Top (repeater)'), findsOneWidget);
     expect(find.text('Transport flood, 2 hops'), findsOneWidget);
-    expect(find.text('Route Unknown repeater › Unknown repeater'), findsOneWidget);
+    expect(find.text('Path Unknown repeater › Unknown repeater'), findsOneWidget);
     expect(find.text('Region #cmh'), findsOneWidget);
     expect(find.textContaining('+5.5 dB'), findsOneWidget);
     expect(find.text('Channel message 1'), findsOneWidget);
@@ -70,7 +70,7 @@ void main() {
     await tester.tap(find.byKey(Key('rxlog-type-${PayloadType.advert}')));
     await tester.pump();
     expect(find.text('Showing 1 of 2'), findsOneWidget);
-    expect(find.textContaining('Announce from Hill Top'), findsOneWidget);
+    expect(find.textContaining('Advert from Hill Top'), findsOneWidget);
     expect(find.textContaining('Channel message on another channel'), findsNothing);
     await tester.tap(find.byKey(const Key('rxlog-filter-clear')));
     await tester.pump();
@@ -160,13 +160,13 @@ void main() {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const RxLogScreen(), host, device: Device.ipad);
     await inject(tester, () => rig.radio.injectAdvertHeard('Hill Top', lat: 40.13, lon: -82.93, pathHashes: [0xaa], scope: '#cmh'));
-    await tester.tap(find.textContaining('Announce from Hill Top').first);
+    await tester.tap(find.textContaining('Advert from Hill Top').first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('rxlog-detail')), findsOneWidget);
     expect(find.textContaining('Transport codes:'), findsOneWidget);
     expect(find.text('Region:'), findsOneWidget);
     expect(find.text('#cmh'), findsOneWidget);
-    expect(find.text('Announce name:'), findsOneWidget);
+    expect(find.text('Advert name:'), findsOneWidget);
     expect(find.text('40.13000, -82.93000'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
@@ -185,7 +185,7 @@ void main() {
     final (rig, host) = await connectedRig(tester);
     await pumpTool(tester, const RxLogScreen(), host, device: Device.ipad);
     await inject(tester, () => rig.radio.injectAdvertHeard('Hill Top', pathHashes: [0xaa], snrDb: 2));
-    expect(find.bySemanticsLabel(RegExp(r'Announce from Hill Top \(repeater\)\..*1 hop.*Opens details\.$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'Advert from Hill Top \(repeater\)\..*1 hop.*Opens details\.$')), findsOneWidget);
     sem.dispose();
     await end(tester);
   });

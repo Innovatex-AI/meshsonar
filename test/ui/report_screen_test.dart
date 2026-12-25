@@ -101,7 +101,7 @@ void main() {
     // D-11: the radio charts are one group of one-line readings; a row opens its chart.
     await tester.scrollUntilVisible(find.byKey(const Key('radio-row-hops')), 200, scrollable: list);
     expect(find.byKey(const Key('report-hops')), findsNothing);
-    expect(tester.widget<Text>(find.byKey(const Key('radio-reading-hops'))).data, startsWith('Echoes: '));
+    expect(tester.widget<Text>(find.byKey(const Key('radio-reading-hops'))).data, startsWith('Answers: '));
     await tester.ensureVisible(find.byKey(const Key('radio-row-hops')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('radio-row-hops')));

@@ -6,8 +6,8 @@
 // app bar has the favourite star and Share (the region-host web link); the bell was removed in build 77 (it saved a
 // watch that never alerted).
 // Tools next to the data they answer (Round 2 N-U3): "See who shares this ID" on the short ID row opens the Prefix
-// Tool with it; a repeater or room, with a radio connected, gets a "With your radio" block ("Test the path to it",
-// "Read its battery").
+// Tool with it; a repeater or room, with a radio connected, gets a "With your radio" block ("Read its battery"; Trace path is
+// among the actions).
 // `/v1` not live: today's region-repeater fills identity, health, SNR trend, packet types, heard by and neighbours;
 // paths, reach, clock and battery do not exist there and stay hidden. Offline: the stored copy with "Offline - as of".
 import 'dart:async';
@@ -36,7 +36,6 @@ import '../../repeater_reach_section.dart';
 import '../../tools/contact_ref.dart';
 import '../../tools/telemetry_screen.dart';
 import '../../tools/tools_host.dart';
-import '../../tools/trace_screen.dart';
 import '../../your_drives_section.dart';
 import '../../theme.dart';
 import '../network_context.dart';
@@ -512,8 +511,8 @@ class NodePageBody extends StatelessWidget {
 /// be read. `partial` and `stale` are not printed: the page already hides every section it has no data for.
 bool nodeStatusNoteShown(RegionDataState state) => state == RegionDataState.pending || state == RegionDataState.unavailable;
 
-/// "With your radio" on a repeater or room page (Round 2 N-U3): the two radio tools that answer "can I reach it?" and
-/// "what is its battery?", opened for this node. Shown only while a radio is connected: with none there is nothing to
+/// "With your radio" on a repeater or room page (Round 2 N-U3): the radio tool that answers "what is its battery?",
+/// opened for this node ("can I reach it?" is Trace path, among the actions). Shown only while a radio is connected: with none there is nothing to
 /// do here, and the Tools list says how to connect one.
 class _WithYourRadio extends StatelessWidget {
   final NodeRef node;
@@ -538,11 +537,6 @@ class _WithYourRadio extends StatelessWidget {
         void open(Widget page, String route) => Navigator.of(context).push(MaterialPageRoute<void>(settings: RouteSettings(name: route), builder: (_) => page));
         return NodeSection(id: 'with-radio', title: 'With your radio', children: [
           Text('Using ${name == null || name.isEmpty ? 'your connected radio' : name}.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          PageLink(
-              id: 'node-radio-trace',
-              label: 'Test the path to it',
-              detail: 'Sends one small packet to it and shows how well each repeater heard it',
-              onTap: () => open(TraceScreen(contact: ContactRef.fromNode(node)), '/tools/radio-trace')),
           PageLink(
               id: 'node-radio-telemetry',
               label: 'Read its battery',

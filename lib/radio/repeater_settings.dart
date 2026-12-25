@@ -489,7 +489,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
   _decimalSetting('rxdelay', 'RX delay base', SettingGroup.radio, 0, 20,
       expert: true, help: 'Experimental. Holds back flooded packets that arrived weak, so repeaters that heard them better go first. 0 is off.'),
   _intSetting('int.thresh', 'Interference threshold', SettingGroup.radio, 0, 200,
-      expert: true, help: 'Noise level above which the repeater waits before sending. 0 is off.'),
+      expert: true, help: 'How many dB above the noise floor counts as a busy channel. The repeater waits until it is quiet. 0 is off.'),
   _toggleSetting('cad', 'Channel activity detection (CAD)', SettingGroup.radio,
       expert: true,
       help: 'Listens before sending and waits while the channel is busy.',

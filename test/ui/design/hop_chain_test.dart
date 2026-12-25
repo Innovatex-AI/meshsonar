@@ -84,14 +84,14 @@ void main() {
     test('an unknown hop is named as such; an empty chain says no route', () {
       expect(describeHopChain([const HopNode('You'), const HopNode('a1', detail: 'a1', unknown: true), const HopNode('Maya')]),
           'Route: You, then unknown repeater a1, then Maya.');
-      expect(describeHopChain(const []), 'Route: no route.');
+      expect(describeHopChain(const []), 'Path: no path.');
     });
-    test('prefix for route out / back', () => expect(describeHopChain([const HopNode('You'), const HopNode('Maya')], prefix: 'Route out'), 'Route out: You, then Maya.'));
+    test('prefix for route out / back', () => expect(describeHopChain([const HopNode('You'), const HopNode('Maya')], prefix: 'Path out'), 'Path out: You, then Maya.'));
 
     testWidgets('the widget exposes exactly one label', (tester) async {
       await pump(tester, chain(3));
       final handle = tester.ensureSemantics();
-      expect(find.bySemanticsLabel(RegExp('^Route: You, then Rep1')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Path: You, then Rep1')), findsOneWidget);
       handle.dispose();
     });
 

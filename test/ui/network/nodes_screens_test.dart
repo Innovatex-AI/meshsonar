@@ -438,7 +438,7 @@ void main() {
     tall(t);
     await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: kestrel)));
     await settle(t);
-    expect(find.text('Never announced a position'), findsOneWidget);
+    expect(find.text('No advert with a position yet'), findsOneWidget);
     expect(find.byKey(const Key('node-section-health')), findsOneWidget);
     for (final id in ['activity', 'snr', 'heard-by', 'neighbours', 'paths', 'reach', 'clock', 'battery', 'radio']) {
       expect(find.byKey(Key('node-section-$id')), findsNothing, reason: id);

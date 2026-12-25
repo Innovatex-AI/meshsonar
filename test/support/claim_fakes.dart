@@ -261,7 +261,7 @@ class ClaimFakeTransport implements ByteTransport {
       }
     } else if (cmd == 'advert') {
       r.adverts.add(r.name);
-      reply = 'OK - Announced';
+      reply = 'OK - Advert sent';
     } else {
       reply = 'Unknown command';
     }

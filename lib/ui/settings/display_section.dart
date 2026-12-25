@@ -191,7 +191,7 @@ class UnitsTile extends StatelessWidget {
               key: const Key('units-per-quantity'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
               onPressed: () => UnitsTile.openPerQuantity?.call(context),
-              child: const Text('Set units one by one'),
+              child: const Text('Units per quantity'),
             ),
             if (mixed)
               TextButton(

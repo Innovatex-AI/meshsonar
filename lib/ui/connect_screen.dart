@@ -6,7 +6,7 @@
 // names the wrong-PIN / old-pairing fix.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kReleaseMode;
 import 'package:flutter/material.dart';
 
 import '../alerts/alerts_runtime.dart';
@@ -384,8 +384,9 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                   ),
                 ),
                 // Build 78: the same pretend radio running MeshSonar Firmware (its Wi-Fi side is a fake radio inside the app),
-                // for trying and screenshotting More > Radio > MeshSonar radio. The card above stays the default Simulator.
-                Card(
+                // for trying and screenshotting More > Radio > MeshSonar radio. The card above stays the default Simulator. Not in
+                // a release: a person needs one pretend radio, not two.
+                if (!kReleaseMode) Card(
                   child: AppListTile(
                     key: const Key('simulator-meshsonar'),
                     minTileHeight: 72,

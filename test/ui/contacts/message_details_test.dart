@@ -134,7 +134,7 @@ void main() {
       rig.store.outbox.addAttempt(DeliveryAttempt(messageId: 'f2', attempt: i, sentAtMs: 1760000000000 + i, route: i < 5 ? Route.direct : Route.flood));
     }
     await open(tester, 'f2');
-    expect(find.textContaining('4 along the route your radio had, then 1 to everyone nearby'), findsOneWidget);
+    expect(find.textContaining('4 along the path your radio had, then 1 to everyone nearby'), findsOneWidget);
     expect(find.textContaining('may have changed'), findsNothing, reason: 'build 76 guessed this');
   });
 

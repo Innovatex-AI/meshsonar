@@ -135,8 +135,8 @@ class AboutScreen extends StatelessWidget {
             fold(
               id: 'about-licence',
               icon: Icons.gavel_outlined,
-              title: 'GNU GPL v3 or later',
-              subtitle: 'Free and open source',
+              title: 'License',
+              subtitle: 'GNU GPL v3 or later',
               children: [
                 Text(unwrapParagraphs(licenseNoticeText), key: const Key('license-notice'), style: muted),
                 AppListTile(

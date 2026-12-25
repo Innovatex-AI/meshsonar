@@ -103,17 +103,12 @@ List<NodeAction> nodeActions(NodeRef n, NodeActionEnv env) {
   final out = <NodeAction>[];
   final public = n.planSeed != null;
   final infra = n.kind == NodeKind.repeater || n.kind == NodeKind.room;
-  if (public && n.kind.isSite) {
-    out.add(const NodeAction(NodeActionId.planFrom, 'Plan from here', AppSymbols.map));
-    out.add(const NodeAction(NodeActionId.addToPlan, 'Add to plan', AppSymbols.plus));
-  }
-  if (public) out.add(const NodeAction(NodeActionId.linkTo, 'Link to…', AppSymbols.location));
   if (n.kind.isRadioNode && n.hasFullKey && (infra || env.hostPing)) {
-    out.add(NodeAction(NodeActionId.ping, 'Ping', AppSymbols.antenna,
+    out.add(NodeAction(NodeActionId.ping, env.hostPing ? 'Ping' : 'Trace path', AppSymbols.antenna,
         enabled: env.radioConnected, reason: env.radioConnected ? null : kNeedRadioReason));
   }
   if (env.canOpenPage && infra) {
-    out.add(NodeAction(NodeActionId.openPage, n.kind == NodeKind.room ? 'Open room page' : 'Open repeater page', AppSymbols.infoCircle));
+    out.add(NodeAction(NodeActionId.openPage, n.kind == NodeKind.room ? 'Room page' : 'Repeater page', AppSymbols.infoCircle));
   }
   if (n.kind == NodeKind.repeater && n.hasFullKey && env.claimAvailable) {
     out.add(const NodeAction(NodeActionId.claim, 'Claim', AppSymbols.lock));
@@ -123,6 +118,12 @@ List<NodeAction> nodeActions(NodeRef n, NodeActionEnv env) {
     out.add(NodeAction(NodeActionId.admin, n.kind == NodeKind.room ? 'Administer room' : 'Administer', AppSymbols.gauge,
         enabled: why == null, reason: why));
   }
+  // The planner's three come last: they are for planning a new link, not for this node.
+  if (public && n.kind.isSite) {
+    out.add(const NodeAction(NodeActionId.planFrom, 'Plan from here', AppSymbols.map));
+    out.add(const NodeAction(NodeActionId.addToPlan, 'Add to plan', AppSymbols.plus));
+  }
+  if (public) out.add(const NodeAction(NodeActionId.linkTo, 'Link to…', AppSymbols.location));
   return out;
 }
 

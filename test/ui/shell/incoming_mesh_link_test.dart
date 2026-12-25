@@ -77,7 +77,7 @@ void main() {
     await settleLive(t);
     h.state.offerLink(Uri.parse('meshsonar://radio/announce?wide=1'));
     await settleLive(t);
-    expect(find.text('Announce through repeaters?'), findsOneWidget);
+    expect(find.text('Send a flood advert?'), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await settleLive(t);
   });
