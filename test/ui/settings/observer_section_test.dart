@@ -161,6 +161,26 @@ void main() {
       expect(tester.widget<ListTile>(find.byKey(const Key('mqtt-preset-letsmesh-us'))).enabled, isFalse);
     });
 
+    // Every network in the list, five at a time: tap it, and the feed it makes has that network's address, switched off.
+    final every = (jsonDecode(File('assets/mqtt/mqtt-presets.json').readAsStringSync())['presets'] as List).cast<Map<String, dynamic>>();
+    for (var from = 0; from < every.length; from += 5) {
+      testWidgetsT('networks ${from + 1} to ${from + 5} of the list can each be added', (tester) async {
+        final r = await _open(tester);
+        for (final (n, p) in every.skip(from).take(5).indexed) {
+          await showSetting(tester, 'mqtt-add-feed');
+          await _openPicker(tester);
+          await tester.enterText(find.byKey(const Key('mqtt-preset-search')), p['host'] as String);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(Key('mqtt-preset-${p['id']}')));
+          await tester.tap(find.byKey(Key('mqtt-preset-${p['id']}')));
+          await settleIo(tester);
+          final slots = r.h.state.settings.mqttSlots;
+          expect(slots, hasLength(n + 1), reason: '${p['id']} was added');
+          expect((slots.last.presetId, slots.last.host, slots.last.wsPath, slots.last.enabled), (p['id'], p['host'], p['path'], false));
+        }
+      });
+    }
+
     testWidgetsT('no match: the empty state offers a custom feed', (tester) async {
       await _open(tester);
       await _openPicker(tester);
