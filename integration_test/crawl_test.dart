@@ -750,20 +750,22 @@ void main() {
     FlutterError.onError = (d) => errors.add(d.exceptionAsString());
     addTearDown(() => FlutterError.onError = prev);
 
-    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before.
-    await waitFor(t, find.byWidgetPredicate((w) => (w is Text && w.data == 'Skip') || w.key == const Key('shell-tabs')), timeout: const Duration(seconds: 150));
-    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 3))) {
-      await t.tap(find.text('Skip'));
+    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
+    // comes when it comes, so whichever is up is answered until the tabs are there.
+    final tabs = find.byKey(const Key('shell-tabs'));
+    final since = Stopwatch()..start();
+    while (tabs.evaluate().isEmpty && since.elapsed < const Duration(minutes: 5)) {
+      for (final f in [find.text('Skip'), find.byKey(const Key('onboarding-look-around')), find.byKey(const Key('setup-later')), find.text('Not now')]) {
+        if (f.hitTestable().evaluate().isNotEmpty) await t.tap(f.hitTestable().first);
+      }
       await pumpFor(t, const Duration(seconds: 1));
     }
-    for (final k in ['onboarding-look-around', 'setup-later']) {
-      final f = find.byKey(Key(k));
-      if (await waitFor(t, f, timeout: const Duration(seconds: 3))) {
-        await t.tap(f);
-        await pumpFor(t, const Duration(seconds: 1));
-      }
+    if (tabs.evaluate().isEmpty) {
+      FlutterError.onError = prev; // else the test framework reports that instead of the reason
+      final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''].take(30).join(' | ');
+      fail('No tabs after 5 minutes. On screen: $words. Errors: ${errors.take(3).join(' / ')}');
     }
-    expect(await waitFor(t, find.byKey(const Key('shell-tabs'))), isTrue, reason: 'home shell');
+    await pumpFor(t, const Duration(seconds: 1));
     final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
     if (await state.connectSimulator()) {
       await pumpFor(t, const Duration(seconds: 3));
