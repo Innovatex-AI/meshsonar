@@ -71,8 +71,9 @@ class _Late {
   final _Todo x;
   final List<(String, double)> path;
   final List<String> trail;
+  final List<(String, double)> changers; // what changed its page, to bring it back
   final bool ask; // one of [_never]; false: an item that had gone
-  _Late(this.root, this.screen, this.x, this.path, this.trail, this.ask);
+  _Late(this.root, this.screen, this.x, this.path, this.trail, this.changers, this.ask);
   int get order => ask ? _harm('${x.item.label} ${x.item.id}') : 0;
 }
 
@@ -531,6 +532,13 @@ class _Crawler {
     if (_root != 'map:layers') await _closePanels();
     for (final (id, at) in path) {
       final from = _screenName(t);
+      // Below zero: a choice made on the way, which the page may no longer need or have.
+      if (at < 0) {
+        await _step(id, 0, seconds: 3);
+        if (_screenName(t) == from) continue;
+        lost = '$id left $from';
+        return false;
+      }
       if (!await _step(id, at, wait: true)) {
         lost = 'no $id on $from';
         return false;
@@ -575,7 +583,7 @@ class _Crawler {
       final words = x.item.label.split(' | ').first, idWords = x.item.id.split('~').first.replaceAll('-', ' ');
       if ((_never.hasMatch(words) || _never.hasMatch(idWords) || (_root == 'drive' && words.startsWith('Stop'))) && !(_lateOn && _opens.hasMatch(words))) {
         if (_lateOn) {
-          later.add(_Late(_root, screen, x, path, trail, true));
+          later.add(_Late(_root, screen, x, path, trail, changers, true));
           return;
         }
         _say('ITEM ${jsonEncode({...where, 'result': 'skipped', 'detail': 'would end the walk'})}');
@@ -589,13 +597,13 @@ class _Crawler {
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
         for (final b in x.before) {
-          ok = ok && await _step(b, 0);
+          if (ok) await _step(b, 0, seconds: 3);
         }
         i = ok ? await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2) ?? await _undo(changers, x, path) : null;
       }
       _lostRun = i == null ? _lostRun + 1 : 0;
       if (i == null && _lateOn) {
-        later.add(_Late(_root, screen, x, path, trail, false));
+        later.add(_Late(_root, screen, x, path, trail, changers, false));
         return;
       }
       if (i == null) {
@@ -632,7 +640,7 @@ class _Crawler {
       if (moved) {
         if (!away && depth < 5 && !seen.contains(name1) && _claim(name1)) {
           _note('O', key);
-          await walk([...path, for (final b in x.before) (b, 0.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
+          await walk([...path, for (final b in x.before) (b, -1.0), (x.item.id, x.scroll)], [...trail, x.item.label.split(' | ').first], depth + 1);
           _note('W', key);
         }
         await _go(path);
@@ -684,7 +692,7 @@ class _Crawler {
         for (var n = 0; n < 2 && i == null; n++) {
           ok = await _go(l.path);
           for (final b in l.x.before) {
-            ok = ok && await _step(b, 0, seconds: n == 0 ? 8 : 3);
+            if (ok) await _step(b, 0, seconds: 3);
           }
           i = ok ? await _find(l.x.item.id, l.x.scroll, seconds: n == 0 ? 8 : 3) : null;
         }
@@ -692,6 +700,7 @@ class _Crawler {
           await pumpFor(t, const Duration(seconds: 1));
           i = await _find(l.x.item.id, l.x.scroll);
         }
+        if (ok && i == null) i = await _undo(l.changers, l.x, l.path);
         if (i == null) {
           _say('ITEM ${jsonEncode({...where, 'result': 'unreached', 'detail': 'not there again: $lost'})}');
           continue;
