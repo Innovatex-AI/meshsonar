@@ -2800,7 +2800,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       if (radioProofEnabled) radioProof.radioChanged();
       // A radio used for the first time is asked once how its antenna is set up (the UI opens the sheet). Build 77 (round 5
       // decision 4): the question can be swiped away; Start drive no longer waits for it and records "Don't know".
-      _antennaPrompt = antennaProfile == null;
+      // Closed without an answer it stays closed: a radio that drops and comes back does not ask again. The Map tab's hint and
+      // the radio's own page still open it.
+      _antennaPrompt = antennaProfile == null && !_settings.antennaAsked.contains(_radioKey);
       diagnostics.add('Connected to ${kind == RadioKind.simulator ? 'the simulator' : 'radio "${info.name}"'}, '
           'firmware ${info.firmware ?? 'unknown'}');
       notifyListeners();
@@ -3305,10 +3307,12 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// A radio without an antenna profile just connected and the setup sheet should open (once).
   bool get antennaPromptPending => _antennaPrompt;
 
-  /// True once per connect that needs the antenna setup; the caller opens the sheet.
+  /// True once per radio that needs the antenna setup; the caller opens the sheet.
   bool takeAntennaPrompt() {
     final p = _antennaPrompt && needsAntennaSetup;
     _antennaPrompt = false;
+    final k = _radioKey;
+    if (p && k != null) unawaited(updateSettings(_settings.copyWith(antennaAsked: {..._settings.antennaAsked, k})));
     return p;
   }
 
@@ -3330,7 +3334,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Forgets a radio's antenna; it is asked again the next time it connects.
   Future<void> forgetAntennaProfile(String radioKey) async {
     final k = radioKey.toLowerCase();
-    await updateSettings(_settings.copyWith(antennaProfiles: {
+    await updateSettings(_settings.copyWith(antennaAsked: {..._settings.antennaAsked}..remove(k), antennaProfiles: {
       for (final e in _settings.antennaProfiles.entries)
         if (e.key != k) e.key: e.value,
     }));
