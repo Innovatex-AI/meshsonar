@@ -90,21 +90,20 @@ class AdminStatusView extends StatelessWidget {
     final st = c.snapshot?.stats;
     if (st == null) return const [];
     String pct(int secs) => st.upTimeSecs <= 0 ? 'n/a' : '${(secs * 100 / st.upTimeSecs).toStringAsFixed(1)}%';
-    GroupRow row(String id, String title, String value) => GroupRow(rowKey: Key('status-$id'), valueKey: Key('v-$id'), title: title, value: value);
-    String split(int flood, int direct) => '${groupedInt(flood)} / ${groupedInt(direct)}';
+    GroupRow row(String id, String title, String value, [String? detail]) =>
+        GroupRow(rowKey: Key('status-$id'), valueKey: Key('v-$id'), title: title, value: value, detail: detail);
+    String split(int flood, int direct) => '${groupedInt(flood)} flood, ${groupedInt(direct)} direct';
     return [
       row('battery', 'Battery', '${(st.battMilliVolts / 1000).toStringAsFixed(2)} V'),
-      row('clock', 'Clock at login', _clockText()),
+      row('clock', 'Clock', _clockText()),
       row('uptime', 'Uptime', uptimeText(st.upTimeSecs)),
       row('airtime-tx', 'Airtime sending', pct(st.airTimeSecs)),
       if (st.hasRxAir) row('airtime-rx', 'Airtime receiving', pct(st.rxAirTimeSecs)),
       row('signal', 'Last signal', '${st.lastRssiDbm} dBm${st.hasSnr ? ' · ${st.lastSnrDb >= 0 ? '+' : ''}${st.lastSnrDb.toStringAsFixed(1)} dB' : ''}'),
       row('noise', 'Noise floor', '${st.noiseFloorDbm} dBm'),
-      row('sent', 'Packets sent', groupedInt(st.packetsSent)),
-      row('sent-split', 'Sent flood / direct', split(st.sentFlood, st.sentDirect)),
-      row('received', 'Packets received', groupedInt(st.packetsRecv)),
-      row('received-split', 'Received flood / direct', split(st.recvFlood, st.recvDirect)),
-      row('dups', 'Duplicates flood / direct', split(st.floodDups, st.directDups)),
+      row('sent', 'Packets sent', groupedInt(st.packetsSent), split(st.sentFlood, st.sentDirect)),
+      row('received', 'Packets received', groupedInt(st.packetsRecv), split(st.recvFlood, st.recvDirect)),
+      row('dups', 'Duplicates', groupedInt(st.floodDups + st.directDups), split(st.floodDups, st.directDups)),
       row('queue', 'Waiting to send', '${st.txQueueLen}'),
       if (st.hasErrEvents) row('errors', 'Radio errors', groupedInt(st.errEvents)),
       if (st.bytes >= 56) row('bad', 'Bad packets', groupedInt(st.recvErrors)),

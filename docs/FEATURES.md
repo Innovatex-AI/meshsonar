@@ -376,7 +376,7 @@ route (Find or set route, Reset route), Stay logged in and Log out; leaving logs
 
 | Tab | Section | What Pull brings |
 |---|---|---|
-| Status | Status | Battery, clock at login, uptime, airtime, last signal, noise floor, packets, duplicates, queue, errors (one request). |
+| Status | Status | Battery, clock (from the login answer), uptime, airtime, last signal, noise floor, packets, duplicates, queue, errors (one request). |
 | Status | Telemetry | Battery, temperature and other sensors; the battery type is set here. |
 | Status | Neighbors | The repeaters it hears directly, newest or strongest first. Discover neighbors makes it look (confirmed). |
 | Settings | Name, Radio, Position, Announce intervals, Repeating | The two or three settings of that subject. Radio is compared with the region preset. |
