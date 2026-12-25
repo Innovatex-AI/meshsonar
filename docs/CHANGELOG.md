@@ -7,7 +7,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **iPad**: VoiceOver has the tabs on Tools and Settings too. The page inside them hid the rail from it.
 - **Largest text sizes**: a planner row keeps the repeater's name whole and puts the verdict under it; a radio setting's
-  value goes under its title ("Li-ion / LiPo" was cut); long field names (import a plan, paste a public key) wrap.
+  value goes under its title ("Li-ion / LiPo" was cut); Nodes, a node's page and What's here show whole names, broken after
+  a dot, with the Short ID or distance under them; the figures on My repeaters stand under each other; map names on Trace path fit; long field names (import a plan, paste a public key) wrap.
 - **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
 - **Errors say what happened.** My radios, phones, observers, privacy zones and Packets showed the network library's own
   text ("network error: Failed host lookup…", "server sent an unreadable answer").

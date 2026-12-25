@@ -211,7 +211,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
         if (page.offlineAsOf != null) RegionOfflineAsOf(asOf: page.offlineAsOf!),
         const SizedBox(height: Gap.xs),
         // The whole name (the app bar cuts a long one short), what it is and whether it is reporting.
-        Semantics(header: true, child: Text(readableName(r.name), key: const Key('observer-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
+        Semantics(header: true, child: Text(nameToWrap(context, readableName(r.name)), key: const Key('observer-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
         const SizedBox(height: Gap.xs),
         Row(children: [
           StatusDot(r.status, size: 12),

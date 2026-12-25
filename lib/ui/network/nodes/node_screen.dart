@@ -237,7 +237,7 @@ class NodePageBody extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: Gap.xs),
       // The whole name (the app bar cuts a long one short).
-      Semantics(header: true, child: Text(d.label, key: const Key('node-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
+      Semantics(header: true, child: Text(nameToWrap(context, d.label), key: const Key('node-name'), maxLines: 3, overflow: TextOverflow.ellipsis, style: t.textTheme.headlineSmall)),
       const SizedBox(height: Gap.xs),
       Row(children: [
         if (status != null) ...[StatusDot(status, size: 12), const SizedBox(width: Gap.s)],

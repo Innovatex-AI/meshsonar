@@ -151,7 +151,7 @@ class _PinNames extends StatelessWidget {
     final names = <Widget>[];
     for (final (c, at) in pins) {
       if (c.name.isEmpty || !(Offset.zero & cam.nonRotatedSize).inflate(40).contains(at)) continue;
-      final tp = TextPainter(text: TextSpan(text: c.name, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1, ellipsis: '…')..layout(maxWidth: 140);
+      final tp = TextPainter(text: TextSpan(text: c.name, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1, ellipsis: '…')..layout(maxWidth: MediaQuery.textScalerOf(context).scale(140));
       final box = Rect.fromLTWH(at.dx - tp.width / 2, at.dy + 16, tp.width, tp.height);
       tp.dispose();
       if (taken.any(box.overlaps)) continue;

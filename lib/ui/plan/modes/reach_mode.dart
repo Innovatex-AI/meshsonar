@@ -31,7 +31,7 @@ import '../../../core/startup_location.dart' show LocationAccess, LocationAction
 import '../../../core/time_format.dart' show relativeTime;
 import '../../../core/units.dart' show Units, feetToMetres, metresToFeet;
 import '../../app.dart';
-import '../../design/adaptive_tiles.dart' show largeAccessibilityText;
+import '../../design/adaptive_tiles.dart' show largeAccessibilityText, nameToWrap;
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
@@ -523,7 +523,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
               const SizedBox(width: Gap.s),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_label(r), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(nameToWrap(context, _label(r)), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                   Text(_rowLine(r, units), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
                   if (large) Text(db == null ? verdict : '$verdict, $db', style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                 ]),

@@ -397,6 +397,7 @@ class _NodeTile extends StatelessWidget {
       row.lastHeardAt == null ? 'never heard' : 'heard ${relativeTime(row.lastHeardAt)}',
       if (row.usefulnessGrade != null) 'grade ${row.usefulnessGrade}',
     ]);
+    final large = largeAccessibilityText(context); // the whole name, and the Short ID under it
     final relayed = row.relayed24h != null && row.relayed24h! > 0 ? 'relayed ${groupInt(row.relayed24h!)} in 24 h' : null;
     return AppListTile(
       key: Key('node-row-${row.key}'),
@@ -404,17 +405,18 @@ class _NodeTile extends StatelessWidget {
       leading: Padding(padding: const EdgeInsets.only(top: 6), child: StatusDot(row.status)),
       minTileHeight: 76,
       title: Row(children: [
-        Flexible(child: Text(readableName(row.label), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(nameToWrap(context, readableName(row.label)), maxLines: large ? 3 : 1, overflow: TextOverflow.ellipsis)),
         // A favourite is a choice, not a warning: the accent, never amber.
         if (fav) ...[const SizedBox(width: Gap.xs), Icon(Icons.star, size: 16, color: t.colorScheme.primary, semanticLabel: 'Favorite')],
       ]),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(bits, key: Key('node-row-line-${row.key}'), maxLines: 2, overflow: TextOverflow.ellipsis, style: muted),
-        if (relayed != null) Text(relayed, key: Key('node-row-relayed-${row.key}'), maxLines: 1, style: muted),
+        Text(bits, key: Key('node-row-line-${row.key}'), maxLines: large ? 4 : 2, overflow: TextOverflow.ellipsis, style: muted),
+        if (relayed != null) Text(relayed, key: Key('node-row-relayed-${row.key}'), maxLines: large ? 2 : 1, style: muted),
+        if (large) Text('Short ID ${row.prefix}', style: muted),
       ]),
       // The short ID stays (radio people read it), small; the chevron says a tap opens the node.
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(row.prefix, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant), semanticsLabel: 'ID ${row.prefix}'),
+        if (!large) Text(row.prefix, style: t.textTheme.labelSmall?.copyWith(color: t.colorScheme.onSurfaceVariant), semanticsLabel: 'ID ${row.prefix}'),
         const Icon(Icons.chevron_right),
       ]),
     );

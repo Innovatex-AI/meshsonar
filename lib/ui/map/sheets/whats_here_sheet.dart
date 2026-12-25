@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../../../core/time_format.dart' as tf;
 import '../../../core/units.dart';
 import '../../../core/whats_here.dart';
+import '../../design/adaptive_tiles.dart' show largeAccessibilityText, nameToWrap;
 import '../../design/app_surfaces.dart';
 import '../../design/tokens.dart' show Hit;
 import '../../theme.dart';
@@ -79,6 +80,7 @@ class WhatsHereSheet extends StatelessWidget {
     final t = Theme.of(context);
     final mc = MeshSonarColors.of(context);
     final coords = '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}';
+    final large = largeAccessibilityText(context); // the whole name, and the distance under it
     final first = near.isEmpty ? null : near.first;
     return AppSheetScaffold(
       key: const Key('whats-here-sheet'),
@@ -115,13 +117,14 @@ class WhatsHereSheet extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(r.repeater.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(nameToWrap(context, r.repeater.name), maxLines: large ? 3 : 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                       if (r.repeater.lastHeardAt != null)
                         Text('heard ${tf.relativeTime(r.repeater.lastHeardAt, now: clock())}', style: t.textTheme.bodySmall?.copyWith(color: mc.textMuted)),
+                      if (large) Text('${units.distance(r.metres)} ${r.direction}', style: t.textTheme.bodyMedium),
                     ]),
                   ),
                   const SizedBox(width: Gap.m),
-                  Text('${units.distance(r.metres)} ${r.direction}', style: t.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                  if (!large) Text('${units.distance(r.metres)} ${r.direction}', style: t.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                   Icon(Icons.chevron_right_rounded, color: mc.textMuted),
                 ]),
               ),
