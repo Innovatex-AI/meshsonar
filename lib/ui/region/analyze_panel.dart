@@ -844,7 +844,7 @@ class _TrafficBody extends StatelessWidget {
           _Stat('Observations', f.observations, hint: 'Every observer\'s copy'),
           _Stat('Observers', f.observers),
           _Stat('Average SNR', d.snrMeanDb == null ? f.snr : '${f.snr} dB', hint: 'Signal above the noise'),
-          _Stat('Flooded', flood == null ? '—' : formatPct(flood, 0), hint: 'Sent to everyone, not one route'),
+          _Stat('Flooded', flood == null ? '—' : formatPct(flood, 0), hint: 'Sent to everyone, not one path'),
         ]),
         if (series.length > 1) ...[
           _H3('Packets per ${d.bucket}'),

@@ -551,12 +551,12 @@ List<RepeaterHealthRow> leastReliable(List<RepeaterHealthRow> rows, [int n = 5])
 
 // ---- node-list check
 const String noHopTrafficReason =
-    'No relayed packets with hop codes have been heard in this region in the last 24 h, so there are no routes to draw and nothing to check the node list against yet.';
+    'No relayed packets with hop codes have been heard in this region in the last 24 h, so there are no paths to draw and nothing to check the node list against yet.';
 bool isNoHopTraffic(NodeListGate g) => g.state == 'unknown' && g.total == 0 && g.reason.startsWith(noHopTrafficReason);
 
 /// The partial notice (headline + the server's measured sentence); only used when the list is not trusted.
 ({String title, String body}) describeNodeList(NodeListGate g) {
-  if (isNoHopTraffic(g)) return (title: 'No route data yet', body: g.reason);
+  if (isNoHopTraffic(g)) return (title: 'No path data yet', body: g.reason);
   final title = g.state == 'stale'
       ? 'Partial: node list out of date'
       : g.state == 'unknown'

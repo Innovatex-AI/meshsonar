@@ -317,7 +317,7 @@ class _RxRow extends StatelessWidget {
     ].join(', ');
     final lines = <String>[
       e.routeWords,
-      if (e.pathHex.isNotEmpty) 'Route ${hopNamesOf(context, e.pathHex).join(' › ')}',
+      if (e.pathHex.isNotEmpty) 'Path ${hopNamesOf(context, e.pathHex).join(' › ')}',
       signal,
       ?scope,
     ];
@@ -365,7 +365,7 @@ class _RxRow extends StatelessWidget {
           ('Version', '${p.payloadVersion}'),
           if (!e.isTrace) ('Path hash size', pathHashSizeLabel(p.pathHashSize)),
           ('Hops', e.routeWords.split(', ').last),
-          if (e.pathHex.isNotEmpty) ('Route taken', hopNamesOf(context, e.pathHex).join(' › ')),
+          if (e.pathHex.isNotEmpty) ('Path taken', hopNamesOf(context, e.pathHex).join(' › ')),
           if (p.hasTransportCodes) ('Transport codes', '${_hex16(p.transportCode1)} ${_hex16(p.transportCode2)}'),
           ?(_scopeWords(e, host.scopeNames) == null ? null : ('Region', _scopeWords(e, host.scopeNames)!.replaceFirst('Region ', ''))),
           if (e.isGroup) ('Channel hash byte', e.channelHashHex ?? 'none'),
@@ -376,10 +376,10 @@ class _RxRow extends StatelessWidget {
         ('RSSI', e.rssiDbm == null ? 'unknown' : '${e.rssiDbm!.toStringAsFixed(0)} dBm'),
         ('Length', '${e.length} bytes'),
         if (a != null) ...[
-          ('Announce name', a.name.isEmpty ? '(none)' : a.name),
-          ('Announce type', advertTypeName(a.nodeType)),
-          ('Announce key', a.publicKeyHex),
-          if (a.hasPosition) ('Announce position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
+          ('Advert name', a.name.isEmpty ? '(none)' : a.name),
+          ('Advert type', advertTypeName(a.nodeType)),
+          ('Advert key', a.publicKeyHex),
+          if (a.hasPosition) ('Advert position', '${a.lat!.toStringAsFixed(5)}, ${a.lon!.toStringAsFixed(5)}'),
         ],
       ]),
     ]);

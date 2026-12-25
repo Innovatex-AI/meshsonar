@@ -287,7 +287,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
         ContactAvatar(c, size: 88),
         const SizedBox(height: Gap.m),
         Semantics(header: true, child: Text(c.displayName, key: const Key('contact-name'), textAlign: TextAlign.center, style: AppType.title2.copyWith(color: col.textPrimary))),
-        if (custom) Text('Announces as ${c.name}', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
+        if (custom) Text('Advert name: ${c.name}', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: col.textMuted)),
         const SizedBox(height: 2),
         Text('${contactTypeLabel(c.type)} · ${routeCaption(c)}',
             key: const Key('contact-type-route'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: col.textMuted)),
@@ -300,10 +300,10 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
   Widget _location(BuildContext context, Contact c, int? adv, int now) {
     final col = AppColors.of(context);
     if (!c.hasPosition) {
-      return ProfileRow(key: const Key('contact-no-position'), label: 'Location', value: 'Not announced'); // their announcements carry no position (Ask for location may still get one)
+      return ProfileRow(key: const Key('contact-no-position'), label: 'Location', value: 'Not in its advert'); // their announcements carry no position (Ask for location may still get one)
     }
     final coords = '${c.lat!.toStringAsFixed(5)}, ${c.lon!.toStringAsFixed(5)}';
-    final when = adv == null ? 'when they last announced themselves' : 'when they last announced themselves, ${_ago(now - adv * 1000)}';
+    final when = adv == null ? 'at their last advert' : 'at their last advert, ${_ago(now - adv * 1000)}';
     return Semantics(
       button: true,
       label: 'Location on map. Opens the map at ${c.displayName}. Position from $when',

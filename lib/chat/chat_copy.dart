@@ -9,7 +9,7 @@ String noMatchesTitle(String query) => 'No matches for “${query.trim()}”';
 const String noMatchesTextBody = 'Try a shorter word, or check the spelling.';
 
 /// The button and menu entry that sends the radio's own advert (Network, Contacts empty state, Chats empty state).
-const String announceMyself = 'Announce';
+const String announceMyself = 'Advert';
 
 /// Said when something needs the radio and it is not connected.
 const String connectRadioFirst = 'Connect your radio first.';

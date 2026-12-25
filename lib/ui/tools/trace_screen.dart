@@ -286,7 +286,7 @@ class _TraceBodyState extends State<_TraceBody> {
               Padding(
                 padding: const EdgeInsets.only(top: Gap.s),
                 child: Text(
-                  _sizeFits(2) ? '2 bytes suits most paths. Repeaters on firmware older than 1.11 need 1 byte.' : 'This route is saved with 1-byte hashes.',
+                  _sizeFits(2) ? '2 bytes suits most paths. Repeaters on firmware older than 1.11 need 1 byte.' : 'This path is saved with 1-byte hashes.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -608,7 +608,7 @@ class _ResultCard extends StatelessWidget {
           pathPins: [if (start != null) pins.first],
           semanticLabel: pins.isEmpty
               ? 'No positions are known for this path, so there is no map.'
-              : 'Map of the route: ${out.length} hops${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
+              : 'Map of the path: ${out.length} hops${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
         ),
         const SizedBox(height: Gap.s),
         Align(

@@ -342,7 +342,7 @@ class AlertCoordinator extends ChangeNotifier {
       case ChatEventKind.messageUpdated:
         await handleUpdated(e.messageId);
       case ChatEventKind.nodeDiscovered:
-        if (prefs.newNodes && e.convKey != null) await notice(NoticeKind.newNode, 'New node nearby', '${e.name ?? 'A node'} announced itself. Add it in Contacts.', key: e.convKey);
+        if (prefs.newNodes && e.convKey != null) await notice(NoticeKind.newNode, 'New node nearby', '${e.name ?? 'A node'} sent its first advert. Add it in Contacts.', key: e.convKey);
       default:
         break;
     }

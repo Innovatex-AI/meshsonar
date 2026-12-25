@@ -359,8 +359,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_shareChanged && _draft.sharePosition) {
       final ok = await showAppAlert(
         context,
-        title: 'Share this radio’s position in announces?',
-        message: 'Every announce will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
+        title: 'Share this radio’s position in adverts?',
+        message: 'Every advert will carry the position stored on the radio. Anyone with a radio or a map site that hears it can see it. You can turn this off again.',
         confirmLabel: 'Share position',
         dialogKey: const Key('row-location-confirm'),
         confirmKey: const Key('row-location-ok'),
@@ -525,7 +525,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                     switchKey: const Key('row-autoadd-all-switch'),
                   ),
                   if (canAutoAdd && !_draft.autoAdd)
-                    InsetRow(key: const Key('row-autoadd'), title: 'Still add these types', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
+                    InsetRow(key: const Key('row-autoadd'), title: 'Types still added', value: _autoAddSummary(policy), onTap: () => _autoAdd(policy, false)),
                   InsetRow(
                     key: const Key('row-contact-count'),
                     title: 'Contacts',
@@ -553,7 +553,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   ),
                   if (_advanced) ...[
                     if (setup.hasRepeatMode) _repeatRow(),
-                    if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and a full contact list', onTap: () => _autoAdd(policy, true)),
+                    if (canAutoAdd) InsetRow(key: const Key('row-hops'), title: 'Max hops and full list', onTap: () => _autoAdd(policy, true)),
                     InsetRow(key: const Key('row-telemetry'), title: 'Who can request my telemetry', value: _telemetrySummary(tel), onTap: () => _telemetry(tel)),
                     if (d.available(DeviceFeature.pathHashMode))
                       InsetRow(
@@ -629,7 +629,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           if (cut)
             Padding(
               padding: const EdgeInsets.only(top: Gap.xs),
-              child: Text('Announces that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', style: t.textTheme.bodySmall),
+              child: Text('Adverts that carry a position cut a name longer than $maxAdvertNameBytesWithPosition bytes.', style: t.textTheme.bodySmall),
             ),
           const SizedBox(height: Gap.m),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -672,7 +672,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       ),
       AppSwitchTile(
         key: const Key('row-location'),
-        title: 'Share position in announces',
+        title: 'Share position in adverts',
         subtitle: _draft.sharePosition ? 'Anyone who hears your radio sees this position.' : null,
         value: _draft.sharePosition,
         onChanged: _saving ? null : (v) => setState(() => _draft.sharePosition = v),

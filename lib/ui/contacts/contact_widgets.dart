@@ -24,7 +24,7 @@ AppSymbol contactTypeSymbol(ContactType t) => switch (t) {
 /// How messages reach the contact, in the app-wide words (plan 2.1): "Direct" (no repeater between), "Via 2 repeaters"
 /// (the route the radio holds), "No route yet". The radio decides direct or flood for each message (build 77).
 String routeCaption(Contact c) {
-  if (!c.hasPath) return 'No route yet';
+  if (!c.hasPath) return 'No path yet';
   final n = c.pathHops ?? 0;
   if (n == 0) return 'Direct';
   return 'Via $n ${n == 1 ? 'repeater' : 'repeaters'}';

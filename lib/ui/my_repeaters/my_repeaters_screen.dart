@@ -534,7 +534,7 @@ String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
         return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
       }(),
     CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
-    CheckOutcome.noRoute => 'Not checked: your radio has no route to it. Tap Check all.',
+    CheckOutcome.noRoute => 'Not checked: your radio has no path to it. Tap Check all.',
     CheckOutcome.notContact => 'Not checked: it is not a contact on this radio.',
     CheckOutcome.signIn => 'Not checked yet: open it and sign in with this radio.',
   };
@@ -581,7 +581,7 @@ class ChecksCard extends StatelessWidget {
             key: const Key('my-repeaters-check-daily'),
             contentPadding: EdgeInsets.zero,
             title: const Text('Check once a day'),
-            subtitle: Text('While the app is open and your radio is connected. Uses the route your radio has saved for each one.', style: muted),
+            subtitle: Text('While the app is open and your radio is connected. Uses the path your radio has saved for each one.', style: muted),
             value: c.daily,
             onChanged: (on) => unawaited(c.setDaily(on)),
           ),

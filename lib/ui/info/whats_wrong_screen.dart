@@ -32,7 +32,7 @@ class WhatsWrongScreen extends StatelessWidget {
         ('heard', Icons.hearing, 'Does anyone hear me?', [
           HelpStep('Discover nearby nodes', 'Lists the repeaters that hear you directly.', (_) => onOpen(MoreItem.discover)),
           HelpStep('Check the frequency', 'Your radio must use the same preset as the repeaters around you.', (_) => onOpen(MoreItem.radioSettings)),
-          HelpStep('Announce yourself', 'Others then see your radio in their list.', (_) => onOpen(MoreItem.adverts)),
+          HelpStep('Send an advert', 'Others then see your radio in their list.', (_) => onOpen(MoreItem.adverts)),
         ]),
         ('connect', Icons.bluetooth_disabled, 'My radio won\'t connect', [
           const HelpStep('Close other apps that use it', 'A radio talks to one phone and one app at a time.'),

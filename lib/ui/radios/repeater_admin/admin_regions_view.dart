@@ -35,7 +35,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
             onPull: c.loadRegions,
             rows: [
               if (r != null) ...[
-                GroupRow(title: 'Its own announces use', value: r.defaultScope ?? 'No region', valueKey: const Key('v-default-region')),
+                GroupRow(title: 'Its own adverts use', value: r.defaultScope ?? 'No region', valueKey: const Key('v-default-region')),
                 if (r.home != null && r.home != '*') GroupRow(title: 'Home region', value: r.home),
                 for (final n in r.nodes) _node(context, r, n),
               ],
@@ -90,7 +90,7 @@ class _AdminRegionsViewState extends State<AdminRegionsView> {
   Future<void> _setDefault(BuildContext context, String name) async {
     final ok = await confirmAction(context,
         title: 'Make $name the default region?',
-        body: 'Its own announces will use $name. Only change this if the repeaters around you use it too.',
+        body: 'Its own adverts will use $name. Only change this if the repeaters around you use it too.',
         confirmLabel: 'Make default',
         confirmKey: const Key('default-confirm'));
     if (!ok || !context.mounted) return;

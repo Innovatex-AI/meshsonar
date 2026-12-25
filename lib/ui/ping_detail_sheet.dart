@@ -56,7 +56,7 @@ String pingAsText(DrivePing p, RepeaterLookup lookup, [Units units = Units.metri
       ?hopsLabel(e.hops),
       if (e.delayMs != null) '${e.delayMs} ms',
       if (d != null) formatDistanceBearing(units, d, m.bearingFrom(p.lat, p.lon)),
-      if (e.path != null && e.path!.length > 1) 'route ${e.path!.map((x) => lookup.resolve(x).label).join(' › ')}',
+      if (e.path != null && e.path!.length > 1) 'path ${e.path!.map((x) => lookup.resolve(x).label).join(' › ')}',
       if (m.ref != null) 'key ${m.ref!.key}',
     ];
     b.writeln('Echo: ${parts.join(', ')}');

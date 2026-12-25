@@ -11,8 +11,8 @@ int signalBars(double snr) => (signalBand(snr) - 1).clamp(0, 3);
 
 /// "Direct" / "Via N repeaters" / "No route yet" for a direct-message contact (the conversation subtitle).
 String dmRouteText(Contact? c) {
-  if (c == null) return 'No route yet';
-  if (!c.hasPath) return 'No route yet';
+  if (c == null) return 'No path yet';
+  if (!c.hasPath) return 'No path yet';
   final n = c.pathHops ?? 0;
   if (n == 0) return 'Direct';
   return 'Via $n ${n == 1 ? 'repeater' : 'repeaters'}';
@@ -134,7 +134,7 @@ MessageInfo messageInfo(ChatMessage m,
       final n = m.repeatsHeard;
       return MessageInfo(
           kind: TravelKind.searching,
-          routeWord: n == 0 ? 'Sent to everyone nearby' : 'Heard by $n ${n == 1 ? 'repeater' : 'repeaters'}',
+          routeWord: n == 0 ? 'Sent by flood' : 'Heard by $n ${n == 1 ? 'repeater' : 'repeaters'}',
           chips: const [],
           hops: const []);
     }
@@ -149,7 +149,7 @@ MessageInfo messageInfo(ChatMessage m,
       ids = contact.routeIds;
       actual = false;
     } else {
-      return MessageInfo(kind: TravelKind.unknown, routeWord: m.route == Route.direct ? 'Saved route' : 'Route unknown', chips: const [], hops: const []);
+      return MessageInfo(kind: TravelKind.unknown, routeWord: m.route == Route.direct ? 'Saved path' : 'Path unknown', chips: const [], hops: const []);
     }
     final nodes = res.resolveAll(ids);
     if (nodes.isEmpty) {

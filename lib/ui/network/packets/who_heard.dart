@@ -355,7 +355,7 @@ class _WhoHeardState extends State<WhoHeard> {
       padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(facts, style: t.textTheme.bodySmall),
-        if (ahead) Text(steps.isEmpty ? 'A direct packet: no route is left ahead.' : 'Route still ahead', style: muted),
+        if (ahead) Text(steps.isEmpty ? 'A direct packet: no path is left ahead.' : 'Path still ahead', style: muted),
         if (steps.isNotEmpty)
           Semantics(
             container: true,
@@ -386,7 +386,7 @@ class _WhoHeardState extends State<WhoHeard> {
                 key: ValueKey('packet-obs-inspect-${o.id}'),
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: Gap.s)),
                 icon: const Icon(Icons.alt_route, size: 18),
-                label: const Text('Work out the likely route'),
+                label: const Text('Work out the likely path'),
                 onPressed: () => widget.onInspectRoute!(o),
               ),
           ]),

@@ -156,11 +156,11 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('announce-sheet'),
-      title: 'Announce',
+      title: 'Send an advert',
       message: 'Tells other radios your radio’s name, and its position if you share it.',
       actions: const [
-        AppAction('Announce nearby', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
-        AppAction('Announce to the mesh', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
+        AppAction('Zero-hop advert', false, key: Key('announce-nearby'), symbol: AppSymbols.antenna),
+        AppAction('Flood advert', true, key: Key('announce-wide'), symbol: AppSymbols.globe),
       ],
     );
     if (wide == null || !mounted) return;
@@ -189,7 +189,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
         AppAction('Trace path', NetworkTool.trace, key: Key('tools-trace'), symbol: AppSymbols.route),
         AppAction('Discover nearby nodes', NetworkTool.discover, key: Key('tools-discover'), symbol: AppSymbols.antenna),
         AppAction('Rx log', NetworkTool.rxLog, key: Key('tools-rxlog'), symbol: AppSymbols.waveform),
-        AppAction('Announce', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
+        AppAction('Adverts', NetworkTool.adverts, key: Key('tools-adverts'), symbol: AppSymbols.bell), // copy-ok: Tools list, like Rx log
       ],
     );
     if (t == null || !mounted) return;
@@ -301,7 +301,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
             key: Key('network-empty'),
             symbol: AppSymbols.antenna,
             title: 'No repeaters heard yet',
-            message: 'They appear after they announce themselves.',
+            message: 'They appear after their next advert.',
           ),
           if (connected)
             Wrap(alignment: WrapAlignment.center, spacing: Gap.s, children: [
@@ -395,7 +395,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
                   minimumSize: const Size(Hit.min, Hit.min),
                   padding: const EdgeInsets.symmetric(horizontal: Gap.m),
                   onPressed: _announce,
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Announce', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text('Advert', maxLines: 1, overflow: TextOverflow.ellipsis)), SizedBox(width: 4), AppSymbolIcon(AppSymbols.chevronDown, size: 12)]),
                 ),
                 CupertinoButton.tinted(
                   key: const Key('network-tools'),

@@ -230,8 +230,8 @@ class NodePageBody extends StatelessWidget {
             : switch (d.positionReason) {
                 'hidden_by_owner' => 'Position hidden by the owner',
                 'off_map' => offMapLine(d.offMap),
-                'invalid' => 'The announced position is not valid',
-                _ => 'Never announced a position',
+                'invalid' => 'The position in its advert is not valid',
+                _ => 'No advert with a position yet',
               };
     final heard = d.lastHeardAt ?? d.health?.lastHeardAt;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,7 +257,7 @@ class NodePageBody extends StatelessWidget {
     final col = d.hashSize == null ? null : d.collisions[(d.hashSize ?? 1).toString()];
     // The ID this node uses on air: its own size when known, else the one-byte one.
     final shortId = d.prefixes['${d.hashSize ?? 1}'] ?? d.prefixes['1'] ?? d.prefix;
-    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last announce', children: [
+    return NodeSection(id: 'hash', title: 'More about this node', collapsible: true, summary: 'Short ID, first seen, last advert', children: [
       KvRow('Short ID in packets', [d.prefixes['1'] ?? d.prefix, ?d.prefixes['2'], ?d.prefixes['3']].join(' · ')),
       if (shortId.isNotEmpty)
         PageLink(
@@ -270,7 +270,7 @@ class NodePageBody extends StatelessWidget {
         KvRow('Short ID size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
       if (col != null) KvRow('Shares its short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
-      if (d.lastAdvertAt != null) KvRow('Last announce', relativeTime(d.lastAdvertAt)),
+      if (d.lastAdvertAt != null) KvRow('Last advert', relativeTime(d.lastAdvertAt)),
       if (d.claimed == true) const KvRow('Claimed', 'Claimed by its owner'),
     ]);
   }
@@ -405,7 +405,7 @@ class NodePageBody extends StatelessWidget {
 
   Widget _paths(BuildContext context, NodePage p) {
     final t = Theme.of(context);
-    return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Routes packets took through this node · tap one for a sample packet', children: [
+    return NodeSection(id: 'paths', title: 'Paths through (${p.totalPaths ?? p.paths!.length})', collapsible: true, summary: 'Paths packets took through this node · tap one for a sample packet', children: [
       NodeMoreList(id: 'paths', children: [
       for (final r in p.paths!)
         AppListTile(
@@ -492,7 +492,7 @@ class NodePageBody extends StatelessWidget {
         if (r.differsFromNearby) const KvRow('Note', 'Its radio settings differ from nearby nodes'),
       ]);
 
-  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent announcements', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
+  Widget _adverts(BuildContext context, NodeDetail d) => NodeSection(id: 'adverts', title: 'Recent adverts', collapsible: true, summary: 'Its last ${d.recentAdverts.take(10).length} "I am here" broadcasts · tap one for the packet', children: [
         for (final a in d.recentAdverts.take(10))
           AppListTile(
             contentPadding: EdgeInsets.zero,

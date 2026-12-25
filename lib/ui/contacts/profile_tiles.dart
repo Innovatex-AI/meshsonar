@@ -56,12 +56,12 @@ List<ProfileTile> profileTiles(
       'Ping',
       AppSymbols.antenna,
       enabled: connected && fwOk,
-      reason: !connected ? needRadio : (!fwOk ? 'This radio\'s firmware cannot search for routes.' : null),
+      reason: !connected ? needRadio : (!fwOk ? 'This radio\'s firmware cannot search for paths.' : null),
       hasOptions: !person,
     );
   }
 
-  const route = ProfileTile(ProfileTileId.route, 'Route', AppSymbols.route);
+  const route = ProfileTile(ProfileTileId.route, 'Path', AppSymbols.route);
 
   switch (c.type) {
     case ContactType.companion:

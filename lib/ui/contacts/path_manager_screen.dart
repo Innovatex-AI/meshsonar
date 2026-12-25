@@ -65,14 +65,14 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     final hops = reverse ? route.hexHops.reversed.toList() : route.hexHops;
     await Clipboard.setData(ClipboardData(text: hops.join(',')));
     AppHaptics.selection();
-    if (mounted) showAppToast(context, reverse ? 'Reverse route copied' : 'Route copied');
+    if (mounted) showAppToast(context, reverse ? 'Reverse path copied' : 'Path copied');
   }
 
   Future<void> _reset(Contact c) async {
     await _m.resetPath(c.publicKey);
     AppHaptics.success();
     if (!mounted) return;
-    showAppToast(context, 'Route cleared. The next message goes to everyone nearby and your radio learns a new route.');
+    showAppToast(context, 'Path reset. The next message floods the mesh, and your radio learns a new path.');
   }
 
   @override
@@ -96,7 +96,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
           appBar: CupertinoNavigationBar(
             backgroundColor: col.bg,
             border: null,
-            middle: Text('Route to ${c.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            middle: Text('Path to ${c.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           body: SafeArea(
             child: Align(
@@ -116,7 +116,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     final nodes = routeNodes(targetName: c.displayName, route: route, repeaters: repeaters, roster: rosterOf(context));
     final learned = c.pathLearnedMs;
     final caption = !c.hasPath
-        ? 'Your next message goes to everyone nearby, and your radio learns the route from the reply.'
+        ? 'Your next message floods the mesh, and your radio learns the path from the reply.'
         : (learned == null ? routeCaption(c) : 'Learned ${agoText(now, learned)}');
     return ListView(
       padding: const EdgeInsets.only(bottom: Gap.xl),
@@ -129,7 +129,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
               if (c.hasPath)
                 HopChain(key: const Key('route-chain'), nodes: nodes)
               else
-                Text('No route yet', style: AppType.headline.copyWith(color: col.textPrimary)),
+                Text('No path yet', style: AppType.headline.copyWith(color: col.textPrimary)),
               const SizedBox(height: Gap.s),
               Text(caption, key: const Key('route-caption'), style: AppType.footnote.copyWith(color: col.textMuted)),
             ]),
@@ -140,13 +140,13 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
           if (route != null) ...[
           ProfileRow(
             key: const Key('route-copy'),
-            label: 'Copy route',
+            label: 'Copy path',
             onTap: route.isEmpty ? null : () => _copy(c, route, reverse: false),
             value: route.isEmpty ? 'Direct' : null,
           ),
           ProfileRow(
             key: const Key('route-copy-reverse'),
-            label: 'Copy reverse route',
+            label: 'Copy reverse path',
             onTap: route.isEmpty ? null : () => _copy(c, route, reverse: true),
             value: route.isEmpty ? 'Direct' : null,
           ),
@@ -155,25 +155,25 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
             if (c.type == ContactType.repeater || c.type == ContactType.room)
               ProfileRow(
                 key: const Key('route-find'),
-                label: 'Find route',
+                label: 'Find path',
                 chevron: true,
                 onTap: () => showRouteFindSheet(context, manager: _m, contact: c, tools: widget.tools),
               ),
             ProfileRow(
               key: const Key('route-set'),
-              label: 'Set route',
+              label: 'Set path',
               chevron: true,
               onTap: () => RouteEditScreen.open(context, manager: _m, contact: c),
             ),
           ],
           ProfileRow(
             key: const Key('route-reset'),
-            label: 'Reset route',
+            label: 'Reset path',
             destructive: c.hasPath,
             onTap: c.hasPath ? () => _reset(c) : null,
-            value: c.hasPath ? null : 'No route saved',
+            value: c.hasPath ? null : 'No path saved',
           ),
-        ], footer: 'Your radio learns the route from replies and keeps it up to date.'),
+        ], footer: 'Your radio learns the path from replies and keeps it up to date.'),
         ProfileGroup(rows: [
           ProfileRow(
             key: const Key('route-advanced'),
@@ -236,22 +236,22 @@ class RouteAdvancedPage extends StatelessWidget {
                     ProfileRow(key: const Key('adv-hash'), label: 'Hash size', value: size == null ? '1 byte (radio default)' : '$size ${size == 1 ? 'byte' : 'bytes'}'), // copy-ok: Advanced
                     ProfileRow(
                       key: const Key('adv-copy'),
-                      label: 'Copy route as text',
+                      label: 'Copy path as text',
                       onTap: route == null
                           ? null
                           : () async {
-                              await Clipboard.setData(ClipboardData(text: 'Route to ${c.displayName}: You › ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' › ')} › '}${c.displayName}'));
+                              await Clipboard.setData(ClipboardData(text: 'Path to ${c.displayName}: You › ${route.isEmpty ? '' : '${hopResolverFor(manager.store, manager.radioId, rosterOf(context)).resolveAll(route.hexHops).map((n) => n.label).join(' › ')} › '}${c.displayName}'));
                               AppHaptics.selection();
-                              if (context.mounted) showAppToast(context, 'Route copied');
+                              if (context.mounted) showAppToast(context, 'Path copied');
                             },
-                      value: route == null ? 'No route saved' : null,
+                      value: route == null ? 'No path saved' : null,
                     ),
                   ], footer: 'The hash size is set in Radio settings.'), // copy-ok: Advanced
                   if (manager.connected)
                     ProfileGroup(rows: [
                       ProfileRow(
                         key: const Key('adv-trace'),
-                        label: 'Trace along this route',
+                        label: 'Trace along this path',
                         chevron: true,
                         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TraceScreen(contact: ContactRef.of(c)))),
                       ),

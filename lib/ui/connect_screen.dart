@@ -456,11 +456,11 @@ class _ConnectedCardState extends State<_ConnectedCard> {
     final wide = await showAppActionSheet<bool>(
       context,
       sheetKey: const Key('radio-announce-sheet'),
-      title: 'Announce',
+      title: 'Send an advert',
       message: 'Tells other radios your radio’s name, and its position if you share it.',
       actions: const [
-        AppAction('Announce nearby', false, key: Key('radio-announce-nearby')),
-        AppAction('Announce to the mesh', true, key: Key('radio-announce-wide')),
+        AppAction('Zero-hop advert', false, key: Key('radio-announce-nearby')),
+        AppAction('Flood advert', true, key: Key('radio-announce-wide')),
       ],
     );
     if (wide == null || !mounted) return;
@@ -526,7 +526,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
                 OutlinedButton(
                   key: const Key('radio-announce'),
                   onPressed: _announcing ? null : _announce,
-                  child: Text(_announcing ? 'Announcing…' : 'Announce'),
+                  child: Text(_announcing ? 'Sending…' : 'Advert'),
                 ),
                 if (_claimLabel(s) case final label?)
                   OutlinedButton(

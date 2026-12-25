@@ -8,7 +8,7 @@ const Map<int, String> packetTypeNames = {
   1: 'Response',
   2: 'Direct message',
   3: 'Ack',
-  4: 'Announce',
+  4: 'Advert',
   5: 'Channel message',
   6: 'Channel data',
   7: 'Anonymous request',

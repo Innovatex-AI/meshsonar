@@ -144,7 +144,7 @@ class _PathHashSheetState extends State<_PathHashSheet> {
       title: 'Path hash size',
       primaryAction: _primary('Apply', v == null || v == widget.current ? null : () => Navigator.pop(context, v), key: const Key('hash-apply')),
       children: [
-        _help(context, 'How many bytes of a repeater\'s ID each hop uses in a route.'),
+        _help(context, 'How many bytes of a repeater\'s ID each hop uses in a path.'),
         _help(context, 'Repeaters on firmware older than 1.14 drop packets with 2 or 3 byte hashes. Change this only if the repeaters around you are up to date.', warn: true, key: const Key('hash-warning')),
         for (final n in [1, 2, 3]) _choice(context, key: Key('hash-$n'), label: '$n byte${n > 1 ? 's' : ''}', sub: subs[n], selected: v == n, onTap: () => setState(() => v = n)),
       ],
@@ -174,8 +174,8 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
   /// MeshCore Max Hops, 0 to 63 like the official app (CMD_SET_AUTOADD_CONFIG; the radio refuses a node heard over
   /// this many hops or more, BaseChatMesh.cpp). 0 = any distance, 1 = heard directly, N = through up to N-1 repeaters.
   static String hopsLabel(int n) => switch (n) {
-        0 => 'Any distance',
-        1 => 'Direct only',
+        0 => 'No limit',
+        1 => 'Heard directly',
         2 => 'Up to 1 repeater',
         _ => 'Up to ${n - 1} repeaters',
       };
@@ -192,7 +192,7 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
         p.maxHops != widget.current.maxHops;
     return AppSheetScaffold(
       controller: widget.scroll,
-      title: widget.hopsAndOverwrite ? 'Distance and a full list' : 'Add by type',
+      title: widget.hopsAndOverwrite ? 'Max hops and full list' : 'Types to add',
       primaryAction: _primary('Save', changed ? () => Navigator.pop(context, p) : null, key: const Key('autoadd-save')),
       children: widget.hopsAndOverwrite
           ? [
@@ -200,8 +200,8 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
               _sw('aa-overwrite', 'Replace the oldest when full', p.overwriteOldest, (v) => setState(() => p = p.copyWith(overwriteOldest: v)),
                   sub: 'When the contact list is full, the oldest contact that is not a favorite is replaced.'),
               const SizedBox(height: Gap.m),
-              Text('How far away a node may be', style: Theme.of(context).textTheme.titleMedium),
-              Text(p.maxHops <= 0 ? hopsLabel(0) : '${hopsLabel(p.maxHops.clamp(0, 63))} (max hops ${p.maxHops.clamp(0, 63)})', key: const Key('aa-hops-value')),
+              Text('Max hops', style: Theme.of(context).textTheme.titleMedium),
+              Text(p.maxHops <= 0 ? hopsLabel(0) : '${p.maxHops.clamp(0, 63)}: ${hopsLabel(p.maxHops.clamp(0, 63))}', key: const Key('aa-hops-value')),
               Slider(
                 key: const Key('aa-hops-slider'),
                 min: 0,
@@ -213,7 +213,7 @@ class _AutoAddSheetState extends State<_AutoAddSheet> {
               ),
             ]
           : [
-              _help(context, 'With "Add new contacts automatically" off, your radio adds only the kinds you switch on here and offers you the rest.'),
+              _help(context, 'With "Add new contacts automatically" off, your radio adds only these types and offers you the rest.'),
               _sw('aa-chat', 'People', p.autoAddChat, (v) => setState(() => p = p.copyWith(autoAddChat: v))),
               _sw('aa-repeater', 'Repeaters', p.autoAddRepeaters, (v) => setState(() => p = p.copyWith(autoAddRepeaters: v)),
                   sub: 'Repeaters fill the list fast in a busy area.'),

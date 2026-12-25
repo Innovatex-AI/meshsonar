@@ -22,8 +22,8 @@ class AdvertsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ToolPage(
         id: 'adverts',
-        title: 'Announce',
-        about: 'Tells other radios that yours exists, and lists every radio that announced itself to yours.',
+        title: 'Adverts',
+        about: 'An advert tells other radios that yours exists. Below: the adverts your radio heard.',
         builder: (context, host, tools) => _AdvertsBody(host: host, tools: tools),
       );
 }
@@ -79,12 +79,12 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
     ];
     final r = _result;
     final header = <Widget>[
-      const ToolHeading('Announce your radio'),
+      const ToolHeading('Send an advert'),
       // Each button says how far it reaches right under it (was one paragraph for both, further down).
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CooldownButton(
           key: const Key('adverts-send-local'),
-          label: 'Announce nearby',
+          label: 'Zero-hop advert',
           icon: Icons.podcasts,
           cooldown: () => _adverts.cooldown(flood: false),
           busy: _sending,
@@ -96,7 +96,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ),
         CooldownButton(
           key: const Key('adverts-send-flood'),
-          label: 'Announce to the mesh',
+          label: 'Flood advert',
           icon: Icons.campaign_outlined,
           filled: false,
           cooldown: () => _adverts.cooldown(flood: true),
@@ -109,7 +109,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ),
       ]),
       const SizedBox(height: Gap.m),
-      AirtimeNote(tools: widget.tools, ms: _adverts.estimateAirtimeMs(), action: 'An announce'),
+      AirtimeNote(tools: widget.tools, ms: _adverts.estimateAirtimeMs(), action: 'An advert'),
       const SizedBox(height: Gap.xs),
       Text('It carries your position only if Share position is on for your radio.',
           style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
@@ -119,7 +119,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
           key: const Key('adverts-result'),
           child: NoteCard(r.message,
               kind: r.ok ? NoteKind.good : (r.status == AdvertSendStatus.cooldown ? NoteKind.info : NoteKind.problem),
-              title: r.ok ? 'Announced' : (r.status == AdvertSendStatus.cooldown ? 'Not yet' : 'Not sent')),
+              title: r.ok ? 'Advert sent' : (r.status == AdvertSendStatus.cooldown ? 'Not yet' : 'Not sent')),
         ),
       ],
       const ToolHeading('Heard by your radio'),
@@ -127,7 +127,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ToolMap(
           pins: pins,
           height: 200,
-          semanticLabel: pins.isEmpty ? 'None of the announces heard carries a position.' : 'Map of ${heard.where((a) => a.hasPosition).length} announcing nodes with a known position.',
+          semanticLabel: pins.isEmpty ? 'None of the adverts heard carries a position.' : 'Map of ${heard.where((a) => a.hasPosition).length} nodes with a known position.',
         ),
         const SizedBox(height: Gap.s),
         Row(key: const Key('adverts-header'), children: [
@@ -147,7 +147,7 @@ class _AdvertsBodyState extends State<_AdvertsBody> {
         ]),
         const SizedBox(height: Gap.s),
       ] else
-        const NoteCard('A node shows up here when it next announces itself. Repeaters often do so only a few times a day.',
+        const NoteCard('A node shows up here with its next advert. Repeaters often do so only a few times a day.',
             key: Key('adverts-empty'), title: 'Nothing heard yet'),
     ];
     return ListView.builder(
