@@ -5,7 +5,7 @@
 # Areas: "all" (default), "setup" (the first set-up pages, needs a phone without the app) or a comma list; see _every in
 # integration_test/crawl_test.dart. Location, notifications and the camera are allowed for the app, so the location
 # buttons work. With LATE=1 (default) delete, reset and disconnect are pressed too: the radio is simulated, the account made up, and
-# nothing but reads reaches the server. Runs by itself for hours: start it with nohup.
+# nothing but reads reaches the server. SEEN="<log> <log>" leaves out the pages those walks worked, for a walk that goes on. Runs by itself for hours: start it with nohup.
 set -uo pipefail
 KIND=$1 ID=$2 OUT=$3 AREAS=${4:-all} MIN=${5:-30} APP=com.meshsonar.app
 cd "$(dirname "$0")/.."
@@ -30,8 +30,19 @@ grant() { # until the app is there and the permissions took
 picture() {
   if [ "$KIND" = ios ]; then xcrun simctl io "$ID" screenshot --type=jpeg "$1" >/dev/null 2>&1; else adb -s "$ID" exec-out screencap -p >"${1%.jpg}.png"; fi
 }
+# The page a log ends on may be half done: it is worked again.
+SEEN64=$([ -n "${SEEN:-}" ] && cat $SEEN | python3 -c '
+import base64, json, sys
+pages = []
+for l in sys.stdin:
+    if "ITEM {" in l:
+        try: d = json.loads(l[l.index("ITEM {") + 5:])
+        except ValueError: continue
+        if len(d["path"]) > 1 and d["result"] != "unreached" and not d.get("late") and d["screen"] != "Shell ": pages.append(d["screen"])
+last = pages[-1:]
+print(base64.b64encode("\n".join(sorted(set(pages) - set(last))).encode()).decode(), end="")')
 grant &
-flutter test --no-pub -d "$ID" integration_test/crawl_test.dart --dart-define=CRAWL_ROOT="$AREAS" --dart-define=CRAWL_MINUTES="$MIN" --dart-define=CRAWL_LATE="${LATE:-1}" 2>&1 |
+flutter test --no-pub -d "$ID" integration_test/crawl_test.dart --dart-define=CRAWL_ROOT="$AREAS" --dart-define=CRAWL_MINUTES="$MIN" --dart-define=CRAWL_LATE="${LATE:-1}" --dart-define=CRAWL_SEEN="$SEEN64" 2>&1 |
   while IFS= read -r l; do
     printf '%s\n' "$l" >>"$LOG"
     case "$l" in *"SCREEN "*) picture "$OUT/${l##*SCREEN }.jpg" ;; esac

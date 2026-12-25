@@ -84,7 +84,7 @@ final _never = RegExp(
 final _appScreen = RegExp(r'^_?[A-Z]\w*(Screen|Page|Sheet|Dialog|Tab|View|Panel|List|Editor|Form)$');
 
 /// Keys of rows that differ only by which region, person or node they stand for.
-final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap)-');
+final _rows = RegExp(r'^(region-option|region-near|region-recent|busy-region|conv|prefix-suggestion|node|contact|observer|packet|channel-row|session|repeater|driver|mqtt-preset|map-ping-tap|setup-community)-');
 
 /// Flutter's own widgets with such a name.
 final _framework = RegExp(r'^(RawView|_MediaQueryFromView|MediaQueryFromView|ListView|GridView|PageView|SingleChildScrollView|CustomScrollView|BoxScrollView|NestedScrollView|TabBarView|InteractiveViewer|_?View|Dialog|AlertDialog|BottomSheet|_.*BottomSheet|Tab|FlutterView|SliverList|_ModalBottomSheet)$');
@@ -137,8 +137,12 @@ String _textsIn(Element root, {int max = 3}) {
   return out.join(' | ');
 }
 
+/// Pages an earlier walk worked (CRAWL_SEEN, base64, one name a line; walk_phone.sh reads them from SEEN="its logs"): not worked again.
+final Set<String> _seenBefore = utf8.decode(base64.decode(const String.fromEnvironment('CRAWL_SEEN'))).split('\n').where((l) => l.isNotEmpty).toSet();
+
 /// Several walks at once share the pages: the first to open one works it (CRAWL_CLAIMS: a folder they all see).
 bool _claim(String screen) {
+  if (_seenBefore.contains(screen)) return false;
   final dir = Platform.environment['CRAWL_CLAIMS'];
   // The radio icon on most pages opens these: Settings > Radio works them, so the page with the icon spends its time on itself.
   if (RegExp(r'^(ConnectScreen|RadioPage) ').hasMatch(screen) && (dir != null || _roots.contains('settings:radio')) && _root != 'settings:radio' && _root != 'msradio') return false;
