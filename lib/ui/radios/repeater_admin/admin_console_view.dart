@@ -60,7 +60,7 @@ class _AdminConsoleViewState extends State<AdminConsoleView> {
         case ConsoleReply():
           _add(r.text.isEmpty ? '(empty reply)' : r.text, _Kind.reply);
         case ConsoleRefused():
-          _add('Not sent: ${r.reason}', _Kind.refused);
+          _add(r.sent ? 'No answer. Try again.' : 'Not sent: ${r.reason}', _Kind.refused);
         case ConsolePlan():
           _add('This changes a setting. Review it to go on.', _Kind.reply);
           await showSettingEditor(context, c, r.plan.def, startAtReview: r.plan);

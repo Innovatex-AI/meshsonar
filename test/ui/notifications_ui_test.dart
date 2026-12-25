@@ -93,7 +93,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(s.fake.requests, 1);
       expect(find.text('Allowed, but your radio is not connected'), findsOneWidget);
-      expect(find.textContaining('You will not get messages while your radio is not connected'), findsOneWidget);
+      expect(find.textContaining('New messages wait on the radio'), findsOneWidget);
     });
 
     testWidgetsT('Not now: no system prompt', (tester) async {

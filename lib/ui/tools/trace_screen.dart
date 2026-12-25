@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/heard.dart' show haversineM;
 import '../../core/time_format.dart' show timeOrShortDateTime;
 import '../../core/units.dart' show Units;
 import '../../radio/inbound.dart';
@@ -122,11 +123,19 @@ class _TraceBodyState extends State<_TraceBody> {
   List<RadioContact> get _pickable =>
       [for (final c in _contacts) if (c.type == AdvType.repeater || c.type == AdvType.room) c]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
+  LatLng? get _nextFrom {
+    final last = _hops.lastOrNull;
+    if (last != null && last.hasPosition) return LatLng(last.lat!, last.lon!);
+    final p = context.getInheritedWidgetOfExactType<AppScope>()?.notifier?.phoneFix?.fix;
+    return p == null ? null : LatLng(p.lat, p.lon);
+  }
+
   Future<void> _addHop() async {
+    final from = _nextFrom;
     final c = await showAppSheet<RadioContact>(
       context,
       detents: const [0.92],
-      builder: (ctx, sc) => _PickerSheet(contacts: _pickable, controller: sc),
+      builder: (ctx, sc) => _PickerSheet(contacts: _pickable, controller: sc, from: from),
     );
     if (c != null && mounted) setState(() => _hops.add(TraceStop.fromContact(c)));
   }
@@ -478,36 +487,84 @@ class _TraceBodyState extends State<_TraceBody> {
   }
 }
 
-class _PickerSheet extends StatelessWidget {
+class _PickerSheet extends StatefulWidget {
   final List<RadioContact> contacts;
   final ScrollController? controller;
-  const _PickerSheet({required this.contacts, this.controller});
+
+  /// Where the packet is before this hop: the last hop, else the phone. The nearest repeaters come first.
+  final LatLng? from;
+  const _PickerSheet({required this.contacts, this.controller, this.from});
+
+  @override
+  State<_PickerSheet> createState() => _PickerSheetState();
+}
+
+class _PickerSheetState extends State<_PickerSheet> {
+  String _query = '';
+
+  double? _metres(RadioContact c) {
+    final from = widget.from;
+    return from == null || c.lat == null || c.lon == null ? null : haversineM(from.latitude, from.longitude, c.lat!, c.lon!);
+  }
+
+  static String _name(RadioContact c) =>
+      c.name.isEmpty ? unnamedLabel(c.publicKeyHex, c.type == AdvType.room ? 'Room server' : 'Repeater') : c.name;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final units = AppScope.unitsOf(context);
+    final q = _query.trim().toLowerCase();
+    final far = {for (final c in widget.contacts) c: _metres(c)};
+    final shown = [
+      for (final c in widget.contacts)
+        if (q.isEmpty || _name(c).toLowerCase().contains(q) || c.publicKeyHex.toLowerCase().startsWith(q)) c,
+    ]..sort((a, b) {
+        final x = far[a], y = far[b];
+        if (x != null && y != null) return x.compareTo(y);
+        if (x != null || y != null) return x == null ? 1 : -1;
+        return _name(a).toLowerCase().compareTo(_name(b).toLowerCase());
+      });
     return SafeArea(
-      child: ListView(
-        controller: controller,
-        key: const Key('trace-picker'),
-        shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: Gap.l),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
-            child: Semantics(header: true, child: Text('Choose a repeater', style: t.textTheme.titleMedium)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
+          child: Semantics(header: true, child: Text('Choose a repeater', style: t.textTheme.titleMedium)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.s),
+          child: TextField(
+            key: const Key('trace-picker-search'),
+            autocorrect: false,
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search by name or ID'),
+            onChanged: (v) => setState(() => _query = v),
           ),
-          for (final c in contacts)
-            AppListTile(
-              key: Key('trace-pick-${c.publicKeyHex.substring(0, 8)}'),
-              minVerticalPadding: Gap.s,
-              leading: Icon(c.type == AdvType.room ? Icons.forum_outlined : Icons.cell_tower),
-              title: Text(c.name.isEmpty ? unnamedLabel(c.publicKeyHex, c.type == AdvType.room ? 'Room server' : 'Repeater') : c.name),
-              subtitle: Text('${c.type == AdvType.room ? 'Room server' : 'Repeater'} · ${meshId(c.publicKeyHex)}${c.lat == null ? ' · no position' : ''}'),
-              onTap: () => Navigator.of(context).pop(c),
-            ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: widget.controller,
+            key: const Key('trace-picker'),
+            padding: const EdgeInsets.only(bottom: Gap.l),
+            itemCount: shown.isEmpty ? 1 : shown.length,
+            itemBuilder: (context, i) {
+              if (shown.isEmpty) return const Padding(padding: EdgeInsets.all(Gap.l), child: Text('No repeater with that name or ID.'));
+              final c = shown[i];
+              return AppListTile(
+                key: Key('trace-pick-${c.publicKeyHex.substring(0, 8)}'),
+                minVerticalPadding: Gap.s,
+                leading: Icon(c.type == AdvType.room ? Icons.forum_outlined : Icons.cell_tower),
+                title: Text(_name(c)),
+                subtitle: Text([
+                  c.type == AdvType.room ? 'Room server' : 'Repeater',
+                  meshId(c.publicKeyHex),
+                  if (far[c] != null) units.distance(far[c]!) else if (c.lat == null) 'no position',
+                ].join(' · ')),
+                onTap: () => Navigator.of(context).pop(c),
+              );
+            },
+          ),
+        ),
+      ]),
     );
   }
 }
@@ -595,10 +652,10 @@ class _ResultCard extends StatelessWidget {
               style: t.textTheme.bodyMedium,
             ),
           ),
-        if (km == null)
+        if (km == null && unplaced.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Gap.xs),
-            child: Text('No distance: no position is known for this path.', key: const Key('trace-total'), style: t.textTheme.bodyMedium),
+            child: Text('No distance: ${unplaced.join(', ')} ${unplaced.length == 1 ? 'has' : 'have'} no known position.', key: const Key('trace-total'), style: t.textTheme.bodyMedium),
           ),
         const SizedBox(height: Gap.m),
         ToolMap(
@@ -608,7 +665,7 @@ class _ResultCard extends StatelessWidget {
           pathPins: [if (start != null) pins.first],
           semanticLabel: pins.isEmpty
               ? 'No positions are known for this path, so there is no map.'
-              : 'Map of the path: ${out.length} hops${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
+              : 'Map of the path: ${out.length} ${out.length == 1 ? 'hop' : 'hops'}${km == null ? '' : ', ${units.distance(km * 1000)} in total'}${unplaced.isEmpty ? '' : '. Not on the map, position unknown: ${unplaced.join(', ')}'}.',
         ),
         const SizedBox(height: Gap.s),
         Align(

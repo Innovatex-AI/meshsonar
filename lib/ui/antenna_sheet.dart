@@ -160,7 +160,7 @@ class _AntennaSheetState extends State<_AntennaSheet> {
     final legacy = _legacy;
     return Padding(
       key: const Key('antenna-sheet'),
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.zero,
       child: SingleChildScrollView(
         controller: widget.controller,
         padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.l),

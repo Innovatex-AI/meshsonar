@@ -25,6 +25,9 @@ import 'widgets.dart';
 import 'design/adaptive_tiles.dart';
 import '../radio/path_tools.dart' show meshId;
 
+/// Settings › Radio › Auto-connect. The star only means "connects by itself" while this is on.
+bool get autoConnectsByItself => AlertsHost.runtime.value?.prefs.autoConnect.onForeground ?? false;
+
 /// "Last connected 5 min ago", "… 30 h ago", "… 12 d ago" (the app's one wording, lib/core/time_format.dart), "… on Mar 3,
 /// 2026" after 60 days; "Last connection time unknown" when there is no time (only possible for a damaged or hand-edited
 /// file: migrated radios take the old file's time).
@@ -55,7 +58,10 @@ Future<void> showSavedRadioActions(BuildContext context, SavedRadiosStore store,
   final details = [
     [if (r.nickname != null) r.name, ?r.model].join(' · '),
     lastConnectedText(r.lastConnected, DateTime.now()),
-    if (starred) store.starPinned ? 'Connects automatically (your choice).' : 'Connects automatically (most recent radio).',
+    if (starred && !autoConnectsByItself)
+      'Your first radio. Auto-connect is off in Settings › Radio.'
+    else if (starred)
+      store.starPinned ? 'Connects automatically (your choice).' : 'Connects automatically (most recent radio).',
     if (r.publicKeyHex != null && r.publicKeyHex!.length >= 8) 'Radio ID ${meshId(r.publicKeyHex!)}',
   ].where((l) => l.isNotEmpty).join('\n');
   final a = await showAppActionSheet<_RadioAction>(
@@ -215,7 +221,7 @@ class _SavedRadioCard extends StatelessWidget {
         'Connected'
       else
         '${inRange ? 'In range · ' : ''}${lastConnectedText(r.lastConnected, now)}',
-      [if (r.nickname != null) r.name, ?r.model, if (starred) 'Auto-connect'].join(' · '),
+      [if (r.nickname != null) r.name, ?r.model, if (starred && autoConnectsByItself) 'Auto-connect'].join(' · '),
       // The antenna follows the radio: shown on its row so the person sees which setup each radio has.
       ?_antennaLine(context, r),
     ].where((l) => l.isNotEmpty).join('\n');
@@ -234,7 +240,7 @@ class _SavedRadioCard extends StatelessWidget {
           if (starred) ...[
             const SizedBox(width: Gap.xs),
             AppSymbolIcon(AppSymbols.starFill,
-                key: ValueKey('saved-radio-star-${r.id}'), size: 18, color: c.primary, semanticLabel: 'Auto-connect radio'),
+                key: ValueKey('saved-radio-star-${r.id}'), size: 18, color: c.primary, semanticLabel: autoConnectsByItself ? 'Auto-connect radio' : 'Your first radio'),
           ],
         ]),
         subtitle: Text(lines),
@@ -368,7 +374,9 @@ class _SavedRadiosScreenState extends State<SavedRadiosScreen> {
                       ),
                       const SizedBox(height: Gap.m),
                       Text(
-                        'Tap a radio to connect. The star is the one MeshSonar connects to by itself.',
+                        autoConnectsByItself
+                            ? 'Tap a radio to connect. The star is the one MeshSonar connects to by itself.'
+                            : 'Tap a radio to connect. Auto-connect is off in Settings › Radio.',
                         key: const Key('saved-radios-footer'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),

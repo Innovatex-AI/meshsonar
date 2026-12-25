@@ -237,12 +237,18 @@ class AlertsRuntime with WidgetsBindingObserver {
 
   String? _lastRadioName;
 
+  /// The Bluetooth radio on the link now, so the end of the connection can be noted with it.
+  String? _lastBleId;
+
   void _onApp() {
     final c = _app?.connected ?? false;
     if (c == _wasConnected) return;
     _wasConnected = c;
     if (!c) {
       log.add('link', 'app sees the radio gone');
+      final was = _lastBleId;
+      _lastBleId = null;
+      if (was != null) unawaited(savedRadios.recordGone(was));
       // Not released on purpose (that holds auto-connect, and _onReleased cancels a loop started here): try to get it back.
       unawaited(reconnect?.onDropped());
       // In the background: Settings > Notifications > Radio disconnected (a person releasing it does that on screen).
@@ -292,6 +298,7 @@ class AlertsRuntime with WidgetsBindingObserver {
     _keepAlive(kind, info.name);
     if (kind != RadioKind.bluetooth) return;
     log.add('connect', 'connected to "${info.name}"');
+    _lastBleId = device.id;
     String? model;
     try {
       model = _app?.radioSessions.session?.companionDetails?.model;

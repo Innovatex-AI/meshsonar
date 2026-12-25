@@ -78,7 +78,17 @@ Future<T?> showAppSheet<T>(
           showDragHandle: grabber,
           scrollableBuilder: (ctx, controller) => Theme(
             data: theme,
-            child: Material(color: theme.colorScheme.surface, child: SizedBox(width: double.infinity, child: builder(ctx, controller))),
+            child: Material(
+              color: theme.colorScheme.surface,
+              // The keyboard would cover what is pinned to the bottom, such as Log in.
+              child: Builder(
+                builder: (inner) => Padding(
+                  key: const Key('app-sheet-keyboard'),
+                  padding: EdgeInsets.only(bottom: keyboardAware ? MediaQuery.viewInsetsOf(inner).bottom : 0),
+                  child: SizedBox(width: double.infinity, child: builder(ctx, controller)),
+                ),
+              ),
+            ),
           ),
         );
       }
@@ -605,9 +615,12 @@ void showAppToast(
   if (overlay == null) return;
   dismissAppToast();
   final host = AppToastHost.maybeOf(context);
-  final anchor = host?.anchor ?? ToastAnchor.bottom;
-  final inset = host?.inset ?? (anchor == ToastAnchor.bottom ? kDefaultBottomChrome : 0);
-  final band = host?.band ?? false;
+  // A page or sheet lies over the host (a drive report over the map): the host's place would be on top of that page's
+  // headline, so the message goes to the bottom.
+  final covered = host?.anchor == ToastAnchor.top && !(ModalRoute.of(context)?.isCurrent ?? true);
+  final anchor = covered ? ToastAnchor.bottom : (host?.anchor ?? ToastAnchor.bottom);
+  final inset = covered ? Gap.l : (host?.inset ?? (anchor == ToastAnchor.bottom ? kDefaultBottomChrome : 0));
+  final band = !covered && (host?.band ?? false);
   final theme = Theme.of(context);
   final life = duration ?? (kind == AppToastKind.error || actionLabel != null ? const Duration(seconds: 5) : const Duration(milliseconds: 2500));
   late final OverlayEntry entry;

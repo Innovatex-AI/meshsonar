@@ -63,10 +63,10 @@ class HistoryRadio {
     if (history && link != null) link!.changed(r.id);
   }
 
-  HistRecord edit(int id, {int? status, int? flags}) {
+  HistRecord edit(int id, {int? status, int? flags, int? hops}) {
     final r = records[id]!;
     final n = HistRecord(
-        id: r.id, kind: r.kind, status: status ?? r.status, flags: flags ?? r.flags, snr: r.snr, hops: r.hops, key: r.key, ts: r.ts, senderTs: r.senderTs, senderName: r.senderName, text: r.text);
+        id: r.id, kind: r.kind, status: status ?? r.status, flags: flags ?? r.flags, snr: r.snr, hops: hops ?? r.hops, key: r.key, ts: r.ts, senderTs: r.senderTs, senderName: r.senderName, text: r.text);
     put(n);
     return n;
   }

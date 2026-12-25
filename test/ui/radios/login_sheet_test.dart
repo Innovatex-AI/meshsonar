@@ -38,6 +38,21 @@ Future<void> typeAndGo(WidgetTester t, String pw) async {
 }
 
 void main() {
+  testWidgets('iPhone: the keyboard pushes Log in up instead of covering it', (t) async {
+    await size(t);
+    final m = model((pw, {required guest, required route}) async => const LoginOutcome(LoginKind.noReply));
+    addTearDown(m.dispose);
+    await t.pumpWidget(MaterialApp(
+      theme: meshSonarTheme(Brightness.dark).copyWith(platform: TargetPlatform.iOS),
+      home: Builder(builder: (c) => TextButton(onPressed: () => unawaited(showLoginSheet(c, model: m)), child: const Text('open'))),
+    ));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    t.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await t.pumpAndSettle();
+    expect(t.getRect(find.byKey(const Key('login-go'))).bottom, lessThanOrEqualTo(844 - 336));
+  });
+
   testWidgets('the late answer of a cancelled login does not fail the login that followed it', (t) async {
     await size(t);
     final answers = <Completer<LoginOutcome>>[];

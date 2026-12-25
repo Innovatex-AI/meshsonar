@@ -38,8 +38,9 @@ const double kLabelMinZoomHeard = 9;
 /// Repeaters not heard this drive get a label from this zoom.
 const double kLabelMinZoom = 11;
 
-/// Longest a label gets before the ellipsis (logical px, before Dynamic Type).
-const double kLabelMaxWidth = 150;
+/// Longest a label gets before the ellipsis (logical px, before Dynamic Type). A MeshCore name has at most 32 bytes, so this
+/// holds a whole one: the map drops a name that does not fit beside its badge, it does not cut it.
+const double kLabelMaxWidth = 260;
 
 /// Placement grid cell edge.
 const double kLabelGridCell = 96;
@@ -558,7 +559,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
             pillRadius: spec.pillRadius,
             // Outline and Caps names (Map look): a slimmer halo, as the website draws them (2.5 to 3 px of SDF halo reads lighter).
             haloPx: math.min(spec.haloPx, 2.2),
-            maxWidth: spec.maxWidthPx,
+            maxWidth: math.max(spec.maxWidthPx, kLabelMaxWidth),
           ),
           size: size,
         ),
@@ -684,7 +685,7 @@ class RepeaterNameLabelsState extends State<RepeaterNameLabels> {
     final placed = placeRepeaterLabels(
       candidates: cands,
       measure: (t) {
-        final tp = LabelPainter.measureText(t, style, scaler, fontSize, detailPx: detail, maxWidth: spec.maxWidthPx);
+        final tp = LabelPainter.measureText(t, style, scaler, fontSize, detailPx: detail, maxWidth: math.max(spec.maxWidthPx, kLabelMaxWidth));
         return Size(tp.width + pad.width, tp.height + pad.height);
       },
       bounds: bounds,

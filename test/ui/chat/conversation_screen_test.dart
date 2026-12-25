@@ -19,6 +19,7 @@ import 'package:meshsonar/chat/radio_bridge.dart';
 import 'package:meshsonar/chat/reactions.dart' show reactionHash;
 import 'package:meshsonar/core/link_preview_fetch.dart';
 import 'package:meshsonar/radio/claim_radio.dart' show RemoteLogin;
+import 'package:meshsonar/ui/chat/composer.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart';
 import 'package:meshsonar/ui/chat/link_preview.dart';
 import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
@@ -379,6 +380,42 @@ void main() {
         expect(kit.service.conversation(ch.convKey)!.unread, 0, reason: 'opening marks it read');
       });
     }
+
+    testWidgets('a short chat with unread, all of it on screen: no button to the newest message (real iPhone, build 144)', (tester) async {
+      setSize(tester);
+      final ch = await kit.channel(1, 'Ohio');
+      for (var i = 0; i < 4; i++) {
+        kit.clockMs += 1000;
+        kit.incoming(ch, 'Ann', 'read $i', ts: kit.clockMs ~/ 1000);
+      }
+      kit.service.markRead(ch.convKey);
+      kit.clockMs += 1000;
+      kit.incoming(ch, 'Ann', 'the only new one', ts: kit.clockMs ~/ 1000);
+      await open(tester, ch.convKey);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('the only new one', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('conv-jump')), findsNothing);
+    });
+
+    testWidgets('opened at unread, the newest on screen: the keyboard does not hide it (real iPhone, build 144)', (tester) async {
+      setSize(tester);
+      final ch = await kit.channel(1, 'Ohio');
+      for (var i = 0; i < 30; i++) {
+        kit.clockMs += 1000;
+        kit.incoming(ch, 'Ann', 'read $i', ts: kit.clockMs ~/ 1000);
+      }
+      kit.service.markRead(ch.convKey);
+      kit.clockMs += 1000;
+      kit.incoming(ch, 'Ann', 'the only new one', ts: kit.clockMs ~/ 1000);
+      await open(tester, ch.convKey);
+      await tester.pumpAndSettle();
+      final newest = find.textContaining('the only new one', findRichText: true);
+      expect(newest, findsOneWidget);
+      tester.view.viewInsets = FakeViewPadding(bottom: 336 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(newest).dy, lessThan(tester.getTopLeft(find.byType(Composer)).dy + 1));
+    });
 
     testWidgets('a message arriving while reading older ones does not move the view; the button counts it and goes to the bottom', (tester) async {
       setSize(tester);

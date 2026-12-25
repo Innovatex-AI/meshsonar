@@ -148,7 +148,9 @@ class _TelemetryBodyState extends State<_TelemetryBody> {
   Future<void> _ask() async {
     final c = _contacts?.where((c) => c.publicKeyHex == _picked).firstOrNull;
     if (c == null) return;
-    final r = await _t.requestContact(c);
+    var r = await _t.requestContact(c);
+    // One packet lost on the way there or back is normal on a weak route: ask once more before saying "No answer".
+    if (r.status == TelemetryStatus.silent && mounted) r = await _t.requestContact(c, user: true);
     if (mounted) setState(() => _shown = r);
   }
 
@@ -433,7 +435,9 @@ class _ResultCard extends StatelessWidget {
     for (final x in r.readings) {
       if (x.kind == LppKind.gps) continue;
       final text = x.kind == LppKind.temperature ? formatTemperature(x.value!, imperial: imperial) : x.text;
-      rows.add((x.kind == LppKind.voltage ? 'Battery voltage' : x.label, text));
+      // A companion without a sensor reports the heat of its own chip on channel 1: that is not the air.
+      final chip = r.isSelf && x.kind == LppKind.temperature && x.channel == 1;
+      rows.add((x.kind == LppKind.voltage ? 'Battery voltage' : chip ? 'Temperature inside the radio' : x.label, text));
     }
     String? where;
     if (pos != null) {

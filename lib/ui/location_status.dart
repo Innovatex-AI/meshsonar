@@ -61,12 +61,27 @@ class LocationNoteBanner extends StatelessWidget {
 }
 
 /// "Last known location, 2 d ago": shown on a map while the position it opened on is not a live fix.
-class PhoneFixNoteChip extends StatelessWidget {
+class PhoneFixNoteChip extends StatefulWidget {
   final AppState state;
   const PhoneFixNoteChip({super.key = const Key('phone-fix-note'), required this.state});
 
   @override
+  State<PhoneFixNoteChip> createState() => _PhoneFixNoteChipState();
+}
+
+class _PhoneFixNoteChipState extends State<PhoneFixNoteChip> {
+  @override
+  void initState() {
+    super.initState();
+    // The phone may have lain still, or come from another tab: ask for the position now instead of waiting for a move.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.state.refreshOldFix();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final text = state.phoneFixNote;
     if (text == null || state.driving) return const SizedBox.shrink();
     return PhoneFixNotePill(text: text);

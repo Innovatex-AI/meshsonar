@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../app.dart';
+import '../claims/my_radios_screen.dart';
 import 'about_section.dart';
 import 'account_card.dart';
 import 'account_section.dart';
@@ -143,8 +144,12 @@ String settingsPageCaption(BuildContext context, String id) {
 }
 
 /// Opens page [id] over Settings; [highlight] is the row to scroll to and tint.
+///
+/// My radios has one page: the list with its claim buttons. The rows page of `claims` shows only while claiming is not
+/// possible yet, because it says why.
 Future<void> openSettingsPage(BuildContext context, String id, {String? highlight}) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => SettingsPageScreen(pageId: id, highlight: highlight)),
+      MaterialPageRoute<void>(
+          builder: (_) => id == 'claims' && AppScope.read(context).nodeClaimsEnabled ? const MyRadiosScreen() : SettingsPageScreen(pageId: id, highlight: highlight)),
     );
 
 /// The first-level row that opens a page. Anchor id and key: `page-<id>`.

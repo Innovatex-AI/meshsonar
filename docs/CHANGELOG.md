@@ -3,8 +3,18 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 145]
+## [1.0.26+145] — 2026-12-25 — What the tests on a real iPhone and a V4 found
 
+- **GPS while standing still**: a phone that lies still is no longer called "GPS lost". iOS sends no new positions then. A moving phone without GPS still says so after 8 seconds.
+- **Repeater login**: the keyboard no longer covers Log in.
+- **Repeater admin**: the last try of every read goes by flood and learns a new route, so a stale route no longer ends in "No answer". Telemetry asks twice. A command that was sent and got no reply says "No answer", not "Not sent". The header shows the short firmware version.
+- **Check all** in My repeaters: a late answer counts, and the name and number shown belong together.
+- **Chat**: the newest message stays in view when the keyboard opens. The button to the newest message shows only when there is something below. A message sent on a MeshSonar radio shows how many repeaters heard it. Pings on a wardrive channel have day lines.
+- **Map**: choosing another region moves the map there. An open map gets a fresh position by itself. Repeater names are shown whole.
+- **Trace**: choosing a hop has a search and lists the nearest first.
+- **My radios** is one page. A repeater's page has one admin button. Settings has one search.
+- **Messages that cover things**: "Uploaded" no longer lies over the headline of a drive report.
+- **Plain words**: "Temperature inside the radio" for a chip's heat; auto-connect texts follow the switch; the leaderboard no longer says you are not on it; My repeaters says that observers heard it; 0 relays are left out; the drive panel and the report count pings the same way.
 - **Planner, Radio and trees**: the US / Canada or EU / UK radio is left out when the region already uses it. It was listed twice and the second could not be picked.
 - **Planner maps** no longer have the "…" button of the Map tab. It said "What's here" but dropped a spot in the middle of the map, or did nothing. "Add a spot" and "Use the middle of the map" do that in words.
 - **Repeater admin, Duty cycle** reads "50%", not "50.0% %", and can be changed. Save was refused until you removed the decimals the page itself had filled in.

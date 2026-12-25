@@ -291,11 +291,10 @@ class LogButton extends StatelessWidget {
   const LogButton({super.key = const Key('open-log'), required this.state});
   @override
   Widget build(BuildContext context) {
-    final n = state.pingCount;
     return DrivePanelRow(
       icon: Icons.receipt_long_rounded,
       label: 'Ping log',
-      value: n == 0 ? 'No pings yet' : '$n ${n == 1 ? 'ping' : 'pings'}',
+      value: pingLogLine(state),
       onTap: () => openPingLog(context),
     );
   }

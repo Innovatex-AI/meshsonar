@@ -390,16 +390,19 @@ class MyRepeaterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') ? checkup : null;
+    // "Down: Not heard for 3 days" is left out: the pill and the first line say it, with the exact age.
+    final cu = checkup != null && (checkup!.verdict == 'attention' || checkup!.verdict == 'down') && !checkup!.headline.startsWith('Not heard') ? checkup : null;
     final mutedText = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final r = row;
     final s = ownerStatusOf(r, clock());
     final ck = check;
     // The check line carries the battery when it is the newer reading.
     final checkHasBattery = ck?.volts != null && (checkup?.batteryAt == null || !checkup!.batteryAt!.isAfter(ck!.at.add(const Duration(minutes: 1))));
-    final heard = r.lastHeardAt == null ? 'Never heard' : 'Heard ${relativeTime(r.lastHeardAt, now: clock())}';
+    // Said with "observers": the person's own radio keeps its own time for the same repeater (Contacts), and the two differ.
+    final heard = r.lastHeardAt == null ? 'Never heard by an observer' : 'Observers heard it ${relativeTime(r.lastHeardAt, now: clock())}';
     final figures = dotJoin([
-      if (r.relays24h != null) '${groupInt(r.relays24h!)} relayed in 24 h',
+      // 0 is what the observers see on message routes, not what the repeater did: it can send thousands of packets a day unseen.
+      if (r.relays24h != null && r.relays24h! > 0) '${groupInt(r.relays24h!)} relayed in 24 h',
       if (uptimePercent(r.uptime7d) != null) '${uptimePercent(r.uptime7d)}% up over 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
       if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',

@@ -340,7 +340,8 @@ class ChatController extends ChangeNotifier {
       if (m.contains('unknown channel')) return const SendAttempt.failed('This channel was deleted.');
       return SendAttempt.failed('Could not send: $m');
     } catch (e) {
-      return SendAttempt.failed('Could not queue the message: $e');
+      debugPrint('chat: message not saved: $e');
+      return const SendAttempt.failed('The message was not saved. Try again.');
     }
   }
 

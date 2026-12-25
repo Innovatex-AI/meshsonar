@@ -438,6 +438,7 @@ class ChatHistoryBook implements RadioHistoryBook {
         historyId: r.id,
         filed: at == null ? FiledTime.waited : FiledTime.radio,
         onRadio: !r.viaApp,
+        repeatsHeard: _heardBy(r, kind),
       );
       if (!_msgs.insertInbound(m)) return;
       _lastFiled = filed;
@@ -484,7 +485,16 @@ class ChatHistoryBook implements RadioHistoryBook {
     return (state: MessageState.sent, route: route, reason: null);
   }
 
+  /// How many repeaters the radio heard send a channel message on. Firmware 2.4.3 and older only says that one did.
+  static int _heardBy(HistRecord r, ConvKind kind) =>
+      kind != ConvKind.channel || r.status != HistStatus.heard ? 0 : ((r.hops ?? 0) > 0 ? r.hops! : 1);
+
   void _status(ChatMessage row, HistRecord r, ConvKind kind, int now) {
+    final heardBy = _heardBy(r, kind);
+    if (heardBy > row.repeatsHeard) {
+      _msgs.update(row.id, repeatsHeard: heardBy);
+      _events.add(ChatEvent.updated(row.convKey, row.id));
+    }
     if (row.state == MessageState.acked) return;
     if (row.filed == FiledTime.phone) {
       // Sent from this phone: the outbox knows more, except a confirmation that came while the phone was away.

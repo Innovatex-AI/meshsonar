@@ -282,6 +282,15 @@ class SavedRadiosStore extends ChangeNotifier {
     await _save();
   }
 
+  /// The link to [id] ended: "Last connected" counts from here, not from when it began.
+  Future<void> recordGone(String id) async {
+    await load();
+    final i = _radios.indexWhere((r) => r.id == id);
+    if (i < 0) return;
+    _radios[i] = _radios[i].copyWith(lastConnected: clock());
+    await _save();
+  }
+
   /// The person disconnected or handed the radio over on purpose.
   Future<void> holdAutoConnect() async {
     await load();
