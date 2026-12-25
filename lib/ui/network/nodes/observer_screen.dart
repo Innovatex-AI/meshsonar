@@ -283,14 +283,16 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     // A missing reading breaks the line: anything wider than one and a half steps is a gap.
     final gap = m.fiveMinute ? const Duration(minutes: 8) : const Duration(minutes: 95);
     final reboots = [for (final s in m.samples) if (s.rebooted) (s.at, Theme.of(context).colorScheme.error)];
-    Widget chart(String id, String title, String unit, List<ChartSeries> series, String Function(ObserverSample) cell, {double? ref, String? refLabel}) {
+    Widget chart(String id, String title, String unit, List<ChartSeries> series, List<String> Function(ObserverSample) cells, {double? ref, String? refLabel}) {
       final pts = series.expand((s) => s.points).toList();
       final last = series.first.points.isEmpty ? null : series.first.points.reduce((a, b) => b.$1.isAfter(a.$1) ? b : a);
       return ChartFrame(
         id: id,
         title: title,
         summary: last == null ? 'No readings.' : 'Latest ${last.$2.toStringAsFixed(1)} $unit at ${_time(last.$1)}; ${pts.length} readings.',
-        table: ChartTable(head: const ['Time', 'Value'], rows: [for (final s in m.samples.reversed.take(96)) [_time(s.at), cell(s)]]),
+        table: ChartTable(
+            head: ['Time', if (series.length > 1) for (final s in series) '${s.name}, $unit' else '$title, $unit'],
+            rows: [for (final s in m.samples.reversed.take(96)) [_time(s.at), ...cells(s)]]),
         // The dashed line is named in the caption under the chart, never on top of the data line.
         caption: '${ref == null || refLabel == null ? '' : 'Dashed line: $refLabel (${trimNumber(ref, 1)} $unit). '}'
             'One reading every ${m.fiveMinute ? '5 minutes' : 'hour'}, times in ${zoneLabel()}. Gaps are missing readings; red ticks are restarts.',
@@ -309,7 +311,7 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
     return [
       NodeSection(id: 'observer-metrics', title: 'Last 24 hours', children: [
         if (nf.isNotEmpty)
-          chart('obs-noise', 'Noise floor', 'dBm', [ChartSeries(name: 'Noise floor', points: nf, color: pal[0])], (s) => v(s.noiseReading, 0),
+          chart('obs-noise', 'Noise floor', 'dBm', [ChartSeries(name: 'Noise floor', points: nf, color: pal[0])], (s) => [v(s.noiseReading, 0)],
               ref: -100, refLabel: 'interference above this'),
         if (tx.isNotEmpty || rx.isNotEmpty)
           chart(
@@ -320,11 +322,11 @@ class _ObserverPageBodyState extends State<ObserverPageBody> {
                 if (tx.isNotEmpty) ChartSeries(name: 'Sending', points: tx, color: pal[1]),
                 if (rx.isNotEmpty) ChartSeries(name: 'Receiving', points: rx, color: pal[0]),
               ],
-              (s) => '${v(s.airtimeTxPct)} / ${v(s.airtimeRxPct)}',
+              (s) => [if (tx.isNotEmpty) v(s.airtimeTxPct), if (rx.isNotEmpty) v(s.airtimeRxPct)],
               ref: m.dutyCycleWarnPct,
               refLabel: 'duty limit'),
-        if (pk.isNotEmpty) chart('obs-packets', 'Packets received', 'packets', [ChartSeries(name: 'Packets', points: pk, color: pal[2])], (s) => s.packetsRx == null ? '—' : '${s.packetsRx}'),
-        if (bt.isNotEmpty) chart('obs-battery', 'Battery', 'V', [ChartSeries(name: 'Battery', points: bt, color: pal[3])], (s) => s.batteryMv == null ? '—' : voltsText(s.batteryMv!)),
+        if (pk.isNotEmpty) chart('obs-packets', 'Packets received', 'packets', [ChartSeries(name: 'Packets', points: pk, color: pal[2])], (s) => [v(s.packetsRx?.toDouble(), 0)]),
+        if (bt.isNotEmpty) chart('obs-battery', 'Battery', 'V', [ChartSeries(name: 'Battery', points: bt, color: pal[3])], (s) => [v(s.batteryMv == null ? null : s.batteryMv! / 1000, 2)]),
       ]),
     ];
   }

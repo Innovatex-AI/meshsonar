@@ -880,6 +880,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         controller: scroll,
         current: _draft.params ?? c.params,
         regionPreset: widget.host.regionPreset,
+        presetUnknown: widget.host.regionPresetUnknown,
         regionName: widget.host.regionName,
         source: _source,
       ),
@@ -1106,9 +1107,12 @@ class FrequencySheet extends StatefulWidget {
   final ScrollController controller;
   final RadioParams current;
   final RadioPreset? regionPreset;
+
+  /// The server has not answered yet, so whether the region has a preset is not known.
+  final bool presetUnknown;
   final String? regionName;
   final CommunityPresetSource source;
-  const FrequencySheet({super.key, required this.controller, required this.current, required this.regionPreset, required this.regionName, required this.source});
+  const FrequencySheet({super.key, required this.controller, required this.current, required this.regionPreset, this.presetUnknown = false, required this.regionName, required this.source});
 
   @override
   State<FrequencySheet> createState() => _FrequencySheetState();
@@ -1194,7 +1198,10 @@ class _FrequencySheetState extends State<FrequencySheet> {
         Text('Nothing changes on the radio until you press Save to radio.', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         RadioGroup<_Choice>(
           groupValue: _choice,
-          onChanged: (v) => setState(() => _choice = v ?? _choice),
+          onChanged: (v) {
+            setState(() => _choice = v ?? _choice);
+            if (_choice == _Choice.community && _list == null && !_loading) unawaited(_load());
+          },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             RadioListTile<_Choice>(
               key: const Key('setup-choice-region'),
@@ -1203,7 +1210,7 @@ class _FrequencySheetState extends State<FrequencySheet> {
               enabled: preset != null,
               title: Text(preset == null ? 'The region’s preset' : '${widget.regionName ?? 'Region'}: ${preset.name}'),
               subtitle: preset == null
-                  ? const Text('Not available for this region.')
+                  ? Text(widget.presetUnknown ? 'Not loaded yet. Check your connection.' : 'Not available for this region.')
                   : Text(RadioParams.fromMhz(freqMhz: preset.freqMhz, bwKhz: preset.bwKhz, sf: preset.sf, cr: preset.cr).label),
             ),
             RadioListTile<_Choice>(
@@ -1252,7 +1259,7 @@ class _FrequencySheetState extends State<FrequencySheet> {
             style: OutlinedButton.styleFrom(minimumSize: const Size(kToolTarget, kToolTarget)),
             onPressed: _load,
             icon: const Icon(Icons.public),
-            label: Text(_error == null ? 'Load the community list' : 'Try again'),
+            label: const Text('Try again'),
           ),
         ]),
       );

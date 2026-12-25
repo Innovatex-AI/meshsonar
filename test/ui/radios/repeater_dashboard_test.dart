@@ -406,6 +406,21 @@ void main() {
       expect(d.rig.rep.rebootCount, 1);
     });
 
+    adminTest('Sync clock on a repeater that is ahead offers the restart that sets it back, and does both', (tester) async {
+      final d = await openDash(tester);
+      d.rig.rep.clockOffsetSecs = 900;
+      await tester.ensureVisible(find.byKey(const Key('act-sync-clock')));
+      await tester.tap(find.byKey(const Key('act-sync-clock')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('act-sync-clock-confirm')));
+      await pumpUntil(tester, () => find.byKey(const Key('act-clock-back-confirm')).evaluate().isNotEmpty);
+      await frames(tester);
+      expect(d.rig.rep.rebootCount, 0, reason: 'asked first');
+      await tester.tap(find.byKey(const Key('act-clock-back-confirm')));
+      await pumpUntil(tester, () => d.rig.rep.rebootCount == 1 && d.rig.rep.clockOffsetSecs.abs() < 5);
+      expect(d.rig.rep.clockOffsetSecs.abs(), lessThan(5));
+    });
+
     adminTest('a frequency the firmware reports as 910.5250244 reads 910.525 MHz', (tester) async {
       final d = await openDash(tester);
       expect(shownValue(settingFor('radio')!, '910.5250244,62.5,7,5'), '910.525 MHz, 62.5 kHz, SF7, CR5');

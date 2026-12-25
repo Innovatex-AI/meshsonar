@@ -472,7 +472,7 @@ void main() {
     testWidgets('says what a report does, sends {reason, note} once and shows the receipt', (t) async {
       await openReport(t);
       expect(find.byKey(const Key('report-explainer')), findsOneWidget);
-      expect(find.textContaining('you do not need an account'), findsOneWidget);
+      expect(find.textContaining('you need no account'), findsOneWidget);
       await t.tap(find.byKey(const Key('report-reason-harassment')));
       await t.enterText(find.byKey(const Key('report-note')), 'rude');
       await t.ensureVisible(find.byKey(const Key('report-send')));
@@ -571,6 +571,9 @@ void main() {
       await t.pumpWidget(app(const ChannelSearchScreen(baseUrl: base, regionSlug: 'cmh', debounce: Duration(milliseconds: 10))));
       await settle(t);
       expect(find.byKey(const Key('channel-search-hint')), findsOneWidget);
+      // On the app bar itself: no box or focus ring that runs into the edge of the screen.
+      final look = t.widget<InputDecorator>(find.descendant(of: find.byKey(const Key('channel-search-field')), matching: find.byType(InputDecorator))).decoration;
+      expect((look.filled, look.focusedBorder, look.enabledBorder), (false, InputBorder.none, InputBorder.none));
       await t.enterText(find.byKey(const Key('channel-search-field')), 't');
       await settle(t);
       expect(s.at('/v1/messages/search'), isEmpty);

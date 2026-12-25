@@ -206,12 +206,14 @@ void main() {
       await openNotifications(tester, Harness());
       await showSetting(tester, 'notif-test');
       await tester.tap(find.byKey(const Key('notif-test')));
-      await tester.pump(const Duration(seconds: 4));
-      expect(find.text('Notifications are not allowed yet.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Notifications are not allowed yet.'), findsOneWidget, reason: 'said at once, not after 3 seconds');
       expect(s.fake.shown, isEmpty);
       await tester.pump(const Duration(seconds: 10));
       s.fake.state = NotificationPermission.granted;
       await tester.tap(find.byKey(const Key('notif-test')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Coming in 3 seconds.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       expect(s.fake.shown, hasLength(1));
       await tester.pump(const Duration(seconds: 10));

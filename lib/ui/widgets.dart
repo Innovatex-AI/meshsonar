@@ -1,4 +1,6 @@
 // Small shared widgets and formatters. Public names here are used by other screens: keep them stable.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
@@ -202,6 +204,34 @@ class ErrorBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Checks a form's fields. A field with a mistake may be far above the button that was pressed, so the page goes to the topmost one.
+bool formOk(GlobalKey<FormState> form) {
+  final bad = form.currentState?.validateGranularly();
+  if (bad == null || bad.isEmpty) return bad != null;
+  double top(FormFieldState<Object?> f) => (f.context.findRenderObject() as RenderBox).localToGlobal(Offset.zero).dy;
+  final first = bad.reduce((a, b) => top(a) <= top(b) ? a : b);
+  unawaited(Scrollable.ensureVisible(first.context, alignment: 0.2, duration: const Duration(milliseconds: 250)));
+  return false;
+}
+
+/// Shown where a feature waits on this phone being set up: says so and sets it up on the spot.
+class SetUpPhoneFirst extends StatelessWidget {
+  final AppState state;
+  const SetUpPhoneFirst(this.state, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        if (state.keySetupError != null && !state.keyBusy) ErrorBanner(state.keySetupError!) else const Text('Set this phone up first.'),
+        const SizedBox(height: Gap.s),
+        FilledButton(
+          key: const Key('set-up-phone'),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: state.keyBusy ? null : () => state.requestKey(name: AppState.autoKeyName),
+          child: Text(state.keyBusy ? 'Setting up…' : 'Set up this phone now'),
+        ),
+      ]);
 }
 
 /// Small section heading for lists ("Nearby radios", "No radio?").

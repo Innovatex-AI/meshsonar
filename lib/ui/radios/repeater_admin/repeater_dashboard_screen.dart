@@ -487,7 +487,19 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> with 
     );
     if (go != true || !mounted) return;
     try {
-      final r = await c.syncClock();
+      var r = await c.syncClock();
+      if (!mounted) return;
+      if (identical(r, RepeaterAdminSession.clockIsAhead)) {
+        final back = await showAppActionSheet<bool>(
+          context,
+          title: 'Restart it to set the clock back?',
+          message: 'Its clock is ahead, and a repeater only sets it back with a restart. It stops repeating for a few seconds. Then the clock is set to your radio\'s time.',
+          actions: const [AppAction('Restart and set the clock', true, destructive: true, key: Key('act-clock-back-confirm'))],
+        );
+        if (back != true || !mounted) return;
+        showAppToast(context, 'Restarting the repeater. This takes up to a minute and a half.');
+        r = await c.setClockBack();
+      }
       if (mounted) showAppToast(context, r.ok ? 'Clock set.' : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
     } on AdminException catch (e) {
       if (mounted) showAppToast(context, e.message, kind: AppToastKind.error);

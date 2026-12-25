@@ -129,7 +129,7 @@ void main() {
       expect(find.text('Transmissions'), findsNothing);
       expect(find.textContaining('Data span'), findsNothing);
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-unique'))).data, '211');
-      expect(t.widget<Text>(find.byKey(const Key('overview-stat-signal'))).data, '4.52 dB');
+      expect(t.widget<Text>(find.byKey(const Key('overview-stat-signal'))).data, '4.5 dB');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-hops'))).data, '2.5');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-channels'))).data, '7');
       expect(t.widget<Text>(find.byKey(const Key('overview-stat-size'))).data, '61 bytes');
@@ -261,7 +261,7 @@ void main() {
       expect(seen.where((u) => u.path == '/v1/status'), hasLength(1), reason: 'one call');
       expect(t.widget<Text>(find.byKey(const Key('status-overall'))).data, 'Partly working');
       expect(find.text('MeshSonar observers'), findsOneWidget, reason: 'named by the app on an older server');
-      expect(t.widget<Text>(find.byKey(const Key('status-source-line-first_party_mqtt'))).data, contains('1,200 packets in the last hour'));
+      expect(t.widget<Text>(find.byKey(const Key('status-source-line-first_party_mqtt'))).data, contains('1,200 packets in the last full hour'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('last hour not counted yet'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-phones'))).data, contains('not heard yet'));
       expect(t.widget<Text>(find.byKey(const Key('status-source-line-outside_live'))).data, contains('45 of 49 connected'));

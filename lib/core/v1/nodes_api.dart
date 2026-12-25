@@ -27,6 +27,7 @@ import '../region_repeaters_api.dart' show RegionRepeater, RegionRepeaters, Repe
 import '../repeater_detail_api.dart';
 import 'network_api.dart' show NetworkReadSource;
 import 'packet_models.dart' show PacketHop, PacketNode, PacketObserver, PacketPosition;
+import 'seen_names.dart';
 import 'v1_client.dart';
 import '../hop_words.dart';
 
@@ -205,6 +206,7 @@ class NodeRow {
     final u = j['usefulness'] is Map ? j['usefulness'] as Map : null;
     final b = j['battery'] is Map ? j['battery'] as Map : null;
     final c = j['clock'] is Map ? j['clock'] as Map : null;
+    SeenNames.put(key, _s(j['name']));
     return NodeRow(
       key: key,
       prefix: _s(j['prefix'])?.toLowerCase() ?? key.substring(0, key.length.clamp(0, 2)),
@@ -262,6 +264,9 @@ class NodeListPage {
   final Map<String, int> roleCounts, statusCounts;
   final Map<String, V1Source> sources;
   final int? approxTotal;
+
+  /// How old the list was when the server sent it ([V1Meta.age]).
+  final Duration age;
   const NodeListPage({
     required this.rows,
     this.next,
@@ -272,8 +277,12 @@ class NodeListPage {
     this.statusCounts = const {},
     this.sources = const {},
     this.approxTotal,
+    this.age = Duration.zero,
   });
 }
+
+/// A stored list older than this is asked for once more, [staleListAgain] later: the server has a new one by then.
+const Duration staleListAge = Duration(minutes: 2), staleListAgain = Duration(seconds: 4);
 
 Map<String, int> _ints(Object? v) => {
       if (v is Map)
@@ -951,6 +960,7 @@ class ObserverRow {
   static ObserverRow? tryParse(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
     final id = j['id'] as String;
+    SeenNames.put(id, _s(j['name']));
     return ObserverRow(
       id: id,
       name: _s(j['name']) ?? id,
@@ -1001,9 +1011,12 @@ class ObserverListPage {
   final RegionDataStatus? status;
   final Map<String, V1Source> sources;
 
-  /// When the phone got this answer (for "Updated X ago"); null when unknown.
+  /// How old the list was when the server sent it ([V1Meta.age]).
+  final Duration age;
+
+  /// When the server made this list (for "Updated X ago"); null when unknown.
   final DateTime? loadedAt;
-  const ObserverListPage({required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.loadedAt});
+  const ObserverListPage({required this.rows, this.next, this.source = NetworkReadSource.v1, this.offlineAsOf, this.status, this.sources = const {}, this.age = Duration.zero, this.loadedAt});
 }
 
 /// The order of the Observers list (Round 2 N-U4): online, then stale, then offline, and within each the newest
@@ -1208,6 +1221,7 @@ class NodesApi {
           statusCounts: _ints(env.meta.raw['statusCounts']),
           sources: env.meta.sources,
           approxTotal: env.page?.approxTotal,
+          age: env.offlineAsOf == null ? env.meta.age : Duration.zero,
         );
       } on V1NotLive {
         // fall through
@@ -1324,8 +1338,9 @@ class NodesApi {
     try {
       final env = await v1.getPage('observers', ObserverRow.tryParse,
           query: {'kind': kinds.isEmpty ? null : kinds.join(','), 'status': statuses.isEmpty ? null : statuses.join(',')}, cursor: cursor, limit: limit);
+      final age = env.offlineAsOf == null ? env.meta.age : Duration.zero;
       return ObserverListPage(
-          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, loadedAt: v1.clock().toUtc());
+          rows: env.data, next: env.page?.next, offlineAsOf: env.offlineAsOf, status: env.meta.status, sources: env.meta.sources, age: age, loadedAt: v1.clock().toUtc().subtract(age));
     } on V1NotLive {
       final (body, asOf) = await _legacyGet('region-observers');
       final o = RegionObservers.fromJson(body);

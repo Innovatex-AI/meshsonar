@@ -3,6 +3,30 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 142]
+
+- **Observer and node lists say their real age.** The server hands out a stored list of up to 15 minutes old while it makes a new one. The app said "Updated just now" over it. It now shows the real age and fetches the new list once, 4 seconds later.
+- **Coming back to a page that is over 5 minutes old loads it again**: nodes, observers, analytics, Status and My repeaters. They used to keep the old list until you pulled it down. Nothing is polled while a page stays in front. A failed refresh of My repeaters keeps the list instead of replacing it with an error.
+- **"Show on the live map" of an observer** opens the map on that observer with only what it hears. It used to open the plain Live map.
+- **Packet filters find observers and nodes by name.** Type a part of the name and pick it. The filter's chip says the name, not the ID.
+- **Clocks** give how far a clock is off now, as the website does. A repeater whose clock went wrong this week read "0 s slow · Clock not set".
+- Trace path: "Pick on the map" shows the hops the path already has and numbers the next ones after them.
+- Trace path: a hop shows only the moves it can make, so long repeater names fit.
+- **A repeater whose clock is ahead** can be set right: Sync clock offers a restart that clears the clock and then sets it. MeshCore never sets a clock backwards, so before this the page only said no.
+- An observer's tables name their columns and units (Sending and Receiving were one column called "Value").
+- Sheets use the full width: the Rx log filter's Done is at the right edge, short packet details are no longer indented. The value of a planner fact and Refresh on the key card are at the right edge too.
+- A Log in button that waits for a password can be read (it was white on pale grey, near black on dark). Average signals have one decimal.
+- Packets heard without a repeater say "0 hops". They said "heard direct · Direct", one word with two meanings.
+- Search in messages and in the channel log: the field sits on the bar. Its box ran into the top and right edge of the screen.
+- Status names the last full hour; free IDs are counted in bytes like the rest of that page.
+- **A phone that is not set up is set up where you need it**: on both claim pages, My radios, Run an observer, the public profile and Phones on this account. They used to send you to Settings.
+- **A form with a mistake goes to the field that has it.** On a feed, Test and Save did nothing you could see when the field was further up.
+- Send a test notification says at once that it is coming, or that notifications are not allowed. It was silent for 3 seconds.
+- **Frequency settings**: the community presets load when you pick them, with the USA and Canada first. They needed one more button and began with Australia. A region preset that has not loaded says so.
+- Report a message says in two lines who gets the report and what they can do.
+- Map filters: the line says how many coverage cells are shown. The total beside it changed with the time filter and is gone.
+- Map style and filters: buttons that wrap to a second line no longer touch the line above.
+
 ## [1.0.26+141] — 2026-12-24 — Shorter screens, and what pressing every control found
 
 Nothing was taken away: rare rows and long explanations moved behind a closed line on the same page.

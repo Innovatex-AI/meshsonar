@@ -43,7 +43,7 @@ import '../network_context.dart';
 import '../network_share.dart';
 import '../packets/packet_detail_screen.dart' show NetworkPacketScreen;
 import '../keep_loaded.dart';
-import '../packets/packet_ui.dart' show HopConfidenceBadge, plainServerText, snrText;
+import '../packets/packet_ui.dart' show avgSnrText, HopConfidenceBadge, plainServerText, snrText;
 import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLabel;
 import '../tools/prefix_tool_screen.dart';
 import 'node_routes.dart';
@@ -289,7 +289,7 @@ class NodePageBody extends StatelessWidget {
       if (h.packetsToday != null) KvRow('Packets today', groupInt(h.packetsToday!)),
       if (h.relayed1h != null) KvRow('Relayed last hour', groupInt(h.relayed1h!)),
       if (h.relayed24h != null) KvRow('Relayed in 24 h', groupInt(h.relayed24h!)),
-      if (h.avgSnr != null) KvRow('Average SNR', snrText(h.avgSnr)),
+      if (h.avgSnr != null) KvRow('Average SNR', avgSnrText(h.avgSnr)),
       if (h.avgHops != null) KvRow('Average hops', h.avgHops!.toStringAsFixed(1)),
       if (h.heard24h != null) KvRow('Heard (24 h)', shareText(h.heard24h!)),
       if (h.heard7d != null) KvRow('Heard (7 d)', shareText(h.heard7d!), valueKey: const Key('node-heard-7d')),
@@ -350,7 +350,7 @@ class NodePageBody extends StatelessWidget {
         id: 'snr',
         title: 'Signal trend',
         collapsible: true,
-        summary: 'Latest ${snrText(snr.last.$2)} on ${day(snr.last.$1)} · ${snr.length} ${snr.length == 1 ? 'day' : 'days'} with readings',
+        summary: 'Latest ${avgSnrText(snr.last.$2)} on ${day(snr.last.$1)} · ${snr.length} ${snr.length == 1 ? 'day' : 'days'} with readings',
         summaryKey: const Key('node-snr-latest'),
         children: [SnrTrendCard(daily: [for (final s in a.snrTrend) DailySnr(s.$1, s.$2, s.$3)])],
       ));
@@ -372,7 +372,7 @@ class NodePageBody extends StatelessWidget {
             observerKindLabel(h.observer.kind),
             h.direct ? 'heard directly' : 'heard through relays',
             '${groupInt(h.packets)} ${h.packets == 1 ? 'packet' : 'packets'}',
-            if (h.avgSnr != null) 'average ${snrText(h.avgSnr)}',
+            if (h.avgSnr != null) 'average ${avgSnrText(h.avgSnr)}',
             if (h.bestSnr != null) 'best ${snrText(h.bestSnr)}',
             if (h.lastAt != null) 'last ${relativeTime(h.lastAt)}',
           ].join(' · ')),
@@ -393,7 +393,7 @@ class NodePageBody extends StatelessWidget {
             title: Text(readableName(n.label), maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text([
               if (n.count != null) '${groupInt(n.count!)} ${n.count == 1 ? 'packet' : 'packets'}',
-              if (n.avgSnr != null) snrText(n.avgSnr),
+              if (n.avgSnr != null) avgSnrText(n.avgSnr),
               if (n.distanceKm != null) distanceText(context, n.distanceKm!),
               if (n.kinds.isNotEmpty) n.kinds.join(', '),
             ].join(' · ')),
@@ -443,13 +443,13 @@ class NodePageBody extends StatelessWidget {
 
   Widget _clock(BuildContext context, NodeDetail d, NodeClock? c) {
     final sev = c?.severity ?? d.clockSeverity ?? 'no_clock';
-    final skew = c?.skewS ?? d.clockSkewS;
+    final skew = c?.skewRecentS ?? c?.skewS ?? d.clockSkewS;
     final drift = c?.driftSPerDay ?? d.clockDriftSPerDay;
     return NodeSection(id: 'clock', title: 'Clock', collapsible: true, summary: [clockSeverityLabel(sev), if (skew != null) skewText(skew)].join(' · '), children: [
       KvRow('Clock', clockSeverityLabel(sev), valueKey: const Key('node-clock')),
       if (skew != null) KvRow('Offset', skewText(skew)),
       if (drift != null) KvRow('Drift', driftText(drift)),
-      if (c?.bimodal == true) const KvRow('Note', 'Two different clocks seem to announce this key'),
+      if (c?.bimodal == true) const KvRow('Note', 'It jumps between two times, so it probably restarts without a clock'),
     ]);
   }
 

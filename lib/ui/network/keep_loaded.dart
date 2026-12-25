@@ -30,7 +30,8 @@ mixin KeepLoaded<W extends StatefulWidget, T> on State<W> {
     page = _first();
   }
 
-  Future<void> reload() async {
+  /// [quiet]: a failure is not shown (nobody asked for this refresh).
+  Future<void> reload({bool quiet = false}) async {
     if (_kept == null) {
       final f = _first();
       setState(() {
@@ -52,7 +53,7 @@ mixin KeepLoaded<W extends StatefulWidget, T> on State<W> {
         page = SynchronousFuture(v);
       });
     } catch (e) {
-      if (mounted && gen == _gen) showAppToast(context, refreshFailedText(e));
+      if (mounted && gen == _gen && !quiet) showAppToast(context, refreshFailedText(e));
     }
   }
 }

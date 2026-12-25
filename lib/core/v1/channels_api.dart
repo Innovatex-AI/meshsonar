@@ -274,9 +274,8 @@ const Map<String, String> reportReasons = {
 
 /// The site's own sentence about what a report does (message-row.tsx REPORT_EXPLAINER).
 const String reportExplainer =
-    "A report sends this message's id, the reason and your note to MeshSonar's moderators. They read it and can hide the "
-    'message on this site; the radio packet itself stays in the packet record. Reports are not shown to anyone else, and '
-    'you do not need an account. One connection can send 10 reports an hour.';
+    "MeshSonar's moderators get this message, your reason and your note. They can hide the "
+    "message in the app and on the website. Nobody else sees your report, and you need no account.";
 
 /// What `POST /v1/messages/{id}/report` answers.
 class ReportReceipt {

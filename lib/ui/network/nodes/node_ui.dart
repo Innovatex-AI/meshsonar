@@ -11,6 +11,7 @@ import '../../../core/time_format.dart';
 import '../../../core/v1/nodes_api.dart';
 import '../../app.dart';
 import '../../design/app_surfaces.dart' show showAppToast;
+import '../../drive/drive_clock.dart' show UiForeground;
 import '../network_context.dart';
 import '../../../radio/path_tools.dart' show unnamedLabel;
 
@@ -299,12 +300,16 @@ class FavouriteStar extends StatelessWidget {
 
 /// "Updated 5 min ago · pull to refresh" at the top of a list that loads once and does not poll (Round 2 N-U11):
 /// the rows say "heard 22 min ago" as of the load, so a list left open says how old it is. Ticks on its own.
+/// Coming back to a page (another tab, the page above it closed, the app opened again) that is older than [oldAfter] calls
+/// [onReturn], which loads it again without a word when that fails. A page that stays in front is never polled.
 class UpdatedLine extends StatefulWidget {
   /// When the list was loaded; null shows nothing.
   final DateTime? at;
   final DateTime Function() clock;
   final EdgeInsetsGeometry padding;
-  const UpdatedLine({super.key, required this.at, this.clock = DateTime.now, this.padding = const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0)});
+  final VoidCallback? onReturn;
+  static const Duration oldAfter = Duration(minutes: 5);
+  const UpdatedLine({super.key, required this.at, this.clock = DateTime.now, this.onReturn, this.padding = const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0)});
 
   static String textOf(DateTime at, DateTime now) {
     final ago = relativeTime(at, now: now);
@@ -324,10 +329,33 @@ class _UpdatedLineState extends State<UpdatedLine> {
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
+    UiForeground.ensureObserving();
+    UiForeground.notifier.addListener(_sight);
+  }
+
+  bool _onTop = true, _seen = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _onTop = TickerMode.valuesOf(context).enabled;
+    _sight();
+  }
+
+  void _sight() {
+    final now = _onTop && UiForeground.value, back = now && !_seen;
+    _seen = now;
+    final at = widget.at;
+    if (!back || at == null || widget.onReturn == null || widget.clock().difference(at) < UpdatedLine.oldAfter) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReturn?.call();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    UiForeground.notifier.removeListener(_sight);
     _tick?.cancel();
     super.dispose();
   }

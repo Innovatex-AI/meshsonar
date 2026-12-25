@@ -30,6 +30,7 @@ import '../../core/observer_status.dart' show ObserverCallOutcome, observerCallT
 import '../../core/time_format.dart' as tf;
 import '../../platform/secure_storage.dart' show secureStoreName;
 import '../app.dart';
+import '../widgets.dart' show formOk;
 import '../design/app_haptics.dart';
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
@@ -804,7 +805,7 @@ class _SlotSheetState extends State<_SlotSheet> {
   }
 
   Future<void> _save() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!formOk(_form)) return;
     final s = widget.app;
     final slot = _built();
     if (mqttHostIsMeshSonar(slot.host)) {
@@ -837,7 +838,7 @@ class _SlotSheetState extends State<_SlotSheet> {
   }
 
   Future<void> _runTest() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!formOk(_form)) return;
     final slot = _built();
     if (!await _storePassword(slot)) {
       setState(() => _test = ObserverFeedStatus(

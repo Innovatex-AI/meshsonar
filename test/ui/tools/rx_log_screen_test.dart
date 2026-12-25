@@ -94,6 +94,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('rxlog-filter')));
     await tester.pumpAndSettle();
+    // Done sits at the right edge, over the switch, not beside the title.
+    expect(tester.getRect(find.byKey(const Key('rxlog-filter-done'))).right, closeTo(tester.getRect(find.byKey(const Key('rxlog-filter-known'))).right, 1));
     await tester.tap(find.byKey(const Key('rxlog-filter-known')));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(5, 5));

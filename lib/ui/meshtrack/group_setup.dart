@@ -89,7 +89,7 @@ class _Primary extends StatelessWidget {
           child: CupertinoButton.filled(
             minimumSize: const Size.square(kMtHit),
             onPressed: busy ? null : onPressed,
-            child: busy ? const CupertinoActivityIndicator(color: Colors.white) : Text(label, textAlign: TextAlign.center),
+            child: busy ? const CupertinoActivityIndicator() : Text(label, textAlign: TextAlign.center),
           ),
         ),
       );

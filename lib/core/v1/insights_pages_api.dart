@@ -215,6 +215,7 @@ class RfHealthInsights {
 class ClockRow {
   final InsightNode node;
   final String severity;
+  /// How far its clock is off by its latest announces, as on the website (over the whole time only when that is not known).
   final double? skewS, driftSPerDay;
   final DateTime? lastAt;
   const ClockRow(this.node, this.severity, {this.skewS, this.driftSPerDay, this.lastAt});
@@ -236,7 +237,7 @@ class ClockInsights {
         for (final e in _l(m['nodes']))
           if (InsightNode.tryParse(_m(e)['node']) != null)
             ClockRow(InsightNode.tryParse(_m(e)['node'])!, _s(_m(e)['severity']) ?? 'unknown',
-                skewS: _d(_m(e)['skewS']), driftSPerDay: _d(_m(e)['driftSPerDay']), lastAt: _t(_m(e)['lastAt'])),
+                skewS: _d(_m(e)['skewRecentS']) ?? _d(_m(e)['skewS']), driftSPerDay: _d(_m(e)['driftSPerDay']), lastAt: _t(_m(e)['lastAt'])),
       ],
     );
   }

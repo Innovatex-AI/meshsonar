@@ -99,14 +99,25 @@ class _DevicesScreenState extends State<DevicesScreen> {
               const SizedBox(height: Gap.m),
               _ThisPhone(onChanged: _load),
               const SizedBox(height: Gap.l),
-              if (!s.hasKey)
+              if (!s.hasKey) ...[
+                if (s.keySetupError != null && !s.keyBusy) ErrorBanner(s.keySetupError!),
                 EmptyState(
                   key: const Key('devices-nokey'),
                   icon: Icons.key_off_outlined,
                   title: 'This phone is not set up',
-                  body: 'Set it up in Settings › Account.',
-                  action: FilledButton.tonal(key: const Key('devices-nokey-back'), onPressed: () => Navigator.of(context).maybePop(), child: const Text('Back')),
+                  body: 'Set it up to upload its drives. Your phones are then listed here.',
+                  action: FilledButton(
+                    key: const Key('devices-setup'),
+                    onPressed: s.keyBusy
+                        ? null
+                        : () async {
+                            await s.requestKey(name: AppState.autoKeyName);
+                            if (mounted && s.hasKey) _load();
+                          },
+                    child: Text(s.keyBusy ? 'Setting up…' : 'Set up this phone now'),
+                  ),
                 )
+              ]
               else if (_future == null)
                 const _Note(
                     key: Key('devices-unavailable'),

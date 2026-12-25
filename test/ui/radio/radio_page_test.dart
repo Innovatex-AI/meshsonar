@@ -184,7 +184,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('setup-choice-community')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('setup-community-load')));
     await wait(tester);
     await tester.tap(find.byKey(const Key('setup-community-Elsewhere 250')));
     await tester.pumpAndSettle();

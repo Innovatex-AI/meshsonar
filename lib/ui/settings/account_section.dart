@@ -333,7 +333,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
           Text('Key for this phone', key: const Key('key-card-title'), style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           // A Wrap, not a Row: with large text the Refresh button moves under the badge instead of squeezing it.
-          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+          SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
             KeyStatusBadge(status: st.keyStatus),
             if (s.keyBusy)
               const Padding(
@@ -347,7 +347,7 @@ class _DriverKeySectionState extends State<DriverKeySection> {
                 icon: const Icon(Icons.refresh),
                 label: const Text('Refresh'),
               ),
-          ]),
+          ])),
           const SizedBox(height: 10),
           if (st.display != null)
             Text('Shown on the map as: ${st.display}', style: t.textTheme.titleSmall),
@@ -606,7 +606,7 @@ class _CreateKeyScreenState extends State<CreateKeyScreen> {
   }
 
   Future<void> _create(AppState s) async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!formOk(_form)) return;
     FocusScope.of(context).unfocus();
     setState(() => _asked = true);
     final ok = await s.requestKey(name: _name.text, callsign: _callsign.text, email: _email.text);

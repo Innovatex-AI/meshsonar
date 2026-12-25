@@ -76,7 +76,7 @@ class _StatusScreenState extends State<StatusScreen> {
     unawaited(_load());
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     final g = ++_gen;
     setState(() {
       _loading = true;
@@ -98,7 +98,7 @@ class _StatusScreenState extends State<StatusScreen> {
         _loading = false;
       });
       // A failed refresh leaves the report that is there and says so.
-      if (_report != null) showAppToast(context, refreshFailedText(e));
+      if (_report != null && !quiet) showAppToast(context, refreshFailedText(e));
     } finally {
       api.close();
     }
@@ -148,7 +148,7 @@ class _StatusScreenState extends State<StatusScreen> {
             const SizedBox(width: Gap.s),
             Expanded(child: Text(statusOverallWords(r.overall), key: const Key('status-overall'), style: t.textTheme.titleLarge)),
           ]),
-          UpdatedLine(at: _loadedAt, clock: widget.clock, padding: const EdgeInsets.only(top: Gap.xs)),
+          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: const EdgeInsets.only(top: Gap.xs)),
           if (r.notices.isNotEmpty) ...[
             const SizedBox(height: Gap.m),
             for (final n in r.notices) Padding(padding: const EdgeInsets.only(bottom: Gap.xs), child: Text(n, style: t.textTheme.bodyMedium)),
@@ -197,7 +197,7 @@ class _StatusScreenState extends State<StatusScreen> {
     final line = dotJoin([
       statusSourceWords(s.state),
       s.lastAt == null ? 'not heard yet' : 'last heard ${relativeTime(s.lastAt)}',
-      s.rate1h == null ? 'last hour not counted yet' : '${groupInt(s.rate1h!)} packet${s.rate1h == 1 ? '' : 's'} in the last hour',
+      s.rate1h == null ? 'last hour not counted yet' : '${groupInt(s.rate1h!)} packet${s.rate1h == 1 ? '' : 's'} in the last full hour',
       if (s.socketsTotal != null && s.socketsTotal! > 0) '${s.socketsConnected ?? 0} of ${s.socketsTotal} connected',
     ]);
     return Padding(

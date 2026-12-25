@@ -984,13 +984,30 @@ class RepeaterAdminSession {
   Future<ActionResult> syncClock(Confirmation confirmation) async {
     final r = await _action('clock sync', 'clock', const Duration(seconds: 10), confirmation);
     if (r.message.contains('cannot go backwards')) {
-      return const ActionResult(false, 'The repeater\'s clock is ahead of your radio\'s, and a repeater never sets its clock backwards.');
+      return clockIsAhead;
     }
     return r;
   }
 
+  /// What [syncClock] answers for a clock that is ahead; [setClockBack] is the way out.
+  static const clockIsAhead = ActionResult(false, 'The repeater\'s clock is ahead of your radio\'s, and a repeater never sets its clock backwards.');
+
+  /// A clock that is ahead: `clkreboot` restarts the repeater with an old date (May 2024 in the official firmware), and from
+  /// there the clock goes forward to your radio's time. Until the second step its announces look old, so both are done here.
+  Future<ActionResult> setClockBack(Confirmation confirmation) async {
+    final before = (await readStatus()).upTimeSecs;
+    await reboot(confirmation, clearClock: true);
+    if (await waitForReturn(uptimeBeforeSecs: before) == null) {
+      return const ActionResult(false, 'The repeater has not come back yet. Log in again in a minute and tap "Sync clock".');
+    }
+    _lastAction.remove('clock'); // the refused sync a moment ago does not hold this one up
+    return syncClock(confirmation);
+  }
+
   /// Reboots the repeater. It is silent about it. Typed confirmation. Afterwards [waitForReturn] says when it came back.
-  Future<ActionResult> reboot(Confirmation confirmation) async {
+  /// [clearClock]: with `clkreboot`, see [setClockBack].
+  Future<ActionResult> reboot(Confirmation confirmation, {bool clearClock = false}) async {
+    final command = clearClock ? 'clkreboot' : 'reboot';
     _requireAdmin();
     if (!confirmation.acknowledged || confirmation.typed.trim() != 'REBOOT') {
       throw const AdminException(AdminErrorKind.refused, 'Type REBOOT exactly to go on.');
@@ -998,9 +1015,9 @@ class RepeaterAdminSession {
     await _exclusive(() async {
       await _takeCli();
       _commandsSent++;
-      _note(AdminLogKind.sent, 'reboot');
+      _note(AdminLogKind.sent, command);
       try {
-        await radio.runTaggedCli(keyHex, _nextTag(), 'reboot', timeout: const Duration(seconds: 3));
+        await radio.runTaggedCli(keyHex, _nextTag(), command, timeout: const Duration(seconds: 3));
       } on ClaimRadioException {
         // the repeater does not answer a reboot
       }

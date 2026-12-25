@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/core/network_request.dart';
 import 'package:meshsonar/core/power_profile.dart';
+import 'package:meshsonar/core/v1/nodes_api.dart';
 import 'package:meshsonar/core/v1/packets_api.dart';
 import 'package:meshsonar/radio/crypto.dart';
 import 'package:meshsonar/radio/tools/rx_log.dart';
@@ -206,6 +207,52 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('packet-filter-sheet')), findsNothing);
       expect(s.seen.last.queryParameters['channel'], 'tag:test');
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('filter sheet: an observer or a node is found by its name, and the filter says the name', (t) async {
+      tall(t);
+      final asked = <Uri>[];
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async {
+            asked.add(r.url);
+            return json(fixture(r.url.path == '/v1/observers' ? 'observers' : 'nodes'));
+          }));
+      addTearDown(() => nodesApiFactory = (b) => NodesApi(b));
+      final s = Server();
+      await t.pumpWidget(list(s));
+      await settle(t);
+      await t.tap(find.byKey(const Key('packets-filters')));
+      await t.pumpAndSettle();
+      final sheet = find.descendant(of: find.byKey(const Key('packet-filter-sheet')), matching: find.byType(Scrollable)).first;
+      await t.scrollUntilVisible(find.byKey(const Key('filter-more')), 300, scrollable: sheet);
+      await t.tap(find.byKey(const Key('filter-more')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('filter-observer')), 300, scrollable: sheet);
+      // A name nobody has is not taken as a key.
+      await t.enterText(find.byKey(const Key('filter-observer')), 'nobody');
+      await t.pump(const Duration(milliseconds: 350));
+      await t.tap(find.byKey(const Key('filter-observer-add')));
+      await t.pump();
+      expect(find.textContaining('Pick a name from the list'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('filter-observer')), 'westside');
+      await t.pump(const Duration(milliseconds: 350));
+      await t.pump();
+      await t.tap(find.widgetWithText(ActionChip, 'MS Westside Observer'));
+      await t.pump();
+      expect(find.widgetWithText(InputChip, 'MS Westside Observer'), findsOneWidget);
+      expect(asked.where((u) => u.path == '/v1/observers'), hasLength(1), reason: 'the region\'s list is read once');
+      // The typed name alone is enough when it can only mean one.
+      await t.enterText(find.byKey(const Key('filter-node')), 'Hilltop RPT');
+      await t.pump(const Duration(milliseconds: 350));
+      await t.pump();
+      expect(asked.last.queryParameters['q'], 'Hilltop RPT');
+      await t.tap(find.byKey(const Key('filter-apply')));
+      await t.pumpAndSettle();
+      final q = s.seen.last.queryParameters;
+      expect(q['observer'], 'd1a761a8d6478b879df8a2278225f4fc2c10d2f925f537c6cdd7921c7f147a0f');
+      expect(q['node'], startsWith('4f199584624b'));
+      expect(find.text('Observer MS Westside Observer'), findsOneWidget);
+      expect(find.text('Node Hilltop RPT'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 

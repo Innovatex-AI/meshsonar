@@ -33,6 +33,7 @@ import '../../../core/power_profile.dart';
 import '../../../core/time_format.dart' as tf;
 import '../../../core/map_styles.dart' show BaseMapStyle;
 import '../../../core/region_lookup.dart';
+import '../../../core/v1/seen_names.dart';
 import '../../../core/v1/live_api.dart';
 import '../../../core/v1/live_geometry.dart';
 import '../../../core/v1/live_replay.dart';
@@ -216,6 +217,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     LiveMapFocus.notifier.addListener(_takeFocus);
     final r = widget.request;
     if (r?.packetHash != null) unawaited(_loadFocus(r!.packetHash!, r.mapTime, observationId: r.observationId ?? LiveReplayRequests.take(r.packetHash!)));
+    if (r?.packetHash == null && r?.observerId != null) _showObserver(r!.observerId!);
   }
 
   @override
@@ -226,6 +228,11 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     if (!identical(r, old.request) && r?.packetHash != null) {
       final obs = r!.observationId ?? LiveReplayRequests.take(r.packetHash!);
       if (obs != null) unawaited(_loadFocus(r.packetHash!, r.mapTime, observationId: obs));
+    } else if (!identical(r, old.request) && r?.observerId != null) {
+      // After this frame: the filter tells the panels, and they are being built now.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showObserver(r!.observerId!);
+      });
     }
   }
 
@@ -416,6 +423,21 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     return keys;
   }
 
+  /// "Show on the live map" of an observer: only what it hears, and the map on it as soon as its place is known.
+  String? _goToObserver;
+  void _showObserver(String id) {
+    _goToObserver = id;
+    _c.setFilter(LiveFilter(observerId: id));
+    _moveToObserver();
+  }
+
+  void _moveToObserver() {
+    final p = _observerPos[_goToObserver];
+    if (p == null || !mounted) return;
+    _goToObserver = null;
+    LiveMapFocus.request(LatLng(p.lat, p.lon), 12);
+  }
+
   Future<void> _loadObservers() async {
     final api = nodesApiFactory(widget.region.url);
     try {
@@ -426,6 +448,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
         }
       }
       if (mounted) _publishPositions();
+      _moveToObserver();
     } catch (_) {
       // Observers without positions are simply not drawn; the feed still lists who heard each packet.
     } finally {
@@ -798,7 +821,9 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
     }
     return switch (_c.streamState) {
       NetLiveState.live => (
-        _c.observersOnline == null
+        _c.filter.observerId != null
+            ? 'Live · heard by ${SeenNames.of(_c.filter.observerId!) ?? 'one observer'}'
+            : _c.observersOnline == null
             ? 'Live'
             : 'Live · ${_c.observersOnline} observers online',
         cs.primary,
@@ -1159,6 +1184,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
         observers[o.observer.id] = o.observer.name;
       }
     }
+    final chosen = _c.filter.observerId;
+    if (chosen != null) observers.putIfAbsent(chosen, () => SeenNames.of(chosen) ?? 'This observer');
     showAppSheet<void>(
       context,
       detents: const [0.6, 0.92],

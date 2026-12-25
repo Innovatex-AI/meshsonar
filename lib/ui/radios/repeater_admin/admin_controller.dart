@@ -670,8 +670,13 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
   }
 
-  Future<ActionResult> syncClock() async {
-    final r = await session.syncClock(Confirmation.yes);
+  Future<ActionResult> syncClock() => _clockSet(session.syncClock(Confirmation.yes));
+
+  /// For a clock that is ahead: a restart that clears it, then the sync.
+  Future<ActionResult> setClockBack() => _clockSet(session.setClockBack(const Confirmation(acknowledged: true, typed: 'REBOOT')));
+
+  Future<ActionResult> _clockSet(Future<ActionResult> done) async {
+    final r = await done;
     if (r.ok) {
       // `clock sync` sets the repeater's clock to the phone's: show that at once instead of asking again over the air.
       final e = now().toUtc().millisecondsSinceEpoch ~/ 1000;

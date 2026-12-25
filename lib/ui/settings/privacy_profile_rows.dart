@@ -8,6 +8,7 @@ import '../../app/app_state.dart';
 import '../../app/driver_settings_controller.dart';
 import '../../core/driver_settings.dart';
 import '../app.dart';
+import '../widgets.dart' show SetUpPhoneFirst;
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
@@ -80,7 +81,7 @@ class _PrivacyProfileRowsState extends State<PrivacyProfileRows> {
       return Padding(
         key: const Key('profile-unavailable'),
         padding: const EdgeInsets.all(16),
-        child: Text(s.hasKey ? 'This server has no public profiles.' : 'Set this phone up first, in Settings › Account.', style: Theme.of(context).textTheme.bodyMedium),
+        child: s.hasKey ? Text('This server has no public profiles.', style: Theme.of(context).textTheme.bodyMedium) : SetUpPhoneFirst(s),
       );
     }
     final t = Theme.of(context);

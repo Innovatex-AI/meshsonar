@@ -88,7 +88,10 @@ class CommunityPreset {
     final entries = (body is Map ? body['config'] : null);
     final list = entries is Map ? (entries['suggested_radio_settings'] is Map ? (entries['suggested_radio_settings'] as Map)['entries'] : null) : null;
     if (list is! List) return const [];
-    return [for (final e in list) if (CommunityPreset.tryParse(e) case final CommunityPreset p) p];
+    final all = [for (final e in list) if (CommunityPreset.tryParse(e) case final CommunityPreset p) p];
+    // USA and Canada first, where this app is used; the rest in the list's own order.
+    bool home(CommunityPreset p) => RegExp(r'^(USA|Canada)\b').hasMatch(p.title);
+    return [...all.where(home), ...all.where((p) => !home(p))];
   }
 }
 

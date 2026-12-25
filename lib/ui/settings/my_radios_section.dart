@@ -3,19 +3,15 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
-import '../../app/app_state.dart' show AppState;
 import '../claims/claim_radio_screen.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../claims/my_radios_screen.dart';
-import '../widgets.dart' show ErrorBanner;
+import '../widgets.dart' show SetUpPhoneFirst;
 import 'settings_index.dart';
 import 'settings_kit.dart';
 import '../design/adaptive_tiles.dart';
 
 const String myRadiosHelp = 'Your repeaters, observers and companion radios. Claiming one lets you set its name and hide its position; every radio is counted either way.';
-
-/// Said once on the page when the phone has no driver key (build 77, round 5 S8: each of the three rows said it).
-const String claimsNeedKey = 'Set this phone up first. Then you can claim.';
 
 String? _whyNot(BuildContext context, {bool needsRadio = false}) {
   final s = AppScope.of(context);
@@ -46,7 +42,6 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
   if (!s.hasKey) {
     // One note and one button in place of three rows that each said "Needs a driver key". The three anchors stay on it, so
     // search and links still land here.
-    final t = Theme.of(context);
     return [
       SettingsAnchor(
         id: 'my-radios',
@@ -57,25 +52,7 @@ List<Widget> myRadiosSectionRows(BuildContext context) {
             child: Padding(
               key: const Key('claims-need-key'),
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.vpn_key_outlined, color: t.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 16),
-                  Expanded(child: SettingsWhyNot(claimsNeedKey, style: t.textTheme.bodyMedium)),
-                ]),
-                const SizedBox(height: 10),
-                if (s.keySetupError != null && !s.keyBusy) ErrorBanner(s.keySetupError!),
-                Padding(
-                  padding: const EdgeInsets.only(left: 40),
-                  child: FilledButton.icon(
-                    key: const Key('claims-create-key'),
-                    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                    onPressed: s.keyBusy ? null : () => s.requestKey(name: AppState.autoKeyName),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Set up this phone now'),
-                  ),
-                ),
-              ]),
+              child: SetUpPhoneFirst(s),
             ),
           ),
         ),

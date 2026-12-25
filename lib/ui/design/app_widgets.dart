@@ -11,6 +11,18 @@ bool _isApple(BuildContext context) {
   return p == TargetPlatform.iOS || p == TargetPlatform.macOS;
 }
 
+/// The search field of an app bar: only its words, on the bar itself. The theme's filled box and focus ring would run into the edge of
+/// the screen there ([InputDecoration.border] alone does not switch them off).
+InputDecoration appBarField(String hint) => InputDecoration(
+      hintText: hint,
+      counterText: '',
+      filled: false,
+      contentPadding: EdgeInsets.zero,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+    );
+
 /// A settings row with a switch: title, optional subtitle, optional leading symbol, minimum height 44. The whole row
 /// toggles. Cupertino switch on Apple platforms, Material switch elsewhere; a selection haptic on change.
 class AppSwitchTile extends StatelessWidget {

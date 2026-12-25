@@ -157,6 +157,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('trace-hop-0')), matching: find.text('Tower')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Hill')), findsOneWidget);
+    // Opened again: the path so far is shown, and the next pick is hop 3.
+    await tapKey(tester, 'trace-add-map');
+    await tester.pumpAndSettle();
+    expect(find.text('Tower › Hill'), findsOneWidget);
+    expect(find.text('Tap the repeaters that come after Hill, in order.'), findsOneWidget);
+    final pin = find.byKey(Key('trace-map-pin-${cs[1].publicKeyHex.substring(0, 8)}'));
+    await tester.tap(pin);
+    await tester.pump();
+    expect(find.descendant(of: pin, matching: find.text('3')), findsOneWidget);
+    expect(find.text('Tower › Hill › Tower'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

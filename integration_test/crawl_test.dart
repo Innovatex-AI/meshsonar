@@ -99,6 +99,18 @@ String _norm(String s) => s.replaceAll(RegExp(r'[0-9a-f]{6,}', caseSensitive: fa
 /// Rows told apart only by a number are one kind of row.
 String _numbered(String id) => id.contains('#') ? id.replaceFirst(RegExp(r'~\d+$'), '') : id;
 
+/// "packet-row-" of "packet-row-9f3ac2d1~1": a row whose key ends in an id.
+String? _idRow(String id) => RegExp(r'^(.*-)[0-9a-f]{8,}~\d+$').firstMatch(id)?.group(1);
+
+/// The kind of row an item is: a key that ends in an id ("trace-recent-b2dffc2d82187ff9") or names a contact is one of many alike.
+String _rowOf(String id) {
+  final known = _rows.firstMatch(id)?.group(0);
+  if (known != null) return known;
+  final kind = _idRow(id);
+  if (kind != null) return kind;
+  return id.startsWith('~Ask ') ? '~Ask ' : _numbered(id);
+}
+
 class _Item {
   final String id, kind, label;
   final Offset center;
@@ -388,7 +400,7 @@ class _Crawler {
       for (final i in _items(t)) {
         if (!ids.add(i.id)) continue;
         // Rows of one list are one item: two are enough.
-        final row = _rows.firstMatch(i.id)?.group(0) ?? _numbered(i.id);
+        final row = _rowOf(i.id);
         if ((rows[row] = (rows[row] ?? 0) + 1) <= 2) out.add(_Todo(i, at, before));
       }
     }
@@ -409,7 +421,7 @@ class _Crawler {
     return out;
   }
 
-  Future<_Item?> _find(String id, double scroll) async {
+  Future<_Item?> _find(String id, double scroll, {int seconds = 8}) async {
     _Item? hit() => _items(t).where((i) => i.id == id).firstOrNull;
     var i = hit();
     if (i != null) return i;
@@ -419,8 +431,12 @@ class _Crawler {
     p.jumpTo(scroll.clamp(0, p.maxScrollExtent));
     await pumpFor(t, const Duration(milliseconds: 250));
     i = hit();
-    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps.
-    for (var at = 0.0, n = 0; n < 40 && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
+    // A live list has moved on and that packet is gone: the row now in its place is the same control.
+    final kind = _idRow(id);
+    if (i == null && kind != null) i = _items(t).where((x) => _idRow(x.id) == kind).firstOrNull;
+    // The list grew or shrank since: look through it. A list that loads more at its end (packets) has no end: 40 steps or [seconds].
+    final since = Stopwatch()..start();
+    for (var at = 0.0, n = 0; n < 40 && since.elapsed.inSeconds < seconds && i == null && (p = _list()) != null && p!.hasPixels; at += p.viewportDimension * 0.6, n++) {
       p.jumpTo(at.clamp(0, p.maxScrollExtent));
       if (at >= p.maxScrollExtent || p.viewportDimension < 1) at = double.infinity;
       await pumpFor(t, const Duration(milliseconds: 150));
@@ -430,8 +446,8 @@ class _Crawler {
     return i;
   }
 
-  Future<bool> _step(String id, double scroll, {bool wait = false}) async {
-    var i = await _find(id, scroll);
+  Future<bool> _step(String id, double scroll, {bool wait = false, int seconds = 8}) async {
+    var i = await _find(id, scroll, seconds: seconds);
     // On the way back in a page may still wait for its list.
     for (var n = 0; wait && i == null && n < 4; n++) {
       await pumpFor(t, const Duration(milliseconds: 700));
@@ -443,6 +459,9 @@ class _Crawler {
     return true;
   }
 
+  /// Items not found again, one after the other: after three, each further one gets seconds instead of a minute.
+  int _lostRun = 0;
+
   /// The page kept what an earlier tap chose (a mode, a filter) and the item went with it: the way back, then the other choices again.
   Future<_Item?> _undo(List<(String, double)> changers, _Todo x, List<(String, double)> path) async {
     final screen = _screenName(t);
@@ -451,15 +470,24 @@ class _Crawler {
       await t.binding.handlePopRoute();
       await pumpFor(t, const Duration(milliseconds: 500));
       if (_screenName(t) != screen) break;
-      final i = await _find(x.item.id, x.scroll);
+      final i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i != null) return i;
     }
     // The way back left the page: in again, and through its choices.
     if (_screenName(t) != screen && (!await _go(path) || _screenName(t) != screen)) return null;
-    for (final (id, at) in changers.take(16)) {
-      if (!await _step(id, at) || _screenName(t) != screen) continue;
-      final i = await _find(x.item.id, x.scroll);
-      if (i != null) return i;
+    final since = Stopwatch()..start(); // one lost item must not hold up the walk
+    for (final (id, at) in changers.take(16).toList()) {
+      if (since.elapsed.inSeconds > (_lostRun < 3 ? 45 : 10)) return null;
+      if (!await _step(id, at, seconds: 2) || _screenName(t) != screen) continue;
+      for (var n = 0; n < 5 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; n++) {
+        await pumpFor(t, const Duration(seconds: 1)); // its list is on the way
+      }
+      final i = await _find(x.item.id, x.scroll, seconds: 2);
+      if (i == null) continue;
+      // The choice that brought it back brings back its neighbours too.
+      changers.remove((id, at));
+      changers.insert(0, (id, at));
+      return i;
     }
     return null;
   }
@@ -533,14 +561,15 @@ class _Crawler {
       }
       final key = '$screen|${x.item.id}';
       if (_before.contains(key)) return;
-      var i = await _find(x.item.id, x.scroll);
+      var i = await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2);
       if (i == null || _screenName(t) != screen) {
         var ok = await _go(path);
         for (final b in x.before) {
           ok = ok && await _step(b, 0);
         }
-        i = ok ? await _find(x.item.id, x.scroll) ?? await _undo(changers, x, path) : null;
+        i = ok ? await _find(x.item.id, x.scroll, seconds: _lostRun < 3 ? 8 : 2) ?? await _undo(changers, x, path) : null;
       }
+      _lostRun = i == null ? _lostRun + 1 : 0;
       if (i == null && _lateOn) {
         later.add(_Late(_root, screen, x, path, trail, false));
         return;
@@ -700,6 +729,16 @@ void main() {
       if (platform.codec.decodeMethodCall(m).method == 'SystemNavigator.pop') return platform.codec.encodeSuccessEnvelope(null);
       return messenger.delegate.send(platform.name, m);
     });
+    // The phone's own Settings would cover the app, and the walk stands still behind it: noted as opened, nothing else.
+    for (final name in ['flutter.baseflow.com/geolocator_apple', 'flutter.baseflow.com/geolocator_android', 'app.meshsonar/alerts']) {
+      messenger.setMockMessageHandler(name, (m) async {
+        const codec = StandardMethodCodec();
+        final call = codec.decodeMethodCall(m);
+        if (!RegExp(r'^open\w*Settings$').hasMatch(call.method)) return messenger.delegate.send(name, m);
+        outside.add('phone settings: ${call.method}');
+        return codec.encodeSuccessEnvelope(true);
+      });
+    }
     for (final c in ['dev.fluttercommunity.plus/share']) {
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(c), (m) async {
         outside.add('${m.method} ${m.arguments}');
@@ -711,20 +750,22 @@ void main() {
     FlutterError.onError = (d) => errors.add(d.exceptionAsString());
     addTearDown(() => FlutterError.onError = prev);
 
-    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before.
-    await waitFor(t, find.byWidgetPredicate((w) => (w is Text && w.data == 'Skip') || w.key == const Key('shell-tabs')), timeout: const Duration(seconds: 150));
-    if (await waitFor(t, find.text('Skip'), timeout: const Duration(seconds: 3))) {
-      await t.tap(find.text('Skip'));
+    // A cold simulator needs a minute or two for its first page: the intro, or the tabs when the app was set up before. Each intro page
+    // comes when it comes, so whichever is up is answered until the tabs are there.
+    final tabs = find.byKey(const Key('shell-tabs'));
+    final since = Stopwatch()..start();
+    while (tabs.evaluate().isEmpty && since.elapsed < const Duration(minutes: 5)) {
+      for (final f in [find.text('Skip'), find.byKey(const Key('onboarding-look-around')), find.byKey(const Key('setup-later')), find.text('Not now')]) {
+        if (f.hitTestable().evaluate().isNotEmpty) await t.tap(f.hitTestable().first);
+      }
       await pumpFor(t, const Duration(seconds: 1));
     }
-    for (final k in ['onboarding-look-around', 'setup-later']) {
-      final f = find.byKey(Key(k));
-      if (await waitFor(t, f, timeout: const Duration(seconds: 3))) {
-        await t.tap(f);
-        await pumpFor(t, const Duration(seconds: 1));
-      }
+    if (tabs.evaluate().isEmpty) {
+      FlutterError.onError = prev; // else the test framework reports that instead of the reason
+      final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''].take(30).join(' | ');
+      fail('No tabs after 5 minutes. On screen: $words. Errors: ${errors.take(3).join(' / ')}');
     }
-    expect(await waitFor(t, find.byKey(const Key('shell-tabs'))), isTrue, reason: 'home shell');
+    await pumpFor(t, const Duration(seconds: 1));
     final state = AppScope.of(t.element(find.byKey(const Key('shell-tabs'))));
     if (await state.connectSimulator()) {
       await pumpFor(t, const Duration(seconds: 3));

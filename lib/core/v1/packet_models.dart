@@ -6,6 +6,7 @@
 //
 // Unknown enum values are kept as sent and shown as "other" (contract 7). Pure Dart: no Flutter imports.
 import 'v1_client.dart' show v1Time;
+import 'seen_names.dart';
 import '../packet_words.dart';
 import '../hop_words.dart';
 
@@ -69,7 +70,9 @@ class PacketNode {
   const PacketNode({required this.key, this.name, this.role = 'unknown'});
   static PacketNode? tryParse(Object? j) {
     if (j is! Map || j['key'] is! String) return null;
-    return PacketNode(key: (j['key'] as String).toLowerCase(), name: _s(j['name']), role: _s(j['role']) ?? 'unknown');
+    final key = (j['key'] as String).toLowerCase(), name = _s(j['name']);
+    SeenNames.put(key, name);
+    return PacketNode(key: key, name: name, role: _s(j['role']) ?? 'unknown');
   }
 
   String get label => name ?? '${key.substring(0, key.length.clamp(0, 8))}…';
@@ -82,7 +85,9 @@ class PacketObserver {
   static PacketObserver? tryParse(Object? j) {
     if (j is! Map || j['id'] is! String) return null;
     final id = j['id'] as String;
-    return PacketObserver(id: id, name: _s(j['name']) ?? id, kind: _s(j['kind']) ?? 'fixed', src: _s(j['src']) ?? 'meshsonar');
+    final name = _s(j['name']);
+    SeenNames.put(id, name);
+    return PacketObserver(id: id, name: name ?? id, kind: _s(j['kind']) ?? 'fixed', src: _s(j['src']) ?? 'meshsonar');
   }
 }
 

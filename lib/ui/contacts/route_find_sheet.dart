@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show Theme;
 
 import '../../app/repeater_checks.dart';
 import '../../chat/contact_manager.dart';
@@ -141,7 +142,7 @@ class _FindSheetState extends State<_FindSheet> {
         Semantics(liveRegion: true, child: Text(text, key: const Key('route-find-text'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: c.textMuted))),
         const SizedBox(height: Gap.l),
         if (_step == _Step.found)
-          CupertinoButton.filled(key: const Key('route-find-use'), onPressed: _saving ? null : _use, child: Text(_saving ? 'Saving…' : 'Use this route')),
+          CupertinoButton.filled(key: const Key('route-find-use'), foregroundColor: _saving ? Theme.of(context).colorScheme.onSurfaceVariant : null, onPressed: _saving ? null : _use, child: Text(_saving ? 'Saving…' : 'Use this route')),
         if (_step == _Step.none && canAsk)
           CupertinoButton.filled(key: const Key('route-find-ask'), onPressed: _ask, child: const Text('Ask everyone nearby')),
         if (_step == _Step.found && canAsk)

@@ -79,6 +79,15 @@ class V1Meta {
   final Map<String, V1Source> sources;
   final V1Window? window;
   final Map<String, dynamic> raw;
+
+  /// How old the server's answer was when it was sent. The server hands out a stored list (up to 15 minutes old) at once and makes a new
+  /// one behind it. Both times are the server's, so the phone's clock does not matter. Zero when the answer was made for this request.
+  Duration get age {
+    final made = v1Time(raw['snapshotAt']), sent = generatedAt;
+    if (made == null || sent == null || made.isAfter(sent)) return Duration.zero;
+    return sent.difference(made);
+  }
+
   const V1Meta({
     required this.apiVersion,
     this.region,

@@ -18,14 +18,14 @@ import '../../radio/path_tools.dart' show unnamedLabel;
 List<RadioContact> traceMapCandidates(List<RadioContact> contacts) =>
     [for (final c in contacts) if (c.lat != null && c.lon != null && !(c.lat == 0 && c.lon == 0)) c];
 
-/// Opens the map; returns the picked repeaters in order, or null when cancelled. [already] hops count against the limit.
-Future<List<RadioContact>?> pickTraceOnMap(BuildContext context, List<RadioContact> contacts, {int already = 0}) =>
+/// Opens the map; returns the picked repeaters in order, or null when cancelled. [already]: the names of the hops the path has; the picked ones come after them.
+Future<List<RadioContact>?> pickTraceOnMap(BuildContext context, List<RadioContact> contacts, {List<String> already = const []}) =>
     Navigator.of(context).push<List<RadioContact>>(MaterialPageRoute(builder: (_) => TraceMapPicker(contacts: traceMapCandidates(contacts), already: already)));
 
 class TraceMapPicker extends StatefulWidget {
   final List<RadioContact> contacts;
-  final int already;
-  const TraceMapPicker({super.key, required this.contacts, this.already = 0});
+  final List<String> already;
+  const TraceMapPicker({super.key, required this.contacts, this.already = const []});
   @override
   State<TraceMapPicker> createState() => _TraceMapPickerState();
 }
@@ -33,7 +33,7 @@ class TraceMapPicker extends StatefulWidget {
 class _TraceMapPickerState extends State<TraceMapPicker> {
   final List<RadioContact> _picked = [];
 
-  int get _room => maxTraceHops - widget.already - _picked.length;
+  int get _room => maxTraceHops - widget.already.length - _picked.length;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +50,9 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
           child: Text(
             widget.contacts.isEmpty
                 ? 'None of your repeaters has shared a position yet. Use Add a hop to pick from the list.'
-                : 'Tap repeaters in the order the trace should go, nearest to you first.',
+                : widget.already.isEmpty
+                    ? 'Tap repeaters in the order the trace should go, nearest to you first.'
+                    : 'Tap the repeaters that come after ${widget.already.last}, in order.',
             style: t.textTheme.bodyMedium,
           ),
         ),
@@ -76,11 +78,11 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
                           height: 44,
                           child: Semantics(
                             button: true,
-                            label: '${c.name.isEmpty ? 'Repeater' : c.name}${_picked.contains(c) ? ', hop ${_picked.indexOf(c) + 1}' : ''}',
+                            label: '${c.name.isEmpty ? 'Repeater' : c.name}${_picked.contains(c) ? ', hop ${widget.already.length + _picked.lastIndexOf(c) + 1}' : ''}',
                             child: GestureDetector(
                               key: Key('trace-map-pin-${c.publicKeyHex.substring(0, 8)}'),
                               behavior: HitTestBehavior.opaque,
-                              onTap: _room <= 0 && !_picked.contains(c) ? null : () => setState(() => _picked.add(c)),
+                              onTap: _room <= 0 ? null : () => setState(() => _picked.add(c)),
                               child: Center(
                                 child: Container(
                                   width: 28,
@@ -92,7 +94,7 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
                                     border: Border.all(color: cs.primary, width: 2),
                                   ),
                                   child: Text(
-                                    _picked.contains(c) ? '${_picked.lastIndexOf(c) + 1}' : '',
+                                    _picked.contains(c) ? '${widget.already.length + _picked.lastIndexOf(c) + 1}' : '',
                                     style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w700, fontSize: 13),
                                   ),
                                 ),
@@ -110,7 +112,9 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
             padding: const EdgeInsets.all(Layout.screenMargin),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Text(
-                _picked.isEmpty ? 'No hops picked' : _picked.map((c) => c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name).join(' › '),
+                widget.already.isEmpty && _picked.isEmpty
+                    ? 'No hops picked'
+                    : [...widget.already, for (final c in _picked) c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name].join(' › '),
                 key: const Key('trace-map-count'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

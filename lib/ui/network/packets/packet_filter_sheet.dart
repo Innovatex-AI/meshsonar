@@ -9,10 +9,14 @@ import 'package:flutter/material.dart';
 
 import '../../../core/v1/packets_api.dart';
 import '../../../core/v1/saved_packet_filters.dart';
+import '../../../core/v1/seen_names.dart';
 import '../../design/app_surfaces.dart' show showAppSheet;
 import '../../design/app_type.dart';
 import '../../theme.dart';
 import '../../../radio/path_tools.dart' show unnamedLabel;
+
+/// Finds nodes or observers by a part of their name: (id, name), best first.
+typedef NameSearch = Future<List<(String id, String name)>> Function(String text);
 
 /// What the sheet hands back: the filter and, when a saved filter carried one, its window.
 typedef PacketFilterResult = ({PacketFilter filter, String? window});
@@ -23,11 +27,13 @@ Future<PacketFilterResult?> showPacketFilterSheet(
   required FilterCatalogue catalogue,
   required SavedPacketFilterStore store,
   String? window,
+  NameSearch? findNode,
+  NameSearch? findObserver,
 }) =>
     showAppSheet<PacketFilterResult>(
       context,
       detents: const [0.92],
-      builder: (_, controller) => PacketFilterSheet(filter: filter, catalogue: catalogue, store: store, window: window, controller: controller),
+      builder: (_, controller) => PacketFilterSheet(filter: filter, catalogue: catalogue, store: store, window: window, controller: controller, findNode: findNode, findObserver: findObserver),
     );
 
 class PacketFilterSheet extends StatefulWidget {
@@ -38,7 +44,10 @@ class PacketFilterSheet extends StatefulWidget {
 
   /// The sheet's scroll controller (so a drag on the list scrolls it before it moves the sheet).
   final ScrollController? controller;
-  const PacketFilterSheet({super.key, required this.filter, required this.catalogue, required this.store, this.window, this.controller});
+  /// The search behind the Node and Observer fields; null = only an exact key is taken.
+  final NameSearch? findNode, findObserver;
+  const PacketFilterSheet(
+      {super.key, required this.filter, required this.catalogue, required this.store, this.window, this.controller, this.findNode, this.findObserver});
 
   @override
   State<PacketFilterSheet> createState() => _PacketFilterSheetState();
@@ -50,6 +59,9 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
   final TextEditingController _node = TextEditingController();
   final TextEditingController _observer = TextEditingController();
   late final TextEditingController _hash = TextEditingController(text: widget.filter.hash ?? '');
+  List<(String, String)> _nodesFound = const [], _observersFound = const [];
+  Timer? _searching;
+  int _searchGen = 0;
   final TextEditingController _channel = TextEditingController();
   final TextEditingController _saveName = TextEditingController();
   String? _saveError;
@@ -99,6 +111,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
 
   @override
   void dispose() {
+    _searching?.cancel();
     for (final c in [_text, _node, _observer, _hash, _channel, _scope, _saveName]) {
       c.dispose();
     }
@@ -119,7 +132,58 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
     return _f.copyWith(hash: h.isEmpty ? null : h, clearHash: h.isEmpty, scope: s.isEmpty ? null : s, clearScope: s.isEmpty, text: _text.text.trim());
   }
 
+  static const _suggested = 4;
+
+  /// While a name is typed: the best matches, as chips under the field.
+  void _search(String text, {required bool node}) {
+    _searching?.cancel();
+    final gen = ++_searchGen;
+    final find = node ? widget.findNode : widget.findObserver;
+    void show(List<(String, String)> found) => setState(() => node ? _nodesFound = found : _observersFound = found);
+    if (find == null || text.trim().length < 2) return show(const []);
+    _searching = Timer(const Duration(milliseconds: 300), () async {
+      List<(String, String)> found;
+      try {
+        found = await find(text.trim());
+      } catch (_) {
+        found = const []; // no connection: a full key still works
+      }
+      if (mounted && gen == _searchGen) show(found);
+    });
+  }
+
+  void _pick((String, String) e, {required bool node}) {
+    _searchGen++;
+    SeenNames.put(e.$1, e.$2);
+    setState(() {
+      if (node) {
+        _f = _f.copyWith(nodes: {..._f.nodes, e.$1}.take(20).toList());
+        _nodeError = null;
+        _nodesFound = const [];
+        _node.clear();
+      } else {
+        _f = _f.copyWith(observers: {..._f.observers, e.$1}.take(20).toList());
+        _observerError = null;
+        _observersFound = const [];
+        _observer.clear();
+      }
+    });
+  }
+
+  /// The one the typed name can only mean: the same name, or the only match.
+  static (String, String)? _meant(List<(String, String)> found, String typed) {
+    final same = [for (final e in found) if (e.$2.toLowerCase() == typed.toLowerCase()) e];
+    return same.length == 1 ? same.single : (found.length == 1 ? found.single : null);
+  }
+
+  Widget _matches(List<(String, String)> found, {required bool node}) => Wrap(spacing: Gap.s, children: [
+        for (final e in found.take(_suggested))
+          ActionChip(key: Key('filter-found-${e.$1}'), avatar: const Icon(Icons.add, size: 18), label: Text(e.$2), onPressed: () => _pick(e, node: node)),
+      ]);
+
   void _addNode() {
+    final meant = _meant(_nodesFound, _node.text.trim());
+    if (meant != null) return _pick(meant, node: true);
     final v = _node.text.trim().toLowerCase();
     setState(() {
       if (RegExp(r'^[0-9a-f]{64}$').hasMatch(v)) {
@@ -131,21 +195,23 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
         _nodeError = null;
         _node.clear();
       } else {
-        _nodeError = 'Write a full node key (64 characters) or a short ID (2, 4 or 6 characters).';
+        _nodeError = widget.findNode == null ? 'Write a full node key (64 characters) or a short ID (2, 4 or 6 characters).' : 'Pick a name from the list, or write a full key or a short ID (2, 4 or 6 characters).';
       }
     });
   }
 
   void _addObserver() {
+    final meant = _meant(_observersFound, _observer.text.trim());
+    if (meant != null) return _pick(meant, node: false);
     final v = _observer.text.trim();
     setState(() {
-      if (RegExp(r'^[A-Za-z0-9_.:-]{1,160}$').hasMatch(v)) {
+      if (RegExp(r'^([0-9a-fA-F]{64}|[A-Za-z0-9_-]+:[A-Za-z0-9_.:-]{1,140})$').hasMatch(v)) {
         final id = RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(v) ? v.toLowerCase() : v;
         _f = _f.copyWith(observers: {..._f.observers, id}.take(20).toList());
         _observerError = null;
         _observer.clear();
       } else {
-        _observerError = 'Write an observer key, or source:id for one outside MeshSonar.';
+        _observerError = widget.findObserver == null ? 'Write a full observer key (64 characters).' : 'Pick a name from the list, or write a full observer key.';
       }
     });
   }
@@ -247,6 +313,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
                 for (final c in _f.channels.where((c) => c != 'public'))
                   InputChip(label: Text(c.startsWith('tag:') ? '#${c.substring(4)}' : c), onDeleted: () => setState(() => _f = _f.copyWith(channels: {..._f.channels}..remove(c)))),
               ]),
+              const SizedBox(height: Gap.s),
               _entry(context, _channel, 'filter-channel', '#hashtag', _channelError, _addChannel),
               _title(context, 'Heard by'),
               SegmentedButton<PacketSourceFilter>(
@@ -329,17 +396,19 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               ),
               Text(_f.snrMin == null && _f.snrMax == null ? 'Any signal strength' : 'From ${_f.snrMin?.round() ?? 'any'} to ${_f.snrMax?.round() ?? 'any'} dB', style: t.textTheme.bodySmall),
               _title(context, 'Node'),
-              _entry(context, _node, 'filter-node', 'Node key or short ID (a7, 3cd0)', _nodeError, _addNode),
+              _entry(context, _node, 'filter-node', 'Name, key or short ID', _nodeError, _addNode, onChanged: (v) => _search(v, node: true)),
+              _matches(_nodesFound, node: true),
               chips([
                 for (final n in _f.nodes)
-                  InputChip(label: Text(unnamedLabel(n, 'Node')), onDeleted: () => setState(() => _f = _f.copyWith(nodes: [..._f.nodes]..remove(n)))),
+                  InputChip(label: Text(SeenNames.of(n) ?? unnamedLabel(n, 'Node')), onDeleted: () => setState(() => _f = _f.copyWith(nodes: [..._f.nodes]..remove(n)))),
                 if (_f.prefix != null) InputChip(label: Text('Hop ${_f.prefix}'), onDeleted: () => setState(() => _f = _f.copyWith(clearPrefix: true))),
               ]),
               _title(context, 'Observer'),
-              _entry(context, _observer, 'filter-observer', 'Observer key', _observerError, _addObserver),
+              _entry(context, _observer, 'filter-observer', 'Name or key', _observerError, _addObserver, onChanged: (v) => _search(v, node: false)),
+              _matches(_observersFound, node: false),
               chips([
                 for (final o in _f.observers)
-                  InputChip(label: Text(o.length > 14 ? '${o.substring(0, 10)}…' : o), onDeleted: () => setState(() => _f = _f.copyWith(observers: [..._f.observers]..remove(o)))),
+                  InputChip(label: Text(SeenNames.of(o) ?? (o.length > 14 ? '${o.substring(0, 10)}…' : o)), onDeleted: () => setState(() => _f = _f.copyWith(observers: [..._f.observers]..remove(o)))),
               ]),
               _title(context, 'Packet ID'),
               TextField(
@@ -458,7 +527,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
       );
 
   Widget _entry(BuildContext context, TextEditingController c, String key, String hint, String? error, VoidCallback onAdd,
-          {IconData icon = Icons.add_circle_outline, String tip = 'Add'}) =>
+          {IconData icon = Icons.add_circle_outline, String tip = 'Add', ValueChanged<String>? onChanged}) =>
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -467,6 +536,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               key: Key(key),
               controller: c,
               autocorrect: false,
+              onChanged: onChanged,
               onSubmitted: (_) => onAdd(),
               decoration: InputDecoration(hintText: hint, errorText: error, errorMaxLines: 2, border: const OutlineInputBorder()),
             ),

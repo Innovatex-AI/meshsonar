@@ -115,7 +115,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
     return _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     final g = ++_gen;
     final api = insightsPagesApiFactory(widget.baseUrl);
     try {
@@ -133,7 +133,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
     } catch (e) {
       if (!mounted || g != _gen) return;
       // A failed refresh leaves the figures that are there and says so.
-      if (_state == _Load.ready) return showAppToast(context, refreshFailedText(e));
+      if (_state == _Load.ready) return quiet ? null : showAppToast(context, refreshFailedText(e));
       setState(() {
         _why = e is V1Error && (e.rateLimited || e.status == 429 || (e.status ?? 0) >= 500) ? e.message : null;
         _state = e is V1Error && e.offline ? _Load.offline : _Load.failed;
@@ -168,7 +168,7 @@ class _InsightsLoaderState<T> extends State<InsightsLoader<T>> {
         ];
       case _Load.ready:
         body = [
-          UpdatedLine(at: _loadedAt, clock: widget.clock, padding: EdgeInsets.zero),
+          UpdatedLine(at: _loadedAt, clock: widget.clock, onReturn: () => unawaited(_load(quiet: true)), padding: EdgeInsets.zero),
           if ((_partial ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: Gap.xs), child: Text(_partial!, key: Key('${widget.id}-partial'), style: muted)),
           const SizedBox(height: Gap.m),
           ...widget.build(context, _data as T),

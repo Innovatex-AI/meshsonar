@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_state.dart';
 import '../../core/node_claim.dart';
 import '../app.dart';
+import '../widgets.dart' show SetUpPhoneFirst;
 import '../claims/claim_radio_screen.dart';
 import '../claims/claim_repeater_screen.dart';
 import '../design/app_surfaces.dart';
@@ -43,7 +44,7 @@ class ObserverJoinProgress {
 
   /// Why claims cannot be used right now (no key, server too old), null when they can.
   static String? claimsBlocker(AppState s) {
-    if (!s.hasKey) return 'Set this phone up first, in Settings › Account.';
+    if (!s.hasKey) return 'Set this phone up first.';
     if (s.uploadSiteConfig?.nodeClaims != true || s.uploadSiteConfig?.nodeClaimsLogin != true) {
       return 'This server does not offer claims yet.';
     }
@@ -132,7 +133,10 @@ class ObserverJoinScreen extends StatelessWidget {
               children: [
                 const Text(observerJoinIntro, key: Key('observer-intro')),
                 const SizedBox(height: Gap.m),
-                if (why != null) ...[
+                if (!AppScope.of(context).hasKey) ...[
+                  SetUpPhoneFirst(AppScope.of(context)),
+                  const SizedBox(height: Gap.m),
+                ] else if (why != null) ...[
                   MergeSemantics(
                     child: Row(key: const Key('observer-why-not'), crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Padding(

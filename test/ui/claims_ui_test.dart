@@ -22,7 +22,6 @@ import 'package:meshsonar/ui/claims/my_radios_screen.dart';
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart' show RepeaterPoint, RepeaterPointSource, kNetworkLayerId;
 import 'package:meshsonar/ui/map/sheets/repeater_sheet.dart';
 import 'package:meshsonar/ui/settings/account_section.dart' show CreateKeyScreen;
-import 'package:meshsonar/ui/settings/my_radios_section.dart' show claimsNeedKey;
 import 'package:meshsonar/radio/protocol.dart' show RepeaterStatus;
 import 'package:meshsonar/ui/widgets.dart' show ErrorBanner;
 
@@ -233,14 +232,14 @@ void main() {
       await openSettingsTab(tester);
       await showSetting(tester, 'claims-need-key');
       expect(find.byKey(const Key('claims-need-key')), findsOneWidget);
-      expect(find.text(claimsNeedKey), findsOneWidget);
+      expect(find.text('Set this phone up first.'), findsOneWidget);
       expect(find.textContaining('driver key'), findsNothing, reason: 'build 129: no key jargon');
       for (final k in ['my-radios', 'claim-my-radio', 'claim-repeater']) {
         expect(find.byKey(Key(k)), findsNothing, reason: '$k is folded into the note');
       }
       // Build 129: the button sets this phone up in place (no form to fill in).
       final calls = h.client.requestCalls;
-      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pumpAndSettle();
       expect(h.client.requestCalls, greaterThan(calls));
       expect(find.byType(CreateKeyScreen), findsNothing);
@@ -251,7 +250,7 @@ void main() {
       h.client.requestError = const SocketException('offline');
       await openSettingsTab(tester);
       await showSetting(tester, 'claims-need-key');
-      await tester.tap(find.byKey(const Key('claims-create-key')));
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pumpAndSettle();
       expect(find.descendant(of: find.byKey(const Key('claims-need-key')), matching: find.byType(ErrorBanner)), findsOneWidget);
     });
@@ -427,17 +426,19 @@ void main() {
   });
 
   group('Claim my radio', () {
-    testWidgets('a phone that is not set up: both claim pages say so, and their buttons wait', (tester) async {
-      await open(tester, key: false);
+    testWidgets('a phone that is not set up: both claim pages offer to set it up in place of the claim button', (tester) async {
+      final h = await open(tester, key: false);
       await openScreen(tester, const ClaimRadioScreen());
-      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-radio-start'))).onPressed, isNull);
-      expect(find.text(claimNeedsSetUp), findsOneWidget);
+      expect(find.byKey(const Key('claim-radio-start')), findsNothing);
+      expect(find.text('Set this phone up first.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('set-up-phone'))).onPressed, isNotNull);
       await openScreen(tester, ClaimRepeaterScreen(initialKey: 'ab' * 32, initialName: 'Ridge'));
-      await tester.enterText(find.byKey(const Key('claim-password')), 'password');
+      await tester.scrollUntilVisible(find.byKey(const Key('set-up-phone')), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.byKey(const Key('claim-start')), findsNothing);
+      expect(find.byKey(const Key('claim-why-not')), findsNothing);
+      await tester.tap(find.byKey(const Key('set-up-phone')));
       await tester.pump();
-      await tester.scrollUntilVisible(find.byKey(const Key('claim-why-not')), 200, scrollable: find.byType(Scrollable).last);
-      expect(tester.widget<FilledButton>(find.byKey(const Key('claim-start'))).onPressed, isNull);
-      expect(tester.widget<Text>(find.byKey(const Key('claim-why-not'))).data, claimNeedsSetUp);
+      expect(h.state.keyBusy || h.state.hasKey || h.state.keySetupError != null, isTrue, reason: 'the button set the phone up');
     });
 
     testWidgets('no radio: button disabled with the reason', (tester) async {

@@ -297,6 +297,10 @@ class _NotificationRows extends StatelessWidget {
                 title: Text(settingsEntry('notif-test').title),
                 subtitle: const Text('One alert in 3 seconds. Lock the phone to see how it looks.'),
                 onTap: () async {
+                  await c.refreshPermission();
+                  if (!context.mounted) return;
+                  if (c.permission != NotificationPermission.granted) return showAppToast(context, 'Notifications are not allowed yet.');
+                  showAppToast(context, 'Coming in 3 seconds.');
                   await Future<void>.delayed(const Duration(seconds: 3));
                   final why = await c.sendTest();
                   if (context.mounted) showAppToast(context, why ?? 'Test notification sent.');

@@ -231,7 +231,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
             padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xl),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // A Wrap: at large text on a small phone the buttons drop under the title.
-              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Gap.s, children: [
+              SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Gap.s, children: [
                 Semantics(header: true, child: Text('Filter', style: Theme.of(ctx).textTheme.titleLarge)),
                 if (!_filter.isEmpty)
                   TextButton(
@@ -246,7 +246,7 @@ class _RxLogBodyState extends State<_RxLogBody> {
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text('Done'),
                 ),
-              ]),
+              ])),
               Text('${_log.entries(_filter).length} of ${_log.length} packets shown', key: const Key('rxlog-filter-count'), style: Theme.of(ctx).textTheme.bodySmall),
               const ToolHeading('Packet types'),
               Wrap(spacing: Gap.s, children: [

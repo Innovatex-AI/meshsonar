@@ -7,6 +7,8 @@
 // how old the list is (it loads when shown and on pull to refresh, never by polling: battery rules).
 // Server states: `/v1` live; not live (today's region observer list, with a note); offline (the stored copy with
 // "Offline - as of", or a no-connection view with Retry). A region nothing reports to shows the server's own sentence.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/time_format.dart';
@@ -66,6 +68,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
     final api = nodesApiFactory(widget.baseUrl);
     try {
       final first = await api.observers();
+      _askAgain(first.age);
       var rows = first.rows;
       var next = first.next;
       for (var i = 1; next != null && i < observerListMaxPages; i++) {
@@ -79,10 +82,30 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
         }
       }
       return ObserverListPage(
-          rows: rows, next: next, source: first.source, offlineAsOf: first.offlineAsOf, status: first.status, sources: first.sources, loadedAt: widget.clock().toUtc());
+          rows: rows, next: next, source: first.source, offlineAsOf: first.offlineAsOf, status: first.status, sources: first.sources, age: first.age, loadedAt: widget.clock().toUtc().subtract(first.age));
     } finally {
       api.close();
     }
+  }
+
+  Timer? _again;
+  bool _asked = false;
+
+  /// The server sent an old stored list and is making a new one: ask for that once, without a word if it fails.
+  void _askAgain(Duration age) {
+    _again?.cancel();
+    if (_asked || age < staleListAge || !mounted) {
+      _asked = false;
+      return;
+    }
+    _asked = true;
+    _again = Timer(staleListAgain, () => unawaited(reload(quiet: true)));
+  }
+
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
   }
 
   Widget _chips(BuildContext context, List<ObserverRow> all) => SingleChildScrollView(
@@ -161,7 +184,7 @@ class _ObserversDirectoryViewState extends State<ObserversDirectoryView> with Ke
                   ),
                   _chips(context, all),
                   // An offline copy says its own age above; a fresh list says when it was loaded.
-                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock)),
+                  if (p.offlineAsOf == null) KeyedSubtree(key: const Key('observers-updated'), child: UpdatedLine(at: p.loadedAt, clock: widget.clock, onReturn: () => unawaited(reload(quiet: true)))),
                 ],
                 if (all.isEmpty)
                   Padding(

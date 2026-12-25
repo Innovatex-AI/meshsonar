@@ -43,4 +43,16 @@ void main() {
     expect(list.single.sf, 10);
     expect(CommunityPreset.parseConfig('nope'), isEmpty);
   });
+
+  test('the community list starts with the USA and Canada, the rest keeps its order', () {
+    Map<String, String> e(String t) => {'title': t, 'frequency': '910.525', 'bandwidth': '62.5', 'spreading_factor': '7', 'coding_rate': '5'};
+    final got = CommunityPreset.parseConfig({
+      'config': {
+        'suggested_radio_settings': {
+          'entries': [e('Australia'), e('Canada'), e('Hungary'), e('USA'), e('USA - Southern California'), e('Vietnam')]
+        }
+      }
+    });
+    expect([for (final p in got) p.title], ['Canada', 'USA', 'USA - Southern California', 'Australia', 'Hungary', 'Vietnam']);
+  });
 }

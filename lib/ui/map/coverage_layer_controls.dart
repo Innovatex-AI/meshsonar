@@ -68,7 +68,7 @@ class FilterChipsRow extends StatelessWidget {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: Theme.of(context).textTheme.labelLarge),
       const SizedBox(height: Gap.xs),
-      Wrap(spacing: Gap.s, children: [
+      Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
         for (final (id, label) in options)
           ChoiceChip(key: Key('$keyPrefix-$id'), showCheckmark: false, label: Text(label), selected: id == selected, onSelected: (_) => onPick(id)),
       ]),

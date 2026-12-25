@@ -20,6 +20,7 @@ import '../../radio/tools/radio_setup.dart';
 import '../antenna_sheet.dart';
 import '../settings/account_card.dart' show websiteName;
 import '../app.dart';
+import '../widgets.dart' show formOk;
 import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
@@ -122,7 +123,7 @@ class _SetupScreenState extends State<SetupScreen> {
   RadioParams? _presetParams(RadioPreset? p) => p == null ? null : RadioParams.fromMhz(freqMhz: p.freqMhz, bwKhz: p.bwKhz, sf: p.sf, cr: p.cr);
 
   Future<void> _done() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!formOk(_form)) return;
     FocusScope.of(context).unfocus();
     final s = AppScope.read(context);
     final host = ToolsHostScope.of(context);
