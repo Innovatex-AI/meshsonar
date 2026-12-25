@@ -197,6 +197,17 @@ String _rowWords(Element e) {
   return out.isEmpty ? '' : '(by ${out.length > 40 ? out.substring(0, 40) : out})';
 }
 
+/// The key of the row button an item without words is ("packet-row-expand-9f3ac2d1"), when it names a thing by its id.
+String? _rowButton(Element e) {
+  String? k;
+  var i = 0;
+  e.visitAncestorElements((a) {
+    if (a.widget.key case ValueKey<String>(:final value)) k = value;
+    return k == null && ++i < 40;
+  });
+  return k != null && _idRow('$k~1') != null ? k : null;
+}
+
 /// The widgets around an item, to find it in the code.
 String _in(Element e) {
   final out = <String>[];
@@ -277,7 +288,7 @@ List<_Item> _items(WidgetTester t) {
     if (text.isEmpty && c.dx < 60 && c.dy < 110 && tip == null) continue;
     if (tip == 'Back' || tip == 'Close') continue;
     // The words can change with a tap (the region's name on its button), a key does not.
-    final base = _own(e) ?? _norm('$key~${label.split(' | ').first}');
+    final base = _own(e) ?? (text.isEmpty && tip == null ? _rowButton(e) : null) ?? _norm('$key~${label.split(' | ').first}');
     final n = counts[base] = (counts[base] ?? 0) + 1;
     out.add(_Item('$base~$n', _kindOf(e.widget)!, label, c, _in(e)));
   }
