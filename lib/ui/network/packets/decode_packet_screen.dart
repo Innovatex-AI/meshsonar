@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/packets_api.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 import '../../design/app_type.dart';
 import '../../theme.dart';
 import 'packet_context.dart';
@@ -122,7 +123,7 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
     return Scaffold(
       key: const Key('decode-packet-screen'),
       appBar: AppBar(title: const Text('Packet decoder')),
-      body: Column(children: [
+      body: PageColumn(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -208,7 +209,7 @@ class _DecodePacketScreenState extends State<DecodePacketScreen> {
                 ])
               : PacketDetailBody(key: ValueKey('decode-${r.hash}-${r.source.name}'), d: r, expandSections: true),
         ),
-      ]),
+      ])),
     );
   }
 }

@@ -17,7 +17,7 @@ import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/my_radio_packets.dart';
 import '../../../core/v1/packets_api.dart';
 import '../../../radio/tools/rx_log.dart';
-import '../../design/app_surfaces.dart' show showAppToast;
+import '../../design/app_surfaces.dart' show PageColumn, showAppToast;
 import '../../design/state_views.dart';
 import '../../design/app_symbols.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty;
@@ -178,7 +178,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
           IconButton(key: const Key('packet-share'), tooltip: 'Share a link to this packet', icon: const Icon(Icons.ios_share), onPressed: _share),
         ],
       ),
-      body: _body(context),
+      body: PageColumn(child: _body(context)),
     );
   }
 

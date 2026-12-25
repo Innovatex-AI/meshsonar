@@ -49,6 +49,7 @@ import 'node_routes.dart';
 import 'node_ui.dart';
 import 'checkup_card.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 
 class NetworkNodeScreen extends StatefulWidget {
   final String baseUrl, regionSlug, nodeKey;
@@ -89,7 +90,7 @@ class _NetworkNodeScreenState extends State<NetworkNodeScreen> with KeepLoaded<N
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles)),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: NodePageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, mapTiles: widget.mapTiles))),
               _ => const _Loading('Loading this node…'),
             },
           );

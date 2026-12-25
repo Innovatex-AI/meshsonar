@@ -35,6 +35,7 @@ import 'node_routes.dart';
 import '../tools/tools_section.dart' show sitePathOfTool;
 import 'node_ui.dart';
 import '../../design/adaptive_tiles.dart';
+import '../../design/app_surfaces.dart' show PageColumn;
 import '../../../radio/path_tools.dart' show unnamedLabel;
 
 class NetworkObserverScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _NetworkObserverScreenState extends State<NetworkObserverScreen> with Keep
             ),
             body: switch (snap.connectionState) {
               ConnectionState.done when snap.hasError => _error(context, snap.error),
-              ConnectionState.done => RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug)),
+              ConnectionState.done => PageColumn(child: RefreshIndicator(onRefresh: reload, child: ObserverPageBody(page: p!, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug))),
               _ => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(),
