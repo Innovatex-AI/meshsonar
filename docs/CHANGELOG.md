@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **One signal scale**: the map legend and the layer keys use the words of the coverage map (Excellent, Good, Fair, Weak, Edge). They also said Strong and Middling. The legend has one name, Map legend; it was also Map guide.
 - **Drive**: "0 heard" and "Heard nothing" in place of "No echo". A packet that was only overheard says "Heard from", not "Repeaters that answered". An unknown repeater's 64-character key is under Public key, not under Short ID.
 - **A node's actions**: what you do with the node first (Ping or Trace path, its page, Administer), the planner's last. "Ping" that opened Trace path is called Trace path, and the second button for the same page is gone.
+- **The map comes back to your region**: Show my location and Start drive go back to the region you are in when you had picked another one. The map showed your streets without your repeaters.
 - **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
 - **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
 - **The same words as the website**: noise floor (it also said background noise), Common paths, and Short ID always written that way.

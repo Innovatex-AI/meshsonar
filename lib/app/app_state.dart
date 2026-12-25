@@ -1226,6 +1226,15 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     return updateSettings(code == null ? _settings.copyWith(clearRegionManual: true) : _settings.copyWith(regionManual: code));
   }
 
+  /// Back to the region the phone is in, when a region was picked that does not hold it: the location button and the start of
+  /// a drive. The map would show this place without its repeaters. False when nothing had to change.
+  bool showPhoneRegion() {
+    final here = _currentRegion, viewed = viewingRegion?.code;
+    if (!viewingIsManual || here == null || viewed == here.code || _regionAlsoIn.any((r) => r.code == viewed)) return false;
+    unawaited(updateSettings(_settings.copyWith(clearRegionManual: true)));
+    return true;
+  }
+
   String? _viewCode;
   void _syncViewing() {
     final v = viewingRegion;
@@ -3528,6 +3537,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     }
     _busy = true;
     _driveStarting = true;
+    showPhoneRegion();
     notifyListeners();
     final location = _locationSource;
     try {
