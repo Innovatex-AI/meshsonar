@@ -328,7 +328,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
                     enableSuggestions: false,
                     maxLength: 15,
                     decoration: const InputDecoration(
-                      labelText: 'Repeater admin password',
+                      label: Text('Repeater admin password', maxLines: 2),
                       helperText: 'Kept in memory on this phone only.',
                     ),
                     onChanged: (_) => setState(() {}),

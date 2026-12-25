@@ -270,7 +270,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         enableSuggestions: false,
         maxLength: 15,
         decoration: const InputDecoration(
-          labelText: 'Repeater admin password',
+          label: Text('Repeater admin password', maxLines: 2),
           helperText: 'Not saved. It never leaves this phone and your radio.',
           helperMaxLines: 3,
         ),

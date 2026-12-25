@@ -48,6 +48,7 @@ import '../../core/plan/plan_model.dart';
 import '../../core/plan/saved_plans.dart';
 import '../../core/plan_contract.dart';
 import '../app.dart';
+import '../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../design/anchored_sheet.dart' show MapPanelHostController;
 import '../design/app_haptics.dart';
 import '../design/map_panel.dart';
@@ -1121,7 +1122,7 @@ class PlannerScreenState extends State<PlannerScreen> {
           Expanded(
             child: Text(
               'Radio: $radio · Trees: $trees',
-              maxLines: 1,
+              maxLines: largeAccessibilityText(context) ? 3 : 1,
               overflow: TextOverflow.ellipsis,
               style: t.textTheme.bodyMedium,
               semanticsLabel: 'Radio: $radio. Trees: $trees, an Estimate. Double-tap to change.',

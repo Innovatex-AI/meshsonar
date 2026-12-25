@@ -136,7 +136,7 @@ void main() {
     await c.sync();
     expect(c.hasPending, isFalse);
     expect(c.status, SettingsSyncStatus.rejected);
-    expect(c.error, 'display: too long');
+    expect(c.error, 'Display: too long.');
   });
 
   test('pending edits survive an app restart', () async {

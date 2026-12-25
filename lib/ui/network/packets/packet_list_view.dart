@@ -546,7 +546,7 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
           if (e.offline)
             RegionOfflineEmpty(what: 'packets', onRetry: _reload)
           else ...[
-            PacketNote(e.code == 'bad_filter' ? 'The server did not accept the filter: ${e.message}' : 'Packets did not load: ${e.message}',
+            PacketNote(e.code == 'bad_filter' ? 'The server did not accept the filter: ${e.message}' : 'Packets did not load. ${e.message}',
                 key: const Key('packets-error'), icon: Icons.cloud_off),
             // Full width, thumb height; with filters on, the other way out is to drop them.
             SizedBox(width: double.infinity, height: 48, child: FilledButton(key: const Key('packets-retry'), onPressed: _reload, child: const Text('Try again'))),

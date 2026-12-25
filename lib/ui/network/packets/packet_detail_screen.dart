@@ -211,7 +211,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         return PacketDetailBody(
         expandSections: widget.expandSections,
           d: mine.copyWith(missing: [
-            e.notFound ? 'The network has no record of this packet; this is what your radio heard.' : 'The network copy did not load (${e.message}); this is what your radio heard.',
+            e.notFound ? 'The network has no record of this packet; this is what your radio heard.' : 'The network copy did not load; this is what your radio heard.',
             ...mine.missing,
           ]),
           clock: clock,

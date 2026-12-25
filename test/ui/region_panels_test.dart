@@ -72,7 +72,7 @@ void main() {
     // Build 76: the panel has no second title (the header above it says "Region overview"), and with no shell above the
     // figures are plain (nothing to open).
     expect(find.text('Region overview'), findsNothing);
-    expect(find.text('Repeaters known'), findsOneWidget);
+    expect(find.text('Repeaters, 14 days'), findsOneWidget);
     expect(tester.getSize(find.byKey(const Key('overview-refresh'))).height, greaterThanOrEqualTo(48));
     expect(tester.widget<InkWell>(find.byKey(const Key('stat-packets-open'))).onTap, isNull);
   });

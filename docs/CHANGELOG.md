@@ -9,6 +9,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Largest text sizes**: a planner row keeps the repeater's name whole and puts the verdict under it; a radio setting's
   value goes under its title ("Li-ion / LiPo" was cut); long field names (import a plan, paste a public key) wrap.
 - **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
+- **Errors say what happened.** My radios, phones, observers, privacy zones and Packets showed the network library's own
+  text ("network error: Failed host lookup…", "server sent an unreadable answer").
+- **Overview**: "Repeaters, 14 days", as the website has it. It said "Repeaters known", and Nodes lists more of them.
 - Help calls the setup page by its own name, Set up. "Nodes heard in 24 h" fits on one line on an observer's page.
 
 ## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
