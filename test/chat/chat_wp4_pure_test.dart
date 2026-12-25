@@ -173,7 +173,7 @@ void main() {
 
     test('own message: flood says Searching, a saved route names the repeaters, a channel has no route', () {
       expect(messageInfo(msg('a', 0, out: true, kind: ConvKind.dm, route: Route.flood), repeaters: const [], peer: 'Maya').routeWord, 'Searching');
-      expect(messageInfo(msg('a', 0, out: true), repeaters: const []).routeWord, 'Sent to everyone nearby');
+      expect(messageInfo(msg('a', 0, out: true), repeaters: const []).routeWord, 'Sent by flood');
       final c = Contact(radioId: radio, publicKey: 'b0b0'.padRight(64, '0'), type: ContactType.companion, name: 'Maya', outPathLen: 1, outPath: Uint8List.fromList([0xa1]));
       final i = messageInfo(msg('a', 0, out: true, kind: ConvKind.dm, route: Route.direct), repeaters: [rep('Ridge', 'a1')], peer: 'Maya', contact: c);
       expect(i.chips, ['You', 'Ridge', 'Maya']);

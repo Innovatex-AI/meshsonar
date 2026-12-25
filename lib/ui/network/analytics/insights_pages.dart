@@ -24,13 +24,13 @@ List<AnalyticsNativeRow> insightsNativeRows({required String baseUrl, required S
       AnalyticsNativeRow(
         slug: 'rf-signal',
         label: 'Signal',
-        about: 'How strong packets arrive, and the background noise',
+        about: 'How strong packets arrive, and the noise floor',
         builder: (_) => SignalPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(
         slug: 'rf-health',
         label: 'Noise and airtime',
-        about: 'Background noise, battery and airtime at each observer',
+        about: 'Noise floor, battery and airtime at each observer',
         builder: (_) => RfHealthPanel(baseUrl: baseUrl),
       ),
       AnalyticsNativeRow(

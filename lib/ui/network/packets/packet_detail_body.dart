@@ -418,8 +418,8 @@ class PacketDetailBody extends StatelessWidget {
         ]);
       case 'direct':
         rows.addAll([
-          ('To (short ID)', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
-          ('From (short ID)', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
+          ('To (Short ID)', '${s('destHash') ?? '?'}${names(f['destCandidates']).isEmpty ? '' : ' (could be ${names(f['destCandidates'])})'}'),
+          ('From (Short ID)', '${s('srcHash') ?? '?'}${names(f['srcCandidates']).isEmpty ? '' : ' (could be ${names(f['srcCandidates'])})'}'),
           if (s('mac') != null) ('MAC', s('mac')!),
           ('Content', 'Encrypted end to end'),
           if (s('note') != null) ('Note', s('note')!),
@@ -427,7 +427,7 @@ class PacketDetailBody extends StatelessWidget {
       case 'anonReq':
         final sender = f['sender'] is Map ? (f['sender'] as Map)['name'] : null;
         rows.addAll([
-          ('To (short ID)', s('destHash') ?? '?'),
+          ('To (Short ID)', s('destHash') ?? '?'),
           ('Sender key', s('senderKey') ?? '?'),
           if (sender is String) ('Sender', sender),
           ('Content', 'Encrypted end to end'),

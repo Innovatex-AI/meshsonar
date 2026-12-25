@@ -39,17 +39,17 @@ class AnalyticsTab {
 /// Not here: the site's Prefix Tool (the app's own tool) and My Repeaters (native, [analyticsMyRepeatersSlug]). The
 /// site's Overview is listed on "All regions" only ([analyticsHubOverview]).
 const List<AnalyticsTab> analyticsTabs = [
-  AnalyticsTab('rf-signal', 'Signal', 'How strong packets arrive, and the background noise'),
+  AnalyticsTab('rf-signal', 'Signal', 'How strong packets arrive, and the noise floor'),
   AnalyticsTab('channels', 'Channels', 'Messages and senders per channel'),
   AnalyticsTab('topology', 'Key repeaters', 'Which repeaters carry the traffic, and which ones the mesh depends on'),
   AnalyticsTab('neighbor-graph', 'Who hears whom', 'Repeaters that hear each other, as a drawing'),
-  AnalyticsTab('route-patterns', 'Common routes', 'The routes packets take most, hop by hop'),
+  AnalyticsTab('route-patterns', 'Common paths', 'The paths packets take most, hop by hop'),
   AnalyticsTab('distance', 'Distance', 'How far links reach, and the longest ones'),
   AnalyticsTab('repeater-metrics', 'Repeaters compared', 'What to fix first, then every repeater side by side'),
-  AnalyticsTab('rf-health', 'Noise and airtime', 'Background noise, battery and airtime at each observer'),
+  AnalyticsTab('rf-health', 'Noise and airtime', 'Noise floor, battery and airtime at each observer'),
   AnalyticsTab('clock-health', 'Clocks', 'Nodes with the wrong time set, and by how much'),
   AnalyticsTab('hash-stats', 'ID sizes', 'How long they are and how often they repeat'),
-  AnalyticsTab('hash-issues', 'Shared IDs', 'Repeaters that share a short ID'),
+  AnalyticsTab('hash-issues', 'Shared IDs', 'Repeaters that share a Short ID'),
   AnalyticsTab('nodes', 'Node counts', 'Node counts by role and status, busiest nodes'),
   AnalyticsTab('scopes', 'Regions on packets', 'Which regions packets name and who passes them on'),
 ];

@@ -446,7 +446,7 @@ Future<void> showSharedHopSheet(BuildContext context, PacketHop h, {void Functio
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             Text('One of ${total > 1 ? total : 'several'} repeaters', style: t.textTheme.titleMedium),
             const SizedBox(height: Gap.xs),
-            Text('Several repeaters share this short ID, and none is clearly the one this packet went through.', style: muted),
+            Text('Several repeaters share this Short ID, and none is clearly the one this packet went through.', style: muted),
             const SizedBox(height: Gap.s),
             if (list.isEmpty) Text('The server did not list them.', style: t.textTheme.bodyMedium),
             for (final c in list)

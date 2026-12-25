@@ -267,7 +267,7 @@ class NodePageBody extends StatelessWidget {
         ),
       if (d.hashSize != null)
         KvRow('Short ID size', '${d.hashSize} byte${d.hashSize == 1 ? '' : 's'}${d.hashInconsistent ? ' (changes between packets)' : ''}'),
-      if (col != null) KvRow('Shares its short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
+      if (col != null) KvRow('Shares its Short ID with', col == 0 ? 'no other relay' : '$col other relay${col == 1 ? '' : 's'}'),
       if (d.firstSeen != null) KvRow('First seen', relativeTime(d.firstSeen)),
       if (d.lastAdvertAt != null) KvRow('Last advert', relativeTime(d.lastAdvertAt)),
       if (d.claimed == true) const KvRow('Claimed', 'Claimed by its owner'),

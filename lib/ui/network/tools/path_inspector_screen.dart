@@ -126,7 +126,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             decoration: InputDecoration(
               labelText: 'Hops from a packet, in order',
               hintText: 'a1 3f c4',
-              helperText: 'The short IDs in a packet\'s path. Spaces, commas or > between them.',
+              helperText: 'The Short IDs in a packet\'s path. Spaces, commas or > between them.',
               helperMaxLines: 2,
               border: const OutlineInputBorder(),
               errorText: _inputError,

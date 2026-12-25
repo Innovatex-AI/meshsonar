@@ -228,7 +228,7 @@ class _Candidates extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.l + 32, 0, Gap.l, Gap.s),
       child: Text(
-        'Short id shared by ${match.candidates.length} known repeaters. Nearest: ${shown.join(', ')}',
+        'Short ID shared by ${match.candidates.length} known repeaters. Nearest: ${shown.join(', ')}',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
     );

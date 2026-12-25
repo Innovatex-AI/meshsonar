@@ -94,7 +94,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(c(keyN(1)).hasPath, isFalse);
       expect(rig.port.resets, [keyN(1)]);
-      expect(find.text('Path cleared. The next message goes to everyone nearby and your radio learns a new path.'), findsOneWidget);
+      expect(find.text('Path reset. The next message floods the mesh, and your radio learns a new path.'), findsOneWidget);
       expect(find.text('No path yet'), findsOneWidget);
       expect(find.text('Undo'), findsNothing, reason: 'the app never writes a route back to the radio');
     });

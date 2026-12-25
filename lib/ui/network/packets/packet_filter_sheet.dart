@@ -195,7 +195,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
         _nodeError = null;
         _node.clear();
       } else {
-        _nodeError = widget.findNode == null ? 'Write a full node key (64 characters) or a short ID (2, 4 or 6 characters).' : 'Pick a name from the list, or write a full key or a short ID (2, 4 or 6 characters).';
+        _nodeError = widget.findNode == null ? 'Write a full node key (64 characters) or a Short ID (2, 4 or 6 characters).' : 'Pick a name from the list, or write a full key or a Short ID (2, 4 or 6 characters).';
       }
     });
   }
@@ -396,7 +396,7 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
               ),
               Text(_f.snrMin == null && _f.snrMax == null ? 'Any signal strength' : 'From ${_f.snrMin?.round() ?? 'any'} to ${_f.snrMax?.round() ?? 'any'} dB', style: t.textTheme.bodySmall),
               _title(context, 'Node'),
-              _entry(context, _node, 'filter-node', 'Name, key or short ID', _nodeError, _addNode, onChanged: (v) => _search(v, node: true)),
+              _entry(context, _node, 'filter-node', 'Name, key or Short ID', _nodeError, _addNode, onChanged: (v) => _search(v, node: true)),
               _matches(_nodesFound, node: true),
               chips([
                 for (final n in _f.nodes)
