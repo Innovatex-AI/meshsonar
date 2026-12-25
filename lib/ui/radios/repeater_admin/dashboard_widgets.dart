@@ -2,7 +2,6 @@
 // list widgets.
 import 'package:flutter/material.dart';
 
-import '../../../core/time_format.dart' as tf;
 import '../../design/app_symbols.dart';
 import '../../design/app_type.dart';
 import '../../design/tokens.dart';
@@ -17,9 +16,6 @@ String groupedInt(int n) {
   }
   return b.toString();
 }
-
-/// "Updated just now" / "Updated 3 min ago" (lib/core/time_format.dart relativeTime).
-String updatedText(DateTime? at, DateTime now) => at == null ? 'Not updated yet' : 'Updated ${tf.relativeTime(at, now: now)}';
 
 /// An inset-grouped section: small caps header above, rounded block of rows, optional footer below.
 class InsetGroup extends StatelessWidget {
@@ -66,6 +62,9 @@ class InsetGroup extends StatelessWidget {
 class GroupRow extends StatelessWidget {
   final String title;
   final String? value;
+
+  /// A small second line under the title.
+  final String? detail;
   final VoidCallback? onTap;
   final Key? rowKey;
   final Key? valueKey;
@@ -73,14 +72,16 @@ class GroupRow extends StatelessWidget {
   /// An action row (Announce, Sync clock, Reboot): the title in [actionColor] (the accent when null), no chevron.
   final bool action;
   final Color? actionColor;
-  const GroupRow({super.key, required this.title, this.value, this.onTap, this.rowKey, this.valueKey, this.action = false, this.actionColor});
+  const GroupRow({super.key, required this.title, this.value, this.detail, this.onTap, this.rowKey, this.valueKey, this.action = false, this.actionColor});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final big = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.5;
     final titleColor = !action ? c.textPrimary : (onTap == null ? c.textMuted : (actionColor ?? c.accent));
-    final titleW = Text(title, style: AppType.body.copyWith(color: titleColor));
+    final name = Text(title, style: AppType.body.copyWith(color: titleColor));
+    final detailW = detail == null ? null : Text(detail!, style: AppType.footnote.copyWith(color: c.textMuted));
+    final titleW = detailW == null ? name : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, detailW]);
     final valueW = value == null
         ? null
         : Text(value!, key: valueKey, style: AppType.num(17, weight: FontWeight.w400).copyWith(color: c.textMuted), textAlign: big ? TextAlign.start : TextAlign.end);
@@ -90,7 +91,7 @@ class GroupRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Gap.l, vertical: Gap.s),
       child: big
           ? Row(children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titleW, ?valueW])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, ?valueW, ?detailW])),
               if (chevron != null) Padding(padding: const EdgeInsets.only(left: Gap.s), child: chevron),
             ])
           // iOS settings row: the title takes the room it needs, the value sits at the right edge (it used to start
@@ -107,7 +108,7 @@ class GroupRow extends StatelessWidget {
       key: rowKey,
       container: true,
       button: onTap != null,
-      label: value == null ? title : '$title: $value',
+      label: [value == null ? title : '$title: $value', ?detail].join(', '),
       excludeSemantics: true,
       onTap: onTap,
       child: onTap == null ? body : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: body),

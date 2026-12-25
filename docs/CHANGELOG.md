@@ -3,8 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [Unreleased, for build 144]
 
+- **Repeater admin, laid out again.** Three tabs, as in the official MeshCore app: Status, Settings and Command line. Every section has its own Pull button and says when it was pulled. Nothing is read until you tap one. Tap several and they run one after another.
+- **Settings are in small sections** (Name, Radio, Position, Announce intervals, Repeating, Firmware), so one Pull is two or three requests. The rarely needed ones are under Advanced, each with its own Pull.
+- **Changing a repeater setting is one step:** type it, tap Save, done when the repeater confirms it. Only a change that can cut the repeater off, or has a warning, asks first, once. No more words to type.
+- **A guest on a repeater** can read its name, firmware and owner note.
+- Repeater admin: the route (find, set, reset) is in the page's menu. The four figures shown twice, the closed setting groups and the second Reboot button are gone.
 - **Remove a radio or repeater.** Every radio on My radios has a Remove button on its card, and every repeater on My repeaters has one at the end of its row (a swipe to the left does the same). A starred repeater goes at once, with Undo. A claimed one asks first: the claim ends and it leaves both lists. Its data stays. Before this it was called "Give up", inside Manage, and My repeaters had nothing.
 - A removed repeater no longer sends alerts, also when it was the last one on the list.
 
