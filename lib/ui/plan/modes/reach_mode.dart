@@ -31,6 +31,7 @@ import '../../../core/startup_location.dart' show LocationAccess, LocationAction
 import '../../../core/time_format.dart' show relativeTime;
 import '../../../core/units.dart' show Units, feetToMetres, metresToFeet;
 import '../../app.dart';
+import '../../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
@@ -497,6 +498,9 @@ class ReachModeBodyState extends State<ReachModeBody> {
     final open = _selected == r.key;
     final colour = verdictColour(context, r.verdict);
     final m = r.marginDb;
+    final db = m == null ? null : '${m > 0 ? '+' : m < 0 ? '-' : ''}${m.abs().round()} dB';
+    final large = largeAccessibilityText(context); // the verdict goes under the name, which then keeps its words whole
+    final verdict = reachVerdictWords(r.verdict);
     return Column(key: _rowKeys[r.key] ??= GlobalKey(), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Semantics(
         button: true,
@@ -521,14 +525,17 @@ class ReachModeBodyState extends State<ReachModeBody> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_label(r), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                   Text(_rowLine(r, units), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                  if (large) Text(db == null ? verdict : '$verdict, $db', style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                 ]),
               ),
-              const SizedBox(width: Gap.s),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(reachVerdictWords(r.verdict), style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                if (m != null) Text('${m > 0 ? '+' : m < 0 ? '-' : ''}${m.abs().round()} dB', style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              ]),
-              AppSymbolIcon(open ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 14, color: t.colorScheme.onSurfaceVariant),
+              if (!large) ...[
+                const SizedBox(width: Gap.s),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(verdict, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  if (db != null) Text(db, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                ]),
+                AppSymbolIcon(open ? AppSymbols.chevronDown : AppSymbols.chevronRight, size: 14, color: t.colorScheme.onSurfaceVariant),
+              ],
             ]),
           ),
         ),

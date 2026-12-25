@@ -980,6 +980,7 @@ class PlannerScreenState extends State<PlannerScreen> {
                 child: ChoiceChip(
                   key: Key('planner-mode-${m.id.name}'),
                   avatar: AppSymbolIcon(m.symbol, size: 16),
+                  showCheckmark: false, // it would cover the icon
                   label: Text(m.label),
                   selected: _mode == m.id,
                   onSelected: (_) => _pickMode(m),

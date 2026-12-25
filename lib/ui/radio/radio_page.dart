@@ -807,6 +807,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 key: Key('antenna-mount-${m.name}'),
                 label: Text(m.label),
                 avatar: Icon(antennaMountInfo[m]!.$1, size: 18),
+                showCheckmark: false, // it would cover the icon
                 selected: _draft.antMount == m,
                 onSelected: locked
                     ? null
