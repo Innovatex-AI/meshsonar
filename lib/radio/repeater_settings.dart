@@ -527,6 +527,7 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
           'Sets the path hash size of this repeater\'s own announces to ${_pathHashModeLabel(n)}${c == null ? '' : ' (now ${_pathHashModeLabel(c)})'}. Repeaters running firmware older than 1.14 drop 2 and 3 byte path hashes, so this can hide the repeater from them.',
       warnings: (c, n, l) => [if (int.parse(n) > 0) 'Old neighbors (firmware before 1.14) will not forward this repeater\'s announces.']),
   _choiceSetting('loop.detect', 'Loop detection', SettingGroup.routing, const ['off', 'minimal', 'moderate', 'strict'],
+      valueLabel: (v) => v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}',
       expert: true,
       help: 'How hard the repeater tries to drop packets that come back around.',
       consequence: (c, n) => 'Sets loop detection to $n${c == null ? '' : ' (now $c)'}.'),
