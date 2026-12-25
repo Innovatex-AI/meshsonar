@@ -689,14 +689,16 @@ class _PacketListViewState extends State<PacketListView> with WidgetsBindingObse
         final sub = d == null
             ? (p.problem ?? '')
             : dotJoin([packetRouteLabel(d.route), '${d.hops} hop${d.hops == 1 ? '' : 's'}', '${d.size} bytes', d.hash.substring(0, 8)]);
+        final age = ageText(p.entry.at.toUtc(), now);
+        final large = largeAccessibilityText(context); // the two short lines on the right do not fit a row's end: they go under
         return AppListTile(
           key: ValueKey('myradio-row-${p.entry.seq}'),
           contentPadding: EdgeInsets.zero,
           minTileHeight: 56,
-          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall),
-          trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(ageText(p.entry.at.toUtc(), now), style: t.textTheme.labelMedium),
+          title: Text(title, maxLines: large ? 4 : 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(large ? dotJoin([sub, age, if (p.entry.snrDb != null) snrText(p.entry.snrDb)]) : sub, maxLines: large ? 5 : 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall),
+          trailing: large ? null : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(age, style: t.textTheme.labelMedium),
             if (p.entry.snrDb != null) Text(snrText(p.entry.snrDb), style: t.textTheme.labelSmall?.copyWith(color: snrColor(context, p.entry.snrDb!))),
           ]),
           onTap: d == null

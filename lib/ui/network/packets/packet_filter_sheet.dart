@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../../core/v1/packets_api.dart';
 import '../../../core/v1/saved_packet_filters.dart';
 import '../../../core/v1/seen_names.dart';
+import '../../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../../design/app_surfaces.dart' show showAppSheet;
 import '../../design/app_type.dart';
 import '../../theme.dart';
@@ -485,37 +486,34 @@ class _PacketFilterSheetState extends State<PacketFilterSheet> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, Gap.s),
-            // Two thumb-sized buttons across the sheet: the main one is wide and says what it does.
-            child: Row(children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: OutlinedButton(
-                  key: const Key('filter-clear'),
-                  onPressed: () => Navigator.pop(context, (filter: PacketFilter.none, window: null)),
-                  child: const Text('Clear all'),
-                ),
-              ),
-              const SizedBox(width: Gap.s),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: FilledButton(
-                    key: const Key('filter-apply'),
-                    onPressed: () {
-                      final pending = _addPending();
-                      final f = _collect();
-                      if (!pending || f == null) {
-                        // The mistake may be in the folded part: open it so the message under the field shows.
-                        setState(() => _more = true);
-                        return;
-                      }
-                      Navigator.pop(context, (filter: f, window: null));
-                    },
-                    child: const Text('Show packets'),
-                  ),
-                ),
-              ),
-            ]),
+            // Two thumb-sized buttons across the sheet: the main one is wide and says what it does. At the largest text they
+            // stand under each other, the main one first.
+            child: Builder(builder: (context) {
+              final clear = OutlinedButton(
+                key: const Key('filter-clear'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: () => Navigator.pop(context, (filter: PacketFilter.none, window: null)),
+                child: const Text('Clear all'),
+              );
+              final show = FilledButton(
+                key: const Key('filter-apply'),
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: () {
+                  final pending = _addPending();
+                  final f = _collect();
+                  if (!pending || f == null) {
+                    // The mistake may be in the folded part: open it so the message under the field shows.
+                    setState(() => _more = true);
+                    return;
+                  }
+                  Navigator.pop(context, (filter: f, window: null));
+                },
+                child: const Text('Show packets'),
+              );
+              return largeAccessibilityText(context)
+                  ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [show, const SizedBox(height: Gap.xs), clear])
+                  : Row(children: [clear, const SizedBox(width: Gap.s), Expanded(child: show)]);
+            }),
           ),
         ),
       ],
