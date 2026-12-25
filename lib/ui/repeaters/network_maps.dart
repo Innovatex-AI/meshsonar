@@ -138,13 +138,13 @@ class RepeaterMaps extends StatelessWidget {
           )
         else ...[
           ?place,
-          mapsNote(context, links.isEmpty ? 'No neighbors heard yet.' : 'None of its neighbors has a known position.', key: 'maps-neighbours-none'),
+          mapsNote(context, links.isEmpty ? (page.neighbours == null && page.reach == null ? 'Its neighbors did not load. Open this page again in a moment.' : 'No neighbors heard yet.') : 'None of its neighbors has a known position.', key: 'maps-neighbours-none'),
         ],
       ],
       mapsTitle(context, rows.isEmpty ? 'Paths through' : 'Paths through (${groupInt(pathsThroughCount(rows, d.key, matchedPaths: page.matchedPaths))})', key: 'maps-paths'),
       if (rows.isEmpty) ...[
         if (!showNeighbours || placed) ?place,
-        mapsNote(context, 'No packets seen going through it yet.', key: 'maps-paths-none'),
+        mapsNote(context, page.paths == null ? 'Its paths did not load. Open this page again in a moment.' : 'No packets seen going through it yet.', key: 'maps-paths-none'),
       ] else
         PathsThroughSection(
           nodeKey: d.key,
