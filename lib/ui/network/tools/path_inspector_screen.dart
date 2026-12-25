@@ -125,7 +125,7 @@ class _PathInspectorScreenState extends State<PathInspectorScreen> {
             onSubmitted: (_) => _run(),
             style: const TextStyle(fontFamily: 'monospace'),
             decoration: InputDecoration(
-              labelText: 'Hops from a packet, in order',
+              label: Text('Hops from a packet, in order', maxLines: 3),
               hintText: 'a1 3f c4',
               helperText: 'The Short IDs in a packet\'s path. Spaces, commas or > between them.',
               helperMaxLines: 2,

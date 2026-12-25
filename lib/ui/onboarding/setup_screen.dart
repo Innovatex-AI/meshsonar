@@ -7,7 +7,7 @@
 //     name), saved through driver-settings, so nobody stays "Driver 105".
 //   * Account: made automatically (no form, no password); this page only says where it stands.
 // Shown once: after the intro's Connect radio, and the first time a radio connects on a phone whose account has no name
-// of its own. Also from Settings and Help ("Set up MeshSonar").
+// of its own. Also from Help ("Set up").
 import 'dart:async';
 
 import 'package:flutter/material.dart';

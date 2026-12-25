@@ -972,7 +972,7 @@ Section ids are the first column (rows and pages keep their ids when they move, 
 | Help & about (`about-section`) | Help, About MeshSonar | |
 
 **Help** (`ui/shell/more_help_screen.dart`): **What's wrong?** (`ui/info/whats_wrong_screen.dart`: four questions, at most three
-steps each, linked to the tools), How it works, Show the intro again, Set up MeshSonar, Method, Map legend, Report a problem, My reports,
+steps each, linked to the tools), How it works, Show the intro again, Set up, Method, Map legend, Report a problem, My reports,
 Discord, Privacy policy, Terms of service. A Settings search for the map legend or the terms opens them directly.
 
 **Server URL.** Keys are per server: moving to another server asks first, then removes the key; another address of the same server keeps

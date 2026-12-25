@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 148]
+
+- **iPad**: VoiceOver has the tabs on Tools and Settings too. The page inside them hid the rail from it.
+- **Largest text sizes**: a planner row keeps the repeater's name whole and puts the verdict under it; a radio setting's
+  value goes under its title ("Li-ion / LiPo" was cut); long field names (import a plan, paste a public key) wrap.
+- **Planner, antenna mount**: a picked chip keeps its icon. The checkmark was drawn over it.
+- Help calls the setup page by its own name, Set up. "Nodes heard in 24 h" fits on one line on an observer's page.
+
 ## [1.0.26+147] — 2026-12-25 — Every screen, setting and word looked at one by one
 
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.

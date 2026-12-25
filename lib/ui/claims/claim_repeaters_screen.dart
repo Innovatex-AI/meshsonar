@@ -211,7 +211,7 @@ class _ClaimRepeatersScreenState extends State<ClaimRepeatersScreen> {
         key: const Key('claim-several-paste'),
         controller: _paste,
         autocorrect: false,
-        decoration: InputDecoration(labelText: 'Or paste a public key (64 characters)', errorText: _pasteError),
+        decoration: InputDecoration(label: const Text('Or paste a public key (64 characters)', maxLines: 3), errorText: _pasteError),
         onChanged: (v) {
           final k = normalizePublicKey(v);
           setState(() => _pasteError = v.trim().isEmpty || k != null ? null : 'A public key is 64 letters and digits (0-9, a-f).');

@@ -223,7 +223,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         TextField(
           key: const Key('claim-search'),
           controller: _search,
-          decoration: const InputDecoration(labelText: 'Search your repeaters by name', prefixIcon: Icon(Icons.search)),
+          decoration: const InputDecoration(label: Text('Search your repeaters by name', maxLines: 3), prefixIcon: Icon(Icons.search)),
           onChanged: (_) => setState(() {}),
         ),
         for (final r in matches)
@@ -243,7 +243,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
           key: const Key('claim-paste'),
           controller: _paste,
           autocorrect: false,
-          decoration: InputDecoration(labelText: 'Or paste its public key (64 characters)', errorText: _pasteError),
+          decoration: InputDecoration(label: const Text('Or paste its public key (64 characters)', maxLines: 3), errorText: _pasteError),
           onChanged: (v) {
             final k = normalizePublicKey(v);
             setState(() {

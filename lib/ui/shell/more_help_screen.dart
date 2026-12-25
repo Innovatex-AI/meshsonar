@@ -66,7 +66,7 @@ class MoreHelpScreen extends StatelessWidget {
               key: const Key('more-setup'),
               minVerticalPadding: Gap.s,
               leading: const Icon(Icons.tune),
-              title: const Text('Set up MeshSonar'),
+              title: const Text('Set up'),
               subtitle: const Text('Radio name, frequency, callsign, antenna'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => openSetup(context),
