@@ -78,7 +78,7 @@ flowchart LR
 Everything is also on **[meshsonar.com/app](https://meshsonar.com/app)**.
 
 - **iPhone and iPad:** **[on the App Store](https://apps.apple.com/us/app/meshsonar/id6829266096)** in the US and Canada, iOS 18 or newer.
-- **Android:** direct download; MeshSonar is not on Google Play yet. Download `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
+- **Android:** direct download. Get `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
 - **Build it yourself:** see below. The code is GPL-3.0-or-later; macOS and Linux builds exist too.
 
 You also need a **MeshCore companion radio** (Bluetooth) and, to cover ground, a car.
