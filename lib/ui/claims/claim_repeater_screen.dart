@@ -223,7 +223,7 @@ class _ClaimRepeaterScreenState extends State<ClaimRepeaterScreen> {
         TextField(
           key: const Key('claim-search'),
           controller: _search,
-          decoration: const InputDecoration(label: Text('Search your repeaters by name', maxLines: 3), prefixIcon: Icon(Icons.search)),
+          decoration: const InputDecoration(label: Text('Search by name'), prefixIcon: Icon(Icons.search)),
           onChanged: (_) => setState(() {}),
         ),
         for (final r in matches)
