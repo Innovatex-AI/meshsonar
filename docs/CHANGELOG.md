@@ -5,6 +5,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased]
 
+- **Repeater maps where you look for them** (`lib/ui/repeaters/network_maps.dart`): a repeater opened from Contacts shows the map of
+  its neighbors and the map of the paths through it, with no login. Administer has both before any Pull. On its network page they
+  come first. In build 148 they were only on the network page. With no data yet: the repeater on a map and one sentence.
 - **A guest login without a reply** no longer blames a password, and "Try again" and "Try with flood" stay a guest login.
   They sent an empty password login instead.
 
