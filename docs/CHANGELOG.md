@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased, for build 149]
+## [Unreleased, for build 150]
 
 - **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,
   estimated positions and plan spots. Pins lay on their side, and a tap on the head missed.
@@ -11,6 +11,15 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Planner, My spot, in meters**: the answer names the height on the chip ("From 5 m"). It said 4.6 m under a chip of 5 m.
 - **Map layers**: the line under This region and Everywhere says which of the two loads the whole country.
 - **Delete my data** says when there was nothing to delete, in the same words for the phone and the server.
+
+## [Unreleased]
+
+- **Repeater maps where you look for them** (`lib/ui/repeaters/network_maps.dart`): a repeater opened from Contacts shows the map of
+  its neighbors and the map of the paths through it, with no login. Administer has both before any Pull. On its network page they
+  come first. In build 148 they were only on the network page. With no data yet: the repeater on a map and one sentence.
+- **A guest login without a reply** no longer blames a password, and "Try again" and "Try with flood" stay a guest login.
+  They sent an empty password login instead.
+
 
 ## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
 

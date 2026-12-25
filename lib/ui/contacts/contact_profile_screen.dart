@@ -29,6 +29,7 @@ import '../design/tokens.dart';
 import '../meshtrack/ask_location_card.dart';
 import '../nodes/node_actions.dart' show NodeActionEnv, NodeActionId, nodeActions, runNodeAction;
 import '../nodes/node_ref.dart';
+import '../repeaters/network_maps.dart' show RepeaterNetworkMaps;
 import '../tools/ping_result_sheet.dart';
 import 'contact_edit_sheet.dart';
 import 'contact_map.dart';
@@ -43,6 +44,8 @@ import 'user_stats_sheet.dart';
 
 typedef ShareText = Future<void> Function(String text, {String? subject});
 typedef ShareFile = Future<void> Function(String fileName, String text);
+/// The neighbor and paths maps of a repeater or room (network data, no login).
+typedef NetworkMapsBuilder = Widget Function(BuildContext context, Contact contact);
 typedef ClaimBuilder = Widget Function(BuildContext context, Contact contact);
 
 Future<void> _defaultShare(String text, {String? subject}) async {
@@ -59,6 +62,9 @@ Future<void> _defaultShareFile(String fileName, String text) async {
 Widget _defaultClaim(BuildContext context, Contact c) =>
     ClaimRepeaterAction(keyHex: c.publicKey, name: c.displayName, isRoom: c.type == ContactType.room);
 
+Widget _defaultNetworkMaps(BuildContext context, Contact c) =>
+    RepeaterNetworkMaps(nodeKey: c.publicKey, name: c.displayName, lat: c.lat, lon: c.lon);
+
 class ContactProfileScreen extends StatefulWidget {
   final ContactsController controller;
   final String publicKey;
@@ -68,6 +74,7 @@ class ContactProfileScreen extends StatefulWidget {
   final ShareText shareText;
   final ShareFile shareFile;
   final ClaimBuilder claimBuilder;
+  final NetworkMapsBuilder networkMaps;
 
   /// The radio's firmware capabilities (null = baseline). The real app wires this when WP7 exposes it on the session.
   final RadioCaps Function()? radioCaps;
@@ -83,6 +90,7 @@ class ContactProfileScreen extends StatefulWidget {
     this.shareText = _defaultShare,
     this.shareFile = _defaultShareFile,
     this.claimBuilder = _defaultClaim,
+    this.networkMaps = _defaultNetworkMaps,
     this.radioCaps,
     this.askLocation,
   });
@@ -221,6 +229,9 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
                     padding: const EdgeInsets.fromLTRB(Layout.screenMargin + Gap.xs, 0, Layout.screenMargin, Gap.m),
                     child: Text(disabled.first, key: const Key('tile-reason'), style: AppType.footnote.copyWith(color: col.textMuted)),
                   ),
+                // First what an owner opens it for: who it hears, and what goes through it.
+                if (c.type == ContactType.repeater || c.type == ContactType.room)
+                  Padding(padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.l), child: widget.networkMaps(context, c)),
                 if (c.type == ContactType.repeater)
                   Padding(padding: const EdgeInsets.fromLTRB(Layout.screenMargin, 0, Layout.screenMargin, Gap.l), child: widget.claimBuilder(context, c)),
                 // C-V5 (build 77): the route is said once, in the header; the Route tile opens it. (A Route row here said

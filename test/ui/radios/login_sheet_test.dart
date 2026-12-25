@@ -133,6 +133,27 @@ void main() {
     expect(find.byKey(const Key('login-retry')), findsOneWidget);
   });
 
+  testWidgets('a guest login without a reply says nothing about a password, and both retries stay guest', (t) async {
+    await size(t);
+    final guests = <bool>[];
+    await t.pumpWidget(host(model((pw, {required guest, required route}) async {
+      guests.add(guest);
+      return const LoginOutcome(LoginKind.noReply, 'x', 24);
+    })));
+    await t.tap(find.byKey(const Key('login-guest')));
+    await t.pump();
+    await t.pump();
+    expect(find.textContaining('It may not let guests in'), findsOneWidget);
+    expect(find.textContaining('password is wrong'), findsNothing);
+    await t.tap(find.byKey(const Key('login-retry')));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const Key('login-search')));
+    await t.pump();
+    await t.pump();
+    expect(guests, [true, true, true]);
+  });
+
   testWidgets('radio busy shows the queue position, and the button becomes Cancel login while waiting', (t) async {
     await size(t);
     final c = Completer<LoginOutcome>();

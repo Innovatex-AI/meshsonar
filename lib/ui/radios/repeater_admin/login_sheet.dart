@@ -86,6 +86,9 @@ class LoginSheetModel extends ChangeNotifier {
   Timer? _tick;
   DateTime? _started;
   int _seq = 0;
+
+  /// The last login was "Log in as guest": silence then says nothing about a password.
+  bool triedGuest = false;
   bool _disposed = false;
 
   /// "Resumed session" is shown for a login the radio already held.
@@ -128,6 +131,7 @@ class LoginSheetModel extends ChangeNotifier {
   Future<LoginOutcome> submit(String password, {bool guest = false}) async {
     if (phase == LoginPhase.waiting) return outcome ?? const LoginOutcome(LoginKind.other);
     final seq = ++_seq;
+    triedGuest = guest;
     phase = LoginPhase.waiting;
     outcome = null;
     elapsed = 0;
@@ -213,6 +217,7 @@ class LoginSheetModel extends ChangeNotifier {
 abstract final class LoginCopy {
   static const String wrongPassword = 'That password was not accepted.';
   static String noReply(int? secs) => 'No reply${secs == null ? '' : ' after $secs s'}. The password is wrong, or it is off or out of reach.';
+  static String guestNoReply(int? secs) => 'No reply${secs == null ? '' : ' after $secs s'}. It may not let guests in, or it is off or out of reach.';
   static String busy(int ahead) => 'The radio is busy with another request${ahead > 0 ? ' (waiting 1 of ${ahead + 1})' : ''}.';
   static const String notConnected = 'Your radio is not connected. Connect it, then try again.';
   static const String waiting = 'Can take a minute.';
@@ -473,7 +478,7 @@ class _LoginSheetState extends State<LoginSheet> {
           return _Notice(key: const Key('login-wrong'), symbol: AppSymbols.lock, text: LoginCopy.wrongPassword, color: c.danger);
         case LoginKind.noReply:
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Notice(key: const Key('login-noreply'), symbol: AppSymbols.antenna, text: LoginCopy.noReply(o.waitedSecs), color: c.warning),
+            _Notice(key: const Key('login-noreply'), symbol: AppSymbols.antenna, text: m.triedGuest ? LoginCopy.guestNoReply(o.waitedSecs) : LoginCopy.noReply(o.waitedSecs), color: c.warning),
             Wrap(children: [
               if (m.routeLine != null && m.resetRoute != null && m.route != LoginRoute.search)
                 CupertinoButton(
@@ -481,11 +486,11 @@ class _LoginSheetState extends State<LoginSheet> {
                   minimumSize: const Size(Hit.min, Hit.min),
                   onPressed: () {
                     m.setRoute(LoginRoute.search);
-                    _go();
+                    _go(guest: m.triedGuest);
                   },
                   child: const Text('Try with flood'), // copy-ok: repeater admin route choice, as in the official MeshCore app
                 ),
-              CupertinoButton(key: const Key('login-retry'), minimumSize: const Size(Hit.min, Hit.min), onPressed: () => _go(), child: const Text('Try again')),
+              CupertinoButton(key: const Key('login-retry'), minimumSize: const Size(Hit.min, Hit.min), onPressed: () => _go(guest: m.triedGuest), child: const Text('Try again')),
             ]),
           ]);
         case LoginKind.busy:
