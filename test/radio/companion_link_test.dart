@@ -8,6 +8,17 @@ import 'package:meshsonar/radio/packet.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/simulator.dart';
 
+/// Does not answer the first command it gets.
+class _DeafAtFirst extends SimulatedTransport {
+  final asked = <int>[];
+  _DeafAtFirst() : super(seed: 1, timeScale: 50, location: SimulatedLocationSource(speedMps: 0));
+  @override
+  Future<void> send(Uint8List frame) async {
+    asked.add(frame[0]);
+    if (asked.length > 1) await super.send(frame);
+  }
+}
+
 void main() {
   late SimulatedTransport radio;
   late MeshCoreCompanionLink link;
@@ -154,6 +165,14 @@ void main() {
     radio.responsive = false;
     final quick = MeshCoreCompanionLink(radio, timeout: const Duration(milliseconds: 100));
     await expectLater(quick.start(), throwsA(isA<TimeoutException>()));
+  });
+
+  test('a radio still busy after its own start: DEVICE_QUERY is asked twice and the connect works', () async {
+    final busy = _DeafAtFirst();
+    final quick = MeshCoreCompanionLink(busy, timeout: const Duration(milliseconds: 200));
+    expect((await quick.start()).name, 'MeshSonar Sim');
+    expect(busy.asked.take(3), [Cmd.deviceQuery, Cmd.deviceQuery, Cmd.appStart]);
+    quick.close();
   });
 
   test('disconnect fails the pending command and closes the RX stream', () async {

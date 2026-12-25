@@ -8,6 +8,13 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.
 - **A chat keeps its name** when its contact is removed. It turned into part of a key.
 - **Large text**: button words stay centered when they wrap, the Now / New frequency table is a list, and short fields that sat side by side stack.
+- **Found on a real iPhone, iPad, V4 and a standard MeshCore 1.19.0 radio, over Bluetooth**:
+  - A radio picked by hand comes back itself after a drop. The app went for the starred radio.
+  - A board without a battery meter says "No meter on this board". It said "0.00 V, about 0%" and warned of a low battery.
+  - Connect asks the radio once more when it has just started and is still busy.
+  - A saved radio with a weak signal says "Weak signal, move closer", not "In range".
+  - A name that begins with a flag or another combined character shows it whole in its avatar.
+  - Auto-connect's text says that it also acts when the link drops.
 - **iPad**: sheets, menus and pages of forms, lists and text keep a readable width. They stretched across the whole screen.
 - **Alerts** name a contact or channel link. A channel link in an alert showed the channel's key on the locked screen.
 - **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)

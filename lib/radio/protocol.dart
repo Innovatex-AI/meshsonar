@@ -820,6 +820,9 @@ class RadioStatsFrame extends Frame {
 /// before storage was added (the command was CMD_GET_BATTERY_VOLTAGE) sends only the first 3 bytes: storage is null.
 class BattAndStorageFrame extends Frame {
   final int batteryMv;
+
+  /// False on a board without a battery meter: MeshCore answers 0 mV there (Xiao S3 WIO). That is "not measured", not empty.
+  bool get batteryMeasured => batteryMv > 0;
   final int? storageUsedKb;
   final int? storageTotalKb;
   const BattAndStorageFrame({required this.batteryMv, this.storageUsedKb, this.storageTotalKb});
@@ -1656,7 +1659,8 @@ SelfTelemetry? decodeSelfTelemetryPush(Uint8List f, {List<int>? selfPrefix}) {
     final size = _lppSize[type];
     if (size == null || i + 2 + size > f.length) break;
     if (ch == 1 && type == 103 && temp == null) temp = bd.getInt16(i + 2, Endian.big) / 10;
-    if (ch == 1 && type == 116 && volt == null) volt = bd.getUint16(i + 2, Endian.big) / 100;
+    // 0 V = a board without a battery meter: no reading.
+    if (ch == 1 && type == 116 && volt == null && bd.getUint16(i + 2, Endian.big) > 0) volt = bd.getUint16(i + 2, Endian.big) / 100;
     i += 2 + size;
   }
   return SelfTelemetry(mcuTempC: temp, voltageV: volt);

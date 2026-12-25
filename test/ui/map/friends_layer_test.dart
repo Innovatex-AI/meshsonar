@@ -64,6 +64,7 @@ void main() {
       expect(friendInitials('andy_truck'), 'AT');
       expect(friendInitials('  '), '?');
       expect(friendInitials('Zoë'), 'ZO');
+      expect(friendInitials('🇺🇸 511'), '🇺🇸5'); // a flag is two code points: one alone draws a boxed letter
     });
 
     test('trail: no line across a jump (breakBefore); older lines are weaker', () {

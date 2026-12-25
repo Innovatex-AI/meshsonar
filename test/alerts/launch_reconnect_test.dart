@@ -11,7 +11,8 @@ import 'package:meshsonar/core/app_foreground.dart';
 import 'package:meshsonar/radio/radio_api.dart';
 
 class Rig {
-  final store = SavedRadiosStore(initial: const [SavedRadio(id: 'uuid-1', name: 'Radio One')]);
+  Rig({SavedRadiosStore? store}) : store = store ?? SavedRadiosStore(initial: const [SavedRadio(id: 'uuid-1', name: 'Radio One')]);
+  final SavedRadiosStore store;
   AutoConnectMode mode = AutoConnectMode.always;
   final waits = <Duration>[];
   final tried = <String>[];
@@ -93,10 +94,14 @@ void main() {
     expect(texts, contains('Reconnecting to Truck…'));
   });
 
-  test('connects to the starred radio, not merely the most recent one', () async {
-    final r = Rig()..results.add(true);
-    await r.store.recordConnect(id: 'uuid-2', name: 'Radio Two');
-    await r.store.pinStar('uuid-1');
+  test('at launch: connects to the starred radio, not merely the most recent one', () async {
+    final at = DateTime(2026, 11, 1, 12);
+    final r = Rig(
+        store: SavedRadiosStore(initial: [
+      SavedRadio(id: 'uuid-1', name: 'Radio One', lastConnected: at),
+      SavedRadio(id: 'uuid-2', name: 'Radio Two', lastConnected: at.add(const Duration(hours: 1))),
+    ], starredId: 'uuid-1', starPinned: true))
+      ..results.add(true);
     await r.lr.run();
     expect(r.tried, ['uuid-1']);
   });
@@ -300,6 +305,22 @@ void main() {
       ..results.add(true);
     await busy.lr.onDropped();
     expect(busy.tried, isEmpty, reason: "a drive's own reconnect loop or a manual connect is running");
+  });
+
+  test('a radio picked by hand that drops comes back itself, not the starred one; a new start of the app goes to the starred one', () async {
+    final r = Rig();
+    await r.store.pinStar('uuid-1');
+    await r.store.recordConnect(id: 'uuid-2', name: 'Radio Two');
+    expect(r.store.starredId, 'uuid-1', reason: 'the choice of the person stays');
+    r.results.add(true);
+    await r.lr.onDropped();
+    expect(r.tried, ['uuid-2']);
+    // the same saved list after a restart
+    final again = SavedRadiosStore(initial: r.store.radios, starredId: 'uuid-1', starPinned: true);
+    expect(again.autoConnectTarget?.id, 'uuid-1');
+    // forgotten meanwhile: back to the starred one
+    await r.store.forget('uuid-2');
+    expect(r.store.autoConnectTarget?.id, 'uuid-1');
   });
 
   test('the attempts are written to the lifecycle log', () async {

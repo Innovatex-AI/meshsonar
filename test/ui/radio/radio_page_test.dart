@@ -386,6 +386,23 @@ void main() {
 
 // Build 86 battery type, on a small phone at the largest text (build 89 polish).
 void batteryTypeTests() {
+  testWidgets('a board that answers 0 mV has no battery meter: no volts, no percent, no battery type; storage stays', (tester) async {
+    final r = rig();
+    r.radio.batteryMv = 0;
+    await open(tester, r);
+    final row = find.byKey(const Key('row-battery'));
+    expect(find.descendant(of: row, matching: find.textContaining('No battery meter')), findsOneWidget);
+    expect(find.textContaining('0.00 V'), findsNothing);
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('batt-none')), findsOneWidget);
+    for (final k in ['batt-volts', 'batt-percent', 'batt-chemistry']) {
+      expect(find.byKey(Key(k)), findsNothing, reason: k);
+    }
+    await done(tester);
+  });
+
   for (final scale in [1.0, 3.1]) {
     testWidgets('Battery & storage › Battery type: pick LiFePO4 and the estimate follows; fits an iPhone SE at text x$scale', (tester) async {
       final r = rig();

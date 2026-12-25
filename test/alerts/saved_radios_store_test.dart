@@ -145,7 +145,10 @@ void main() {
       now = now.add(const Duration(minutes: 1));
       await s.recordConnect(id: 'b', name: 'B');
       expect(s.starredId, 'a');
-      expect(s.autoConnectTarget?.id, 'a');
+      expect(s.autoConnectTarget?.id, 'b', reason: 'a drop goes back to the radio in use');
+      final restarted = open();
+      await restarted.load();
+      expect(restarted.autoConnectTarget?.id, 'a', reason: 'a new start of the app goes to the star');
       await s.followMostRecent();
       expect(s.starredId, 'b');
       expect(s.starPinned, isFalse);

@@ -42,10 +42,9 @@ const String kFriendsLayerId = 'friends';
 String friendInitials(String name) {
   final words = name.trim().split(RegExp(r'[\s_\-.]+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return '?';
-  String first(String w) => String.fromCharCode(w.runes.first);
+  String first(String w) => w.characters.first;
   if (words.length >= 2) return (first(words[0]) + first(words[1])).toUpperCase();
-  final r = words[0].runes.toList();
-  return String.fromCharCodes(r.take(2)).toUpperCase();
+  return words[0].characters.take(2).toString().toUpperCase();
 }
 
 /// "just now", "3 min ago", "2 h ago".

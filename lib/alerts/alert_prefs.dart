@@ -52,7 +52,7 @@ class QuietHours {
 /// the "At launch only" choice of build 76 reads as [always].
 enum AutoConnectMode {
   /// At launch and every time the app comes back to the front with the link gone (default).
-  always('always', 'On', 'At launch and whenever you come back to the app.'),
+  always('always', 'On', 'When the app opens, when you come back to it, and when the link drops.'),
 
   /// Never by itself: tap a radio to connect.
   off('off', 'Off', 'Never by itself. Tap a radio to connect.');

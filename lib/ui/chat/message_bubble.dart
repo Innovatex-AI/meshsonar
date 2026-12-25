@@ -586,7 +586,7 @@ class _Initials extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = name.trim();
-    final ch = t.isEmpty ? '?' : String.fromCharCode(t.runes.first).toUpperCase();
+    final ch = t.isEmpty ? '?' : t.characters.first.toUpperCase();
     return Container(
       decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
       alignment: Alignment.center,
