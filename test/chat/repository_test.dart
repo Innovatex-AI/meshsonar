@@ -49,6 +49,16 @@ void main() {
     });
   });
 
+  test('a removed contact: the chat that stays keeps the name', () {
+    s.contacts.upsert(Contact(radioId: radioA, publicKey: bobKey, type: ContactType.companion, name: 'bob'));
+    final key = ConvKey.dm(bobKey.substring(0, 12));
+    s.messages.ensureConversation(key, radioA);
+    s.contacts.delete(radioA, bobKey);
+    expect(s.messages.conversations(radioId: radioA, includeEmpty: true).single.title, 'bob');
+    s.contacts.upsert(Contact(radioId: radioA, publicKey: bobKey, type: ContactType.companion, name: 'bob', customName: 'Robert'));
+    expect(s.messages.conversations(radioId: radioA, includeEmpty: true).single.title, 'Robert');
+  });
+
   group('channels', () {
     test('secret goes to the SecretStore and never into SQLite', () async {
       final dir = Directory.systemTemp.createTempSync('chan');

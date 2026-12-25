@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/msradio/msradio.dart';
 import '../../platform/file_pick.dart';
 import 'ms_b_common.dart';
+import 'ms_radio_page.dart' show msOpenTransfer;
 
 class MsBFirmwareScreen extends StatefulWidget {
   final MsRadioController c;
@@ -186,14 +187,22 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
       if (f.newer && !f.allowed)
         MsBBlock(
           child: NoteCard(
-            'This update cannot be installed over Wi-Fi on this radio${f.minVersion == null ? '' : ': it needs version ${f.minVersion} or newer first'}.',
+            'This update cannot be installed from here${f.minVersion == null ? '' : ': it needs version ${f.minVersion} or newer first'}.',
             key: const Key('msb-fw-not-allowed'),
             kind: NoteKind.problem,
           ),
         ),
       if (f.newer)
         MsBButtons([
-          FilledButton.icon(
+          if (widget.c.state.overBluetooth && canInstall)
+            FilledButton.icon(
+              key: const Key('msb-fw-bluetooth'),
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => msOpenTransfer(context, widget.c),
+              icon: const Icon(Icons.bluetooth_rounded),
+              label: const Text('Install over Bluetooth'),
+            ),
+          (widget.c.state.overBluetooth ? FilledButton.tonalIcon : FilledButton.icon)(
             key: const Key('msb-fw-install'),
             style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: canInstall ? () => _act((api) => api.otaInstall(), note: 'The radio is downloading the update. It asks on its screen to restart when it is ready.') : null,
@@ -269,7 +278,8 @@ class _MsBFirmwareScreenState extends State<MsBFirmwareScreen> {
           ),
         ]),
         MsBButtons([
-          OutlinedButton.icon(
+          if (!widget.c.state.overBluetooth)
+            OutlinedButton.icon(
             key: const Key('msb-fw-send'),
             style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: busy ? null : _sendFile,

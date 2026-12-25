@@ -21,6 +21,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../radio/crypto.dart' show fromHex, toHex;
+import '../../radio/radio_bt_api.dart';
+import 'ms_bt_client.dart';
 import 'ms_discovery.dart';
 
 /// The contract's Ed25519 test vector (APP-INTEGRATION.md 3.1).
@@ -198,6 +200,37 @@ class FakeMsRadio {
 
   /// An http client that talks to this fake radio.
   late final http.Client client = MockClient(handle);
+
+  /// The same radio over Bluetooth: its answers cut into companion frames and joined again. [knows] false: firmware
+  /// without settings over Bluetooth.
+  http.Client bluetoothClient({bool knows = true}) {
+    final pushes = StreamController<Uint8List>.broadcast();
+    final refusals = StreamController<int>.broadcast();
+    final join = BtApiJoiner(BtApiCode.request);
+    String? token; // the Bluetooth link is already trusted
+    Future<void> write(Uint8List frame) async {
+      if (!knows) {
+        refusals.add(frame[0]);
+        return;
+      }
+      final m = join.take(frame);
+      if (m == null) return;
+      final text = utf8.decode(m.bytes);
+      final nl = text.indexOf('\n');
+      final [method, path] = text.substring(0, nl).split(' ');
+      final r = http.Request(method, Uri.parse('http://radio/api/app/v1$path'))
+        ..headers.addAll({
+          'Authorization': 'Bearer ${token ??= issueToken(app: 'Bluetooth')}',
+          'X-MS': '1',
+          'content-type': 'application/x-www-form-urlencoded',
+        })
+        ..body = text.substring(nl + 1);
+      final a = await handle(r);
+      encodeBtApiResponse(m.id, a.statusCode, a.bodyBytes).forEach(pushes.add);
+    }
+
+    return MsBtClient(RadioBtApi(write: write, pushes: pushes.stream, refusals: refusals.stream));
+  }
 
   /// A DNS-SD browser that finds this radio (and [others]).
   late final FakeMsServiceBrowser browser = FakeMsServiceBrowser(() => [service]);

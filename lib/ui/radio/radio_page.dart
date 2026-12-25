@@ -928,7 +928,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       builder: (ctx, scroll) => AppSheetScaffold(controller: scroll, title: 'Battery & storage', children: [
         InsetGroup(rows: [
           InsetRow(key: const Key('batt-volts'), title: 'Voltage', value: '${(b.batteryMv / 1000).toStringAsFixed(2)} V'),
-          InsetRow(key: const Key('batt-percent'), title: 'Charge (estimated)', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
+          InsetRow(key: const Key('batt-percent'), title: 'Charge', value: 'about ${estimateBatteryPercent(b.batteryMv)}%'),
           InsetRow(
             key: const Key('batt-chemistry'),
             title: 'Battery type',
@@ -1348,6 +1348,23 @@ class _Compare extends StatelessWidget {
       ('Spreading factor', 'SF${now.sf ?? '?'}', 'SF${target.sf}'),
       ('Coding rate', 'CR${now.cr ?? '?'}', 'CR${target.cr}'),
     ];
+    // Large text: each setting on its own line, now and new under it.
+    if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+      return Column(
+        key: const Key('setup-compare'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$1, style: t.textTheme.bodySmall),
+                Text(r.$2 == r.$3 ? r.$2 : '${r.$2} to ${r.$3}', style: r.$2 == r.$3 ? null : const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+        ],
+      );
+    }
     return Table(
       key: const Key('setup-compare'),
       columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(3), 2: FlexColumnWidth(3)},

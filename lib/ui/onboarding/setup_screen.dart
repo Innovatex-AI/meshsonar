@@ -268,7 +268,7 @@ class _SetupScreenState extends State<SetupScreen> {
             InsetRow(
               key: const Key('setup-connect'),
               title: 'Connect your radio',
-              subtitle: 'Bluetooth or Wi-Fi. Its name and frequency fill in here.',
+              subtitle: 'Over Bluetooth. Its name and frequency fill in here.',
               onTap: () => host.openConnect(context),
             ),
           ],

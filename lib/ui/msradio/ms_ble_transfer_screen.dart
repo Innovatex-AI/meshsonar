@@ -36,7 +36,7 @@ class MsBleTransferScreen extends StatefulWidget {
   final RadioBacklogPuller puller;
   final MeshSonarFw fw;
 
-  /// The Wi-Fi controller, for the pack on the radio and the board id when it is paired; null otherwise.
+  /// The radio's controller, for the pack on the radio and the board id when it is paired; null otherwise.
   final MsRadioController? controller;
   final http.Client? client;
   final RadioFileTransfer? transfer;
@@ -228,7 +228,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
       return;
     }
     if (!o.allowedFrom(widget.fw.msVersion)) {
-      _finish(false, 'MeshSonar ${o.version} needs ${o.minVersion} or later on the radio first. Update over Wi-Fi.');
+      _finish(false, 'MeshSonar ${o.version} needs ${o.minVersion} or later on the radio first. Update from a computer on the Firmware page of meshsonar.com.');
       return;
     }
     final ok = await msBConfirm(context,
@@ -301,7 +301,7 @@ class _MsBleTransferScreenState extends State<MsBleTransferScreen> {
     final packs = _packs;
     final out = <Widget>[];
     final rows = <Widget>[
-      MsBValueRow(title: 'On the radio', value: _onRadio ?? 'Unknown (pair over Wi-Fi to see it)'),
+      MsBValueRow(title: 'On the radio', value: _onRadio ?? 'Unknown'),
     ];
     final best = packs == null ? null : suggestMapPack(packs, lat: _lat, lon: _lon);
     if (best != null) {

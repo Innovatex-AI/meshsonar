@@ -536,6 +536,10 @@ TextStyle numberStyle(BuildContext context, {double size = 30, Color? color, Fon
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
+/// A button's words stay centered when large text wraps them onto two lines.
+Widget _centeredLabel(BuildContext context, Set<WidgetState> states, Widget? child) =>
+    DefaultTextStyle.merge(textAlign: TextAlign.center, child: child ?? const SizedBox.shrink());
+
 ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.standard, MapDefinition? definition}) {
   final p = b == Brightness.dark ? _dark : _light;
   final mc = MeshSonarColors.forPalette(palette, b, definition: definition);
@@ -640,6 +644,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        foregroundBuilder: _centeredLabel,
         minimumSize: const Size(64, 56),
         textStyle: buttonText,
         shape: buttonShape,
@@ -649,6 +654,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundBuilder: _centeredLabel,
         minimumSize: const Size(64, 52),
         textStyle: buttonText.copyWith(fontSize: 16),
         shape: buttonShape,
@@ -658,6 +664,7 @@ ThemeData meshSonarTheme(Brightness b, {ColourPalette palette = ColourPalette.st
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundBuilder: _centeredLabel,
         textStyle: buttonText.copyWith(fontSize: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Corners.small)),
       ),

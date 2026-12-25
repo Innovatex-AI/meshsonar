@@ -5,6 +5,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [Unreleased, for build 147] — Every screen, setting and word looked at one by one
 
+- **A MeshSonar radio's settings over Bluetooth**: sharing, screen and sounds, PIN, owner link, overview and update check no longer need Wi-Fi or a pairing (radio firmware 2.4.6 or newer; an older one keeps the Wi-Fi way). Any other MeshCore companion is not asked anything new. docs/PROTOCOL.md section 17.1.
+- **A chat keeps its name** when its contact is removed. It turned into part of a key.
+- **Large text**: button words stay centered when they wrap, and the Now / New frequency table is a list.
 - **MeshCore's own words.** The app says advert, zero-hop advert, flood advert and path, as MeshCore's app and firmware do. It said announce and route. (Packet kinds Flood and Direct keep the name Route: that is MeshCore's own field.)
 - **Repeater settings** say what MeshCore's documentation says they do: TX delays, RX delay base, interference threshold (dB above the noise floor), CAD, loop detection, the three flood hop limits. Direct message acks are "1 ack" or "2 acks", not 0 or 1. The duty cycle is on the page once: the airtime factor, its old name, shows only on firmware before 1.15. The warning above 10% is gone, it is a European limit.
 - **Repeater position**: "Use my phone's location" sets latitude and longitude in one go when you stand at it.

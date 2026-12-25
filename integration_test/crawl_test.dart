@@ -6,6 +6,7 @@
 // CRAWL_LATE=1 also presses what the walk leaves alone (delete, reset, disconnect) at the end of each area; see [_lateOn].
 // A row that answers a long press or a swipe is worked that way too: kinds hold, swipe-left and swipe-right.
 // CRAWL_LOOK=ios on Linux desktop draws the iPhone's menus, questions and switches.
+// CRAWL_TEXT=2.0 walks with the phone's text that much larger; CRAWL_DARK=1 walks in dark mode.
 // COUNT <json> says how many controls and words a page has when it opens.
 // Prints one line per tap: ITEM <json> with screen, path, kind, label, result (opened / changed / nothing / error) and detail;
 // "unworked" is what an area had no time left for.
@@ -927,6 +928,11 @@ void main() {
 
     // Set before the app starts, so that the app's own filter for harmless errors lies over it.
     if (Platform.environment['CRAWL_LOOK'] == 'ios') debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final text = double.tryParse(Platform.environment['CRAWL_TEXT'] ?? const String.fromEnvironment('CRAWL_TEXT'));
+    if (text != null) t.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    if ((Platform.environment['CRAWL_DARK'] ?? const String.fromEnvironment('CRAWL_DARK')) == '1') t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
     final prev = FlutterError.onError;
     FlutterError.onError = (d) => note(d.exception, d.stack);
     // An error nobody awaits (a request cancelled when its page closes) ends a test at once. The app runs on after it, and so does

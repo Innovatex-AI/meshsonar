@@ -19,6 +19,7 @@ import 'package:http/http.dart' as http;
 import '../../radio/caps.dart';
 import '../person_identity.dart' show MsAppNonces;
 import 'ms_api.dart';
+import 'ms_bt_client.dart' show MsBtClient;
 import 'ms_discovery.dart';
 import 'ms_errors.dart';
 import 'ms_models.dart';
@@ -48,18 +49,21 @@ enum MsLinkStep {
 class MsLinkState {
   final MsLinkStep step;
   final String? address;
+
+  /// Reached over the Bluetooth link: nothing to find or pair.
+  final bool overBluetooth;
   final MsAddressSource? source;
   final MsInfo? info;
 
   /// Plain English for the screen.
   final String message;
-  const MsLinkState(this.step, {this.address, this.source, this.info, this.message = ''});
+  const MsLinkState(this.step, {this.address, this.source, this.info, this.message = '', this.overBluetooth = false});
 
   bool get paired => step == MsLinkStep.paired;
 
-  /// The chip on the Radio screen: Paired, Not paired, Not on Wi-Fi.
+  /// The chip on the Radio screen: Bluetooth, Paired, Not paired, Not on Wi-Fi.
   String get chip => switch (step) {
-        MsLinkStep.paired => 'Paired',
+        MsLinkStep.paired => overBluetooth ? 'Bluetooth' : 'Paired',
         MsLinkStep.notPaired => 'Not paired',
         MsLinkStep.finding || MsLinkStep.idle => 'Looking...',
         MsLinkStep.wrongRadio => 'Wrong radio',
@@ -80,6 +84,9 @@ class MsRadioController {
   final MsAppNonces nonces;
   final String appName;
   final http.Client _client;
+
+  /// The same API over the Bluetooth link ([MsBtClient]); tried first, before any look on the local network.
+  final http.Client? _bluetooth;
   final bool _ownsClient;
   final Future<void> Function(Duration d)? _wait;
   final DateTime Function()? _clock;
@@ -95,12 +102,14 @@ class MsRadioController {
     required this.queue,
     required http.Client client,
     required bool ownsClient,
+    http.Client? bluetooth,
     this.sign,
     required this.nonces,
     required this.appName,
     Future<void> Function(Duration d)? wait,
     DateTime Function()? clock,
-  })  : _client = client, // ignore: prefer_initializing_formals
+  })  : _bluetooth = bluetooth, // ignore: prefer_initializing_formals
+        _client = client, // ignore: prefer_initializing_formals
         _ownsClient = ownsClient, // ignore: prefer_initializing_formals
         _wait = wait, // ignore: prefer_initializing_formals
         _clock = clock; // ignore: prefer_initializing_formals
@@ -117,6 +126,7 @@ class MsRadioController {
     required MsSecretKv secrets,
     MsSigner? sign,
     http.Client? client,
+    http.Client? bluetooth,
     MsServiceBrowser? browser,
     MsAddressStore? addresses,
     MsAppNonces? nonces,
@@ -143,6 +153,7 @@ class MsRadioController {
         apiFactory: (base) => MsRadioApi(baseUrl: base, client: c, queue: queue, wait: wait),
       ),
       client: c,
+      bluetooth: bluetooth,
       ownsClient: client == null,
       sign: sign,
       nonces: nonces ?? MsAppNonces.instance,
@@ -225,10 +236,28 @@ class MsRadioController {
     }
   }
 
-  /// Finds the radio (discovery order, [typedAddress] last) and checks the stored token.
-  Future<MsLinkState> connect({String? typedAddress}) async {
+  /// Reaches the radio over Bluetooth when its firmware can, else finds it on the local network (discovery order,
+  /// [typedAddress] last) and checks the stored token. [wifi]: straight to the local network (the Pairing page).
+  Future<MsLinkState> connect({String? typedAddress, bool wifi = false}) async {
     _emit(MsLinkState(MsLinkStep.finding, address: _state.address));
+    if (!wifi && typedAddress == null && await _connectBluetooth()) return _state;
     return _adopt(await discovery.find(radioKey, typed: typedAddress));
+  }
+
+  Future<bool> _connectBluetooth() async {
+    final bt = _bluetooth;
+    if (bt == null) return false;
+    // The client gives up by itself (RadioBtApi.timeout), so the API's own limit only has to be longer.
+    final api = MsRadioApi(baseUrl: MsBtClient.base, client: bt, queue: queue, wait: _wait, timeout: const Duration(seconds: 12));
+    try {
+      final info = await api.info();
+      if (info.key?.toLowerCase() != radioKey) return false;
+      _api = api;
+      _emit(MsLinkState(MsLinkStep.paired, info: info, overBluetooth: true));
+      return true;
+    } on MsRadioError {
+      return false; // this firmware has no settings over Bluetooth, or it did not answer
+    }
   }
 
   /// "Enter address": uses only [address] (after the `/info` key check).

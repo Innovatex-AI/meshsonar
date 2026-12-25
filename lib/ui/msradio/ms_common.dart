@@ -1,7 +1,7 @@
 // Build 78 (builder A): shared pieces of builder A's MeshSonar radio screens (the page, pairing, overview, sharing, log,
 // paired apps). Builder B's screens do not use this file.
 //
-//   MsChip       the Wi-Fi state pill: Paired / Not paired / Not on Wi-Fi
+//   MsChip       how the radio is reached: Bluetooth / Paired / Not paired / Not on Wi-Fi
 //   MsBody       a scrolling page body, centred and width-capped on iPad, safe at large text sizes
 //   MsNotReady   the "Not on Wi-Fi" / "Pair first" / wrong-radio state with Retry
 //   MsLive       loads one endpoint, shows the radio's own error text, and polls it (never faster than every 2 s, only
@@ -20,6 +20,9 @@ import '../../radio/path_tools.dart' show meshId;
 
 /// The fastest any MeshSonar radio screen polls (the brief: at most every 2 s).
 const Duration kMsMinPoll = Duration(seconds: 2);
+
+/// The same over Bluetooth.
+const Duration kMsBluetoothPoll = Duration(seconds: 6);
 
 // ------------------------------------------------------------------------------------------------ formatting
 String msBytes(int? b) {
@@ -73,7 +76,7 @@ class MsChip extends StatelessWidget {
       MsLinkStep.notOnWifi || MsLinkStep.wrongRadio => (m.warning, m.onWarning),
     };
     return Semantics(
-      label: 'Wi-Fi: ${state.chip}',
+      label: state.overBluetooth ? 'Connected over Bluetooth' : 'Wi-Fi: ${state.chip}',
       excludeSemantics: true,
       child: Container(
         key: const Key('ms-chip'),
@@ -180,11 +183,18 @@ class MsNotReady extends StatelessWidget {
         child: Column(children: [
           CupertinoActivityIndicator(),
           SizedBox(height: Gap.s),
-          Text('Looking for the radio on Wi-Fi…', textAlign: TextAlign.center),
+          Text('Asking the radio…', textAlign: TextAlign.center),
         ]),
       );
     }
     final (key, icon, title, body, retry) = switch (step) {
+      _ when unreachable && c.state.overBluetooth => (
+          'ms-no-answer',
+          Icons.bluetooth_disabled_rounded,
+          'The radio did not answer',
+          text ?? 'Keep the phone near the radio and try again.',
+          true,
+        ),
       MsLinkStep.notOnWifi => (
           'ms-not-on-wifi',
           Icons.wifi_off_rounded,
@@ -270,6 +280,7 @@ class _MsLiveState<T> extends State<MsLive<T>> {
   MsRadioError? _error;
   String? _refreshError;
   bool _busy = false;
+  DateTime? _asked;
 
   @override
   void initState() {
@@ -293,6 +304,9 @@ class _MsLiveState<T> extends State<MsLive<T>> {
   void _tick() {
     if (!mounted || !AppForeground.inForeground || !widget.c.state.paired || _busy) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    // Over Bluetooth the messages share the link: ask less often.
+    final last = _asked;
+    if (widget.c.state.overBluetooth && last != null && DateTime.now().difference(last) < kMsBluetoothPoll) return;
     unawaited(_load());
   }
 
@@ -300,6 +314,7 @@ class _MsLiveState<T> extends State<MsLive<T>> {
     final api = widget.c.api;
     if (api == null || _busy) return;
     _busy = true;
+    _asked = DateTime.now();
     try {
       final d = await widget.load(api);
       if (!mounted) return;

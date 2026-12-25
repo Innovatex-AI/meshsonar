@@ -3,8 +3,9 @@
 // [MsRadioEntryRow] is on More > Radio for a MeshSonar radio only (a stock MeshCore radio gets nothing: no row, no
 // controller, no request to any local address). Its chip may run one quiet connect() when More > Radio opens.
 // [MsRadioPage]: header (radio name, MeshSonar version, chip), then the sections in MsSection order. A section whose screen
-// is not built (msSectionScreen returns null) has no row. Before pairing only Pairing opens; when
-// the radio cannot be reached the page says "Not on Wi-Fi" with Retry.
+// is not built (msSectionScreen returns null) has no row. A radio that takes its settings over Bluetooth opens them all at
+// once, with Pairing below for Wi-Fi. An older one needs Wi-Fi: before pairing only Pairing opens, and when it cannot be
+// reached the page says "Not on Wi-Fi" with Retry.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../../core/mqtt/radio_handoff.dart';
 import '../../core/msradio/msradio.dart';
 import '../../core/time_format.dart' show relativeDuration;
 import '../app.dart' show AppScope;
+import '../design/app_surfaces.dart' show showAppToast;
 import '../design/tokens.dart';
 import '../radio/inset_list.dart';
 import 'ms_ble_transfer_screen.dart';
@@ -77,7 +79,7 @@ class _MsRadioEntryRowState extends State<MsRadioEntryRow> {
     if (c == null) return const SizedBox.shrink();
     if (!identical(_asked, c)) {
       _asked = c;
-      // One quiet look on Wi-Fi for the chip, once per radio, only when it has not looked yet.
+      // One quiet look (Bluetooth, then Wi-Fi) for the chip, once per radio, only when it has not looked yet.
       if (c.state.step == MsLinkStep.idle) scheduleMicrotask(() => c.connect());
     }
     return StreamBuilder<MsLinkState>(
@@ -135,6 +137,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
           final t = Theme.of(context);
           final name = st.info?.name;
           final rows = <Widget>[];
+          final wifiRows = <Widget>[];
           // Owner link only when the server offers radio proof (capabilities.radioProof; brief C.9).
           final ownerOffered = msBOwnerAvailable(context);
           for (final s in MsSection.values) {
@@ -143,12 +146,18 @@ class _MsRadioPageState extends State<MsRadioPage> {
             final screen = msSectionScreen(s, c);
             if (screen == null) continue;
             final enabled = s == MsSection.pairing || st.paired;
-            rows.add(_SectionRow(
+            (s == MsSection.pairing && st.overBluetooth ? wifiRows : rows).add(_SectionRow(
               key: Key('ms-section-${s.name}'),
               icon: _sectionIcon(s),
               title: msSectionTitle(s),
               subtitle: enabled ? _sectionSubtitle(s) : null,
-              onTap: enabled ? () => msOpen(context, screen) : null,
+              onTap: !enabled
+                  ? null
+                  : () async {
+                      await msOpen(context, screen);
+                      // Pairing looks on Wi-Fi only; without a pairing there, back to Bluetooth.
+                      if (s == MsSection.pairing && !c.state.paired) unawaited(c.connect());
+                    },
             ));
           }
           return MsBody(listKey: const Key('ms-radio-list'), children: [
@@ -170,6 +179,7 @@ class _MsRadioPageState extends State<MsRadioPage> {
             ?_handoffTile(context, c),
             if (st.step == MsLinkStep.notOnWifi || st.step == MsLinkStep.wrongRadio || st.step == MsLinkStep.finding) MsNotReady(c),
             InsetGroup(footer: st.paired ? null : 'Pair first to open the rest.', rows: rows),
+            if (wifiRows.isNotEmpty) InsetGroup(header: 'Over Wi-Fi', footer: 'Not needed while Bluetooth is connected.', rows: wifiRows),
           ]);
         },
       ),
@@ -202,6 +212,16 @@ class MsHandoffTile extends StatefulWidget {
 
   @override
   State<MsHandoffTile> createState() => _MsHandoffTileState();
+}
+
+/// The Bluetooth transfer page (map pack, firmware, log), from a section opened over Bluetooth.
+void msOpenTransfer(BuildContext context, MsRadioController c) {
+  final p = AppScope.maybeOf(context)?.radioHandoff;
+  if (p == null) {
+    showAppToast(context, 'The radio is not ready yet. Try again in a moment.');
+    return;
+  }
+  unawaited(msOpen(context, MsBleTransferScreen(puller: p, fw: c.fw, controller: c)));
 }
 
 class _MsHandoffTileState extends State<MsHandoffTile> {
