@@ -281,7 +281,15 @@ def drive(kind):
 
 
 def stop_drive():
-    press(stop_button())
+    b = stop_button()
+    for _ in range(20):  # a busy emulator can miss it in one reading of the screen
+        if b:
+            break
+        time.sleep(0.5)
+        b = stop_button()
+    if not b:
+        raise Miss("no Stop button on a running drive")
+    press(b)
     if not seen("Stop this drive?", 8):
         raise Miss("Stop does not ask")
     tap("Stop drive")
