@@ -217,6 +217,7 @@ class AlertsRuntime with WidgetsBindingObserver {
         };
     app.onRadioConnected = _onConnected;
     app.onRadioReleased = _onReleased;
+    app.onRadioRestarts = (within) => reconnect?.radioRestarts(within: within);
     app.onRadioBattery = _onBattery;
     app.addListener(_onApp);
     _sessions = app.radioSessions.sessions.listen(_onSession);
@@ -256,7 +257,7 @@ class AlertsRuntime with WidgetsBindingObserver {
       _batteryTimer?.cancel();
       battery.disconnected();
       // The service stays up only while something is trying to get the radio back.
-      if (prefs.autoConnect.onForeground || (_app?.driving ?? false)) {
+      if (prefs.autoConnect.onForeground || (reconnect?.active ?? false) || (_app?.driving ?? false)) {
         unawaited(backgroundLink.update(radioName: _lastRadioName ?? 'your radio', connected: false));
       } else {
         unawaited(backgroundLink.stop());

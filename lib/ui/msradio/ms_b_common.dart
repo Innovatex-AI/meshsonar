@@ -12,6 +12,7 @@ import '../design/app_surfaces.dart' show showAppAlert;
 import '../design/tokens.dart';
 import '../tools/tool_kit.dart' show NoteCard, NoteKind;
 import '../design/adaptive_tiles.dart';
+import 'ms_common.dart' show MsAway;
 
 export '../radio/inset_list.dart' show InsetGroup, InsetRow;
 export '../tools/tool_kit.dart' show NoteCard, NoteKind;
@@ -21,16 +22,47 @@ const Duration kMsBPollEvery = Duration(seconds: 2);
 
 /// A screen of the MeshSonar radio page: app bar, then [builder]'s rows in a scrolling list (Dynamic Type safe, centred
 /// and width-limited on iPad), or a plain "Not on Wi-Fi" / "Pair again" state with a retry while the link is not paired.
-class MsBPage extends StatelessWidget {
+class MsBPage extends StatefulWidget {
   final MsRadioController c;
   final String id;
   final String title;
   final List<Widget> Function(BuildContext context) builder;
   final Future<void> Function()? onRefresh;
-  const MsBPage({super.key, required this.c, required this.id, required this.title, required this.builder, this.onRefresh});
+
+  /// The radio is connected again after a drop; [onRefresh] when null.
+  final Future<void> Function()? onBack;
+  const MsBPage({super.key, required this.c, required this.id, required this.title, required this.builder, this.onRefresh, this.onBack});
+
+  @override
+  State<MsBPage> createState() => _MsBPageState();
+}
+
+class _MsBPageState extends State<MsBPage> {
+  StreamSubscription<MsLinkState>? _sub;
+  bool _wasAway = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasAway = widget.c.state.away;
+    // The radio is back after a drop: read the page again.
+    _sub = widget.c.states.listen((s) {
+      if (s.away) _wasAway = true;
+      if (!s.paired || !_wasAway) return;
+      _wasAway = false;
+      unawaited((widget.onBack ?? widget.onRefresh)?.call());
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final MsBPage(:c, :id, :title, :builder, :onRefresh) = widget;
     return Scaffold(
       key: Key('msb-$id'),
       appBar: AppBar(title: Text(title)),
@@ -40,6 +72,7 @@ class MsBPage extends StatelessWidget {
           initialData: c.state,
           builder: (context, snap) {
             final st = snap.data ?? c.state;
+            if (st.away) return const Center(child: SingleChildScrollView(child: MsAway()));
             if (!st.paired || c.api == null) return MsBNotReady(c: c, state: st);
             final list = ListView(
               key: Key('msb-$id-list'),
@@ -49,7 +82,7 @@ class MsBPage extends StatelessWidget {
                   Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: w)),
               ],
             );
-            return onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list);
+            return onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh, child: list);
           },
         ),
       ),
