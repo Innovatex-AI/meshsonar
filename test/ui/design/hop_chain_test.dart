@@ -79,11 +79,11 @@ void main() {
   group('VoiceOver text', () {
     test('a plain sentence with hashes and weak links', () {
       expect(describeHopChain(chain(4, weak: true)),
-          'Route: You, then Rep1 (a1), then Rep2 (a2), then Maya. You to Rep1: excellent link. Rep1 to Rep2: weak link. Rep2 to Maya: good link.');
+          'Path: You, then Rep1 (a1), then Rep2 (a2), then Maya. You to Rep1: excellent link. Rep1 to Rep2: weak link. Rep2 to Maya: good link.');
     });
     test('an unknown hop is named as such; an empty chain says no route', () {
       expect(describeHopChain([const HopNode('You'), const HopNode('a1', detail: 'a1', unknown: true), const HopNode('Maya')]),
-          'Route: You, then unknown repeater a1, then Maya.');
+          'Path: You, then unknown repeater a1, then Maya.');
       expect(describeHopChain(const []), 'Path: no path.');
     });
     test('prefix for route out / back', () => expect(describeHopChain([const HopNode('You'), const HopNode('Maya')], prefix: 'Path out'), 'Path out: You, then Maya.'));

@@ -215,7 +215,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('1 byte')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsOneWidget);
-    expect(find.textContaining('shares its 1-byte short ID with Hill B'), findsOneWidget);
+    expect(find.textContaining('shares its 1-byte Short ID with Hill B'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const Key('trace-hash-size')), matching: find.text('2 bytes')));
     await tester.pump();
     expect(find.byKey(const Key('trace-ambiguous-0')), findsNothing, reason: 'df01 and df02 differ in the second byte');

@@ -249,7 +249,7 @@ void main() {
       await tester.pumpAndSettle();
       await openSettingsTab(tester);
       await showSetting(tester, 'collect-barometer-toggle');
-      expect(find.textContaining('Motion & Fitness access is off'), findsOneWidget);
+      expect(find.textContaining('This phone has no barometer'), findsOneWidget);
     });
   });
 

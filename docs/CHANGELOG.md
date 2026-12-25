@@ -13,6 +13,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A node's actions**: what you do with the node first (Ping or Trace path, its page, Administer), the planner's last. "Ping" that opened Trace path is called Trace path, and the second button for the same page is gone.
 - **Contacts map**: a tap on a repeater opens it. It asked with a list of one.
 - **Radio, automatic contacts**: "Max hops" on the row and in the sheet, "Types still added" for what the switch leaves on.
+- **The same words as the website**: noise floor (it also said background noise), Common paths, and Short ID always written that way.
 - **Less to read**: subtitles that repeat their title, "Off by default" next to a switch that is off, the second "free and open source" and, in a release, the second simulator are gone. iPhone-only hints no longer show on Android.
 
 ## [1.0.26+145] — 2026-12-25 — What the tests on a real iPhone and a V4 found

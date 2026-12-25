@@ -563,7 +563,7 @@ void main() {
       expect(waiting(), 'Waiting for GPS');
       e.setStatus(const EngineStatus(EngineState.pinging));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(waiting(), 'Listening for echoes');
+      expect(waiting(), 'Listening for repeaters');
       e.setStatus(const EngineStatus(EngineState.error, message: 'Radio disconnected'));
       await tester.pump(const Duration(milliseconds: 50));
       expect(waiting(), anyOf('Radio problem', 'Reconnecting…'));
