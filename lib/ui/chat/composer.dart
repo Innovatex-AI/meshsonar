@@ -241,11 +241,19 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
 
   /// Share location: the position text (privacy zones and Exact / Approximate applied by the MeshTrack service) goes into
   /// the box, as MeshCore One's Share Location. Nothing is sent until Send.
-  void _sharePosition() {
+  Future<void> _sharePosition() async {
     final mt = MeshTrackUi.read(context);
     if (mt == null) return;
     final phone = AppScope.maybeOf(context)?.phoneFix?.fix;
-    final r = mt.service.positionMessageText(fix: phone == null ? null : MeshTrackWiring.mtFixOf(phone));
+    var r = mt.service.positionMessageText(fix: phone == null ? null : MeshTrackWiring.mtFixOf(phone));
+    final locate = mt.locate;
+    if (r.result == MtResult.waitingForGps && locate != null) {
+      showAppToast(context, 'Getting your position');
+      final fix = await locate();
+      if (!mounted) return;
+      dismissAppToast();
+      r = mt.service.positionMessageText(fix: fix);
+    }
     final text = r.text;
     if (text == null) {
       showAppToast(context, mtResultText(r.result) ?? 'Your position could not be read. Try again in a moment.');
@@ -258,7 +266,7 @@ class _ComposerState extends State<Composer> with WidgetsBindingObserver {
     final rid = c.radioId;
     switch (pick) {
       case _Plus.location:
-        _sharePosition();
+        await _sharePosition();
       case _Plus.contact:
         if (rid == null) return;
         final list = shareableContacts(c.store.contacts.list(rid, includeBlocked: false));
