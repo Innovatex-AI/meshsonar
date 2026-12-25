@@ -76,6 +76,14 @@ void main() {
   });
 
   group('connect screen: Saved radios', () {
+    testWidgets('a saved radio heard very weakly says so, in place of In range', (tester) async {
+      install(tester, SavedRadiosStore(initial: [SavedRadio(id: 'cc:dd', name: 'MeshCore-Far', lastConnected: DateTime.now())]));
+      final h = Harness();
+      await openConnect(tester, h);
+      expect(find.textContaining('Weak signal, move closer · Last connected'), findsOneWidget);
+      expect(find.textContaining('In range'), findsNothing);
+    });
+
     testWidgets('shown above Nearby radios, starred first; a saved radio in the scan is marked In range, not listed twice', (tester) async {
       install(tester, twoSaved());
       final h = Harness();

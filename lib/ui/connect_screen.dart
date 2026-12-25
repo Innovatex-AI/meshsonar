@@ -203,8 +203,12 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
 
   String _rssiLabel(int? rssi) {
     if (rssi == null) return 'Signal unknown';
-    return rssi >= -60 ? 'Strong signal, very close' : (rssi >= -80 ? 'Good signal' : 'Weak signal, move closer');
+    return rssi >= -60 ? 'Strong signal, very close' : (_weak(rssi) ? 'Weak signal, move closer' : 'Good signal');
   }
+
+  /// Below this the link connects but drops within a minute (measured at -85 to -91 dBm, Dec 25 2026). iOS reports 127 when it
+  /// has no reading.
+  static bool _weak(int? rssi) => rssi != null && rssi < -80;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +262,7 @@ class _ConnectScreenState extends State<ConnectScreen> with WidgetsBindingObserv
                     connectedId: s.connected ? s.device?.id : null,
                     enabled: !busy && !s.driving,
                     inRange: {for (final d in _found) d.id},
+                    weak: {for (final d in _found) if (_weak(d.rssi)) d.id},
                   ),
                 ],
               ),

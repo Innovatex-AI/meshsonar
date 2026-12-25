@@ -147,6 +147,9 @@ class SavedRadiosList extends StatelessWidget {
 
   /// Bluetooth ids the current scan sees ("In range" on the card).
   final Set<String> inRange;
+
+  /// Of those, the ones heard so weakly that the link would drop ("Weak signal, move closer" on the card).
+  final Set<String> weak;
   final DateTime Function() now;
   const SavedRadiosList({
     super.key,
@@ -156,6 +159,7 @@ class SavedRadiosList extends StatelessWidget {
     this.connectedId,
     this.enabled = true,
     this.inRange = const {},
+    this.weak = const {},
     this.now = DateTime.now,
   });
 
@@ -176,6 +180,7 @@ class SavedRadiosList extends StatelessWidget {
               connecting: connectingId == r.id,
               connected: connectedId == r.id,
               inRange: inRange.contains(r.id),
+              weak: weak.contains(r.id),
               enabled: enabled,
               now: now(),
               onTap: () => onConnect(r),
@@ -193,6 +198,7 @@ class _SavedRadioCard extends StatelessWidget {
   final bool connecting;
   final bool connected;
   final bool inRange;
+  final bool weak;
   final bool enabled;
   final DateTime now;
   final VoidCallback onTap;
@@ -204,6 +210,7 @@ class _SavedRadioCard extends StatelessWidget {
     required this.connecting,
     required this.connected,
     this.inRange = false,
+    this.weak = false,
     required this.enabled,
     required this.now,
     required this.onTap,
@@ -220,7 +227,7 @@ class _SavedRadioCard extends StatelessWidget {
       else if (connected)
         'Connected'
       else
-        '${inRange ? 'In range · ' : ''}${lastConnectedText(r.lastConnected, now)}',
+        '${weak ? 'Weak signal, move closer · ' : inRange ? 'In range · ' : ''}${lastConnectedText(r.lastConnected, now)}',
       [if (r.nickname != null) r.name, ?r.model, if (starred && autoConnectsByItself) 'Auto-connect'].join(' · '),
       // The antenna follows the radio: shown on its row so the person sees which setup each radio has.
       ?_antennaLine(context, r),
