@@ -31,6 +31,7 @@ void main() {
 
   Future<void> open({Duration timeout = const Duration(milliseconds: 120)}) async {
     link = MeshCoreCompanionLink(radio, timeout: timeout, messagePollInterval: const Duration(hours: 1))..onLog = log.add;
+    addTearDown(link.close);
     await link.start();
   }
 
@@ -38,7 +39,6 @@ void main() {
     radio = LossyRadio();
     log.clear();
   });
-  tearDown(() => link.close());
 
   String lines() => log.map((e) => e.toString()).join('\n');
 
@@ -272,6 +272,7 @@ void main() {
       final small = _SmallLink(radio, 60);
       radio.addContact(bob);
       link = MeshCoreCompanionLink(small, timeout: const Duration(milliseconds: 120), messagePollInterval: const Duration(hours: 1));
+      addTearDown(link.close);
       await link.start();
       final session = LinkRadioSession(link, info: link.selfInfo);
       final r = await session.sendContactMessage(bob, 'x' * 100, timestamp: 1);
