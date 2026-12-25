@@ -29,11 +29,24 @@ class ChannelRepository {
   /// [secret] (16 bytes) is written to the SecretStore; pass null to keep the stored one.
   Future<Channel> save(Channel c, {Uint8List? secret}) async {
     if (secret != null && secret.length != 16) throw ArgumentError('channel secret must be 16 bytes');
-    final existing = c.id != null ? getById(c.id!) : _find(c);
+    Channel? find() => c.id != null ? getById(c.id!) : _find(c);
+    var existing = find();
     var ref = existing?.secretRef ?? c.secretRef;
     if (secret != null) {
+      final made = ref == null;
       ref ??= 'chan-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${_n++}';
       await secrets.write(ref, secret);
+      // The phone's key store takes its time, and another save may have stored this channel meanwhile: it is looked up again,
+      // or the insert below fails on a slot that is taken by now.
+      existing = find();
+      final theirs = existing?.secretRef;
+      if (made && theirs != null && theirs != ref) {
+        final mine = ref;
+        ref = theirs;
+        await secrets.write(theirs, secret);
+        await secrets.delete(mine);
+        existing = find();
+      }
     }
     final hash = secret != null ? channelHashByte(secret) : (c.hashByte ?? existing?.hashByte);
     if (existing == null) {
