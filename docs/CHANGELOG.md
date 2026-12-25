@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [Unreleased, for build 149]
+
+- **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,
+  estimated positions and plan spots. Pins lay on their side, and a tap on the head missed.
+- **Phones on this account** says "Each phone has its own key." It also said that no account is needed.
+- **Delete my data** says when there was nothing to delete, in the same words for the phone and the server.
+
 ## [1.0.26+148] — 2026-12-25 — The repeater section rebuilt, fixes from tests on real radios
 
 - **Maps for repeaters** (`lib/ui/repeaters/`): a repeater's page shows its neighbors on a map, each line in the color of its signal, and the paths that go through it, with one path at a time on a tap. Paths of another repeater with the same short ID are no longer counted. Neighbors and Reach were the same links twice and are one list. Set a repeater's place on a map (pin, typed coordinates, satellite). My repeaters shows yours on one map.

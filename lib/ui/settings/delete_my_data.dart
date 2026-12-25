@@ -177,10 +177,10 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
       _serverBusy = false;
       _serverFailed = !r.context.done;
       _serverResult = [
-        'Drive readings: ${r.context.message}',
+        'Drive readings: ${r.context.message.replaceFirstMapped(RegExp(r'^(The|Nothing)\b'), (m) => m[0]!.toLowerCase())}',
         if (s.hasKey)
           headers != null
-              ? 'Observer packets: the server erased $headers.'
+              ? 'Observer packets: ${headers == 0 ? 'nothing was on the server' : 'the server erased $headers'}.'
               : 'Observer packets: could not reach the server. It is retried by itself.',
       ];
     });
@@ -206,7 +206,7 @@ class _DeleteMyDataScreenState extends State<DeleteMyDataScreen> {
     setState(() {
       _localBusy = false;
       final drives = n == 0
-          ? 'Nothing of it was saved on this phone.'
+          ? 'There was nothing to delete on this phone.'
           : 'Deleted the readings from $n drive${n == 1 ? '' : 's'} on this phone.';
       _localResult = groups == 0 ? drives : '$drives MeshTrack forgot $groups group${groups == 1 ? '' : 's'} and your friends\' last positions.';
     });

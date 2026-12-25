@@ -63,6 +63,7 @@ class EstimatedRepeaterLayer extends StatelessWidget {
     final t = Theme.of(context);
     final theme = RepeaterSpriteTheme(brightness: t.brightness, accent: t.colorScheme.primary, ok: t.colorScheme.primary, highContrast: MediaQuery.maybeHighContrastOf(context) ?? false);
     return MarkerLayer(
+      rotate: true,
       markers: [
         for (final e in estimates)
           Marker(

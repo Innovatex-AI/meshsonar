@@ -417,10 +417,10 @@ class RepeaterPainter extends CustomPainter {
         c[i * 2 + 1] = it.at.dy;
         idx[i] = RepeaterSpriteSpec(it.freshness, it.room, it.variant).index;
       }
-      a.draw(canvas, c, idx, singles.length);
+      a.draw(canvas, c, idx, singles.length, turn: _turn);
     } else {
       for (final it in singles) {
-        paintRepeaterSprite(canvas, it.at, RepeaterSpriteSpec(it.freshness, it.room, it.variant), theme, scale: it.iconScale);
+        _upright(canvas, it.at, () => paintRepeaterSprite(canvas, it.at, RepeaterSpriteSpec(it.freshness, it.room, it.variant), theme, scale: it.iconScale));
       }
     }
   }
@@ -434,8 +434,24 @@ class RepeaterPainter extends CustomPainter {
     return (p - (a + ab * t)).distance;
   }
 
-  /// Where a repeater's head is on screen: above its point for a Beacon pin, on it otherwise.
-  Offset _headOf(RepeaterItem it) => it.at - Offset(0, theme.headLift(it.variant, it.iconScale));
+  /// The map turns this canvas with it (heading-up, two fingers); symbols and counts turn back by as much, so they stand upright.
+  double get _turn => -camera.rotationRad;
+
+  void _upright(Canvas canvas, Offset at, VoidCallback paint) {
+    if (_turn == 0) return paint();
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(_turn);
+    canvas.translate(-at.dx, -at.dy);
+    paint();
+    canvas.restore();
+  }
+
+  /// Where a repeater's head is on this canvas: above its point on the screen for a Beacon pin, on it otherwise.
+  Offset _headOf(RepeaterItem it) {
+    final lift = theme.headLift(it.variant, it.iconScale);
+    return it.at + Offset(math.sin(_turn) * lift, -math.cos(_turn) * lift);
+  }
 
   /// "Colour nodes by": a ring in the tint around each tinted repeater (drawn over the sprite, so the atlas stays one draw).
   void _paintTints(Canvas canvas) {
@@ -468,7 +484,7 @@ class RepeaterPainter extends CustomPainter {
         ..strokeWidth = 2
         ..color = sym.clusterStroke,
     );
-    tp.paint(canvas, c.at - Offset(tp.width / 2, tp.height / 2));
+    _upright(canvas, c.at, () => tp.paint(canvas, c.at - Offset(tp.width / 2, tp.height / 2)));
   }
 
   /// The pick at [local]: the nearest centre within 14 pt wins, else priority badge > roster > network.

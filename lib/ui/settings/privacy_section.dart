@@ -396,7 +396,7 @@ Future<void> _offerLocalDelete(BuildContext context, AppState s, DataCategory c,
   if (!context.mounted) return;
   showAppToast(
     context,
-    n == 0 ? 'Nothing of it was saved on this phone.' : 'Deleted the ${c.erasedNoun} from $n drive${n == 1 ? '' : 's'} on this phone.',
+    n == 0 ? 'There was nothing to delete on this phone.' : 'Deleted the ${c.erasedNoun} from $n drive${n == 1 ? '' : 's'} on this phone.',
   );
 }
 

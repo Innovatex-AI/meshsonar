@@ -258,7 +258,7 @@ void main() {
       await deleteOnServer(tester, h);
       expect(h.tele.erasedCategories, ['all']);
       expect(h.tele.deletes, 1);
-      expect(find.textContaining('Drive readings: The server erased 340 samples and the context of 120 pings on 3 drives.'), findsOneWidget);
+      expect(find.textContaining('Drive readings: the server erased 340 samples and the context of 120 pings on 3 drives.'), findsOneWidget);
       expect(find.textContaining('Observer packets: the server erased 7.'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
@@ -356,7 +356,7 @@ void main() {
     });
 
     test('erase counts', () {
-      expect(eraseCountsText(const ContextEraseResult(category: 'all')), 'The server held none of it.');
+      expect(eraseCountsText(const ContextEraseResult(category: 'all')), 'Nothing was on the server.');
       expect(eraseCountsText(const ContextEraseResult(category: 'all', sessions: 1, pings: 1, samples: 1)),
           'The server erased 1 sample and the context of 1 ping on 1 drive.');
     });

@@ -88,9 +88,9 @@ List<String> contextRefusedParts(SyncReport r) {
 const String serverCannotEraseText = 'This server cannot erase drive context from the app. What it already holds stays '
     'there until its operator removes it.';
 
-/// "The server erased 12 samples and the context of 40 pings on 3 drives." / "The server held none of it."
+/// "The server erased 12 samples and the context of 40 pings on 3 drives." / "Nothing was on the server."
 String eraseCountsText(ContextEraseResult r) {
-  if (r.sessions == 0 && r.pings == 0 && r.samples == 0) return 'The server held none of it.';
+  if (r.sessions == 0 && r.pings == 0 && r.samples == 0) return 'Nothing was on the server.';
   String n(int v, String one, String many) => '$v ${v == 1 ? one : many}';
   return 'The server erased ${n(r.samples, 'sample', 'samples')} and the context of ${n(r.pings, 'ping', 'pings')} '
       'on ${n(r.sessions, 'drive', 'drives')}.';
