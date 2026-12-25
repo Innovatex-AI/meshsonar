@@ -24,7 +24,7 @@ String _battery(MsDevice? d) {
 String _clock(MsDevice? d) {
   if (d == null) return 'Unknown';
   if (d.clockSet == false || d.time == null) return 'Not set';
-  final src = d.clockSource == null ? '' : ' (from ${d.clockSource == 'Phone app' ? 'the phone' : d.clockSource})';
+  final src = d.clockSource == null ? '' : ' (${switch (d.clockSource!) { 'Phone app' => 'from the phone', 'Internet (NTP)' => 'from the internet', 'GPS' => 'from GPS', 'Mesh' => 'from the mesh', final s => s }})';
   return '${tf.shortDateTime(d.time)}$src';
 }
 
@@ -51,10 +51,13 @@ class MsOverviewScreen extends StatelessWidget {
                 MsValueRow('Clock', _clock(d)),
               ]),
               InsetGroup(header: 'Wi-Fi', rows: [
-                MsValueRow('Network', (w?.ssid?.isNotEmpty ?? false) ? w!.ssid! : 'Unknown'),
-                MsValueRow('Signal', _signalWords(w?.rssi)),
+                // With its Wi-Fi off or not joined there is no network, signal or address to show.
                 if (w?.state != null) MsValueRow('State', w!.state!),
-                MsValueRow('Address', w?.ip ?? c.state.address ?? 'Unknown'),
+                if (w?.state == null || (w?.ssid?.isNotEmpty ?? false)) ...[
+                  MsValueRow('Network', (w?.ssid?.isNotEmpty ?? false) ? w!.ssid! : 'Unknown'),
+                  MsValueRow('Signal', _signalWords(w?.rssi)),
+                  MsValueRow('Address', w?.ip ?? c.state.address ?? 'Unknown'),
+                ],
               ]),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
