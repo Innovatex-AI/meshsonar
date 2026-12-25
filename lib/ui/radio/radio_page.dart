@@ -907,7 +907,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   static String _autoAddSummary(ContactPolicy p) {
     final n = [p.autoAddChat, p.autoAddRepeaters, p.autoAddRooms, p.autoAddSensors].where((b) => b).length;
-    return n == 0 ? 'None' : (n == 4 ? 'All types' : '$n types');
+    return n == 0 ? 'None' : (n == 4 ? 'All types' : '$n type${n == 1 ? '' : 's'}');
   }
 
   Future<void> _copyKey(String hex) async {
