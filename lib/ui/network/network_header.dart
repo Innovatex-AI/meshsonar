@@ -366,7 +366,7 @@ class _PulseTile extends StatelessWidget {
     final link = pulseLinkOf(e), words = pulseWords(e);
     // Only a list of every region sends links that name one; there the event has to say where it is.
     final where = e.webLink?.queryParameters.containsKey('region') ?? false ? e.regionName : null;
-    final when = e.endedAt != null && showState ? 'Ended ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Since ${relativeTime(e.startedAt)}' : null);
+    final when = e.endedAt != null && showState ? 'Ended ${relativeTime(e.endedAt)}' : (e.startedAt != null ? 'Started ${relativeTime(e.startedAt)}' : null);
     return AppListTile(
       key: ValueKey('pulse-item-${e.id}'),
       contentPadding: EdgeInsets.zero,
