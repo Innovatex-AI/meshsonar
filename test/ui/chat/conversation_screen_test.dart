@@ -380,6 +380,22 @@ void main() {
       });
     }
 
+    testWidgets('a short chat with unread, all of it on screen: no button to the newest message (real iPhone, build 144)', (tester) async {
+      setSize(tester);
+      final ch = await kit.channel(1, 'Ohio');
+      for (var i = 0; i < 4; i++) {
+        kit.clockMs += 1000;
+        kit.incoming(ch, 'Ann', 'read $i', ts: kit.clockMs ~/ 1000);
+      }
+      kit.service.markRead(ch.convKey);
+      kit.clockMs += 1000;
+      kit.incoming(ch, 'Ann', 'the only new one', ts: kit.clockMs ~/ 1000);
+      await open(tester, ch.convKey);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('the only new one', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('conv-jump')), findsNothing);
+    });
+
     testWidgets('a message arriving while reading older ones does not move the view; the button counts it and goes to the bottom', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');
