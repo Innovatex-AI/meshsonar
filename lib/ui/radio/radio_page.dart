@@ -952,7 +952,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
           ),
           if (used != null && total != null) InsetRow(key: const Key('batt-storage'), title: 'Radio storage', value: '${(used / 1024).toStringAsFixed(1)} of ${(total / 1024).toStringAsFixed(1)} MB used'),
         ]),
-        Text('The percentage is a guess from the voltage; the voltage is what the radio measures.', style: Theme.of(ctx).textTheme.bodySmall),
+        if (b.batteryMeasured) Text('The percentage is a guess from the voltage; the voltage is what the radio measures.', style: Theme.of(ctx).textTheme.bodySmall),
       ]),
     );
   }

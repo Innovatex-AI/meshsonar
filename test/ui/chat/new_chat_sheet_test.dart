@@ -377,7 +377,7 @@ void main() {
       await pumpTab(tester);
       await tester.drag(find.byKey(Key('conv-$key')), const Offset(300, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Mark unread'), findsOneWidget);
+      expect(find.text('Unread'), findsOneWidget);
       await tester.tap(find.byKey(Key('swipe-unread-$key')));
       await tester.pumpAndSettle();
       expect(kit.service.conversation(key)!.markedUnread, isTrue);
