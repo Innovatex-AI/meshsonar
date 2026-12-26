@@ -60,6 +60,8 @@ void main() {
     expect(find.byKey(const Key('path-lines-solid')), findsNothing);
     expect(find.byKey(const Key('path-lines-dashed')), findsNothing);
     expect(find.text('Ridge'), findsOneWidget);
+    expect(find.byKey(const Key('path-key')), findsNothing, reason: 'no numbers and no line, so no key that explains them');
+    expect(find.byKey(const Key('path-map-missing')), findsOneWidget);
   });
 
   testWidgets('without symbols.path: build 73, one amber line and the repeater symbols, no path key', (t) async {
