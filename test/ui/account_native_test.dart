@@ -80,7 +80,7 @@ class AcctClient extends FakeCmatClient {
   ServerDriveDetail _drive(String sessionId) => ServerDriveDetail.tryParse({
         'drive': {'id': sessionId, 'startedAt': '2026-10-30T10:00:00Z', 'km': 2.5, 'review': 'ok'},
         'pings': [
-          {'id': 'p1', 'at': '2026-10-30T10:01:00Z', 'lat': 39.9, 'lon': -83.0, 'heard': true, 'echoes': [{'repeaterId': 'ab12', 'name': 'Hill', 'snr': 4.5}]},
+          {'id': 'p1', 'at': '2026-10-30T10:01:00Z', 'lat': 39.9, 'lon': -83.0, 'heard': true, 'echoes': [{'repeaterId': 'ab12', 'name': 'Hill', 'snr': 4.5}, {'repeaterId': 'cd34', 'snr': 2}]},
           {'id': 'p2', 'at': '2026-10-30T10:02:00Z', 'lat': 39.91, 'lon': -83.0, 'heard': false, 'echoes': []},
         ],
       })!;
@@ -337,6 +337,7 @@ void main() {
     expect(find.byKey(const Key('drive-map-layers')), findsOneWidget, reason: 'the server drive map has the Layers button (build 75)');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('server-ping-p1')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Hill 4.5 dB'), findsOneWidget);
+    expect(find.text('Heard by Hill 4.5 dB, Unknown repeater 2.0 dB'), findsOneWidget, reason: 'a repeater the server has no name for never shows as its key');
     expect(find.text('Pings (2)'), findsOneWidget);
     // Build 76: the drive key on the map says "Not heard" too, so look in the unheard ping's own row.
     expect(find.descendant(of: find.byKey(const ValueKey('server-ping-p2')), matching: find.text('Not heard')), findsOneWidget);
@@ -395,6 +396,7 @@ void main() {
       await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('menu-server-s1'));
       expect(row, sent == 0 ? findsNothing : findsOneWidget);
+      expect(find.text(sent == 0 ? 'Delete' : 'Delete from this phone'), findsOneWidget, reason: 'two places to delete from: each says which');
       if (sent == 1) {
         await tester.tap(row);
         await tester.pumpAndSettle();
