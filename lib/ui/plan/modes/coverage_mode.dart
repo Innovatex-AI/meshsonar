@@ -730,8 +730,8 @@ class CoverageBodyState extends State<CoverageBody> {
             for (final l in heard.take(8)) PlanFact('${l.$2} · ${units.distance(l.$3 * 1000)}', dbWords(l.$4, signed: true)),
           ],
           if (fp != null && fp.fromBands) const PlanLine(AppSymbols.map, 'Drawn from the signal bands: each band at its middle value.'),
-          if (calib != null) PlanLine(AppSymbols.chartBar, 'Drives near it: ${calib.text}.'),
-          if (d.confidence.isNotEmpty) PlanLine(AppSymbols.infoCircle, 'Confidence: ${planNoteWords(d.confidence)}.'),
+          if (calib != null) PlanLine(AppSymbols.chartBar, 'Drive data near it: ${driveCellWords(calib, units)}.'),
+          if (d.confidence.isNotEmpty) PlanLine(AppSymbols.infoCircle, 'Confidence: ${planNoteWords(d.confidence, units)}.'),
           if (d.note.isNotEmpty) Text(AppScope.unitsOf(context).prose(d.note), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
           Align(
             alignment: Alignment.centerLeft,

@@ -243,7 +243,7 @@ void main() {
     expect(find.textContaining('Heard where it was not expected: 1 cell'), findsOneWidget);
     expect(find.textContaining('Average SNR, measured / expected'), findsOneWidget);
     await tapIn(tester, find.byKey(const Key('coverage-details')));
-    expect(find.textContaining('Drives near it: 5 drive cells within 2 km'), findsOneWidget);
+    expect(find.textContaining('Drive data near it: 5 drive cells within '), findsOneWidget);
     await drain(tester);
   });
 
