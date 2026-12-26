@@ -88,6 +88,27 @@ void main() {
       c.dispose();
     });
 
+    testWidgets('opened without internet: the nodes come once it is back, without leaving the map', (tester) async {
+      var online = false, asked = 0;
+      nodesApiFactory = (b) => NodesApi(b, client: MockClient((r) async {
+            asked++;
+            if (!online) throw const SocketException('no route');
+            return j(fixture(r.url.path.endsWith('/nodes') ? 'nodes.json' : 'observers.json'));
+          }));
+      final c = await _pump(tester, FakeSse());
+      expect(find.byKey(const Key('live-nodes-markers')), findsNothing);
+      online = true;
+      await tester.pump(const Duration(seconds: 10));
+      await tester.runAsync(settle);
+      await tester.pump();
+      expect(find.byKey(const Key('live-nodes-markers')), findsOneWidget);
+      final after = asked;
+      await tester.pump(const Duration(minutes: 5));
+      expect(asked, after, reason: 'nothing is asked again once it is there');
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
     testWidgets('Layers opens the shared sheet for page live; Repeaters off hides the nodes and is remembered under `live`', (tester) async {
       final c = await _pump(tester, FakeSse());
       await tester.tap(find.byKey(const Key('drive-map-layers')));

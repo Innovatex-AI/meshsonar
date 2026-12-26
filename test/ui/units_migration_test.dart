@@ -15,7 +15,7 @@ void main() {
     await show(tester, 'min-distance');
     expect(valueText(tester, 'min-distance'), '50 ft');
     expect(find.text('50 ft'), findsWidgets);
-    expect(find.text('1600 ft'), findsOneWidget);
+    expect(find.text('1,600 ft'), findsOneWidget);
   });
 
   testWidgets('metric: min-distance slider reads metres', (tester) async {

@@ -120,6 +120,25 @@ void main() {
     expect(s.rosterLabel('cmh'), 'Updated just now', reason: 'a 304 confirms the stored copy');
   });
 
+  test('after a lost connection the roster may be asked for again in 30 s, then 60 s, not only after ten minutes', () async {
+    final s = make();
+    Future<bool> view() => s.syncRoster(baseUrl: 'https://cmh.meshsonar.com', slug: 'cmh', trigger: SyncTrigger.view);
+    server.offline = true;
+    expect(await view(), isFalse);
+    expect(s.rosterRetryIn('cmh'), const Duration(seconds: 30));
+    clock.advance(const Duration(seconds: 30));
+    expect(await view(), isFalse);
+    expect(s.rosterRetryIn('cmh'), const Duration(seconds: 60));
+    server.offline = false;
+    clock.advance(const Duration(seconds: 59));
+    expect(await view(), isFalse, reason: 'its wait is not over');
+    clock.advance(const Duration(seconds: 1));
+    expect(await view(), isTrue);
+    expect(s.rosterRetryIn('cmh'), isNull);
+    clock.advance(const Duration(minutes: 5));
+    expect(await view(), isFalse, reason: 'a good roster keeps its ten minutes');
+  });
+
   test('concurrent callers share one request; a forced refresh is floored so it cannot loop', () async {
     final s = make();
     await Future.wait([
