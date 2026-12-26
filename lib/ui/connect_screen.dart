@@ -526,6 +526,7 @@ class _ConnectedCardState extends State<_ConnectedCard> {
               children: [
                 FilledButton.tonal(
                   key: const Key('radio-settings'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(64, 52)), // as high as the outlined buttons beside it
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RadioPage())),
                   child: const Text('Radio settings'),
                 ),

@@ -198,7 +198,7 @@ class PathsLayer extends StatelessWidget {
       for (final c in countSpots(legs, spotOf, keepOff: keep)) {
         counts.add((at: Offset(c.x, c.y), text: c.text, slot: kSharedSlot, stop: false));
       }
-      for (final c in chipSpots(legs, spotOf, keepOff: [...keep, for (final c in counts) (x: c.at.dx, y: c.at.dy)], gap: m.gapPx)) {
+      for (final c in chipSpots(legs, spotOf, keepOff: keep, taken: [for (final c in chips) (x: c.at.dx, y: c.at.dy), for (final c in counts) (x: c.at.dx, y: c.at.dy)], gap: m.gapPx)) {
         chips.add((at: Offset(c.x, c.y), text: '${c.n}', slot: c.slot, stop: false));
       }
     } else {
@@ -311,7 +311,7 @@ class PathsLayer extends StatelessWidget {
             ),
           // A repeater that is also the observer is named once.
           for (final (i, e) in names.indexed)
-            if (!said.contains(e.value)) MapNameLabel(id: 'observer-$i', name: e.value, point: LatLng(e.key.$1, e.key.$2), priority: several ? 2 : 1),
+            if (!said.contains(e.value)) MapNameLabel(id: 'observer-$i', name: e.value, point: LatLng(e.key.$1, e.key.$2), priority: 2),
         ],
         keepOff: (_) => [
           ...keepOff,

@@ -13,6 +13,7 @@ import 'package:http/testing.dart';
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/region_lookup.dart';
 import 'package:meshsonar/core/region_overview_api.dart' show RegionDataState;
+import 'package:meshsonar/core/server_url.dart' show defaultServerUrl;
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/core/v1/nodes_api.dart';
 import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
@@ -209,6 +210,20 @@ void main() {
     await settle(t);
     expect(find.text('Eastgate RPT'), findsOneWidget);
     expect(find.text('Hilltop RPT'), findsNothing);
+  });
+
+  testWidgets('a node the server does not know keeps the name of the page it was opened from', (t) async {
+    final gone = 'f0' * 32;
+    await t.pumpWidget(app(NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: gone, name: 'Polaris Tower')));
+    expect(t.widget<Text>(find.byKey(const Key('node-title'))).data, 'Polaris Tower', reason: 'while it loads');
+    await settle(t);
+    expect(find.byKey(const Key('node-error-back')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('node-title'))).data, 'Polaris Tower');
+    expect(find.textContaining('not in this region'), findsOneWidget);
+    await t.pumpWidget(app(NetworkNodeScreen(key: UniqueKey(), baseUrl: defaultServerUrl, regionSlug: 'hub', nodeKey: gone)));
+    await settle(t);
+    expect(t.widget<Text>(find.byKey(const Key('node-title'))).data, 'Node f0');
+    expect(find.text('No observer has heard this node yet.'), findsOneWidget, reason: 'the hub has no region to be outside of');
   });
 
   testWidgets('node page: every supplied section, star, no bell, share link', (t) async {
