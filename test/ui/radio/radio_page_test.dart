@@ -402,6 +402,10 @@ void main() {
     await wait(tester);
     await tester.tap(find.byKey(const Key('backup-share')));
     await tester.pump();
+    expect(find.text('Copy as text'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('backup-copy')));
+    await tester.pumpAndSettle();
+    expect((find.text('Copy as text').evaluate().length, find.text('Copied').evaluate().length), (0, 1));
     final j = jsonDecode(utf8.decode(r.shared!)) as Map<String, dynamic>;
     expect((j['name'], (j['private_key'] as String).length), ('INNO-OB-1', 128));
     expect(r.sharedName, startsWith('INNO-OB-1_meshcore_config_'));

@@ -105,7 +105,22 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
             child: SafeArea(
                 top: false,
                 child: LayoutBuilder(builder: (context, box) => Column(key: const Key('admin-console'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: ColoredBox(color: Colors.black, child: _log())),
+                  // A tap or a pull beside the text puts the keyboard away: it hides the tabs, and an iPhone's has no key for that.
+                  Expanded(
+                    child: GestureDetector(
+                      key: const Key('console-away'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                      child: NotificationListener<ScrollStartNotification>(
+                        // Android sends no scroll update when there is nothing to scroll, so the start of the pull counts.
+                        onNotification: (n) {
+                          if (n.dragDetails != null) FocusManager.instance.primaryFocus?.unfocus();
+                          return false;
+                        },
+                        child: ColoredBox(color: Colors.black, child: _log()),
+                      ),
+                    ),
+                  ),
                   if (c.commandRunning)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
@@ -147,6 +162,7 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
     return ListView.builder(
       key: const Key('console-history'),
       controller: _scroll,
+      physics: const AlwaysScrollableScrollPhysics(), // a short log can be pulled too
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
       itemCount: all.length,

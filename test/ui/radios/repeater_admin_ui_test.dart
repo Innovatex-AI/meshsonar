@@ -61,6 +61,12 @@ void main() {
       await tapKey(tester, 'login-go');
       await pumpUntilFound(tester, find.textContaining('Failed to log in'), rounds: 400);
       expect(find.byKey(const Key('repeater-login')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.textContaining('Failed to log in'), findsOneWidget, reason: 'it stays until the next try');
+      await tester.enterText(find.byKey(const Key('login-password')), 'secret');
+      await tapKey(tester, 'login-go');
+      expect(find.textContaining('Failed to log in'), findsNothing);
+      await pumpUntilFound(tester, find.byKey(const Key('tab-status')));
     });
 
     adminTest('both maps open from the login page without a login', (tester) async {
@@ -352,6 +358,70 @@ void main() {
       expect(fieldText(tester, 'field-dutycycle'), '50');
     });
 
+    adminTest('more settings on old firmware: nothing vanishes, and every value stays with its own setting', (tester) async {
+      final rig = await openAdmin(tester, h: 9000, gateByFirmware: true, setup: (r) => r.unknownSettings.addAll(['dutycycle', 'advert.loc']));
+      await openTool(tester, rig, 'more');
+      await refresh(tester, rig, 'setting:txdelay');
+      final delay = fieldText(tester, 'field-txdelay');
+      expect(delay, isNotEmpty);
+      await tester.enterText(find.byKey(const Key('field-direct.txdelay')), '0.3');
+      expect(find.byKey(const Key('field-af')), findsNothing);
+      for (final k in ['dutycycle', 'advert.loc']) {
+        final at = tester.getTopLeft(find.byKey(Key('refresh-setting:$k')));
+        await refresh(tester, rig, 'setting:$k');
+        expect(tester.widget<Text>(find.byKey(Key('problem-setting:$k'))).data, 'Its firmware does not have this.');
+        expect(tester.getTopLeft(find.byKey(Key('refresh-setting:$k'))), at, reason: 'it stays under the finger');
+      }
+      expect(fieldText(tester, 'field-dutycycle'), '');
+      expect(fieldText(tester, 'field-af'), '', reason: 'what old firmware has instead, right under it');
+      expect(fieldText(tester, 'field-txdelay'), delay);
+      expect(fieldText(tester, 'field-direct.txdelay'), '0.3');
+    });
+
+    adminTest('a save that failed says why under the setting until it is read again', (tester) async {
+      final rig = await openAdmin(tester, h: 9000, setup: (r) => r.errorOncePrefix = 'set tx');
+      await openTool(tester, rig, 'more');
+      await tester.enterText(find.byKey(const Key('field-tx')), '20');
+      await save(tester, rig, 'setting:tx');
+      await tester.pump(const Duration(seconds: 30));
+      final why = find.byKey(const Key('problem-setting:tx'));
+      expect(tester.widget<Text>(why).data, startsWith('The repeater refused it'));
+      await refresh(tester, rig, 'setting:tx');
+      expect(why, findsNothing);
+      expect(fieldText(tester, 'field-tx'), rig.rep.prefs['tx']);
+      rig.radio.drop();
+      await tester.enterText(find.byKey(const Key('field-tx')), '21');
+      await save(tester, rig, 'setting:tx');
+      await tester.pump(const Duration(seconds: 30));
+      expect(tester.widget<Text>(why).data, 'Your radio disconnected before the repeater answered. Refresh to see what it has.');
+    });
+
+    adminTest('position, password and default region: a drop before the answer stays on the page', (tester) async {
+      Future<void> lost(String tool, Future<void> Function(AdminRig rig) edit, String says) async {
+        final rig = await openAdmin(tester, h: 2000);
+        await openTool(tester, rig, tool);
+        rig.radio.drop();
+        await edit(rig);
+        await tester.pump(const Duration(seconds: 30));
+        expect(find.text('Your radio disconnected before the repeater answered. $says'), findsOneWidget, reason: tool);
+        await tester.pumpWidget(const SizedBox());
+      }
+
+      await lost('position', (rig) async {
+        await tester.enterText(find.byKey(const Key('position-lat')), '40.1');
+        await tester.enterText(find.byKey(const Key('position-lon')), '-83.1');
+        await save(tester, rig, 'page');
+      }, 'Get the position from the repeater to see what it has.');
+      await lost('guest-password', (rig) async {
+        await tester.enterText(find.byKey(const Key('new-password')), 'test1');
+        await save(tester, rig, 'page');
+      }, 'It has the old password or the new one.');
+      await lost('network', (rig) async {
+        await tester.enterText(find.byKey(const Key('field-default-region')), 'cmh');
+        await save(tester, rig, 'default-region');
+      }, 'Refresh to see what it has.');
+    });
+
     adminTest('observer uplink is read only: connections shown, credentials never', (tester) async {
       final rig = await openAdmin(tester, h: 9000, setup: (r) {
         r.isObserver = true;
@@ -391,6 +461,10 @@ void main() {
       await tester.tap(find.byKey(const Key('identity-confirm')));
       await pumpUntilFound(tester, find.byKey(const Key('dash-reboot-confirm')));
       expect(rig.rep.newPrivateKey, prv);
+      await tester.tap(find.byKey(const Key('dash-reboot-confirm')));
+      await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
+      expect(rig.rep.rebootCount, 1);
+      expect(find.text('It has a new key now. Log in from its new contact.'), findsOneWidget);
     });
 
     adminTest('a seed that is too short is refused; a prefix finds a key that starts with it', (tester) async {
@@ -623,6 +697,18 @@ void main() {
       await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
       expect(rig.rep.received, isNotEmpty);
       expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus, isTrue);
+      // Seen on a phone: with only a few lines nothing closed the keyboard, and it hid the tabs.
+      bool open() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus;
+      final log = tester.getRect(find.byKey(const Key('console-away')));
+      await tester.tapAt(log.bottomCenter - const Offset(0, 20));
+      await tester.pump();
+      expect(open(), isFalse, reason: 'a tap beside the text closes it');
+      await tester.tap(find.byKey(const Key('console-input')));
+      await tester.pump();
+      expect(open(), isTrue);
+      await tester.dragFrom(log.bottomCenter - const Offset(0, 60), const Offset(0, 40));
+      await tester.pump();
+      expect(open(), isFalse, reason: 'so does a pull');
     });
 
     adminTest('the line empties when the command goes out; what is typed meanwhile stays', (tester) async {
