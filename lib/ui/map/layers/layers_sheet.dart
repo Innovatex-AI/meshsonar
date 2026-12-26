@@ -276,7 +276,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     } else if (everywhere) {
       out.addAll(_layer(context, layerSpec(kNetworkLayerId)!, st));
     }
-    if (has(kLabelsLayerId)) {
+    if (has(kLabelsLayerId) && model.statusOf(kLabelsLayerId).availability != LayerAvailability.unsupported) {
       out.addAll(_layer(context, layerSpec(kLabelsLayerId)!, st, sub: true));
       // The Drive map shows fewer names while a drive runs (build 76); this brings every name back.
       // It lasts for the session, so it is offered during a drive, when names are missing.

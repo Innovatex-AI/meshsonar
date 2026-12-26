@@ -71,7 +71,7 @@ void main() {
         'Units: metric',
         'Grid cells',
         'Signal of the strongest reply (SNR)',
-        'Patchy: heard on 3 of 4 pings, mostly good',
+        'Patchy: heard on 3 of 4 pings, signal mostly good',
         '4 pings, 3 heard, 1 heard nothing.',
         'Noise floor (dBm), lower is quieter',
         'Median -103.5 dBm',

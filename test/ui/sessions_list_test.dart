@@ -88,7 +88,7 @@ void main() {
     expect(find.text('1.1 km'), findsOneWidget);
     expect(find.byKey(const ValueKey('strip-d1')), findsOneWidget);
     // Round 5 D-1: one line saying how the drive went (decision 7: 50% heard is Patchy).
-    expect(find.text('Patchy: heard on 1 of 2 pings, mostly good'), findsOneWidget);
+    expect(find.text('Patchy: heard on 1 of 2 pings, signal good'), findsOneWidget);
     expect(find.text('Nothing answered'), findsOneWidget);
     // D-4: plain words, no pill; decision 9: "Upload", never "Sync".
     expect(find.text('Not uploaded yet'), findsOneWidget);
