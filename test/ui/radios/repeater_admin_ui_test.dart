@@ -631,6 +631,21 @@ void main() {
       expect(find.textContaining('No answer after 3 tries'), findsOneWidget);
     });
 
+    adminTest('a change whose answer is lost still shows: the list is read again, the command is not', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('region-menu-cmh')));
+      await pumpUntil(tester, () => !rig.controller.loadingRegions);
+      rig.rep.dropOncePrefix = 'region denyf';
+      await tapKey(tester, 'region-menu-cmh');
+      await tester.tap(find.byKey(const Key('flood-cmh')));
+      await pumpUntilFound(tester, find.textContaining('Flood denied • Default'), rounds: 600);
+      expect(find.textContaining('Flood denied • Default'), findsOneWidget);
+      expect(find.byKey(const Key('regions-unsaved')), findsOneWidget);
+      expect(rig.rep.received.where((c) => c == 'region denyf cmh').length, 1);
+    });
+
     adminTest('deny, add, delete, default, and the check mark that keeps it all', (tester) async {
       final rig = await openAdmin(tester);
       bool? flood(String n) => rig.rep.regions.where((r) => r.name == n).firstOrNull?.floodAllowed;

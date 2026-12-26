@@ -502,7 +502,6 @@ class RepeaterAdminSession {
     final late = <LateAnswer>[];
 
     Future<T> run() async {
-      AdminException? last;
       for (var i = 0; i < tries; i++) {
         if (i > 0 && forgetRoute != null) {
           i == 1 && _password != null && _loggedIn ? await _findPath(tries) : await _flood();
@@ -515,7 +514,7 @@ class RepeaterAdminSession {
           _tookFor(_sentAt);
           return v;
         } on ClaimRadioException catch (e) {
-          last = _fromRadio(e);
+          final last = _fromRadio(e);
           _note(AdminLogKind.error, 'try ${i + 1}: ${last.kind.name}');
           if (last.kind != AdminErrorKind.silent) throw last;
           if (e is SilentRadioException && i + 1 < tries) {
@@ -530,7 +529,7 @@ class RepeaterAdminSession {
           }
         }
       }
-      throw AdminException(AdminErrorKind.silent, tries == 1 ? last!.message : 'No answer after $tries tries. It may be off, busy or out of reach.');
+      throw AdminException(AdminErrorKind.silent, tries == 1 ? 'No answer. It may still have worked.' : 'No answer after $tries tries. It may be off, busy or out of reach.');
     }
 
     try {
@@ -950,12 +949,14 @@ class RepeaterAdminSession {
   /// [onNodes] gets the regions as soon as they are known: on a slow link the default region can take another minute.
   Future<RepeaterRegions> readRegions({void Function(RepeaterRegions r)? onNodes}) async {
     _requireAdmin();
-    final (nodes, truncated) = await _regionNodes();
+    final (nodes, truncated) = await readRegionNodes();
     onNodes?.call(RepeaterRegions(nodes, null, truncated: truncated));
     return RepeaterRegions(nodes, _regionValue(await _cli('region default', idempotent: true), 'default scope is '), truncated: truncated);
   }
 
-  Future<(List<RepeaterRegionNode>, bool truncated)> _regionNodes() async {
+  /// The regions alone, without the default one.
+  Future<(List<RepeaterRegionNode>, bool truncated)> readRegionNodes() async {
+    _requireAdmin();
     final tree = await _cli('region', idempotent: true);
     if (_lacks(tree)) throw _noRegions;
     if (tree.length < 150) return (parseRegionTree(tree), false); // replies are cut near 160 characters, tag included

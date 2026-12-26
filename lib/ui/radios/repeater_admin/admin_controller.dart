@@ -691,20 +691,45 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Regions were changed and the repeater forgets that at a reboot until they are saved.
   bool regionsUnsaved = false;
 
-  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) async {
-    final r = await session.editRegion(edit, name);
-    if (!r.ok) return r;
+  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) => _keepReason('regions', () => _editRegionNow(edit, name));
+
+  Future<ActionResult> _editRegionNow(RegionEdit edit, String name) async {
     final had = regions, nodes = had?.nodes ?? const <RepeaterRegionNode>[];
-    final now = switch (edit) {
-      RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
-      RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
-      RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
-      RegionEdit.save => nodes,
-    };
-    if (had != null) regions = RepeaterRegions(now, had.defaultScope, truncated: had.truncated);
-    regionsUnsaved = edit != RegionEdit.save;
-    _changed();
-    return r;
+    void show(List<RepeaterRegionNode> now, bool truncated) {
+      regions = RepeaterRegions(now, had?.defaultScope, truncated: truncated);
+      regionsUnsaved = edit != RegionEdit.save;
+      _changed();
+    }
+
+    try {
+      final r = await session.editRegion(edit, name);
+      if (r.ok) {
+        show(
+            switch (edit) {
+              RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
+              RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
+              RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
+              RegionEdit.save => nodes,
+            },
+            had?.truncated ?? false);
+      }
+      return r;
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) rethrow;
+      if (edit == RegionEdit.save) return const ActionResult(false, 'No answer. Save again to be sure.');
+      // Only the answer may be lost: the list must show what the repeater has now.
+      final (now, truncated) = await session.readRegionNodes();
+      final node = now.where((n) => n.name == name).firstOrNull;
+      final done = switch (edit) {
+        RegionEdit.put => node != null,
+        RegionEdit.remove => node == null,
+        RegionEdit.allowFlood => node?.floodAllowed == true,
+        _ => node?.floodAllowed == false,
+      };
+      if (!done) return const ActionResult(false, 'No answer, and nothing changed. Try again.');
+      show(now, truncated);
+      return const ActionResult(true, 'OK');
+    }
   }
 
   /// The region its own adverts carry, once read or set; '' = none.
