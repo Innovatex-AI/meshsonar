@@ -1043,6 +1043,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     choice.data.wipe();
     _toast(r.result);
     if (mounted) await _load();
+    if (mounted && choice.settings) unawaited(AppScope.maybeOf(context)?.onContactRulesChanged?.call());
   }
 
   Future<void> _reboot() async {
