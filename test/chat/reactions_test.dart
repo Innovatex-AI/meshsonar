@@ -38,6 +38,44 @@ void main() {
     }
   });
 
+  test('the short form: the hash and the emoji order, checked with a reaction heard on the air', () {
+    // Public, Columbus, Dec 25 2026: CDPMobile's message of 8:54:27 PM ET and the reaction Joan-Pocket's app sent to it.
+    final at = DateTime.utc(2026, 12, 26, 1, 54, 27).millisecondsSinceEpoch ~/ 1000;
+    expect(shortReactionHash("HO's everywhere tonight for some reason", at, 'CDPMobile'), 'eb83');
+    expect(shortReactionEmojis, hasLength(184));
+    expect(['r:0000:00', 'r:0000:01', 'r:eb83:02', 'r:0000:05', 'r:0000:06'].map((t) => parseReaction(t)!.emoji), ['👍', '❤️', '😂', '🔥', '😀']);
+    for (final t in ['r:eb83:b8', 'r:eb83:2', 'r:EB83:02', 'r:eb83:02 ok', 'r: 02']) {
+      expect(parseReaction(t), isNull, reason: t);
+    }
+    final f = foldReactions([
+      msg('t', "HO's everywhere tonight for some reason", sender: 'CDPMobile', ts: at, local: 1),
+      msg('r', 'r:eb83:02', sender: 'Joan-Pocket', ts: at + 30, local: 2),
+    ]);
+    expect(f.messages.map((m) => m.id), ['t']);
+    expect((f.byMessage['t']!.single.emoji, f.byMessage['t']!.single.from.single), ('😂', 'Joan-Pocket'));
+    expect(reactionReadable('r:eb83:02'), 'Reacted 😂');
+    expect(foldReactions([msg('r', 'r:eb83:02')]).messages.single.text, 'Reacted 😂', reason: 'its message is not here');
+  });
+
+  test('the short form on my own channel message, and in a direct message only on the other side', () {
+    final mine = shortReactionHash('Test 1', 1733400000, 'Me');
+    final f = foldReactions([
+      msg('t', 'Test 1', dir: Direction.outgoing, sender: null, local: 1, state: MessageState.sent),
+      msg('r', 'r:$mine:00', sender: 'Al', local: 2),
+    ], selfName: 'Me');
+    expect(f.byMessage['t']!.single.emoji, '👍');
+
+    final h = shortReactionHash('Hi', 1733400000, null);
+    final d = foldReactions([
+      msg('out', 'Hi', kind: ConvKind.dm, dir: Direction.outgoing, sender: null, local: 1, state: MessageState.sent),
+      msg('in', 'Hi', kind: ConvKind.dm, local: 2),
+      msg('r', 'r:$h:03', kind: ConvKind.dm, local: 3),
+    ]);
+    expect(d.messages.map((m) => m.id), ['out', 'in']);
+    expect(d.byMessage.keys, ['out'], reason: 'the other side reacts to what I sent');
+    expect(d.byMessage['out']!.single.emoji, '🎉');
+  });
+
   test('no send path remains: MeshSonar only reads reactions (messaging plan r2, D3)', () {
     final src = File('lib/chat/reactions.dart').readAsStringSync();
     expect(src.contains('encodeReaction'), isFalse);

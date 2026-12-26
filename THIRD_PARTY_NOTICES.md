@@ -42,6 +42,9 @@ free for commercial use). It replaced `flutter_blue_plus` (FlutterBluePlus Licen
 Link and QR formats (`meshcore://channel/add`, `meshcore://contact/add`, legacy advert hex) follow MeshCore `docs/qr_codes.md` and
 MeshCore Open `lib/utils/contact_qr.dart` (both MIT, see above); re-implemented, no code copied. Used in: lib/chat/mesh_links.dart.
 
+The order of the 184 reaction emoji and the short reaction hash (`r:{hash}:{index}`) are from MeshCore Open `lib/widgets/emoji_picker.dart` and
+`lib/helpers/reaction_helper.dart` (MIT, see above). Read only. Used in: lib/chat/reactions.dart.
+
 ### MeshCore One
 https://github.com/MeshCore-One/MeshCoreOne (GPL-3.0)
 
