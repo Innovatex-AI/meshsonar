@@ -1162,11 +1162,12 @@ class _CoverageMapState extends State<CoverageMap> {
       final meta = widget.coverageV2?.meta ?? CoverageMeta.fallback;
       return MapInfoPanel(
         key: ValueKey('info-panel-v2-${v2.h3}'),
-        // Short: a phone's closed panel holds it beside "Predicted good  ·  about +6.7 dB".
+        // Short: a phone's closed panel holds it beside "Predicted excellent".
         title: 'This cell',
         summary: _linkBusy
             ? 'Loading…'
             : (_linkError ?? coverageCellSummary(info, meta, mine: mine, unplaced: _linkUnplaced)),
+        line: !_linkBusy && _linkError == null && info != null && _linkUnplaced == 0 ? '' : null, // the card starts with the same figures
         busy: _linkBusy,
         body: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2229,11 +2230,15 @@ class _CoverageMapState extends State<CoverageMap> {
     _syncPanelHost();
     final inspector = _panel(context);
     final transient = _panelHost.isOpen || inspector != null;
+    final panelRoom = _panelInset + mapPanelHeaderHeight(context) + (_panelInset == 0 ? MediaQuery.paddingOf(context).bottom : 0);
+    // Names and signals end above the transient panel's header too, half covered by it they could not be read. On a phone on
+    // its side the panels take most of the map: there the labels keep half of it.
+    final labelFloor = transient ? math.max(30.0, math.min(panelRoom, MediaQuery.sizeOf(context).height / 2)) : 30.0;
     final overlays = MapOverlayHost(
       slotKeys: _slotKeys,
       topClearance: widget.topClearance,
       // The buttons and the credit stay above the transient panel's header.
-      bottomClearance: transient ? _panelInset + mapPanelHeaderHeight(context) + (_panelInset == 0 ? MediaQuery.paddingOf(context).bottom : 0) : widget.bottomClearance,
+      bottomClearance: transient ? panelRoom : widget.bottomClearance,
       // The credit stays where it rests; the transient panel covers it (decision 5).
       attributionClearance: widget.creditClearance ?? widget.bottomClearance,
       map: FlutterMap(
@@ -2582,7 +2587,7 @@ class _CoverageMapState extends State<CoverageMap> {
                     for (final o in widget.observers)
                       if (layerState.isOn(o.mobile ? 'phones' : 'observers') && observerHasPosition(o)) LatLng(o.lat!, o.lon!),
                   ],
-                  inset: widget.overlayPadding + const EdgeInsets.only(bottom: 30),
+                  inset: widget.overlayPadding + EdgeInsets.only(bottom: labelFloor),
                   avoid: (size) => _overlayRects(),
                 ),
               ),

@@ -266,6 +266,30 @@ void main() {
     }
   }, skip: skip);
 
+  testWidgets('names and signals end above the opened repeater\'s panel, also with the drive panel open under it', (tester) async {
+    for (final inset in [0.0, 400.0]) {
+      final h = await pump(tester, panelInset: inset);
+      h.lc.onReach = (key) async => RepeaterReach(
+        key: key,
+        cellDeg: 0.0025,
+        cells: [for (var i = 0; i < 400; i++) ReachCell(lat: centre.lat + 0.02 - 0.0015 * (i % 40), lon: centre.lon + 0.002 * (i ~/ 40 - 5), pings: 2, bestSnr: 2.5)],
+        totals: const ReachTotals(heardPings: 800, drives: 3, drivers: 1),
+        snrByDistance: const [],
+      );
+      await tester.tapAt(screenOf(tester, centre.lat + 0.01, centre.lon));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 50));
+      final header = tester.getRect(find.byKey(const Key('info-panel-header')));
+      final signals = [for (final l in drawnLabels(tester)) if (l.text == '+2.5 dB') l];
+      expect(signals, isNotEmpty);
+      for (final l in drawnLabels(tester)) {
+        expect(l.rect.bottom, lessThanOrEqualTo(header.top), reason: '${l.text}, drive panel $inset');
+      }
+      await tester.tap(find.byKey(const Key('link-clear')));
+      await tester.pumpAndSettle();
+    }
+  }, skip: skip);
+
   testWidgets('the number of cells is the measured one at every zoom, and labels never lie on each other', (tester) async {
     for (final res in [11, 7]) {
       final h = await pump(tester, hexRes: res);

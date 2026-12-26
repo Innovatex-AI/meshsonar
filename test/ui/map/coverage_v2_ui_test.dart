@@ -171,7 +171,17 @@ void main() {
       expect(find.text('Alpha Tower'), findsOneWidget);
       expect(find.text('da5d'), findsOneWidget);
       expect(find.byKey(const Key('coverage-cell-mine')), findsOneWidget);
-      expect(coverageCellSummary(measured, _meta), 'Good  ·  average +6.3 dB  ·  5 pings');
+      expect(coverageCellSummary(measured, _meta), 'Good  ·  +6.3 dB');
+    });
+
+    testWidgets('one reply has no range and no spread; several have', (t) async {
+      CoverageCellInfo of(int n) => CoverageCellInfo(h3: 'x', preset: 'sf7bw62.5', measured: MeasuredCellInfo(nOk: n, nFail: 1, nSnr: n, band: 4, snrMean: 6, snrMin: 6, snrMax: 6, snrSd: 0));
+      await _pump(t, CoverageCellSheet(info: of(1), meta: _meta, h3: 'x'));
+      expect(find.text('Lowest to highest'), findsNothing);
+      expect(find.text('How much it varies'), findsNothing);
+      await _pump(t, CoverageCellSheet(info: of(2), meta: _meta, h3: 'x'));
+      expect(find.text('Lowest to highest'), findsOneWidget);
+      expect(find.text('How much it varies'), findsOneWidget);
     });
 
     testWidgets('predicted: estimate, nearest measured cell, contributors, "not a measurement"', (t) async {
@@ -181,7 +191,7 @@ void main() {
       expect(find.text('976 m'), findsOneWidget);
       expect(find.text('2 measured cells'), findsOneWidget);
       expect(find.textContaining('not a measurement'), findsOneWidget);
-      expect(coverageCellSummary(predicted, _meta), 'Predicted good  ·  about +6.5 dB');
+      expect(coverageCellSummary(predicted, _meta), 'Predicted good');
     });
 
     test('a whole area: short enough for the folded panel', () {
