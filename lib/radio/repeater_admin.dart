@@ -1124,7 +1124,7 @@ class RepeaterAdminSession {
   }
 
   /// What [syncClock] answers for a clock that is ahead; [setClockBack] is the way out.
-  static const clockIsAhead = ActionResult(false, 'The repeater\'s clock is ahead of your radio\'s, and a repeater never sets its clock backwards.');
+  static const clockIsAhead = ActionResult(false, 'Its clock is ahead of your radio\'s, and it never sets its clock backwards.');
 
   /// A clock that is ahead: `clkreboot` restarts the repeater with an old date (May 2024 in the official firmware), and from
   /// there the clock goes forward to your radio's time. Until the second step its announces look old, so both are done here.
@@ -1132,7 +1132,7 @@ class RepeaterAdminSession {
     final before = (await readStatus()).upTimeSecs;
     await reboot(confirmation, clearClock: true);
     if (await waitForReturn(uptimeBeforeSecs: before) == null) {
-      return const ActionResult(false, 'The repeater has not come back yet. Log in again in a minute and tap "Sync clock".');
+      return const ActionResult(false, 'It has not come back yet. Log in again in a minute and tap "Sync clock".');
     }
     _lastAction.remove('clock'); // the refused sync a moment ago does not hold this one up
     return syncClock(confirmation);
@@ -1290,7 +1290,7 @@ class RepeaterAdminSession {
     final r = parseReply(await _cli('set prv.key $privateKeyHex'));
     final ok = r.isOk;
     if (ok) _pendingReboot.add('prv.key');
-    return ActionResult(ok, ok ? 'Reboot to use the new key.' : 'The repeater did not accept that key.');
+    return ActionResult(ok, ok ? 'Reboot to use the new key.' : 'It did not accept that key.');
   }
 
   void _checkRegionName(String n) {

@@ -442,7 +442,7 @@ class _TelemetryPageState extends State<TelemetryPage> {
                   child: CupertinoButton(key: const Key('tele-battery-type'), minimumSize: const Size(Hit.minAndroid, Hit.minAndroid), onPressed: _batteryType, child: Text('Battery type: ${batteryChemistryLabel(c.batteryType)}')),
                 ),
               ),
-            if (t != null && c.readings != null && c.readings!.sharing()) const _Help('Your readings show on this repeater\'s MeshSonar page.'),
+            if (t != null && c.readings != null && c.readings!.sharing()) _Help('Your readings show on this ${c.kind}\'s MeshSonar page.'),
           ];
         },
       );

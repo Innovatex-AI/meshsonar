@@ -62,6 +62,9 @@ class RepeaterAdminController extends ChangeNotifier {
   final String title;
   final bool isRoom;
 
+  /// What the sentences call it.
+  String get kind => isRoom ? 'room' : 'repeater';
+
   /// This region's radio preset (to compare); null when the region has none.
   final RadioPreset? regionPreset;
 
@@ -834,7 +837,7 @@ class RepeaterAdminController extends ChangeNotifier {
     try {
       r = await run();
     } on AdminException catch (e) {
-      r = ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the repeater answered. $check' : e.message);
+      r = ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the $kind answered. $check' : e.message);
     }
     if (!r.ok && !_disposed && visit == _visit) _notice(id, r.message);
     _changed();
@@ -851,8 +854,8 @@ class RepeaterAdminController extends ChangeNotifier {
       ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
       ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
       ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
-      ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
-      ApplyOutcome.mismatch => const ActionResult(false, 'The repeater reports a different value. Refresh to see it.'),
+      ApplyOutcome.rejected => ActionResult(false, 'The $kind refused it: ${r.replyText ?? 'error'}'),
+      ApplyOutcome.mismatch => ActionResult(false, 'The $kind reports a different value. Refresh to see it.'),
     };
   }
 

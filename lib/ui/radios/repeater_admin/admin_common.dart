@@ -54,7 +54,7 @@ Future<bool> runAndSay(BuildContext context, Future<ActionResult> Function() wha
 /// Asks once, then reboots. The same question everywhere a repeater can be rebooted. True when the reboot was sent.
 Future<bool> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
   final go = await confirmAction(context,
-      title: 'Reboot the repeater?',
+      title: 'Reboot the ${c.kind}?',
       body: 'It does not confirm a reboot, and it can fail without an answer.',
       confirmLabel: 'Reboot',
       danger: true,
@@ -394,15 +394,18 @@ class FieldBox extends StatelessWidget {
 class AdminPicker<T> extends StatelessWidget {
   final Key fieldKey;
   final String label;
+
+  /// The name of the list and of the field for a screen reader, when [label] alone does not say what is picked.
+  final String? title;
   final T? value;
   final List<T> choices;
   final String Function(T) text;
   final ValueChanged<T> onPick;
-  const AdminPicker({super.key, required this.fieldKey, required this.label, required this.value, required this.choices, required this.text, required this.onPick});
+  const AdminPicker({super.key, required this.fieldKey, required this.label, this.title, required this.value, required this.choices, required this.text, required this.onPick});
 
   Future<void> _pick(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final v = await showAppActionSheet<T>(context, title: label, actions: [for (final x in choices) AppAction(text(x), x, checked: x == value, key: Key('pick-${text(x)}'))]);
+    final v = await showAppActionSheet<T>(context, title: title ?? label, actions: [for (final x in choices) AppAction(text(x), x, checked: x == value, key: Key('pick-${text(x)}'))]);
     if (v != null) onPick(v);
   }
 
@@ -411,7 +414,7 @@ class AdminPicker<T> extends StatelessWidget {
     final c = AppColors.of(context), v = value;
     return Semantics(
       button: true,
-      label: '$label, ${v == null ? 'not loaded' : text(v)}',
+      label: '${title ?? label}, ${v == null ? 'not loaded' : text(v)}',
       excludeSemantics: true,
       onTap: () => _pick(context),
       child: GestureDetector(

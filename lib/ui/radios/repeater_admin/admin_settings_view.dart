@@ -138,7 +138,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       if (!c.isRoom) row('repeat', AppSymbols.repeatArrows, 'Repeat settings', 'Turn repeat mode on or off.', () => open(RepeatSettingsPage(controller: c))),
       row('telemetry', AppSymbols.chartBar, 'Telemetry', 'Battery, temperature and other sensors.', () => open(TelemetryPage(controller: c))),
       row('more', AppSymbols.sliders, 'More settings', 'TX power, delays and hop limits.', () => open(MoreSettingsPage(controller: c))),
-      row('reboot', AppSymbols.arrowClockwise, 'Reboot', 'Reboot the repeater.', () => _do('Reboot', () => confirmAndReboot(context, c))),
+      row('reboot', AppSymbols.arrowClockwise, 'Reboot', 'Reboot the ${c.kind}.', () => _do('Reboot', () => confirmAndReboot(context, c))),
       row('version', AppSymbols.infoCircle, 'Version', 'Get its firmware version.', () => _do('Version', () => runAndSay(context, _version))),
     ];
   }
@@ -289,6 +289,7 @@ class _SettingToolState extends State<SettingTool> {
           ? AdminPicker<String>(
               fieldKey: field,
               label: label,
+              title: widget.title ?? def.label,
               value: _picked,
               choices: def.choices,
               text: (v) => def.valueLabel?.call(v) ?? (v == 'on' ? 'On' : (v == 'off' ? 'Off' : v)),

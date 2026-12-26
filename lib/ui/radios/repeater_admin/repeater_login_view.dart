@@ -90,7 +90,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
   String _failed(LoginOutcome o, bool blank) => switch (o.kind) {
         LoginKind.noReply || LoginKind.wrongPassword => blank
             ? 'Failed to log in. You did not enter a password. It may not let guests in, or it is out of reach.'
-            : 'Failed to log in. The password may be wrong, or the repeater is out of reach.',
+            : 'Failed to log in. The password may be wrong, or the ${c.kind} is out of reach.',
         LoginKind.notConnected => 'Your radio disconnected. Reconnect it, then log in again.',
         _ => c.loginError ?? 'Failed to log in.',
       };
@@ -123,7 +123,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
             AppSymbolIcon(AppSymbols.lockFill, size: 48, color: colors.textPrimary, scaleWithText: false),
             const SizedBox(height: Gap.m),
             Text('Authentication required', textAlign: TextAlign.center, style: AppType.headline.copyWith(color: colors.textPrimary)),
-            Text(lost ?? 'Please log in to manage this ${c.isRoom ? 'room' : 'repeater'}.',
+            Text(lost ?? 'Please log in to manage this ${c.kind}.',
                 key: const Key('login-text'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: lost == null ? colors.textMuted : colors.danger)),
             const SizedBox(height: Gap.l),
             Container(
@@ -185,7 +185,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
               TextLink(key: const Key('login-cancel'), text: '${c.waitingLine ?? 'Waiting for an answer…'}  Cancel', onTap: c.cancelLogin)
             else ...[
               const SizedBox(height: Gap.m),
-              Text('Some owners let guests see a repeater without a password.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: colors.textMuted)),
+              Text('Some owners let guests see a ${c.kind} without a password.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: colors.textMuted)),
               if (!c.isRoom) ...[
                 const SizedBox(height: Gap.xl),
                 ToolRow(

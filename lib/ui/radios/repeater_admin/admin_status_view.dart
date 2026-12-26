@@ -54,7 +54,7 @@ class AdminStatusView extends StatelessWidget {
     final failed = c.notices['status'];
     return AdminEmpty(
       symbol: AppSymbols.infoCircle,
-      title: failed == null || c.loadingStatus ? 'Repeater status' : 'Status unavailable',
+      title: failed == null || c.loadingStatus ? (c.isRoom ? 'Room status' : 'Repeater status') : 'Status unavailable',
       text: failed?.text ?? 'To keep mesh traffic low, status is only requested when you ask for it.',
       button: failed == null ? 'Request status' : 'Retry',
       buttonKey: const Key('request-status'),
@@ -89,7 +89,7 @@ class AdminStatusView extends StatelessWidget {
                     key: const Key('clock-help'),
                     symbol: AppSymbols.questionCircle,
                     label: 'About this clock',
-                    onTap: () => showAppToast(context, 'The repeater\'s clock when you logged in. Log in again to read it again.', duration: const Duration(seconds: 5)),
+                    onTap: () => showAppToast(context, 'The ${c.kind}\'s clock when you logged in. Log in again to read it again.', duration: const Duration(seconds: 5)),
                   ),
               ]),
             ),

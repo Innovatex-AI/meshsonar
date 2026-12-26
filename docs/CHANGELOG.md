@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+156] — 2026-12-26 — Room servers and old repeater firmware
+
+- Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
+- The pages of a room server call it a room, not a repeater, also when a login or a save fails.
+- A list to pick from has the name of its setting, not "Setting", and a screen reader says it too.
+
 ## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio
 
 - **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
@@ -13,7 +19,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - A slow answer no longer makes a repeater's clock look behind: the time the answer took is taken off (`ClockCheck.waitSecs`).
 - **More settings: a value stays with its own setting.** On firmware before 1.15 a refresh of Duty cycle added Airtime factor above it, and each value
   moved up one setting, so the check mark could have saved it to the wrong one. Position in adverts no longer vanishes when its firmware lacks it.
-- Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
 - **Paths through a repeater lists each path once.** The server counts a path once per ID size (2 or 3 bytes), so the same names stood there twice.
 - After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.

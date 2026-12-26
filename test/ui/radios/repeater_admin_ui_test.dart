@@ -358,6 +358,32 @@ void main() {
       expect(fieldText(tester, 'field-dutycycle'), '50');
     });
 
+    adminTest('a room server is never called a repeater', (tester) async {
+      void none(String where) => expect(find.textContaining(RegExp('repeater', caseSensitive: false)), findsNothing, reason: where);
+      final rig = await openAdmin(tester, room: true, login: false, h: 9000);
+      none('login');
+      await tester.enterText(find.byKey(const Key('login-password')), 'secret');
+      await tapKey(tester, 'login-go');
+      await pumpUntilFound(tester, find.byKey(const Key('role-admin')));
+      none('status');
+      await tapKey(tester, 'tab-console');
+      none('command line');
+      await tapKey(tester, 'tab-settings');
+      none('settings');
+      await openTool(tester, rig, 'more');
+      none('more settings');
+      await tapKey(tester, 'field-allow.read.only');
+      await frames(tester);
+      expect(find.text('Guests may read'), findsNWidgets(2), reason: 'the heading and the list to pick from');
+      await tester.tap(find.byKey(const Key('pick-On')));
+      await frames(tester);
+      rig.rep.errorOncePrefix = 'set tx';
+      await tester.enterText(find.byKey(const Key('field-tx')), '20');
+      await save(tester, rig, 'setting:tx');
+      expect(find.textContaining('The room refused it'), findsWidgets);
+      none('a refused save');
+    });
+
     adminTest('more settings on old firmware: nothing vanishes, and every value stays with its own setting', (tester) async {
       final rig = await openAdmin(tester, h: 9000, gateByFirmware: true, setup: (r) => r.unknownSettings.addAll(['dutycycle', 'advert.loc']));
       await openTool(tester, rig, 'more');
