@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   "Add a spot" and "Add from the network" are in view; a large picture pushed them below the edge.
   With the answer the map shows both ends; an end picked from the network was often off the map.
 - Find sites: numbers have commas ("1,385 places checked"), and "Best 3 to build together" names the sites #1, #4 as their pins and the list do. It said Spot 1, Spot 4.
+- Map, a tapped area seen from far away: the folded panel says "This area", how much is driven and the average signal. It read "Coverage sum…" and "Summary of …". Opened, its text keeps clear of the screen edge.
 - **Trace path** scrolls to its answer too, and to the result when a saved trace is opened. "Add a hop" no longer offers the repeater the path already stands at, first in the
   list at 0 ft.
 
