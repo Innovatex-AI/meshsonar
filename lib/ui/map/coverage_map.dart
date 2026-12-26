@@ -1155,7 +1155,8 @@ class _CoverageMapState extends State<CoverageMap> {
       final meta = widget.coverageV2?.meta ?? CoverageMeta.fallback;
       return MapInfoPanel(
         key: ValueKey('info-panel-v2-${v2.h3}'),
-        title: info?.measured != null ? 'Measured cell' : (info?.predicted != null ? 'Predicted cell' : 'Coverage cell'),
+        // Short: a phone's closed panel holds it beside "Predicted good  ·  about +6.7 dB".
+        title: 'This cell',
         summary: _linkBusy
             ? 'Loading…'
             : (_linkError ?? coverageCellSummary(info, meta, mine: mine, unplaced: _linkUnplaced)),

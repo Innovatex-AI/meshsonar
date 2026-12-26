@@ -157,7 +157,7 @@ MiniBarHero miniBarHero(AppState s, {Duration? elapsed}) {
     text = 'No pings yet';
     said = 'no pings yet';
   } else if (last.silent || last.heard == 0) {
-    text = 'Heard nothing';
+    text = '0 heard'; // fits beside the clock and Stop on a phone; the spoken words say it in full
     said = 'no repeaters heard last ping';
   } else {
     text = '${last.heard} heard';

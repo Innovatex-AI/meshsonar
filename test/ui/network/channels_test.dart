@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meshsonar/chat/reactions.dart' show shortReactionHash;
 import 'package:meshsonar/core/etag_client.dart' show cacheAsOfHeader, cacheSourceHeader;
 import 'package:meshsonar/core/v1/channels_api.dart';
 import 'package:meshsonar/ui/network/channels/channel_reader.dart';
@@ -291,6 +292,23 @@ void main() {
       expect(find.byKey(const Key('channel-msg-open-packet')), findsOneWidget);
       expect(find.byKey(const Key('channel-msg-report')), findsNothing);
       expect(find.byKey(const Key('channel-msg-copy')), findsNothing);
+    });
+
+    testWidgets('a reaction stands under the message it answers, never as its code; a mention reads as a name', (t) async {
+      phone(t);
+      final at = DateTime.fromMillisecondsSinceEpoch(1766714067 * 1000, isUtc: true);
+      Map<String, dynamic> m(int n, String sender, String text, {int after = 0}) =>
+          {...msg(n, text: text), 'sender': sender, 'senderTime': at.add(Duration(seconds: after)).toIso8601String()};
+      const said = "HO's everywhere tonight for some reason";
+      final short = 'r:${shortReactionHash(said, 1766714067, 'CDPMobile')}:02';
+      s.first = [m(5, 'Eve', '@[CDPMobile] so true', after: 60), m(4, 'Kim', '👍\n00000000', after: 50), m(3, 'Joe', short, after: 40), m(2, 'Joan-Pocket', short, after: 30), m(1, 'CDPMobile', said)];
+      await t.pumpWidget(reader());
+      await settle(t);
+      expect(find.textContaining('r:'), findsNothing);
+      expect(find.text('😂 2'), findsOneWidget, reason: 'both under the message, not rows of their own');
+      expect(find.byKey(const Key('channel-msg-m0003')), findsNothing);
+      expect(find.text('Reacted 👍'), findsOneWidget, reason: 'its message is not loaded');
+      expect(find.text('@CDPMobile so true', findRichText: true), findsOneWidget);
     });
 
     testWidgets('polls every 20 s and adds a new message in place while at the bottom', (t) async {

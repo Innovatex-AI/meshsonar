@@ -562,7 +562,7 @@ Future<bool> showDriveMenu(BuildContext context, SessionSummary summary, {requir
       if (sent) AppAction('Hide or delete on the server', 'server', key: k('menu-server-', 'detail-menu-server')),
       AppAction('Report a problem', 'problem', key: k('menu-problem-', 'detail-more-report')),
       AppAction('Diagnostic files…', 'diagnostics', key: k('menu-diagnostics-', 'detail-diagnostics')),
-      if (!active) AppAction('Delete', 'delete', destructive: true, key: k('delete-', 'detail-delete')),
+      if (!active) AppAction(sent ? 'Delete from this phone' : 'Delete', 'delete', destructive: true, key: k('delete-', 'detail-delete')),
     ],
   );
   if (v == null || !context.mounted) return false;

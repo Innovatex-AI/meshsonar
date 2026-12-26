@@ -806,7 +806,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
       _driveCells(context, rq),
       PlanLine(
         d.provenance.confidence == PlanConfidenceLevel.measured ? AppSymbols.checkmarkCircleFill : AppSymbols.infoCircle,
-        _confidenceLine(d.provenance),
+        _confidenceLine(d.provenance, AppScope.unitsOf(context)),
         key: const Key('link-confidence'),
       ),
       // ---- the numbers
@@ -843,13 +843,13 @@ class LinkModeBodyState extends State<LinkModeBody> {
   }
 
   /// "Confidence: Measured (heard 41 times …)." The on-phone note "unobserved, estimate" only repeats the level.
-  static String _confidenceLine(PlanProvenance p) {
+  static String _confidenceLine(PlanProvenance p, Units units) {
     final note = p.confidenceNote;
     final level = confidenceWords(p.confidence);
     if (note == null || note.toLowerCase() == 'unobserved, estimate') {
       return 'Confidence: $level.';
     }
-    return 'Confidence: $level (${planNoteWords(note)}).';
+    return 'Confidence: $level (${planNoteWords(note, units)}).';
   }
 
   PublicCoverage? _cellsFor;
@@ -873,12 +873,9 @@ class LinkModeBodyState extends State<LinkModeBody> {
     }
     final (ca, cb) = _cells!;
     final units = AppScope.unitsOf(context);
-    String words(CalibrationConfidence c) => c.observed
-        ? '${c.driveCells} drive ${c.driveCells == 1 ? 'cell' : 'cells'} within ${units.distance(c.radiusKm * 1000)}'
-        : 'no drives within ${units.distance(c.radiusKm * 1000)}';
     return PlanLine(
       AppSymbols.car,
-      'Drive data near A: ${words(ca)}; near B: ${words(cb)}.',
+      'Drive data near A: ${driveCellWords(ca, units)}; near B: ${driveCellWords(cb, units)}.',
       key: const Key('link-drive-cells'),
     );
   }

@@ -219,3 +219,42 @@ String? reactionReadable(String text) {
   final r = parseReaction(text);
   return r == null ? null : 'Reacted ${r.emoji}';
 }
+
+/// Another person's text as people read it: a reaction as "Reacted 👍", anything else as it is.
+String readableText(String text) => reactionReadable(text) ?? text;
+
+/// Reactions among messages the mesh heard (the Channel log), oldest first: [on] is message id to its reactions, [folded] the ids of the
+/// reactions that found their message and need no row. When two messages share a hash, the newest one before the reaction wins; an observer
+/// may have heard the reaction first, so a message just after it still counts. The site folds the same way (src/lib/channels/reactions.ts).
+({Map<String, List<ReactionCount>> on, Set<String> folded}) foldHeardReactions(List<({String id, String? text, String? sender, DateTime? sentAt})> rows) {
+  final wires = [for (final r in rows) r.text == null ? null : parseReaction(r.text!)];
+  if (wires.every((w) => w == null)) return (on: const {}, folded: const {});
+  final byHash = <String, List<int>>{};
+  for (final (i, r) in rows.indexed) {
+    if (wires[i] != null || r.text == null || r.sentAt == null) continue;
+    final ts = r.sentAt!.millisecondsSinceEpoch ~/ 1000;
+    byHash.putIfAbsent(reactionHash(r.text!, ts), () => []).add(i);
+    byHash.putIfAbsent(shortReactionHash(r.text!, ts, r.sender ?? ''), () => []).add(i);
+  }
+  final names = <String, Map<String, List<String>>>{};
+  final folded = <String>{};
+  for (final (i, w) in wires.indexed) {
+    if (w == null) continue;
+    final all = [
+      for (final k in byHash[w.hash] ?? const <int>[])
+        if (w.targetSender == null || rows[k].sender == null || rows[k].sender == w.targetSender) k,
+    ];
+    if (all.isEmpty) continue;
+    final target = all.lastWhere((k) => k < i, orElse: () => all.first);
+    folded.add(rows[i].id);
+    final from = names.putIfAbsent(rows[target].id, () => {}).putIfAbsent(w.emoji, () => []);
+    final who = rows[i].sender ?? 'Someone';
+    if (!from.contains(who)) from.add(who);
+  }
+  return (
+    on: {
+      for (final e in names.entries) e.key: [for (final x in e.value.entries) ReactionCount(x.key, x.value)],
+    },
+    folded: folded,
+  );
+}

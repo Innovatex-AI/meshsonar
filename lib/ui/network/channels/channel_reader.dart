@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/power_profile.dart';
+import '../../../chat/reactions.dart' show foldHeardReactions;
 import '../../../core/v1/channels_api.dart';
 import '../../../core/v1/packet_models.dart' show privateChannelName;
 import '../../region/region_common.dart' show RegionOfflineAsOf, RegionOfflineEmpty, groupInt;
@@ -351,7 +352,10 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
           ),
       ]);
     }
-    final n = _rows.length;
+    // A reaction stands under the message it answers; one whose message is not loaded keeps its row ("Reacted 👍").
+    final r = foldHeardReactions([for (final m in _rows) (id: m.id, text: m.text, sender: m.sender, sentAt: m.senderTime)]);
+    final shown = r.folded.isEmpty ? _rows : [for (final m in _rows) if (!r.folded.contains(m.id)) m];
+    final n = shown.length;
     // "N new" while newer messages wait; plain "Latest" when the person has just scrolled far up.
     final pill = _pending.isNotEmpty ? '${_pending.length} new' : (_away ? 'Latest' : null);
     return Stack(children: [
@@ -379,8 +383,8 @@ class _ChannelReaderViewState extends State<ChannelReaderView> with WidgetsBindi
                   ),
                 );
               }
-              final m = _rows[n - 1 - i];
-              return ChannelMessageTile(key: ValueKey('msg-${m.id}'), message: m, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug);
+              final m = shown[n - 1 - i];
+              return ChannelMessageTile(key: ValueKey('msg-${m.id}'), message: m, baseUrl: widget.baseUrl, regionSlug: widget.regionSlug, reactions: r.on[m.id] ?? const []);
             },
           ),
         ),

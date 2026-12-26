@@ -176,7 +176,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
               if (pings.isNotEmpty) SizedBox(height: 240, child: ClipRRect(borderRadius: BorderRadius.circular(Corners.card), child: DriveDetailMap(pings: pings, showZones: false))),
               const SizedBox(height: Gap.m),
               Text(
-                '${tf.dateTime(x.startedAt)}${x.endedAt == null ? '' : ' to ${tf.dateTime(x.endedAt!)}'}',
+                _span(x.startedAt, x.endedAt),
                 style: t.textTheme.titleMedium,
               ),
               const SizedBox(height: Gap.xs),
@@ -246,7 +246,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
                   subtitle: Text(p.echoes.isEmpty
                       ? 'Not heard'
                       : 'Heard by ${[
-                          for (final e in p.echoes) '${e.name ?? e.repeaterId}${e.snr == null ? '' : ' ${e.snr!.toStringAsFixed(1)} dB'}',
+                          for (final e in p.echoes) '${e.name ?? AppScope.of(context).lookup.resolve(e.repeaterId).label}${e.snr == null ? '' : ' ${e.snr!.toStringAsFixed(1)} dB'}',
                         ].join(', ')}'),
                 ),
             ]);
@@ -257,6 +257,11 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
   }
 }
 
+
+/// "Dec 26, 2026, 01:48 to 01:49 EST"; the day is named again only when the drive ran past midnight.
+String _span(DateTime start, DateTime? end) => end == null
+    ? tf.dateTime(start)
+    : '${tf.dateTime(start, showZone: false)} to ${tf.sameDay(start, end) ? tf.timeOfDay(end, showZone: true) : tf.dateTime(end)}';
 
 class _NameSheet extends StatefulWidget {
   final String initial;

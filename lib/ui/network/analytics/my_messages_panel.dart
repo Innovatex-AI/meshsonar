@@ -13,6 +13,7 @@ import '../../../core/time_format.dart';
 import '../../../core/v1/channels_api.dart';
 import '../../app.dart';
 import '../../region/region_common.dart' show RegionOfflineEmpty, groupInt;
+import '../channels/channel_ui.dart' show channelMessageSpan;
 import '../packets/packet_detail_screen.dart' show openNetworkPacket;
 import '../packets/packet_ui.dart' show dotJoin;
 import '../../settings/settings_kit.dart' show segmentLabel;
@@ -307,7 +308,7 @@ class _MessageTile extends StatelessWidget {
           Container(width: 3, height: 40, margin: const EdgeInsets.only(right: Gap.s, top: 2), color: flag == ReachFlag.ok ? Colors.transparent : c),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(m.text ?? '(text hidden)', maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium),
+              Text.rich(channelMessageSpan(m.text ?? '(text hidden)', const [], t), maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyMedium),
               Text(line, style: muted),
               if (flag != ReachFlag.ok)
                 Tooltip(

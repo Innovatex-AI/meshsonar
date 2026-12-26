@@ -366,7 +366,7 @@ class _SignalPanelState extends State<SignalPanel> {
               if (perHour.isNotEmpty) InsightFigure(id: 'packets', label: 'Packets', value: groupInt(total.round())),
             ]),
             if (perHour.length >= 2) ...[
-              _heading(context, 'Packets per ${_window == '24h' ? 'hour' : 'interval'}'),
+              _heading(context, 'Packets per hour'),
               Sparkline(
                 key: const Key('insights-signal-per-hour'),
                 values: perHour,
@@ -382,7 +382,7 @@ class _SignalPanelState extends State<SignalPanel> {
                   histogram: d.snrHistogram!,
                   unit: 'dB',
                   semanticLabel: 'SNR spread: ${_db(d.snr?.min, digits: 0)} to ${_db(d.snr?.max, digits: 0)}, median ${_db(d.snr?.median)}.'),
-              _note(context, 'Above 0 dB is a clean link; below -10 dB is at the edge.'),
+              _note(context, 'Above +2.5 dB is a good signal. Below −7.5 dB is at the edge of what a radio can read.'),
             ],
             if (d.rssiHistogram != null) ...[
               _heading(context, 'RSSI of packets heard'),
