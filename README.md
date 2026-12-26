@@ -62,7 +62,7 @@ app too: chats, channels, contacts, rooms and repeater administration.
 - **Claim your radio or repeater.** Prove you control it by signing a challenge with your radio's key, or by logging in to your repeater over the mesh. Claiming only lets you manage a radio (name, position visibility); it never decides whether its data counts. Your repeater's admin password never leaves your phone.
 
 **Open and private by design**
-- Anyone with a key contributes; nothing is held back for approval. Start and end of each drive, and your own privacy zones, are trimmed before anything is shown. You can delete all your data and your key from inside the app.
+- Anyone with a key contributes; nothing is held back for approval. By default the start and end of each drive are trimmed before anything is shown (you can change the distance), and pings inside your own privacy zones never show. You can delete all your data and your key from inside the app.
 - The wire format is open: the [MeshSonar Drive Format](https://meshsonar.com/docs/drive-format) is documented so other apps can feed the same map.
 
 ## How it works
