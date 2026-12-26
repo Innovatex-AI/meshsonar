@@ -14,6 +14,8 @@
 //   when the server has no pulse read or nothing changed in the window. Push for pulse events is AZ-3.8 (not here).
 // - NetworkSummaryLine reads GET /v1/summary (falls back to region-overview) and shows the figures it has; nothing on
 //   an error (the sections below show their own states).
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../core/network_request.dart';
@@ -27,6 +29,7 @@ import '../../core/time_format.dart' show relativeTime;
 import '../region/region_common.dart' show groupInt;
 import '../shell/shell_controller.dart' show ShellController;
 import '../theme.dart';
+import 'retry_missing.dart';
 import '../design/adaptive_tiles.dart';
 
 /// The pulse chip's states (network-pulse-plan section 4).
@@ -67,19 +70,37 @@ class PulseChip extends StatefulWidget {
   State<PulseChip> createState() => _PulseChipState();
 }
 
-class _PulseChipState extends State<PulseChip> {
+class _PulseChipState extends State<PulseChip> with RetryMissing {
   late Future<(NetworkRead<List<PulseEvent>>?, NetworkRead<NetworkSummary>?)> _f;
 
   @override
   void initState() {
     super.initState();
-    _f = _load();
+    _start();
   }
 
   @override
   void didUpdateWidget(PulseChip old) {
     super.didUpdateWidget(old);
-    if (old.baseUrl != widget.baseUrl) _f = _load();
+    if (old.baseUrl != widget.baseUrl) _start();
+  }
+
+  /// Reads the pulse, and again while no live answer came: the chip hides until there is one.
+  void _start() {
+    final url = widget.baseUrl;
+    var first = true;
+    unawaited(untilLoaded(() async {
+      if (url != widget.baseUrl) return true; // another region has its own round
+      final f = _load();
+      if (first) {
+        first = false;
+        _f = f;
+      } else {
+        setState(() => _f = f);
+      }
+      final pulse = (await f).$1;
+      return pulse != null && pulse.offlineAsOf == null;
+    }));
   }
 
   Future<(NetworkRead<List<PulseEvent>>?, NetworkRead<NetworkSummary>?)> _load() async {

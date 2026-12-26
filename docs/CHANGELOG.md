@@ -7,6 +7,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - The region list loads by itself once the phone is online: every 30 seconds while the app has none, and at once when "Choose a region" is opened. It was asked for only at
   launch and on coming back to the app, so a phone set up without signal showed an empty map until it was left and opened again.
+- Live map: opened without internet, its repeaters, observers, latest packets and the region's status come once the phone is online. Only the feed came back.
 - Feet from 1,000 up have their comma everywhere ("1,600 ft" on Minimum distance, heights in the Planner), as on the website.
 
 ## [1.0.26+163] — 2026-12-26 — Map labels above the panel
