@@ -2,11 +2,25 @@
 // be in M but not in the percentage. Overheard packets also gave the "ping heard" tap and sound.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/alerts/alerts_runtime.dart';
 import 'package:meshsonar/app/app_state.dart';
+import 'package:meshsonar/core/drive_context.dart';
+import 'package:meshsonar/core/drive_context_report.dart';
 import 'package:meshsonar/core/model.dart';
+import 'package:meshsonar/platform/drive_live_activity.dart';
 import 'package:meshsonar/ui/drive/drive_counts.dart';
 
 import '../fakes.dart';
+
+class _LockScreen implements DriveActivitySink {
+  DriveActivityState? last;
+  @override
+  Future<void> start(DateTime startedAt, DriveActivityState s) async => last = s;
+  @override
+  Future<void> update(DriveActivityState s) async => last = s;
+  @override
+  Future<void> end() async {}
+}
 
 void main() {
   testWidgets('overheard packets are not counted as pings, in the panel, the mini bar and the finished row', (tester) async {
@@ -15,6 +29,8 @@ void main() {
     await h.pumpApp(tester);
     await openDriveTab(tester);
     await h.state.connect(h.bt.devices.first, RadioKind.bluetooth);
+    final lock = _LockScreen();
+    h.state.driveActivity = lock;
     await h.state.startDrive();
     await settleLive(tester);
     DrivePing p(String id, PingKind k, List<Echo> e) => DrivePing(id: id, ts: h.clockNow, lat: 40, lon: -83, kind: k, echoes: e);
@@ -28,6 +44,18 @@ void main() {
     expect(newestDrivePing(h.state)?.id, 'b', reason: 'the newest ping, not the newest packet');
     await openDrivePanel(tester);
     expect(tester.widget<Text>(find.byKey(const Key('medium-ratio'))).data, '1 of 2 pings heard (50%)');
+    // The same two pings wherever a drive is told: the ping log, CarPlay and Siri, the Lock Screen, the report's tables.
+    expect(pingLogLine(h.state), '2 pings, 6 packets heard');
+    expect(pingsAndPacketsOf(h.state.drivePings), '2 pings, 6 packets heard');
+    final car = AlertsRuntime.driveStatus(h.state);
+    expect([car['pings'], car['heard'], car['heardPercent'], car['lastPingRepeaters']], [2, 1, 50, 0]);
+    expect([lock.last?.pings, lock.last?.heard], [2, 1]);
+    final bands = DriveContextReport.compute(
+      samples: [DriveSample(ts: h.clockNow, src: SampleSource.radio, mcuTempC: 24)],
+      pingContexts: const {},
+      pings: h.state.drivePings,
+    ).tempBands;
+    expect(bands.single.pings, 2);
     await h.state.stopDrive();
     await settleLive(tester);
     expect(driveCountsLine(h.state), '2 pings, 1 heard');

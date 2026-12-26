@@ -3,6 +3,18 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+157] — 2026-12-26 — One count of pings, planner and drive page
+
+- **A ping is one this phone sent, everywhere.** A drive with 12 pings said 30 in its ping list, in the report's temperature table and in the map's
+  filter line, and CarPlay and Siri said it too: packets the radio only overheard were counted along. The numbers come from
+  `AppState.txPingCount` and `lib/ui/drive/drive_counts.dart`; `AlertsRuntime.driveStatus` gives them to CarPlay and Siri.
+- CarPlay's "Last ping" is the last ping, not the last packet heard.
+- **A ping on a drive's map names the repeater that answered**, first, above the position and speed. It said "Heard 1 repeater" three times.
+- The color key of a saved drive stands under its map. It covered part of the drive.
+- Ping timing gives its reasons in words, not codes like "discover_gap", and says why it counts more than the pings.
+- Planner: "Saving…" goes when the plan is saved. Coverage goes to the spot you just added, and no longer offers a second button for the same spot.
+- "Keep messages: Forever" says that every message stays. It said older ones are deleted.
+
 ## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters, words
 
 ### Paths
