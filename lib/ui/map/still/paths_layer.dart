@@ -164,7 +164,7 @@ class PathsLayer extends StatelessWidget {
     final below = lookSymbolBelow(look.set, 'repeater', look.k);
     final all = stops.values.toList(), spot = [for (final s in all) at(s.stop.lat!, s.stop.lon!)];
     final chips = <PathChip>[], counts = <PathChip>[];
-    final pins = <int>[], numbers = <int, String>{}, silent = <int>{};
+    final pins = <int>[], numbers = <int, String>{}, own = <int, String>{};
     if (several) {
       final keep = [
         for (final o in spot) (x: o.dx, y: o.dy),
@@ -211,18 +211,17 @@ class PathsLayer extends StatelessWidget {
         if (l == null) lead.add(i);
         leadOf[i] = l ?? i;
       }
+      String text(Iterable<int> js) =>
+          '${hopNumbers([for (final j in js) for (final h in one.placed) if (h.lat == all[j].stop.lat && h.lon == all[j].stop.lon) h.n])}${js.any((j) => !all[j].stop.sure) ? '?' : ''}';
       for (var i = 0; i < all.length; i++) {
         final mine = [for (final MapEntry(key: j, value: l) in leadOf.entries) if (l == i) j];
-        if (mine.isEmpty) {
-          silent.add(i);
-          continue;
-        }
-        List<int> ns(int j) => [for (final h in one.placed) if (h.lat == all[j].stop.lat && h.lon == all[j].stop.lon) h.n];
-        final text = '${hopNumbers([for (final j in mine) ...ns(j)])}${mine.any((j) => !all[j].stop.sure) ? '?' : ''}';
-        numbers[i] = text;
+        // A name says only its own repeater's numbers, also where the spot stands for several.
+        own[i] = text([i]);
+        if (mine.isEmpty) continue;
+        final shown = numbers[i] = text(mine);
         final tight = mine.length > 1 || all.length > 1 && Iterable<int>.generate(all.length).any((j) => j != i && (spot[j].dx - spot[i].dx).abs() < 2.2 * headR && (spot[j].dy - spot[i].dy).abs() < headR - head.dy);
-        if (tight && text.isNotEmpty) {
-          chips.add((at: spot[i], text: text, slot: paths.slotOf(one.n), stop: true));
+        if (tight && shown.isNotEmpty) {
+          chips.add((at: spot[i], text: shown, slot: paths.slotOf(one.n), stop: true));
         } else {
           pins.add(i);
         }
@@ -303,23 +302,23 @@ class PathsLayer extends StatelessWidget {
       MapNameLabels(
         labels: [
           for (final (i, s) in all.indexed)
-            if (!silent.contains(i))
-              MapNameLabel(
-                id: _id(s.stop),
-                name: s.stop.n == 0 ? 'Sent by ${s.stop.name}' : several || (numbers[i] ?? '').isEmpty ? _bare(s.stop.name) : '${numbers[i]} · ${_bare(s.stop.name)}',
-                point: LatLng(s.stop.lat!, s.stop.lon!),
-                priority: s.self ? 0 : (several ? (s.lit ? 1 : 3) : 1),
-                dot: several ? (s.self ? 12 : m.stopRadiusPx + 1) : (pins.contains(i) ? null : 10),
-              ),
+            MapNameLabel(
+              id: _id(s.stop),
+              name: s.stop.n == 0 ? 'Sent by ${s.stop.name}' : several || (own[i] ?? '').isEmpty ? _bare(s.stop.name) : '${own[i]} · ${_bare(s.stop.name)}',
+              point: LatLng(s.stop.lat!, s.stop.lon!),
+              priority: s.self ? 0 : (several ? (s.lit ? 1 : 3) : 1),
+              dot: several ? (s.self ? 12 : m.stopRadiusPx + 1) : (pins.contains(i) ? null : 10),
+            ),
           // A repeater that is also the observer is named once.
           for (final (i, e) in names.indexed)
             if (!said.contains(e.value)) MapNameLabel(id: 'observer-$i', name: e.value, point: LatLng(e.key.$1, e.key.$2), priority: several ? 2 : 1),
         ],
         keepOff: (_) => [
           ...keepOff,
-          for (final c in chips) Rect.fromCircle(center: c.at, radius: 11),
+          for (final c in chips) PathChipsPainter.boxOf(c).inflate(1.5),
           for (final c in counts) Rect.fromCenter(center: c.at, width: 56, height: 22),
-          for (final i in pins) Rect.fromCircle(center: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, radius: 8),
+          for (final i in pins)
+            if (numbers[i]!.isNotEmpty) PathChipsPainter.boxOf((at: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, text: numbers[i]!, slot: 0, stop: true)).deflate(2),
           for (final (lat, lon) in observers.keys) Rect.fromLTRB(at(lat, lon).dx - headR, at(lat, lon).dy + head.dy - headR, at(lat, lon).dx + headR, at(lat, lon).dy + below),
           for (final (i, l) in legs.indexed)
             if (l.slot >= 0 && !l.last) ..._along(painter.a[i], painter.b[i]),
@@ -426,16 +425,26 @@ class PathChipsPainter extends CustomPainter {
   final Color halo;
   const PathChipsPainter(this.chips, {required this.dark, required this.halo});
 
+  static TextPainter _text(PathChip c, Color? color) => TextPainter(
+        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: color)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+  static Rect _box(PathChip c, TextPainter tp) => Rect.fromCenter(center: c.at, width: math.max(20.0, tp.width + 11), height: 20);
+
+  /// The room a number takes: wider when it stands for several stops.
+  static Rect boxOf(PathChip c) {
+    final tp = _text(c, null), box = _box(c, tp);
+    tp.dispose();
+    return box;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     for (final c in chips) {
       // How many paths a shared line stands for: plain, so it is never taken for a path's own number.
       final count = c.slot == kSharedSlot, ink = count ? (fill: halo, number: Color(multiPathStyle().stop(dark: dark))) : pathInk(c.slot, dark: dark);
-      final tp = TextPainter(
-        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: c.stop ? Color(multiPathStyle().stop(dark: dark)) : ink.number)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final w = math.max(20.0, tp.width + 11), box = RRect.fromRectAndRadius(Rect.fromCenter(center: c.at, width: w, height: 20), const Radius.circular(10));
+      final tp = _text(c, c.stop ? Color(multiPathStyle().stop(dark: dark)) : ink.number);
+      final box = RRect.fromRectAndRadius(_box(c, tp), const Radius.circular(10));
       canvas.drawRRect(box.inflate(1.5), Paint()..color = halo);
       if (c.stop) {
         canvas.drawRRect(box, Paint()..color = halo);

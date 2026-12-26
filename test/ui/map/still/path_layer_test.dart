@@ -99,6 +99,21 @@ void main() {
       }
     });
 
+    testWidgets('two repeaters on nearly one spot share the number mark, and a name has only its own numbers', (tester) async {
+      _useLive(tester);
+      await _pump(tester, const PathSpec(hops: [
+        PathHop(n: 1, name: 'Alpha', lat: 40.02, lon: -82.98),
+        PathHop(n: 2, name: 'Bravo', lat: 40.021, lon: -82.98),
+        PathHop(n: 3, name: 'Far', lat: 40.08, lon: -82.9),
+        PathHop(n: 4, name: 'Bravo', lat: 40.021, lon: -82.98),
+        PathHop(n: 5, name: 'Alpha', lat: 40.02, lon: -82.98),
+      ]));
+      expect(numbers(tester), ['1, 2, 4, 5', '3']);
+      expect(find.text('1, 5 · Alpha'), findsOneWidget);
+      final mark = PathChipsPainter.boxOf((at: Offset.zero, text: '1, 2, 4, 5', slot: 0, stop: true));
+      expect(mark.width, greaterThan(40), reason: 'names keep off all of it');
+    });
+
     testWidgets('an unplaced hop gets no number and no name; the line stops there', (tester) async {
       _useLive(tester);
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo', lat: null), _h(3, 'Charlie')]));
