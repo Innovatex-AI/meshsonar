@@ -52,14 +52,30 @@ class DriveTimingSummary {
   /// A second line when something was held back, else null.
   String? get skippedLine {
     if (skipped.isEmpty) return null;
-    final names = {
+    // The words for every reason the engine and the radio's queue give (wardrive_engine.dart `_hold`, ping_gate.dart). Older
+    // drives and newer reasons may hold one that is not here: never show its code.
+    const names = {
       'no_fix': 'waiting for GPS',
       'first_fix': 'waiting for a good first fix',
+      'gate': 'GPS not exact enough',
       'distance': 'waiting to move',
-      'budget': 'radio airtime budget',
-      'radio_busy': 'radio busy',
+      'same_ground': 'already checked there',
+      'mapped': 'already mapped there',
+      'discover_gap': 'too soon after the last check',
+      'overheard': 'another driver had just checked there',
+      'flood_cap': 'flood limit reached',
+      'region_listen': 'listening for the region',
+      'radioQueueBusy': 'radio busy',
+      'userSendRecent': 'your message went first',
+      'pingBudget': 'airtime limit',
+      'hourlyCap': 'airtime limit',
     };
-    return 'Held back: ${skipped.entries.map((e) => '${e.value}x ${names[e.key] ?? e.key}').join(', ')}';
+    final by = <String, int>{};
+    for (final e in skipped.entries) {
+      final w = names[e.key] ?? 'other';
+      by[w] = (by[w] ?? 0) + e.value;
+    }
+    return 'Held back: ${by.entries.map((e) => '${e.value}× ${e.key}').join(', ')}';
   }
 
   Map<String, Object?> toJson() => {

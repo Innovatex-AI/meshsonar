@@ -140,7 +140,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(child: _UploadLine(summary: summary)),
                     SliverToBoxAdapter(child: _Actions(summary: summary)),
                     SliverToBoxAdapter(child: _StatsGrid(stats: st)),
-                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id)),
+                    SliverToBoxAdapter(child: DriveTimingCard(state: s, sessionId: ses.id, noAnswer: summary.noAnswerCount)),
                     if (st.repeaters.isNotEmpty) SliverToBoxAdapter(child: _Repeaters(stats: st)),
                     SliverToBoxAdapter(
                       child: _SectionTitle('Ping log', trailing: pingsAndPacketsOf(pings)),

@@ -110,7 +110,16 @@ void main() {
       expect(sum.lowAccuracyPings, 1);
       expect(sum.skipped, {'no_fix': 2, 'distance': 1});
       expect(sum.line, 'Sent 4 of 4 expected. Typical gap 15 s, worst 16 s');
-      expect(sum.skippedLine, 'Held back: 2x waiting for GPS, 1x waiting to move');
+      expect(sum.skippedLine, 'Held back: 2× waiting for GPS, 1× waiting to move');
+    });
+
+    test('held-back reasons are words, never a code', () {
+      final t = DriveTiming()..begin(s(0), 15);
+      t.sent(s(0), late: Duration.zero);
+      for (final r in ['discover_gap', 'pingBudget', 'hourlyCap', 'some_new_reason']) {
+        t.skipped(r);
+      }
+      expect(t.summary(s(60)).skippedLine, 'Held back: 1× too soon after the last check, 2× airtime limit, 1× other');
     });
 
     test('an interval change mid-drive banks what the old interval expected', () {
