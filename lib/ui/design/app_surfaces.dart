@@ -77,7 +77,6 @@ Future<T?> showAppSheet<T>(
         return showCupertinoSheet<T>(
           context: context,
           enableDrag: dismissible,
-          showDragHandle: grabber,
           scrollableBuilder: (ctx, controller) => Theme(
             data: theme,
             child: Material(
@@ -87,7 +86,14 @@ Future<T?> showAppSheet<T>(
                 builder: (inner) => Padding(
                   key: const Key('app-sheet-keyboard'),
                   padding: EdgeInsets.only(bottom: keyboardAware ? MediaQuery.viewInsetsOf(inner).bottom : 0),
-                  child: SizedBox(width: double.infinity, child: builder(ctx, controller)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Ours, not showDragHandle: that one keeps its light color on a dark page, where nobody sees it.
+                      if (grabber) const _Grabber(),
+                      Expanded(child: builder(ctx, controller)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -109,6 +115,25 @@ Future<T?> showAppSheet<T>(
     userInitiated: userInitiated,
     stillValid: () => context.mounted,
   );
+}
+
+/// The small bar at the top of a sheet that says it can be pulled down.
+class _Grabber extends StatelessWidget {
+  const _Grabber();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 20,
+        width: double.infinity,
+        child: Center(
+          child: Container(
+            key: const Key('app-sheet-grabber'),
+            width: 36,
+            height: 5,
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.outline, borderRadius: BorderRadius.circular(3)),
+          ),
+        ),
+      );
 }
 
 /// Header + scrolling body + pinned footer for sheet content, so every sheet looks the same.
@@ -335,19 +360,7 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    if (widget.grabber)
-                      SizedBox(
-                        height: 20,
-                        width: double.infinity,
-                        child: Center(
-                          child: Container(
-                            key: const Key('app-sheet-grabber'),
-                            width: 36,
-                            height: 5,
-                            decoration: BoxDecoration(color: t.colorScheme.outline, borderRadius: BorderRadius.circular(3)),
-                          ),
-                        ),
-                      ),
+                    if (widget.grabber) const _Grabber(),
                     Expanded(child: widget.builder(context, controller)),
                   ],
                 ),

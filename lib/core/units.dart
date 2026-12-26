@@ -315,6 +315,9 @@ class Units {
     return distanceImperial ? '${(m / metresPerFoot).round()} ft' : '${m.round()} m';
   }
 
+  /// A fixed limit named in a message that is made without knowing the person's units: "25 miles or 40 km".
+  static String milesOrKm(int km) => '${(km * 1000 / metresPerMile).round()} miles or $km km';
+
   /// A round distance for prose ("hexagons about 160 ft across", "rounded to about 0.6 mi"), the website's fmtAbout
   /// (src/lib/units.ts) step for step: imperial feet (2 significant figures) under 400 m, then miles (one decimal under
   /// 1 mi, halves under 10, 2 significant figures above); metric whole metres under 1 km, then km (one decimal under 10,

@@ -388,6 +388,13 @@ void main() {
       expect(find.byType(CupertinoSheetRoute<void>, skipOffstage: false), findsNothing); // route, not widget; check the sheet widget instead
       expect(find.byKey(const Key('app-sheet')), findsNothing, reason: 'not the custom route');
       expect(find.text('row 0'), findsOneWidget);
+      // Seen on a phone with build 154: a tall sheet had no bar, so nothing showed how to close it.
+      final bar = tester.widget<Container>(find.byKey(const Key('app-sheet-grabber')));
+      final context = tester.element(find.byKey(const Key('app-sheet-grabber')));
+      expect((bar.decoration! as BoxDecoration).color, Theme.of(context).colorScheme.outline);
+      await tester.drag(find.byKey(const Key('app-sheet-grabber')), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('row 0'), findsNothing, reason: 'pulled down, the sheet closes');
     });
 
     testWidgets('AX3 text: the sheet content scrolls instead of clipping', (tester) async {

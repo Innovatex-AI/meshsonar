@@ -20,6 +20,7 @@ import 'package:http/http.dart' as http;
 
 import '../api.dart' show CmatClient, CmatException;
 import '../plan_contract.dart';
+import '../units.dart' show Units;
 import 'link_model.dart' show localPlanLink;
 import 'plan_store.dart';
 
@@ -139,7 +140,7 @@ String plannerRefusal(String message) {
   final far = RegExp(r'more than (\d+) km apart').firstMatch(m);
   if (far != null) {
     final km = int.parse(far[1]!);
-    return 'The two places are too far apart for one link (${(km * 0.621371).round()} miles or $km km at most). Add a repeater between them.';
+    return 'The two places are too far apart for one link (${Units.milesOrKm(km)} at most). Add a repeater between them.';
   }
   if (has('same place')) return 'Both ends are the same place. Move one of them.';
   if (has('at least two stations')) return 'Add at least two spots first.';
