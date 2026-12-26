@@ -3,6 +3,13 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased, for the build after 151
+
+- My repeaters: uptime is one short figure ("up 1 h", not "up 0 days 1h 0m 0s").
+- **Map with no internet behind the Wi-Fi, or bars and no data**: the map says "No connection. Only places you have already seen are
+  drawn." and asks for one tile every 20 s, so it clears by itself. It only knew the phone's own word, and stayed blank without saying why
+  (`TileFetchGate.unreachable`, `MeshTileProvider.probe`).
+
 ## [1.0.26+151] — 2026-12-25 — Repeater pages like the official MeshCore app
 
 - **The repeater page works like the official MeshCore app's.** Administer opens the login, then Status, Command line and Settings, with

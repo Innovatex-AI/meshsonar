@@ -224,6 +224,10 @@ class TileFetchGate {
   /// listens and asks again for the tiles that failed.
   final ValueNotifier<int> recoveries = ValueNotifier<int>(0);
 
+  /// True from the moment no server answers any more (the breaker opened) until one does. The phone can be on a Wi-Fi with no
+  /// internet, or have bars and no data: its own word is "online" then, and the map was blank without saying why.
+  final ValueNotifier<bool> unreachable = ValueNotifier<bool>(false);
+
   int get running => _running;
   int get waiting => _waiting.length;
 
@@ -249,6 +253,7 @@ class TileFetchGate {
       _nextOpenFor = null;
       _failuresInARow = 0;
       _probing = false;
+      unreachable.value = false;
       if (was) recoveries.value++;
     }
   }
@@ -327,6 +332,7 @@ class TileFetchGate {
     _nextOpenFor = null;
     _probing = false;
     _lastAnswer = clock();
+    unreachable.value = false;
     if (recovered) recoveries.value++;
   }
 
@@ -338,6 +344,7 @@ class TileFetchGate {
     _nextOpenFor = null;
     _probing = false;
     _lastAnswer = clock();
+    unreachable.value = false;
     if (status == 429 || (status == 503 && retryAfter != null)) {
       final wait = retryAfter ?? const Duration(seconds: 2);
       _pausedUntil = clock().add(wait > const Duration(seconds: 30) ? const Duration(seconds: 30) : wait);
@@ -362,6 +369,7 @@ class TileFetchGate {
       // First wait short, then longer while the probes keep failing; never longer than [openFor].
       final wait = _nextOpenFor ?? firstOpenFor;
       _openUntil = clock().add(wait);
+      unreachable.value = true;
       final next = wait * 2;
       _nextOpenFor = next > openFor ? openFor : next;
       // Everything waiting is for a network that is not there.
@@ -539,6 +547,16 @@ class MeshTileProvider extends TileProvider {
   @visibleForTesting
   int get debugSharedLoads => _sharing.length;
 
+  /// The last tile no server answered for: what [probe] asks for.
+  String? _lastUnanswered;
+
+  /// Asks once more for the last tile that got no answer, so the map finds out by itself that the network is back.
+  Future<void> probe() async {
+    final url = _lastUnanswered;
+    if (_closed || url == null) return;
+    await loadWithOutcome(url, cancel: Completer<void>().future);
+  }
+
   /// The waits before a failed tile is asked for again. After the last one the tile is left for the next pan, zoom or
   /// network recovery ([TileFetchGate.recoveries]).
   static const List<Duration> retryDelays = [Duration(seconds: 1), Duration(seconds: 3), Duration(seconds: 10)];
@@ -670,6 +688,7 @@ class MeshTileProvider extends TileProvider {
         timer.cancel();
         whole.cancel();
         if (timedOut) {
+          _lastUnanswered = url;
           gate.recordFailure();
           stats.recordFailureReason('timeout ${timeout.inSeconds}s');
           rec(cached != null ? TileOutcome.staleServed : TileOutcome.failed);
@@ -683,6 +702,7 @@ class MeshTileProvider extends TileProvider {
         if (cancelled) {
           rec(TileOutcome.cancelled);
         } else {
+          _lastUnanswered = url;
           gate.recordFailure();
           final text = e.toString();
           stats.recordFailureReason(text.length > 70 ? '${text.substring(0, 70)}…' : text);

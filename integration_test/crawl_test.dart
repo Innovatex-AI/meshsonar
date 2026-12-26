@@ -32,6 +32,7 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/chat/conversation_screen.dart' show ConversationScreen;
 import 'package:meshsonar/ui/contacts/contact_profile_screen.dart' show ContactProfileScreen;
 import 'package:meshsonar/ui/network/network_sections.dart' show NetworkSectionStrip;
+import 'package:meshsonar/ui/radios/repeater_admin/admin_common.dart' show AdminTabs;
 import 'package:meshsonar/ui/radios/repeater_admin/repeater_dashboard_screen.dart' show RepeaterDashboardScreen;
 
 // ignore: depend_on_referenced_packages, only the walk stands in for the phone's browser
@@ -314,7 +315,7 @@ List<_Item> _items(WidgetTester t) {
     final c = box.localToGlobal(box.size.center(Offset.zero));
     if (c.dx < 1 || c.dy < 1 || c.dx > view.width - 1 || c.dy > view.height - 1) continue;
     // Not the shell's own tab bar: every page has it, and it is walked as the roots.
-    if (e.findAncestorWidgetOfExactType<NavigationBar>() != null || e.findAncestorWidgetOfExactType<NavigationRail>() != null) continue;
+    if ((e.findAncestorWidgetOfExactType<NavigationBar>() != null && e.findAncestorWidgetOfExactType<AdminTabs>() == null) || e.findAncestorWidgetOfExactType<NavigationRail>() != null) continue;
     // The map around the Layers panel is worked by the map's own walk.
     if (inLayers && e.findAncestorWidgetOfExactType<MapPanel>() == null) continue;
     final same = out.indexWhere((o) => (o.center - c).distance < 6);

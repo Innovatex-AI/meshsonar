@@ -20,6 +20,12 @@ class _Radio implements CheckRadio {
 }
 
 void main() {
+  test('uptime in the list is one short figure', () {
+    expect([for (final n in [20, 90, 3600, 86399, 86400, 172800, 433921]) shortUptime(n)], ['1 min', '1 min', '1 h', '23 h', '24 h', '2 days', '5 days']);
+    final at = DateTime.utc(2026, 12, 26, 1);
+    expect(checkLine(RepeaterCheck(at, CheckOutcome.answered, volts: 3.86, uptimeSecs: 3600), at), 'Checked just now: 3.86 V, up 1 h');
+  });
+
   RepeaterChecks make({required bool connected, required Set<String> owned}) => RepeaterChecks(
         radio: () => connected ? _Radio() : null,
         owned: () => owned,
