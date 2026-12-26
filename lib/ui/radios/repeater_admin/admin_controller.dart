@@ -979,8 +979,8 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<AppliedChange> setAclRole(String keyOrPrefix, AclRole role) async {
     final r = role == AclRole.guest
-        ? await session.removeAclEntry(keyOrPrefix, confirmation: Confirmation.yes)
-        : await session.setAclRole(keyOrPrefix, role, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+        ? await session.removeAclEntry(keyOrPrefix, known: acl, confirmation: Confirmation.yes)
+        : await session.setAclRole(keyOrPrefix, role, known: acl, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
     if (r.outcome == ApplyOutcome.verified) {
       final p = keyOrPrefix.toLowerCase().substring(0, 12), l = acl ?? const <AclEntry>[];
       final entry = role == AclRole.guest ? null : AclEntry(p, role);

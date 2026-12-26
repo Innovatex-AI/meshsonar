@@ -1350,15 +1350,16 @@ class RepeaterAdminSession {
 
   // ------------------------------------------------------------------ access list edits
 
-  /// Removes an entry (`setperm <key> 0`). A prefix is enough to remove. Never the key this radio logged in with.
-  Future<AppliedChange> removeAclEntry(String keyOrPrefixHex, {required Confirmation confirmation}) =>
-      _setPerm(keyOrPrefixHex, AclRole.guest, confirmation);
+  /// Removes an entry (`setperm <key> 0`). A prefix is enough to remove. Never the key this radio logged in with. [known] is the list as read
+  /// in this visit: it is used instead of asking for it again before the change.
+  Future<AppliedChange> removeAclEntry(String keyOrPrefixHex, {required Confirmation confirmation, List<AclEntry>? known}) =>
+      _setPerm(keyOrPrefixHex, AclRole.guest, confirmation, known);
 
   /// Sets a role. Anything but removal needs the FULL 64-hex key (a partial key works only for removal).
-  Future<AppliedChange> setAclRole(String fullKeyHex, AclRole role, {required Confirmation confirmation}) =>
-      _setPerm(fullKeyHex, role, confirmation);
+  Future<AppliedChange> setAclRole(String fullKeyHex, AclRole role, {required Confirmation confirmation, List<AclEntry>? known}) =>
+      _setPerm(fullKeyHex, role, confirmation, known);
 
-  Future<AppliedChange> _setPerm(String hex, AclRole role, Confirmation c) async {
+  Future<AppliedChange> _setPerm(String hex, AclRole role, Confirmation c, List<AclEntry>? known) async {
     _requireAdmin();
     final k = hex.toLowerCase();
     if (!RegExp(r'^[0-9a-f]+$').hasMatch(k) || k.length < 12 || k.length > 64 || k.length.isOdd) {
@@ -1375,7 +1376,7 @@ class RepeaterAdminSession {
     if (!c.acknowledged || (phrase != null && c.typed.trim() != phrase)) {
       throw AdminException(AdminErrorKind.refused, phrase == null ? 'Confirm first.' : 'Type $phrase exactly to go on.');
     }
-    final before = await readAcl();
+    final before = known ?? await readAcl();
     final prefix = k.substring(0, 12);
     final had = before.where((e) => e.prefixHex == prefix).map((e) => e.role).cast<AclRole?>().firstWhere((_) => true, orElse: () => null);
     String? reply;
