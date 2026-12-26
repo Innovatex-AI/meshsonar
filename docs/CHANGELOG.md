@@ -7,6 +7,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
   ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
+- The folded panel of a tapped repeater shows more of its name beside "19 cells"; it was cut to "OH.DEL.…". Open, the panel gives the name in full.
+- Network explorer: the sheet behind the green check is as tall as its two lines, not half the page.
 
 ## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
 

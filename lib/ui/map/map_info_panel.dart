@@ -17,6 +17,9 @@ class MapInfoPanel extends StatelessWidget {
 
   /// One line under the title: the link result, "Finding links…", or the failure.
   final String summary;
+
+  /// The open panel's first line, in full; null = [summary].
+  final String? line;
   final bool busy;
   final Widget body;
   final VoidCallback? onFit;
@@ -34,6 +37,7 @@ class MapInfoPanel extends StatelessWidget {
     super.key,
     required this.title,
     required this.summary,
+    this.line,
     required this.busy,
     required this.body,
     required this.onClose,
@@ -88,7 +92,7 @@ class MapInfoPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The header's one line in full.
-          Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs), child: Text(summary, style: dim)),
+          Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs), child: line == null ? Text(summary, style: dim) : Text(line!, key: const Key('info-panel-line'), style: t.textTheme.titleMedium)),
           // The one thing to do here as a full-width 48 pt button (build 76; it was only the small icon in the header).
           if (onFit != null)
             Padding(

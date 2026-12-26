@@ -109,7 +109,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(h.c.reachCalls, [k('a')]);
     expect(find.text('Alpha Tower'), findsWidgets);
-    expect(find.text('Heard in 2 cells'), findsOneWidget);
+    expect(find.text('2 cells'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
     expect(find.text('+2.5 dB'), findsOneWidget);
   }, skip: _load() == null);
