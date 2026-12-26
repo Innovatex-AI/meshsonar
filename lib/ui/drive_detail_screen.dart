@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_state.dart';
+import '../core/heard.dart' show RepeaterLookup;
 import '../core/api.dart';
 import '../core/model.dart';
 import 'drive/drive_counts.dart' show pingsAndPacketsOf;
@@ -149,6 +150,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                       itemCount: shown.length,
                       itemBuilder: (context, i) => _PingRow(
                         ping: shown[i],
+                        lookup: s.lookup,
                         onTap: () => showPingDetail(context, ping: shown[i], lookup: s.lookup, onRepeaterTap: openRepeater),
                       ),
                     ),
@@ -436,23 +438,25 @@ class _Repeaters extends StatelessWidget {
   }
 }
 
-/// One line per ping (Round 5 D-12): dot, time, "1 repeater · Strong" (or "Heard nothing"), chevron. Tap opens the ping.
+/// One line per ping (Round 5 D-12): dot, time, "Scooter · Good", "3 repeaters · Good" (or "Heard nothing"), chevron. Tap opens the ping.
 class _PingRow extends StatelessWidget {
   final DrivePing ping;
+  final RepeaterLookup lookup;
   final VoidCallback onTap;
-  const _PingRow({required this.ping, required this.onTap});
+  const _PingRow({required this.ping, required this.lookup, required this.onTap});
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final nothing = ping.heardNothing;
     final rx = ping.kind == PingKind.rx;
     final snr = bestSnr(ping);
-    final n = repeatersHeard(ping).length;
+    final heard = repeatersHeard(ping);
+    final who = heard.length == 1 ? lookup.resolve(heard.first).label : '${heard.length} repeaters';
     final title = rx
         ? 'Heard a packet'
         : nothing
             ? 'Heard nothing'
-            : '$n repeater${n == 1 ? '' : 's'}${snr == null ? '' : ' · ${signalWord(snr)}'}';
+            : '$who${snr == null ? '' : ' · ${signalWord(snr)}'}';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(

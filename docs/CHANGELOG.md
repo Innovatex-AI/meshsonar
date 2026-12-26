@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   `AppState.txPingCount` and `lib/ui/drive/drive_counts.dart`; `AlertsRuntime.driveStatus` gives them to CarPlay and Siri.
 - CarPlay's "Last ping" is the last ping, not the last packet heard.
 - **A ping on a drive's map names the repeater that answered**, first, above the position and speed. It said "Heard 1 repeater" three times.
+- A ping's row on the drive page says the repeater's name when one answered. It said "1 repeater".
 - The color key of a saved drive stands under its map. It covered part of the drive.
 - Ping timing gives its reasons in words, not codes like "discover_gap", and says why it counts more than the pings.
 - Planner: "Saving…" goes when the plan is saved. Coverage goes to the spot you just added, and no longer offers a second button for the same spot.
