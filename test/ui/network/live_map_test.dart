@@ -209,6 +209,18 @@ void main() {
       c.dispose();
     });
 
+    test('missed: one packet is written as one packet', () async {
+      final fake = FakeSse();
+      final c = makeController(fake, client: MockClient((r) async => http.Response('no', 500)));
+      c.setActive(true);
+      await settle();
+      fake.send('id: 1-0\nevent: missed\ndata: {"count":1,"refetch":"/v1/replay?from=2026-11-20T14:00:00.000Z&region=cmh"}\n\n');
+      await settle();
+      await settle();
+      expect(c.note, 'The stream skipped 1 packet; it could not be loaded.');
+      c.dispose();
+    });
+
     test('density: from the server, else counted on the phone', () async {
       final fake = FakeSse();
       final c = makeController(fake);
