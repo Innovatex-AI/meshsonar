@@ -148,10 +148,17 @@ class RepeaterIdentity {
 class ClockCheck {
   final int repeaterEpoch;
   final int phoneEpoch;
-  const ClockCheck(this.repeaterEpoch, this.phoneEpoch);
 
-  /// Repeater minus phone, seconds (positive = the repeater is ahead). About +-1 s of this is the trip time.
-  int get skewSecs => repeaterEpoch - phoneEpoch;
+  /// How long the answer took. The repeater read its clock somewhere in that time, and over several hops it can be ten seconds or more.
+  final int waitSecs;
+  const ClockCheck(this.repeaterEpoch, this.phoneEpoch, {this.waitSecs = 0});
+
+  /// Repeater minus phone, seconds (positive = the repeater is ahead), as far as the wait for the answer does not explain it.
+  int get skewSecs {
+    final d = repeaterEpoch - phoneEpoch;
+    return d >= 0 ? d : (d + waitSecs).clamp(d, 0);
+  }
+
   bool get isRight => skewSecs.abs() <= 2;
 }
 
@@ -392,10 +399,12 @@ class RepeaterAdminSession {
   /// login). Free: no request.
   ClockCheck? get loginClock => _loginClock;
 
-  ClockCheck? _clockFromLogin(RemoteLogin r) {
+  /// [asked]: when the login went out.
+  ClockCheck? _clockFromLogin(RemoteLogin r, [DateTime? asked]) {
     final e = r.serverEpoch;
     if (e == null || e < 1577836800) return null; // 0 or a repeater that never had its clock set reads as 1970: no clock to show
-    return ClockCheck(e, _clock().toUtc().millisecondsSinceEpoch ~/ 1000);
+    final at = _clock();
+    return ClockCheck(e, at.toUtc().millisecondsSinceEpoch ~/ 1000, waitSecs: asked == null ? 0 : at.difference(asked).inSeconds);
   }
 
   /// Requests that run before this repeater's login on the radio's remote queue (0 = free, or the login itself is the one on
@@ -582,7 +591,7 @@ class RepeaterAdminSession {
         _password = password;
         _isAdmin = r.isAdmin;
         _firmwareLevel = r.firmwareLevel;
-        _loginClock = _clockFromLogin(r);
+        _loginClock = _clockFromLogin(r, _try?.since);
         _note(AdminLogKind.reply, r.isAdmin ? 'login ok (admin)' : 'login ok (guest)');
         return r;
       } on ClaimRadioException catch (e) {
@@ -744,15 +753,17 @@ class RepeaterAdminSession {
     try {
       final c = await readClockAnon();
       final after = _clock().toUtc().millisecondsSinceEpoch ~/ 1000;
-      return ClockCheck(c.epochSecs, (before + after) ~/ 2);
+      return ClockCheck(c.epochSecs, after, waitSecs: after - before);
     } on AdminException catch (e) {
       if (e.kind != AdminErrorKind.rateLimited && e.kind != AdminErrorKind.silent) rethrow;
       if (!isAdmin) rethrow;
     }
+    final asked = _clock();
     final reply = await _cli('clock', idempotent: true);
     final epoch = parseClockReply(reply);
     if (epoch == null) throw const AdminException(AdminErrorKind.radio, 'The repeater\'s clock answer could not be read.');
-    return ClockCheck(epoch, _clock().toUtc().millisecondsSinceEpoch ~/ 1000);
+    final at = _clock();
+    return ClockCheck(epoch, at.toUtc().millisecondsSinceEpoch ~/ 1000, waitSecs: at.difference(asked).inSeconds);
   }
 
   String? _firmwareText;

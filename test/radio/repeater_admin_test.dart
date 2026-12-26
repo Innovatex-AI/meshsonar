@@ -57,6 +57,13 @@ class _StalePathRadio extends AdminFakeTransport {
 }
 
 void main() {
+  test('a clock is not called behind because the answer was slow', () {
+    expect(const ClockCheck(1000, 1012, waitSecs: 12).isRight, isTrue);
+    expect(const ClockCheck(1000, 1012).skewSecs, -12);
+    expect(const ClockCheck(1000, 1312, waitSecs: 12).skewSecs, -300);
+    expect(const ClockCheck(1300, 1000, waitSecs: 12).skewSecs, 300);
+  });
+
   test('region tree: the home region is marked ^ on air, and that mark is not part of its name', () {
     final t = parseRegionTree('* F\n cmh^ F\n  dub^\n ohio');
     expect([for (final n in t) (n.name, n.depth, n.floodAllowed)], [('*', 0, true), ('cmh', 1, true), ('dub', 2, false), ('ohio', 1, false)]);
