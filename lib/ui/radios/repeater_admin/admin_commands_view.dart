@@ -116,7 +116,7 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
                   else if (typed.trim().isEmpty)
                     _first()
                   else if (offers.isNotEmpty)
-                    CommandOffers(offers: offers, maxHeight: math.min(220, box.maxHeight * 0.45), onPick: _fill),
+                    Padding(padding: const EdgeInsets.only(top: Gap.s), child: CommandOffers(offers: offers, maxHeight: math.min(220, box.maxHeight * 0.45), onPick: _fill)),
                   if (hint != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, 0),
@@ -170,7 +170,7 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
 
   Widget _first() => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
+        padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, 0),
         child: Row(children: [
           Padding(
             padding: const EdgeInsets.only(right: Gap.s),
@@ -195,6 +195,8 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
               smartQuotesType: SmartQuotesType.disabled,
               smartDashesType: SmartDashesType.disabled,
               textInputAction: TextInputAction.send,
+              // The keyboard stays open for the next command.
+              onEditingComplete: () {},
               onSubmitted: (_) => _send(),
               placeholder: 'Send a command…',
               padding: const EdgeInsets.all(Gap.m),
