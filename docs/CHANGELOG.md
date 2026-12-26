@@ -7,6 +7,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - A path you set by hand said "Learned just now". The path page says "Updated" now, which is true for both.
 - The switches on the backup sheets line up with the rows above them.
+- The bundled map definition is the website's newest one (c79142f0): weak spots are red, not pink. The app does not draw that mark today.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 

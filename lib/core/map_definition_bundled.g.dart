@@ -1580,8 +1580,8 @@ const String kBundledMapDefinitionJson = r'''
       },
       "important": {
         "colours": {
-          "light": "#A11D6A",
-          "dark": "#F27AC0"
+          "light": "#B3261E",
+          "dark": "#FF6B63"
         },
         "widthPx": [
           2,
@@ -3624,6 +3624,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "01a9bb03"
+  "version": "c79142f0"
 }
 ''';
