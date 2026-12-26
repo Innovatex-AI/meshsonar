@@ -266,9 +266,14 @@ class RepeaterPainterLayer extends StatefulWidget {
   /// a ring in its tint around the badge.
   final int? Function(String key)? tintOf;
 
-  const RepeaterPainterLayer({super.key, required this.sources, this.badges = const [], this.selectedKey, this.onHit, this.onBadgeTap, this.sourceOpacity = 1, this.tintOf});
+  /// Single pins of another kind (the observers): drawn over the repeaters and under the numbered groups, so a pin never covers
+  /// the number on a group. The site's rule too (docs/map-rules.md there).
+  final Widget? pins;
+
+  const RepeaterPainterLayer({super.key, required this.sources, this.badges = const [], this.selectedKey, this.onHit, this.onBadgeTap, this.sourceOpacity = 1, this.tintOf, this.pins});
 
   static const ValueKey<String> paintKey = ValueKey('repeater-painter-paint');
+  static const ValueKey<String> groupsKey = ValueKey('repeater-painter-groups');
 
   @override
   State<RepeaterPainterLayer> createState() => _RepeaterPainterLayerState();
@@ -325,7 +330,8 @@ class _RepeaterPainterLayerState extends State<RepeaterPainterLayer> {
           selectedKey: widget.selectedKey,
           selectedPoint: sel,
         );
-        if (built.singles.isEmpty && built.clusters.isEmpty) return const SizedBox.shrink();
+        final pins = widget.pins;
+        if (built.singles.isEmpty && built.clusters.isEmpty) return pins ?? const SizedBox.shrink();
         final painter = RepeaterPainter(
           scene: built,
           camera: camera,
@@ -334,16 +340,27 @@ class _RepeaterPainterLayerState extends State<RepeaterPainterLayer> {
           onPick: _onPick,
           sourceOpacity: widget.sourceOpacity,
           tintOf: widget.tintOf,
+          groupsApart: pins != null,
         );
-        return MobileLayerTransformer(
+        Widget layer(Key key, CustomPainter p) => MobileLayerTransformer(
           child: GestureDetector(
             behavior: HitTestBehavior.deferToChild,
             onTapUp: (d) {
               final pick = painter.pickAt(d.localPosition);
               if (pick != null) _onPick(pick);
             },
-            child: CustomPaint(key: RepeaterPainterLayer.paintKey, painter: painter, size: camera.size, isComplex: true),
+            child: CustomPaint(key: key, painter: p, size: camera.size, isComplex: true),
           ),
+        );
+        final repeaters = layer(RepeaterPainterLayer.paintKey, painter);
+        if (pins == null) return repeaters;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            repeaters,
+            pins,
+            if (built.clusters.isNotEmpty) layer(RepeaterPainterLayer.groupsKey, RepeaterGroupsPainter(painter)),
+          ],
         );
       },
     );
@@ -376,7 +393,19 @@ class RepeaterPainter extends CustomPainter {
   final double sourceOpacity;
   final int? Function(String key)? tintOf;
 
-  RepeaterPainter({required this.scene, required this.camera, required this.theme, required this.atlas, this.onPick, this.sourceOpacity = 1, this.tintOf});
+  /// The groups are drawn by a [RepeaterGroupsPainter] above this one.
+  final bool groupsApart;
+
+  RepeaterPainter({
+    required this.scene,
+    required this.camera,
+    required this.theme,
+    required this.atlas,
+    this.onPick,
+    this.sourceOpacity = 1,
+    this.tintOf,
+    this.groupsApart = false,
+  });
 
   /// Tests: how many repeaters the last paint drew dimmed, and how many tinted.
   int debugDimmed = 0, debugTinted = 0;
@@ -397,9 +426,7 @@ class RepeaterPainter extends CustomPainter {
     debugUsedAtlas = atlas != null;
     if (dim) canvas.saveLayer(Offset.zero & size, Paint()..color = Color.fromRGBO(0, 0, 0, sourceOpacity));
     _paintSingles(canvas, listed);
-    for (final c in scene.clusters) {
-      _paintCluster(canvas, c);
-    }
+    if (!groupsApart) _paintGroups(canvas);
     if (dim) canvas.restore();
     _paintSingles(canvas, badges);
     _paintTints(canvas);
@@ -470,6 +497,20 @@ class RepeaterPainter extends CustomPainter {
     }
   }
 
+  void _paintGroups(Canvas canvas) {
+    for (final c in scene.clusters) {
+      _paintCluster(canvas, c);
+    }
+  }
+
+  /// The group whose bubble is under [local]: the topmost one (last painted).
+  RepeaterClusterItem? groupAt(Offset local) {
+    for (final c in scene.clusters.reversed) {
+      if ((c.at - local).distance <= clusterBubbleRadiusFor(c.count)) return c;
+    }
+    return null;
+  }
+
   void _paintCluster(Canvas canvas, RepeaterClusterItem c) {
     // The definition's cluster: a plain count bubble (`symbols.cluster`: fill, 2 pt stroke, count in the text colour).
     final sym = theme.symbol;
@@ -487,8 +528,14 @@ class RepeaterPainter extends CustomPainter {
     _upright(canvas, c.at, () => tp.paint(canvas, c.at - Offset(tp.width / 2, tp.height / 2)));
   }
 
-  /// The pick at [local]: the nearest centre within 14 pt wins, else priority badge > roster > network.
+  /// The pick at [local]: a group whose bubble is there (it is on top), then the nearest centre within 14 pt, then by priority
+  /// badge > roster > network.
   RepeaterPick? pickAt(Offset local) {
+    final group = sourceOpacity < 1 ? null : groupAt(local); // dimmed (Live): the badges are drawn over the groups
+    if (group != null) {
+      final pick = _groupPick(group);
+      if (pick != null) return pick.$2;
+    }
     final cand = <(double, int, RepeaterPick)>[]; // distance, priority, pick
     // Items: topmost (last painted) first so overlapping badges resolve to the one on top.
     for (var i = scene.singles.length - 1; i >= 0; i--) {
@@ -503,17 +550,8 @@ class RepeaterPainter extends CustomPainter {
       final d = (c.at - local).distance;
       final r = math.max(kRepeaterTapRadius, clusterBubbleRadiusFor(c.count));
       if (d > r) continue;
-      final src = _clusterSource(c);
-      final tap = src.$1.index.hitTest(
-        (camera.pixelOrigin.dx + c.at.dx) / worldPixels(camera.zoom),
-        (camera.pixelOrigin.dy + c.at.dy) / worldPixels(camera.zoom),
-        camera.zoom,
-        radiusPx: 1,
-      );
-      if (tap == null) continue;
-      final lod = clusterLod(tap, src.$1.index, camera.zoom);
-      if (lod == null) continue;
-      cand.add((d, 1 + (scene.sources.length - 1 - src.$2), RepeaterPick(cluster: c, tap: lod, layerId: src.$1.layerId)));
+      final pick = _groupPick(c);
+      if (pick != null) cand.add((d, pick.$1, pick.$2));
     }
     if (cand.isEmpty) return null;
     cand.sort((a, b) => a.$1.compareTo(b.$1));
@@ -523,6 +561,21 @@ class RepeaterPainter extends CustomPainter {
       return p != 0 ? p : a.$1.compareTo(b.$1);
     });
     return cand.first.$3;
+  }
+
+  /// What a tap on [c] opens, with its priority.
+  (int, RepeaterPick)? _groupPick(RepeaterClusterItem c) {
+    final src = _clusterSource(c);
+    final tap = src.$1.index.hitTest(
+      (camera.pixelOrigin.dx + c.at.dx) / worldPixels(camera.zoom),
+      (camera.pixelOrigin.dy + c.at.dy) / worldPixels(camera.zoom),
+      camera.zoom,
+      radiusPx: 1,
+    );
+    if (tap == null) return null;
+    final lod = clusterLod(tap, src.$1.index, camera.zoom);
+    if (lod == null) return null;
+    return (1 + (scene.sources.length - 1 - src.$2), RepeaterPick(cluster: c, tap: lod, layerId: src.$1.layerId));
   }
 
   (RepeaterSceneSource, int) _clusterSource(RepeaterClusterItem c) {
@@ -604,7 +657,29 @@ class RepeaterPainter extends CustomPainter {
       oldDelegate.theme != theme ||
       !identical(oldDelegate.atlas, atlas) ||
       oldDelegate.sourceOpacity != sourceOpacity ||
-      oldDelegate.tintOf != tintOf;
+      oldDelegate.tintOf != tintOf ||
+      oldDelegate.groupsApart != groupsApart;
+}
+
+/// The numbered groups of [base], drawn above the pins between them ([RepeaterPainterLayer.pins]). A tap on a bubble is the
+/// group's; anywhere else it goes through to what is below.
+class RepeaterGroupsPainter extends CustomPainter {
+  final RepeaterPainter base;
+  RepeaterGroupsPainter(this.base);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dim = base.sourceOpacity < 1;
+    if (dim) canvas.saveLayer(Offset.zero & size, Paint()..color = Color.fromRGBO(0, 0, 0, base.sourceOpacity));
+    base._paintGroups(canvas);
+    if (dim) canvas.restore();
+  }
+
+  @override
+  bool? hitTest(Offset position) => base.groupAt(position) != null;
+
+  @override
+  bool shouldRepaint(RepeaterGroupsPainter oldDelegate) => base.shouldRepaint(oldDelegate.base);
 }
 
 /// "Repeater Alpha Tower, room server, advertised in the last 24 hours, heard this drive".

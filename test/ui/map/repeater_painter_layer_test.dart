@@ -36,6 +36,7 @@ Widget harness(
   String? selected,
   double zoom = 13,
   Brightness brightness = Brightness.light,
+  Widget? pins,
 }) => MaterialApp(
   theme: ThemeData(brightness: brightness),
   home: Scaffold(
@@ -48,7 +49,7 @@ Widget harness(
           mapController: probe.controller,
           options: MapOptions(initialCenter: _center, initialZoom: zoom, onTap: (_, p) => probe.mapTaps.add(p)),
           children: [
-            RepeaterPainterLayer(sources: sources, badges: badges, selectedKey: selected, onHit: probe.hits.add, onBadgeTap: probe.badgeTaps.add),
+            RepeaterPainterLayer(sources: sources, badges: badges, selectedKey: selected, onHit: probe.hits.add, onBadgeTap: probe.badgeTaps.add, pins: pins),
           ],
         ),
       ),
@@ -250,6 +251,44 @@ void main() {
       expect(probe.hits, hasLength(1));
       expect(probe.badgeTaps, isEmpty);
     });
+  });
+
+  testWidgets('a group stands over the pins of another kind: its number shows and the tap is the group\'s', (t) async {
+    final s = await source(t, roster: [for (var i = 0; i < 12; i++) row(k(i.toRadixString(16)), 40.0 + i * 0.0001, -83.0)]);
+    final probe = Probe();
+    var pinTaps = 0;
+    final pins = MarkerLayer(
+      markers: [
+        for (final lon in [-83.0, -82.9])
+          Marker(
+            point: LatLng(40.0, lon),
+            width: 40,
+            height: 40,
+            child: GestureDetector(key: ValueKey('pin$lon'), behavior: HitTestBehavior.opaque, onTap: () => pinTaps++, child: const ColoredBox(color: Color(0xFFFF7A1A))),
+          ),
+      ],
+    );
+    await t.pumpWidget(harness(probe, [(s, kRosterLayerId)], zoom: 9, pins: pins));
+    await settle(t);
+    final layers = t.widgetList(find.descendant(of: find.byType(RepeaterPainterLayer), matching: find.byWidgetPredicate((w) => w.key == RepeaterPainterLayer.paintKey || w is MarkerLayer || w.key == RepeaterPainterLayer.groupsKey))).toList();
+    expect(layers.map((w) => w is MarkerLayer ? 'pins' : w.key), [RepeaterPainterLayer.paintKey, 'pins', RepeaterPainterLayer.groupsKey]);
+    expect(painterOf(t).groupsApart, isTrue, reason: 'the groups are drawn once, on top');
+    await t.tapAt(t.getCenter(find.byKey(const ValueKey('pin-83.0'))));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(pinTaps, 0);
+    expect(probe.hits, hasLength(1), reason: 'the group that is seen there');
+    await t.tapAt(t.getCenter(find.byKey(const ValueKey('pin-82.9'))));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(pinTaps, 1, reason: 'a pin beside the group still answers');
+    expect(probe.hits, hasLength(1));
+  });
+
+  testWidgets('pins are drawn when there is no repeater in view', (t) async {
+    final s = await source(t);
+    await t.pumpWidget(harness(Probe(), [(s, kRosterLayerId)], pins: const SizedBox(key: Key('pins'))));
+    await settle(t);
+    expect(find.byKey(const Key('pins')), findsOneWidget);
+    expect(find.byKey(RepeaterPainterLayer.paintKey), findsNothing);
   });
 
   group('screen reader', () {
