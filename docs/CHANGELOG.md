@@ -3,6 +3,22 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+156] — 2026-12-26 — App audit: words, drives, channel log
+
+- **Every uploaded drive leads to Hide from maps, Show on maps and Delete from the server**, also one that is still on the phone. On that page a repeater
+  without a name reads "Unknown repeater", not its 64-character key, and the phone's own delete says "Delete from this phone".
+- **Ping log: "Pings" counts pings.** It added every packet heard on the way, so 15 pings read as 43 (`lib/ui/ping_log_screen.dart`). "Heard nothing" is
+  readable in the dark look; it was dark blue on black.
+- A drive's summary says "signal mostly weak"; "Good: ... mostly weak" sounded like a contradiction. A tapped ping without an answer says "Heard nothing".
+- **Channel log: a reaction stands under the message it belongs to**, and a mention reads as a name, as on the website (`readableText`, `foldHeardReactions`
+  in `lib/chat/reactions.dart`). Under All regions the region codes are in capitals.
+- Chats, Contacts and Nodes: swiping a row closes the one that was open, and so does a tap beside it (`SlidableAutoCloseBehavior`).
+- Planner: with no region and no location it offers "Choose a region" and shows the whole country. Its notes and the Signal page follow your units.
+- Analytics: figures keep the name of the window they belong to while another window loads.
+- Map: Layers has no Names switch on a map that cannot draw names; the legend names each thing once; a short panel title ("Ping at 01:57") is never cut.
+- Filters says "4 of your 44 pings". The Pings row of a drive says "Check 30 s · flood 30 s · 50 ft apart".
+- Radio settings: the antenna's "Height" label is no longer cut off. Drive data: a switch says in one line where its data goes.
+
 ## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
 
 - **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
