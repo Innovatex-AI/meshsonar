@@ -3,7 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../chat/reactions.dart' show ReactionCount, readableText;
 import '../../../core/v1/channels_api.dart';
+import '../../chat/message_bubble.dart' show ReactionPills;
 import '../../design/app_surfaces.dart' show AppAction, showAppActionSheet, showAppSheet;
 import '../../theme.dart';
 import '../packets/packet_detail_screen.dart' show openNetworkPacket;
@@ -24,7 +26,10 @@ class ChannelMessageTile extends StatelessWidget {
   final bool showChannel;
   final VoidCallback? onOpenChannel;
   final DateTime? now;
-  const ChannelMessageTile({super.key, required this.message, required this.baseUrl, required this.regionSlug, this.showChannel = false, this.onOpenChannel, this.now});
+
+  /// Reactions to this message among the messages shown.
+  final List<ReactionCount> reactions;
+  const ChannelMessageTile({super.key, required this.message, required this.baseUrl, required this.regionSlug, this.showChannel = false, this.onOpenChannel, this.now, this.reactions = const []});
 
   void _openPacket(BuildContext context) => openNetworkPacket(context, baseUrl: baseUrl, regionSlug: regionSlug, hash: message.packetHash);
 
@@ -42,7 +47,7 @@ class ChannelMessageTile extends StatelessWidget {
     ].join(' · ');
     return Semantics(
       container: true,
-      label: m.hidden ? 'Message hidden by a moderator' : '$sender says: ${m.text ?? ''}',
+      label: m.hidden ? 'Message hidden by a moderator' : '$sender says: ${readableText(m.text ?? '')}${[for (final r in reactions) '. ${r.emoji} from ${r.from.join(', ')}'].join()}',
       child: InkWell(
         key: Key('channel-msg-${m.id}'),
         onTap: () => _openPacket(context),
@@ -66,7 +71,8 @@ class ChannelMessageTile extends StatelessWidget {
                   else if (m.text == null)
                     Text('No readable text.', style: t.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: c.onSurfaceVariant))
                   else
-                    Text.rich(_highlighted(m.text!, m.highlight, t), style: t.textTheme.bodyLarge),
+                    Text.rich(channelMessageSpan(m.text!, m.highlight, t), style: t.textTheme.bodyLarge),
+                  if (reactions.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: Gap.xs), child: ReactionPills(id: m.id, reactions: reactions)),
                   const SizedBox(height: 2),
                   Text(facts, style: muted),
                 ]),
@@ -90,20 +96,32 @@ class ChannelMessageTile extends StatelessWidget {
   }
 }
 
-/// [text] with the server's match ranges in bold (ranges out of bounds are ignored).
-TextSpan _highlighted(String text, List<(int, int)> ranges, ThemeData t) {
-  if (ranges.isEmpty) return TextSpan(text: text);
-  final sorted = [...ranges]..sort((a, b) => a.$1.compareTo(b.$1));
-  final spans = <TextSpan>[];
-  var at = 0;
-  for (final (s, e) in sorted) {
-    if (s < at || e <= s || e > text.length) continue;
-    if (s > at) spans.add(TextSpan(text: text.substring(at, s)));
-    spans.add(TextSpan(text: text.substring(s, e), style: TextStyle(fontWeight: FontWeight.w700, color: t.colorScheme.primary)));
-    at = e;
+final _mention = RegExp(r'@\[([^\]\n]+)\]');
+
+/// A message's words as people read them, like the site's MessageText: a reaction as "Reacted 👍", a mention "@[Name]" as @Name in bold, and
+/// the server's match ranges in bold color (ranges out of bounds are ignored; on a reaction they belong to the wire text, so none is marked).
+TextSpan channelMessageSpan(String text, List<(int, int)> ranges, ThemeData t) {
+  final words = readableText(text);
+  if (words != text) return TextSpan(text: words);
+  final mentions = [for (final m in _mention.allMatches(text)) (m.start, m.end)];
+  final hits = <(int, int)>[];
+  for (final (s, e) in [...ranges]..sort((a, b) => a.$1.compareTo(b.$1))) {
+    if (s >= (hits.isEmpty ? 0 : hits.last.$2) && e > s && e <= text.length) hits.add((s, e));
   }
-  if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
-  return TextSpan(children: spans);
+  if (mentions.isEmpty && hits.isEmpty) return TextSpan(text: text);
+  final brackets = {for (final (s, e) in mentions) ...[s + 1, e - 1]};
+  final cuts = {0, text.length, for (final (s, e) in [...mentions, ...hits]) ...[s, e], for (final b in brackets) ...[b, b + 1]}.toList()..sort();
+  bool within(List<(int, int)> l, int a, int b) => l.any((r) => a >= r.$1 && b <= r.$2);
+  return TextSpan(children: [
+    for (var i = 0; i + 1 < cuts.length; i++)
+      if (!brackets.contains(cuts[i]))
+        TextSpan(
+          text: text.substring(cuts[i], cuts[i + 1]),
+          style: within(hits, cuts[i], cuts[i + 1])
+              ? TextStyle(fontWeight: FontWeight.w700, color: t.colorScheme.primary)
+              : (within(mentions, cuts[i], cuts[i + 1]) ? const TextStyle(fontWeight: FontWeight.w700) : null),
+        ),
+  ]);
 }
 
 /// The actions of one message: Report (not on a hidden message: there is nothing left to report), Open packet,
@@ -131,7 +149,7 @@ Future<void> showMessageActions(BuildContext context, {required ChannelMessage m
     case 'channel':
       onOpenChannel?.call();
     case 'copy':
-      await Clipboard.setData(ClipboardData(text: m.text!));
+      await Clipboard.setData(ClipboardData(text: readableText(m.text!)));
     case 'report':
       await showReportSheet(context, baseUrl: baseUrl, messageId: m.id);
   }
