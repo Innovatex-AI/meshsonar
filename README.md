@@ -25,7 +25,7 @@ No account. No sign-up. Open the app and it creates its own driver key.
 It works with any MeshCore companion radio over Bluetooth, or over Wi-Fi if the radio has it, and it is a full companion
 app too: chats, channels, contacts, rooms and repeater administration.
 
-**Get it:** [App Store](https://apps.apple.com/us/app/meshsonar/id6829266096) (iPhone and iPad, iOS 18 or newer, US and Canada) ·
+**Get it:** [App Store](https://apps.apple.com/us/app/meshsonar/id6829266096) (iPhone and iPad, iOS 18 or newer) ·
 [Android APK](https://github.com/Innovatex-AI/meshsonar/releases/latest) (Android 7.0 or newer) ·
 [Heltec V4 firmware](https://meshsonar.com/firmware/) ([source](https://github.com/Innovatex-AI/meshsonar-firmware)) ·
 [set-up steps](https://meshsonar.com/app)
@@ -85,7 +85,7 @@ flowchart LR
 
 Everything is also on **[meshsonar.com/app](https://meshsonar.com/app)**.
 
-- **iPhone and iPad:** **[on the App Store](https://apps.apple.com/us/app/meshsonar/id6829266096)** in the US and Canada, iOS 18 or newer.
+- **iPhone and iPad:** **[on the App Store](https://apps.apple.com/us/app/meshsonar/id6829266096)**, iOS 18 or newer.
 - **Android:** direct download. Get `MeshSonar-…-arm64.apk` from the **[latest Android release](https://github.com/Innovatex-AI/meshsonar/releases/latest)** on the phone, open it, allow your browser to install apps, and tap Install (if Play Protect warns, tap More details, then Install anyway). Step-by-step: [meshsonar.com/app#android](https://meshsonar.com/app#android). Android 7.0 or newer.
 - **Build it yourself:** see below. The code is GPL-3.0-or-later; macOS and Linux builds exist too.
 
