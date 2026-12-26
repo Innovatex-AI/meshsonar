@@ -204,6 +204,8 @@ void main() {
       expect(r.prefs.autoConnect, AutoConnectMode.off);
       expect(tile().value, isFalse);
       expect(footer(), '${AutoConnectMode.off.summary} $midDrive', reason: 'the mid-drive sentence stays either way');
+      final saved = find.descendant(of: find.byKey(const Key('saved-radios')), matching: find.textContaining('2 radios'));
+      expect(tester.widget<Text>(saved).data, '2 radios', reason: 'the row below no longer names an auto-connect radio');
       await tester.tap(find.byKey(const Key('auto-connect')));
       await tester.pumpAndSettle();
       expect(r.prefs.autoConnect, AutoConnectMode.always);

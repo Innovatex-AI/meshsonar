@@ -21,6 +21,10 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
 - The pages of a room server call it a room, not a repeater, also when a login or a save fails.
 - A list to pick from has the name of its setting, not "Setting", and a screen reader says it too.
+- Command line: a pull closes the keyboard before the first command too. An empty page had nothing to scroll, so only a tap closed it.
+- **A sheet follows the finger when its bar is pulled down**, also one that covers only half the screen. The bar of a half-height sheet did nothing,
+  and a sheet pulled away by its text left the page behind it dimmed until the next tap (`lib/ui/design/app_surfaces.dart`).
+- Settings, Radio: Saved radios no longer names an auto-connect radio after Auto-connect is switched off.
 
 ## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
 

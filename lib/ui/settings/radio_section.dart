@@ -104,9 +104,9 @@ class SavedRadiosRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = AlertsHost.runtime.value?.savedRadios;
+    final rt = AlertsHost.runtime.value, store = rt?.savedRadios;
     final e = settingsEntry('saved-radios');
-    if (store == null) {
+    if (rt == null || store == null) {
       return AppListTile(
         key: const Key('saved-radios'),
         leading: const Icon(Icons.bluetooth),
@@ -115,7 +115,7 @@ class SavedRadiosRow extends StatelessWidget {
       );
     }
     return ListenableBuilder(
-      listenable: store,
+      listenable: Listenable.merge([store, rt.prefs]), // the switch above changes this line too
       builder: (context, _) {
         final n = store.radios.length;
         final star = store.starred;
@@ -126,7 +126,7 @@ class SavedRadiosRow extends StatelessWidget {
           subtitle: Text(
             n == 0
                 ? 'None yet. Every radio you connect to is saved here.'
-                : '$n ${n == 1 ? 'radio' : 'radios'}${star != null && (AlertsHost.runtime.value?.prefs.autoConnect.onForeground ?? false) ? ' · auto-connect: ${star.displayName}' : ''}',
+                : '$n ${n == 1 ? 'radio' : 'radios'}${star != null && rt.prefs.autoConnect.onForeground ? ' · auto-connect: ${star.displayName}' : ''}',
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => openSavedRadios(context),
