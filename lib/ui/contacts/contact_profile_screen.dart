@@ -291,7 +291,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
   Widget _header(BuildContext context, Contact c, int now) {
     final col = AppColors.of(context);
     final custom = c.customName != null && c.customName!.trim().isNotEmpty && c.customName != c.name;
-    final heard = heardText(c.lastHeardMs ?? (c.lastAdvertTs == null ? null : c.lastAdvertTs! * 1000), now);
+    final heard = heardText(c.heardAtMs, now);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.l),
       child: Column(children: [

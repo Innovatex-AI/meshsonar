@@ -102,6 +102,10 @@ class Contact {
 
   /// First 6 bytes of the key as 12 hex characters: what DM frames carry.
   String get prefix => publicKey.substring(0, 12);
+
+  /// When this contact was last heard: by this phone's radio, else its last advert as the radio stored it. Null = never.
+  int? get heardAtMs => lastHeardMs ?? (lastAdvertTs == null ? null : lastAdvertTs! * 1000);
+
   String get displayName => (customName != null && customName!.trim().isNotEmpty) ? customName! : name;
   bool get hasPath => outPathLen >= 0;
   bool get hasPosition => lat != null && lon != null;
