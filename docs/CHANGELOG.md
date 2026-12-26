@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A packet with no repeater on its path** says so in one line, without an empty map note, "0 hops" and a button to a path that is not there. A direct
   packet drops each repeater as it passes, so its empty path says "no repeater left ahead", no longer "straight from the sender".
 - The Live map without a connection says "Reconnecting…". The longer sentence was cut off after "Live needs a connec".
+- Network explorer: the sheet behind the green check is as tall as its two lines, not half the page. (159 changed it only where a link opens it.)
 - Packet lists and the packet page round a signal as the website does: 11.8 dB on both. The app said 11.75 dB for the same packet.
 
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
@@ -23,7 +24,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
   ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
 - The folded panel of a tapped repeater shows more of its name beside "19 cells"; it was cut to "OH.DEL.…". Open, the panel gives the name in full.
-- Network explorer: the sheet behind the green check is as tall as its two lines, not half the page.
 - "New messages" in a chat stays on one line; its line of a third of the width broke it in two.
 
 ## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules

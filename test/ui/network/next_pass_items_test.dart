@@ -207,6 +207,8 @@ void main() {
       await t.tap(find.byKey(const Key('pulse-chip')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('pulse-sheet-normal')), findsOneWidget);
+      final page = t.getSize(find.byType(MaterialApp)).height;
+      expect(t.getSize(find.byKey(const Key('app-sheet'))).height, lessThan(page * 0.35), reason: 'two lines, not half the page');
     });
 
     testWidgets('amber Unusual with the most serious open event first', (t) async {

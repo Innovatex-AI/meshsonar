@@ -114,11 +114,7 @@ class _PulseChipState extends State<PulseChip> {
               ),
             _ => (Icons.check_circle_outline, mc.levelStrong, 'Normal', 'Pulse: normal, nothing unusual right now'),
           };
-          void showSheet() => showAppSheet<void>(
-                context,
-                detents: const [0.5, 0.92],
-                builder: (ctx, c) => _PulseSheet(events: open, state: state, controller: c),
-              );
+          void showSheet() => _showPulse(context, open, state);
           if (widget.style != PulseChipStyle.chip) {
             final dot = widget.style == PulseChipStyle.dot;
             return Semantics(
@@ -189,8 +185,12 @@ Future<void> openPulseSheet(BuildContext context, String baseUrl) async {
   final state = pulseChipStateOf(pulse, summary);
   if (!context.mounted || state == PulseChipState.hidden) return;
   final open = [for (final e in pulse!.data) if (e.state == 'open') e];
-  await showAppSheet<void>(context, detents: open.isEmpty ? const [0.3, 0.92] : const [0.5, 0.92], builder: (ctx, c) => _PulseSheet(events: open, state: state, controller: c));
+  await _showPulse(context, open, state);
 }
+
+/// As tall as its two lines when nothing is wrong, half the page when there is a list.
+Future<void> _showPulse(BuildContext context, List<PulseEvent> open, PulseChipState state) =>
+    showAppSheet<void>(context, detents: open.isEmpty ? const [0.3, 0.92] : const [0.5, 0.92], builder: (ctx, c) => _PulseSheet(events: open, state: state, controller: c));
 
 /// The one-line Network header. Heights: 48 pt line; every control is a 44 pt target.
 class NetworkHeaderBar extends StatelessWidget {
