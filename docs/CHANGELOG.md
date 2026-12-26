@@ -11,6 +11,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - Planner: when the server can't work something out, the reason is said in plain words, and a failed coverage estimate shows it right above the button.
 - Planner: changing the job on top starts at its question again, not halfway down.
 - Region report: a failed load says one reason, not two.
+- My radios: whether a radio's position shows is one switch, as on the website. "Default" was refused by the server.
+- Planner: "On the network" is no longer cut off when you edit a spot.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
