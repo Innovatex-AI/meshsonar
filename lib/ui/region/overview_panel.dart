@@ -448,7 +448,7 @@ class _ShareRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.xs),
       child: Semantics(
-        label: '$label: ${groupInt(count)} packets, ${pct == '<1' ? 'under 1' : pct} percent',
+        label: '$label: ${groupInt(count)} ${count == 1 ? 'packet' : 'packets'}, ${pct == '<1' ? 'under 1' : pct} percent',
         child: ExcludeSemantics(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [

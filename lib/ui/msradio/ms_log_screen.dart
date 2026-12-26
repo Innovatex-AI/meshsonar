@@ -134,7 +134,7 @@ class _LogBodyState extends State<_LogBody> {
           child: ChartFrame(
             id: 'ms-log-hourly',
             title: 'Packets heard per hour, last $n hours',
-            summary: '${msCount(total)} packets in the last $n hours; the busiest hour had ${msCount(hourly.reduce((a, b) => a > b ? a : b))}.',
+            summary: '${msCount(total)} ${total == 1 ? 'packet' : 'packets'} in the last $n hours; the busiest hour had ${msCount(hourly.reduce((a, b) => a > b ? a : b))}.',
             table: ChartTable(head: const ['Hour', 'Packets'], rows: [
               for (var i = 0; i < n; i++) [hourLabel(i), msCount(hourly[i])],
             ]),

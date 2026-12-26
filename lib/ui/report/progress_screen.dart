@@ -387,8 +387,8 @@ class _Records extends StatelessWidget {
         'longest-distance' => u.distance(d.stats.distanceM),
         'longest-time' => formatDuration(d.stats.duration),
         'best-heard' => '${d.heardPercent}% of ${d.stats.txPings} pings',
-        'most-new-cells' => '${d.newCells} new cells',
-        'most-repeaters' => '${d.stats.repeaters.length} repeaters',
+        'most-new-cells' => '${d.newCells} new ${d.newCells == 1 ? 'cell' : 'cells'}',
+        'most-repeaters' => '${d.stats.repeaters.length} ${d.stats.repeaters.length == 1 ? 'repeater' : 'repeaters'}',
         _ => '${_db(d.stats.bestSnr!)} dB',
       };
     }

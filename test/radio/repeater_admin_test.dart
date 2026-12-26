@@ -871,10 +871,10 @@ void main() {
 
   group('a path that stopped working', () {
     /// The repeater answers along an old path of its own until a login comes by flood (MyMesh.cpp, handleLoginReq).
-    Future<(FakeAdminRepeater, _StalePathRadio, MeshCoreCompanionLink, RepeaterAdminSession)> stale() async {
+    Future<(FakeAdminRepeater, _StalePathRadio, MeshCoreCompanionLink, RepeaterAdminSession)> stale({Duration wait = const Duration(milliseconds: 250)}) async {
       final rep = FakeAdminRepeater(key: key(1));
       final radio = _StalePathRadio(rep);
-      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: wait);
       await link.start();
       final s = RepeaterAdminSession(radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true);
       return (rep, radio, link, s);
@@ -905,10 +905,11 @@ void main() {
     });
 
     test('an answer that comes after the wait still counts: nothing is asked twice more for it', () async {
-      final (_, radio, link, s) = await stale();
+      final (_, radio, link, s) = await stale(wait: const Duration(seconds: 1));
       await s.login('secret');
       int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
-      radio.answersTake = const Duration(milliseconds: 400); // the wait is 250 ms
+      // 0.2 s after the wait and 0.8 s before the next question: these run on the real clock, and a busy machine loses 0.1 s easily.
+      radio.answersTake = const Duration(milliseconds: 1200);
       expect(await s.console('get name'), isA<ConsoleReply>());
       expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
       expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
@@ -921,14 +922,14 @@ void main() {
     test('a repeater known to be slow gets the time it needs: no new path and no second try', () async {
       final rep = FakeAdminRepeater(key: key(1));
       final radio = _StalePathRadio(rep);
-      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(seconds: 1));
       await link.start();
-      // A clock that runs a hundred times faster: 0.4 s stands for 40.
+      // A clock that runs a hundred times faster: 1.2 s stands for 120.
       final t0 = DateTime.now();
       final s = RepeaterAdminSession(
           radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true, clock: () => t0.add(DateTime.now().difference(t0) * 100));
       await s.login('secret');
-      radio.answersTake = const Duration(milliseconds: 400);
+      radio.answersTake = const Duration(milliseconds: 1200);
       int logins() => radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length;
       await s.readStatus();
       expect(logins(), 2, reason: 'the first slow answer comes after the wait');
