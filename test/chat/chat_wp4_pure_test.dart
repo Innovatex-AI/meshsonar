@@ -165,6 +165,11 @@ void main() {
     });
 
     test('direct (no path) and long routes are capped', () {
+      // The radio gave a count only, but a copy with that many hops was heard: its repeaters have names.
+      MessageRepeat copy(String hashes) => MessageRepeat(messageId: 'c', heardMs: 1, pathHashes: hashes, hashSize: 1, hops: hashes.length ~/ 2);
+      final heard = messageInfo(msg('c', 0, pathLen: 2), arrivals: [copy('a1'), copy('a1b2')], repeaters: [rep('Ridge', 'a1'), rep('Hill', 'b2')], peer: 'Maya');
+      expect(heard.hops, ['Ridge', 'Hill']);
+      expect(messageInfo(msg('c', 0, pathLen: 3), arrivals: [copy('a1b2')], peer: 'Maya').nodes, isEmpty);
       expect(messageInfo(msg('a', 0, snr: 1, kind: ConvKind.dm), repeaters: const [], peer: 'Maya').routeWord, 'Direct');
       final long = messageInfo(msg('a', 0, pathLen: 5, hashes: 'a1b2c3d4e5', hashSize: 1, kind: ConvKind.dm), repeaters: const [], peer: 'Maya');
       expect(long.chips.length, 4);

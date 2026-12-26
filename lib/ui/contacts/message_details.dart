@@ -146,9 +146,10 @@ class _MessageDetailsState extends State<MessageDetails> {
     final canCancel = m.isOutgoing && (m.isPending || (progress?.active ?? false));
     final hasLog = m.isOutgoing && isDm && widget.chat.log.forMessage(m.id, limit: 1).isNotEmpty;
     final statusText = statusWord(m, tryCount: maxAttempts);
-    final info = messageInfo(m, resolver: resolver, peer: contact?.displayName ?? m.senderName, contact: contact);
     final isChannel = m.convKind == ConvKind.channel;
-    final repeats = isChannel ? repeatViews(m, store.messages.repeatsFor(m.id), resolver) : const <RepeatView>[];
+    final heard = isChannel ? store.messages.repeatsFor(m.id) : const <MessageRepeat>[];
+    final repeats = repeatViews(m, heard, resolver);
+    final info = messageInfo(m, arrivals: heard, resolver: resolver, peer: contact?.displayName ?? m.senderName, contact: contact);
     final peer = m.isOutgoing ? (contact?.displayName ?? 'Them') : (m.senderName ?? contact?.displayName ?? 'Them');
     final mapNodes = <HopNode>[];
     if (isChannel && m.isOutgoing) {

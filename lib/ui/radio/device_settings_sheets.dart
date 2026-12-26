@@ -1,7 +1,8 @@
-// The sheets behind the Device settings rows: telemetry sharing, path hash size, auto-add, Bluetooth PIN, encrypted backup,
+// The sheets behind the Device settings rows: telemetry sharing, path hash size, auto-add, Bluetooth PIN, backup,
 // restore, factory reset. Each sheet only collects and validates; the screen runs the write through DeviceSettingsTool.
 
 import 'dart:convert' show utf8;
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -9,6 +10,8 @@ import 'package:flutter/services.dart';
 
 import '../../chat/backup.dart';
 import '../../chat/backup_crypto.dart';
+import '../../chat/meshcore_config_file.dart' show RadioSettingsBackup;
+import '../../platform/file_pick.dart';
 import '../../radio/inbound.dart' show ContactPolicy;
 import '../../radio/protocol.dart' show TelemetryModes;
 import '../../radio/tools/device_settings.dart';
@@ -298,12 +301,6 @@ class _PinSheetState extends State<_PinSheet> {
 
 // ------------------------------------------------------------------------------------------------ backup
 
-class BackupExportResult {
-  final Uint8List file;
-  final String message;
-  const BackupExportResult(this.file, this.message);
-}
-
 Future<void> showExportBackupSheet(
   BuildContext context, {
   required DeviceSettingsTool tool,
@@ -330,10 +327,12 @@ class _ExportSheet extends StatefulWidget {
 
 class _ExportSheetState extends State<_ExportSheet> {
   final a = TextEditingController(), b = TextEditingController();
+  bool locked = false;
+  bool withKey = false;
   bool busy = false;
   String? message;
   bool failed = false;
-  Uint8List? file;
+  RadioExport? made;
 
   @override
   void dispose() {
@@ -349,48 +348,82 @@ class _ExportSheetState extends State<_ExportSheet> {
       busy = true;
       message = null;
     });
-    final r = await widget.tool.exportBackup(a.text);
+    final r = locked ? await widget.tool.exportBackup(a.text) : await widget.tool.exportConfigFile(includeKey: withKey);
     if (!mounted) return;
     setState(() {
       busy = false;
       failed = !r.result.ok;
       message = r.result.message;
-      file = r.file;
+      made = r.file == null ? null : r;
     });
   }
-
-  String get _name => 'meshsonar-radio-backup-${DateTime.now().toIso8601String().substring(0, 10)}.json';
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     Widget field(String key, String label, TextEditingController c) => Padding(
           padding: const EdgeInsets.only(bottom: Gap.m),
-          child: TextField(key: Key(key), controller: c, obscureText: true, enabled: file == null, decoration: InputDecoration(labelText: label), onChanged: (_) => setState(() {})),
+          child: TextField(key: Key(key), controller: c, obscureText: true, decoration: InputDecoration(labelText: label), onChanged: (_) => setState(() {})),
         );
     final disabled = widget.identityKnownDisabled || !widget.tool.available(DeviceFeature.identityKeyExport);
+    final file = made;
     return AppSheetScaffold(
       controller: widget.scroll,
       title: 'Export backup',
       primaryAction: file == null
-          ? _primary('Create encrypted backup', problem == null ? _make : null, key: const Key('backup-create'), busy: busy)
-          : _primary('Share the backup file', () => widget.shareFile(file!, _name), key: const Key('backup-share')),
+          ? _primary('Create backup', !locked || problem == null ? _make : null, key: const Key('backup-create'), busy: busy)
+          : _primary('Share the backup file', () => widget.shareFile(file.file!, file.name), key: const Key('backup-share')),
       secondaryAction: file == null
           ? null
           : Padding(
               padding: const EdgeInsets.only(top: Gap.s),
-              child: OutlinedButton(key: const Key('backup-copy'), onPressed: () => widget.copyText(String.fromCharCodes(file!)), child: const Text('Copy as text')),
+              child: OutlinedButton(key: const Key('backup-copy'), onPressed: () => widget.copyText(utf8.decode(file.file!)), child: const Text('Copy as text')),
             ),
       children: [
-        _help(context, disabled
-            ? 'Saves your contacts and channels. This radio\'s firmware does not allow exporting its identity key, so the key is not in the file.'
-            : 'Saves your radio\'s identity key, its contacts and its channels in one file. Anyone with the identity key can act as this radio.', key: const Key('backup-explain')),
-        _help(context, 'The file is encrypted and nothing is uploaded. Without the passphrase nobody can open it, not even MeshSonar.'),
+        _help(context, 'Saves this radio\'s settings, channels and contacts in one file.', key: const Key('backup-explain')),
         if (file == null) ...[
-          field('backup-pass-a', 'Passphrase', a),
-          field('backup-pass-b', 'Passphrase again', b),
-          if (a.text.isNotEmpty && problem != null) _help(context, problem!, key: const Key('backup-problem'), warn: true),
+          _choice(context,
+              key: const Key('backup-plain'),
+              label: 'MeshCore file',
+              sub: 'Opens in other MeshCore apps too. Not locked.',
+              selected: !locked,
+              onTap: () => setState(() => locked = false)),
+          _choice(context,
+              key: const Key('backup-locked'),
+              label: 'Locked with a passphrase',
+              sub: 'Only MeshSonar opens it.',
+              selected: locked,
+              onTap: () => setState(() => locked = true)),
+          const SizedBox(height: Gap.m),
+          if (disabled)
+            _help(context, 'This radio\'s firmware does not allow exporting its identity key, so the key is not in the file.', key: const Key('backup-no-key'))
+          else if (locked)
+            _help(context, 'The identity key is in the file. Without the passphrase nobody can open it.', key: const Key('backup-locked-key'))
+          else
+            AppSwitchTile(
+              key: const Key('backup-key'),
+              title: 'Include the identity key',
+              subtitle: 'Needed to move this radio\'s identity to another radio.',
+              value: withKey,
+              onChanged: (v) => setState(() => withKey = v),
+              switchKey: const Key('backup-key-switch'),
+            ),
+          const SizedBox(height: Gap.m),
+          if (locked) ...[
+            field('backup-pass-a', 'Passphrase', a),
+            field('backup-pass-b', 'Passphrase again', b),
+            if (a.text.isNotEmpty && problem != null) _help(context, problem!, key: const Key('backup-problem'), warn: true),
+          ],
         ],
+        if (!locked)
+          _help(
+            context,
+            withKey && !disabled
+                ? 'Keep this file to yourself. Anyone who has it can act as this radio and read its channels.'
+                : 'The channel keys are in the file. Anyone who has it can read those channels.',
+            key: const Key('backup-warning'),
+            warn: withKey && !disabled,
+          ),
         if (message != null)
           Text(message!, key: const Key('backup-message'), style: t.textTheme.bodyMedium?.copyWith(color: failed ? t.colorScheme.error : t.colorScheme.onSurface)),
       ],
@@ -400,119 +433,173 @@ class _ExportSheetState extends State<_ExportSheet> {
 
 class RestoreChoice {
   final RadioBackupData data;
+  final bool settings;
   final bool replaceIdentity;
   final String typed;
-  const RestoreChoice(this.data, this.replaceIdentity, this.typed);
+  const RestoreChoice(this.data, {required this.settings, required this.replaceIdentity, required this.typed});
 }
 
 Future<RestoreChoice?> showImportBackupSheet(
   BuildContext context, {
   required DeviceSettingsTool tool,
   required Future<String?> Function() pasteText,
+  required FilePick pick,
 }) =>
     showAppSheet<RestoreChoice>(
       context,
       detents: const [0.92],
-      builder: (ctx, scroll) => _ImportSheet(scroll: scroll, tool: tool, pasteText: pasteText),
+      builder: (ctx, scroll) => _ImportSheet(scroll: scroll, tool: tool, pasteText: pasteText, pick: pick),
     );
 
 class _ImportSheet extends StatefulWidget {
   final ScrollController scroll;
   final DeviceSettingsTool tool;
   final Future<String?> Function() pasteText;
-  const _ImportSheet({required this.scroll, required this.tool, required this.pasteText});
+  final FilePick pick;
+  const _ImportSheet({required this.scroll, required this.tool, required this.pasteText, required this.pick});
   @override
   State<_ImportSheet> createState() => _ImportSheetState();
 }
 
 class _ImportSheetState extends State<_ImportSheet> {
-  final text = TextEditingController(), pass = TextEditingController(), typed = TextEditingController();
+  static const int _maxBytes = 16 * 1024 * 1024;
+  final pass = TextEditingController(), typed = TextEditingController();
   bool busy = false;
   String? error;
+
+  /// A backup that asks for its passphrase.
+  Uint8List? lockedFile;
   RadioBackupData? data;
+  bool settings = true;
   bool replace = false;
 
   @override
   void dispose() {
-    text.dispose();
     pass.dispose();
     typed.dispose();
     super.dispose();
   }
 
+  Future<void> _choose() async {
+    try {
+      final f = await widget.pick.pickFile(extensions: const ['json']);
+      if (f == null || !mounted) return;
+      if (f.size > _maxBytes) return setState(() => error = 'That file is too large to be a radio backup.');
+      final b = BytesBuilder(copy: false);
+      await for (final part in f.openRead()) {
+        b.add(part);
+      }
+      if (mounted) _take(b.takeBytes());
+    } on FilePickRefused catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'That file could not be read.');
+    }
+  }
+
   Future<void> _paste() async {
     final s = await widget.pasteText();
     if (!mounted) return;
-    setState(() {
-      if (s == null || s.trim().isEmpty) {
-        error = 'The clipboard is empty. Copy the backup first.';
-      } else {
-        text.text = s;
-        error = null;
-      }
-    });
+    if (s == null || s.trim().isEmpty) return setState(() => error = 'The clipboard is empty. Copy the backup first.');
+    _take(Uint8List.fromList(utf8.encode(s.trim())));
   }
+
+  void _take(Uint8List file) => setState(() {
+        error = null;
+        lockedFile = null;
+        try {
+          data = widget.tool.openConfigFile(file);
+          if (data == null) {
+            if (RadioBackup.isLocked(file)) {
+              lockedFile = file;
+            } else {
+              error = 'That is not a radio backup.';
+            }
+          }
+        } on BackupFormatException catch (e) {
+          error = 'That backup cannot be used: ${e.message}.';
+        }
+      });
 
   Future<void> _open() async {
     setState(() {
       busy = true;
       error = null;
     });
+    String? problem;
+    RadioBackupData? d;
     try {
-      final d = await widget.tool.openBackup(Uint8List.fromList(text.text.trim().codeUnits), pass.text);
-      if (!mounted) return;
-      setState(() {
-        data = d;
-        busy = false;
-      });
+      d = await widget.tool.openBackup(lockedFile!, pass.text);
     } on BackupWrongPassphrase {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          error = 'Wrong passphrase, or the file is damaged.';
-        });
-      }
+      problem = 'Wrong passphrase, or the file is damaged.';
     } on BackupFormatException catch (e) {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          error = 'That is not a radio backup: ${e.message}.';
-        });
-      }
+      problem = 'That is not a radio backup: ${e.message}.';
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          error = 'That backup could not be opened.';
-        });
-      }
+      problem = 'That backup could not be opened.';
     }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      error = problem;
+      data = d;
+    });
   }
+
+  /// "Hilltop, 910.525 MHz, 62.5 kHz, SF7, CR5, 22 dBm, position, contact settings".
+  static String _settingsLine(RadioSettingsBackup s) => [
+        if (s.name != null) s.name!,
+        if (s.params != null) s.params!.label,
+        if (s.txDbm != null) '${s.txDbm} dBm',
+        if (s.hasPosition) 'position',
+        if (s.manualAdd != null || s.autoAdd != null) 'contact settings',
+      ].join(', ');
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final d = data;
     final canRestore = d != null && (!replace || TypedConfirm.matches(typed.text, TypedConfirm.replaceIdentity));
+    final errorText = error == null
+        ? null
+        : Padding(padding: const EdgeInsets.only(top: Gap.m), child: Text(error!, key: const Key('import-error'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.error)));
     return AppSheetScaffold(
       controller: widget.scroll,
       title: 'Import backup',
-      primaryAction: d == null
-          ? _primary('Open backup', text.text.trim().isEmpty || pass.text.isEmpty ? null : _open, key: const Key('import-open'), busy: busy)
-          : _primary('Restore to this radio', canRestore ? () => Navigator.pop(context, RestoreChoice(d, replace, typed.text)) : null, key: const Key('import-restore'), destructive: replace),
+      primaryAction: d != null
+          ? _primary('Restore to this radio',
+              canRestore ? () => Navigator.pop(context, RestoreChoice(d, settings: settings && d.settings != null, replaceIdentity: replace, typed: typed.text)) : null,
+              key: const Key('import-restore'), destructive: replace)
+          : lockedFile != null
+              ? _primary('Open backup', pass.text.isEmpty ? null : _open, key: const Key('import-open'), busy: busy)
+              : _primary('Choose a file', _choose, key: const Key('import-file')),
+      secondaryAction: d != null || lockedFile != null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: Gap.s),
+              child: OutlinedButton(key: const Key('import-paste'), onPressed: _paste, child: const Text('Paste from clipboard')),
+            ),
       children: [
         if (d == null) ...[
-          _help(context, 'Open a backup made with Export backup. Paste its text, then type the passphrase. Nothing is written to the radio until you press Restore.'),
-          OutlinedButton(key: const Key('import-paste'), onPressed: _paste, child: const Text('Paste from clipboard')),
-          const SizedBox(height: Gap.m),
-          TextField(key: const Key('import-text'), controller: text, maxLines: 4, minLines: 2, decoration: const InputDecoration(labelText: 'Backup text'), onChanged: (_) => setState(() {})),
-          const SizedBox(height: Gap.m),
-          TextField(key: const Key('import-pass'), controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Passphrase'), onChanged: (_) => setState(() {})),
-          if (error != null) Padding(padding: const EdgeInsets.only(top: Gap.m), child: Text(error!, key: const Key('import-error'), style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.error))),
+          if (lockedFile == null)
+            _help(context, 'Opens a backup from MeshSonar or a config file from another MeshCore app. You see what is in it before anything changes on the radio.')
+          else ...[
+            _help(context, 'This backup is locked.'),
+            TextField(key: const Key('import-pass'), controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Passphrase'), onChanged: (_) => setState(() {})),
+          ],
+          ?errorText,
         ] else ...[
           Text(d.radioName.isEmpty ? 'A radio' : d.radioName, key: const Key('import-summary-name'), style: t.textTheme.titleMedium),
-          _help(context, '${d.contacts.length} contacts, ${d.channels.length} channels${d.hasIdentity ? ', and the identity key' : ', no identity key'}.${d.skipped > 0 ? ' ${d.skipped} damaged entries were skipped.' : ''}', key: const Key('import-summary')),
-          _help(context, 'Contacts and channels are added to what the radio already has. A channel in the same slot is overwritten.'),
+          _help(context, '${countOf(d.channels.length, 'channel')}, ${countOf(d.contacts.length, 'contact')}${d.hasIdentity ? ' and the identity key' : ', no identity key'}.${d.skipped > 0 ? ' ${d.skipped} damaged ${d.skipped == 1 ? 'entry was' : 'entries were'} left out.' : ''}', key: const Key('import-summary')),
+          _help(context, 'Channels and contacts are added to what the radio already has.'),
+          if (d.settings != null)
+            AppSwitchTile(
+              key: const Key('import-settings'),
+              title: 'Also change this radio\'s settings',
+              subtitle: _settingsLine(d.settings!),
+              value: settings,
+              onChanged: (v) => setState(() => settings = v),
+              switchKey: const Key('import-settings-switch'),
+            ),
           if (d.hasIdentity)
             AppSwitchTile(
               key: const Key('import-replace'),

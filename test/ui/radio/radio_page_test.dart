@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshsonar/platform/file_pick.dart';
 import 'package:meshsonar/radio/protocol.dart';
 import 'package:meshsonar/radio/tools/device_settings.dart' show BatteryChemistry, activeBatteryChemistry;
 import 'package:meshsonar/radio/tools/radio_tools.dart';
@@ -14,13 +16,16 @@ import 'package:meshsonar/ui/radio/radio_page.dart';
 import '../../support/device_radio_fake.dart';
 import '../../support/tools_rig.dart';
 import '../../support/tools_ui_rig.dart';
+import '../msradio/ms_b_test_kit.dart' show FakeFilePick;
 
 class Rig {
   final DeviceRadioFake radio;
   final RadioTools tools;
   final FakeToolsHost host;
   Uint8List? shared;
+  String? sharedName;
   String? pasteValue;
+  FilePick pick = FakeFilePick();
   Rig(this.radio, this.tools, this.host);
 }
 
@@ -42,9 +47,13 @@ Future<void> open(WidgetTester tester, Rig r, {Device device = Device.iphone}) a
     tester,
     RadioPage(
       communitySource: _Community(),
-      shareFile: (b, n) async => r.shared = b,
+      shareFile: (b, n) async {
+        r.shared = b;
+        r.sharedName = n;
+      },
       pasteText: () async => r.pasteValue,
       copyText: (_) async {},
+      pick: r.pick,
     ),
     r.host,
     device: device,
@@ -363,6 +372,8 @@ void main() {
     await open(tester, r);
     await tester.tap(find.byKey(const Key('row-export')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backup-locked')));
+    await tester.pump();
     await tester.enterText(find.byKey(const Key('backup-pass-a')), 'short');
     await tester.enterText(find.byKey(const Key('backup-pass-b')), 'short');
     await tester.pump();
@@ -374,6 +385,69 @@ void main() {
     expect(find.byKey(const Key('backup-problem')), findsNothing);
     expect(tester.widget<FilledButton>(find.byKey(const Key('backup-create'))).onPressed, isNotNull);
     expect(r.radio.sent.where((s) => s.frame[0] == Cmd.exportPrivateKey), isEmpty, reason: 'nothing read before the button');
+  });
+
+  testWidgets('a MeshCore file: no passphrase, the key only when it is switched on', (tester) async {
+    final r = rig();
+    r.radio.contactList = [];
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-export')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('backup-pass-a')), findsNothing);
+    expect(find.textContaining('can read those channels'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('backup-key-switch')));
+    await tester.pump();
+    expect(find.textContaining('can act as this radio'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('backup-create')));
+    await wait(tester);
+    await tester.tap(find.byKey(const Key('backup-share')));
+    await tester.pump();
+    final j = jsonDecode(utf8.decode(r.shared!)) as Map<String, dynamic>;
+    expect((j['name'], (j['private_key'] as String).length), ('INNO-OB-1', 128));
+    expect(r.sharedName, startsWith('INNO-OB-1_meshcore_config_'));
+  });
+
+  testWidgets('import a file: shows what is in it, writes only after Restore, and the page shows the new name', (tester) async {
+    final r = rig();
+    r.radio.contactList = [];
+    r.pick = FakeFilePick(file: FakeFilePick.bytes('config.json', utf8.encode(jsonEncode({
+      'name': 'Hilltop',
+      'radio_settings': {'frequency': 915000, 'bandwidth': 250000, 'spreading_factor': 10, 'coding_rate': 5, 'tx_power': 20},
+      'channels': [],
+      'contacts': [],
+    }))));
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-import')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import-file')));
+    await wait(tester);
+    expect(find.text('Hilltop, 915.000 MHz, 250 kHz, SF10, CR5, 20 dBm'), findsOneWidget);
+    expect(find.text('0 channels, 0 contacts, no identity key.'), findsOneWidget);
+    expect(r.radio.name, 'INNO-OB-1');
+    await tester.tap(find.byKey(const Key('import-restore')));
+    await wait(tester);
+    await wait(tester);
+    expect((r.radio.name, r.radio.freqKhz, r.radio.txDbm), ('Hilltop', 915000, 20));
+    expect(find.text('Hilltop'), findsWidgets);
+    dismissAppToast();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('import: a locked backup asks for its passphrase, anything else says so', (tester) async {
+    final r = rig()..pasteValue = '{"hello": 1}';
+    r.radio.contactList = [];
+    await open(tester, r);
+    await tester.tap(find.byKey(const Key('row-import')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('import-paste')));
+    await tester.pump();
+    expect(find.text('That is not a radio backup.'), findsOneWidget);
+    r.pasteValue = '{"format": "meshsonar-chat-backup-encrypted"}';
+    await tester.tap(find.byKey(const Key('import-paste')));
+    await tester.pump();
+    expect(find.byKey(const Key('import-pass')), findsOneWidget);
+    expect(find.byKey(const Key('import-error')), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('import-open'))).onPressed, isNull);
   });
 
   testWidgets('a radio that does not answer the contact count: "Not read", never "Counting..." for good', (tester) async {

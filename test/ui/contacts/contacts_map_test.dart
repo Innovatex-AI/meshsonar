@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/chat/models.dart';
 import 'package:meshsonar/ui/contacts/contact_map_names.dart';
+import 'package:meshsonar/ui/map/look_marker.dart' show LookLabel;
 import 'package:meshsonar/ui/contacts/contacts_map_screen.dart';
 
 import '../../chat/contact_support.dart';
@@ -56,7 +57,7 @@ void main() {
 
   testWidgetsT('names sit beside the pins and never over each other', (tester) async {
     await pump(tester);
-    final names = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('contacts-map-name-'));
+    final names = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('map-name-'));
     expect(names, findsWidgets);
     final boxes = [for (final e in names.evaluate()) tester.getRect(find.byWidget(e.widget))];
     for (var i = 0; i < boxes.length; i++) {
@@ -66,6 +67,18 @@ void main() {
     }
   });
 
+  testWidgetsT('a name stands beside the pin it belongs to, not at the foot of the next one', (tester) async {
+    setScreen(tester, w: 390, h: 844);
+    await tester.pumpWidget(hostApp(FlutterMap(
+      options: const MapOptions(initialCenter: LatLng(39.9, -83.0), initialZoom: 12),
+      children: [ContactMapNames(contacts: [_c(1, lat: 39.9, lon: -83.0)])],
+    )));
+    await tester.pump();
+    final at = tester.getRect(find.text('N1').first), middle = tester.getRect(find.byType(FlutterMap)).center;
+    expect(at.left, greaterThan(middle.dx));
+    expect(at.center.dy, lessThan(middle.dy - 8), reason: 'beside the head of the pin, which stands above its point');
+  });
+
   testWidgetsT('two contacts with one name in one place show that name once', (tester) async {
     setScreen(tester, w: 390, h: 844);
     await tester.pumpWidget(hostApp(FlutterMap(
@@ -73,7 +86,7 @@ void main() {
       children: [ContactMapNames(contacts: [_c(1, lat: 39.9, lon: -83.0), Contact(radioId: radioA, publicKey: keyN(2), type: ContactType.repeater, name: 'N1', lat: 39.9, lon: -83.0)])],
     )));
     await tester.pump();
-    expect(find.text('N1'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is LookLabel && w.text == 'N1'), findsOneWidget);
   });
 
   testWidgetsT('draws every placed contact and filters by kind', (tester) async {

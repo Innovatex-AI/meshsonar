@@ -25,6 +25,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/model.dart' show Radio;
 import '../../core/api.dart' show RadioPreset;
 import '../../core/radio_presets.dart';
+import '../../platform/file_pick.dart';
 import '../../radio/protocol.dart' show TelemetryModes, maxAdvertNameBytesWithPosition, maxNodeNameBytes;
 import '../../radio/inbound.dart' show ContactPolicy;
 import '../../radio/tools/device_settings.dart';
@@ -58,7 +59,7 @@ Future<void> _defaultShare(Uint8List bytes, String name) async {
   final f = File('${dir.path}${Platform.pathSeparator}$name');
   await f.writeAsBytes(bytes, flush: true);
   await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/json')], subject: 'MeshSonar radio backup'));
-  // The file is encrypted, but it is still the key to a radio: do not leave it in the temp folder.
+  // It can hold the radio's identity key: do not leave it in the temp folder.
   try {
     await f.delete();
   } catch (_) {}
@@ -73,12 +74,13 @@ Future<void> _defaultCopy(String s) async {
 const Duration batteryReadEvery = Duration(seconds: 60);
 
 class RadioPage extends StatelessWidget {
-  /// Test seams: where an exported backup goes, where an imported one comes from, the community preset list.
+  /// Test seams: where an exported backup goes, where an imported one comes from (clipboard, file), the community preset list.
   final Future<void> Function(Uint8List bytes, String name)? shareFile;
   final Future<String?> Function()? pasteText;
   final Future<void> Function(String text)? copyText;
+  final FilePick pick;
   final CommunityPresetSource? communitySource;
-  const RadioPage({super.key, this.shareFile, this.pasteText, this.copyText, this.communitySource});
+  const RadioPage({super.key, this.shareFile, this.pasteText, this.copyText, this.pick = const DeviceFilePick(), this.communitySource});
 
   @override
   Widget build(BuildContext context) => ToolPage(
@@ -91,6 +93,7 @@ class RadioPage extends StatelessWidget {
           shareFile: shareFile ?? _defaultShare,
           pasteText: pasteText ?? _defaultPaste,
           copyText: copyText ?? _defaultCopy,
+          pick: pick,
           communitySource: communitySource,
         ),
       );
@@ -102,8 +105,9 @@ class _Body extends StatefulWidget {
   final Future<void> Function(Uint8List, String) shareFile;
   final Future<String?> Function() pasteText;
   final Future<void> Function(String) copyText;
+  final FilePick pick;
   final CommunityPresetSource? communitySource;
-  const _Body({required this.host, required this.tools, required this.shareFile, required this.pasteText, required this.copyText, this.communitySource});
+  const _Body({required this.host, required this.tools, required this.shareFile, required this.pasteText, required this.copyText, required this.pick, this.communitySource});
   @override
   State<_Body> createState() => _BodyState();
 }
@@ -1025,15 +1029,16 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   }
 
   Future<void> _import() async {
-    final choice = await showImportBackupSheet(context, tool: d, pasteText: widget.pasteText);
+    final choice = await showImportBackupSheet(context, tool: d, pasteText: widget.pasteText, pick: widget.pick);
     if (choice == null) return;
-    if (choice.replaceIdentity && _driveBlocks('replacing the radio\'s identity')) {
+    if (choice.replaceIdentity && _driveBlocks('replacing the radio\'s identity') || choice.settings && _driveBlocks('changing the radio\'s settings')) {
       choice.data.wipe();
       return;
     }
-    final r = await d.restoreBackup(choice.data, replaceIdentity: choice.replaceIdentity, typed: choice.typed);
+    final r = await d.restoreBackup(choice.data, replaceIdentity: choice.replaceIdentity, typed: choice.typed, setup: choice.settings ? setup : null);
     choice.data.wipe();
     _toast(r.result);
+    if (mounted) await _load();
   }
 
   Future<void> _reboot() async {

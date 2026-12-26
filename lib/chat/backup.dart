@@ -14,6 +14,7 @@ import '../radio/inbound.dart' show RadioChannel, RadioContact;
 import 'backup_crypto.dart';
 import 'channel_secret.dart';
 import 'db/contact_repository.dart';
+import 'meshcore_config_file.dart' show MeshCoreConfigFile, RadioSettingsBackup;
 import 'models.dart';
 import 'store.dart';
 
@@ -447,10 +448,11 @@ class ChatBackup {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Radio backup (WP12): the radio's own identity key, contact table and channel slots, in ONE passphrase-encrypted file.
+// Radio backup (WP12): the radio's own identity key, settings, contact table and channel slots, in ONE passphrase-encrypted
+// file. The plain file in MeshCore's own format is meshcore_config_file.dart.
 //
-//  * The file only ever exists encrypted (PBKDF2-HMAC-SHA256 600k -> AES-256-GCM, [BackupCrypto]); there is no function that
-//    writes the key in clear. The identity key is the radio: whoever opens the file and has the passphrase can BE this radio.
+//  * This file only ever exists encrypted (PBKDF2-HMAC-SHA256 600k -> AES-256-GCM, [BackupCrypto]). The identity key is the
+//    radio: whoever opens the file and has the passphrase can BE this radio.
 //  * The key is never logged: [RadioBackupData.toString] redacts it, and callers zero the bytes ([RadioBackupData.wipe]) when done.
 //  * Input is untrusted: sizes, counts and hex are checked on the way in; a bad entry is dropped and counted.
 //  * The inner JSON has its own `format`, so a radio backup is not mistaken for a chat backup (and the reverse).
@@ -465,6 +467,9 @@ class RadioBackupData {
   final List<RadioContact> contacts;
   final List<RadioChannel> channels;
 
+  /// Name, radio settings, position and contact settings; null in a backup made before build 154.
+  final RadioSettingsBackup? settings;
+
   /// Entries dropped as invalid when this was read from a file.
   final int skipped;
   RadioBackupData({
@@ -474,6 +479,7 @@ class RadioBackupData {
     this.identityKey,
     this.contacts = const [],
     this.channels = const [],
+    this.settings,
     this.skipped = 0,
   });
 
@@ -516,6 +522,7 @@ abstract final class RadioBackup {
       'createdMs': d.createdMs,
       'radio': {'name': d.radioName, 'publicKey': d.publicKeyHex},
       if (k != null) 'identity': {'privateKey': base64.encode(k)},
+      if (d.settings != null) 'settings': d.settings!.toJson(),
       'contacts': [
         for (final c in d.contacts)
           {
@@ -537,6 +544,12 @@ abstract final class RadioBackup {
       ],
     }));
     return BackupCrypto.encrypt(Uint8List.fromList(plain), passphrase, iterations: iterations, useIsolate: useIsolate);
+  }
+
+  /// Whether [file] is one of our encrypted backups, which needs its passphrase.
+  static bool isLocked(Uint8List file) {
+    final j = MeshCoreConfigFile.read(file);
+    return j != null && BackupCrypto.looksEncrypted(j);
   }
 
   /// Decrypts and validates [file]. Throws [BackupWrongPassphrase] for a wrong passphrase or damage, [BackupFormatException]
@@ -655,6 +668,7 @@ abstract final class RadioBackup {
       identityKey: key,
       contacts: contacts,
       channels: channels,
+      settings: j['settings'] is Map<String, dynamic> ? RadioSettingsBackup.fromJson(j['settings'] as Map<String, dynamic>) : null,
       skipped: skipped,
     );
   }
