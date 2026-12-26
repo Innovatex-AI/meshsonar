@@ -536,6 +536,21 @@ TextStyle numberStyle(BuildContext context, {double size = 30, Color? color, Fon
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
+/// "3×" at the end of a row, as wide as [widest]×, so that the bars beside a list of counts all have one length.
+class CountTimes extends StatelessWidget {
+  final int count, widest;
+  final Key? textKey;
+  const CountTimes(this.count, {super.key, required this.widest, this.textKey});
+  @override
+  Widget build(BuildContext context) {
+    final style = numberStyle(context, size: 22);
+    return Stack(alignment: AlignmentDirectional.centerEnd, children: [
+      ExcludeSemantics(child: Opacity(opacity: 0, child: Text('$widest×', style: style))),
+      Text('$count×', key: textKey, style: style),
+    ]);
+  }
+}
+
 /// A button's words stay centered when large text wraps them onto two lines.
 Widget _centeredLabel(BuildContext context, Set<WidgetState> states, Widget? child) =>
     DefaultTextStyle.merge(textAlign: TextAlign.center, child: child ?? const SizedBox.shrink());

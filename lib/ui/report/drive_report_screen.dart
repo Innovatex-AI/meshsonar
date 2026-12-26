@@ -723,7 +723,7 @@ class _Leaderboard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 12),
-                Text('${x.timesHeard}×', key: ValueKey('report-rep-count-${x.id}'), style: numberStyle(context, size: 22)),
+                CountTimes(x.timesHeard, widest: max, textKey: ValueKey('report-rep-count-${x.id}')),
               ]),
             );
           }),

@@ -18,7 +18,7 @@ import 'theme.dart';
 
 export 'shell/home_shell.dart' show HomeShell;
 export 'shell/shell_controller.dart' show AppTab, MoreItem, toolsItems, NetworkRequest, NetworkSection, ShellController, ShellScope;
-export 'theme.dart' show meshSonarTheme, meshSonarThemeMode, MeshSonarColors, Gap, Corners, numberStyle;
+export 'theme.dart' show CountTimes, meshSonarTheme, meshSonarThemeMode, MeshSonarColors, Gap, Corners, numberStyle;
 
 /// Gives every screen the AppState and rebuilds dependents when it changes.
 class AppScope extends InheritedNotifier<AppState> {
