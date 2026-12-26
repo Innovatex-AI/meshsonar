@@ -20,6 +20,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The Live map without a connection says "Reconnecting…". The longer sentence was cut off after "Live needs a connec".
 - Network explorer: the sheet behind the green check is as tall as its two lines, not half the page. (159 changed it only where a link opens it.)
 - Packet lists and the packet page round a signal as the website does: 11.8 dB on both. The app said 11.75 dB for the same packet.
+- **Trace viewer:** a hop that several repeaters fit is "one of 3 repeaters" on the map. It carried the name of the nearest one while the list below named all.
+- "1 packet", "1 repeater", "1 cell" where the app wrote "1 packets", "1 repeaters", "1 cells" (Overview, Live map, records, leaderboard, My repeaters).
+- Node list check: its days read "Nov 27", not "2026-11-27".
 
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
 

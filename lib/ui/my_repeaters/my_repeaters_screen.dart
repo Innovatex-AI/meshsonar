@@ -327,7 +327,7 @@ class _Summary extends StatelessWidget {
                     ? 'Your repeater is active'
                     : ok == rows.length
                         ? 'All $ok repeaters are active'
-                        : '$ok of ${rows.length} repeaters are active';
+                        : '$ok of ${rows.length} repeaters ${ok == 1 ? 'is' : 'are'} active';
     final figures = [
       _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok),
       _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak),

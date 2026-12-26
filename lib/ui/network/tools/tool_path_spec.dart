@@ -16,7 +16,10 @@ class ToolHopInput {
   final String prefix;
   final ToolNode? node;
   final bool sure;
-  const ToolHopInput({required this.prefix, this.node, this.sure = true});
+
+  /// What the map calls a hop that several repeaters fit: never the name of one of them, because the tool's list names them all.
+  final String? unsure;
+  const ToolHopInput({required this.prefix, this.node, this.sure = true, this.unsure});
 }
 
 /// The spec of [hops] over [nodes]. Pure.
@@ -47,7 +50,7 @@ pl.PathSpec toolPathSpec(List<ToolHopInput> hops, List<StillNode> nodes) {
         certain = false;
       }
     }
-    final name = named?.name ?? at?.name ?? unknownHop;
+    final name = named?.name ?? h.unsure ?? at?.name ?? unknownHop;
     out.add(pl.PathHop(
       n: i + 1,
       name: name.trim().isEmpty ? unknownHop : name.trim(),

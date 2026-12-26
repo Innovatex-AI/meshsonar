@@ -122,6 +122,9 @@ void main() {
       expect(find.textContaining('812 of 1,000'), findsWidgets);
       expect(statText(t, 'Hop codes known'), '812 of 1,000');
       expect(statText(t, 'Match rate'), '81%');
+      final bars = [for (final x in t.widgetList<Text>(find.descendant(of: find.byKey(const Key('gate-days')), matching: find.byType(Text)))) x.data ?? ''];
+      expect(bars, isNotEmpty);
+      expect(bars.where((x) => RegExp(r'^\d{4}-').hasMatch(x)), isEmpty, reason: 'days read as Nov 10, not 2026-11-10');
       // "Updated" in the phone's time (build 77: Findings follows Settings > Time zone; the test phone is EST)
       expect(find.text('Updated Nov 10, 2026, 10:50 PM EST'), findsNWidgets(4));
     });

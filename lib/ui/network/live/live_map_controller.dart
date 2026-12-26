@@ -319,7 +319,7 @@ class LiveMapController extends ChangeNotifier {
       case NetHeartbeat():
         break;
       case NetMissed(:final count, :final refetch):
-        note = 'The stream skipped $count packets; catching up.';
+        note = 'The stream skipped ${_packets(count)}; catching up.';
         if (refetch != null) unawaited(_catchUp(refetch, count));
       case NetReset(:final refetch):
         note = 'The live feed restarted; catching up on the gap.';
@@ -328,15 +328,17 @@ class LiveMapController extends ChangeNotifier {
     _notify();
   }
 
+  static String _packets(int n) => n == 1 ? '1 packet' : '$n packets';
+
   Future<void> _catchUp(String refetch, int? count) async {
     try {
       final ps = await api.refetch(refetch);
       for (final p in ps) {
         _remember(p);
       }
-      note = ps.isEmpty ? null : 'Caught up ${ps.length} packets the stream skipped (listed, not animated).';
+      note = ps.isEmpty ? null : 'Caught up ${_packets(ps.length)} the stream skipped (listed, not animated).';
     } catch (_) {
-      note = count == null ? 'The live feed restarted; the gap could not be loaded.' : 'The stream skipped $count packets; they could not be loaded.';
+      note = count == null ? 'The live feed restarted; the gap could not be loaded.' : 'The stream skipped ${_packets(count)}; ${count == 1 ? 'it' : 'they'} could not be loaded.';
     }
     _notify();
   }
