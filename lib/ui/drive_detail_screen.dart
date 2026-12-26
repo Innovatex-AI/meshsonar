@@ -385,12 +385,9 @@ class _SectionTitle extends StatelessWidget {
     final t = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-      child: Row(children: [
-        Flexible(child: Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          Flexible(child: Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-        ],
+      child: Wrap(spacing: 8, children: [
+        Text(text, style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        if (trailing != null) Text(trailing!, style: t.textTheme.titleMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
       ]),
     );
   }

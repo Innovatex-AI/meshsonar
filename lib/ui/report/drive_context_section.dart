@@ -222,7 +222,7 @@ class _ContextBody extends StatelessWidget {
         summary: '$summary.',
         caption: 'Average per ${(u.temperatureValue(bandWidthC) - u.temperatureValue(0)).round()}-degree band '
             '(${u.temperatureUnit}) of the radio chip temperature; bars show the average noise '
-            'floor above -130 dBm. SNR is the best reply per ping. Few pings in a band = a weak signal.',
+            'floor above -130 dBm. SNR is the best reply per ping. A band with few pings says little.',
         startWithTable: r.tempBands.length < 2,
         table: ChartTable(head: const ['Radio temperature', 'Pings', 'Noise floor (dBm)', 'Best SNR (dB)'], rows: [
           for (final b in r.tempBands) [band(b), '${b.pings}', db(b.meanNoiseDbm), db(b.meanBestSnrDb)],
