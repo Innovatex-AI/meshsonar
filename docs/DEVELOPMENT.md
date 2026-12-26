@@ -258,6 +258,26 @@ Then add a section to [CHANGELOG.md](CHANGELOG.md).
 - [ ] Upload gate passed (below): `scripts/upload_gate.sh` prints `UPLOAD GATE PASSED`.
 - [ ] Tag and push (the maintainer commits; agents working on this repo don't run git).
 
+## One build, every place
+
+The aim is the same build number everywhere: TestFlight (both groups), the App Store, GitHub (Android), Google Play and
+the owner's phone. Set on Dec 26 2026, after 138, 149, 162, 165 and 166 were each stuck behind a different review.
+
+1. **Collect fixes.** They wait on `main` until a build is due. Do not make a build for a single small fix unless it
+   repairs something serious: a crash, lost messages or drives, a security fault, or a screen nobody can use.
+2. **Prove one build**: whole test run, main functions on the iPhone simulator and the Android emulator, then TestFlight
+   and the main functions on a real iPhone over Bluetooth.
+3. **Send that build to every place the same day:** both TestFlight groups, App Review, GitHub, Google Play.
+4. **Read the open reviews before sending anything.** `store.py check` shows the App Store, the Play Console's *Publishing
+   overview > Submission activity* shows Google.
+   - **App Store, still waiting for review:** the build may be swapped. That starts the wait again, so do it once, and
+     only for a build that already passed step 2 on a real iPhone.
+   - **App Store, in review:** leave it. Send the new build the moment the old one is approved.
+   - **Google Play, in review:** never replace it. On Dec 24 2026 replacing 134 with 138 canceled a review that had
+     run for 37 hours. Google's first review of a new app can take seven days or longer.
+5. **Write down the state of each place with the minute** after every release. A build counts as out only where a person
+   can install it.
+
 ## Upload gate (core flows and screenshots before any store upload)
 
 `scripts/release_ios.sh --upload` and `scripts/build_android_release.sh` (the Play `.aab`) run `scripts/upload_gate.sh`
