@@ -154,14 +154,14 @@ class RegionPresetTile extends StatelessWidget {
     String fmt(double v) => v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
     final Widget body;
     if (region == null && s.regionIndex.isNotEmpty) {
-      body = Text('Choose a region on the map to see its preset.', style: muted);
+      body = const Text('Choose a region on the map to see its preset.');
     } else if (!loaded) {
-      body = Text('The region preset has not loaded yet.', style: muted);
+      body = const Text('The region preset has not loaded yet.');
     } else if (preset == null) {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This region has no suggested preset.', style: muted),
+          const Text('This region has no suggested preset.'),
           const SizedBox(height: 4),
           NoPresetNote(regionName: region?.name ?? 'This region', none: s.viewingPresetNone),
         ],
