@@ -619,6 +619,31 @@ void main() {
       expect(rig.rep.neighbours, isEmpty);
     });
 
+    adminTest('a remove whose answer is lost still shows, and remove all goes on after one', (tester) async {
+      final rig = await openAdmin(tester);
+      await openTool(tester, rig, 'neighbours');
+      await tapTab(tester, 'list');
+      expect(rig.rep.neighbours.length, greaterThan(2));
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tapKey(tester, 'neighbour-menu-$north');
+      await tester.tap(find.byKey(const Key('neighbour-remove-$north')));
+      await pumpUntil(tester, () => !rig.controller.neighbours!.any((n) => n.prefixHex == north), rounds: 600);
+      await frames(tester);
+      expect(find.byKey(const Key('neighbour-$north')), findsNothing);
+      expect(rig.rep.received, ['neighbor.remove $north']);
+
+      final left = rig.rep.neighbours.length;
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tester.pump(const Duration(seconds: 5));
+      await tapKey(tester, 'admin-menu');
+      await tester.tap(find.byKey(const Key('neighbours-remove-all')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('remove-all-confirm')));
+      await pumpUntil(tester, () => rig.controller.neighbours!.isEmpty, rounds: 900);
+      expect(rig.rep.neighbours, isEmpty);
+      expect(rig.rep.received.length, 1 + left);
+    });
+
     adminTest('none: says why', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.neighbours.clear());
       await openTool(tester, rig, 'neighbours');

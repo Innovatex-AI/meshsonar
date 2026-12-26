@@ -625,12 +625,23 @@ class RepeaterAdminController extends ChangeNotifier {
 
   /// The Neighbors card. Newest / Strongest only sorts what is already on the phone.
   Future<void> loadNeighbours() => _pull('neighbours', () => session.readNeighbours(order: 0), (l) => neighbours = l);
+
   /// Takes one repeater off its neighbor list; it comes back when it is heard again.
   Future<ConsoleResult> removeNeighbour(RepeaterNeighbour n) async {
     final r = await session.console('neighbor.remove ${n.prefixHex}', confirmed: true);
     if (r is ConsoleReply && parseReply(r.text).kind != ReplyKind.error && parseReply(r.text).kind != ReplyKind.unsupported) {
       neighbours = [for (final x in neighbours ?? const <RepeaterNeighbour>[]) if (x.prefixHex != n.prefixHex) x];
       _changed();
+    } else if (r is ConsoleRefused && r.sent) {
+      // Only the answer may be lost: the list must show what the repeater has now.
+      try {
+        final now = await session.readNeighbours(order: 0);
+        neighbours = now;
+        _changed();
+        return now.any((x) => x.prefixHex == n.prefixHex) ? const ConsoleRefused('No answer, and it is still on the list. Try again.', sent: true) : const ConsoleReply('OK');
+      } on AdminException {
+        return r;
+      }
     }
     return r;
   }

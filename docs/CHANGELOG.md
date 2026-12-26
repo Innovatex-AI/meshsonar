@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - A password save whose answer got lost says to save again. It said to refresh, and a password cannot be read.
 - A wait of more than five seconds shows under the title with its seconds and the try. A save on a slow link was a bare spinner for up to a minute.
 - A region change whose answer got lost reads the list again and shows what the repeater has. The page kept the old state, although the change had worked.
+- The same when a neighbor is removed. Remove all neighbors also stopped at the first lost answer; it goes on now.
 - A new identity key whose answer got lost: the page keeps the keys and says to save again. The message left after five seconds, and with it the only hint to keep them.
 - Version keeps the answer on its row. The message left after five seconds.
 - Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
