@@ -12,6 +12,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/colour_palette.dart';
 import 'package:meshsonar/core/coverage_v2.dart';
 import 'package:meshsonar/ui/map/coverage_bands.dart';
+import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/coverage_tiles_layer.dart';
 
 const _meta = CoverageMeta(hexFromZoom: 13, predictedFromZoom: 8, version: 7);
@@ -235,5 +236,40 @@ void main() {
       expect(measured, lessThanOrEqualTo(3), reason: 'only the tiles in view (and what was already on the wire)');
       expect(store.has(key(CoverageTileLayer.measured, 8)) && store.has(key(CoverageTileLayer.measured, 9)), isTrue);
     });
+  });
+
+  testWidgets('the whole map in a dead spot: it says so with Retry, and Retry brings the coverage back (build 160)', (t) async {
+    var up = false;
+    late CoverageTileStore store;
+    late StateSetter page;
+    store = CoverageTileStore(
+      CoverageV2Client(Uri.parse('https://x.test'), client: MockClient((r) async => up ? http.Response.bytes(Uint8List.fromList([1]), 200) : throw http.ClientException('no route'))),
+      decode: (b, l, z, x, y) async => _tile(z, x, y),
+    )..onOfflineChanged = () => page(() {}); // what AppState does
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(builder: (context, set) {
+          page = set;
+          return CoverageMap(
+            pings: const [],
+            showTiles: false,
+            fallbackCenter: _centre,
+            legend: const SizedBox(width: 40, height: 36),
+            onLayers: () {},
+            coverageV2: CoverageV2Inputs(tiles: store, meta: _meta, drawTiles: !store.offline),
+          );
+        }),
+      ),
+    ));
+    await t.pumpAndSettle();
+    expect(store.offline, isTrue);
+    expect(find.text("Couldn't load coverage"), findsOneWidget);
+    up = true;
+    await t.tap(find.byKey(const Key('map-status-retry')));
+    await t.pumpAndSettle();
+    expect(store.offline, isFalse);
+    expect(store.fetched, greaterThan(0));
+    expect(find.text("Couldn't load coverage"), findsNothing);
+    await t.pumpWidget(const SizedBox());
   });
 }

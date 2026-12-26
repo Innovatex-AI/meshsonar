@@ -75,12 +75,8 @@ String byteValueText(Object? v) {
   return '$v';
 }
 
-/// "4.5 dB", or "no reading". Two decimals at most, trailing zeros trimmed (11.8, 1.75, 10): the server's numbers
-/// are 32-bit floats, which print as "11.800000190734863" when left alone.
-String snrText(double? v) => v == null ? 'no reading' : '${trimDecimals(v)} dB';
-
-/// An average signal: one decimal, since an average is not a radio's quarter-dB reading.
-String avgSnrText(double? v) => v == null ? 'no reading' : '${trimDecimals(v, places: 1)} dB';
+/// "4.5 dB", or "no reading". One decimal at most, as in the website's packet list (11.75 is 11.8 on both), trailing zeros trimmed.
+String snrText(double? v) => v == null ? 'no reading' : '${trimDecimals(v, places: 1)} dB';
 
 /// A number with at most [places] decimals and no trailing zeros: 11.8, 1.75, 10, -6.8.
 String trimDecimals(double v, {int places = 2}) {

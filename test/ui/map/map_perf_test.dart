@@ -142,7 +142,7 @@ void main() {
     // Android reports every network capability change; each reset took the base map off the map and stranded the tiles
     // still being drawn (vector_map_tiles hands the new layer the old, cancelled image stream).
     final src = File('lib/ui/map/coverage_map.dart').readAsStringSync();
-    expect(src, contains('if (online && wasOffline) _tileReset.add(null);'));
+    expect(src, matches(RegExp(r'if \(online && wasOffline\) \{\s*_tileReset\.add\(null\);')));
     expect(src, isNot(contains('if (online) _tileReset.add(null);')));
   });
 }

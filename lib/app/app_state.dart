@@ -937,13 +937,14 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       _cv2?.close();
       _cv2 = coverageV2ClientFactory(client.baseUrl);
       _cv2Server = server;
+      _tileStore?.onOfflineChanged = null;
       _tileStore = null;
     }
     return _cv2!;
   }
 
   /// Decoded coverage tiles, shared by every map of the app.
-  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client, disk: coverageTileDiskCache);
+  CoverageTileStore get coverageTiles => _tileStore ??= CoverageTileStore(coverageV2Client, disk: coverageTileDiskCache)..onOfflineChanged = notifyListeners;
 
   CoverageMeta? _coverageMetaV2;
 
@@ -5151,6 +5152,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @override
   void dispose() {
     _radioBatteryTimer?.cancel();
+    _tileStore?.onOfflineChanged = null;
     _radioProof?.dismiss(); // an unanswered "Is that you?" stops waiting
     removeListener(_meshTrackSync);
     ChatWiring.controller.removeListener(_meshTrackChat);
