@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/ui/design/map_panel.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart' show CoverageMap;
 import 'package:http/http.dart' as http;
@@ -423,7 +424,7 @@ void main() {
             'index': i,
             'prefix': p,
             'confidence': 'unique',
-            'node': {'key': '$p${'0' * 62}', 'name': 'Node $p', 'role': 'repeater'},
+            'node': {'key': '$p${'0' * 62}', 'name': 'Node $p with a long name on two lines', 'role': 'repeater'},
             'position': {'lat': lat, 'lon': lon},
             'candidatesTotal': 1,
             'evidence': <String>[],
@@ -443,6 +444,11 @@ void main() {
       await tester.tap(find.byKey(const Key('path-chip-1')));
       await tester.pump();
       expect({for (final l in drawn()) l.$1}, {1});
+      // One path makes the panel taller: the whole path still stands above it (seen covered on an iPhone in build 156).
+      await tester.pump(const Duration(seconds: 1));
+      final map = find.byType(FlutterMap).first;
+      final south = tester.getTopLeft(map).dy + tester.widget<FlutterMap>(map).mapController!.camera.latLngToScreenOffset(const LatLng(40.0, -83.0)).dy;
+      expect(south, lessThan(tester.getRect(find.byKey(const Key('map-panel-live.focus'))).top - 35), reason: 'room for the name under the pin');
       await tester.tap(find.byKey(const Key('paths-all')));
       await tester.pump(const Duration(seconds: 1));
       expect({for (final l in drawn()) l.$1}, {1, 2});

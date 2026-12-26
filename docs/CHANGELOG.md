@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The color key of a saved drive stands under its map. It covered part of the drive.
 - Ping timing gives its reasons in words, not codes like "discover_gap", and says why it counts more than the pings.
 - Planner: "Saving…" goes when the plan is saved. Coverage goes to the spot you just added, and no longer offers a second button for the same spot.
+- Live map: with one path of a packet picked, the whole path stands above the panel. The panel grew and covered the sender (seen on an iPhone).
 - "Keep messages: Forever" says that every message stays. It said older ones are deleted.
 
 ## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters, words
