@@ -3,10 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+154] — 2026-12-25 — Backups other MeshCore apps can open
+## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
-- **Export backup makes a MeshCore config file**, the plain JSON file MeshCore's own app exports and imports: name, radio settings, position,
-  contact settings, channels and contacts. The identity key goes in only when "Include the identity key" is on, with a warning. "Locked with a
+- **Export backup makes a MeshCore config file**, the layout of the plain JSON file MeshCore's own app exports: name, radio settings, position,
+  contact settings, channels and contacts. Not yet opened in that app, so the page does not promise it. The identity key goes in only when "Include the identity key" is on, with a warning. "Locked with a
   passphrase" is the encrypted file as before, and now holds the settings too (`lib/chat/meshcore_config_file.dart`, docs/DATA_MODEL.md).
 - **Import backup opens both.** Choose a file or paste it; a locked one asks for its passphrase. It shows what is inside first, and changing this
   radio's settings or identity are two separate switches. The page shows the restored values without being opened again.
