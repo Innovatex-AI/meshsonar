@@ -388,7 +388,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
         ],
       ),
       body: regions.isEmpty
-          ? const EmptyState(icon: Icons.map_outlined, title: 'No regions loaded yet', body: 'Connect to the internet once and they are remembered.')
+          ? const EmptyState(icon: Icons.map_outlined, title: 'No regions loaded yet', body: 'The list loads as soon as the phone is online.')
           : Column(children: [
               if (regions.length > 8)
                 Padding(

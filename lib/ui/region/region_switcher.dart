@@ -67,6 +67,13 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
   List<_Row> _rows = const [];
 
   @override
+  void initState() {
+    super.initState();
+    // Opened with nothing to pick: ask for the list at once, not at the next try.
+    if (!widget.state.regionIndexLoaded && widget.state.regionIndexOffline) unawaited(widget.state.refreshRegionIndex());
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -216,7 +223,7 @@ class _RegionSwitcherSheetState extends State<RegionSwitcherSheet> {
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(index.isEmpty
-                              ? 'No regions loaded yet. Connect to the internet once and they will be remembered.'
+                              ? 'No regions loaded yet. The list loads as soon as the phone is online.'
                               : 'No region matches "$_query". Try a city, a country or a three-letter code.'),
                           if (index.isNotEmpty)
                             TextButton(key: const Key('region-search-reset'), onPressed: _clearSearch, child: const Text('Show every region')),

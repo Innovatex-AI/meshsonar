@@ -1434,6 +1434,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     await _regionIndexService.refresh();
     final regionErr = _regionIndexService.lastError;
     if (regionErr != null) diagnostics.add('Fetching regions-index failed: $regionErr');
+    _retryEmptyRegionIndex();
     // The index may have just changed (first fetch, or a different index than the cache): re-check the best fix.
     final best = _phoneFix?.fix ?? _lastRegionFix;
     if (best != null) _updateRegion(best, live: false);
@@ -1823,6 +1824,34 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @visibleForTesting
   void debugOnBackground() => _onForeground(false);
 
+  Timer? _regionRetry;
+
+  /// False after dispose (a fetch still under way must not start another timer), and in tests, which must end with no timer.
+  @visibleForTesting
+  bool retryEmptyRegions = true;
+
+  /// How often a phone that has never held a region list (first start without internet) asks for it again.
+  static const Duration emptyRegionRetry = Duration(seconds: 30);
+
+  /// Without a region list there is no map, no repeater and no region to pick, and it was asked for only at launch and on
+  /// coming back to the front: a phone that found its internet meanwhile stayed empty. While nothing has loaded, ask again
+  /// every [emptyRegionRetry]; after an answer that was an error, not before the server's pause is over.
+  void _retryEmptyRegionIndex() {
+    _regionRetry?.cancel();
+    _regionRetry = null;
+    if (!retryEmptyRegions || regionIndexLoaded || _regionIndexService.lastError == null) return;
+    var wait = emptyRegionRetry;
+    final until = _regionIndexService.backoffUntil;
+    if (_regionIndexService.lastErrorStatus != null && until != null) {
+      final left = until.difference(services.clock());
+      if (left > wait) wait = left;
+    }
+    _regionRetry = Timer(wait, () {
+      // Behind, nothing is asked; coming back to the front asks at once.
+      if (AppForeground.inForeground) unawaited(refreshRegionIndex());
+    });
+  }
+
   void _onForeground(bool fg) {
     if (fg) unawaited(repeaterReadings.flush());
     AppForeground.set(fg); // the radio layer's safety poll and other pure-Dart cadences follow it (battery plan A7)
@@ -1839,7 +1868,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
     if (_unsaved.isNotEmpty) unawaited(retryUnsaved());
     unawaited(_retryPendingUploads());
     unawaited(syncRepeaterLists(SyncTrigger.resume));
-    unawaited(_refreshRegionIndexIfDue());
+    unawaited(regionIndexLoaded || _regionIndexService.lastErrorStatus != null ? _refreshRegionIndexIfDue() : refreshRegionIndex());
   }
 
   /// How often a phone outside every known region asks the server for the region list again.
@@ -5152,6 +5181,8 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   @override
   void dispose() {
     _radioBatteryTimer?.cancel();
+    _regionRetry?.cancel();
+    retryEmptyRegions = false;
     _tileStore?.onOfflineChanged = null;
     _radioProof?.dismiss(); // an unanswered "Is that you?" stops waiting
     removeListener(_meshTrackSync);

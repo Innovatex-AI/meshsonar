@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+164] — 2026-12-26 — First start without internet
+
+- The region list loads by itself once the phone is online: every 30 seconds while the app has none, and at once when "Choose a region" is opened. It was asked for only at
+  launch and on coming back to the app, so a phone set up without signal showed an empty map until it was left and opened again.
+
 ## [1.0.26+163] — 2026-12-26 — Map labels above the panel
 
 - Map, an opened repeater, cell or ping: names and signals end above its panel. One at the lower edge was half covered by the panel's header.
