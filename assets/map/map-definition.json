@@ -2065,8 +2065,8 @@
         "numbers": {
           "light": [
             "#FFFFFF",
-            "#FFFFFF",
-            "#FFFFFF",
+            "#0D1117",
+            "#0D1117",
             "#FFFFFF",
             "#FFFFFF",
             "#FFFFFF"
@@ -2076,7 +2076,7 @@
             "#0D1117",
             "#0D1117",
             "#0D1117",
-            "#FFFFFF",
+            "#0D1117",
             "#FFFFFF"
           ]
         },
@@ -3676,5 +3676,5 @@
       }
     }
   },
-  "version": "202ef726"
+  "version": "1d422cec"
 }

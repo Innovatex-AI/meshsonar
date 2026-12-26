@@ -432,7 +432,7 @@ class PathChipsPainter extends CustomPainter {
       // How many paths a shared line stands for: plain, so it is never taken for a path's own number.
       final count = c.slot == kSharedSlot, ink = count ? (fill: halo, number: Color(multiPathStyle().stop(dark: dark))) : pathInk(c.slot, dark: dark);
       final tp = TextPainter(
-        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: c.stop ? ink.fill : ink.number)),
+        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: c.stop ? Color(multiPathStyle().stop(dark: dark)) : ink.number)),
         textDirection: TextDirection.ltr,
       )..layout();
       final w = math.max(20.0, tp.width + 11), box = RRect.fromRectAndRadius(Rect.fromCenter(center: c.at, width: w, height: 20), const Radius.circular(10));
