@@ -578,10 +578,11 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Settings a screen shows for this node.
   List<SettingDef> get visibleSettings => [
         for (final d in repeaterSettings)
-          if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key) && !(d.key == 'af' && !_oldDutyCycle) && !(d.key == 'advert.loc' && settings[d.key]?.state == ReadState.unsupported)) d,
+          if ((!isRoom || _roomHas(d)) && _hasFirmwareFor(d.key) && !(d.key == 'af' && !_oldDutyCycle)) d,
       ];
 
-  /// The airtime factor and the duty cycle are one setting: `af` is what firmware before 1.15 calls it. Never both on the page.
+  /// The airtime factor and the duty cycle are one setting: `af` is what firmware before 1.15 calls it, shown under the
+  /// duty cycle once the repeater says that it does not have that one.
   bool get _oldDutyCycle => !gateByFirmware || !_hasFirmwareFor('dutycycle') || settings['dutycycle']?.state == ReadState.unsupported;
 
   /// The first firmware version (major, minor) that has each setting. Unknown keys exist everywhere.

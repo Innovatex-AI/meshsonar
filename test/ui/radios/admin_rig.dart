@@ -130,11 +130,12 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     double w = 390,
     double h = 3000,
     bool dark = false,
+    bool gateByFirmware = false,
     double textScale = 1.0,
     KnownPlace Function(String)? places,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
-  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, reply: const Duration(milliseconds: 1500))))!;
+  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, gateByFirmware: gateByFirmware, reply: const Duration(milliseconds: 1500))))!;
   _lastRig = rig;
   addTearDown(() async {
     await tester.runAsync(() => rig.link.close());
