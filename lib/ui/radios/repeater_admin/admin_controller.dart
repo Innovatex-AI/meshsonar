@@ -202,7 +202,7 @@ class RepeaterAdminController extends ChangeNotifier {
     _second?.cancel();
     session
       ..onTry = null
-      ..cancelRequest();
+      ..cancelRequest(_left);
     session.dispose();
     super.dispose();
   }
@@ -408,9 +408,11 @@ class RepeaterAdminController extends ChangeNotifier {
     return _tail = _running[id] = run();
   }
 
+  static const _left = 'No answer yet when you left the page.';
+
   void _endPulls() {
     _visit++;
-    session.cancelRequest();
+    session.cancelRequest(_left);
     _wanted.clear();
     _pulls.clear();
     _running.clear();

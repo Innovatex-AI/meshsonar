@@ -124,7 +124,7 @@ abstract final class AppSymbols {
   // Repeater login and admin
   static const eye = AppSymbol('eye', CupertinoIcons.eye, Icons.visibility_outlined);
   static const eyeSlash = AppSymbol('eye.slash', CupertinoIcons.eye_slash, Icons.visibility_off_outlined);
-  static const key = AppSymbol('key', CupertinoIcons.lock_rotation, Icons.key_outlined);
+  static const key = AppSymbol('key', Icons.key_outlined, Icons.key_outlined);
   static const terminal = AppSymbol('chevron.left.forwardslash.chevron.right', CupertinoIcons.chevron_left_slash_chevron_right, Icons.terminal);
   static const shield = AppSymbol('shield', CupertinoIcons.shield, Icons.shield_outlined);
   static const mappin = AppSymbol('mappin.and.ellipse', CupertinoIcons.map_pin_ellipse, Icons.place_outlined);
