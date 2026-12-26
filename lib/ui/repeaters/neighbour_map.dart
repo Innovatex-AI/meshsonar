@@ -122,7 +122,7 @@ class NeighbourMap extends StatelessWidget {
         // A new list of places is framed again (a radio reads its neighbors page by page).
         key: ValueKey(points.map((p) => '${p.latitude},${p.longitude}').join(' ')),
         center: points.first,
-        fit: repeaterMapFit(context, points),
+        fit: repeaterMapFit(context, points, full: interaction == MapPreviewInteraction.edit),
         interaction: interaction,
         tiles: stillMapTiles(tiles),
         overlays: [
@@ -139,22 +139,19 @@ class NeighbourMap extends StatelessWidget {
             for (final (i, n) in bySignal.reversed)
               Marker(
                 point: n.point!,
-                width: kMarkerTarget,
-                height: kMarkerTarget,
-                child: Semantics(
-                  button: true,
+                width: LookTapTarget.box,
+                height: LookTapTarget.box,
+                child: LookTapTarget(
+                  key: Key('neighbour-pin-$i'),
+                  role: 'repeater',
                   label: [
                     n.name,
                     if (n.snrDb != null) 'signal ${neighbourSignalText(n.snrDb!).replaceAll(' · ', ', ')}',
                     if (_distance(n, units) case final d?) '$d away',
                     if (n.heardAgo != null) 'heard ${relativeDuration(n.heardAgo!)}',
                   ].join(', '),
-                  child: GestureDetector(
-                    key: Key('neighbour-pin-$i'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _show(context, n, _distance(n, units)),
-                    child: Center(child: LookMarker(role: 'repeater', freshness: _freshness(n.heardAgo))),
-                  ),
+                  onTap: () => _show(context, n, _distance(n, units)),
+                  child: LookMarker(role: 'repeater', freshness: _freshness(n.heardAgo)),
                 ),
               ),
             if (self != null)

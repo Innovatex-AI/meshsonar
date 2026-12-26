@@ -119,32 +119,69 @@ class MapControlColumn extends StatelessWidget {
               MapControlButton(key: const Key('map-more'), label: "Map actions: What's here, Meet here", onPressed: onMore, icon: const Icon(Icons.more_horiz_rounded)),
               const SizedBox(width: kControlGap),
             ],
-            MapControlButton(key: const Key('drive-map-layers'), label: 'Map layers', onPressed: onLayers, icon: const Icon(Icons.layers_rounded)),
+            MapLayersButton(onPressed: onLayers),
           ],
         ),
         const SizedBox(height: kControlGap),
-        MapControlButton(
-          key: const Key('map-recenter'),
-          visible: recenterVisible,
-          label: locating ? 'Finding your location' : recenterLabel(recenterMode),
-          onPressed: onRecenter,
-          icon: Stack(alignment: Alignment.center, children: [
-            Icon(switch (recenterMode) {
-              RecenterMode.notFollowing || RecenterMode.locate => Icons.near_me_outlined,
-              RecenterMode.followingNorthUp || RecenterMode.locateFollowing => Icons.near_me,
-              RecenterMode.followingHeadingUp => Icons.navigation_rounded,
-              RecenterMode.showWhole => Icons.fit_screen_rounded,
-            }),
-            if (locating)
-              SizedBox(
-                key: const Key('map-locating'),
-                width: kControlButton - 8,
-                height: kControlButton - 8,
-                child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
-              ),
-          ]),
-        ),
+        MapLocationButton(mode: recenterMode, visible: recenterVisible, locating: locating, onPressed: onRecenter),
       ],
     );
   }
+}
+
+/// The two buttons every other full map has ([PageMapControls]): the main map's Layers, and its location button under it.
+class MapLayerLocationButtons extends StatelessWidget {
+  final VoidCallback onLayers, onLocate;
+  final bool locating;
+  const MapLayerLocationButtons({super.key, required this.onLayers, required this.onLocate, this.locating = false});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('map-control-column'),
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      MapLayersButton(onPressed: onLayers),
+      const SizedBox(height: kControlGap),
+      MapLocationButton(mode: RecenterMode.locate, locating: locating, onPressed: onLocate),
+    ],
+  );
+}
+
+class MapLayersButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const MapLayersButton({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) =>
+      MapControlButton(key: const Key('drive-map-layers'), label: 'Map layers', onPressed: onPressed, icon: const Icon(Icons.layers_rounded));
+}
+
+class MapLocationButton extends StatelessWidget {
+  final RecenterMode mode;
+  final bool visible, locating;
+  final VoidCallback onPressed;
+  const MapLocationButton({super.key, required this.mode, this.visible = true, this.locating = false, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => MapControlButton(
+    key: const Key('map-recenter'),
+    visible: visible,
+    label: locating ? 'Finding your location' : MapControlColumn.recenterLabel(mode),
+    onPressed: onPressed,
+    icon: Stack(alignment: Alignment.center, children: [
+      Icon(switch (mode) {
+        RecenterMode.notFollowing || RecenterMode.locate => Icons.near_me_outlined,
+        RecenterMode.followingNorthUp || RecenterMode.locateFollowing => Icons.near_me,
+        RecenterMode.followingHeadingUp => Icons.navigation_rounded,
+        RecenterMode.showWhole => Icons.fit_screen_rounded,
+      }),
+      if (locating)
+        SizedBox(
+          key: const Key('map-locating'),
+          width: kControlButton - 8,
+          height: kControlButton - 8,
+          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.fromTheme(Theme.of(context)).accent),
+        ),
+    ]),
+  );
 }

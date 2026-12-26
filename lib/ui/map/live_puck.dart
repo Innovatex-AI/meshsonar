@@ -790,3 +790,28 @@ class _PuckPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PuckPainter old) => true;
 }
+
+/// The phone on a map with no drive running: the main map's dot. A layer for a FlutterMap's children.
+class YouAreHere extends StatelessWidget {
+  final LatLng at;
+  const YouAreHere({super.key, required this.at});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: MarkerLayer(markers: [
+      Marker(
+        point: at,
+        width: 56,
+        height: 56,
+        child: _PuckMark(
+          color: Theme.of(context).colorScheme.primary,
+          outline: Colors.white,
+          angle: null,
+          weak: false,
+          weakColor: MeshSonarColors.of(context).warning,
+          fromCompass: false,
+        ),
+      ),
+    ]),
+  );
+}

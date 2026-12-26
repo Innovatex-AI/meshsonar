@@ -272,24 +272,11 @@ void main() {
       expect(result, const LatLng(39.9612, -83.0041));
     });
 
-    testWidgets('satellite, and "Where I am" with no location', (t) async {
-      await open(t);
-      expect(find.text('© OpenStreetMap'), findsOneWidget);
-      await t.tap(k('location-satellite'));
-      await t.pumpAndSettle();
-      expect(find.textContaining('USGS'), findsOneWidget, reason: 'the imagery is credited');
-      await t.tap(k('location-here'));
-      await t.pump();
-      expect(find.text('No location yet. Move the map instead.'), findsOneWidget);
-      await t.pump(const Duration(seconds: 10));
-      await t.pumpAndSettle();
-    });
-
     testWidgets('2x text, light and dark, and on its side: no overflow, targets of 48', (t) async {
       for (final dark in [true, false]) {
         await open(t, lat: 40.05, lon: -82.9, scale: 2, dark: dark);
         expect(t.takeException(), isNull);
-        for (final id in ['satellite', 'here', 'zoom-in', 'zoom-out', 'use', 'cancel']) {
+        for (final id in ['zoom-in', 'zoom-out', 'use', 'cancel']) {
           expect(t.getSize(k('location-$id')).height, greaterThanOrEqualTo(48), reason: id);
         }
         t.view.physicalSize = const Size(844 * 3, 390 * 3);
@@ -303,21 +290,21 @@ void main() {
       }
     });
 
-    testWidgets('with no position it starts at the phone, and "Where I am" goes back there without asking', (t) async {
+    testWidgets('with no position it starts at the phone; the location button goes back there and says how old it is', (t) async {
       final h = Harness();
       await h.state.init();
       await t.pumpWidget(AppScope(state: h.state, child: MaterialApp(theme: meshSonarTheme(Brightness.dark), home: const LocationPicker(name: 'Easton'))));
       await t.pump();
       final phone = h.state.phoneFix!.fix.lat.toStringAsFixed(5);
       expect(text(t, 'location-lat'), phone);
+      expect(k('drive-map-layers'), findsOneWidget);
       h.clockNow = h.clockNow.add(const Duration(hours: 1));
       await t.enterText(k('location-lat'), '41');
       await t.pump();
-      await t.tap(k('location-here'));
+      await t.tap(k('map-recenter'));
       await t.pump();
       expect(text(t, 'location-lat'), phone);
       expect(find.textContaining('Last known location'), findsOneWidget);
-      expect(h.state.locateAsked, isFalse);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 40));
     });

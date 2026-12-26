@@ -16,6 +16,7 @@ import '../design/adaptive_tiles.dart' show largeAccessibilityText;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
 import '../design/tokens.dart';
+import '../map/look_marker.dart' show LookTapTarget;
 import '../map/map_preview.dart';
 import '../map/node_symbol.dart';
 import '../tools/tools_host.dart';
@@ -185,7 +186,7 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
 
   Widget _mapOf(BuildContext context, List<Contact> shown) {
     final pts = [for (final c in shown) LatLng(c.lat!, c.lon!)];
-    final fit = pts.length < 2 ? null : CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.all(48), maxZoom: 14);
+    final fit = pts.length < 2 ? null : CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.fromLTRB(48, 48, 76, 48), maxZoom: 14);
     return Semantics(
       label: '${shown.length} contacts on a map',
       hint: 'Press and hold to set your radio\'s position',
@@ -205,15 +206,15 @@ class _ContactsMapScreenState extends State<ContactsMapScreen> {
               for (final c in shown)
                 Marker(
                   point: LatLng(c.lat!, c.lon!),
-                  width: 44,
-                  height: 44,
-                  child: Semantics(
-                    button: true,
+                  width: LookTapTarget.box,
+                  height: LookTapTarget.box,
+                  child: LookTapTarget(
+                    key: Key('contacts-map-pin-${c.publicKey.substring(0, 8)}'),
+                    role: contactMapRole(c.type),
                     label: c.displayName,
-                    child: GestureDetector(
-                      key: Key('contacts-map-pin-${c.publicKey.substring(0, 8)}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _open(context, c),
+                    onTap: () => _open(context, c),
+                    child: SizedBox.square(
+                      dimension: 44,
                       child: Stack(alignment: Alignment.center, children: [
                         NodeSymbol(role: contactMapRole(c.type)),
                         if (c.favourite)

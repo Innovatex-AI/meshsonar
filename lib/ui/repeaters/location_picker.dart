@@ -1,22 +1,17 @@
 // Pick where a repeater is: a full-screen map that moves under a fixed pin, or typed coordinates. It only returns the point; nothing is
-// sent or saved here. "Where I am" uses the location the app already has and never asks for a permission.
+// sent or saved here. Layers and location are the buttons of every map (map/page_map_controls.dart), with zoom above them.
 //
-// Keys: 'location-picker', 'location-pin', 'location-here', 'location-satellite', 'location-zoom-in', 'location-zoom-out', 'location-lat',
+// Keys: 'location-picker', 'location-pin', 'location-zoom-in', 'location-zoom-out', 'location-lat',
 // 'location-lon', 'location-use', 'location-cancel'.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../app/app_state.dart';
-import '../../core/map_styles.dart' show BaseMapStyle;
 import '../../core/privacy_zones.dart' show wrapLon;
 import '../app.dart' show AppScope;
 import '../design/app_surfaces.dart' show showAppToast;
 import '../design/app_symbols.dart';
 import '../design/tokens.dart';
-import '../map/active_map_definition.dart';
 import '../map/map_preview.dart';
 import '../map/overlays/map_controls.dart' show MapControlButton;
 import '../map/region_center.dart';
@@ -51,12 +46,8 @@ class _LocationPickerState extends State<LocationPicker> {
   final FocusNode _latFocus = FocusNode(), _lonFocus = FocusNode();
   late LatLng _point;
   late double _zoom;
-  bool _started = false, _satellite = false;
+  bool _started = false;
   String? _latError, _lonError;
-
-  /// While "Where I am" waits for a newer fix.
-  AppState? _following;
-  Timer? _followFor;
 
   @override
   void didChangeDependencies() {
@@ -74,13 +65,11 @@ class _LocationPickerState extends State<LocationPicker> {
             : (region ?? continentalCenter, region == null ? continentalZoom : 10);
     _point = at;
     _zoom = zoom.toDouble();
-    _satellite = BaseMapStyle.parse(s?.settings.baseMapStyle).isSatellite;
     _write();
   }
 
   @override
   void dispose() {
-    _stopFollowing();
     _map.dispose();
     _lat.dispose();
     _lon.dispose();
@@ -97,7 +86,6 @@ class _LocationPickerState extends State<LocationPicker> {
 
   void _moved(MapCamera cam, bool byHand) {
     if (!byHand) return;
-    _stopFollowing();
     if (_latFocus.hasFocus || _lonFocus.hasFocus) FocusManager.instance.primaryFocus?.unfocus();
     double r(double v) => double.parse(v.toStringAsFixed(5));
     setState(() {
@@ -107,7 +95,6 @@ class _LocationPickerState extends State<LocationPicker> {
   }
 
   void _typed() {
-    _stopFollowing();
     for (final c in [_lat, _lon]) {
       if (parsePair(c.text) case final both?) {
         _lat.text = '${both.$1}';
@@ -132,46 +119,17 @@ class _LocationPickerState extends State<LocationPicker> {
 
   void _zoomBy(double by) => _map.move(_map.camera.center, (_map.camera.zoom + by).clamp(2, 18));
 
-  void _here() {
-    final s = AppScope.maybeOf(context);
-    if (s?.phoneFix == null) return showAppToast(context, 'No location yet. Move the map instead.');
-    _stopFollowing();
-    _goToPhone(s!);
-    if (s.phoneFixNote case final note?) {
-      showAppToast(context, note);
-      s.refreshOldFix();
-      _following = s..addListener(_onFix);
-      _followFor = Timer(const Duration(seconds: 30), _stopFollowing);
-    }
-  }
-
-  void _goToPhone(AppState s) {
-    final f = s.phoneFix!.fix;
+  /// The location button: the pin is where the phone is. An old position says its age until a newer one moves the map again.
+  void _located(LatLng at) {
     setState(() {
-      _point = LatLng(f.lat, f.lon);
+      _point = at;
       _write();
     });
-    _map.move(_point, _map.camera.zoom < 16 ? 16 : _map.camera.zoom);
-  }
-
-  void _onFix() {
-    final s = _following;
-    if (!mounted || s == null || s.phoneFixNote != null) return;
-    _stopFollowing();
-    _goToPhone(s);
-  }
-
-  void _stopFollowing() {
-    _followFor?.cancel();
-    _following?.removeListener(_onFix);
-    _following = null;
+    if (AppScope.maybeOf(context)?.phoneFixNote case final note?) showAppToast(context, note);
   }
 
   @override
   Widget build(BuildContext context) {
-    final offered = BaseMapStyle.availableFor(ActiveMapDefinition.current).contains(BaseMapStyle.satellite);
-    final saved = BaseMapStyle.parse(AppScope.maybeOf(context)?.settings.baseMapStyle);
-    final style = _satellite && offered ? BaseMapStyle.satellite : (saved.isSatellite ? BaseMapStyle.chart : saved);
     final map = Stack(children: [
       Positioned.fill(
         child: MapPreview(
@@ -180,30 +138,19 @@ class _LocationPickerState extends State<LocationPicker> {
           zoom: _zoom,
           interaction: MapPreviewInteraction.edit,
           tiles: stillMapTiles(widget.tiles),
-          style: style,
           onPositionChanged: _moved,
+          locateZoom: 16,
+          onLocated: _located,
+          moreButtons: [
+            MapControlButton(key: const Key('location-zoom-in'), icon: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false), label: 'Zoom in', onPressed: () => _zoomBy(1)),
+            MapControlButton(key: const Key('location-zoom-out'), icon: const AppSymbolIcon(AppSymbols.minus, scaleWithText: false), label: 'Zoom out', onPressed: () => _zoomBy(-1)),
+          ],
         ),
       ),
       Positioned.fill(
         child: IgnorePointer(
           child: ExcludeSemantics(child: CustomPaint(key: const Key('location-pin'), painter: _PinPainter(Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.surface))),
         ),
-      ),
-      Positioned(
-        right: Gap.m,
-        top: Gap.m,
-        child: Column(mainAxisSize: MainAxisSize.min, spacing: Gap.s, children: [
-          if (offered)
-            MapControlButton(
-              key: const Key('location-satellite'),
-              icon: AppSymbolIcon(_satellite ? AppSymbols.map : AppSymbols.globe, scaleWithText: false),
-              label: _satellite ? 'Show the road map' : 'Show the satellite view',
-              onPressed: () => setState(() => _satellite = !_satellite),
-            ),
-          MapControlButton(key: const Key('location-here'), icon: const AppSymbolIcon(AppSymbols.location, scaleWithText: false), label: 'Where I am', onPressed: _here),
-          MapControlButton(key: const Key('location-zoom-in'), icon: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false), label: 'Zoom in', onPressed: () => _zoomBy(1)),
-          MapControlButton(key: const Key('location-zoom-out'), icon: const AppSymbolIcon(AppSymbols.minus, scaleWithText: false), label: 'Zoom out', onPressed: () => _zoomBy(-1)),
-        ]),
       ),
     ]);
     return Scaffold(
