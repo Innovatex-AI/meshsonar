@@ -39,13 +39,17 @@ class PathsController extends ChangeNotifier {
   Set<int> _onMap = const {};
 
   void _work() {
-    _onMap = {for (final p in _items) if (p.legs().isNotEmpty || (spots && p.placed.isNotEmpty)) p.n};
+    // Straight to the page's own repeater: no line, but a path like the others, and often the busiest one. Its number stands at the dot.
+    _onMap = {for (final p in _items) if (p.legs().isNotEmpty || (p.placed.isNotEmpty && (spots || straight(p)))) p.n};
     final list = filterPaths(_items, _filter);
     // A path whose repeaters nobody can tell comes last, unless an order was asked for.
     bool lost(PathItem p) => !_onMap.contains(p.n) && pathWords(p.names).unclear;
     _shown = _filter.order != PathOrder.listed ? list : [for (final p in list) if (!lost(p)) p, for (final p in list) if (lost(p)) p];
     _slots = pathSlots([for (final p in _shown) if (_onMap.contains(p.n)) p.n]);
   }
+
+  /// The page's own repeater heard the sender itself: no other repeater is on [p].
+  bool straight(PathItem p) => self != null && p.hops.length == 1 && p.hops.single.key == self;
 
   List<PathItem> get items => _items;
   set items(List<PathItem> v) {
@@ -76,7 +80,8 @@ class PathsController extends ChangeNotifier {
 
   /// The paths with something to draw; the others are only in the list.
   bool onMap(int n) => _onMap.contains(n);
-  bool get anyOnMap => _onMap.isNotEmpty;
+  /// Something is there to look at: more than the page's own repeater by itself.
+  bool get anyOnMap => _items.any((p) => _onMap.contains(p.n) && (spots || !straight(p)));
 
   /// The color a path wears now: a gray one takes the first color while it is shown alone.
   int slotOf(int n) => _slots[n] ?? (one?.n == n ? 0 : -1);
@@ -110,7 +115,9 @@ MultiPathStyle multiPathStyle() => MapPathStyle.of(ActiveMapDefinition.current)?
 }
 
 typedef _Stop = ({PathStop stop, bool lit, bool self});
-typedef PathChip = ({Offset at, String text, int slot});
+
+/// [stop] = the place of a repeater on the one path shown: a ring, so it is never taken for the number of a path (a filled disc).
+typedef PathChip = ({Offset at, String text, int slot, bool stop});
 
 class PathsLayer extends StatelessWidget {
   final PathsController paths;
@@ -172,19 +179,27 @@ class PathsLayer extends StatelessWidget {
         return (x: o.dx, y: o.dy);
       }
 
-      for (final c in countSpots(legs, spotOf, keepOff: keep)) {
-        counts.add((at: Offset(c.x, c.y), text: c.text, slot: kSharedSlot));
-      }
-      for (final c in chipSpots(legs, spotOf, keepOff: [...keep, for (final c in counts) (x: c.at.dx, y: c.at.dy)], gap: m.gapPx)) {
-        chips.add((at: Offset(c.x, c.y), text: '${c.n}', slot: c.slot));
-      }
-      // A path with one repeater on the map and no line: its number stands beside the dot.
-      final beside = <Offset, int>{};
+      // A path with one repeater on the map and no line: its number stands beside the dot, where no line runs.
       for (final p in paths.drawn) {
         final slot = paths.slotOf(p.n);
         if (slot < 0 || p.placed.isEmpty || p.legs().isNotEmpty) continue;
-        final o = at(p.placed.first.lat!, p.placed.first.lon!), i = beside.update(o, (i) => i + 1, ifAbsent: () => 0), a = -math.pi / 2 + i * math.pi / 3;
-        chips.add((at: o + Offset(math.cos(a), math.sin(a)) * 19, text: '${p.n}', slot: slot));
+        final s = p.placed.first, o = at(s.lat!, s.lon!), busy = <double>[
+          for (final l in legs) ...[
+            if (l.aLat == s.lat && l.aLon == s.lon) (at(l.bLat, l.bLon) - o).direction,
+            if (l.bLat == s.lat && l.bLon == s.lon) (at(l.aLat, l.aLon) - o).direction,
+          ],
+          for (final c in chips) if ((c.at - o).distance < 30) (c.at - o).direction,
+        ];
+        double free(double a) => busy.fold(math.pi, (m, b) => math.min(m, math.pi - ((a - b).abs() % (2 * math.pi) - math.pi).abs()));
+        final a = [for (var i = 0; i < 12; i++) -math.pi / 2 + i * math.pi / 6].reduce((x, y) => free(y) > free(x) + .01 ? y : x);
+        chips.add((at: o + Offset(math.cos(a), math.sin(a)) * (s.key != null && s.key == paths.self ? 25 : 19), text: '${p.n}', slot: slot, stop: false));
+      }
+      keep.addAll([for (final c in chips) (x: c.at.dx, y: c.at.dy)]);
+      for (final c in countSpots(legs, spotOf, keepOff: keep)) {
+        counts.add((at: Offset(c.x, c.y), text: c.text, slot: kSharedSlot, stop: false));
+      }
+      for (final c in chipSpots(legs, spotOf, keepOff: [...keep, for (final c in counts) (x: c.at.dx, y: c.at.dy)], gap: m.gapPx)) {
+        chips.add((at: Offset(c.x, c.y), text: '${c.n}', slot: c.slot, stop: false));
       }
     } else {
       // Repeaters close together: their pins would cover each other, so only the number is drawn, on the spot; on nearly one spot they
@@ -207,7 +222,7 @@ class PathsLayer extends StatelessWidget {
         numbers[i] = text;
         final tight = mine.length > 1 || all.length > 1 && Iterable<int>.generate(all.length).any((j) => j != i && (spot[j].dx - spot[i].dx).abs() < 2.2 * headR && (spot[j].dy - spot[i].dy).abs() < headR - head.dy);
         if (tight && text.isNotEmpty) {
-          chips.add((at: spot[i], text: text, slot: paths.slotOf(one.n)));
+          chips.add((at: spot[i], text: text, slot: paths.slotOf(one.n), stop: true));
         } else {
           pins.add(i);
         }
@@ -247,11 +262,11 @@ class PathsLayer extends StatelessWidget {
         child: CustomPaint(
           key: const Key('paths-numbers'),
           size: Size.infinite,
-          painter: _ChipsPainter([
+          painter: PathChipsPainter([
             ...counts,
             ...chips,
             for (final i in pins)
-              if (numbers[i]!.isNotEmpty) (at: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, text: numbers[i]!, slot: paths.slotOf(one!.n)),
+              if (numbers[i]!.isNotEmpty) (at: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, text: numbers[i]!, slot: paths.slotOf(one!.n), stop: true),
           ], dark: dark, halo: painter.halo),
         ),
       ),
@@ -353,8 +368,10 @@ class PathsPainter extends CustomPainter {
       final on = dash.first * width, step = on + dash.last * width;
       // Far off the screen when zoomed in: the dashes start near it.
       final path = Path();
-      for (var s = 0.0; s < len && s < 20000; s += step) {
-        final x = Offset.lerp(p, q, s / len)!, y = Offset.lerp(p, q, math.min(1, (s + on) / len))!;
+      // Each color starts its dashes elsewhere: side by side in step they would read as stripes across.
+      for (var s = among ? -(legs[i].slot % 3) / 3 * step : 0.0; s < len && s < 20000; s += step) {
+        if (s + on <= 0) continue;
+        final x = Offset.lerp(p, q, math.max(0, s) / len)!, y = Offset.lerp(p, q, math.min(1, (s + on) / len))!;
         if (math.max(x.dx, y.dx) < -9 || math.max(x.dy, y.dy) < -9 || math.min(x.dx, y.dx) > size.width + 9 || math.min(x.dy, y.dy) > size.height + 9) continue;
         path
           ..moveTo(x.dx, x.dy)
@@ -403,11 +420,11 @@ class PathsPainter extends CustomPainter {
   bool shouldRepaint(PathsPainter o) => true;
 }
 
-class _ChipsPainter extends CustomPainter {
+class PathChipsPainter extends CustomPainter {
   final List<PathChip> chips;
   final bool dark;
   final Color halo;
-  const _ChipsPainter(this.chips, {required this.dark, required this.halo});
+  const PathChipsPainter(this.chips, {required this.dark, required this.halo});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -415,17 +432,28 @@ class _ChipsPainter extends CustomPainter {
       // How many paths a shared line stands for: plain, so it is never taken for a path's own number.
       final count = c.slot == kSharedSlot, ink = count ? (fill: halo, number: Color(multiPathStyle().stop(dark: dark))) : pathInk(c.slot, dark: dark);
       final tp = TextPainter(
-        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: ink.number)),
+        text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: c.stop ? ink.fill : ink.number)),
         textDirection: TextDirection.ltr,
       )..layout();
       final w = math.max(20.0, tp.width + 11), box = RRect.fromRectAndRadius(Rect.fromCenter(center: c.at, width: w, height: 20), const Radius.circular(10));
       canvas.drawRRect(box.inflate(1.5), Paint()..color = halo);
-      canvas.drawRRect(box, Paint()..color = ink.fill);
+      if (c.stop) {
+        canvas.drawRRect(box, Paint()..color = halo);
+        canvas.drawRRect(
+          box.deflate(1),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = ink.fill,
+        );
+      } else {
+        canvas.drawRRect(box, Paint()..color = ink.fill);
+      }
       tp.paint(canvas, c.at - Offset(tp.width / 2, tp.height / 2));
       tp.dispose();
     }
   }
 
   @override
-  bool shouldRepaint(_ChipsPainter o) => true;
+  bool shouldRepaint(PathChipsPainter o) => true;
 }

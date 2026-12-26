@@ -14,6 +14,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   the map picks that path or says which repeater it is and which paths use it.
 - Six paths have a color at once; the others are thin and gray until picked. Where two or three share a link they run side by side; from four on it is
   one gray line that says "8 paths". A dashed line is a likely route.
+- Straight to the repeater the page is about is a path like the others: its number stands beside the repeater, and as the most used one it is first.
+- A filled number is a path; a number in a ring is a stop on the one path shown. The row of path buttons fades where there is more of it.
 - A line stops where a repeater's place is not known, and runs on thinly to each observer that heard the packet and shows its place.
 - **Filter paths:** who heard it, number of hops, through which repeater, order. Facts under the map: most used, on most paths, longest, weakest.
 - "Likely" is said once for a path, and short IDs that match several repeaters in one plain line, last in the list.
