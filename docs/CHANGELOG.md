@@ -11,6 +11,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A setting that could not be saved says so under the setting** until it is read or saved again. The reason faded and the typed value stayed, so it
   looked saved. Most of all when the radio dropped before the repeater answered. The same on Position, the passwords and Default region.
 - A slow answer no longer makes a repeater's clock look behind: the time the answer took is taken off (`ClockCheck.waitSecs`).
+- **Paths through a repeater lists each path once.** The server counts a path once per ID size (2 or 3 bytes), so the same names stood there twice.
 - After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
 - The map of the repeaters that relayed a sent message no longer explains numbers and lines it does not draw.
