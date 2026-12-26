@@ -5,7 +5,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/region_overview_api.dart';
+import 'package:meshsonar/ui/map/layers/map_layer.dart' show MapHit;
 import 'package:meshsonar/ui/map/layers/observer_layer.dart';
+import 'package:meshsonar/ui/map/look_marker.dart';
 import 'package:meshsonar/ui/theme.dart';
 
 final _now = DateTime.utc(2026, 11, 9, 12);
@@ -57,5 +59,29 @@ void main() {
     expect(find.byKey(const ValueKey('map-observer-fresh0000000-mobile')), findsOneWidget);
     expect(find.byKey(const ValueKey('map-observer-stale0000000')), findsNothing);
     expect(find.byKey(const ValueKey('map-observer-fixed1-online')), findsOneWidget);
+  });
+
+  testWidgets('the whole pin answers a tap: its head stands above the point', (tester) async {
+    final hits = <MapHit>[];
+    var under = 0;
+    final o = RegionObserver.tryParse({'key': 'fixed1', 'online': true, 'lat': 39.93, 'lon': -83.05})!;
+    await tester.pumpWidget(MaterialApp(
+      theme: meshSonarTheme(Brightness.dark),
+      home: FlutterMap(
+        options: MapOptions(initialCenter: const LatLng(39.93, -83.05), initialZoom: 10, onTap: (_, _) => under++),
+        children: [ObserverLayer(observers: [o], now: () => _now, onHit: hits.add)],
+      ),
+    ));
+    await tester.pump();
+    final (spec: _, :set, :k) = lookNow();
+    final point = tester.getCenter(find.byKey(const ValueKey('map-observer-fixed1')));
+    final head = lookHeadOffset(set, 'observer', k);
+    expect(head.dy, lessThan(-20), reason: 'a pin, so its head is above its point');
+    await tester.tapAt(point + head);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect((hits.length, under), (1, 0));
+    await tester.tapAt(point + const Offset(40, 0));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect((hits.length, under), (1, 1), reason: 'beside the pin the map answers');
   });
 }

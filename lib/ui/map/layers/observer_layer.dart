@@ -14,6 +14,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/region_overview_api.dart' show RegionObserver;
 import '../active_map_definition.dart';
+import '../look_marker.dart' show LookTapTarget;
 import '../node_symbol.dart';
 import 'map_layer.dart';
 
@@ -57,53 +58,40 @@ class ObserverLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final at = (now ?? DateTime.now)().toUtc();
+    Marker pin(RegionObserver o, {required String role, required String label, required Widget symbol}) => Marker(
+      point: LatLng(o.lat!, o.lon!),
+      width: LookTapTarget.box,
+      height: LookTapTarget.box,
+      // The whole pin answers: its head stands above the point.
+      child: LookTapTarget(
+        key: ValueKey('map-observer-${o.key}'),
+        role: role,
+        label: label,
+        onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
+        child: symbol,
+      ),
+    );
     return MarkerLayer(
       rotate: true,
       markers: [
         for (final o in observers)
           if (showMobile && observerHasPosition(o) && o.mobile && observerOpacity(o, at) > 0)
-            Marker(
-              point: LatLng(o.lat!, o.lon!),
-              width: 40,
-              height: 40,
-              child: Semantics(
-                button: onHit != null,
-                label: 'MeshSonar phone on the move, listening',
-                excludeSemantics: true,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                child: GestureDetector(
-                  key: ValueKey('map-observer-${o.key}'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                  child: Center(
-                    // The set's phone (MAP slice 3), fading over the 10 minutes after it was last heard.
-                    child: NodeSymbol(key: ValueKey('map-observer-${o.key}-mobile'), role: 'phone', opacity: observerOpacity(o, at)),
-                  ),
-                ),
-              ),
+            // The set's phone (MAP slice 3), fading over the 10 minutes after it was last heard.
+            pin(
+              o,
+              role: 'phone',
+              label: 'MeshSonar phone on the move, listening',
+              symbol: NodeSymbol(key: ValueKey('map-observer-${o.key}-mobile'), role: 'phone', opacity: observerOpacity(o, at)),
             ),
         for (final o in observers)
           if (showFixed && observerHasPosition(o) && !o.mobile)
-            Marker(
-              point: LatLng(o.lat!, o.lon!),
-              width: 40,
-              height: 40,
-              child: Semantics(
-                button: onHit != null,
-                label: 'Observer, ${o.online ? 'online' : 'offline'}',
-                excludeSemantics: true,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                child: GestureDetector(
-                key: ValueKey('map-observer-${o.key}'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onHit == null ? null : () => onHit!(ObserverHit(o, regionName: regionName)),
-                // The set's observer badge (an eye on a mast), no longer a triangle (MAP slice 3): heard recently = a solid ring, offline =
-                // faded with no ring, the same freshness rule as every node.
-                child: Center(
-                  child: NodeSymbol(key: ValueKey('map-observer-${o.key}-${o.online ? 'online' : 'offline'}'), role: 'observer', freshness: o.online ? 'fresh' : 'stale'),
-                ),
-              ),
-              ),
+            // The set's observer badge (MAP slice 3): heard recently = a solid ring, offline = faded with no ring, the same
+            // freshness rule as every node.
+            pin(
+              o,
+              role: 'observer',
+              label: 'Observer, ${o.online ? 'online' : 'offline'}',
+              symbol: NodeSymbol(key: ValueKey('map-observer-${o.key}-${o.online ? 'online' : 'offline'}'), role: 'observer', freshness: o.online ? 'fresh' : 'stale'),
             ),
       ],
     );
