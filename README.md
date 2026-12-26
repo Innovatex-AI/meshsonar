@@ -5,7 +5,7 @@
 # MeshSonar
 
 **Drive. Ping. See who hears you.**<br>
-Open-source coverage mapping for [MeshCore](https://meshcore.co.uk) LoRa mesh radios, for iPhone, iPad and Android.
+A free, open-source [MeshCore](https://meshcore.co.uk) wardriving and companion app for iPhone, iPad and Android.
 
 [![Website](https://img.shields.io/badge/website-meshsonar.com-0f766e?style=flat-square)](https://meshsonar.com)
 [![iOS](https://img.shields.io/badge/iOS%20%7C%20iPadOS-App%20Store-0f766e?style=flat-square)](https://apps.apple.com/us/app/meshsonar/id6829266096)
@@ -21,6 +21,14 @@ signal was (SNR). The drive lands on a live map, in a drive report, and on the s
 **[meshsonar.com](https://meshsonar.com)**, so everyone can see where the mesh actually reaches and where it does not.
 
 No account. No sign-up. Open the app and it creates its own driver key.
+
+It works with any MeshCore companion radio over Bluetooth, or over Wi-Fi if the radio has it, and it is a full companion
+app too: chats, channels, contacts, rooms and repeater administration.
+
+**Get it:** [App Store](https://apps.apple.com/us/app/meshsonar/id6829266096) (iPhone and iPad, iOS 18 or newer, US and Canada) ·
+[Android APK](https://github.com/Innovatex-AI/meshsonar/releases/latest) (Android 7.0 or newer) ·
+[Heltec V4 firmware](https://meshsonar.com/firmware/) ([source](https://github.com/Innovatex-AI/meshsonar-firmware)) ·
+[set-up steps](https://meshsonar.com/app)
 
 <table>
 <tr>
@@ -55,7 +63,7 @@ No account. No sign-up. Open the app and it creates its own driver key.
 
 **Open and private by design**
 - Anyone with a key contributes; nothing is held back for approval. Start and end of each drive, and your own privacy zones, are trimmed before anything is shown. You can delete all your data and your key from inside the app.
-- The wire format is open: the [MeshSonar Drive Format](https://github.com/Innovatex-AI/meshcore-insights/blob/main/docs/MESHSONAR_DRIVE_FORMAT.md) is documented so other apps can feed the same map.
+- The wire format is open: the [MeshSonar Drive Format](https://meshsonar.com/docs/drive-format) is documented so other apps can feed the same map.
 
 ## How it works
 
