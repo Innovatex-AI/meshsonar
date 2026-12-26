@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+155] — 2026-12-26 — Small fixes from pressing every control
+
+- A path you set by hand said "Learned just now". The path page says "Updated" now, which is true for both.
+- The switches on the backup sheets line up with the rows above them.
+
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
 - **Emoji reactions from every MeshCore app show as emoji.** Those of one app came in as text such as "r:eb83:02". They stand under the message they
