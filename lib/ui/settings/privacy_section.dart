@@ -282,7 +282,7 @@ IconData categoryIcon(String coreId) => switch (coreId) {
 String _bullets(List<String> lines) => [for (final l in lines) '•  $l'].join('\n');
 
 /// Turning on "Share with MeshSonar" (the master switch) asks first: that sheet is the data-collection disclosure. Every
-/// other category turns on at once and a toast says exactly what is shared, with Undo. Turning it off takes effect at once
+/// other category turns on at once and a toast says in one line where it goes, with Undo (the whole list is under What MeshSonar shares). Turning it off takes effect at once
 /// (collection stops, the unsent queue is deleted); with a driver key, so something may have been sent, the person is also
 /// asked whether to erase what the server already holds.
 Future<void> setDataCategory(BuildContext context, AppState s, DataCategory c, bool on) async {
@@ -303,7 +303,7 @@ Future<void> setDataCategory(BuildContext context, AppState s, DataCategory c, b
     if (!context.mounted) return;
     showAppToast(
       context,
-      AppScope.unitsOf(context).prose('${c.title} is on. ${c.destinationNow(s)} The full list is under What MeshSonar shares.'),
+      '${c.title} is on. ${c.coreId == CategoryId.weather ? 'The server looks it up. Your phone sends nothing extra.' : contextDestinationLine(s)}',
       actionLabel: 'Undo',
       duration: const Duration(seconds: 8),
       onAction: () => s.updateSettings(c.set(s.settings, false)),
