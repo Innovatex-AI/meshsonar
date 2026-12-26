@@ -267,7 +267,7 @@ void main() {
       expect(find.byType(ChannelsSection), findsOneWidget, reason: 'the section stays on stage: nothing is pushed over the Network tab');
       await t.tap(find.byKey(const Key('channel-back')));
       await settle(t);
-      expect(find.textContaining('Heard in yvr, san, lax +2'), findsOneWidget);
+      expect(find.textContaining('Heard in YVR, SAN, LAX +2'), findsOneWidget);
       expect(find.byType(ChannelReaderView), findsNothing, reason: 'the link opens once, not on every rebuild');
     });
   });

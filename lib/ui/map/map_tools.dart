@@ -34,7 +34,7 @@ class MapFilters extends StatelessWidget {
         final cellsTotal = model.networkCells.length, cellsShown = model.visibleNetworkCells.length;
         final active = model.activeFilterCount;
         final counts = [
-          if (total > 0) shown == total ? '${formatInt(total)} of your pings' : '${formatInt(shown)} of ${formatInt(total)} of your pings',
+          if (total > 0) shown == total ? '${formatInt(total)} of your pings' : '${formatInt(shown)} of your ${formatInt(total)} pings',
           // No "of N": the server answers per time window, so N would change with the filter.
           if (cellsTotal > 0) '${formatInt(cellsShown)} coverage ${cellsShown == 1 ? 'cell' : 'cells'}',
         ].join(', ');

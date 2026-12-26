@@ -129,7 +129,7 @@ class _PingLogScreenState extends State<PingLogScreen> {
       padding: const EdgeInsets.fromLTRB(Gap.m, Gap.xs, Gap.m, Gap.s),
       child: Column(children: [
         StatStrip(tiles: [
-          StatTile(label: 'Pings', value: '${newestFirst.length}', valueKey: const Key('log-sum-pings')),
+          StatTile(label: 'Pings', value: '${tx.length}', valueKey: const Key('log-sum-pings')),
           StatTile(
             label: 'Heard',
             value: tx.isEmpty ? '—' : '${(100 * heardN / tx.length).round()}%',
@@ -267,7 +267,7 @@ class PingLogRow extends StatelessWidget {
               Wrap(spacing: Gap.m, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(tf.timeOfDay(ping.ts, seconds: true),
                     style: t.textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                Text(title, style: t.textTheme.titleSmall?.copyWith(color: nothing ? mc.silent : null)),
+                Text(title, style: t.textTheme.titleSmall?.copyWith(color: nothing ? t.colorScheme.onSurfaceVariant : null)),
               ]),
               if (ids.isNotEmpty) ...[
                 const SizedBox(height: 6),
