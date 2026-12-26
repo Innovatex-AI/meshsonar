@@ -3,6 +3,12 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased, for the build after 150
+
+- **A map that opens far out and moves in** no longer shows a state's name as tall as the screen while the right tiles load. A tile
+  drawn more than 4 times its size is hidden (`packages/vector_map_tiles`, `hideOverstretchedTile`).
+- **Estimated positions are drawn under the repeaters**, so they no longer cover the number on a group. The website does the same.
+
 ## [1.0.26+150] — 2026-12-25 — Start drive finds you, upright map symbols, commands in the Console
 
 - **A map that turns with your drive keeps its symbols upright**: repeater pins, cluster counts, link labels, observers,

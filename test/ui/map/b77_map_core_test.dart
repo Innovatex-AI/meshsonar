@@ -115,6 +115,7 @@ void main() {
       final last = order.indexOf('measured') > order.indexOf('hexes') ? order.indexOf('measured') : order.indexOf('hexes');
       expect(order.indexOf('basemapLabels'), last + 1, reason: 'right above the last coverage layer');
       expect(order.indexOf('basemapLabels'), lessThan(order.indexOf('network')), reason: 'under the repeaters');
+      expect(order.indexOf('estimated'), order.indexOf('network') - 1, reason: 'a guess never covers a repeater or the number on a group');
     });
   });
 
