@@ -16,7 +16,6 @@ import '../../chat/models.dart';
 import '../../chat/network_model.dart';
 import '../app.dart';
 import '../contacts/contact_widgets.dart' show contactTypeLabel, heardText;
-import '../contacts/repeater_menu.dart' show RepeaterMenuButton;
 import '../contacts/contacts_view.dart' show NearbyAdvertRow, NearbyList;
 import '../design/app_surfaces.dart';
 import '../design/app_symbols.dart';
@@ -479,10 +478,7 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
             key: Key('network-row-${c.prefix}'),
             contact: c,
             now: _c.now(),
-            onTap: () => type == ContactType.repeater ? widget.navigator.openRepeater(context, c) : unawaited(widget.navigator.openProfile(context, c)),
-            menu: type != ContactType.repeater
-                ? null
-                : RepeaterMenuButton(key: Key('network-menu-${c.prefix}'), contact: c, controller: widget.navigator.contacts, onDetails: () => unawaited(widget.navigator.openProfile(context, c))),
+            onTap: () => widget.navigator.openProfile(context, c),
             actions: swipe
                 ? {
                     const CustomSemanticsAction(label: 'Log in'): () => _login(c),
@@ -607,10 +603,7 @@ class _NodeRow extends StatelessWidget {
   final DateTime now;
   final VoidCallback onTap;
   final Map<CustomSemanticsAction, VoidCallback> actions;
-
-  /// The button at the end of the row; without it the row ends in a chevron.
-  final Widget? menu;
-  const _NodeRow({super.key, required this.contact, required this.now, required this.onTap, this.actions = const {}, this.menu});
+  const _NodeRow({super.key, required this.contact, required this.now, required this.onTap, this.actions = const {}});
 
   @override
   Widget build(BuildContext context) {
@@ -631,7 +624,7 @@ class _NodeRow extends StatelessWidget {
       title: contact.displayName,
       avatarSeed: contact.publicKey,
     );
-    final row = Semantics(
+    return Semantics(
       button: true,
       container: true,
       label: '${contact.displayName}, ${contactTypeLabel(contact.type)}. $sub',
@@ -654,13 +647,12 @@ class _NodeRow extends StatelessWidget {
                   Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.subhead.copyWith(color: c.textMuted)),
                 ]),
               ),
-              if (menu == null) AppSymbolIcon(AppSymbols.chevronRight, size: 14, color: c.textMuted),
+              AppSymbolIcon(AppSymbols.chevronRight, size: 14, color: c.textMuted),
             ]),
           ),
         ),
       ),
     );
-    return menu == null ? row : Row(children: [Expanded(child: row), menu!]);
   }
 }
 

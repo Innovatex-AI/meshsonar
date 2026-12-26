@@ -472,8 +472,8 @@ Each tool is a page: `admin_tool_pages.dart` (owner info, advert intervals, posi
 at a time in the order tapped (`isPending(id)`, `notices[id]`); a login that ends drops what waits. A setting with no place of its own (`_placed`) shows
 under More settings by itself.
 **Guests.** A blank password is the guest login of a repeater. Only a room server has the factory guest password "hello".
-**Entry.** A tap on a repeater in Contacts opens the login (`ChatNavigator.openRepeater`; its contact page when no radio is connected), and the row's menu
-is `ui/contacts/repeater_menu.dart`. The neighbor and paths maps open from both without a login.
+**Entry.** Administer on a repeater's contact page, or Log in on its swiped row, opens the login. The neighbor and paths maps are on the contact page and open from
+the login page, without a login.
 **Silence.** MeshCore keeps two paths, ours to the repeater and the repeater's back to us. It answers a command along its own stored one, and only a
 login by flood makes it forget that. So a read tries the saved path, then logs in by flood (`_findPath`), then reads again, the last time by flood.
 A login tries the saved path, then flood; Direct and Flood (long press on Log in) try once. `currentTry` / `onTry` feed the line on the page ("Try 2 of 3, finding a new path"), `cancelRequest()` ends the wait. A change is

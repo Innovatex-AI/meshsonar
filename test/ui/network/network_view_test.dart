@@ -12,8 +12,6 @@ import 'package:meshsonar/radio/protocol.dart' show BattAndStorageFrame;
 import 'package:meshsonar/ui/chat/chat_navigation.dart';
 import 'package:meshsonar/ui/chat/network_radio.dart';
 import 'package:meshsonar/ui/chat/network_view.dart';
-import 'package:meshsonar/ui/contacts/contact_profile_screen.dart' show ContactProfileScreen;
-import 'package:meshsonar/ui/contacts/repeater_menu.dart' show RepeaterMenuButton;
 import 'package:meshsonar/ui/design/app_surfaces.dart';
 import 'package:meshsonar/ui/theme.dart';
 
@@ -351,37 +349,6 @@ void main() {
       expect(find.byKey(Key('network-row-${room.prefix}')), findsOneWidget);
     });
 
-    testWidgets('a repeater has a menu with everything the official app offers; without a radio the row opens its page', (tester) async {
-      final rep = node(1, ContactType.repeater, 'North Ridge');
-      node(2, ContactType.room, 'Lounge');
-      await pump(tester, connected: false);
-      expect(find.byType(RepeaterMenuButton), findsOneWidget);
-      Future<void> pick(String key) async {
-        await tester.tap(find.byKey(Key('network-menu-${rep.prefix}')));
-        await tester.pumpAndSettle();
-        for (final x in ['details', 'maps', 'share', 'set-path', 'reset-path', 'ping', 'trace', 'favourite', 'remove']) {
-          expect(find.byKey(Key('repeater-$x')), findsOneWidget, reason: x);
-        }
-        await tester.tap(find.byKey(Key('repeater-$key')));
-        await tester.pumpAndSettle();
-      }
-
-      await pick('favourite');
-      expect(kit.store.contacts.get(radioA, rep.publicKey)!.favourite, isTrue);
-      await pick('ping');
-      expect(find.text('Connect your radio first.'), findsOneWidget);
-      dismissAppToast();
-      await tester.pump(const Duration(seconds: 6));
-      await pick('remove');
-      await tester.tap(find.byKey(const Key('remove-cancel')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('network-row-${rep.prefix}')));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(ContactProfileScreen), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
-
     testWidgets('with no radio, Log in and Ping say to connect instead of failing', (tester) async {
       final rep = node(1, ContactType.repeater, 'North Ridge');
       await pump(tester, connected: false);
@@ -395,10 +362,10 @@ void main() {
     });
 
     testWidgets('VoiceOver gets Log in and Ping as custom actions on the row', (tester) async {
-      node(1, ContactType.repeater, 'North Ridge');
+      final rep = node(1, ContactType.repeater, 'North Ridge');
       final h = tester.ensureSemantics();
       await pump(tester);
-      final data = tester.getSemantics(find.bySemanticsLabel(RegExp('^North Ridge, '))).getSemanticsData();
+      final data = tester.getSemantics(find.byKey(Key('network-row-${rep.prefix}'))).getSemanticsData();
       expect(data.customSemanticsActionIds, isNotNull);
       expect(data.customSemanticsActionIds!.length, 2);
       h.dispose();

@@ -28,7 +28,6 @@ import '../tools/ping_result_sheet.dart' show showPingSheet;
 import 'add_contact_screen.dart';
 import 'contact_profile_screen.dart';
 import 'contact_remove.dart';
-import 'repeater_menu.dart' show RepeaterMenuButton;
 import 'contact_widgets.dart';
 import 'contacts_controller.dart';
 import 'contacts_grouping.dart';
@@ -370,11 +369,9 @@ class _ContactsViewState extends State<ContactsView> {
     final c = r.contact;
     final col = AppColors.of(context);
     final canMessage = _c.openConversation != null;
-    // A repeater opens on its login, as in the official MeshCore app; without a radio there is nothing to log in with.
-    final repeater = c.type == ContactType.repeater && _c.openAdmin != null;
-    void open() => _selecting ? _toggle(c) : (repeater && _m.connected ? _c.openAdmin!(context, c) : _profile(c));
+    void open() => _selecting ? _toggle(c) : _profile(c);
     final picked = _picked.contains(c.publicKey);
-    final plain = _ContactTile(key: Key('contact-${c.publicKey.substring(0, 8)}'), row: r, nowMs: now, onTap: open,
+    final tile = _ContactTile(key: Key('contact-${c.publicKey.substring(0, 8)}'), row: r, nowMs: now, onTap: open,
         onLongPress: () => _toggle(c),
         picked: _selecting ? picked : null,
         onMessage: !_selecting && canMessage && (c.type == ContactType.companion || c.type == ContactType.room) && !c.blocked ? () => _message(c) : null, actions: {
@@ -384,13 +381,7 @@ class _ContactsViewState extends State<ContactsView> {
       const CustomSemanticsAction(label: 'Ping'): () => unawaited(_ping(c)),
       const CustomSemanticsAction(label: 'Remove'): () => unawaited(_remove(c)),
     });
-    if (_selecting) return plain;
-    final tile = !repeater
-        ? plain
-        : Row(children: [
-            Expanded(child: plain),
-            RepeaterMenuButton(key: Key('contact-menu-${c.publicKey.substring(0, 8)}'), contact: c, controller: _c, onDetails: () => _profile(c)),
-          ]);
+    if (_selecting) return tile;
     return Slidable(
       key: ValueKey('slide-${c.publicKey}'),
       startActionPane: ActionPane(motion: const DrawerMotion(), extentRatio: canMessage ? 0.5 : 0.28, children: [

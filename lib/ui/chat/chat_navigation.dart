@@ -1,8 +1,6 @@
 // Where a tap in the new Chat tab goes: one place for "open this row / this contact", shared by the Chats list, the
 // Network lists and the context menus. Opens through [ConversationScreen.open], so on a wide screen the conversation lands in
 // the right-hand pane (ConversationPaneScope) and on a phone it is pushed.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
@@ -10,7 +8,7 @@ import '../../chat/conversation_row.dart';
 import '../../chat/models.dart';
 import '../contacts/contact_profile_screen.dart';
 import '../contacts/contacts_controller.dart';
-import '../radios/admin_launcher.dart' show adminUnavailableReason, openRepeaterAdmin;
+import '../radios/admin_launcher.dart' show openRepeaterAdmin;
 import 'conversation_screen.dart';
 
 class ChatNavigator {
@@ -52,9 +50,8 @@ class ChatNavigator {
   void openMessage(BuildContext context, String convKey, String messageId, {String? title}) =>
       ConversationScreen.open(context, controller: chat, convKey: convKey, title: title, anchorMessageId: messageId);
 
-  /// A person or room: its conversation (a room's thread carries its login bar). A repeater: its login, as in the official MeshCore app.
+  /// A person or room: its conversation (a room's thread carries its login bar).
   void openContact(BuildContext context, Contact c) {
-    if (c.type == ContactType.repeater) return openRepeater(context, c);
     if (c.type != ContactType.companion && c.type != ContactType.room) {
       openProfile(context, c);
       return;
@@ -67,10 +64,6 @@ class ChatNavigator {
       title: c.displayName,
     );
   }
-
-  /// The login, or its page while no radio is connected: a login needs one.
-  void openRepeater(BuildContext context, Contact c) =>
-      unawaited(adminUnavailableReason(context) == null ? openRepeaterAdmin(context, keyHex: c.publicKey, name: c.displayName) : openProfile(context, c));
 
   Future<void> openProfile(BuildContext context, Contact c) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ContactProfileScreen(controller: contacts, publicKey: c.publicKey)));
