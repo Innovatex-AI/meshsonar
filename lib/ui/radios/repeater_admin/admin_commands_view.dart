@@ -56,18 +56,22 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
       _in.clear();
       return help();
     }
+    // The line is free for the next command as soon as this one goes out.
+    _in.clear();
     final ask = await c.runCommand(line);
     if (!mounted) return;
     if (ask != null) {
       final ok = await confirmAction(context, title: 'Send "${line.startsWith('password ') ? 'password' : line}"?', body: ask, confirmLabel: 'Send', confirmKey: const Key('console-action-confirm'));
-      if (!ok || !mounted) return;
-      _in.clear();
+      if (!mounted) return;
+      if (!ok) return _putBack(line);
       await c.runCommand(line, confirmed: true);
-      return;
     }
-    // Kept in the line when it could not go out, to correct it.
-    final last = c.commandLog.lastOrNull;
-    if (last?.kind != CommandLineKind.problem) _in.clear();
+    if (mounted && c.commandUnsent) _putBack(line);
+  }
+
+  /// A command that did not go out comes back, unless something else is typed by now.
+  void _putBack(String line) {
+    if (_in.text.isEmpty) _in.value = TextEditingValue(text: line, selection: TextSelection.collapsed(offset: line.length));
   }
 
   Future<void> clear() async {
@@ -114,8 +118,8 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
                       ]),
                     )
                   else if (typed.trim().isEmpty)
-                    _first()
-                  else if (offers.isNotEmpty)
+                    _first(),
+                  if (typed.trim().isNotEmpty && offers.isNotEmpty)
                     Padding(padding: const EdgeInsets.only(top: Gap.s), child: CommandOffers(offers: offers, maxHeight: math.min(220, box.maxHeight * 0.45), onPick: _fill)),
                   if (hint != null)
                     Padding(
@@ -181,7 +185,9 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
         ]),
       );
 
+  // The key keeps the line, and its keyboard, in place while rows above it come and go.
   Widget _line(AppColors colors) => Padding(
+        key: const ValueKey('console-line'),
         padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
         child: Row(children: [
           Expanded(

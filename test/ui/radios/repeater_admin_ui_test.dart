@@ -612,6 +612,33 @@ void main() {
       expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus, isTrue);
     });
 
+    adminTest('the line empties when the command goes out; what is typed meanwhile stays', (tester) async {
+      final rig = await openAdmin(tester);
+      rig.controller.clearCommandLog(); // it is kept between tests
+      await tapTab(tester, 'console');
+      String line() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).controller!.text;
+      await send(tester, 'get radio');
+      expect(rig.controller.commandRunning, isTrue);
+      expect(line(), isEmpty);
+      expect(find.text('> get radio'), findsOneWidget, reason: 'it shows before the answer');
+      final field = tester.element(find.byKey(const Key('console-input')));
+      await type(tester, 'get tx');
+      expect(tester.element(find.byKey(const Key('console-input'))), same(field), reason: 'suggestions above it must not cost it the keyboard');
+      await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
+      await pumpUntil(tester, () => !rig.controller.commandRunning);
+      expect(line(), 'get tx');
+    });
+
+    adminTest('a command that cannot go out comes back in the line', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'console');
+      String line() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).controller!.text;
+      await send(tester, 'set tx 999');
+      await tester.pumpAndSettle();
+      expect(line(), 'set tx 999');
+      expect(rig.rep.received, isEmpty);
+    });
+
     adminTest('leaving before the answer says so; only Cancel says Canceled', (tester) async {
       final rig = await openAdmin(tester);
       final c = rig.controller;
