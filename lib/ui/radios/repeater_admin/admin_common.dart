@@ -46,7 +46,8 @@ Future<bool> runAndSay(BuildContext context, Future<ActionResult> Function() wha
   }
   if (!context.mounted) return r.ok;
   r.ok ? AppHaptics.success() : AppHaptics.error();
-  showAppToast(context, r.ok ? (done ?? r.message) : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error);
+  // Five seconds: an answer such as the firmware version is there to be read.
+  showAppToast(context, r.ok ? (done ?? r.message) : r.message, kind: r.ok ? AppToastKind.success : AppToastKind.error, duration: const Duration(seconds: 5));
   return r.ok;
 }
 
