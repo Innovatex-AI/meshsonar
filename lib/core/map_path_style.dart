@@ -31,8 +31,8 @@ class MultiPathStyle {
   const MultiPathStyle({
     this.light = const [0xFFC2410C, 0xFF2389E2, 0xFFE93684, 0xFF1B222B, 0xFF1450B4, 0xFF673C14],
     this.dark = const [0xFFFF7A00, 0xFF64B5FB, 0xFFFEB2C3, 0xFFFFFBEA, 0xFF2F7BF5, 0xFF986347],
-    this.lightNumbers = const [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF],
-    this.darkNumbers = const [0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFFFFFFFF, 0xFFFFFFFF],
+    this.lightNumbers = const [0xFFFFFFFF, 0xFF0D1117, 0xFF0D1117, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF],
+    this.darkNumbers = const [0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFF0D1117, 0xFFFFFFFF],
     this.lightOther = 0xFF8A8F98,
     this.darkOther = 0xFF7C8794,
     this.lightStop = 0xFF1B222B,
@@ -89,7 +89,7 @@ class MultiPathStyle {
 
   /// The line of color [slot]; -1 = gray.
   int line(int slot, {required bool dark}) => slot < 0 ? (dark ? darkOther : lightOther) : (dark ? this.dark : light)[slot];
-  int number(int slot, {required bool dark}) => slot < 0 ? (dark ? 0xFF0D1117 : 0xFFFFFFFF) : (dark ? darkNumbers : lightNumbers)[slot];
+  int number(int slot, {required bool dark}) => slot < 0 ? 0xFF0D1117 : (dark ? darkNumbers : lightNumbers)[slot];
   int stop({required bool dark}) => dark ? darkStop : lightStop;
 }
 

@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## Next build
+
+- **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
+  colored ring. The path numbers also come with the website's map definition, so 156 shows them once the site has it; the ring numbers need this build.
+
 ## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters, words
 
 ### Paths
