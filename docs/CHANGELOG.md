@@ -15,6 +15,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   another one close by. Two contacts with the same name in the same place share one name.
 - **A tap on the head of a pin opens it** on neighbors, My repeaters, contacts and the trace picker (`LookTapTarget`). Only its point answered.
 - Trace path on the map fits a phone on its side.
+- **A repeater's Command line empties when the command goes out**, so the next one can be typed while the first waits for its answer. It was
+  lost before. A command that could not be sent comes back in the line.
 
 ## [1.0.26+152] — 2026-12-25 — Command line keyboard, map without internet
 
