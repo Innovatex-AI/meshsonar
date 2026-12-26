@@ -4,6 +4,7 @@
 // It stays as the person left it until they close it or tap something else: the car moving never locks it (build 76).
 import 'package:flutter/material.dart';
 
+import '../../core/analyze_model.dart' show formatInt;
 import '../../core/map_links.dart';
 import '../../core/repeater_reach.dart';
 import '../design/map_panel.dart';
@@ -42,6 +43,12 @@ class MapInfoPanel extends StatelessWidget {
     this.scrollController,
   });
 
+  /// The links on the map, and the panel folded to its header: open, it covered them.
+  void _fit(BuildContext context) {
+    MapPanel.collapse(context);
+    onFit?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -56,12 +63,14 @@ class MapInfoPanel extends StatelessWidget {
       status: Text(summary, key: const Key('info-panel-summary')),
       action: onFit == null
           ? null
-          : IconButton(
-              key: const Key('link-fit'),
-              tooltip: 'Show all links',
-              constraints: const BoxConstraints(minWidth: kMapPanelRow, minHeight: kMapPanelRow),
-              icon: const Icon(Icons.fit_screen_rounded, size: 20),
-              onPressed: onFit,
+          : Builder(
+              builder: (context) => IconButton(
+                key: const Key('link-fit'),
+                tooltip: 'Show all links',
+                constraints: const BoxConstraints(minWidth: kMapPanelRow, minHeight: kMapPanelRow),
+                icon: const Icon(Icons.fit_screen_rounded, size: 20),
+                onPressed: () => _fit(context),
+              ),
             ),
       onClose: onClose,
       initialState: MapPanelState.collapsed,
@@ -84,12 +93,14 @@ class MapInfoPanel extends StatelessWidget {
           if (onFit != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, Gap.s),
-              child: FilledButton.tonalIcon(
-                key: const Key('link-fit-button'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: onFit,
-                icon: const Icon(Icons.fit_screen_rounded, size: 20),
-                label: const Text('Show all links on the map'),
+              child: Builder(
+                builder: (context) => FilledButton.tonalIcon(
+                  key: const Key('link-fit-button'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => _fit(context),
+                  icon: const Icon(Icons.fit_screen_rounded, size: 20),
+                  label: const Text('Show all links on the map'),
+                ),
               ),
             ),
           body,
@@ -162,11 +173,11 @@ class RepeaterReachStats extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Heard by MeshSonar drivers', style: t.textTheme.titleSmall),
-          row('Cells', '$cells'),
-          row('Pings heard', '${tot.heardPings}'),
+          row('Cells', formatInt(cells)),
+          row('Pings heard', formatInt(tot.heardPings)),
           // Two plain rows (build 76; "Drives / drivers  3 / 2" took a second read).
-          row('Drives', '${tot.drives}'),
-          row('Drivers', '${tot.drivers}'),
+          row('Drives', formatInt(tot.drives)),
+          row('Drivers', formatInt(tot.drivers)),
           row('Best SNR', tot.bestSnr == null ? '-' : '${formatSnrShort(tot.bestSnr!)} dB'),
           row('Median SNR', tot.medianSnr == null ? '-' : '${formatSnrShort(tot.medianSnr!)} dB'),
           if (tot.farthestKm != null) row('Farthest heard', distance(tot.farthestKm!)),

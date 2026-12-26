@@ -16,6 +16,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   repeater" beside a map that named it, and drew that hop as certain.
 - Repeaters heard on a drive's page and in its report: every bar has the same full length, so 14× and 4× compare truly.
 - The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
+- **Map, a tapped repeater:** "Show all links on the map" folds the panel, so the links are in view; the panel stayed open over them. "Heard in N cells" is
+  the number of measured cells at every zoom; it fell from 231 to 27 on zooming out. Signal labels no longer lie on each other. The panel's
+  numbers have their thousands comma, and an open panel no longer says "tap to expand".
 
 ## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
 

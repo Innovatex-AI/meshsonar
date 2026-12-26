@@ -267,6 +267,9 @@ class MapPanel extends StatefulWidget {
     this.closeKey,
   });
 
+  /// Folds the panel around [context] to its header.
+  static void collapse(BuildContext context) => context.findAncestorStateOfType<_MapPanelState>()?._set(MapPanelState.collapsed);
+
   @override
   State<MapPanel> createState() => _MapPanelState();
 }

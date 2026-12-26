@@ -38,7 +38,6 @@ List<Widget> linkLineLayers(BuildContext context, LinkSet set, {required bool la
   if (labels) {
     final byPings = [...set.ends]..sort((a, b) => b.pings.compareTo(a.pings));
     for (final e in byPings) {
-      if (labelled.length >= maxLinkLabels) break;
       if (linkSnrLabel(e.snr) != null) labelled.add(e);
     }
   }
@@ -70,37 +69,66 @@ List<Widget> linkLineLayers(BuildContext context, LinkSet set, {required bool la
           ),
       ],
     ),
-    if (labelled.isNotEmpty)
-      MarkerLayer(
-        key: const Key('link-labels'),
-        rotate: true,
-        markers: [
-          for (final e in labelled)
-            Marker(
-              point: LatLng((set.lat + e.lat) / 2, (set.lon + e.lon) / 2),
-              width: 74,
-              height: 20,
-              child: IgnorePointer(
-                child: Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.88),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: colorOf(e), width: 1.2),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      child: Text(
-                        linkSnrLabel(e.snr)!,
-                        maxLines: 1,
-                        style: t.textTheme.labelSmall?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
-                      ),
+    if (labelled.isNotEmpty) LinkLabels(set: set, ends: labelled, colorOf: colorOf),
+  ];
+}
+
+/// The SNR at the middle of a line, for the lines with the most pings. A label that would lie on another one, or on the ring at the start,
+/// is left out: on a repeater with hundreds of links they lay in a heap. Zooming in makes room for more.
+class LinkLabels extends StatelessWidget {
+  final LinkSet set;
+
+  /// Most pings first.
+  final List<LinkEnd> ends;
+  final Color Function(LinkEnd) colorOf;
+  const LinkLabels({super.key, required this.set, required this.ends, required this.colorOf});
+
+  static const double _w = 74, _h = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final cam = MapCamera.of(context);
+    final taken = [Rect.fromCircle(center: cam.latLngToScreenOffset(LatLng(set.lat, set.lon)), radius: 13)];
+    final shown = <(LinkEnd, LatLng)>[];
+    for (final e in ends) {
+      if (shown.length >= maxLinkLabels) break;
+      final mid = LatLng((set.lat + e.lat) / 2, (set.lon + e.lon) / 2);
+      final box = Rect.fromCenter(center: cam.latLngToScreenOffset(mid), width: _w, height: _h + 2);
+      if (taken.any(box.overlaps)) continue;
+      taken.add(box);
+      shown.add((e, mid));
+    }
+    return MarkerLayer(
+      key: const Key('link-labels'),
+      rotate: true,
+      markers: [
+        for (final (e, mid) in shown)
+          Marker(
+            point: mid,
+            width: _w,
+            height: _h,
+            child: IgnorePointer(
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.colorScheme.surface.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: colorOf(e), width: 1.2),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    child: Text(
+                      linkSnrLabel(e.snr)!,
+                      maxLines: 1,
+                      style: t.textTheme.labelSmall?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-  ];
+          ),
+      ],
+    );
+  }
 }

@@ -70,7 +70,7 @@ void main() {
   final cellId = h3 == null ? '' : hexId(hexCellOf(h3, 40.0, -83.0));
   final centre = h3 == null ? const GeoCoord(lon: 0, lat: 0) : h3.cellToGeo(BigInt.parse(cellId, radix: 16));
 
-  Future<_H> pump(WidgetTester tester, {bool approved = true, bool charlieInCell = false}) async {
+  Future<_H> pump(WidgetTester tester, {bool approved = true, bool charlieInCell = false, int hexRes = 9}) async {
     useTallScreen(tester);
     final h = _H();
     if (approved) h.approveKey();
@@ -143,7 +143,7 @@ void main() {
             body: CoverageMap(
               pings: const [],
               position: LatLng(centre.lat, centre.lon),
-              hexRes: 9,
+              hexRes: hexRes,
               layerState: kDefaultLayerState.toggle(kNetworkLayerId, true),
               networkCells: cells,
               repeaterSource: src,
@@ -170,7 +170,7 @@ void main() {
     expect(h.lc.cellCalls, isEmpty, reason: 'the cell under the repeater must not take the tap');
     expect(find.text('Charlie'), findsOneWidget);
     expect(find.text('No MeshSonar drive has heard it yet'), findsNothing);
-    expect(find.text('Heard in 2 cells  ·  tap to expand'), findsOneWidget);
+    expect(find.text('Heard in 2 cells'), findsOneWidget);
   }, skip: skip);
 
   testWidgets('tap a cell: lines to the repeaters heard there, SNR labels, a chip, and the sheet', (tester) async {
@@ -230,7 +230,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(h.lc.reachCalls, [k('a')]);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
-    expect(find.text('Heard in 2 cells  ·  tap to expand'), findsOneWidget);
+    expect(find.text('Heard in 2 cells'), findsOneWidget);
     expect(find.text('+2.5 dB'), findsOneWidget);
     expect(find.text('-6.0 dB'), findsOneWidget);
     await tester.tap(find.byKey(const Key('info-panel-header')));
@@ -238,6 +238,44 @@ void main() {
     expect(find.byKey(const Key('reach-stats')), findsOneWidget);
     expect(find.text('Pings heard'), findsOneWidget);
     expect(find.byKey(const Key('repeater-sheet')), findsOneWidget);
+
+    // "Show all links on the map" folds the panel, and both ends of the links stand above its header.
+    await tester.tap(find.byKey(const Key('link-fit-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reach-stats')), findsNothing);
+    final header = tester.getRect(find.byKey(const Key('info-panel-header')));
+    for (final lat in [centre.lat, centre.lat + 0.03]) {
+      expect(screenOf(tester, lat, centre.lon).dy, inInclusiveRange(0, header.top));
+    }
+  }, skip: skip);
+
+  testWidgets('the number of cells is the measured one at every zoom, and labels never lie on each other', (tester) async {
+    for (final res in [11, 7]) {
+      final h = await pump(tester, hexRes: res);
+      h.lc.onReach = (key) async => RepeaterReach(
+        key: key,
+        cellDeg: 0.0025,
+        cells: [for (var i = 0; i < 1200; i++) ReachCell(lat: centre.lat + 0.0008 * (i % 40), lon: centre.lon + 0.0008 * (i ~/ 40), pings: 1 + i % 5, bestSnr: 2.5)],
+        totals: const ReachTotals(heardPings: 3600, drives: 1200, drivers: 1),
+        snrByDistance: const [],
+      );
+      await tester.tapAt(screenOf(tester, centre.lat + 0.01, centre.lon));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Heard in 1,200 cells'), findsOneWidget, reason: 'hexagons of size $res');
+      final boxes = [for (final e in find.text('+2.5 dB').evaluate()) tester.getRect(find.byWidget(e.widget))];
+      expect(boxes, isNotEmpty);
+      for (var a = 0; a < boxes.length; a++) {
+        for (var b = a + 1; b < boxes.length; b++) {
+          expect(boxes[a].overlaps(boxes[b]), isFalse);
+        }
+      }
+      await tester.tap(find.byKey(const Key('info-panel-header')));
+      await tester.pumpAndSettle();
+      expect(find.text('3,600'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('link-clear')));
+      await tester.pumpAndSettle();
+    }
   }, skip: skip);
 
   testWidgets('a repeater no drive has heard says so in the panel, and the lines take the SNR band colours', (tester) async {
