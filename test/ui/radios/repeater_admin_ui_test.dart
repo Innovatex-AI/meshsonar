@@ -358,6 +358,26 @@ void main() {
       expect(fieldText(tester, 'field-dutycycle'), '50');
     });
 
+    adminTest('more settings on old firmware: nothing vanishes, and every value stays with its own setting', (tester) async {
+      final rig = await openAdmin(tester, h: 9000, gateByFirmware: true, setup: (r) => r.unknownSettings.addAll(['dutycycle', 'advert.loc']));
+      await openTool(tester, rig, 'more');
+      await refresh(tester, rig, 'setting:txdelay');
+      final delay = fieldText(tester, 'field-txdelay');
+      expect(delay, isNotEmpty);
+      await tester.enterText(find.byKey(const Key('field-direct.txdelay')), '0.3');
+      expect(find.byKey(const Key('field-af')), findsNothing);
+      for (final k in ['dutycycle', 'advert.loc']) {
+        final at = tester.getTopLeft(find.byKey(Key('refresh-setting:$k')));
+        await refresh(tester, rig, 'setting:$k');
+        expect(tester.widget<Text>(find.byKey(Key('problem-setting:$k'))).data, 'Its firmware does not have this.');
+        expect(tester.getTopLeft(find.byKey(Key('refresh-setting:$k'))), at, reason: 'it stays under the finger');
+      }
+      expect(fieldText(tester, 'field-dutycycle'), '');
+      expect(fieldText(tester, 'field-af'), '', reason: 'what old firmware has instead, right under it');
+      expect(fieldText(tester, 'field-txdelay'), delay);
+      expect(fieldText(tester, 'field-direct.txdelay'), '0.3');
+    });
+
     adminTest('a save that failed says why under the setting until it is read again', (tester) async {
       final rig = await openAdmin(tester, h: 9000, setup: (r) => r.errorOncePrefix = 'set tx');
       await openTool(tester, rig, 'more');

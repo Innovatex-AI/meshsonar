@@ -499,7 +499,8 @@ class MoreSettingsPage extends StatelessWidget {
       children: (context) {
         final o = c.observer;
         return [
-          for (final d in c.section('advanced')) SettingTool(controller: c, def: d, help: true),
+          // The key keeps what is typed or read with its own setting when a row is added above it.
+          for (final d in c.section('advanced')) SettingTool(key: ValueKey(d.key), controller: c, def: d, help: true),
           if (c.isRoom) SettingTool(controller: c, def: settingFor('allow.read.only')!, help: true),
           const SizedBox(height: Gap.m),
           if (!c.isRoom && c.visibleSettings.contains(ro))
