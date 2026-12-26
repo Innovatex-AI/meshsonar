@@ -127,7 +127,7 @@ class _IdentityKeyPageState extends State<IdentityKeyPage> {
         confirmKey: const Key('identity-confirm'));
     if (!go || !mounted) return;
     setState(() => _saving = true);
-    final ok = await runAndSay(context, () => c.session.setIdentity(id.privateKey));
+    final ok = await runAndSay(context, () => c.setIdentity(id.privateKey));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) {
@@ -165,7 +165,7 @@ class _IdentityKeyPageState extends State<IdentityKeyPage> {
           const SizedBox(height: Gap.m),
           AdminField(fieldKey: const Key('identity-public'), label: 'Public key', text: _pub, readOnly: true, symbol: AppSymbols.key, trailing: copy('public key', _pub)),
           AdminField(fieldKey: const Key('identity-private'), label: 'Private key', text: _prv, readOnly: true, secret: true, symbol: AppSymbols.lock, trailing: copy('private key', _prv)),
-          AdminField(fieldKey: const Key('identity-seed'), label: 'Seed', text: _seed, readOnly: true, secret: true, symbol: AppSymbols.lock, trailing: copy('seed', _seed)),
+          AdminField(fieldKey: const Key('identity-seed'), label: 'Seed', text: _seed, readOnly: true, secret: true, symbol: AppSymbols.lock, problem: c.notices['identity']?.text, trailing: copy('seed', _seed)),
           const SizedBox(height: Gap.m),
           if (_search != null)
             AdminEmpty(symbol: AppSymbols.key, title: 'Looking for a key', text: 'Four characters can take several minutes.', button: 'Stop', buttonKey: const Key('identity-stop'), onTap: _stop)

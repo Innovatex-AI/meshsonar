@@ -819,6 +819,9 @@ class NodePage {
 
   /// Paths that really go through this node (`meta.matchedPaths`); [totalPaths] also counts those of other nodes with its short ID.
   final int? matchedPaths;
+
+  /// The time the paths really cover (`meta.covered`): a busy repeater's reach back less far than asked.
+  final DateTime? pathsFrom, pathsTo;
   final NodeReach? reach;
   final NodeClock? clock;
   final NodeBattery? battery;
@@ -838,6 +841,8 @@ class NodePage {
     this.paths,
     this.totalPaths,
     this.matchedPaths,
+    this.pathsFrom,
+    this.pathsTo,
     this.reach,
     this.clock,
     this.battery,
@@ -1303,6 +1308,7 @@ class NodesApi {
       final cl = r[5] as V1Envelope<NodeClock>?;
       final ba = r[6] as V1Envelope<NodeBattery>?;
       final cu = r[7] as V1Envelope<NodeCheckup>?;
+      final covered = pa?.meta.raw['covered'];
       return NodePage(
         detail: env.data,
         activity: act == null || act.data.isEmpty ? null : act.data,
@@ -1312,6 +1318,8 @@ class NodesApi {
         paths: pa?.data,
         totalPaths: pa == null ? null : _i(pa.meta.raw['totalPaths']),
         matchedPaths: pa == null ? null : _i(pa.meta.raw['matchedPaths']),
+        pathsFrom: covered is Map ? v1Time(covered['from']) : null,
+        pathsTo: covered is Map ? v1Time(covered['to']) : null,
         reach: re?.data,
         clock: cl?.data,
         battery: ba?.data,

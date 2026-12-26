@@ -490,6 +490,12 @@ restarting a clock that is ahead ask first, and under More settings a value with
 Tests run the whole stack against `test/support/repeater_admin_fake.dart` (a fake companion and repeater that reproduce the measured
 behaviour: silence, the replay rule, loss, caps, prefix matching, the blank-password re-admit, rate limits).
 
+**Paths on a map** (packet, repeater, message, Live): one model and one drawing for all of them, the same rules as the website's
+`src/lib/analyzer/path-model.ts`. `core/path_model.dart` = numbers, colors, links, filters and facts; `ui/map/still/paths_layer.dart` =
+`PathsController` (all paths or one) and the drawing; `paths_view.dart` = the buttons, map, key, list and filters. A path keeps its number and color;
+six have a color at once; from four paths on one link it is a single gray line with the count. Colors and sizes: `symbols.path.multi` of the map
+definition. The website's cases are in `test/fixtures/path-model.fixture.json`: change both together.
+
 ### MeshSonar radio (`lib/core/msradio/`, `lib/ui/msradio/`, build 78)
 - Layers: detection in `lib/radio/meshsonar_fw.dart` and `RadioCaps.meshSonar`; pure-Dart API client (`ms_api.dart`, serial queue, typed errors), models, discovery, pairing state machine, token store and `MsRadioController` in `lib/core/msradio/`; Bonjour browsing (`bonsoir`) and file picking (`file_picker`) behind seams in `lib/platform/ms_service_browser.dart` and `lib/platform/file_pick.dart`; screens in `lib/ui/msradio/`.
 - `MsRadioController.forCaps` returns null on a stock radio, so nothing below it can run.

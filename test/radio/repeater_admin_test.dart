@@ -437,6 +437,14 @@ void main() {
       await r.close();
     });
 
+    test('TX power asks for the board and nothing else first', () async {
+      final r = await rig();
+      final plan = await r.session.plan(settingFor('tx')!, '20', read: false);
+      await r.session.apply(plan, Confirmation.yes);
+      expect(r.rep.received, ['board', 'set tx 20', 'get tx']);
+      await r.close();
+    });
+
     test('tx power is capped by the board: 28 allowed on a Heltec V4, 22 on an unknown board', () async {
       final r = await rig();
       await r.session.readIdentity();
@@ -706,6 +714,36 @@ void main() {
       await big.close();
     });
 
+    test('the regions are there before the default region answers, and it is asked only two things', () async {
+      final r = await rig();
+      final early = <int>[];
+      final info = await r.session.readRegions(onNodes: (x) => early.add(x.nodes.length));
+      expect(early, [2]);
+      expect(info.defaultScope, 'cmh');
+      expect(r.rep.received, ['region', 'region default']);
+      await r.close();
+    });
+
+    test('firmware without regions says so: no region named after its answer', () async {
+      final r = await rig(setup: (rep) => rep.unknownCommands.add('region'));
+      final lacks = throwsA(isA<AdminException>().having((e) => e.message, 'message', 'Its firmware does not have this.'));
+      await expectLater(r.session.readRegions(), lacks);
+      expect(r.rep.received, ['region'], reason: 'nothing more is asked');
+      await expectLater(r.session.readDefaultRegion(), lacks);
+      await r.close();
+      final noList = await rig(setup: (rep) {
+        rep.unknownCommands.add('region list');
+        for (var i = 0; i < 30; i++) {
+          rep.regions.add(FakeRegion('region-number-$i', '*', true));
+        }
+      });
+      final info = await noList.session.readRegions();
+      expect(info.truncated, isTrue);
+      expect(info.nodes.map((n) => n.name).take(3), ['*', 'cmh', 'region-number-0']);
+      expect(info.nodes.map((n) => n.name), everyElement(anyOf('*', 'cmh', matches(r'^region-number-\d+$'))));
+      await noList.close();
+    });
+
     test('default region must already exist: a typo does not create a region (the firmware would)', () async {
       final r = await rig();
       final info = await r.session.readRegions();
@@ -765,7 +803,11 @@ void main() {
       final r = await rig();
       await expectLater(r.session.setAclRole(other.substring(0, 12), AclRole.readOnly, confirmation: Confirmation.yes), throwsA(isA<AdminException>()));
       await expectLater(r.session.setAclRole(other, AclRole.admin, confirmation: Confirmation.yes), throwsA(isA<AdminException>()));
-      final done = await r.session.setAclRole(other, AclRole.admin, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+      final known = await r.session.readAcl();
+      int reads() => r.radio.sentFrames.where((f) => f[0] == Cmd.sendBinaryReq).length;
+      final before = reads();
+      final done = await r.session.setAclRole(other, AclRole.admin, known: known, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+      expect(reads() - before, 1, reason: 'only the list after the change is read');
       expect(done.outcome, ApplyOutcome.verified);
       await r.close();
     });
@@ -859,6 +901,41 @@ void main() {
       radio.breakPath();
       expect((await s.login('secret')).isAdmin, isTrue);
       expect(radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length, 2);
+      await link.close();
+    });
+
+    test('an answer that comes after the wait still counts: nothing is asked twice more for it', () async {
+      final (_, radio, link, s) = await stale();
+      await s.login('secret');
+      int sent(int cmd) => radio.sentFrames.where((f) => f[0] == cmd).length;
+      radio.answersTake = const Duration(milliseconds: 400); // the wait is 250 ms
+      expect(await s.console('get name'), isA<ConsoleReply>());
+      expect(sent(Cmd.sendTxtMsg), 1, reason: 'the first answer was taken while the new path was looked for');
+      expect((await s.readStatus()).batteryV, closeTo(3.86, 0.01));
+      expect(sent(Cmd.sendStatusReq), 1);
+      expect(await s.readNeighbours(), isNotEmpty);
+      expect(sent(Cmd.sendBinaryReq), 1);
+      await link.close();
+    });
+
+    test('a repeater known to be slow gets the time it needs: no new path and no second try', () async {
+      final rep = FakeAdminRepeater(key: key(1));
+      final radio = _StalePathRadio(rep);
+      final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+      await link.start();
+      // A clock that runs a hundred times faster: 0.4 s stands for 40.
+      final t0 = DateTime.now();
+      final s = RepeaterAdminSession(
+          radio: link, keyHex: rep.keyHex, delay: (_) async {}, forgetRoute: () async => radio.flood = true, clock: () => t0.add(DateTime.now().difference(t0) * 100));
+      await s.login('secret');
+      radio.answersTake = const Duration(milliseconds: 400);
+      int logins() => radio.sentFrames.where((f) => f[0] == Cmd.sendLogin).length;
+      await s.readStatus();
+      expect(logins(), 2, reason: 'the first slow answer comes after the wait');
+      await s.readStatus();
+      await s.readNeighbours();
+      expect(await s.console('get name'), isA<ConsoleReply>());
+      expect(logins(), 2);
       await link.close();
     });
 

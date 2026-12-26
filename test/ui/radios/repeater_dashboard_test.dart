@@ -46,11 +46,13 @@ Future<Dash> openDash(WidgetTester tester,
     RepeaterReadings? readings,
     bool status = true,
     KnownPlace Function(String)? places,
+    Listenable? radioChanges,
+    void Function(BuildContext)? connectRadio,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
   final store = ChatStore.inMemory();
   addTearDown(store.close);
-  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate, placeForPrefix: places)))!;
+  final rig = (await tester.runAsync(() => makeRig(setup: setup, history: store.statsHistory, readings: readings, gateByFirmware: gate, placeForPrefix: places, radioChanges: radioChanges, connectRadio: connectRadio)))!;
   addTearDown(() async => tester.runAsync(() => rig.link.close()));
   await tester.runAsync(() async {
     await rig.controller.login(password);
@@ -274,6 +276,49 @@ void main() {
       expect(find.byKey(const Key('refresh-setting:txdelay')), findsNothing);
       expect(find.byKey(const Key('repeater-login')), findsOneWidget);
       expect(find.textContaining('Your radio disconnected'), findsOneWidget);
+    });
+
+    adminTest('the radio drops: the page says so at once and connects it; back again, it goes on without a login', (tester) async {
+      final radio = ValueNotifier(0);
+      addTearDown(radio.dispose);
+      var opened = 0;
+      final d = await openDash(tester, radioChanges: radio, connectRadio: (_) => opened++);
+      expect(find.byKey(const Key('role-admin')), findsOneWidget);
+      d.rig.radio.drop();
+      radio.value++;
+      await tester.pump();
+      expect(find.byKey(const Key('role-admin')), findsNothing);
+      expect(find.text('Your radio disconnected.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('radio-connect')));
+      expect(opened, 1);
+      await tester.runAsync(d.rig.reconnect);
+      radio.value++;
+      await tester.pump();
+      expect(find.byKey(const Key('radio-down')), findsNothing);
+      expect(find.byKey(const Key('role-admin')), findsOneWidget);
+      await refresh(tester, d.rig, 'status');
+      expect(d.c.stage, AdminStage.ready);
+      expect(find.byKey(const Key('status-problem')), findsNothing);
+    });
+
+    adminTest('asked while the radio is away: the login offers to connect it, and Log in when it is back', (tester) async {
+      final radio = ValueNotifier(0);
+      addTearDown(radio.dispose);
+      var opened = 0;
+      final d = await openDash(tester, status: false, radioChanges: radio, connectRadio: (_) => opened++);
+      d.rig.radio.drop();
+      radio.value++;
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('request-status')));
+      await pumpUntilFound(tester, find.byKey(const Key('login-connect')));
+      expect(find.byKey(const Key('login-go')), findsNothing);
+      await tester.tap(find.byKey(const Key('login-connect')));
+      expect(opened, 1);
+      await tester.runAsync(d.rig.reconnect);
+      radio.value++;
+      await tester.pump();
+      expect(find.text('Your radio is back. Log in again.'), findsOneWidget);
+      expect(find.byKey(const Key('login-go')), findsOneWidget);
     });
 
     adminTest('Sync clock on a repeater that is ahead offers the restart that sets it back, and does both', (tester) async {

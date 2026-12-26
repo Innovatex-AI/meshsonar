@@ -299,12 +299,47 @@ class _AppSheetBody extends StatefulWidget {
 
 class _AppSheetBodyState extends State<_AppSheetBody> {
   final DraggableScrollableController _dsc = DraggableScrollableController();
-  bool _grewForKeyboard = false;
+  bool _grewForKeyboard = false, _closing = false;
 
   @override
   void dispose() {
     _dsc.dispose();
     super.dispose();
+  }
+
+  /// Pulled all the way down: the sheet is out of sight, so its route goes too. Left open, its dimmed backdrop stayed over the
+  /// page and took the next tap (seen on an iPhone with build 155).
+  bool _onExtent(DraggableScrollableNotification n) {
+    if (_closing || !widget.dismissible || n.extent > n.minExtent + 0.001) return false;
+    _closing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context), nav = Navigator.of(context);
+      if (route == null || !route.isActive) return;
+      route.isCurrent ? nav.pop() : nav.removeRoute(route);
+    });
+    return false;
+  }
+
+  void _pull(DragUpdateDetails d) {
+    if (!_dsc.isAttached || _closing) return;
+    _dsc.jumpTo((_dsc.size - _dsc.pixelsToSize(d.delta.dy)).clamp(0.0, 1.0));
+  }
+
+  /// Let go: a flick goes to the next stop its way, else the nearest stop. Closed is a stop when the sheet can be closed.
+  void _letGo(double velocity, List<double> snaps) {
+    if (!_dsc.isAttached || _closing) return;
+    final at = _dsc.size, stops = [if (widget.dismissible) 0.0, ...snaps]..sort();
+    final double to;
+    if (velocity > 500) {
+      to = stops.lastWhere((s) => s < at - 0.001, orElse: () => stops.first);
+    } else if (velocity < -500) {
+      to = stops.firstWhere((s) => s > at + 0.001, orElse: () => stops.last);
+    } else {
+      to = stops.reduce((a, b) => (a - at).abs() <= (b - at).abs() ? a : b);
+    }
+    final time = Motion.of(context, Motion.sheet);
+    time == Duration.zero ? _dsc.jumpTo(to) : unawaited(_dsc.animateTo(to, duration: time, curve: Curves.easeOut));
   }
 
   void _growForKeyboard(double inset) {
@@ -342,27 +377,36 @@ class _AppSheetBodyState extends State<_AppSheetBody> {
           padding: EdgeInsets.only(bottom: widget.keyboardAware ? inset : 0),
           child: SafeArea(
             bottom: false,
-            child: DraggableScrollableSheet(
-              controller: _dsc,
-              initialChildSize: first,
-              minChildSize: widget.dismissible ? 0.0 : first,
-              maxChildSize: last,
-              snap: true,
-              snapSizes: snaps,
-              shouldCloseOnMinExtent: widget.dismissible,
-              builder: (context, controller) => Material(
-                key: const Key('app-sheet'),
-                color: t.colorScheme.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Corners.card)),
-                  side: dark ? BorderSide(color: t.colorScheme.outline) : BorderSide.none,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    if (widget.grabber) const _Grabber(),
-                    Expanded(child: widget.builder(context, controller)),
-                  ],
+            child: NotificationListener<DraggableScrollableNotification>(
+              onNotification: _onExtent,
+              child: DraggableScrollableSheet(
+                controller: _dsc,
+                initialChildSize: first,
+                minChildSize: widget.dismissible ? 0.0 : first,
+                maxChildSize: last,
+                snap: true,
+                snapSizes: snaps,
+                shouldCloseOnMinExtent: widget.dismissible,
+                builder: (context, controller) => Material(
+                  key: const Key('app-sheet'),
+                  color: t.colorScheme.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(Corners.card)),
+                    side: dark ? BorderSide(color: t.colorScheme.outline) : BorderSide.none,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  // The bar, the title and whatever else does not scroll pull the sheet; what scrolls does it through [controller].
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onVerticalDragUpdate: _pull,
+                    onVerticalDragEnd: (d) => _letGo(d.primaryVelocity ?? 0, snaps),
+                    child: Column(
+                      children: [
+                        if (widget.grabber) const _Grabber(),
+                        Expanded(child: widget.builder(context, controller)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

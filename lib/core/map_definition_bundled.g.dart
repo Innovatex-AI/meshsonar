@@ -2047,6 +2047,63 @@ const String kBundledMapDefinitionJson = r'''
       "observer": {
         "label": "Observer that heard it",
         "symbol": "observer"
+      },
+      "multi": {
+        "colours": {
+          "light": [
+            "#C2410C",
+            "#2389E2",
+            "#E93684",
+            "#1B222B",
+            "#1450B4",
+            "#673C14"
+          ],
+          "dark": [
+            "#FF7A00",
+            "#64B5FB",
+            "#FEB2C3",
+            "#FFFBEA",
+            "#2F7BF5",
+            "#986347"
+          ]
+        },
+        "numbers": {
+          "light": [
+            "#FFFFFF",
+            "#FFFFFF",
+            "#FFFFFF",
+            "#FFFFFF",
+            "#FFFFFF",
+            "#FFFFFF"
+          ],
+          "dark": [
+            "#0D1117",
+            "#0D1117",
+            "#0D1117",
+            "#0D1117",
+            "#FFFFFF",
+            "#FFFFFF"
+          ]
+        },
+        "other": {
+          "light": "#8A8F98",
+          "dark": "#7C8794"
+        },
+        "otherWidthPx": 1.5,
+        "stop": {
+          "light": "#1B222B",
+          "dark": "#F4F7F9"
+        },
+        "stopRadiusPx": 4,
+        "lastWidthPx": 1.75,
+        "gapPx": 5,
+        "sharedFrom": 4,
+        "sharedWidthPx": 5,
+        "underOpacity": 0.55,
+        "dash": [
+          4,
+          1.5
+        ]
       }
     },
     "tools": {
@@ -3571,7 +3628,7 @@ const String kBundledMapDefinitionJson = r'''
         "section": "repeaters",
         "symbol": "room",
         "label": "Room server",
-        "detail": "A rounded square is a room server: a radio that keeps a shared message board.",
+        "detail": "A radio that keeps a shared message board.",
         "on": "all"
       },
       {
@@ -3624,6 +3681,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "c79142f0"
+  "version": "202ef726"
 }
 ''';

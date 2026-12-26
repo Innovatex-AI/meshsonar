@@ -111,6 +111,7 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
                       key: const Key('console-away'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                      onVerticalDragStart: (_) => FocusManager.instance.primaryFocus?.unfocus(), // before the first command there is no list to pull
                       child: NotificationListener<ScrollStartNotification>(
                         // Android sends no scroll update when there is nothing to scroll, so the start of the pull counts.
                         onNotification: (n) {

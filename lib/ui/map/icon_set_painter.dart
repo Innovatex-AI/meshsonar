@@ -68,7 +68,8 @@ void _dashed(Canvas canvas, Path path, Paint paint, double on, double off) {
 }
 
 /// Paints one symbol of [set] into a box of the set's sprite size whose top left is the canvas origin (scale the canvas first).
-/// [tint] = the colour-by fill (null = plain); [fresh] = the freshness ring and fade.
+/// [plain] = no accent: on a map of paths a color always means a path.
+/// [tint] = the colour-by fill (null = the status); [fresh] = the freshness ring and fade.
 void paintIconSymbol(
   Canvas canvas, {
   required MapLookSpec spec,
@@ -78,6 +79,7 @@ void paintIconSymbol(
   required bool dark,
   int? tint,
   double opacity = 1,
+  bool plain = false,
 }) {
   final t = dark;
   final status = Color(tint ?? spec.plain.of(t));
@@ -87,7 +89,7 @@ void paintIconSymbol(
   if (layer) canvas.saveLayer(Rect.fromLTWH(-8, -8, set.w + 16, set.h + 16), Paint()..color = Color.fromRGBO(0, 0, 0, a));
   const shadow = 0x80000000;
   final cx = set.w / 2;
-  final paper = Color(spec.paper.of(t)), ink = Color(spec.ink.of(t)), accent = Color(spec.accent.of(t));
+  final paper = Color(spec.paper.of(t)), ink = Color(spec.ink.of(t)), accent = plain ? ink : Color(spec.accent.of(t));
   if (role == 'plan') {
     _paintPlan(canvas, spec, set, fresh, t, tint);
   } else if (dot) {
@@ -136,7 +138,7 @@ void paintIconSymbol(
       );
     }
     final g = r * 1.36;
-    _glyph(canvas, spec, role, obs ? Color(spec.onAccent.of(t)) : (role == 'repeater' ? accent : ink), cx - g / 2, cy - g / 2 - 0.6, g, 2.2);
+    _glyph(canvas, spec, role, obs ? (plain ? paper : Color(spec.onAccent.of(t))) : (role == 'repeater' ? accent : ink), cx - g / 2, cy - g / 2 - 0.6, g, 2.2);
   } else if (set.isChart) {
     final cy = set.h / 2, r = set.headR;
     if (obs || role == 'room') {
@@ -193,7 +195,7 @@ void paintIconSymbol(
       ..color = Color(spec.rim.of(t));
     fresh.ring == 'dashed' ? _dashed(canvas, body, rim, 3.4, 2.6) : canvas.drawPath(body, rim);
     final g = r * 1.5;
-    _glyph(canvas, spec, role, obs ? Color(spec.onAccent.of(t)) : Color(spec.paper.dark), cx - g / 2, cy - g / 2, g, 2.4);
+    _glyph(canvas, spec, role, obs ? (plain ? paper : Color(spec.onAccent.of(t))) : Color(spec.paper.dark), cx - g / 2, cy - g / 2, g, 2.4);
   }
   if (layer) canvas.restore();
 }
@@ -253,12 +255,13 @@ void paintIconAt(
   int? tint,
   double scale = 1,
   double opacity = 1,
+  bool plain = false,
 }) {
   final a = iconAnchor(set, role);
   canvas.save();
   canvas.translate(point.dx, point.dy);
   canvas.scale(scale);
   canvas.translate(-a.dx, -a.dy);
-  paintIconSymbol(canvas, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, opacity: opacity);
+  paintIconSymbol(canvas, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, opacity: opacity, plain: plain);
   canvas.restore();
 }

@@ -537,9 +537,9 @@ final List<SettingDef> repeaterSettings = List.unmodifiable([
       consequence: (c, n) => 'Sends ${n == '1' ? '2 acks' : '1 ack'} for each direct message.'),
 
   // ---------------------------------------------------------------- access
-  _toggleSetting('allow.read.only', 'Guests may read (room servers)', SettingGroup.access,
+  _toggleSetting('allow.read.only', 'Guests may read', SettingGroup.access,
       expert: true,
-      help: 'A room server lets anyone with no password read it when this is on.',
+      help: 'When it is on, anyone can read this room without a password.',
       consequence: (c, n) => n == 'on' ? 'Anyone can log in to this room without a password and read it.' : 'Only people with the room or admin password can log in.'),
   SettingDef._(
     key: 'guest.password',

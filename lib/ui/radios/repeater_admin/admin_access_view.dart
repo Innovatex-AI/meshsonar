@@ -42,7 +42,7 @@ class _AccessControlPageState extends State<AccessControlPage> {
 
   Future<void> _edit(AclEntry e, String name) async {
     final full = c.fullKeyForPrefix?.call(e.prefixHex);
-    if (full == null) return showAppToast(context, 'Its role needs its full key, and it is not in your contacts.', kind: AppToastKind.error);
+    if (full == null) return showAppToast(context, 'Add this radio to your contacts first, then change its access.', kind: AppToastKind.error);
     await openAdminPage<void>(context, UserAccessPage(controller: c, keyHex: full, name: name, role: e.role));
   }
 
@@ -65,11 +65,12 @@ class _AccessControlPageState extends State<AccessControlPage> {
           return AdminPage(
             controller: c,
             title: 'Access control',
+            saysWaiting: acl == null,
             column: false,
             actions: [RefreshIcon(controller: c, id: 'access', what: 'the list', onRefresh: c.loadAcl)],
             floating: FloatingActionButton(key: const Key('access-add'), tooltip: 'Add user', backgroundColor: AppColors.of(context).accent, foregroundColor: AppColors.of(context).onAccent, onPressed: _add, child: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false)),
             body: Column(children: [
-              const AdminBanner('Users on this list can send requests and log in without a password.'),
+              const AdminBanner('People on this list can log in without a password.'),
               Expanded(
                 child: acl == null
                     ? AdminEmpty(

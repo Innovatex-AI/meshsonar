@@ -151,18 +151,10 @@ class _MessageDetailsState extends State<MessageDetails> {
     final repeats = repeatViews(m, heard, resolver);
     final info = messageInfo(m, arrivals: heard, resolver: resolver, peer: contact?.displayName ?? m.senderName, contact: contact);
     final peer = m.isOutgoing ? (contact?.displayName ?? 'Them') : (m.senderName ?? contact?.displayName ?? 'Them');
-    final mapNodes = <HopNode>[];
-    if (isChannel && m.isOutgoing) {
-      final seen = <String>{};
-      for (final v in repeats) {
-        for (final n in v.path) {
-          if (seen.add(n.hash)) mapNodes.add(n);
-        }
-      }
-    } else {
-      mapNodes.addAll(info.nodes);
-    }
-    final canMap = mapNodes.any((n) => n.known && n.hasPosition);
+    // Every way it came: a channel message has one for each copy the radio heard, a direct message its one route.
+    final paths = repeats.any((v) => v.path.isNotEmpty) ? MessagePaths.copies(repeats) : MessagePaths.single(info.nodes, signal: info.signalText);
+    final mapTitle = m.isOutgoing ? (paths.items.length > 1 ? 'Paths it took' : 'Path it took') : 'How it reached you';
+    void openMap([int? n]) => MessagePathMapScreen.open(context, title: mapTitle, paths: paths, picked: n);
     // MeshCore One's details (MessageMetadataItem): a sent message: Status, Sent, Round trip, Heard. A received one: Hops,
     // Path hash size, Region, Signal, Sent (marked Adjusted when the sender's clock was wrong), Original send time (only
     // then), Received. The route sits above (the hop chain and the map).
@@ -224,19 +216,16 @@ class _MessageDetailsState extends State<MessageDetails> {
             ]),
           ),
         if (info.nodes.isNotEmpty || info.chips.length > 1) const SizedBox(height: Gap.m),
-        if (canMap) ...[
+        if (paths.canMap) ...[
           CupertinoButton(
             key: const Key('details-map'),
             padding: EdgeInsets.zero,
             minimumSize: Size.square(Hit.of(context)),
-            onPressed: () => MessagePathMapScreen.open(context,
-                title: isChannel && m.isOutgoing ? 'Repeaters that relayed it' : (m.isOutgoing ? 'Path it took' : 'How it reached you'),
-                nodes: mapNodes,
-                connect: !(isChannel && m.isOutgoing)),
+            onPressed: openMap,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               AppSymbolIcon(AppSymbols.map, size: 18, color: c.accent),
               const SizedBox(width: Gap.xs),
-              Text('Path on map', style: AppType.body.copyWith(color: c.accent)),
+              Text(paths.items.length > 1 ? 'Paths on map' : 'Path on map', style: AppType.body.copyWith(color: c.accent)),
             ]),
           ),
           const SizedBox(height: Gap.s),
@@ -257,7 +246,7 @@ class _MessageDetailsState extends State<MessageDetails> {
             child: Text(m.isOutgoing ? 'REPEATS (${repeats.length})' : 'ARRIVALS (${repeats.length})',
                 key: const Key('details-repeats-header'), style: AppType.footnote.copyWith(color: c.textMuted, fontWeight: FontWeight.w600)),
           ),
-          RepeatsList(message: m, repeats: repeats),
+          RepeatsList(message: m, repeats: repeats, paths: paths.of.length == repeats.length ? paths : null, onPath: openMap),
         ],
         if (attempts.isNotEmpty) ...[
           const SizedBox(height: Gap.l),

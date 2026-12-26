@@ -15,6 +15,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/network_request.dart';
 import '../../../core/v1/local_decoder.dart';
 import '../../../core/v1/my_radio_packets.dart';
+import '../../../core/v1/nodes_api.dart' show nodesApiFactory;
+import '../../../core/v1/packet_paths.dart' show Place;
 import '../../../core/v1/packets_api.dart';
 import '../../../radio/tools/rx_log.dart';
 import '../../design/app_surfaces.dart' show PageColumn, showAppToast;
@@ -67,6 +69,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
   bool _loadingMore = false;
   List<LocalChannelKey> _keys = const [];
   List<MyRadioPacket> _radio = const [];
+  Map<String, Place> _places = const {};
 
   bool get _localFirst => widget.local != null;
 
@@ -97,6 +100,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         _read = r;
         _loading = false;
       });
+      if (!_localFirst && _places.isEmpty && r.detail.paths.isNotEmpty) unawaited(_loadPlaces());
     } on V1Error catch (e) {
       if (!mounted) return;
       setState(() {
@@ -105,6 +109,23 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
       });
       // A failed refresh leaves the packet that is there and says so.
       if (_read != null) showAppToast(context, refreshFailedText(e));
+    }
+  }
+
+  /// Where the observers are, for the last leg of each path. Without them the paths end at their last repeater.
+  Future<void> _loadPlaces() async {
+    final api = nodesApiFactory(widget.baseUrl);
+    try {
+      final rows = (await api.observers()).rows;
+      if (!mounted) return;
+      setState(() => _places = {
+            for (final o in rows)
+              if (o.position != null) o.id.split(':').last.toLowerCase(): (lat: o.position!.lat, lon: o.position!.lon),
+          });
+    } catch (_) {
+      // The list still says who heard each path.
+    } finally {
+      api.close();
     }
   }
 
@@ -247,6 +268,7 @@ class _NetworkPacketScreenState extends State<NetworkPacketScreen> {
         onRetry: _load,
         clock: clock,
         regionSlug: widget.regionSlug,
+        observerPlaces: _places,
         onShowOnMap: () => showPacketOnLiveMap(context, hash: r.detail.hash, regionSlug: widget.regionSlug, at: r.detail.firstSeen),
       ),
     );

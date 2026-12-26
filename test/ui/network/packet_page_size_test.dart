@@ -36,10 +36,11 @@ void main() {
 
   testWidgets('the packet page', (t) async {
     phone(t);
+    // The map has its full-screen button; a packet with several paths has a button and a row for each.
     for (final h in const ['1add53ffce368256', 'c4b06ee8fc39b187', '1c26c203910896f0', '50b835a910da5aac', '3d729e68c935af6f']) {
       await t.pumpWidget(app(NetworkPacketScreen(baseUrl: base, regionSlug: 'cmh', hash: h, api: Server().api, clock: () => now)));
       await settle(t);
-      await fits(t, 'packet $h', 9, 140);
+      await fits(t, 'packet $h', 16, 200);
       await t.pumpWidget(const SizedBox());
     }
   });

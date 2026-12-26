@@ -95,8 +95,8 @@ void main() {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessagePathMapScreen.mapBuilder = (context, placed, connect) =>
-          Text('MAP ${placed.map((n) => n.label).join(',')} connect=$connect', key: const Key('fake-map'));
+      MessagePathMapScreen.mapBuilder = (context, paths) =>
+          Text('MAP ${[for (final p in paths.drawn) '${p.n}:${p.names.join('>')}'].join(' ')}', key: const Key('fake-map'));
     });
     tearDown(() {
       kit.dispose();
@@ -119,7 +119,7 @@ void main() {
       return (ch, kit.store.messages.get(m.id)!);
     }
 
-    testWidgets('details of a sent channel message: the route map shows the repeaters as points (the map is inside Details, R4)', (tester) async {
+    testWidgets('details of a sent channel message: the map has each path it took, and a row opens one alone (the map is inside Details, R4)', (tester) async {
       final (_, m) = await sentWithRepeats(tester);
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: MessageDetails(chat: kit.service, messageId: m.id))));
       await tester.pumpAndSettle();
@@ -128,8 +128,18 @@ void main() {
       await tester.tap(find.byKey(const Key('details-map')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('path-map-screen')), findsOneWidget);
-      expect(find.text('MAP Ridge connect=false'), findsOneWidget, reason: 'only Ridge has a position; no line between separate repeats');
-      expect(find.byKey(const Key('path-map-missing')), findsOneWidget, reason: 'Hill has no position and is listed under the map');
+      expect(find.text('MAP 1:Ridge 2:Hill>Ridge'), findsOneWidget);
+      expect(find.text('Paths it took'), findsOneWidget);
+      expect(find.byKey(const Key('path-row-1')), findsOneWidget, reason: 'both paths are listed under the map');
+      await tester.tap(find.byKey(const Key('path-row-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('MAP 2:Hill>Ridge'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('repeat-1')));
+      await tester.tap(find.byKey(const Key('repeat-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('MAP 2:Hill>Ridge'), findsOneWidget, reason: 'a row opens its own path alone');
     });
 
     testWidgets('details of a received message with known hops: the chain sender › hops › you, Hops, hash size, signal, the times', (tester) async {

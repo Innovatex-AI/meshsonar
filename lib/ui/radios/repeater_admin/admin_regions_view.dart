@@ -61,10 +61,11 @@ class _ManageRegionsPageState extends State<ManageRegionsPage> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: c,
         builder: (context, _) {
-          final r = c.regions, colors = AppColors.of(context);
+          final r = c.regions, colors = AppColors.of(context), problem = c.notices['regions'] ?? c.notices['default-region'];
           return AdminPage(
             controller: c,
             title: 'Manage regions',
+            saysWaiting: r == null,
             column: false,
             actions: [
               if (_busy == '')
@@ -84,6 +85,7 @@ class _ManageRegionsPageState extends State<ManageRegionsPage> {
             ],
             body: Column(children: [
               if (c.regionsUnsaved) const AdminBanner('You have unsaved changes. Tap the check mark to keep them after a reboot.', key: Key('regions-unsaved'), kind: BannerKind.warning),
+              if (r != null && !c.loadingRegions && problem != null) AdminBanner(problem.text, key: const Key('regions-problem'), kind: BannerKind.warning),
               Expanded(
                 child: r == null
                     ? AdminEmpty(

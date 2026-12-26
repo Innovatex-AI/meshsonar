@@ -24,7 +24,10 @@ class AdminRig {
   final AdminFakeTransport radio;
   final MeshCoreCompanionLink link;
   final RepeaterAdminController controller;
-  AdminRig(this.rep, this.radio, this.link, this.controller);
+
+  /// The same radio connected again after a drop: a new link, as in the app.
+  final Future<void> Function() reconnect;
+  AdminRig(this.rep, this.radio, this.link, this.controller, this.reconnect);
 }
 
 Future<AdminRig> makeRig(
@@ -34,16 +37,20 @@ Future<AdminRig> makeRig(
     RemoteStatsHistoryRepository? history,
     RepeaterReadings? readings,
     bool gateByFirmware = false,
+    DateTime Function()? clock,
     KnownPlace Function(String)? placeForPrefix,
     Duration reply = const Duration(milliseconds: 250),
-    Future<void> Function(String, String)? addContact}) async {
+    Future<void> Function(String, String)? addContact,
+    Listenable? radioChanges,
+    void Function(BuildContext)? connectRadio}) async {
   final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'INNO-OB-2');
   setup?.call(rep);
   final radio = AdminFakeTransport({rep.keyHex: rep});
   final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: reply);
   await link.start();
+  var live = link;
   final session = RepeaterAdminSession(
-      radio: link, keyHex: rep.keyHex, nodeType: room ? 3 : 2, delay: (d) async {}, limits: const AdminLimits(writeGap: Duration.zero, cliMax: 1000));
+      radio: link, liveRadio: () => live, keyHex: rep.keyHex, nodeType: room ? 3 : 2, delay: (d) async {}, limits: const AdminLimits(writeGap: Duration.zero, cliMax: 1000));
   final names = {'1bcee248': 'Hilltop North', '1fd4038f': 'Water Tower'};
   final controller = RepeaterAdminController(
     session: session,
@@ -56,11 +63,19 @@ Future<AdminRig> makeRig(
     historyRepo: history,
     readings: readings,
     gateByFirmware: gateByFirmware,
+    clock: clock,
     placeForPrefix: placeForPrefix,
     people: [(key: 'a9b1acd3a408${'11' * 26}', name: 'Andy'), (key: 'c0ffee00${'22' * 28}', name: 'Greg')],
     addContact: addContact,
+    radioChanges: radioChanges,
+    connectRadio: connectRadio,
   );
-  return AdminRig(rep, radio, link, controller);
+  return AdminRig(rep, radio, link, controller, () async {
+    final again = MeshCoreCompanionLink(AdminFakeTransport({rep.keyHex: rep})..contacts.addAll(radio.contacts), timeout: const Duration(seconds: 2), claimReplyTimeout: reply);
+    await again.start();
+    addTearDown(again.close);
+    live = again;
+  });
 }
 
 /// Lets real timers and microtasks run (the link and the fake repeater use them), then pumps a frame.
@@ -131,11 +146,12 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     double h = 3000,
     bool dark = false,
     bool gateByFirmware = false,
+    DateTime Function()? clock,
     double textScale = 1.0,
     KnownPlace Function(String)? places,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
-  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, gateByFirmware: gateByFirmware, reply: const Duration(milliseconds: 1500))))!;
+  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, gateByFirmware: gateByFirmware, clock: clock, reply: const Duration(milliseconds: 1500))))!;
   _lastRig = rig;
   addTearDown(() async {
     await tester.runAsync(() => rig.link.close());

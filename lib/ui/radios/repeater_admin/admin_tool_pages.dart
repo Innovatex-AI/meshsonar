@@ -70,7 +70,7 @@ class _OwnerInfoPageState extends State<OwnerInfoPage> {
   Widget build(BuildContext context) => _Form(
         controller: c,
         title: 'Owner info',
-        banner: c.isAdmin ? 'Anyone can read this. Use the refresh icon to load what it has now.' : null,
+        banner: c.isAdmin ? 'Anyone can read this.' : null,
         children: (context) {
           if (c.isAdmin) return [SettingTool(controller: c, def: settingFor('owner.info')!, title: 'Owner info', label: 'Contact details or other info', counter: 119, lines: 5)];
           final o = c.about;
@@ -174,7 +174,7 @@ class _PositionPageState extends State<PositionPage> {
         title: 'Position',
         actions: (_) => [_CheckAction(busy: _saving, onTap: _save)],
         children: (context) => [
-          const AdminNote('This position goes out with its adverts. Everyone who gets one can see it and share it, also on the internet.'),
+          const AdminNote('Its adverts carry this position. Anyone can see it, also on the internet.'),
           Row(children: [
             Expanded(child: AdminField(fieldKey: const Key('position-lat'), label: 'Latitude', text: _lat, keyboard: const TextInputType.numberWithOptions(decimal: true, signed: true))),
             Expanded(
@@ -231,7 +231,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   String get _note => switch (widget.def.key) {
-        'password' => 'The admin password gives full control of it from anywhere on the mesh. Use a strong one.',
+        'password' => 'This password gives full control from anywhere on the mesh. Use a strong one.',
         'ro.password' => 'With this password someone can read everything on it and change nothing. Leave it empty to turn this off.',
         _ when widget.controller.isRoom => 'With this password someone can read and post in the room.',
         _ => 'With this password someone can see its status, neighbors and telemetry. Leave it empty to let anyone in as a guest.',
@@ -442,7 +442,7 @@ class _TelemetryPageState extends State<TelemetryPage> {
                   child: CupertinoButton(key: const Key('tele-battery-type'), minimumSize: const Size(Hit.minAndroid, Hit.minAndroid), onPressed: _batteryType, child: Text('Battery type: ${batteryChemistryLabel(c.batteryType)}')),
                 ),
               ),
-            if (t != null && c.readings != null && c.readings!.sharing()) const _Help('Your readings show on this repeater\'s MeshSonar page.'),
+            if (t != null && c.readings != null && c.readings!.sharing()) _Help('Your readings show on this ${c.kind}\'s MeshSonar page.'),
           ];
         },
       );

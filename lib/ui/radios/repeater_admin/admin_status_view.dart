@@ -29,9 +29,10 @@ class AdminStatusView extends StatelessWidget {
         builder: (context, _) {
           final rows = _rows(context);
           return Column(key: const Key('admin-status'), children: [
-            c.isAdmin
-                ? const AdminBanner('You are logged in as an admin', key: Key('role-admin'), kind: BannerKind.good)
-                : const AdminBanner('You are logged in as a guest', key: Key('role-guest')),
+            if (!c.radioDown)
+              c.isAdmin
+                  ? const AdminBanner('You are logged in as an admin', key: Key('role-admin'), kind: BannerKind.good)
+                  : const AdminBanner('You are logged in as a guest', key: Key('role-guest')),
             if (c.isAdmin && c.factoryPasswordInUse != null)
               AdminBanner(
                 factoryPasswordWarning,
@@ -40,7 +41,7 @@ class AdminStatusView extends StatelessWidget {
                 action: CupertinoButton(
                   key: const Key('factory-nag-change'),
                   minimumSize: const Size(Hit.min, Hit.min),
-                  padding: const EdgeInsets.only(left: Gap.s),
+                  padding: const EdgeInsets.symmetric(horizontal: Gap.s),
                   onPressed: () => openAdminPage<void>(context, ChangePasswordPage(controller: c, def: settingFor('password')!)),
                   child: const Text('Change'),
                 ),
@@ -54,7 +55,7 @@ class AdminStatusView extends StatelessWidget {
     final failed = c.notices['status'];
     return AdminEmpty(
       symbol: AppSymbols.infoCircle,
-      title: failed == null || c.loadingStatus ? 'Repeater status' : 'Status unavailable',
+      title: failed == null || c.loadingStatus ? (c.isRoom ? 'Room status' : 'Repeater status') : 'Status unavailable',
       text: failed?.text ?? 'To keep mesh traffic low, status is only requested when you ask for it.',
       button: failed == null ? 'Request status' : 'Retry',
       buttonKey: const Key('request-status'),
@@ -89,7 +90,7 @@ class AdminStatusView extends StatelessWidget {
                     key: const Key('clock-help'),
                     symbol: AppSymbols.questionCircle,
                     label: 'About this clock',
-                    onTap: () => showAppToast(context, 'The repeater\'s clock when you logged in. Log in again to read it again.', duration: const Duration(seconds: 5)),
+                    onTap: () => showAppToast(context, 'The ${c.kind}\'s clock when you logged in. Log in again to read it again.', duration: const Duration(seconds: 5)),
                   ),
               ]),
             ),
