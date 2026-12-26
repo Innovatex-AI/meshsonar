@@ -10,6 +10,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   one small read every 20 seconds until then, and Retry works on every map. Offline it no longer repeats the same failing reads.
 - **A packet with no repeater on its path** says so in one line, without an empty map note, "0 hops" and a button to a path that is not there. A direct
   packet drops each repeater as it passes, so its empty path says "no repeater left ahead", no longer "straight from the sender".
+- The Live map without a connection says "Reconnecting…". The longer sentence was cut off after "Live needs a connec".
 - Packet lists and the packet page round a signal as the website does: 11.8 dB on both. The app said 11.75 dB for the same packet.
 
 ## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
