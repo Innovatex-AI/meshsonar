@@ -88,6 +88,7 @@ redistributed.
 | `repeatArrows` | `arrow.2.squarepath` | Chat: heard-by-repeaters chip, retry icon on a failed bubble |
 | `clockAdjusted` | `clock.badge.exclamationmark` | Chat: time adjusted (the sender's clock was wrong) |
 | `door` | `door.left.hand.open` | Chats: room avatar |
+| `dice` | `dice` | Repeater page: generate a random identity key |
 | `eye` | `eye` | Password fields: show |
 | `eyeSlash` | `eye.slash` | Password fields: hide |
 | `key` | `key` | Repeater admin: public key, identity key |

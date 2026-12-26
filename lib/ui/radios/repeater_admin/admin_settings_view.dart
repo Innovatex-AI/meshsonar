@@ -84,7 +84,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                 padding: const EdgeInsets.only(bottom: Gap.xl),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   const AdminBanner(refreshHint),
-                  SettingTool(controller: c, def: settingFor('name')!, title: 'Public info', symbol: AppSymbols.person),
+                  SettingTool(controller: c, def: settingFor('name')!, title: 'Public info', symbol: AppSymbols.person, known: c.name),
                   AdminField(
                     fieldKey: const Key('public-key'),
                     label: 'Public key',
@@ -214,9 +214,12 @@ class SettingTool extends StatefulWidget {
   final int? counter;
   final int lines;
 
+  /// What the app knows without asking the repeater: in the field until it is read.
+  final String? known;
+
   /// Shows what the setting does under the field.
   final bool help;
-  const SettingTool({super.key, required this.controller, required this.def, this.title, this.label, this.symbol, this.counter, this.lines = 1, this.help = false});
+  const SettingTool({super.key, required this.controller, required this.def, this.title, this.label, this.symbol, this.counter, this.lines = 1, this.known, this.help = false});
 
   @override
   State<SettingTool> createState() => _SettingToolState();
@@ -224,7 +227,7 @@ class SettingTool extends StatefulWidget {
 
 class _SettingToolState extends State<SettingTool> {
   final _text = TextEditingController();
-  String? _picked;
+  String? _picked, _problem;
   SettingValue? _seen;
 
   RepeaterAdminController get c => widget.controller;
@@ -234,6 +237,7 @@ class _SettingToolState extends State<SettingTool> {
   @override
   void initState() {
     super.initState();
+    _text.text = widget.known ?? '';
     c.addListener(_follow);
     _follow();
   }
@@ -242,6 +246,7 @@ class _SettingToolState extends State<SettingTool> {
     final v = c.settings[def.key];
     if (v == null || !v.ok || identical(v, _seen)) return;
     _seen = v;
+    _problem = null;
     if (_choice) {
       _picked = v.value;
     } else {
@@ -258,8 +263,11 @@ class _SettingToolState extends State<SettingTool> {
 
   Future<void> _save() async {
     final raw = _choice ? _picked : _text.text;
-    if (raw == null) return showAppToast(context, 'Pick a value first.');
-    if (widget.help && def.validate(raw, c.session.boardLimits) == null) {
+    if (raw == null) return setState(() => _problem = 'Pick a value first.');
+    final wrong = def.validate(raw, c.session.boardLimits);
+    setState(() => _problem = wrong);
+    if (wrong != null) return AppHaptics.error();
+    if (widget.help) {
       final warnings = def.warnings(_seen?.value, def.normalize(raw), c.session.boardLimits);
       if (warnings.isNotEmpty) {
         final go = await confirmAction(context, title: 'Save ${def.label}?', body: warnings.join('\n'), confirmLabel: 'Save', confirmKey: const Key('warning-confirm'));
@@ -271,7 +279,9 @@ class _SettingToolState extends State<SettingTool> {
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.label ?? def.label, unit = def.unit;
+    // The name of the setting is its heading; under More settings the field says only what goes in it.
+    final label = widget.label ?? (widget.help ? (_choice ? 'Setting' : 'Value') : def.label);
+    final unit = switch (def.unit) { 'min' => 'minutes', 'h' => 'hours', 's' => 'seconds', final u => u };
     final field = Key('field-${def.key}');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ToolHeader(controller: c, title: widget.title ?? def.label, id: 'setting:${def.key}', onRefresh: () => c.loadSetting(def), onSave: _save),
@@ -289,6 +299,8 @@ class _SettingToolState extends State<SettingTool> {
               label: unit == null ? label : '$label ($unit)',
               text: _text,
               symbol: widget.symbol,
+              hint: _seen == null ? null : 'None',
+              problem: _problem,
               counter: widget.counter,
               lines: widget.lines,
               keyboard: switch (def.kind) {
@@ -297,6 +309,7 @@ class _SettingToolState extends State<SettingTool> {
                 _ => null,
               },
             ),
+      if (_choice && _problem != null) FieldProblem(_problem!),
       if (widget.help)
         Padding(padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Layout.screenMargin, Gap.m), child: Text(def.help, style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted))),
     ]);
@@ -318,6 +331,8 @@ class _RadioToolState extends State<RadioTool> {
   double? _bw;
   int? _sf, _cr;
   SettingValue? _seen;
+  String? _problem;
+  bool _listing = false;
 
   RepeaterAdminController get c => widget.controller;
   SettingDef get def => settingFor('radio')!;
@@ -333,6 +348,7 @@ class _RadioToolState extends State<RadioTool> {
     final v = c.settings['radio'], p = v == null || !v.ok || identical(v, _seen) ? null : parseRadioParams(v.value ?? '');
     if (p == null) return;
     _seen = v;
+    _problem = null;
     _fill(p.freqMhz, p.bwKhz, p.sf, p.cr);
   }
 
@@ -353,19 +369,25 @@ class _RadioToolState extends State<RadioTool> {
   }
 
   Future<void> _save() async {
-    if (_bw == null || _sf == null || _cr == null || _freq.text.trim().isEmpty) return showAppToast(context, 'Refresh first, or fill in all four.', kind: AppToastKind.error);
-    await runAndSay(context, () => c.save(def, '${_freq.text.trim()},${_short(_bw!, 2)},$_sf,$_cr'));
+    final full = _bw != null && _sf != null && _cr != null && _freq.text.trim().isNotEmpty;
+    final raw = full ? '${_freq.text.trim()},${_short(_bw!, 2)},$_sf,$_cr' : '';
+    final wrong = full ? def.validate(raw, c.session.boardLimits) : 'Refresh first, or fill in all four.';
+    setState(() => _problem = wrong);
+    if (wrong != null) return AppHaptics.error();
+    await runAndSay(context, () => c.save(def, raw));
   }
 
   Future<void> _preset() async {
     final region = c.regionPreset;
     List<CommunityPreset> list;
+    setState(() => _listing = true);
     try {
       list = await presetSource().fetch();
     } catch (_) {
       list = const [];
     }
     if (!mounted) return;
+    setState(() => _listing = false);
     if (list.isEmpty && region == null) return showAppToast(context, 'The preset list did not load. Check your connection and try again.', kind: AppToastKind.error);
     final all = [
       if (region != null) CommunityPreset(title: 'This region: ${region.name}', freqMhz: region.freqMhz, bwKhz: region.bwKhz, sf: region.sf, cr: region.cr),
@@ -396,7 +418,7 @@ class _RadioToolState extends State<RadioTool> {
           id: 'setting:radio',
           onRefresh: () => c.loadSetting(def),
           onSave: _save,
-          menu: AdminIcon(key: const Key('radio-preset'), symbol: AppSymbols.listBullet, label: 'Choose preset', onTap: _preset),
+          menu: _listing ? const AdminSpinner(label: 'Loading the presets') : AdminIcon(key: const Key('radio-preset'), symbol: AppSymbols.listBullet, label: 'Choose preset', onTap: _preset),
         ),
         AdminField(fieldKey: const Key('radio-freq'), label: 'Frequency (MHz)', text: _freq, keyboard: const TextInputType.numberWithOptions(decimal: true)),
         AdminPicker<double>(
@@ -410,5 +432,6 @@ class _RadioToolState extends State<RadioTool> {
         AdminPicker<int>(
             fieldKey: const Key('radio-sf'), label: 'Spreading factor', value: _sf, choices: const [5, 6, 7, 8, 9, 10, 11, 12], text: (v) => '$v', onPick: (v) => setState(() => _sf = v)),
         AdminPicker<int>(fieldKey: const Key('radio-cr'), label: 'Coding rate', value: _cr, choices: const [5, 6, 7, 8], text: (v) => '$v', onPick: (v) => setState(() => _cr = v)),
+        if (_problem != null) FieldProblem(_problem!),
       ]);
 }

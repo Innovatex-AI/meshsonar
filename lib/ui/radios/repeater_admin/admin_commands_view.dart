@@ -205,6 +205,7 @@ class AdminCommandsViewState extends State<AdminCommandsView> {
               onEditingComplete: () {},
               onSubmitted: (_) => _send(),
               placeholder: 'Send a command…',
+              placeholderStyle: AppType.body.copyWith(color: colors.textMuted),
               padding: const EdgeInsets.all(Gap.m),
             ),
           ),

@@ -163,8 +163,8 @@ class _IdentityKeyPageState extends State<IdentityKeyPage> {
           Text(middleEllipsis(c.session.keyHex), textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: colors.textMuted)),
           const SizedBox(height: Gap.m),
           AdminField(fieldKey: const Key('identity-public'), label: 'Public key', text: _pub, readOnly: true, symbol: AppSymbols.key, trailing: copy('public key', _pub)),
-          AdminField(fieldKey: const Key('identity-private'), label: 'Private key', text: _prv, readOnly: true, symbol: AppSymbols.lock, trailing: copy('private key', _prv)),
-          AdminField(fieldKey: const Key('identity-seed'), label: 'Seed', text: _seed, readOnly: true, symbol: AppSymbols.lock, trailing: copy('seed', _seed)),
+          AdminField(fieldKey: const Key('identity-private'), label: 'Private key', text: _prv, readOnly: true, secret: true, symbol: AppSymbols.lock, trailing: copy('private key', _prv)),
+          AdminField(fieldKey: const Key('identity-seed'), label: 'Seed', text: _seed, readOnly: true, secret: true, symbol: AppSymbols.lock, trailing: copy('seed', _seed)),
           const SizedBox(height: Gap.m),
           if (_search != null)
             AdminEmpty(symbol: AppSymbols.key, title: 'Looking for a key', text: 'Four characters can take several minutes.', button: 'Stop', buttonKey: const Key('identity-stop'), onTap: _stop)
@@ -173,7 +173,7 @@ class _IdentityKeyPageState extends State<IdentityKeyPage> {
             ToolRow(key: const Key('identity-from-seed'), symbol: AppSymbols.key, title: 'Enter seed', detail: 'Use an Ed25519 seed you have.', onTap: _fromSeed),
             ToolRow(
                 key: const Key('identity-random'),
-                symbol: AppSymbols.repeatArrows,
+                symbol: AppSymbols.dice,
                 title: 'Generate random',
                 detail: 'Make a random key.',
                 onTap: () async {

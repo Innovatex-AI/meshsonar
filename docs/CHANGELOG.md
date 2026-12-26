@@ -15,6 +15,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   and some were left out with room beside them. It uses the same names as the other repeater maps now.
 - **Message details names the repeaters** of a channel message, and offers Path on map, also when the radio gave only the number of hops but a
   copy with that path was heard. It said "2 repeaters" above the list that named them.
+- **A repeater's page, small faults**: the name is filled in at once; empty owner info says "None"; the preset list shows that it is loading; the
+  reason for a wrong value stays under the field; minutes and hours in words; a new private key and seed are hidden until you tap the eye; menu
+  words stand at the left; More settings names each setting once.
 
 ## [1.0.26+153] — 2026-12-25 — The same buttons on every map, repeater temperature near freezing
 
