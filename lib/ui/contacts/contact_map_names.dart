@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../chat/models.dart';
+import '../map/page_map_controls.dart' show MapControlsRoom;
 import '../map/layers/repeater_name_labels.dart';
 
 class ContactMapNames extends StatelessWidget {
@@ -56,6 +57,7 @@ class ContactMapNames extends StatelessWidget {
       ],
       measure: measure,
       bounds: labelBoundsFor(camera.size, EdgeInsets.zero),
+      obstacles: [?MapControlsRoom.of(context, camera.size)],
       budget: _budget,
     );
     return IgnorePointer(

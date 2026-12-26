@@ -265,11 +265,12 @@ class _PathsThroughSectionState extends State<PathsThroughSection> {
     return Semantics(
       container: true,
       label: rows.length == 1 ? 'Map of one path through ${widget.name}' : 'Map of ${rows.length} paths through ${widget.name}',
-      excludeSemantics: true,
+      // The full map's buttons stay readable.
+      excludeSemantics: interaction != MapPreviewInteraction.edit,
       child: MapPreview(
         controller: controller,
         center: points.isEmpty ? null : points.first,
-        fit: points.isEmpty ? null : repeaterMapFit(context, points),
+        fit: points.isEmpty ? null : repeaterMapFit(context, points, full: interaction == MapPreviewInteraction.edit),
         interaction: interaction,
         tiles: stillMapTiles(widget.tiles),
         overlays: [

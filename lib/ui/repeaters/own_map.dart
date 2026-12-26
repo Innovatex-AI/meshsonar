@@ -51,7 +51,7 @@ class OwnRepeatersMap extends StatelessWidget {
       child: MapPreview(
         key: ValueKey(points.map((p) => '${p.latitude},${p.longitude}').join(' ')),
         center: points.first,
-        fit: repeaterMapFit(context, points),
+        fit: repeaterMapFit(context, points, full: interaction == MapPreviewInteraction.edit),
         interaction: interaction,
         tiles: stillMapTiles(tiles),
         overlays: [
@@ -59,17 +59,14 @@ class OwnRepeatersMap extends StatelessWidget {
             for (final r in placed.reversed)
               Marker(
                 point: r.point!,
-                width: kMarkerTarget,
-                height: kMarkerTarget,
-                child: Semantics(
-                  button: true,
+                width: LookTapTarget.box,
+                height: LookTapTarget.box,
+                child: LookTapTarget(
+                  key: Key('own-pin-${r.key}'),
+                  role: r.role,
                   label: '${r.name}, opens its page',
-                  child: GestureDetector(
-                    key: Key('own-pin-${r.key}'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onOpen(r.key),
-                    child: Center(child: LookMarker(role: r.role, freshness: r.freshness)),
-                  ),
+                  onTap: () => onOpen(r.key),
+                  child: LookMarker(role: r.role, freshness: r.freshness),
                 ),
               ),
           ]),

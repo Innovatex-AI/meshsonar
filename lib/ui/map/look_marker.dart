@@ -222,3 +222,35 @@ class LookLabel extends StatelessWidget {
     );
   }
 }
+
+/// A map symbol that opens something: the whole symbol answers a tap (a pin's head stands above its point), at least 48 x 48.
+/// Put it in a [Marker] of [box] x [box] centred on the point.
+class LookTapTarget extends StatelessWidget {
+  final String role, label;
+  final VoidCallback? onTap;
+  final Widget child;
+  const LookTapTarget({super.key, required this.role, required this.label, required this.onTap, required this.child});
+
+  /// Room for the tallest pin at the largest icon size.
+  static const double box = 160;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: MapPrefs.shared,
+        builder: (context, _) {
+          final (spec: _, :set, :k) = lookNow();
+          final top = lookHeadOffset(set, role, k).dy - lookHeadRadius(set, role, k), bottom = lookSymbolBelow(set, role, k) + 8;
+          final height = math.max(48.0, bottom - top);
+          return Stack(clipBehavior: Clip.none, children: [
+            Center(child: IgnorePointer(child: ExcludeSemantics(child: child))),
+            Positioned(
+              left: box / 2 - 24,
+              width: 48,
+              top: math.max(0.0, box / 2 + (top + bottom - height) / 2),
+              height: math.min(height, box),
+              child: Semantics(button: true, label: label, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap)),
+            ),
+          ]);
+        },
+      );
+}

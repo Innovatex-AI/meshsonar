@@ -10,7 +10,9 @@ import 'package:latlong2/latlong.dart';
 import '../../radio/inbound.dart';
 import '../../radio/tools/tool_frames.dart' show maxTraceHops;
 import '../design/tokens.dart';
+import '../map/look_marker.dart';
 import '../map/map_preview.dart';
+import '../repeaters/map_parts.dart' show MapNameLabel, MapNameLabels, repeaterMapFit;
 import 'tool_kit.dart';
 import '../../radio/path_tools.dart' show unnamedLabel;
 
@@ -33,6 +35,14 @@ class TraceMapPicker extends StatefulWidget {
 class _TraceMapPickerState extends State<TraceMapPicker> {
   final List<RadioContact> _picked = [];
 
+  static String _name(RadioContact c) => c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name;
+
+  static (String, double, double) _spot(RadioContact c) => (_name(c), c.lat!, c.lon!);
+  late final List<RadioContact> _named = () {
+    final said = <(String, double, double)>{};
+    return [for (final c in widget.contacts) if (said.add(_spot(c))) c];
+  }();
+
   int get _room => maxTraceHops - widget.already.length - _picked.length;
 
   @override
@@ -40,124 +50,93 @@ class _TraceMapPickerState extends State<TraceMapPicker> {
     final t = Theme.of(context);
     final cs = t.colorScheme;
     final pts = [for (final c in widget.contacts) LatLng(c.lat!, c.lon!)];
-    final fit = pts.length < 2 ? null : CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.all(48), maxZoom: 14);
+    int? hop(RadioContact c) => _picked.contains(c) ? widget.already.length + _picked.lastIndexOf(c) + 1 : null;
+    final hint = Text(
+      widget.contacts.isEmpty
+          ? 'None of your repeaters has shared a position yet. Use Add a hop to pick from the list.'
+          : widget.already.isEmpty
+              ? 'Tap repeaters in the order the trace should go, nearest to you first.'
+              : 'Tap the repeaters that come after ${widget.already.last}, in order.',
+      style: t.textTheme.bodyMedium,
+    );
+    final map = widget.contacts.isEmpty
+        ? const SizedBox.shrink()
+        : MapPreview(
+            center: pts.first,
+            zoom: 11,
+            fit: pts.length < 2 ? null : repeaterMapFit(context, pts, full: true),
+            interaction: MapPreviewInteraction.edit,
+            tiles: ToolMap.tilesEnabled,
+            overlays: [
+              PolylineLayer(polylines: [
+                if (_picked.length > 1) Polyline(points: [for (final c in _picked) LatLng(c.lat!, c.lon!)], strokeWidth: 3, color: cs.primary),
+              ]),
+              MarkerLayer(markers: [
+                for (final c in widget.contacts)
+                  Marker(
+                    point: LatLng(c.lat!, c.lon!),
+                    width: LookTapTarget.box,
+                    height: LookTapTarget.box,
+                    child: LookTapTarget(
+                      key: Key('trace-map-pin-${c.publicKeyHex.substring(0, 8)}'),
+                      role: 'repeater',
+                      label: '${_name(c)}${hop(c) == null ? '' : ', hop ${hop(c)}'}',
+                      onTap: _room <= 0 ? null : () => setState(() => _picked.add(c)),
+                      child: LookMarker(role: 'repeater', badge: hop(c), ring: hop(c) == null ? null : cs.primary),
+                    ),
+                  ),
+              ]),
+              // The picked ones get their names first; two contacts with one name in one place share it.
+              MapNameLabels(labels: [
+                for (final c in _named) MapNameLabel(id: c.publicKeyHex.substring(0, 8), name: _name(c), point: LatLng(c.lat!, c.lon!), priority: _picked.any((p) => _spot(p) == _spot(c)) ? 0 : 1),
+              ]),
+            ],
+          );
+    final panel = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Text(
+        widget.already.isEmpty && _picked.isEmpty
+            ? 'No hops picked'
+            : [...widget.already, for (final c in _picked) _name(c)].join(' › '),
+        key: const Key('trace-map-count'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      const SizedBox(height: Gap.s),
+      Wrap(alignment: WrapAlignment.end, spacing: Gap.s, runSpacing: Gap.xs, children: [
+        TextButton(key: const Key('trace-map-undo'), onPressed: _picked.isEmpty ? null : () => setState(_picked.removeLast), child: const Text('Undo')),
+        FilledButton(
+          key: const Key('trace-map-done'),
+          onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(List.of(_picked)),
+          child: const Text('Use this path'),
+        ),
+      ]),
+    ]);
     return Scaffold(
       key: const Key('trace-map-screen'),
       appBar: AppBar(title: const Text('Trace path on the map')),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.s, Layout.screenMargin, Gap.s),
-          child: Text(
-            widget.contacts.isEmpty
-                ? 'None of your repeaters has shared a position yet. Use Add a hop to pick from the list.'
-                : widget.already.isEmpty
-                    ? 'Tap repeaters in the order the trace should go, nearest to you first.'
-                    : 'Tap the repeaters that come after ${widget.already.last}, in order.',
-            style: t.textTheme.bodyMedium,
-          ),
-        ),
-        Expanded(
-          child: widget.contacts.isEmpty
-              ? const SizedBox.shrink()
-              : MapPreview(
-                  center: pts.first,
-                  zoom: 11,
-                  fit: fit,
-                  interaction: MapPreviewInteraction.edit,
-                  tiles: ToolMap.tilesEnabled,
-                  overlays: [
-                    PolylineLayer(polylines: [
-                      if (_picked.length > 1) Polyline(points: [for (final c in _picked) LatLng(c.lat!, c.lon!)], strokeWidth: 3, color: cs.primary),
-                    ]),
-                    _PinNames(widget.contacts),
-                    MarkerLayer(markers: [
-                      for (final c in widget.contacts)
-                        Marker(
-                          point: LatLng(c.lat!, c.lon!),
-                          width: 44,
-                          height: 44,
-                          child: Semantics(
-                            button: true,
-                            label: '${c.name.isEmpty ? 'Repeater' : c.name}${_picked.contains(c) ? ', hop ${widget.already.length + _picked.lastIndexOf(c) + 1}' : ''}',
-                            child: GestureDetector(
-                              key: Key('trace-map-pin-${c.publicKeyHex.substring(0, 8)}'),
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _room <= 0 ? null : () => setState(() => _picked.add(c)),
-                              child: Center(
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: _picked.contains(c) ? cs.primary : cs.surface,
-                                    border: Border.all(color: cs.primary, width: 2),
-                                  ),
-                                  child: Text(
-                                    _picked.contains(c) ? '${widget.already.length + _picked.lastIndexOf(c) + 1}' : '',
-                                    style: TextStyle(color: cs.onPrimary, fontWeight: FontWeight.w700, fontSize: 13),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ]),
-                  ],
+      body: LayoutBuilder(builder: (context, box) {
+        // A phone on its side: the words and buttons sit beside the map.
+        if (box.maxWidth > 560 && box.maxHeight < 420) {
+          return SafeArea(
+            top: false,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: map),
+              SizedBox(
+                width: 260,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(Layout.screenMargin),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [hint, const SizedBox(height: Gap.l), panel]),
                 ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Layout.screenMargin),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(
-                widget.already.isEmpty && _picked.isEmpty
-                    ? 'No hops picked'
-                    : [...widget.already, for (final c in _picked) c.name.isEmpty ? unnamedLabel(c.publicKeyHex, 'Repeater') : c.name].join(' › '),
-                key: const Key('trace-map-count'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: Gap.s),
-              Wrap(alignment: WrapAlignment.end, spacing: Gap.s, runSpacing: Gap.xs, children: [
-                TextButton(key: const Key('trace-map-undo'), onPressed: _picked.isEmpty ? null : () => setState(_picked.removeLast), child: const Text('Undo')),
-                FilledButton(
-                  key: const Key('trace-map-done'),
-                  onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(List.of(_picked)),
-                  child: const Text('Use this path'),
-                ),
-              ]),
             ]),
-          ),
-        ),
-      ]),
+          );
+        }
+        return Column(children: [
+          Padding(padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s), child: hint),
+          Expanded(child: map),
+          SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(Layout.screenMargin), child: panel)),
+        ]);
+      }),
     );
-  }
-}
-
-/// The repeaters' names under their pins, as many as fit without touching; zooming in shows the rest.
-class _PinNames extends StatelessWidget {
-  final List<RadioContact> contacts;
-  const _PinNames(this.contacts);
-
-  @override
-  Widget build(BuildContext context) {
-    final cam = MapCamera.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final style = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.onSurface, shadows: [for (final o in const [Offset(1, 1), Offset(-1, 1), Offset(1, -1), Offset(-1, -1)]) Shadow(color: cs.surface, offset: o, blurRadius: 1)]);
-    final pins = [for (final c in contacts) (c, cam.latLngToScreenOffset(LatLng(c.lat!, c.lon!)))];
-    final taken = [for (final (_, o) in pins) Rect.fromCircle(center: o, radius: 14)];
-    final names = <Widget>[];
-    for (final (c, at) in pins) {
-      if (c.name.isEmpty || !(Offset.zero & cam.nonRotatedSize).inflate(40).contains(at)) continue;
-      final tp = TextPainter(text: TextSpan(text: c.name, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1, ellipsis: '…')..layout(maxWidth: MediaQuery.textScalerOf(context).scale(140));
-      final box = Rect.fromLTWH(at.dx - tp.width / 2, at.dy + 16, tp.width, tp.height);
-      tp.dispose();
-      if (taken.any(box.overlaps)) continue;
-      taken.add(box);
-      names.add(Positioned.fromRect(rect: box.inflate(1), child: ExcludeSemantics(child: Text(c.name, key: Key('trace-map-name-${c.publicKeyHex.substring(0, 8)}'), style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center))));
-    }
-    return IgnorePointer(child: Stack(children: names));
   }
 }
