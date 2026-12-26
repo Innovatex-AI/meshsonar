@@ -137,6 +137,22 @@ void main() {
   });
 
   group('paths through', () {
+    test('one path in two ID sizes is one row, counted once', () {
+      PacketHop at(String key, String prefix, {bool likely = false}) =>
+          PacketHop(index: 0, prefix: prefix, confidence: likely ? HopConfidence.likely : HopConfidence.unique, node: PacketNode(key: key, name: key));
+      final old = DateTime.utc(2026, 12, 26, 3), late = DateTime.utc(2026, 12, 26, 5);
+      final rows = [
+        NodePathRow(hops: [at(kEaston, 'aabb')], count: 28, lastAt: late, sampleHash: 'new'),
+        NodePathRow(hops: [at('cc01', 'cc01'), at(kEaston, 'aabb')], count: 34, lastAt: old),
+        NodePathRow(hops: [at(kEaston, 'aabbcc')], count: 131, lastAt: old, sampleHash: 'old'),
+        NodePathRow(hops: [at(kEaston, 'aa', likely: true)], count: 2, lastAt: old), // not certain: stays its own row
+      ];
+      final got = pathsThrough(rows, kEaston);
+      expect([for (final r in got) r.count], [159, 34, 2]);
+      expect((got.first.lastAt, got.first.sampleHash), (late, 'new'));
+      expect(pathsThroughCount(rows, kEaston, matchedPaths: 188), 187);
+      expect(pathsThroughCount(rows, kEaston), 3);
+    });
     testWidgets('counts only the paths that really go through it', (t) async {
       await pump(t, pa());
       expect(find.text('Paths through (4)'), findsOneWidget);
