@@ -16,6 +16,7 @@
 import '../../design/app_surfaces.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/path_model.dart' show noHopsText;
 import '../../../core/time_format.dart';
 import '../../../core/v1/packets_api.dart';
 import '../../app.dart' show AppScope;
@@ -355,7 +356,7 @@ class _WhoHeardState extends State<WhoHeard> {
       padding: const EdgeInsets.only(left: Gap.m, bottom: Gap.s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(facts, style: t.textTheme.bodySmall),
-        if (ahead) Text(steps.isEmpty ? 'A direct packet: no path is left ahead.' : 'Path still ahead', style: muted),
+        if (ahead) Text(steps.isEmpty ? noHopsText(ahead: true) : 'Path still ahead', style: muted),
         if (steps.isNotEmpty)
           Semantics(
             container: true,

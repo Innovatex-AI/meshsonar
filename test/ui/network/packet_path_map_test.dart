@@ -92,4 +92,36 @@ void main() {
     expect(find.byKey(const Key('packet-path-map')), findsNothing);
     expect(find.byKey(const Key('path-key')), findsNothing);
   });
+
+  group('no repeater on the path', () {
+    PacketDetail none({required bool direct}) {
+      final j = jsonDecode(File('test/fixtures/analyzer/packet-detail.advert-first-party.json').readAsStringSync()) as Map<String, dynamic>;
+      final d = (j['data'] as Map).cast<String, dynamic>();
+      (d['decoded'] as Map).remove('advert');
+      d['paths'] = [
+        {'id': 'p1', 'hops': <Object>[], 'observationIds': <String>[], if (direct) 'direction': 'remaining'},
+      ];
+      return PacketDetail.fromV1(d);
+    }
+
+    for (final (direct, says, not) in [
+      (false, 'Straight from the sender: no repeater carried it', 'Direct packet: no repeater left ahead'),
+      // A direct packet drops each repeater as it passes: that none is left does not say none carried it.
+      (true, 'Direct packet: no repeater left ahead', 'Straight from the sender: no repeater carried it'),
+    ]) {
+      testWidgets(direct ? 'a direct packet' : 'heard straight from its sender', (t) async {
+        useLive();
+        t.view.physicalSize = const Size(1170, 6000);
+        t.view.devicePixelRatio = 3;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(_app(none(direct: direct)));
+        await t.pump();
+        expect(find.text(says), findsWidgets);
+        expect(find.text(not), findsNothing);
+        expect(find.byKey(const Key('packet-paths-none')), findsNothing);
+        expect(find.text('Every hop'), findsNothing);
+        expect(find.byKey(const Key('packet-show-on-map')), findsNothing);
+      });
+    }
+  });
 }
