@@ -128,14 +128,8 @@ class ReachModeBodyState extends State<ReachModeBody> {
 
   final _rowKeys = <String, GlobalKey>{};
 
-  /// The answer, or why there is none. On a phone it is under the edge of the sheet, so a new spot or height seemed to do nothing.
+  /// The answer, or why there is none.
   final _answerKey = GlobalKey();
-  void _showAnswer() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        final at = _answerKey.currentContext;
-        if (!mounted || at == null) return;
-        unawaited(Scrollable.ensureVisible(at,
-            duration: Motion.of(context, const Duration(milliseconds: 250)), curve: Curves.easeOut, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
-      });
 
   PlanPoint? _place(AppState s) => _picked ?? _phonePoint(s);
 
@@ -237,7 +231,7 @@ class ReachModeBodyState extends State<ReachModeBody> {
       if (_selected != null && res.data?.reach.any((x) => x.key == _selected) != true) _selected = null;
     });
     _publish();
-    _showAnswer();
+    showAnswer(this, _answerKey);
   }
 
   // ------------------------------------------------------------------------------------------------ the map

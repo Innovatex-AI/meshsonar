@@ -25,6 +25,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../core/analyze_model.dart' show formatInt;
 import '../../../core/plan/sim.dart' show clearWords;
 
 import '../../../core/plan/link_model.dart' show ftM, haversineKm, radioNoiseFloorDbm, snrFloorForSf;
@@ -359,6 +360,9 @@ class CoverageBodyState extends State<CoverageBody> {
 
   PlanApi get _api => ctx.api;
 
+  /// The size of the area in words, the first thing the result says.
+  final _answerKey = GlobalKey();
+
   /// Estimates the coverage of node [id] (plan-verify, else the coverage painter).
   Future<void> estimate(String id) async {
     final p = _plan;
@@ -404,6 +408,7 @@ class CoverageBodyState extends State<CoverageBody> {
       _staleBefore = _staleIds();
     });
     if (run.result.ok) unawaited(AppHaptics.success());
+    if (id == _node && _all == null) showAnswer(this, _answerKey);
   }
 
   /// Estimates every node without a current estimate (at most [coverageMaxSites]), one after the other.
@@ -719,10 +724,10 @@ class CoverageBodyState extends State<CoverageBody> {
         ),
         // Build 76: the area as a distance people can picture, before the technical line.
         if (d.coveredKm2 > 0)
-          Text('A ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio should hear it in an area like a circle ${units.distance(2000 * math.sqrt(d.coveredKm2 / math.pi))} across.',
-              key: const Key('coverage-plain'), style: t.textTheme.bodyLarge),
+          KeyedSubtree(key: _answerKey, child: Text('A ${CoverageReceiver.of(_plan.receiverM).label.toLowerCase()} radio should hear it in an area like a circle ${units.distance(2000 * math.sqrt(d.coveredKm2 / math.pi))} across.',
+              key: const Key('coverage-plain'), style: t.textTheme.bodyLarge)),
         if (d.newAreaKm2 != null) PlanFact('New area covered', areaWords(units, d.newAreaKm2!)),
-        if (d.newPeople != null) PlanFact('People newly covered', '${d.newPeople}'),
+        if (d.newPeople != null) PlanFact('People newly covered', formatInt(d.newPeople!)),
         if (heard.isEmpty)
           const PlanLine(AppSymbols.antenna, 'No live repeater should hear this site.', key: Key('coverage-nolinks'))
         else

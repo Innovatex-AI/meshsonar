@@ -14,6 +14,8 @@
 //
 // Keys: each mode file lists its own; this file's: 'plan-mode-drive' (the Where to drive body), 'drive-next-show-map'.
 
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
@@ -148,6 +150,9 @@ class PlanModeContext {
   /// Moves the planner's map to [at] (kept clear of the sheet).
   final void Function(PlanPoint at, {double? zoom}) focusMap;
 
+  /// Shows all of these points above the sheet.
+  final void Function(List<PlanPoint> points) fitMap;
+
   /// The part of the world above the sheet, or null before the map has laid out.
   final PlanBounds? Function() visibleBounds;
   final PlanModeHooks hooks;
@@ -174,6 +179,7 @@ class PlanModeContext {
     required this.selectNode,
     required this.setOverlay,
     required this.focusMap,
+    required this.fitMap,
     required this.visibleBounds,
     required this.hooks,
     required this.intent,
@@ -246,6 +252,15 @@ String dbWords(double v, {bool signed = false}) => '${signed && v > 0 ? '+' : v 
 
 /// When a stored answer was made, through the app's one formatter (Local / UTC setting).
 String _when(DateTime t) => shortDateTime(t);
+
+/// Brings the answer at [key] into view once it is drawn: on a phone it starts under the edge of the sheet, so pressing the button
+/// seemed to do nothing. One that is in view already, or above, stays where it is.
+void showAnswer(State state, GlobalKey key) => WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = key.currentContext;
+      if (!state.mounted || at == null) return;
+      unawaited(Scrollable.ensureVisible(at,
+          duration: Motion.of(state.context, const Duration(milliseconds: 250)), curve: Curves.easeOut, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+    });
 
 /// One line with a symbol and text (every state has an icon AND words, plan §4.5 item 8).
 class PlanLine extends StatelessWidget {

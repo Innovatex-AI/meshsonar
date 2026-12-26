@@ -81,6 +81,19 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets('on a phone the size of the area comes into view after the estimate', (tester) async {
+    phone(tester, h: 844);
+    final h = Harness();
+    h.client.planVerifyResult = _verify();
+    final st = await openPlanner(tester, h);
+    st.controller!.addNode(name: 'Hilltop', lat: _a.lat, lon: _a.lon);
+    await _coverage(tester, st);
+    await tester.tap(find.byKey(const Key('coverage-run')).hitTestable());
+    await settle(tester);
+    expect(find.byKey(const Key('coverage-plain')).hitTestable(), findsOneWidget);
+    await drain(tester);
+  });
+
   testWidgets('the minimum-SNR and opacity sliders and a new spreading factor re-draw with no new request', (tester) async {
     phone(tester);
     final h = Harness();

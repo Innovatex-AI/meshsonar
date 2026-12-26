@@ -81,6 +81,8 @@ void main() {
 
       expect(find.text('Works (Estimate)'), findsOneWidget);
       expect(find.byKey(const Key('link-disagree')), findsNothing, reason: 'the drive model and the 41 packets agree');
+      expect(st.mapCentreForTest!.latitude, inInclusiveRange(37.25, 37.33), reason: 'both ends are on the map, not only the one added last');
+      expect(st.mapCentreForTest!.longitude, inInclusiveRange(-79.95, -79.93));
       await tapIn(tester, find.byKey(const Key('link-details')));
       await settle(tester);
       expect(find.textContaining('from drive data'), findsWidgets);

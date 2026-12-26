@@ -28,6 +28,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../../../core/analyze_model.dart' show formatInt;
 import '../../../core/plan/link_model.dart' show ftM, haversineKm;
 import '../../../core/plan/plan_api.dart';
 import '../../../core/plan/plan_controller.dart';
@@ -618,7 +619,11 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       });
     }
     _publish();
+    if (!auto) showAnswer(this, _answerKey);
   }
+
+  /// What was found, in a sentence.
+  final _answerKey = GlobalKey();
 
   /// "Find a backup" for a critical repeater: redundancy sites in the box around it, as the website does.
   void _findBackup(PlanCritical c) {
@@ -734,10 +739,11 @@ class _FindSitesBodyState extends State<FindSitesBody> {
       if (_askedGoal != null && _askedGoal != goal)
         PlanLine(AppSymbols.clock, 'Ranked for ${siteGoalWords(_askedGoal!)}; re-ranking for ${siteGoalWords(goal)}…'),
       MergeSemantics(
+        key: _answerKey,
         child: PlanLine(
           AppSymbols.mapFill,
           '${_sites.length} ${_sites.length == 1 ? 'site' : 'sites'} for ${siteGoalWords(_askedGoal ?? goal)}'
-          '${d.pool > 0 ? ', from ${d.pool} candidates in this region' : ''}. Every number is an Estimate until verified.',
+          '${d.pool > 0 ? ', from ${formatInt(d.pool)} ${d.pool == 1 ? 'place' : 'places'} checked in this region' : ''}. The numbers are estimates until you double-check them.',
           style: t.textTheme.titleSmall,
         ),
       ),
@@ -788,17 +794,17 @@ class _FindSitesBodyState extends State<FindSitesBody> {
     ];
   }
 
-  /// "Build these together": the server's best set, overlap taken out, named by their Spot numbers.
+  /// "Build these together": the server's best set, overlap taken out, named by their numbers in the list.
   Widget _together(BuildContext context, PlanBuildTogether p) {
     final units = AppScope.unitsOf(context);
     String spot(String id) {
       final i = _sites.indexWhere((s) => s.id == id);
-      return i < 0 ? 'a site' : 'Spot ${i + 1}';
+      return i < 0 ? 'a site' : '#${i + 1}'; // as on its pin and in the list
     }
 
     final names = [for (final s in p.sites) spot(s.id)];
     final list = names.length <= 1 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
-    final people = p.newPeople == null ? '' : ', about ${p.newPeople} people';
+    final people = p.newPeople == null ? '' : ', about ${formatInt(p.newPeople!)} people';
     final vias = [for (final s in p.sites) if (s.via != null) '${spot(s.id)} joins through ${s.via}'];
     return PlanLine(
       AppSymbols.checkmarkCircleFill,
