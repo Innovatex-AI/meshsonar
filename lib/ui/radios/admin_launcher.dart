@@ -26,6 +26,7 @@ import '../../radio/path_tools.dart' show PathRoute;
 import '../chat/chat_navigation.dart' show ChatNavigator;
 import '../chat/hop_names.dart';
 import '../contacts/path_manager_screen.dart';
+import '../saved_radios_screen.dart' show openSavedRadios;
 
 /// The one vault of the app run: passwords in memory, and in the Keychain only if the person opts in.
 AdminPasswordVault? _vault;
@@ -138,6 +139,8 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     historyRepo: ChatWiring.controller.value?.store.statsHistory,
     readings: app.repeaterReadings,
     gateByFirmware: true,
+    radioChanges: app,
+    connectRadio: openSavedRadios,
   );
   final chat = ChatWiring.controller.value;
   final inBook = chat?.radioId != null && chat!.store.contacts.get(chat.radioId!, key) != null;

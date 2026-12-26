@@ -137,7 +137,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       if (!c.isRoom) row('network', AppSymbols.gear, 'Network settings', 'Path hash size and default region.', () => open(NetworkSettingsPage(controller: c))),
       if (!c.isRoom) row('repeat', AppSymbols.repeatArrows, 'Repeat settings', 'Turn repeat mode on or off.', () => open(RepeatSettingsPage(controller: c))),
       row('telemetry', AppSymbols.chartBar, 'Telemetry', 'Battery, temperature and other sensors.', () => open(TelemetryPage(controller: c))),
-      row('more', AppSymbols.sliders, 'More settings', 'TX power, duty cycle and other settings.', () => open(MoreSettingsPage(controller: c))),
+      row('more', AppSymbols.sliders, 'More settings', c.isRoom ? 'TX power, guest reading and position in adverts.' : 'TX power, duty cycle and other settings.', () => open(MoreSettingsPage(controller: c))),
       row('reboot', AppSymbols.arrowClockwise, 'Reboot', 'Reboot the ${c.kind}.', () => _do('Reboot', () => confirmAndReboot(context, c))),
       row('version', AppSymbols.infoCircle, 'Version', c.snapshot?.identity.firmware ?? 'Get its firmware version.', () => _do('Version', () => runAndSay(context, _version))),
     ];

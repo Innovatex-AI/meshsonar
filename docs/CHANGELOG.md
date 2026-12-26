@@ -17,6 +17,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - The same when a neighbor is removed. Remove all neighbors also stopped at the first lost answer; it goes on now.
 - A new identity key whose answer got lost: the page keeps the keys and says to save again. The message left after five seconds, and with it the only hint to keep them.
 - Version keeps the answer on its row. The message left after five seconds.
+- **When your radio drops, the repeater page says so at once, with a button that opens Saved radios.** It went on saying "You are logged in as an admin"
+  until the next request failed, and then had no way to reconnect. When the radio is back the page goes on where it was (`RepeaterAdminController.radioDown`).
+- The contact page of a room no longer calls it a repeater, and its More settings no longer promises a duty cycle.
 - Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
 - The pages of a room server call it a room, not a repeater, also when a login or a save fails.
