@@ -103,7 +103,7 @@ import 'layers/link_lines_layer.dart';
 import 'layers/map_layer.dart';
 import 'layers/observer_layer.dart';
 import 'layers/repeater_painter_layer.dart';
-import 'layers/repeater_sprites.dart' show RepeaterFreshness, freshnessOfAdvertBand, freshnessOfRosterBand;
+import 'layers/repeater_sprites.dart' show RepeaterFreshness, freshnessOfAdvertBand, freshnessOfAge, freshnessOfRosterBand;
 import 'layers/registry.dart' show definitionLayerIds, kDefaultLayerState, kHeardCellsLayerId, kPlanLayerId;
 import 'layers/plan_layer.dart' show planLayerWidgets, planNodeAt;
 import 'layers/plan_node_sheet.dart' show showPlanNodeSheet;
@@ -249,6 +249,10 @@ class CoverageMap extends StatefulWidget {
 
   /// Known repeaters (from the CMAT repeater cache).
   final List<RepeaterRef> repeaters;
+
+  /// When each of [repeaters] was last heard, by key, for a map without the repeater layers (they bring their own times).
+  /// Without a time a repeater reads "not heard for over 14 days".
+  final Map<String, DateTime>? repeaterLastHeard;
 
   /// Current position, if known. With a [puck] this is the slow position (it refreshes every ~20 m or 2 s, enough for
   /// labels and the first zoom-in); the dot and the camera follow the puck itself, frame by frame.
@@ -458,6 +462,7 @@ class CoverageMap extends StatefulWidget {
     super.key,
     required this.pings,
     this.repeaters = const [],
+    this.repeaterLastHeard,
     this.position,
     this.follow = true,
     this.puck,
@@ -690,6 +695,7 @@ class _CoverageMapState extends State<CoverageMap> {
       legacyLitId,
       _selectedRepeater,
       widget.heard == null,
+      identityHashCode(widget.repeaterLastHeard),
     );
     if (_badgeKey == key) return _badges;
     // "Heard this drive" draws only the repeaters this drive heard, the newest ping's, and the selected one (F2); every other
@@ -711,7 +717,7 @@ class _CoverageMapState extends State<CoverageMap> {
         } else if (info != null) {
           f = info.layerId == kRosterLayerId ? freshnessOfRosterBand(info.band) : freshnessOfAdvertBand(info.band);
         } else {
-          f = RepeaterFreshness.stale;
+          f = freshnessOfAge(widget.repeaterLastHeard?[r.key], DateTime.now());
         }
         out.add(RepeaterBadge(
           key: r.key,
@@ -722,7 +728,7 @@ class _CoverageMapState extends State<CoverageMap> {
           freshness: f,
           heard: heard,
           heardLast: h != null && h.pingsAgo == 0,
-          lastSeen: info?.lastSeen,
+          lastSeen: info?.lastSeen ?? widget.repeaterLastHeard?[r.key],
           snr: _captions && h != null && h.live && h.snrDb != null ? formatSnrShort(h.snrDb!) : null,
         ));
       }
@@ -1149,7 +1155,8 @@ class _CoverageMapState extends State<CoverageMap> {
       final meta = widget.coverageV2?.meta ?? CoverageMeta.fallback;
       return MapInfoPanel(
         key: ValueKey('info-panel-v2-${v2.h3}'),
-        title: info?.measured != null ? 'Measured cell' : (info?.predicted != null ? 'Predicted cell' : 'Coverage cell'),
+        // Short: a phone's closed panel holds it beside "Predicted good  ·  about +6.7 dB".
+        title: 'This cell',
         summary: _linkBusy
             ? 'Loading…'
             : (_linkError ?? coverageCellSummary(info, meta, mine: mine, unplaced: _linkUnplaced)),
@@ -1174,7 +1181,7 @@ class _CoverageMapState extends State<CoverageMap> {
       final summary = ping.kind == PingKind.rx
           ? 'Heard a packet'
           : ping.heardNothing
-          ? 'Heard nothing  ·  mapped, no signal'
+          ? 'Heard nothing'
           : 'Heard ${ping.echoes.length} repeater${ping.echoes.length == 1 ? '' : 's'}${best == null ? '' : '  ·  best ${formatSnrShort(best)} dB'}${_linkUnplaced > 0 ? '  ·  $_linkUnplaced not on the map' : ''}';
       return MapInfoPanel(
         key: ValueKey('info-panel-ping-${ping.id}'),

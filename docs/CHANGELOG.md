@@ -3,6 +3,66 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters, words
+
+### Paths
+
+- **Every path a packet took can be seen alone or together with the others, each in its own color with its number on the line.** The old map drew all
+  of them in one orange over each other. The same on a packet, a repeater (Paths through), a message (who relayed it, how it reached you) and a packet
+  picked on the Live map (`lib/core/path_model.dart`, `lib/ui/map/still/paths_layer.dart`, `paths_view.dart`).
+- "All paths" and one button per path stand over the map. A path alone shows its repeaters numbered in order, by name. A tap on a number or a dot on
+  the map picks that path or says which repeater it is and which paths use it.
+- Six paths have a color at once; the others are thin and gray until picked. Where two or three share a link they run side by side; from four on it is
+  one gray line that says "8 paths". A dashed line is a likely route.
+- Straight to the repeater the page is about is a path like the others: its number stands beside the repeater, and as the most used one it is first.
+- A filled number is a path; a number in a ring is a stop on the one path shown. The row of path buttons fades where there is more of it.
+- A line stops where a repeater's place is not known, and runs on thinly to each observer that heard the packet and shows its place.
+- **Filter paths:** who heard it, number of hops, through which repeater, order. Facts under the map: most used, on most paths, longest, weakest.
+- "Likely" is said once for a path, and short IDs that match several repeaters in one plain line, last in the list.
+- The bundled map definition is the website's newest one (`symbols.path.multi`).
+
+### Repeaters, sheets and settings
+
+- **An answer that comes late still counts.** A repeater that needed more than about 10 seconds was asked up to three times for what it had
+  already sent. The page takes the first answer now, whichever try it belongs to (`_tries` in `lib/radio/repeater_admin.dart`).
+- A repeater that was slow once gets more time at the next request, so it is not sent a login to find a new path each time (`_slowest`).
+- Manage regions shows the regions after the first answer. It asked for three, one of them never shown, and lost the regions when the last one failed.
+- Adding, changing or removing a user no longer loads the list again first.
+- Saving a position or the TX power takes half the time or less: it no longer reads values it does not need first (six and seven requests, now four and three).
+- A password save whose answer got lost says to save again. It said to refresh, and a password cannot be read.
+- A wait of more than five seconds shows under the title with its seconds and the try. A save on a slow link was a bare spinner for up to a minute.
+- A region change whose answer got lost reads the list again and shows what the repeater has. The page kept the old state, although the change had worked.
+- The same when a neighbor is removed. Remove all neighbors also stopped at the first lost answer; it goes on now.
+- A new identity key whose answer got lost: the page keeps the keys and says to save again. The message left after five seconds, and with it the only hint to keep them.
+- Version keeps the answer on its row. The message left after five seconds.
+- **When your radio drops, the repeater page says so at once, with a button that opens Saved radios.** It went on saying "You are logged in as an admin"
+  until the next request failed, and then had no way to reconnect. When the radio is back the page goes on where it was (`RepeaterAdminController.radioDown`).
+- The contact page of a room no longer calls it a repeater, and its More settings no longer promises a duty cycle.
+- Shorter sentences on Owner info, Position, Access control, More settings, the login and the reboot question.
+- Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
+- The pages of a room server call it a room, not a repeater, also when a login or a save fails.
+- A list to pick from has the name of its setting, not "Setting", and a screen reader says it too.
+- Command line: a pull closes the keyboard before the first command too. An empty page had nothing to scroll, so only a tap closed it.
+- **A sheet follows the finger when its bar is pulled down**, also one that covers only half the screen. The bar of a half-height sheet did nothing,
+  and a sheet pulled away by its text left the page behind it dimmed until the next tap (`lib/ui/design/app_surfaces.dart`).
+- Settings, Radio: Saved radios no longer names an auto-connect radio after Auto-connect is switched off.
+
+### Words, drives and the channel log
+
+- **Every uploaded drive leads to Hide from maps, Show on maps and Delete from the server**, also one that is still on the phone. On that page a repeater
+  without a name reads "Unknown repeater", not its 64-character key, and the phone's own delete says "Delete from this phone".
+- **Ping log: "Pings" counts pings.** It added every packet heard on the way, so 15 pings read as 43 (`lib/ui/ping_log_screen.dart`). "Heard nothing" is
+  readable in the dark look; it was dark blue on black.
+- A drive's summary says "signal mostly weak"; "Good: ... mostly weak" sounded like a contradiction. A tapped ping without an answer says "Heard nothing".
+- **Channel log: a reaction stands under the message it belongs to**, and a mention reads as a name, as on the website (`readableText`, `foldHeardReactions`
+  in `lib/chat/reactions.dart`). Under All regions the region codes are in capitals.
+- Chats, Contacts and Nodes: swiping a row closes the one that was open, and so does a tap beside it (`SlidableAutoCloseBehavior`).
+- Planner: with no region and no location it offers "Choose a region" and shows the whole country. Its notes and the Signal page follow your units.
+- Analytics: figures keep the name of the window they belong to while another window loads.
+- Map: Layers has no Names switch on a map that cannot draw names; the legend names each thing once; a short panel title ("Ping at 01:57") is never cut.
+- Filters says "4 of your 44 pings". The Pings row of a drive says "Check 30 s · flood 30 s · 50 ft apart".
+- Radio settings: the antenna's "Height" label is no longer cut off. Drive data: a switch says in one line where its data goes.
+
 ## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
 
 - **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left

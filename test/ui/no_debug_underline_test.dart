@@ -127,7 +127,7 @@ void main() {
     late ChatKit kit;
     setUp(() {
       kit = ChatKit();
-      MessagePathMapScreen.mapBuilder = (context, placed, connect) => Text('MAP ${placed.length}', key: const Key('fake-map'));
+      MessagePathMapScreen.mapBuilder = (context, paths) => Text('MAP ${paths.items.length}', key: const Key('fake-map'));
     });
     tearDown(() {
       kit.dispose();

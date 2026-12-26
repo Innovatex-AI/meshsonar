@@ -241,13 +241,16 @@ class LookSymbolPainter extends CustomPainter {
   final int? tint;
   final double opacity;
   final double? markerScale;
-  LookSymbolPainter({required this.spec, required this.set, required this.role, required this.fresh, required this.dark, this.tint, this.opacity = 1, this.markerScale});
+
+  /// No accent color ([paintIconSymbol]).
+  final bool plain;
+  LookSymbolPainter({required this.spec, required this.set, required this.role, required this.fresh, required this.dark, this.tint, this.opacity = 1, this.markerScale, this.plain = false});
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     if (markerScale != null) {
-      paintIconAt(canvas, c, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, scale: markerScale!, opacity: opacity);
+      paintIconAt(canvas, c, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, scale: markerScale!, opacity: opacity, plain: plain);
       return;
     }
     // Fit: a dot is small in its sprite, so it is fitted by its own size (a legend row shows a readable dot).
@@ -258,13 +261,13 @@ class LookSymbolPainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
     canvas.translate(-set.w / 2, -set.h / 2);
-    paintIconSymbol(canvas, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, opacity: opacity);
+    paintIconSymbol(canvas, spec: spec, set: set, role: role, fresh: fresh, dark: dark, tint: tint, opacity: opacity, plain: plain);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(LookSymbolPainter o) =>
-      o.set != set || o.role != role || o.fresh != fresh || o.dark != dark || o.tint != tint || o.opacity != opacity || o.markerScale != markerScale || o.spec != spec;
+      o.set != set || o.role != role || o.fresh != fresh || o.dark != dark || o.tint != tint || o.opacity != opacity || o.markerScale != markerScale || o.plain != plain || o.spec != spec;
 }
 
 /// The ARGB of tint [id] under "Colour nodes by" [variable] (`status`, `hash`, `role`) in the definition's symbol set, or null

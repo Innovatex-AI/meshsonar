@@ -63,6 +63,15 @@ void main() {
       expect(find.text('Several repeaters'), findsOneWidget);
     });
 
+    testWidgets('a name is said once: not as section, layer and row', (t) async {
+      await t.pumpWidget(_app(const LegendCard(asPanel: true, on: {kRosterLayerId, 'observers', 'phones', 'borders'}, page: MapLegendPage.live)));
+      expect(find.text('Repeaters'), findsOneWidget);
+      expect(find.text('Region outline'), findsOneWidget);
+      expect(find.text('Phones on the move'), findsNothing, reason: 'its one row says "Phone on the move"');
+      expect(find.text('Phone on the move'), findsOneWidget);
+      expect(find.text('Observers'), findsOneWidget, reason: 'online and offline need their name above them');
+    });
+
     testWidgets('a short label opens its detail on a tap', (t) async {
       await t.pumpWidget(_app(const LegendCard(asPanel: true, on: {kRosterLayerId}, page: MapLegendPage.drive)));
       expect(find.textContaining('Zoom in to see each one'), findsNothing);

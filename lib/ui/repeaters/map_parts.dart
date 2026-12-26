@@ -1,5 +1,7 @@
 // Shared parts of the repeater maps (neighbour_map.dart, paths_map.dart): which positions can be drawn, a 48 pt marker, name labels that
 // are never cut or overlapping (the placement rules of map/layers/repeater_name_labels.dart), and the full-screen button.
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -47,7 +49,10 @@ class MapNameLabel {
 
   /// Lower is placed first; a name with no room is left out until the map is zoomed in.
   final int priority;
-  const MapNameLabel({required this.id, required this.name, required this.point, this.detail, this.priority = 1});
+
+  /// The radius of the dot it stands beside; null = the person's repeater symbol.
+  final double? dot;
+  const MapNameLabel({required this.id, required this.name, required this.point, this.detail, this.priority = 1, this.dot});
 }
 
 /// The names beside the markers. Put it in the overlays of a MapPreview. [legend] = the signal legend is at the top left;
@@ -56,7 +61,10 @@ class MapNameLabels extends StatelessWidget {
   final List<MapNameLabel> labels;
   final bool legend;
   final int? most;
-  const MapNameLabels({super.key, required this.labels, this.legend = false, this.most});
+
+  /// Boxes on the map that no name may cover (path numbers, lines).
+  final List<Rect> Function(MapCamera camera)? keepOff;
+  const MapNameLabels({super.key, required this.labels, this.legend = false, this.most, this.keepOff});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: MapPrefs.shared, builder: (context, _) => _place(context));
@@ -95,15 +103,18 @@ class MapNameLabels extends StatelessWidget {
       ..add(MapControlsRoom.of(context, size) ?? Rect.fromLTWH(size.width - 60, 0, 60, 60))
       ..add(Rect.fromLTWH(size.width - 60 - 110 * ts, size.height - 8 - 15 * ts, 60 + 110 * ts, 8 + 15 * ts));
     if (legend) grid.add(Rect.fromLTWH(0, 0, 70 + 85 * ts, 18 + 16 * ts));
-    final at = {for (final l in labels) l.id: cam.latLngToScreenOffset(l.point) + centre};
-    for (final MapEntry(key: id, value: p) in at.entries) {
-      grid.add(Rect.fromCircle(center: p, radius: radius), 'symbol $id');
+    for (final r in keepOff?.call(cam) ?? const <Rect>[]) {
+      grid.add(r);
+    }
+    final at = {for (final l in labels) l.id: cam.latLngToScreenOffset(l.point) + (l.dot == null ? centre : Offset.zero)};
+    for (final l in labels) {
+      grid.add(Rect.fromCircle(center: at[l.id]!, radius: l.dot ?? radius), 'symbol ${l.id}');
     }
     // Every name first, as many as fit; then a distance under each name that has room for one.
     final order = [...labels]..sort((a, b) => a.priority.compareTo(b.priority));
     final names = <MapNameLabel, Rect>{};
     for (final l in most == null ? order : order.take(most!)) {
-      final s = line(l.name), p = at[l.id]!, r = radius + 2;
+      final s = line(l.name), p = at[l.id]!, r = (l.dot ?? radius) + 2;
       final d = r * 0.75;
       for (final o in [
         Offset(p.dx + r, p.dy - s.height / 2),
@@ -114,6 +125,11 @@ class MapNameLabels extends StatelessWidget {
         Offset(p.dx - d - s.width, p.dy + d),
         Offset(p.dx + d, p.dy - d - s.height),
         Offset(p.dx - d - s.width, p.dy - d - s.height),
+        // Near an edge: under or over the symbol, moved in just enough to fit.
+        for (final y in [p.dy + r, p.dy - r - s.height])
+          if ((p.dx - s.width / 2).clamp(bounds.left, math.max(bounds.left, bounds.right - s.width)).toDouble() case final x when x < p.dx && x + s.width > p.dx) Offset(x, y),
+        // Over a pin that has its number at the top.
+        if (l.dot == null) Offset((p.dx - s.width / 2).clamp(bounds.left, math.max(bounds.left, bounds.right - s.width)).toDouble(), p.dy - r - s.height - 10),
       ]) {
         final box = o & s;
         // Its own symbol is round: a name at its corner touches the square around it, not the symbol.

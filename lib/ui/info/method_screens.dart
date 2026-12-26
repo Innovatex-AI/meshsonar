@@ -122,7 +122,7 @@ List<_Section> _methodSectionsFor(Units u) => <_Section>[
   ], fold: true),
   _Section('Privacy rules applied before anything is public', [
     <String>[
-      'The first and last ${u.distance(500)} of every drive are trimmed (the driver can choose more), and pings inside a driver\'s privacy zones are removed.',
+      'By default, the first and last ${u.distance(500)} of every drive are trimmed (the driver can change the distance or turn it off), and pings inside a driver\'s privacy zones are removed.',
       'Drive times are rounded down to the hour; no raw tracks are published.',
       'Drives under review, hidden by their owner or from a banned driver are left out.',
       'A callsign is shown only for drivers who joined the leaderboard and are not anonymous.',

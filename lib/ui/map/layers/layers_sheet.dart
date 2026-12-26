@@ -21,6 +21,7 @@ import '../../../core/map_styles.dart';
 import '../../../core/network_coverage.dart' show CoverageLevel;
 import '../../design/anchored_sheet.dart';
 import '../../design/map_panel.dart';
+import '../../app.dart' show AppScope;
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart' show AppSwitchTile;
@@ -67,7 +68,8 @@ Key layerSwitchKey(String id) => Key(switch (id) {
     kFriendsLayerId => 'Friends in your MeshTrack groups and the meet-up point.',
     _ => null,
   };
-  return (title: layerLabel(spec.id, def), description: on ? null : (own ?? (defId == null ? null : def.layerDef(defId)?.hint)));
+  final hint = own ?? (defId == null ? null : def.layerDef(defId)?.hint);
+  return (title: layerLabel(spec.id, def), description: on || hint == null ? null : AppScope.unitsOf(context).prose(hint));
 }
 
 /// Opens the layers for [model]. On a map with a transient panel slot ([host], the Drive map's) they are the non-modal
@@ -193,62 +195,66 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
         onPick: (v) => setState(() => _tab = v),
       ),
       Flexible(
-        child: ListView(
-          key: ValueKey('layers-page-${tab.name}'), // each tab starts at its top
-          controller: widget.scroll,
-          shrinkWrap: true,
-          padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
-          children: switch (tab) {
-            LayersTab.layers => [
-              if (coverage.isNotEmpty || !notHere.contains('measured')) ...[
-                section('coverage', 'Signal coverage'),
-                ...rowsOf(['measured']),
-                if (drive != null && !notHere.contains('measured'))
-                  _NavRow(
-                    key: const Key('layers-growth'),
-                    title: kGrowthTitle,
-                    trailing: drive.timeline.isLive ? null : drive.timeline.asOfLabel?.replaceFirst('Coverage as of ', ''),
-                    onTap: () => showCoverageGrowth(context, drive, host: widget.host),
-                  ),
-                ...coverage,
-              ],
-              if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
-              if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
-              if (people.isNotEmpty) ...[section('people', 'People and observers'), ...people],
-              const _SectionLabel('More', key: Key('layers-group-more')),
-              ...rowsOf(['borders']),
-              _NavRow(
-                key: const Key('layers-legend'),
-                title: 'Map legend',
-                onTap: () => showMapLegend(context, pingColors: model.pingColors),
-              ),
-              // What this map cannot draw: one line, open for the reasons (never hidden).
-              if (notHere.isNotEmpty)
-                SheetFold(
-                  key: const Key('layers-not-here'),
-                  toggleKey: const Key('layers-not-here-toggle'),
-                  title: 'Not on this map',
-                  trailing: '${notHere.length}',
-                  children: [for (final id in notHere) ..._layer(context, layerSpec(id)!, st)],
+        // Its own Material: a pressed row's color is cut off with the list, not drawn over the tabs.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListView(
+            key: ValueKey('layers-page-${tab.name}'), // each tab starts at its top
+            controller: widget.scroll,
+            shrinkWrap: true,
+            padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom + Gap.m),
+            children: switch (tab) {
+              LayersTab.layers => [
+                if (coverage.isNotEmpty || !notHere.contains('measured')) ...[
+                  section('coverage', 'Signal coverage'),
+                  ...rowsOf(['measured']),
+                  if (drive != null && !notHere.contains('measured'))
+                    _NavRow(
+                      key: const Key('layers-growth'),
+                      title: kGrowthTitle,
+                      trailing: drive.timeline.isLive ? null : drive.timeline.asOfLabel?.replaceFirst('Coverage as of ', ''),
+                      onTap: () => showCoverageGrowth(context, drive, host: widget.host),
+                    ),
+                  ...coverage,
+                ],
+                if (mine.isNotEmpty) ...[section('drive', 'My drive'), ...mine],
+                if (repeaterRows.isNotEmpty) ...[section('repeaters', 'Repeaters'), ...repeaterRows],
+                if (people.isNotEmpty) ...[section('people', 'People and observers'), ...people],
+                const _SectionLabel('More', key: Key('layers-group-more')),
+                ...rowsOf(['borders']),
+                _NavRow(
+                  key: const Key('layers-legend'),
+                  title: 'Map legend',
+                  onTap: () => showMapLegend(context, pingColors: model.pingColors),
                 ),
-              // What Reset leaves alone is said where it matters, in its confirmation (build 76; it was a footnote here).
-              _NavRow(key: const Key('layers-reset'), title: 'Reset layers', destructive: true, chevron: false, onTap: () => _confirmReset(context)),
-            ],
-            LayersTab.filters => [
-              if (drive != null) Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0), child: MapFilters(model: drive)),
-            ],
-            LayersTab.style => [
-              _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
-              _BaseMapPicker(model: model),
-              const _SectionLabel('Icons and names', key: Key('layers-group-appearance')),
-              const MapLookControls(),
-              const ColourByControl(),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
-                child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
-              ),
-            ],
-          },
+                // What this map cannot draw: one line, open for the reasons (never hidden).
+                if (notHere.isNotEmpty)
+                  SheetFold(
+                    key: const Key('layers-not-here'),
+                    toggleKey: const Key('layers-not-here-toggle'),
+                    title: 'Not on this map',
+                    trailing: '${notHere.length}',
+                    children: [for (final id in notHere) ..._layer(context, layerSpec(id)!, st)],
+                  ),
+                // What Reset leaves alone is said where it matters, in its confirmation (build 76; it was a footnote here).
+                _NavRow(key: const Key('layers-reset'), title: 'Reset layers', destructive: true, chevron: false, onTap: () => _confirmReset(context)),
+              ],
+              LayersTab.filters => [
+                if (drive != null) Padding(padding: const EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0), child: MapFilters(model: drive)),
+              ],
+              LayersTab.style => [
+                _SectionLabel(sec['style'] ?? 'Map style', key: const Key('layers-group-base')),
+                _BaseMapPicker(model: model),
+                const _SectionLabel('Icons and names', key: Key('layers-group-appearance')),
+                const MapLookControls(),
+                const ColourByControl(),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(Gap.l, Gap.s, Gap.l, 0),
+                  child: Align(alignment: Alignment.centerLeft, child: PaletteSwitch(keyPrefix: 'layers-palette')),
+                ),
+              ],
+            },
+          ),
         ),
       ),
     ];
@@ -270,7 +276,7 @@ class _MapLayersSheetState extends State<MapLayersSheet> {
     } else if (everywhere) {
       out.addAll(_layer(context, layerSpec(kNetworkLayerId)!, st));
     }
-    if (has(kLabelsLayerId)) {
+    if (has(kLabelsLayerId) && model.statusOf(kLabelsLayerId).availability != LayerAvailability.unsupported) {
       out.addAll(_layer(context, layerSpec(kLabelsLayerId)!, st, sub: true));
       // The Drive map shows fewer names while a drive runs (build 76); this brings every name back.
       // It lasts for the session, so it is offered during a drive, when names are missing.

@@ -32,6 +32,20 @@ class ClaimRadioException implements Exception {
   String toString() => 'ClaimRadioException(${kind.name}): $message${errCode == null ? '' : ' (err $errCode)'}';
 }
 
+/// Nobody answered in time, and the answer may still come: a repeater with a full queue can take longer than the radio's estimate.
+/// [listen] takes it whenever it arrives.
+class SilentRadioException extends ClaimRadioException {
+  final LateAnswer Function() listen;
+  const SilentRadioException(String message, this.listen) : super(ClaimRadioError.silent, message);
+}
+
+/// An answer that is still welcome. [cancel] stops listening; [value] then never completes.
+class LateAnswer {
+  final Future<Object> value;
+  final void Function() cancel;
+  const LateAnswer(this.value, this.cancel);
+}
+
 /// What a repeater said when we logged in.
 class RemoteLogin {
   /// The repeater says this login may run CLI commands (its ACL role is admin).

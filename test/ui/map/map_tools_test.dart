@@ -171,7 +171,7 @@ void main() {
       await settleLive(tester);
       await tester.tap(find.byKey(const Key('filter-heard-heard')));
       await settleLive(tester);
-      expect(find.text('Showing 1 of 2 of your pings.'), findsOneWidget);
+      expect(find.text('Showing 1 of your 2 pings.'), findsOneWidget);
 
       await closeSheets(tester);
       expect(find.byKey(const ValueKey('map-ping-hit')), findsOneWidget);
@@ -207,7 +207,7 @@ void main() {
       expect(items, containsAll(<String?>[null, 'a1', 'b2']));
       await tester.tap(find.byWidgetPredicate((w) => w is DropdownMenuItem<String?> && w.value == 'a1').last);
       await settleLive(tester);
-      expect(find.text('Showing 1 of 2 of your pings.'), findsOneWidget);
+      expect(find.text('Showing 1 of your 2 pings.'), findsOneWidget);
       expect(find.textContaining('Coverage is hidden while a repeater is picked'), findsOneWidget);
       await stop(tester, h);
     });

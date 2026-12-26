@@ -162,13 +162,13 @@ String? redundancyWords(PlanSite s) => switch (s.gain.redundancy) {
         s.gain.spofName == null ? 'Removes a single point of failure.' : 'Removes the single point of failure at ${s.gain.spofName}.',
     };
 
-String confidenceWords(PlanProvenance p) {
+String confidenceWords(PlanProvenance p, Units units) {
   final level = switch (p.confidence) {
     PlanConfidenceLevel.measured => 'measured',
     PlanConfidenceLevel.calibrated => 'calibrated on measured data',
     PlanConfidenceLevel.estimate => 'estimate only, not observed here',
   };
-  return 'Confidence: $level${p.confidenceNote == null ? '' : ' (${planNoteWords(p.confidenceNote!)})'}.';
+  return 'Confidence: $level${p.confidenceNote == null ? '' : ' (${planNoteWords(p.confidenceNote!, units)})'}.';
 }
 
 /// What the real model said about one site (plan-verify, or the coverage painter when plan-verify is not on the server).
@@ -446,7 +446,7 @@ class SiteRow extends StatelessWidget {
     return Column(key: Key('$keyBase-check-${site.id}'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PlanLine(AppSymbols.checkmarkCircleFill, 'Double-checked: ${parts.join(', ')}.', color: t.colorScheme.primary, style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
       if (r.offlineAsOf != null) const PlanLine(AppSymbols.wifi, 'Offline: the saved model run for this site.'),
-      if (d.provenance != null) Text(confidenceWords(d.provenance!), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+      if (d.provenance != null) Text(confidenceWords(d.provenance!, AppScope.unitsOf(context)), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
     ]);
   }
 }
@@ -780,7 +780,7 @@ class _FindSitesBodyState extends State<FindSitesBody> {
           ),
       ]),
       Text(
-        '${confidenceWords(d.provenance)} Model: ${d.provenance.model}; terrain: ${d.provenance.terrain}.',
+        '${confidenceWords(d.provenance, AppScope.unitsOf(context))} Model: ${d.provenance.model}; terrain: ${d.provenance.terrain}.',
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
       ),
       for (final n in d.notes) Text(AppScope.unitsOf(context).prose(n), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),

@@ -240,33 +240,36 @@ class _NetworkViewState extends State<NetworkView> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     _queueSync();
-    return ListenableBuilder(
-      listenable: Listenable.merge([_c, widget.navigator.contacts]),
-      builder: (context, _) {
-        final q = widget.query.trim();
-        final groups = groupNetwork(_allNodes(), query: q);
-        final nearby = widget.navigator.contacts.nearby;
-        final claimed = _claimed(groups);
-        final none = groups.values.every((l) => l.isEmpty) && claimed.isEmpty;
-        final connected = _c.radioConnected;
-        return SliverMainAxisGroup(
-          slivers: [
-            if (q.isEmpty) SliverToBoxAdapter(child: _radioCard(context)),
-            if (q.isEmpty) const SliverToBoxAdapter(child: _Subtitle()),
-            // A search with no match among the new nodes is not "nothing new nearby".
-            if (nearby.isNotEmpty || (connected && q.isEmpty)) SliverToBoxAdapter(child: _nearbySection(context, nearby, connected)),
-            if (none)
-              SliverToBoxAdapter(child: q.isNotEmpty ? _noMatches(q) : _empty(context, connected))
-            else ...[
-              ..._section('Repeaters', ContactType.repeater, groups[ContactType.repeater]!),
-              ..._section('Rooms', ContactType.room, groups[ContactType.room]!),
-              ..._section('Sensors', ContactType.sensor, groups[ContactType.sensor]!),
-              if (claimed.isNotEmpty) ..._claimedSection(claimed),
+    // Swiping one row closes the row that was open.
+    return SlidableAutoCloseBehavior(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_c, widget.navigator.contacts]),
+        builder: (context, _) {
+          final q = widget.query.trim();
+          final groups = groupNetwork(_allNodes(), query: q);
+          final nearby = widget.navigator.contacts.nearby;
+          final claimed = _claimed(groups);
+          final none = groups.values.every((l) => l.isEmpty) && claimed.isEmpty;
+          final connected = _c.radioConnected;
+          return SliverMainAxisGroup(
+            slivers: [
+              if (q.isEmpty) SliverToBoxAdapter(child: _radioCard(context)),
+              if (q.isEmpty) const SliverToBoxAdapter(child: _Subtitle()),
+              // A search with no match among the new nodes is not "nothing new nearby".
+              if (nearby.isNotEmpty || (connected && q.isEmpty)) SliverToBoxAdapter(child: _nearbySection(context, nearby, connected)),
+              if (none)
+                SliverToBoxAdapter(child: q.isNotEmpty ? _noMatches(q) : _empty(context, connected))
+              else ...[
+                ..._section('Repeaters', ContactType.repeater, groups[ContactType.repeater]!),
+                ..._section('Rooms', ContactType.room, groups[ContactType.room]!),
+                ..._section('Sensors', ContactType.sensor, groups[ContactType.sensor]!),
+                if (claimed.isNotEmpty) ..._claimedSection(claimed),
+              ],
+              const SliverToBoxAdapter(child: SizedBox(height: Gap.xl)),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: Gap.xl)),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

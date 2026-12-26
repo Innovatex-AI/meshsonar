@@ -191,42 +191,45 @@ class _ContactsViewState extends State<ContactsView> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _c,
-      builder: (context, _) {
-        final total = _c.totalContacts;
-        final nearby = _c.nearby;
-        final connected = _m.connected;
-        if (total == 0 && nearby.isEmpty && !connected) return _noRadio(context);
-        final people = _c.peopleCount;
-        final groups = groupContacts(_c.rows);
-        final q = _c.query.trim();
-        final now = _c.nowMs();
-        return CustomScrollView(
-          key: const Key('contacts-list'),
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          slivers: [
-            CupertinoSliverRefreshControl(onRefresh: () => _m.syncNow(full: true)),
-            if (_selecting)
-              PinnedHeaderSliver(child: _selectBar(context))
-            else
-              SliverToBoxAdapter(child: _searchField(people)),
-            SliverToBoxAdapter(child: _banner(context, total, connected)),
-            if (!_selecting) const SliverToBoxAdapter(child: MyRepeatersRow()),
-            if (nearby.isNotEmpty) SliverToBoxAdapter(child: _NearbyRow(count: nearby.length, onTap: widget.onSeeAllNearby ?? () => _showNearby(context))),
-            if (people == 0)
-              SliverFillRemaining(hasScrollBody: false, child: _empty(context, hasOthers: total > 0))
-            else if (groups.isEmpty)
-              SliverFillRemaining(hasScrollBody: false, child: _noMatch(context, q))
-            else ...[
-              if (groups.favourites.isNotEmpty) _section('Favorites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
-              for (final g in groups.letters) _section(g.letter, Key('title-letter-${g.letter}'), g.rows, now),
+    // Swiping one row closes the row that was open.
+    return SlidableAutoCloseBehavior(
+      child: ListenableBuilder(
+        listenable: _c,
+        builder: (context, _) {
+          final total = _c.totalContacts;
+          final nearby = _c.nearby;
+          final connected = _m.connected;
+          if (total == 0 && nearby.isEmpty && !connected) return _noRadio(context);
+          final people = _c.peopleCount;
+          final groups = groupContacts(_c.rows);
+          final q = _c.query.trim();
+          final now = _c.nowMs();
+          return CustomScrollView(
+            key: const Key('contacts-list'),
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            slivers: [
+              CupertinoSliverRefreshControl(onRefresh: () => _m.syncNow(full: true)),
+              if (_selecting)
+                PinnedHeaderSliver(child: _selectBar(context))
+              else
+                SliverToBoxAdapter(child: _searchField(people)),
+              SliverToBoxAdapter(child: _banner(context, total, connected)),
+              if (!_selecting) const SliverToBoxAdapter(child: MyRepeatersRow()),
+              if (nearby.isNotEmpty) SliverToBoxAdapter(child: _NearbyRow(count: nearby.length, onTap: widget.onSeeAllNearby ?? () => _showNearby(context))),
+              if (people == 0)
+                SliverFillRemaining(hasScrollBody: false, child: _empty(context, hasOthers: total > 0))
+              else if (groups.isEmpty)
+                SliverFillRemaining(hasScrollBody: false, child: _noMatch(context, q))
+              else ...[
+                if (groups.favourites.isNotEmpty) _section('Favorites', const Key('title-favourites'), groups.favourites, now, favouriteGroup: true),
+                for (final g in groups.letters) _section(g.letter, Key('title-letter-${g.letter}'), g.rows, now),
+              ],
+              if (people > 0 && !groups.isEmpty) SliverToBoxAdapter(child: _foot(context)),
+              const SliverToBoxAdapter(child: SizedBox(height: Gap.xl)),
             ],
-            if (people > 0 && !groups.isEmpty) SliverToBoxAdapter(child: _foot(context)),
-            const SliverToBoxAdapter(child: SizedBox(height: Gap.xl)),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

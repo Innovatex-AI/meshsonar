@@ -12,6 +12,8 @@ import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/layers/layers_sheet.dart' show layerSwitchKey;
+import 'package:meshsonar/ui/map/layers/repeater_painter_layer.dart' show RepeaterPainterLayer;
+import 'package:meshsonar/ui/map/layers/repeater_sprites.dart' show RepeaterFreshness;
 import 'package:meshsonar/ui/map/layers/registry.dart' show kDefaultLayerState;
 
 import '../support/tool_definition.dart';
@@ -112,4 +114,22 @@ void main() {
       expect(MapPrefs.shared.layerPrefs('drive').toggles.containsKey('hexes'), isFalse, reason: 'the Drive map keeps its own choice');
     });
   }
+
+  testWidgets('a repeater on a drive map says when it was really last heard, not "over 14 days" for all of them', (tester) async {
+    final now = DateTime.now();
+    RepeaterRef rep(String c, double lat) => RepeaterRef(key: c * 64, name: c, lat: lat, lon: -82.93);
+    await tester.pumpWidget(MaterialApp(
+      home: CoverageMap(
+        pings: [at('p1', 40.10, 0), at('p2', 40.11, 10)],
+        repeaters: [rep('a', 40.101), rep('b', 40.104), rep('c', 40.107)],
+        repeaterLastHeard: {'a' * 64: now.subtract(const Duration(hours: 1)), 'b' * 64: now.subtract(const Duration(days: 5))},
+        follow: false,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    final badges = tester.widget<RepeaterPainterLayer>(find.byType(RepeaterPainterLayer)).badges;
+    expect({for (final b in badges) b.name: b.freshness},
+        {'a': RepeaterFreshness.fresh, 'b': RepeaterFreshness.recent, 'c': RepeaterFreshness.stale});
+    await tester.pumpWidget(const SizedBox());
+  });
 }

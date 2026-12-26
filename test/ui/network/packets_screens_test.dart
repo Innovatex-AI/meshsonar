@@ -487,7 +487,7 @@ void main() {
       expect(find.text('Valid'), findsWidgets);
       await scrollTo(t, find.byKey(const ValueKey('packet-hop-p1-0')));
       expect(find.text('Unique'), findsOneWidget);
-      expect(find.text('Hilltop RPT'), findsOneWidget);
+      expect(find.text('Hilltop RPT'), findsWidgets);
       await scrollTo(t, find.byKey(const Key('byte-inspector')));
       expect(find.byKey(const Key('inspector-field-advert.signature')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
@@ -534,6 +534,8 @@ void main() {
       expect(find.byKey(const Key('byte-inspector'), skipOffstage: false), findsNothing);
       expect(t.getSize(find.byKey(const Key('packet-fold-paths'))).height, greaterThanOrEqualTo(48));
 
+      await t.ensureVisible(find.byKey(const Key('packet-fold-paths')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('packet-fold-paths')));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('packet-hop-p1-0'), skipOffstage: false), findsOneWidget);

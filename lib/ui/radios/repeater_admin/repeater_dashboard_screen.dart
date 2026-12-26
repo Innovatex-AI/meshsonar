@@ -6,6 +6,7 @@
 // Leaving the page logs out.
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../../../radio/has_connection.dart';
@@ -126,14 +127,35 @@ class _RepeaterDashboardScreenState extends State<RepeaterDashboardScreen> {
             backgroundColor: colors.bg,
             appBar: AppBar(
               toolbarHeight: 60,
-              title: AdminTitle(admin ? (c.isRoom ? 'Room admin' : 'Repeater admin') : (c.isRoom ? 'Room status' : 'Repeater status'), c.name),
+              title: AdminTitle(admin ? (c.isRoom ? 'Room admin' : 'Repeater admin') : (c.isRoom ? 'Room status' : 'Repeater status'), c.name,
+                  controller: tab == 0 && c.snapshot?.stats == null || admin && tab == 1 ? null : c),
               actions: admin && tab == 1 ? _commandMenu() : _menu(login: false),
             ),
             // All stay built, so what a tab shows (and the line typed under Command line) is there on the way back.
-            body: IndexedStack(index: tab, children: [
-              AdminStatusView(controller: c),
-              if (admin) AdminCommandsView(key: _commands, controller: c),
-              admin ? AdminSettingsView(controller: c) : GuestToolsView(controller: c),
+            body: Column(children: [
+              if (c.radioDown)
+                AdminBanner(
+                  'Your radio disconnected.',
+                  key: const Key('radio-down'),
+                  kind: BannerKind.warning,
+                  action: c.connectRadio == null
+                      ? null
+                      : CupertinoButton(
+                          key: const Key('radio-connect'),
+                          minimumSize: const Size(Hit.min, Hit.min),
+                          padding: const EdgeInsets.symmetric(horizontal: Gap.s),
+                          onPressed: () => c.connectRadio!(context),
+                          child: const Text('Connect'),
+                        ),
+                ),
+              Expanded(
+                key: const Key('admin-tab-pages'),
+                child: IndexedStack(index: tab, children: [
+                  AdminStatusView(controller: c),
+                  if (admin) AdminCommandsView(key: _commands, controller: c),
+                  admin ? AdminSettingsView(controller: c) : GuestToolsView(controller: c),
+                ]),
+              ),
             ]),
             bottomNavigationBar: AdminTabs(
               key: const Key('admin-tabs'),

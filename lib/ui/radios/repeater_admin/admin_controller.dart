@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
 
 import '../../../app/repeater_readings.dart';
 import '../../../radio/tools/device_settings.dart' show BatteryChemistry;
@@ -62,6 +63,9 @@ class RepeaterAdminController extends ChangeNotifier {
   final String title;
   final bool isRoom;
 
+  /// What the sentences call it.
+  String get kind => isRoom ? 'room' : 'repeater';
+
   /// This region's radio preset (to compare); null when the region has none.
   final RadioPreset? regionPreset;
 
@@ -118,13 +122,35 @@ class RepeaterAdminController extends ChangeNotifier {
     this.historyRepo,
     this.readings,
     this.gateByFirmware = false,
+    this.radioChanges,
+    this.connectRadio,
   }) : now = clock ?? DateTime.now {
     _act = session.activity.listen((v) {
       _airtime = v;
       notifyListeners();
     });
     session.onTry = _onTry;
+    radioDown = !session.radio.isConnected;
+    radioChanges?.addListener(_onRadio);
   }
+
+  /// Tells that the radio may have dropped or come back; null in a preview.
+  final Listenable? radioChanges;
+
+  /// Opens the app's Radios page.
+  final void Function(BuildContext context)? connectRadio;
+
+  /// The radio is not connected. The login on the repeater outlives that, so the page goes on by itself when the radio is back.
+  bool radioDown = false;
+
+  void _onRadio() {
+    final down = !session.radio.isConnected;
+    if (_disposed || down == radioDown) return;
+    radioDown = down;
+    _changed();
+  }
+
+  static const radioLost = 'Your radio disconnected. Reconnect it, then log in again.';
 
   StreamSubscription<bool>? _act;
   bool _airtime = false;
@@ -153,6 +179,9 @@ class RepeaterAdminController extends ChangeNotifier {
     return '${what ?? 'Waiting for an answer'}…${s > 0 ? ' $s s' : ''}';
   }
   bool _disposed = false;
+
+  /// [waitingLine] once the wait is longer than usual, for the pages where a spinner alone could look stuck.
+  String? get slowLine => _askedAt != null && now().difference(_askedAt!).inSeconds >= 5 ? waitingLine : null;
 
   /// "Using airtime": a request is on the air or waiting for its answer.
   bool get usingAirtime => _airtime;
@@ -198,6 +227,7 @@ class RepeaterAdminController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    radioChanges?.removeListener(_onRadio);
     unawaited(_act?.cancel());
     _second?.cancel();
     session
@@ -427,7 +457,8 @@ class RepeaterAdminController extends ChangeNotifier {
     if (e is AdminException && (e.kind == AdminErrorKind.radioLost || e.kind == AdminErrorKind.notLoggedIn)) {
       _endPulls();
       stage = AdminStage.login;
-      loginError = e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected. Reconnect it, then log in again.' : e.message;
+      radioDown = !session.radio.isConnected;
+      loginError = e.kind == AdminErrorKind.radioLost ? radioLost : e.message;
       return true;
     }
     return false;
@@ -619,12 +650,23 @@ class RepeaterAdminController extends ChangeNotifier {
 
   /// The Neighbors card. Newest / Strongest only sorts what is already on the phone.
   Future<void> loadNeighbours() => _pull('neighbours', () => session.readNeighbours(order: 0), (l) => neighbours = l);
+
   /// Takes one repeater off its neighbor list; it comes back when it is heard again.
   Future<ConsoleResult> removeNeighbour(RepeaterNeighbour n) async {
     final r = await session.console('neighbor.remove ${n.prefixHex}', confirmed: true);
     if (r is ConsoleReply && parseReply(r.text).kind != ReplyKind.error && parseReply(r.text).kind != ReplyKind.unsupported) {
       neighbours = [for (final x in neighbours ?? const <RepeaterNeighbour>[]) if (x.prefixHex != n.prefixHex) x];
       _changed();
+    } else if (r is ConsoleRefused && r.sent) {
+      // Only the answer may be lost: the list must show what the repeater has now.
+      try {
+        final now = await session.readNeighbours(order: 0);
+        neighbours = now;
+        _changed();
+        return now.any((x) => x.prefixHex == n.prefixHex) ? const ConsoleRefused('No answer, and it is still on the list. Try again.', sent: true) : const ConsoleReply('OK');
+      } on AdminException {
+        return r;
+      }
     }
     return r;
   }
@@ -667,9 +709,15 @@ class RepeaterAdminController extends ChangeNotifier {
   bool get loadingAcl => isPending('access');
 
   Future<void> loadRegions() => _pull('regions', () async {
-        if (session.isAdmin) return session.readRegions();
+        if (session.isAdmin) {
+          return session.readRegions(onNodes: (r) {
+            if (_disposed || regions != null) return;
+            regions = r;
+            _changed();
+          });
+        }
         final names = await session.readRegionsAnon();
-        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
+        return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, truncated: true);
       }, (r) {
         regions = r;
         regionsUnsaved = false;
@@ -679,20 +727,45 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Regions were changed and the repeater forgets that at a reboot until they are saved.
   bool regionsUnsaved = false;
 
-  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) async {
-    final r = await session.editRegion(edit, name);
-    if (!r.ok) return r;
+  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) => _keepReason('regions', () => _editRegionNow(edit, name));
+
+  Future<ActionResult> _editRegionNow(RegionEdit edit, String name) async {
     final had = regions, nodes = had?.nodes ?? const <RepeaterRegionNode>[];
-    final now = switch (edit) {
-      RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
-      RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
-      RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
-      RegionEdit.save => nodes,
-    };
-    if (had != null) regions = RepeaterRegions(now, had.home, had.defaultScope, truncated: had.truncated);
-    regionsUnsaved = edit != RegionEdit.save;
-    _changed();
-    return r;
+    void show(List<RepeaterRegionNode> now, bool truncated) {
+      regions = RepeaterRegions(now, had?.defaultScope, truncated: truncated);
+      regionsUnsaved = edit != RegionEdit.save;
+      _changed();
+    }
+
+    try {
+      final r = await session.editRegion(edit, name);
+      if (r.ok) {
+        show(
+            switch (edit) {
+              RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
+              RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
+              RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
+              RegionEdit.save => nodes,
+            },
+            had?.truncated ?? false);
+      }
+      return r;
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) rethrow;
+      if (edit == RegionEdit.save) return const ActionResult(false, 'No answer. Save again to be sure.');
+      // Only the answer may be lost: the list must show what the repeater has now.
+      final (now, truncated) = await session.readRegionNodes();
+      final node = now.where((n) => n.name == name).firstOrNull;
+      final done = switch (edit) {
+        RegionEdit.put => node != null,
+        RegionEdit.remove => node == null,
+        RegionEdit.allowFlood => node?.floodAllowed == true,
+        _ => node?.floodAllowed == false,
+      };
+      if (!done) return const ActionResult(false, 'No answer, and nothing changed. Try again.');
+      show(now, truncated);
+      return const ActionResult(true, 'OK');
+    }
   }
 
   /// The region its own adverts carry, once read or set; '' = none.
@@ -710,7 +783,7 @@ class RepeaterAdminController extends ChangeNotifier {
       if (had != null) {
         // It makes the region when it has none by that name.
         final nodes = [...had.nodes, if (name.isNotEmpty && !had.nodes.any((n) => n.name == name)) RepeaterRegionNode(name, 1, true)];
-        regions = RepeaterRegions(nodes, had.home, name.isEmpty ? null : name, truncated: had.truncated);
+        regions = RepeaterRegions(nodes, name.isEmpty ? null : name, truncated: had.truncated);
       }
       _changed();
     }
@@ -834,7 +907,7 @@ class RepeaterAdminController extends ChangeNotifier {
     try {
       r = await run();
     } on AdminException catch (e) {
-      r = ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the repeater answered. $check' : e.message);
+      r = ActionResult(false, e.kind == AdminErrorKind.radioLost ? 'Your radio disconnected before the $kind answered. $check' : e.message);
     }
     if (!r.ok && !_disposed && visit == _visit) _notice(id, r.message);
     _changed();
@@ -849,10 +922,12 @@ class RepeaterAdminController extends ChangeNotifier {
     final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
     return switch (r.outcome) {
       ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
+      // A password cannot be read, and the same one twice does no harm.
+      ApplyOutcome.unverified when def.secret => const ActionResult(false, 'No answer. It has the old password or the new one. Save again to be sure.'),
       ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
       ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
-      ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
-      ApplyOutcome.mismatch => const ActionResult(false, 'The repeater reports a different value. Refresh to see it.'),
+      ApplyOutcome.rejected => ActionResult(false, 'The $kind refused it: ${r.replyText ?? 'error'}'),
+      ApplyOutcome.mismatch => ActionResult(false, 'The $kind reports a different value. Refresh to see it.'),
     };
   }
 
@@ -876,7 +951,7 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<String?> _setPositionNow(double lat, double lon) async {
     for (final (key, v) in [('lat', lat), ('lon', lon)]) {
-      final p = await plan(settingFor(key)!, v.toStringAsFixed(5));
+      final p = await plan(settingFor(key)!, v.toStringAsFixed(5), read: false);
       if (p.noChange) continue;
       final r = await apply(p, Confirmation.yes);
       if (r.outcome != ApplyOutcome.verified) {
@@ -927,6 +1002,9 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<ActionResult> discoverNeighbours() => session.discoverNeighbours(Confirmation.yes);
 
+  Future<ActionResult> setIdentity(String privateKeyHex) =>
+      _keepReason('identity', () => session.setIdentity(privateKeyHex), check: 'It may have the new key now. Keep the keys and save again to be sure.');
+
   Future<ActionResult> reboot(String typed) async {
     final r = await session.reboot(Confirmation(acknowledged: true, typed: typed));
     _changed();
@@ -937,8 +1015,8 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<AppliedChange> setAclRole(String keyOrPrefix, AclRole role) async {
     final r = role == AclRole.guest
-        ? await session.removeAclEntry(keyOrPrefix, confirmation: Confirmation.yes)
-        : await session.setAclRole(keyOrPrefix, role, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+        ? await session.removeAclEntry(keyOrPrefix, known: acl, confirmation: Confirmation.yes)
+        : await session.setAclRole(keyOrPrefix, role, known: acl, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
     if (r.outcome == ApplyOutcome.verified) {
       final p = keyOrPrefix.toLowerCase().substring(0, 12), l = acl ?? const <AclEntry>[];
       final entry = role == AclRole.guest ? null : AclEntry(p, role);

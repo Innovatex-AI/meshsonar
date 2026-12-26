@@ -41,6 +41,9 @@ class _OverviewPanelState extends State<OverviewPanel> {
 
   /// The window of the picker (`1h`, `24h`, `7d`, `30d`).
   String _window = '24h';
+
+  /// The window [_insights] was asked for: the figures on screen keep their own window's name until the next ones are here.
+  String _insightsWindow = '24h';
   InsightsOverview? _insights;
   bool _insightsLoading = false, _insightsFailed = false;
   int _gen = 0;
@@ -81,10 +84,11 @@ class _OverviewPanelState extends State<OverviewPanel> {
       _insightsLoading = true;
       _insightsFailed = false;
     });
+    final asked = _window;
     InsightsOverview? got;
     var failed = false;
     try {
-      got = await _insightsApi.overview(window: _window);
+      got = await _insightsApi.overview(window: asked);
     } on V1NotLive {
       got = null;
     } on V1Error catch (e) {
@@ -95,6 +99,7 @@ class _OverviewPanelState extends State<OverviewPanel> {
     if (!mounted || g != _gen) return;
     setState(() {
       _insights = got;
+      _insightsWindow = asked;
       _insightsFailed = failed;
       _insightsLoading = false;
     });
@@ -162,6 +167,7 @@ class _OverviewPanelState extends State<OverviewPanel> {
           window: _window,
           onWindow: _setWindow,
           insights: _insights,
+          insightsWindow: _insightsWindow,
           insightsLoading: _insightsLoading,
           insightsFailed: _insightsFailed,
           onRetryInsights: _loadInsights,
@@ -186,8 +192,11 @@ class OverviewContent extends StatelessWidget {
   final String window;
   final ValueChanged<String>? onWindow;
 
-  /// `GET /v1/insights/overview` for [window]; null while loading, on an older server, or when it failed.
+  /// `GET /v1/insights/overview`; null while loading, on an older server, or when it failed.
   final InsightsOverview? insights;
+
+  /// The window [insights] is for, while [window]'s own figures are still loading. Null: [window].
+  final String? insightsWindow;
   final bool insightsLoading, insightsFailed;
   final VoidCallback? onRetryInsights;
   const OverviewContent({
@@ -198,12 +207,16 @@ class OverviewContent extends StatelessWidget {
     this.window = '24h',
     this.onWindow,
     this.insights,
+    this.insightsWindow,
     this.insightsLoading = false,
     this.insightsFailed = false,
     this.onRetryInsights,
   });
 
   static String windowWords(String w) => overviewWindows.firstWhere((e) => e.$1 == w, orElse: () => (w, w)).$2;
+
+  /// The window the figures on screen are for.
+  String get _shownWords => windowWords(insights == null ? window : insightsWindow ?? window);
 
   String _n(int? v) => v == null ? '—' : groupInt(v);
 
@@ -245,6 +258,8 @@ class OverviewContent extends StatelessWidget {
         ),
         const SizedBox(height: Gap.s),
         if (onWindow != null) _WindowPicker(window: window, onChanged: onWindow!),
+        // The figures below still belong to the last window: a thin bar says the next ones are coming.
+        SizedBox(height: 2, child: insights != null && insightsLoading ? const LinearProgressIndicator(key: Key('overview-insights-busy')) : null),
         if (noData && o.packets24h == null && o.repeaters == null && insights == null)
           EmptyState(
             icon: Icons.insights_outlined,
@@ -258,7 +273,7 @@ class OverviewContent extends StatelessWidget {
               Expanded(
                 child: _Card(
                   // The packets of the picked window when the server counts them, else the last 24 hours.
-                  label: insights?.packets != null ? 'Packets, ${windowWords(window)}' : 'Packets, 24 h',
+                  label: insights?.packets != null ? 'Packets, $_shownWords' : 'Packets, 24 h',
                   value: _n(insights?.packets ?? o.packets24h),
                   valueKey: const Key('stat-packets'),
                   tapKey: const Key('stat-packets-open'),
@@ -368,7 +383,7 @@ class OverviewContent extends StatelessWidget {
     String hopWords(int h) => h == 0 ? 'Heard direct' : '$h ${h == 1 ? 'hop' : 'hops'}';
     return [
       if (tiles.isNotEmpty) ...[
-        SectionLabel('Signal and traffic, ${windowWords(window)}'),
+        SectionLabel('Signal and traffic, $_shownWords'),
         LayoutBuilder(builder: (context, c) {
           final w = (c.maxWidth - Gap.s) / 2;
           return Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
@@ -379,7 +394,7 @@ class OverviewContent extends StatelessWidget {
       ],
       if (x.perBucket.isNotEmpty) ...[
         const SizedBox(height: Gap.s),
-        _SeriesCard(points: x.perBucket, daily: x.daily, windowWords: windowWords(window), lastPacketAt: overview.lastPacketAt),
+        _SeriesCard(points: x.perBucket, daily: x.daily, windowWords: _shownWords, lastPacketAt: overview.lastPacketAt),
       ],
       if (hopTotal > 0) ...[
         const SectionLabel('Hop counts'),
@@ -428,11 +443,12 @@ class _ShareRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final pct = (share.clamp(0.0, 1.0) * 100).round();
+    final whole = (share.clamp(0.0, 1.0) * 100).round();
+    final pct = whole == 0 && count > 0 ? '<1' : '$whole'; // never 0% beside a count
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.xs),
       child: Semantics(
-        label: '$label: ${groupInt(count)} packets, $pct percent',
+        label: '$label: ${groupInt(count)} packets, ${pct == '<1' ? 'under 1' : pct} percent',
         child: ExcludeSemantics(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
@@ -489,7 +505,7 @@ class _SeriesCard extends StatelessWidget {
                 : 'Packets per $per, last $windowWords: peak $peak, ${groupInt(total)} in all. ${sparkSummary(<double?>[...values], decimals: 0, gapWord: '${per}s')}',
           ),
           const SizedBox(height: 6),
-          Text(total == 0 ? 'No packets in the last $windowWords' : 'Peak ${groupInt(peak)} a $per, ${groupInt(total)} in $windowWords', style: muted),
+          Text(total == 0 ? 'No packets in the last $windowWords' : 'Peak ${groupInt(peak)} ${daily ? 'a day' : 'an hour'}, ${groupInt(total)} in $windowWords', style: muted),
           Text(daily ? '${utcDayLabel(points.first.$1, label: false)} to ${utcDayLabel(points.last.$1)}' : '${shortDateTime(points.first.$1)} to ${shortDateTime(points.last.$1)}',
               key: const Key('overview-series-range'), style: muted),
           if (lastPacketAt != null) Text('Last packet ${relativeTime(lastPacketAt)}', style: muted),

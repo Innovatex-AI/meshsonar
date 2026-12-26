@@ -12,6 +12,7 @@ import '../my_repeaters/my_repeaters_common.dart' show favouriteRegionOf, hubUrl
 import '../network/keep_loaded.dart';
 import '../network/nodes/node_links.dart';
 import '../network/nodes/node_routes.dart' show openNetworkNode;
+import '../network/nodes/node_ui.dart' show readableName;
 import '../network/packets/packet_detail_screen.dart' show NetworkPacketScreen;
 import '../nodes/node_ref.dart' show nameHidesPosition;
 import '../region/region_common.dart' show groupInt;
@@ -56,7 +57,7 @@ class _RepeaterNetworkMapsState extends State<RepeaterNetworkMaps> with KeepLoad
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) return _bare(context, 'Loading its neighbors and paths…', key: 'maps-loading');
           final e = snap.error;
-          if (e is V1Error && e.notFound) return _bare(context, 'No neighbors or paths yet: MeshSonar has not heard this repeater on the network.', key: 'maps-neighbours-none');
+          if (e is V1Error && e.notFound) return _bare(context, 'No neighbors or paths yet: MeshSonar has not heard it on the network.', key: 'maps-neighbours-none');
           if (e != null || !snap.hasData) {
             return _bare(context, 'Its neighbors and paths did not load.${e is V1Error ? ' ${e.message}' : ''}', key: 'maps-error', retry: true);
           }
@@ -154,6 +155,11 @@ class RepeaterMaps extends StatelessWidget {
           positionHidden: hidden,
           rows: all,
           matchedPaths: page.matchedPaths,
+          window: pathsWindow(page.pathsFrom, page.pathsTo),
+          links: {
+            for (final n in page.neighbours ?? const <NeighbourRow>[])
+              if (n.node != null && n.avgSnr != null) n.node!.key: (name: readableName(n.node!.name ?? n.node!.key), snr: n.avgSnr!),
+          },
           showTitle: false,
           tiles: tiles,
           onOpenPacket: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NetworkPacketScreen(baseUrl: baseUrl, regionSlug: regionSlug, hash: r.sampleHash!))),

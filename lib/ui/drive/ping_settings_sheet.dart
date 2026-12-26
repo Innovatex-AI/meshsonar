@@ -23,7 +23,7 @@ class PingSettingsChip extends StatelessWidget {
       text = 'Pings paused';
     } else {
       final flood = st.floodsOn ? 'flood ${turnLabel(st.floodEverySec)}' : 'no floods';
-      text = 'Check ${turnLabel(st.intervalSec)} · $flood / ${s.units.minDistanceLabel(st.minDistanceM, distanceStops)}';
+      text = 'Check ${turnLabel(st.intervalSec)} · $flood · ${s.units.minDistanceLabel(st.minDistanceM, distanceStops)} apart';
     }
     return DrivePanelRow(
       key: const Key('ping-settings-chip'),

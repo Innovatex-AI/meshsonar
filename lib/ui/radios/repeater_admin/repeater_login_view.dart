@@ -89,9 +89,9 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
 
   String _failed(LoginOutcome o, bool blank) => switch (o.kind) {
         LoginKind.noReply || LoginKind.wrongPassword => blank
-            ? 'Failed to log in. You did not enter a password. It may not let guests in, or it is out of reach.'
-            : 'Failed to log in. The password may be wrong, or the repeater is out of reach.',
-        LoginKind.notConnected => 'Your radio disconnected. Reconnect it, then log in again.',
+            ? 'Failed to log in without a password. It may not let guests in, or it is out of reach.'
+            : 'Failed to log in. The password may be wrong, or the ${c.kind} is out of reach.',
+        LoginKind.notConnected => RepeaterAdminController.radioLost,
         _ => c.loginError ?? 'Failed to log in.',
       };
 
@@ -112,7 +112,10 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
     final busy = c.stage == AdminStage.connecting;
     final way = widget.path == null ? 'Flood' : widget.path!.split(' · ').first;
     // Why the last login failed or ended. It stays until the next try: a login can take most of a minute, so a message that fades is missed.
-    final lost = busy ? null : _why ?? ((c.loginOutcome?.ok ?? true) ? c.loginError : null);
+    final why = busy ? null : _why ?? ((c.loginOutcome?.ok ?? true) ? c.loginError : null);
+    final connect = c.radioDown && !busy ? c.connectRadio : null;
+    final back = why == RepeaterAdminController.radioLost && !c.radioDown;
+    final lost = connect != null ? 'Your radio disconnected.' : (back ? null : why);
     return Center(
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -123,7 +126,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
             AppSymbolIcon(AppSymbols.lockFill, size: 48, color: colors.textPrimary, scaleWithText: false),
             const SizedBox(height: Gap.m),
             Text('Authentication required', textAlign: TextAlign.center, style: AppType.headline.copyWith(color: colors.textPrimary)),
-            Text(lost ?? 'Please log in to manage this ${c.isRoom ? 'room' : 'repeater'}.',
+            Text(lost ?? (back ? 'Your radio is back. Log in again.' : 'Please log in to manage this ${c.kind}.'),
                 key: const Key('login-text'), textAlign: TextAlign.center, style: AppType.subhead.copyWith(color: lost == null ? colors.textMuted : colors.danger)),
             const SizedBox(height: Gap.l),
             Container(
@@ -177,15 +180,18 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
               ]),
             ),
             const SizedBox(height: Gap.m),
-            GestureDetector(
-              onLongPress: _ways,
-              child: AdminButton(key: const Key('login-go'), wide: true, busy: busy, label: 'Log in • $way', onTap: _logIn),
-            ),
+            if (connect != null)
+              AdminButton(key: const Key('login-connect'), wide: true, label: 'Connect your radio', onTap: () => connect(context))
+            else
+              GestureDetector(
+                onLongPress: _ways,
+                child: AdminButton(key: const Key('login-go'), wide: true, busy: busy, label: 'Log in • $way', onTap: _logIn),
+              ),
             if (busy)
               TextLink(key: const Key('login-cancel'), text: '${c.waitingLine ?? 'Waiting for an answer…'}  Cancel', onTap: c.cancelLogin)
             else ...[
               const SizedBox(height: Gap.m),
-              Text('Some owners let guests see a repeater without a password.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: colors.textMuted)),
+              Text('Some owners let guests see a ${c.kind} without a password.', textAlign: TextAlign.center, style: AppType.footnote.copyWith(color: colors.textMuted)),
               if (!c.isRoom) ...[
                 const SizedBox(height: Gap.xl),
                 ToolRow(

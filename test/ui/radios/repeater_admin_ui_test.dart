@@ -219,6 +219,8 @@ void main() {
       await tapKey(tester, 'tool-version');
       await answered(tester, rig);
       expect(find.textContaining('Firmware version: v'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('tool-version')), matching: find.textContaining(RegExp(r'^v\d'))), findsOneWidget,
+          reason: 'the message is gone after five seconds, the version stays on its row');
     });
 
     adminTest('Reboot asks first', (tester) async {
@@ -297,6 +299,38 @@ void main() {
       expect(find.byKey(const Key('new-password')), findsOneWidget);
     });
 
+    adminTest('a wait of more than five seconds shows under the title, not only as a spinner', (tester) async {
+      final start = DateTime.now();
+      var later = Duration.zero;
+      final rig = await openAdmin(tester, clock: () => start.add(later));
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'repeat');
+      String under() => tester.widget<Text>(find.byKey(const Key('admin-name')).last).data!;
+      rig.rep.dropAllReplies = true;
+      await tester.tap(find.byKey(const Key('refresh-setting:repeat')));
+      await replyArrives(tester);
+      expect(under(), 'INNO-OB-2');
+      later = const Duration(seconds: 9);
+      await tester.pump(const Duration(seconds: 1));
+      expect(under(), matches(r'^(Waiting for an answer|Try 2 of 3.*)… \d+ s$'));
+      rig.rep.dropAllReplies = false;
+    });
+
+    adminTest('a password whose answer is lost says what to do: it cannot be read', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'password ');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'admin-password');
+      await tester.enterText(find.byType(EditableText).first, 'fixture-two');
+      await tapKey(tester, 'page-save');
+      await pumpUntilFound(tester, find.textContaining('Save again to be sure.'), rounds: 400);
+      expect(find.text('No answer. It has the old password or the new one. Save again to be sure.'), findsWidgets);
+      await tapKey(tester, 'page-save');
+      await answered(tester, rig);
+      await pumpUntilFound(tester, find.text('Password saved.'));
+      expect(rig.rep.received.where((c) => c == 'password fixture-two').length, 2);
+      expect(rig.controller.session.toString(), contains('admin: true'));
+    });
+
     adminTest('network settings: path hash size and default region', (tester) async {
       final rig = await openAdmin(tester);
       await openTool(tester, rig, 'network');
@@ -356,6 +390,32 @@ void main() {
       expect(rig.rep.prefs['tx'], '20');
       await refresh(tester, rig, 'setting:dutycycle');
       expect(fieldText(tester, 'field-dutycycle'), '50');
+    });
+
+    adminTest('a room server is never called a repeater', (tester) async {
+      void none(String where) => expect(find.textContaining(RegExp('repeater', caseSensitive: false)), findsNothing, reason: where);
+      final rig = await openAdmin(tester, room: true, login: false, h: 9000);
+      none('login');
+      await tester.enterText(find.byKey(const Key('login-password')), 'secret');
+      await tapKey(tester, 'login-go');
+      await pumpUntilFound(tester, find.byKey(const Key('role-admin')));
+      none('status');
+      await tapKey(tester, 'tab-console');
+      none('command line');
+      await tapKey(tester, 'tab-settings');
+      none('settings');
+      await openTool(tester, rig, 'more');
+      none('more settings');
+      await tapKey(tester, 'field-allow.read.only');
+      await frames(tester);
+      expect(find.text('Guests may read'), findsNWidgets(2), reason: 'the heading and the list to pick from');
+      await tester.tap(find.byKey(const Key('pick-On')));
+      await frames(tester);
+      rig.rep.errorOncePrefix = 'set tx';
+      await tester.enterText(find.byKey(const Key('field-tx')), '20');
+      await save(tester, rig, 'setting:tx');
+      expect(find.textContaining('The room refused it'), findsWidgets);
+      none('a refused save');
     });
 
     adminTest('more settings on old firmware: nothing vanishes, and every value stays with its own setting', (tester) async {
@@ -437,6 +497,22 @@ void main() {
   });
 
   group('identity key', () {
+    adminTest('a new key whose answer is lost: the page keeps the keys and says to save again', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'set prv.key');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'identity');
+      await tapKey(tester, 'identity-random');
+      await pumpUntil(tester, () => fieldText(tester, 'identity-public').isNotEmpty);
+      final pub = fieldText(tester, 'identity-public');
+      await tapKey(tester, 'page-save');
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('identity-confirm')));
+      await pumpUntil(tester, () => rig.controller.notices['identity'] != null, rounds: 400);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('No answer. It may have the new key now. Keep the keys and save again to be sure.'), findsOneWidget);
+      expect(fieldText(tester, 'identity-public'), pub);
+    });
+
     test('a seed gives the key pair of RFC 8032, the private key expanded as MeshCore keeps it', () async {
       // RFC 8032, 7.1, test 1.
       final id = await NewIdentity.fromSeed([
@@ -543,6 +619,31 @@ void main() {
       expect(rig.rep.neighbours, isEmpty);
     });
 
+    adminTest('a remove whose answer is lost still shows, and remove all goes on after one', (tester) async {
+      final rig = await openAdmin(tester);
+      await openTool(tester, rig, 'neighbours');
+      await tapTab(tester, 'list');
+      expect(rig.rep.neighbours.length, greaterThan(2));
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tapKey(tester, 'neighbour-menu-$north');
+      await tester.tap(find.byKey(const Key('neighbour-remove-$north')));
+      await pumpUntil(tester, () => !rig.controller.neighbours!.any((n) => n.prefixHex == north), rounds: 600);
+      await frames(tester);
+      expect(find.byKey(const Key('neighbour-$north')), findsNothing);
+      expect(rig.rep.received, ['neighbor.remove $north']);
+
+      final left = rig.rep.neighbours.length;
+      rig.rep.dropOncePrefix = 'neighbor.remove';
+      await tester.pump(const Duration(seconds: 5));
+      await tapKey(tester, 'admin-menu');
+      await tester.tap(find.byKey(const Key('neighbours-remove-all')));
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('remove-all-confirm')));
+      await pumpUntil(tester, () => rig.controller.neighbours!.isEmpty, rounds: 900);
+      expect(rig.rep.neighbours, isEmpty);
+      expect(rig.rep.received.length, 1 + left);
+    });
+
     adminTest('none: says why', (tester) async {
       final rig = await openAdmin(tester, setup: (r) => r.neighbours.clear());
       await openTool(tester, rig, 'neighbours');
@@ -562,6 +663,30 @@ void main() {
   });
 
   group('regions', () {
+    adminTest('the regions stay when the default region does not answer, and the page says so', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropPrefix = 'region default');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('regions-problem')), rounds: 600);
+      expect(find.byKey(const Key('region-cmh')), findsOneWidget);
+      expect(find.textContaining('No answer after 3 tries'), findsOneWidget);
+    });
+
+    adminTest('a change whose answer is lost still shows: the list is read again, the command is not', (tester) async {
+      final rig = await openAdmin(tester);
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'regions');
+      await pumpUntilFound(tester, find.byKey(const Key('region-menu-cmh')));
+      await pumpUntil(tester, () => !rig.controller.loadingRegions);
+      rig.rep.dropOncePrefix = 'region denyf';
+      await tapKey(tester, 'region-menu-cmh');
+      await tester.tap(find.byKey(const Key('flood-cmh')));
+      await pumpUntilFound(tester, find.textContaining('Flood denied • Default'), rounds: 600);
+      expect(find.textContaining('Flood denied • Default'), findsOneWidget);
+      expect(find.byKey(const Key('regions-unsaved')), findsOneWidget);
+      expect(rig.rep.received.where((c) => c == 'region denyf cmh').length, 1);
+    });
+
     adminTest('deny, add, delete, default, and the check mark that keeps it all', (tester) async {
       final rig = await openAdmin(tester);
       bool? flood(String n) => rig.rep.regions.where((r) => r.name == n).firstOrNull?.floodAllowed;
@@ -709,6 +834,19 @@ void main() {
       await tester.dragFrom(log.bottomCenter - const Offset(0, 60), const Offset(0, 40));
       await tester.pump();
       expect(open(), isFalse, reason: 'so does a pull');
+    });
+
+    adminTest('a pull closes the keyboard before the first command too', (tester) async {
+      final rig = await openAdmin(tester);
+      rig.controller.clearCommandLog(); // it is kept between tests
+      await tapTab(tester, 'console');
+      await tester.tap(find.byKey(const Key('console-input')));
+      await tester.pump();
+      bool open() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus;
+      expect(open(), isTrue);
+      await tester.dragFrom(tester.getRect(find.byKey(const Key('console-away'))).topCenter + const Offset(0, 40), const Offset(0, 60));
+      await tester.pump();
+      expect(open(), isFalse);
     });
 
     adminTest('the line empties when the command goes out; what is typed meanwhile stays', (tester) async {

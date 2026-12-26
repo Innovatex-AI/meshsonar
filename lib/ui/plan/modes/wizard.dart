@@ -534,7 +534,7 @@ class FindSitesWizard extends StatelessWidget {
               onShow: () => m.ctx.focusMap(l.sites[i].at, zoom: 14),
               onRetryCheck: () => unawaited(l.checks.retry(context, m.ctx, l.sites[i], changed: m.onChanged, alive: () => !m._disposed)),
             ),
-          Text(confidenceWords(r.data!.provenance), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+          Text(confidenceWords(r.data!.provenance, AppScope.unitsOf(context)), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         ],
       ]),
     );

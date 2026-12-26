@@ -21,6 +21,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import '../../core/drive_next.dart' show driveNextTargets, DriveTarget;
 import '../../core/heard.dart' show bearingDeg, compass;
 import '../../core/hex_cells.dart' show loadHexEngine;
+import '../../core/plan/plan_analysis.dart' show CalibrationConfidence;
 import '../../core/plan/plan_api.dart';
 import '../../core/plan/plan_controller.dart';
 import '../../core/plan_contract.dart';
@@ -420,9 +421,15 @@ class _WhereToDriveBodyState extends State<_WhereToDriveBody> {
 }
 
 /// Server notes on a plan result (confidence, provenance) carry ISO days ("last 2026-11-27"); the app says dates one way
-/// (build 77, round 2 N-U8): "Nov 27, 2026". Noon UTC keeps the same calendar day in either time setting.
-String planNoteWords(String note) => note.replaceAllMapped(RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
+/// (build 77, round 2 N-U8): "Nov 27, 2026". Noon UTC keeps the same calendar day in either time setting. Its distances
+/// ("within 2 km") are told in the reader's [units].
+String planNoteWords(String note, Units units) => units.prose(note).replaceAllMapped(RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
     (m) => dateOnly(DateTime.utc(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!), 12)));
+
+/// "412 drive cells within 1.2 mi", or that nobody drove there yet.
+String driveCellWords(CalibrationConfidence c, Units units) => c.observed
+    ? '${c.driveCells} drive ${c.driveCells == 1 ? 'cell' : 'cells'} within ${units.distance(c.radiusKm * 1000)}'
+    : 'no drives within ${units.distance(c.radiusKm * 1000)}';
 
 /// One choice out of a few: a segmented bar, or a wrap of chips at larger text, where a segment would break its word.
 class PlanChoice<T extends Object> extends StatelessWidget {

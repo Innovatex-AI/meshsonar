@@ -1,5 +1,6 @@
 // The website's account pages, native: devices and keys (reveal, new key, MeshMapper), a server drive with its pings, my
 // reports, the full leaderboard, Download my data and Delete my account. Capability `driverAccount` / `driverDelete`.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,11 +10,14 @@ import 'package:http/testing.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/driver_account.dart';
 import 'package:meshsonar/core/driver_summary.dart';
+import 'package:meshsonar/core/model.dart' show DrivePing, DriveSession;
 import 'package:meshsonar/core/region_stats_api.dart';
 import 'package:meshsonar/ui/account/devices_screen.dart';
 import 'package:meshsonar/ui/account/leaderboard_screen.dart';
 import 'package:meshsonar/ui/account/reports_history_screen.dart';
 import 'package:meshsonar/ui/account/server_drive_screen.dart';
+import 'package:meshsonar/ui/design/app_surfaces.dart' show dismissAppToast;
+import 'package:meshsonar/ui/sessions_screen.dart' show showDriveMenu;
 import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/region/stats_panel.dart' show regionStatsApiFactory;
 import 'package:meshsonar/ui/settings/delete_my_data.dart';
@@ -76,7 +80,7 @@ class AcctClient extends FakeCmatClient {
   ServerDriveDetail _drive(String sessionId) => ServerDriveDetail.tryParse({
         'drive': {'id': sessionId, 'startedAt': '2026-10-30T10:00:00Z', 'km': 2.5, 'review': 'ok'},
         'pings': [
-          {'id': 'p1', 'at': '2026-10-30T10:01:00Z', 'lat': 39.9, 'lon': -83.0, 'heard': true, 'echoes': [{'repeaterId': 'ab12', 'name': 'Hill', 'snr': 4.5}]},
+          {'id': 'p1', 'at': '2026-10-30T10:01:00Z', 'lat': 39.9, 'lon': -83.0, 'heard': true, 'echoes': [{'repeaterId': 'ab12', 'name': 'Hill', 'snr': 4.5}, {'repeaterId': 'cd34', 'snr': 2}]},
           {'id': 'p2', 'at': '2026-10-30T10:02:00Z', 'lat': 39.91, 'lon': -83.0, 'heard': false, 'echoes': []},
         ],
       })!;
@@ -119,10 +123,10 @@ class AcctHarness extends Harness {
   AcctClient get ac => state.client as AcctClient;
 }
 
-Future<AcctHarness> open(WidgetTester tester, {Set<String> caps = const {'driverAccount', 'driverDelete', 'networkLeaderboard'}, bool linked = true}) async {
+Future<AcctHarness> open(WidgetTester tester, {Set<String> caps = const {'driverAccount', 'driverDelete', 'networkLeaderboard'}, bool linked = true, AcctHarness? on}) async {
   useTallScreen(tester);
   tester.view.physicalSize = const Size(1080, 4800);
-  final h = AcctHarness();
+  final h = on ?? AcctHarness();
   h.approveKey();
   await h.state.init();
   h.ac.linked = linked;
@@ -333,6 +337,7 @@ void main() {
     expect(find.byKey(const Key('drive-map-layers')), findsOneWidget, reason: 'the server drive map has the Layers button (build 75)');
     await tester.scrollUntilVisible(find.byKey(const ValueKey('server-ping-p1')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Hill 4.5 dB'), findsOneWidget);
+    expect(find.text('Heard by Hill 4.5 dB, Unknown repeater 2.0 dB'), findsOneWidget, reason: 'a repeater the server has no name for never shows as its key');
     expect(find.text('Pings (2)'), findsOneWidget);
     // Build 76: the drive key on the map says "Not heard" too, so look in the unheard ping's own row.
     expect(find.descendant(of: find.byKey(const ValueKey('server-ping-p2')), matching: find.text('Not heard')), findsOneWidget);
@@ -349,6 +354,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.ac.calls, contains('delete:s1'));
     expect(find.byKey(const Key('server-drive-screen')), findsNothing, reason: 'closes after deleting');
+  });
+
+  testWidgets('server drive that is also on this phone: Hide, Delete and the phone\'s own report; a new name goes to both; the list hears of every change', (tester) async {
+    final h = AcctHarness();
+    h.store.seed(DriveSession(id: 's1', startedAt: DateTime.utc(2026, 10, 30, 10), endedAt: DateTime.utc(2026, 10, 30, 10, 5)), [
+      DrivePing(id: 'p1', ts: DateTime.utc(2026, 10, 30, 10, 1), lat: 39.9, lon: -83.0, echoes: const []),
+    ], syncedFirst: 1);
+    await open(tester, on: h);
+    var changes = 0;
+    push(tester, ServerDriveScreen(drive: ServerDrive(id: 's1', startedAt: DateTime.utc(2026, 10, 30, 10)), onChanged: () => changes++));
+    await tester.pumpAndSettle();
+    for (final k in ['server-drive-report', 'server-drive-rename', 'server-drive-hide', 'server-drive-delete']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
+    await tester.tap(find.byKey(const Key('server-drive-hide')));
+    await tester.pumpAndSettle();
+    expect(h.ac.calls, contains('update:s1::true'));
+    expect(changes, 1);
+    dismissAppToast(); // it sits over the sheet's Save
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('server-drive-rename')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('server-drive-name')), 'Hill loop');
+    await tester.tap(find.byKey(const Key('server-drive-name-save')));
+    await tester.pumpAndSettle();
+    expect(h.ac.calls, contains('update:s1:Hill loop:'));
+    expect((await h.store.session('s1'))!.label, 'Hill loop', reason: 'one name for the drive, here and on the server');
+    expect(changes, 2);
+  });
+
+  testWidgets('the menu of a drive on this phone leads to Hide and Delete on the server once some of it is uploaded', (tester) async {
+    for (final sent in [0, 1]) {
+      final h = AcctHarness();
+      h.store.seed(DriveSession(id: 's1', startedAt: DateTime.utc(2026, 10, 30, 10), endedAt: DateTime.utc(2026, 10, 30, 10, 5)), [
+        DrivePing(id: 'p1', ts: DateTime.utc(2026, 10, 30, 10, 1), lat: 39.9, lon: -83.0, echoes: const []),
+      ], syncedFirst: sent);
+      await open(tester, on: h);
+      final x = h.state.sessions.single;
+      unawaited(showDriveMenu(tester.element(find.byType(Scaffold).first), x, active: false));
+      await tester.pumpAndSettle();
+      final row = find.byKey(const ValueKey('menu-server-s1'));
+      expect(row, sent == 0 ? findsNothing : findsOneWidget);
+      expect(find.text(sent == 0 ? 'Delete' : 'Delete from this phone'), findsOneWidget, reason: 'two places to delete from: each says which');
+      if (sent == 1) {
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('server-drive-hide')), findsOneWidget);
+        expect(find.byKey(const Key('server-drive-delete')), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('server drive: rename saves from the keyboard; an emptied name shows the date again, not a blank title', (tester) async {

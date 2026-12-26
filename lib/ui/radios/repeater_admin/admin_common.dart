@@ -54,8 +54,8 @@ Future<bool> runAndSay(BuildContext context, Future<ActionResult> Function() wha
 /// Asks once, then reboots. The same question everywhere a repeater can be rebooted. True when the reboot was sent.
 Future<bool> confirmAndReboot(BuildContext context, RepeaterAdminController c) async {
   final go = await confirmAction(context,
-      title: 'Reboot the repeater?',
-      body: 'It does not confirm a reboot, and it can fail without an answer.',
+      title: 'Reboot the ${c.kind}?',
+      body: 'It is off the air for a few seconds and does not confirm the reboot.',
       confirmLabel: 'Reboot',
       danger: true,
       confirmKey: const Key('dash-reboot-confirm'));
@@ -82,15 +82,20 @@ String? clockText(ClockCheck? ck) {
   return '$amount ${ck.skewSecs > 0 ? 'ahead' : 'behind'}';
 }
 
-/// The page's title with the repeater's name under it.
+/// The page's title with the repeater's name under it. With a [controller] an answer that takes long stands there while it lasts.
 class AdminTitle extends StatelessWidget {
   final String title, name;
-  const AdminTitle(this.title, this.name, {super.key});
+  final RepeaterAdminController? controller;
+  const AdminTitle(this.title, this.name, {super.key, this.controller});
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.headline),
-        Text(name, key: const Key('admin-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
+        ListenableBuilder(
+          listenable: controller ?? const AlwaysStoppedAnimation(0),
+          builder: (context, _) => Text(controller?.slowLine ?? name,
+              key: const Key('admin-name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted)),
+        ),
       ]);
 }
 
@@ -121,12 +126,24 @@ class AdminPage extends StatelessWidget {
 
   /// False for a map, which takes the whole width.
   final bool column;
-  const AdminPage({super.key, required this.controller, required this.title, this.actions = const [], required this.body, this.bottomBar, this.floating, this.column = true});
+
+  /// True while the page itself says how long it has waited.
+  final bool saysWaiting;
+  const AdminPage(
+      {super.key,
+      required this.controller,
+      required this.title,
+      this.actions = const [],
+      required this.body,
+      this.bottomBar,
+      this.floating,
+      this.column = true,
+      this.saysWaiting = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AppColors.of(context).bg,
-        appBar: AppBar(toolbarHeight: 60, title: AdminTitle(title, controller.name), actions: actions),
+        appBar: AppBar(toolbarHeight: 60, title: AdminTitle(title, controller.name, controller: saysWaiting ? null : controller), actions: actions),
         body: SafeArea(top: false, bottom: bottomBar == null, child: column ? PageColumn(child: body) : body),
         bottomNavigationBar: bottomBar,
         floatingActionButton: floating,
@@ -394,15 +411,18 @@ class FieldBox extends StatelessWidget {
 class AdminPicker<T> extends StatelessWidget {
   final Key fieldKey;
   final String label;
+
+  /// The name of the list and of the field for a screen reader, when [label] alone does not say what is picked.
+  final String? title;
   final T? value;
   final List<T> choices;
   final String Function(T) text;
   final ValueChanged<T> onPick;
-  const AdminPicker({super.key, required this.fieldKey, required this.label, required this.value, required this.choices, required this.text, required this.onPick});
+  const AdminPicker({super.key, required this.fieldKey, required this.label, this.title, required this.value, required this.choices, required this.text, required this.onPick});
 
   Future<void> _pick(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final v = await showAppActionSheet<T>(context, title: label, actions: [for (final x in choices) AppAction(text(x), x, checked: x == value, key: Key('pick-${text(x)}'))]);
+    final v = await showAppActionSheet<T>(context, title: title ?? label, actions: [for (final x in choices) AppAction(text(x), x, checked: x == value, key: Key('pick-${text(x)}'))]);
     if (v != null) onPick(v);
   }
 
@@ -411,7 +431,7 @@ class AdminPicker<T> extends StatelessWidget {
     final c = AppColors.of(context), v = value;
     return Semantics(
       button: true,
-      label: '$label, ${v == null ? 'not loaded' : text(v)}',
+      label: '${title ?? label}, ${v == null ? 'not loaded' : text(v)}',
       excludeSemantics: true,
       onTap: () => _pick(context),
       child: GestureDetector(

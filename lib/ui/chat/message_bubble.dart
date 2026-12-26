@@ -438,7 +438,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       children: [
         ?senderLabel,
         semantic,
-        if (w.reactions.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: _ReactionPills(id: m.id, reactions: w.reactions)),
+        if (w.reactions.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: ReactionPills(id: m.id, reactions: w.reactions)),
         if (w.below != null) Padding(padding: const EdgeInsets.only(top: 2), child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxW), child: w.below!)),
       ],
     );
@@ -597,10 +597,10 @@ class _Initials extends StatelessWidget {
 
 /// Reactions under a bubble: up to 3 pills (emoji, and the count when over 1), then "+n" (MeshCore One
 /// ReactionBadgesView). Display only: tapping does nothing (messaging plan r2, D3).
-class _ReactionPills extends StatelessWidget {
+class ReactionPills extends StatelessWidget {
   final String id;
   final List<ReactionCount> reactions;
-  const _ReactionPills({required this.id, required this.reactions});
+  const ReactionPills({super.key, required this.id, required this.reactions});
 
   @override
   Widget build(BuildContext context) {

@@ -162,7 +162,7 @@ enum DriveVerdictKind {
 }
 
 /// The one line that says how a drive went. The same text on the drive card, the drive detail header and the report
-/// headline: "Good: heard on 3 of 3 pings, mostly good", "Patchy: heard on 12 of 30 pings", "Nothing answered",
+/// headline: "Good: heard on 3 of 3 pings, signal mostly good", "Patchy: heard on 12 of 30 pings", "Nothing answered",
 /// "Listen-only drive".
 class DriveVerdict {
   final DriveVerdictKind kind;
@@ -189,7 +189,7 @@ class DriveVerdict {
     if (measured.isNotEmpty) {
       final m = measured.length ~/ 2;
       final median = measured.length.isOdd ? measured[m] : (measured[m - 1] + measured[m]) / 2;
-      strength = ', mostly ${signalWord(median).toLowerCase()}';
+      strength = ', signal ${measured.length == 1 ? '' : 'mostly '}${signalWord(median).toLowerCase()}'; // "signal": "Good: …, mostly weak" reads as a contradiction
     }
     return DriveVerdict(kind, '$word: heard on $heard of $txPings ping${txPings == 1 ? '' : 's'}$strength');
   }

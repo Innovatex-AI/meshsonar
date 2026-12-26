@@ -17,10 +17,10 @@ void main() {
     });
 
     test('the line: word, heard of sent, and the strength of the median reply', () {
-      expect(v(3, 3, [10.5, 6, 7]).line, 'Good: heard on 3 of 3 pings, mostly good');
+      expect(v(3, 3, [10.5, 6, 7]).line, 'Good: heard on 3 of 3 pings, signal mostly good');
       expect(v(30, 12).line, 'Patchy: heard on 12 of 30 pings');
-      expect(v(30, 5, [-7, -8, null]).line, 'Poor: heard on 5 of 30 pings, mostly weak');
-      expect(v(1, 1, [0.5]).line, 'Good: heard on 1 of 1 ping, mostly fair');
+      expect(v(30, 5, [-7, -8, null]).line, 'Poor: heard on 5 of 30 pings, signal mostly weak');
+      expect(v(1, 1, [0.5]).line, 'Good: heard on 1 of 1 ping, signal fair');
     });
 
     test('nothing answered, listen-only and empty drives', () {
@@ -36,7 +36,7 @@ void main() {
         DrivePing(id: 'b', ts: t0.add(const Duration(seconds: 30)), lat: 40, lon: -83),
       ];
       final st = DriveStats.of(DriveSession(id: 's', startedAt: t0), pings);
-      expect(DriveVerdict.ofStats(st).line, 'Patchy: heard on 1 of 2 pings, mostly excellent');
+      expect(DriveVerdict.ofStats(st).line, 'Patchy: heard on 1 of 2 pings, signal excellent');
     });
   });
 

@@ -45,7 +45,7 @@ void main() {
       expect(find.byKey(ValueKey('map-ping-$id')), findsOneWidget, reason: 'ping $id on the map');
     }
     // Round 5 D-1: the verdict (2 of 3 heard = 67%, Patchy; median best reply 4.25 dB = good). D-17: the name once.
-    expect(textOf(tester, 'detail-verdict'), 'Patchy: heard on 2 of 3 pings, mostly good');
+    expect(textOf(tester, 'detail-verdict'), 'Patchy: heard on 2 of 3 pings, signal mostly good');
     expect(textOf(tester, 'detail-title'), 'Evening loop');
     expect(find.text('Evening loop'), findsOneWidget);
     // D-10: four tiles; signal, hops and the charts are the report's.

@@ -2287,7 +2287,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   Future<void> _queueDriveEnd(DriveSession session, DateTime endedAt) async {
     final id = observerIdentity.id ?? await observerIdentity.load();
     final uploaded = _settings.autoSync && keyApproved;
-    final trim = (_privacyZones?.trimM ?? 0).toDouble();
+    final trim = privacyZones.trimM.toDouble();
     final keep = uploaded ? driveKeepWindow(_driveTrack, trim) : null;
     await driveEnds.add(DriveEndRecord(
       observerId: id,
@@ -3916,7 +3916,7 @@ class AppState extends ChangeNotifier with _ObserverWiring {
       await _flushWrites();
       // The drive's end trim (section 8.2): exact positions still waiting near where the drive ended go out as their cell.
       final end = _driveFixes.isNotEmpty ? _driveFixes.last : null;
-      final trim = (_privacyZones?.trimM ?? 0).toDouble();
+      final trim = privacyZones.trimM.toDouble();
       if (end != null && trim > 0) _telemetry?.trimDriveEnd(end.lat, end.lon, trim, _cellAt);
       // Section 8.7: the server holds this drive's exact positions until it hears which window the drive keeps.
       try {

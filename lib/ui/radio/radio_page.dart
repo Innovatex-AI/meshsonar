@@ -878,7 +878,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   onChanged: (v) => setState(() => _draft.antHeight = v),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(labelText: 'Height above ground', suffixText: u.heightUnit, errorText: heightProblem ? 'Enter a height' : null),
+                  decoration: InputDecoration(labelText: 'Height', helperText: 'Above ground', suffixText: u.heightUnit, errorText: heightProblem ? 'Enter a height' : null),
                 ),
               ),
             ]),

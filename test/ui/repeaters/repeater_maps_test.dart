@@ -12,6 +12,7 @@ import 'package:meshsonar/ui/app.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/repeaters/location_picker.dart';
 import 'package:meshsonar/ui/repeaters/neighbour_map.dart';
+import 'package:meshsonar/ui/map/still/paths_view.dart';
 import 'package:meshsonar/ui/repeaters/paths_map.dart';
 
 import '../fakes.dart';
@@ -37,6 +38,9 @@ PathsThroughSection pa({List<NodePathRow>? rows, int? matched, bool hidden = fal
 
 Finder k(String s) => find.byKey(Key(s));
 int lines(WidgetTester t, String key) => t.widget<PolylineLayer>(k(key)).polylines.length;
+
+/// The lines the paths map draws: (path, color, dashed).
+List<(int, int, bool)> legs(WidgetTester t) => [for (final l in (t.widget<CustomPaint>(k('paths-lines')).painter! as PathsPainter).legs) (l.n, l.slot, !l.sure)];
 
 void main() {
   // The map's name font, so names have their real width.
@@ -169,35 +173,57 @@ void main() {
       await pump(t, pa(onOpenPacket: (r) => packet = r));
       expect(find.textContaining('Quarry Hill RPT › Easton › Gahanna'), findsOneWidget);
       expect(find.textContaining('Old Mill RPT › Ridge or Scooter › Easton'), findsOneWidget);
-      // Worthington-Quarry, Quarry-Easton, Easton-New Albany, Easton-Gahanna; Crossgate-Clintonville-Easton is likely.
-      expect(lines(t, 'paths-map-solid'), 4);
-      expect(lines(t, 'paths-map-dashed'), 2);
-      final w = [for (final p in t.widget<PolylineLayer>(k('paths-map-solid')).polylines) p.strokeWidth];
-      expect(w.first, greaterThan(w.last), reason: 'more packets, wider');
-      expect(k('paths-gaps'), findsOneWidget);
+      // Most used first: 1 = Worthington-Quarry-Easton, 2 = Crossgate-Clintonville-Easton-New Albany, 3 = Quarry-Easton-Gahanna. Path 4 stops
+      // at the hop that could be two repeaters, so it has no line.
+      final all = legs(t);
+      expect({for (final l in all) l.$1: l.$2}, {1: 0, 2: 1, 3: 2}, reason: 'each path in its own color');
+      expect([for (final l in all) if (l.$3) l.$1], [2, 2], reason: 'Clintonville is only likely');
+      expect(k('path-key-unplaced'), findsOneWidget);
+      expect(find.text('Easton, this repeater'), findsOneWidget);
 
       await t.ensureVisible(k('path-row-0'));
+      await t.pumpAndSettle();
       await t.tap(k('path-row-0'));
       await t.pumpAndSettle();
-      expect(lines(t, 'paths-map-solid'), 2);
-      expect(lines(t, 'paths-map-dashed'), 0);
-      expect(k('paths-gaps'), findsNothing);
+      expect({for (final l in legs(t)) l.$1}, {1});
+      expect(k('path-key-unplaced'), findsNothing);
+      await t.ensureVisible(k('paths-packet'));
+      await t.pumpAndSettle();
       await t.tap(k('paths-packet'));
       expect(packet?.sampleHash, 'a03a');
+      await t.ensureVisible(k('path-row-0'));
+      await t.pumpAndSettle();
       await t.tap(k('path-row-0'));
       await t.pumpAndSettle();
-      expect(lines(t, 'paths-map-solid'), 4);
-      expect(k('paths-show-all'), findsNothing);
+      expect(legs(t), all, reason: 'a second tap brings all of them back');
+    });
+
+    testWidgets('straight to this repeater: the most used path is first, in color, with its number at the repeater', (t) async {
+      List<(String, bool)> numbers() => [for (final c in (t.widget<CustomPaint>(k('paths-numbers')).painter! as PathChipsPainter).chips) (c.text, c.stop)];
+      const own = PacketHop(index: 0, prefix: 'aa', confidence: HopConfidence.unique, node: PacketNode(key: kEaston, name: 'Easton'));
+      final straight = NodePathRow(hops: const [own], count: 900);
+      await pump(t, pa(rows: [straight, ...pathRows()]));
+      expect({for (final l in legs(t)) l.$1: l.$2}, {2: 1, 3: 2, 4: 3});
+      expect(numbers().toSet(), {('1', false), ('2', false), ('3', false), ('4', false)});
+      expect(find.text('Straight to this repeater'), findsNWidgets(2), reason: 'its button and its row');
+      expect(find.textContaining('Path 1, '), findsOneWidget);
+      await t.ensureVisible(k('path-row-1'));
+      await t.pumpAndSettle();
+      await t.tap(k('path-row-1'));
+      await t.pumpAndSettle();
+      expect(numbers().toSet(), {('1', true), ('2', true), ('3', true)}, reason: 'the stops of path 2, in rings');
+      await pump(t, pa(rows: [straight]));
+      expect(find.byType(FlutterMap), findsNothing, reason: 'the repeater by itself is no map');
     });
 
     testWidgets('a hidden position is not drawn, even when a hop carries it', (t) async {
       final own = PacketHop(index: 1, prefix: 'aa', confidence: HopConfidence.unique, node: const PacketNode(key: kEaston, name: 'Easton'), ownPosition: const PacketPosition(40.05, -82.9));
       final rows = [NodePathRow(hops: [hop(0), hop(1), own, hop(2)], count: 3)];
       await pump(t, pa(rows: rows, hidden: true));
-      expect(lines(t, 'paths-map-solid'), 1);
+      expect(legs(t), hasLength(1));
       expect(k('map-name-$kEaston'), findsNothing);
       await pump(t, pa(rows: rows));
-      expect(lines(t, 'paths-map-solid'), 3);
+      expect(legs(t), hasLength(3));
     });
 
     testWidgets('no hop with a position: the list alone; a node with no name is never its ID', (t) async {
@@ -205,8 +231,8 @@ void main() {
         NodePathRow(from: 'Kestrel', hops: [hop(0, placed: false), const PacketHop(index: 1, prefix: 'bb', confidence: HopConfidence.unique, node: PacketNode(key: 'bbccddeeff')), const PacketHop(index: 2, prefix: 'aa', confidence: HopConfidence.unique, node: PacketNode(key: kEaston, name: 'Easton'))], count: 1),
       ]));
       expect(find.byType(FlutterMap), findsNothing);
-      expect(find.text('Kestrel › Worthington Park Repeater › Unnamed repeater › Easton'), findsOneWidget);
-      expect(find.text('1 packet'), findsOneWidget);
+      expect(find.text('Worthington Park Repeater › Unnamed repeater › Easton'), findsOneWidget);
+      expect(find.textContaining('from Kestrel · 1 packet'), findsOneWidget);
     });
 
     testWidgets('2x text, light and dark: no overflow', (t) async {

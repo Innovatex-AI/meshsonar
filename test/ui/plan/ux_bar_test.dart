@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshsonar/core/api.dart';
 import 'package:meshsonar/core/plan/saved_plans.dart';
 import 'package:meshsonar/core/network_repeaters.dart' show NetworkRepeater;
+import 'package:meshsonar/core/region_lookup.dart' show RegionIndexEntry;
+import 'package:meshsonar/ui/map/region_center.dart' show viewedRegionCenter;
 import 'package:meshsonar/ui/nodes/node_actions.dart';
 import 'package:meshsonar/ui/nodes/node_ref.dart';
 import 'package:meshsonar/ui/plan/node_list.dart' show pickableNodes;
@@ -263,6 +265,31 @@ void main() {
       expect(st.controller!.nodes, hasLength(1));
       expect(h.client.planVerifyAsks, hasLength(1));
       expect(find.byKey(const Key('coverage-result')), findsOneWidget);
+      await drain(tester);
+    });
+
+    testWidgets('neither a position nor a region: the one button chooses a region, and the map shows the whole country', (tester) async {
+      phone(tester);
+      final h = Harness();
+      h.location.currentFix = () => null;
+      h.client.regionsIndexResult = const [
+        RegionIndexEntry(code: 'CMH', slug: 'cmh', name: 'Columbus, OH', bbox: [-83.6, 39.4, -82.2, 40.6], url: 'https://cmh.meshsonar.com'),
+        RegionIndexEntry(code: 'DAY', slug: 'day', name: 'Dayton, OH', bbox: [-84.7, 39.4, -83.6, 40.3], url: 'https://day.meshsonar.com'),
+      ];
+      await openPlanner(tester, h);
+      await settle(tester);
+      expect(h.state.noRegionYet, isTrue);
+      for (final k in ['plan-quick-here', 'plan-quick-centre', 'plan-quick-network', 'plan-quick-drive']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: '$k would be refused: there is no place to plan at');
+      }
+      expect(viewedRegionCenter(h.state), isNull, reason: 'the middle of all regions is a place nobody asked for');
+      await tapIn(tester, find.byKey(const Key('plan-quick-region')));
+      await settle(tester);
+      await tester.tap(find.text('Columbus, OH').last);
+      await settle(tester);
+      expect(h.state.viewingRegion?.code, 'CMH');
+      expect(find.byKey(const Key('plan-quick-region')), findsNothing);
+      expect(find.byKey(const Key('plan-quick-centre')), findsOneWidget);
       await drain(tester);
     });
   });

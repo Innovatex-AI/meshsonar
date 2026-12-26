@@ -233,7 +233,7 @@ class _ChannelTile extends StatelessWidget {
       if (r.lastSender != null) r.lastSender!,
       if (r.lastMessageAt != null) relativeTime(r.lastMessageAt),
     ].join(' · ');
-    final heardIn = r.regions.isEmpty ? null : 'Heard in ${r.regions.take(3).join(', ')}${r.regions.length > 3 ? ' +${r.regions.length - 3}' : ''}';
+    final heardIn = r.regions.isEmpty ? null : 'Heard in ${r.regions.take(3).map((s) => s.toUpperCase()).join(', ')}${r.regions.length > 3 ? ' +${r.regions.length - 3}' : ''}';
     return Opacity(
       opacity: r.private ? 0.55 : 1,
       child: AppListTile(

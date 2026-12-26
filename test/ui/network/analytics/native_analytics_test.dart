@@ -1,6 +1,7 @@
 // Build 77 native pages that replace website pages (Round 2 N-U10, W6, W9): the one Overview (window picker, "Signal
 // and traffic", one packets chart, hop counts, kinds of packets), My Repeaters (the app's own stars and claims, filtered
 // on the phone: the list is never sent), and Tools > Status (one call, three states, plain words, never a fake 0).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -158,6 +159,33 @@ void main() {
       expect(find.text('Packets, 7 days'), findsOneWidget);
       expect(find.text('Packets per day (UTC)'), findsOneWidget);
       expect(find.textContaining('Signal and traffic, 7 days'), findsOneWidget);
+    });
+
+    testWidgets('while another window loads, the figures keep the name of the window they are for', (t) async {
+      t.view.physicalSize = const Size(375, 3000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final gate = Completer<void>();
+      serve((r) async {
+        if (r.url.path == '/v1/insights/overview') {
+          final w = r.url.queryParameters['window'] ?? '24h';
+          if (w == '7d') await gate.future;
+          return json(insightsOverview(w));
+        }
+        if (r.url.path == '/api/cmh/region-overview') return json(regionOverview());
+        return http.Response('<html>', 404);
+      });
+      await t.pumpWidget(wrap(const OverviewPanel(baseUrl: base, regionSlug: 'cmh')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('overview-window-7d')));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Packets, 24 hours'), findsOneWidget, reason: 'still yesterday\'s number');
+      expect(find.text('Packets, 7 days'), findsNothing);
+      expect(find.byKey(const Key('overview-insights-busy')), findsOneWidget);
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(find.text('Packets, 7 days'), findsOneWidget);
+      expect(find.byKey(const Key('overview-insights-busy')), findsNothing);
     });
 
     testWidgets('an older server with no /v1/insights: the 24-hour chart of region-overview, no error', (t) async {

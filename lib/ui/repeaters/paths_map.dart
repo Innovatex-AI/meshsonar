@@ -1,23 +1,15 @@
-// The paths packets took through a repeater (`GET /v1/nodes/{key}/paths`): a map with every path, the wider the line the more packets, and
-// under it the list. A tap on a path shows only that one; a second tap shows all. A hop with no known position, or one that could be
-// several repeaters, is never drawn: the line stops there (map/still/path_layer.dart has the same rule), and a likely hop is dashed.
+// The paths packets took through a repeater (`GET /v1/nodes/{key}/paths`): each in its own color on one map, or one alone, and under it the
+// list, the busiest first (map/still/paths_view.dart, the same on every page with paths). A hop with no known position, or one that could be
+// several repeaters, is never drawn: the line stops there, and a likely hop is dashed.
 //
-// Keys: 'paths-title', 'paths-map', 'paths-map-full', 'paths-map-screen', 'paths-map-solid', 'paths-map-dashed', 'path-row-<n>',
-// 'paths-show-all', 'paths-packet', 'paths-gaps', 'paths-listed'.
+// Keys: 'paths-title', 'paths-map', 'paths-map-full', 'paths-map-screen', 'path-row-<i>', 'paths-packet', 'paths-listed', 'paths-window', and
+// those of paths_view.dart.
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
-import '../../core/hop_words.dart';
-import '../../core/m3_data.dart' show linkWidth;
 import '../../core/time_format.dart' show relativeTime;
 import '../../core/v1/nodes_api.dart';
-import '../design/adaptive_tiles.dart';
-import '../map/active_map_definition.dart';
-import '../map/look_marker.dart';
-import '../map/map_preview.dart';
-import '../map/still/path_map.dart' show stillMapTiles;
-import '../map/still/path_layer.dart' show activePathStyle;
+import '../../core/v1/packet_paths.dart' show hopStop;
+import '../map/still/paths_view.dart';
 import '../network/nodes/node_ui.dart' show NodeMoreList;
 import '../nodes/node_ref.dart' show nameHidesPosition;
 import '../region/region_common.dart' show groupInt;
@@ -55,23 +47,34 @@ int pathsThroughCount(List<NodePathRow> rows, String nodeKey, {int? matchedPaths
   return all > n ? all : n;
 }
 
-/// A hop's name, never its ID.
-String _hopName(PacketHop h) => _named(h)
-    ? hopWords(name: h.node!.name ?? 'Unnamed repeater', sure: h.confidence == HopConfidence.unique)
-    : hopWords(candidates: [for (final c in h.candidates) ?c.node.name], total: h.candidatesTotal == 0 ? null : h.candidatesTotal);
+/// [rows] as the shared model's items, in their order. A repeater that hides its position is named and never drawn.
+List<PathItem> pathItemsThrough(List<NodePathRow> rows, String nodeKey, {double? lat, double? lon, bool positionHidden = false}) {
+  final own = nodeKey.toLowerCase();
+  PathStop stop(PacketHop h, int n) {
+    final s = hopStop(h, n), self = s.key == own;
+    final at = s.key == null || nameHidesPosition(h.node?.name) || self && positionHidden ? null : (self ? mapPoint(lat, lon) : null) ?? mapPoint(s.lat, s.lon);
+    return PathStop(n: n, key: s.key, name: s.name, lat: at?.latitude, lon: at?.longitude, sure: s.sure);
+  }
 
-class _Stop {
-  final String key, name;
-  final LatLng point;
-  final bool sure;
-  const _Stop(this.key, this.name, this.point, this.sure);
+  return [
+    for (final (i, r) in rows.indexed)
+      PathItem(
+        n: i + 1,
+        id: r.sampleHash ?? '',
+        hops: [for (final (j, h) in r.hops.indexed) stop(h, j + 1)],
+        count: r.count,
+        lastAt: r.lastAt,
+        from: r.from == null ? null : PathStop(n: 0, name: r.from!),
+        heardBy: [if (r.to != null) PathHearer(name: r.to!)],
+      ),
+  ];
 }
 
-class _Link {
-  final LatLng a, b;
-  int packets = 0;
-  bool sure = false;
-  _Link(this.a, this.b);
+/// "Last 6 hours", "About the last day", "Last 3 days": how far back the paths really go; null when the server does not say.
+String? pathsWindow(DateTime? from, DateTime? to) {
+  if (from == null || to == null || !to.isAfter(from)) return null;
+  final h = (to.difference(from).inMinutes / 60).round();
+  return h <= 1 ? 'Last hour' : h < 25 ? 'Last $h hours' : h < 36 ? 'About the last day' : 'Last ${(h / 24).round()} days';
 }
 
 class PathsThroughSection extends StatefulWidget {
@@ -83,6 +86,12 @@ class PathsThroughSection extends StatefulWidget {
 
   /// How many paths the server matched to this repeater ([NodePage.matchedPaths]); null = count [rows].
   final int? matchedPaths;
+
+  /// "Last 3 days" ([pathsWindow]); null = not said.
+  final String? window;
+
+  /// The average signal of the links to its neighbors by key, for "Weakest link".
+  final Map<String, ({String name, double snr})> links;
 
   /// False when the page around it already has the title.
   final bool showTitle;
@@ -99,6 +108,8 @@ class PathsThroughSection extends StatefulWidget {
     this.positionHidden = false,
     required this.rows,
     this.matchedPaths,
+    this.window,
+    this.links = const {},
     this.showTitle = true,
     this.tiles,
     this.onOpenPacket,
@@ -109,48 +120,51 @@ class PathsThroughSection extends StatefulWidget {
 }
 
 class _PathsThroughSectionState extends State<PathsThroughSection> {
-  final MapController _map = MapController();
   late List<NodePathRow> _rows = pathsThrough(widget.rows, widget.nodeKey);
-  String? _picked;
+  late final PathsController _paths = PathsController(_items(), self: widget.nodeKey.toLowerCase());
 
-  static String _id(NodePathRow r) => [for (final h in r.hops) '${h.prefix}:${h.node?.key}'].join('>') + (r.from ?? '') + (r.to ?? '');
+  List<PathItem> _items() => pathItemsThrough(_rows, widget.nodeKey, lat: widget.lat, lon: widget.lon, positionHidden: widget.positionHidden);
 
   @override
   void didUpdateWidget(PathsThroughSection old) {
     super.didUpdateWidget(old);
-    if (identical(old.rows, widget.rows) && old.nodeKey == widget.nodeKey) return;
-    _rows = pathsThrough(widget.rows, widget.nodeKey);
-    if (!_rows.any((r) => _id(r) == _picked)) _picked = null;
+    if (identical(old.rows, widget.rows) && old.lat == widget.lat && old.lon == widget.lon && old.positionHidden == widget.positionHidden) return;
+    // After this frame: a full-screen map that listens may be open over this page.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _rows = pathsThrough(widget.rows, widget.nodeKey);
+      _paths.items = _items();
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _map.dispose();
+    _paths.dispose();
     super.dispose();
   }
 
-  NodePathRow? get _one => _picked == null ? null : _rows.where((r) => _id(r) == _picked).firstOrNull;
-  List<NodePathRow> get _shown => _one == null ? _rows : [_one!];
+  String _detail(PathItem p) {
+    final alone = p.hops.length == 1;
+    return [
+      alone ? '1 hop, no other repeater on the way' : hopsText(p.hops.length),
+      if (!alone && !_paths.onMap(p.n)) 'no line to draw',
+      if (p.from != null) 'from ${p.from!.name}',
+      '${groupInt(p.count)} ${p.count == 1 ? 'packet' : 'packets'}',
+      if (p.lastAt != null) 'last ${relativeTime(p.lastAt)}',
+      if (p.heardBy.isNotEmpty) heardWords(p),
+    ].join(' · ');
+  }
 
-  /// The hops of [r] in order; null = a hop that is not drawn.
-  List<_Stop?> _stops(NodePathRow r) => [
-        for (final h in r.hops)
-          () {
-            if (!_named(h) || nameHidesPosition(h.node!.name)) return null;
-            final own = h.node!.key == widget.nodeKey.toLowerCase();
-            if (own && widget.positionHidden) return null;
-            final p = (own ? mapPoint(widget.lat, widget.lon) : null) ?? mapPoint(h.position?.lat, h.position?.lon);
-            return p == null ? null : _Stop(h.node!.key, h.node!.name ?? 'Unnamed repeater', p, h.confidence == HopConfidence.unique);
-          }(),
-      ];
-
-  List<LatLng> _points(List<NodePathRow> rows) => {for (final r in rows) for (final s in _stops(r)) ?s?.point}.toList();
-
-  void _pick(NodePathRow? r) {
-    setState(() => _picked = r == null || _picked == _id(r) ? null : _id(r));
-    if (_points(_rows).length < 2) return;
-    final pts = _points(_shown);
-    _map.fitCamera(repeaterMapFit(context, pts.length < 2 ? _points(_rows) : pts));
+  /// The weakest link this repeater has on the paths shown.
+  List<(String, String)> _weakest(List<PathItem> shown) {
+    final on = {
+      for (final p in shown)
+        for (final (i, h) in p.hops.indexed)
+          if (h.key == _paths.self) ...[if (i > 0) p.hops[i - 1].key, if (i < p.hops.length - 1) p.hops[i + 1].key],
+    };
+    final l = [for (final e in widget.links.entries) if (on.contains(e.key)) e.value]..sort((a, b) => a.snr.compareTo(b.snr));
+    return [if (l.length > 1) ('Weakest link', '${l.first.name}, ${l.first.snr.toStringAsFixed(1)} dB on average')];
   }
 
   @override
@@ -159,152 +173,37 @@ class _PathsThroughSectionState extends State<PathsThroughSection> {
     final t = Theme.of(context);
     final muted = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final total = pathsThroughCount(widget.rows, widget.nodeKey, matchedPaths: widget.matchedPaths);
-    final one = _one;
-    final drawn = _points(_rows).length > 1;
-    final gaps = _shown.any((r) => _stops(r).contains(null));
-    final dashed = _links(_shown).any((l) => !l.sure);
-    Widget button(String key, String label, VoidCallback onTap) => TextButton(
-          key: Key(key),
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: onTap,
-          child: Text(label),
-        );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       if (widget.showTitle)
         Padding(
           padding: const EdgeInsets.only(bottom: Gap.s),
           child: Semantics(header: true, child: Text('Paths through (${groupInt(total)})', key: const Key('paths-title'), style: t.textTheme.titleMedium)),
         ),
-      if (drawn) ...[
-        RepeaterMapFrame(
-          key: const Key('paths-map'),
-          buttonKey: const Key('paths-map-full'),
-          map: _drawing(context, _shown, MapPreviewInteraction.zoom, _map),
-          onFullScreen: () {
-            final rows = _shown;
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (context) => RepeaterMapScreen(
-                key: const Key('paths-map-screen'),
-                title: rows.length == 1 ? 'Path' : 'Paths through',
-                map: _drawing(context, rows, MapPreviewInteraction.edit, null),
+      if (widget.window != null) Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: Text(widget.window!, key: const Key('paths-window'), style: muted)),
+      if (_paths.anyOnMap) PathsMapSection(paths: _paths, title: 'Paths through ${widget.name}', id: 'paths-map', tiles: widget.tiles),
+      PathFactsList(paths: _paths, packets: true, more: _weakest),
+      PathFilters(paths: _paths, packets: true),
+      ListenableBuilder(
+        listenable: _paths,
+        builder: (context, _) {
+          final one = _paths.items.length == 1 || _paths.one == null ? null : _rows[_paths.one!.n - 1];
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            if (one?.sampleHash != null && widget.onOpenPacket != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  key: const Key('paths-packet'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Gap.xs)),
+                  onPressed: () => widget.onOpenPacket!(one!),
+                  child: Text('Open a packet of path ${_paths.one!.n}'),
+                ),
               ),
-            ));
-          },
-        ),
-        const SizedBox(height: Gap.xs),
-        Text(
-          [
-            if (one == null && _rows.length > 1) 'Thicker lines, more packets.',
-            if (dashed) 'Dashed lines are likely.',
-            if (one == null && _rows.length > 1) 'Tap a path to see only that one.',
-          ].join(' '),
-          style: muted,
-        ),
-      ],
-      if (drawn && gaps) Text('Lines stop where a position is not known.', key: const Key('paths-gaps'), style: muted),
-      if (one != null)
-        Wrap(spacing: Gap.s, children: [
-          button('paths-show-all', 'Show all paths', () => _pick(null)),
-          if (widget.onOpenPacket != null && one.sampleHash != null) button('paths-packet', 'Open a packet', () => widget.onOpenPacket!(one)),
-        ]),
-      NodeMoreList(id: 'paths', children: [for (final (i, r) in _rows.indexed) _row(context, i, r)]),
+            const SizedBox(height: Gap.xs),
+            NodeMoreList(id: 'paths', children: [for (final (i, p) in _paths.shown.indexed) PathRow(key: Key('path-row-$i'), paths: _paths, p: p, detail: _detail(p))]),
+          ]);
+        },
+      ),
       if (total > _rows.length) Text('${groupInt(_rows.length)} of ${groupInt(total)} paths listed.', key: const Key('paths-listed'), style: muted),
     ]);
-  }
-
-  Widget _row(BuildContext context, int i, NodePathRow r) {
-    final cs = Theme.of(context).colorScheme;
-    final own = widget.nodeKey.toLowerCase();
-    final names = [
-      if (r.from != null && (r.hops.isEmpty || _hopName(r.hops.first) != r.from)) (r.from!, false),
-      for (final h in r.hops) (_hopName(h), _named(h) && h.node!.key == own),
-      if (r.to != null && (r.hops.isEmpty || _hopName(r.hops.last) != r.to)) (r.to!, false),
-    ];
-    final on = _picked == _id(r);
-    return AppListTile(
-      key: Key('path-row-$i'),
-      contentPadding: const EdgeInsets.symmetric(horizontal: Gap.s),
-      minTileHeight: 48,
-      selected: on,
-      selectedColor: cs.onSurface,
-      selectedTileColor: cs.primary.withValues(alpha: 0.14),
-      title: Text.rich(TextSpan(children: [
-        for (final (j, (name, self)) in names.indexed) ...[
-          if (j > 0) const TextSpan(text: ' › '),
-          TextSpan(text: name, style: self ? TextStyle(fontWeight: FontWeight.w700, color: cs.primary) : null),
-        ],
-      ]), style: Theme.of(context).textTheme.bodyMedium),
-      subtitle: Text(['${groupInt(r.count)} ${r.count == 1 ? 'packet' : 'packets'}', if (r.lastAt != null) 'last ${relativeTime(r.lastAt)}'].join(' · ')),
-      onTap: () => _pick(r),
-    );
-  }
-
-  List<_Link> _links(List<NodePathRow> rows) {
-    final out = <String, _Link>{};
-    for (final r in rows) {
-      final stops = _stops(r);
-      for (var i = 1; i < stops.length; i++) {
-        final a = stops[i - 1], b = stops[i];
-        if (a == null || b == null || a.key == b.key) continue;
-        final id = a.key.compareTo(b.key) < 0 ? '${a.key} ${b.key}' : '${b.key} ${a.key}';
-        final l = out[id] ??= _Link(a.point, b.point);
-        l.packets += r.count;
-        l.sure |= a.sure && b.sure;
-      }
-    }
-    return out.values.toList()..sort((a, b) => b.packets.compareTo(a.packets));
-  }
-
-  Widget _drawing(BuildContext context, List<NodePathRow> rows, MapPreviewInteraction interaction, MapController? controller) {
-    final cs = Theme.of(context).colorScheme;
-    final style = activePathStyle();
-    final line = style == null ? cs.primary : Color(style.colours(dark: Theme.of(context).brightness == Brightness.dark).line);
-    final links = _links(rows);
-    final stops = <String, _Stop>{};
-    for (final r in rows) {
-      for (final s in _stops(r)) {
-        if (s != null) stops.putIfAbsent(s.key, () => s);
-      }
-    }
-    final own = widget.nodeKey.toLowerCase();
-    final others = [for (final s in stops.values) if (s.key != own) s];
-    final self = stops[own];
-    final points = _points(rows);
-    Polyline draw(_Link l) => Polyline(
-          points: [l.a, l.b],
-          strokeWidth: linkWidth(l.packets, ActiveMapDefinition.current) + 1,
-          color: line,
-          pattern: l.sure ? const StrokePattern.solid() : StrokePattern.dashed(segments: const [9, 7]),
-          strokeCap: l.sure ? StrokeCap.round : StrokeCap.butt,
-        );
-    Widget pin(_Stop s, {bool me = false}) => Center(child: LookMarker(role: 'repeater', ring: me ? cs.primary : null));
-    return Semantics(
-      container: true,
-      label: rows.length == 1 ? 'Map of one path through ${widget.name}' : 'Map of ${rows.length} paths through ${widget.name}',
-      // The full map's buttons stay readable.
-      excludeSemantics: interaction != MapPreviewInteraction.edit,
-      child: MapPreview(
-        controller: controller,
-        center: points.isEmpty ? null : points.first,
-        fit: points.isEmpty ? null : repeaterMapFit(context, points, full: interaction == MapPreviewInteraction.edit),
-        interaction: interaction,
-        tiles: stillMapTiles(widget.tiles),
-        overlays: [
-          PolylineLayer(key: const Key('paths-map-solid'), polylines: [for (final l in links) if (l.sure) draw(l)]),
-          PolylineLayer(key: const Key('paths-map-dashed'), polylines: [for (final l in links) if (!l.sure) draw(l)]),
-          IgnorePointer(
-            child: MarkerLayer(markers: [
-              for (final s in others) Marker(point: s.point, width: kMarkerTarget, height: kMarkerTarget, child: pin(s)),
-              if (self != null) Marker(point: self.point, width: kMarkerTarget, height: kMarkerTarget, child: pin(self, me: true)),
-            ]),
-          ),
-          MapNameLabels(labels: [
-            if (self != null) MapNameLabel(id: own, name: widget.name, point: self.point, priority: 0),
-            // The rows are busiest first, so the names on the busiest paths are placed first.
-            for (final (i, s) in others.indexed) MapNameLabel(id: s.key, name: s.name, point: s.point, priority: i + 1),
-          ]),
-        ],
-      ),
-    );
   }
 }
