@@ -15,7 +15,7 @@ import '../map_layers.dart' show formatSnrShort;
 
 String _db(double v) => '${formatSnrShort(v)} dB';
 
-/// One line for the panel header.
+/// One line for the panel header. Short: beside "This cell" and the Fit button a phone holds about "Excellent  ·  +10.3 dB"; the card has the pings.
 String coverageCellSummary(CoverageCellInfo? info, CoverageMeta meta, {HexCell? mine, int unplaced = 0}) {
   final m = info?.measured, p = info?.predicted;
   String withMore(String s) => unplaced > 0 ? '$s  ·  $unplaced not on the map' : s;
@@ -23,11 +23,11 @@ String coverageCellSummary(CoverageCellInfo? info, CoverageMeta meta, {HexCell? 
     final label = meta.labelOf(m.band);
     if (m.band == CoverageBand.noReply) return '${meta.labelOf(0)}  ·  ${m.nFail} ${m.nFail == 1 ? 'ping' : 'pings'}';
     final mean = m.snrMean;
-    return withMore('$label${mean == null ? '' : '  ·  average ${_db(mean)}'}  ·  ${m.attempts} ${m.attempts == 1 ? 'ping' : 'pings'}');
+    return withMore('$label${mean == null ? '' : '  ·  ${_db(mean)}'}');
   }
   if (p != null) {
     if (p.band == 0) return 'Predicted: no coverage';
-    return 'Predicted ${meta.labelOf(p.band).toLowerCase()}${p.snrEst == null ? '' : '  ·  about ${_db(p.snrEst!)}'}';
+    return 'Predicted ${meta.labelOf(p.band).toLowerCase()}'; // the estimate in dB is the card's first row; here it was cut
   }
   final hd = info?.heard;
   if (hd != null) return 'Heard by phones  ·  ${hd.r} ${hd.r == 1 ? 'repeater' : 'repeaters'}${hd.snrMean == null ? '' : '  ·  average ${_db(hd.snrMean!)}'}';
@@ -111,8 +111,10 @@ class CoverageCellSheet extends StatelessWidget {
       // of the range and the standard deviation.
       if (m.lastAt != null) rows.add(stat('Last measured', lastSeenText(m.lastAt!, now: now)));
       if (m.firstAt != null) rows.add(stat('First measured', lastSeenText(m.firstAt!, now: now)));
-      if (m.snrMin != null && m.snrMax != null) rows.add(stat('Lowest to highest', '${formatSnrShort(m.snrMin!)} to ${_db(m.snrMax!)}'));
-      if (m.snrSd != null) rows.add(stat('How much it varies', '±${m.snrSd!.toStringAsFixed(1)} dB'));
+      // One reply has no range: it read "+6.0 to +6.0 dB" and "±0.0 dB".
+      final several = m.nSnr > 1;
+      if (several && m.snrMin != null && m.snrMax != null) rows.add(stat('Lowest to highest', '${formatSnrShort(m.snrMin!)} to ${_db(m.snrMax!)}'));
+      if (several && m.snrSd != null) rows.add(stat('How much it varies', '±${m.snrSd!.toStringAsFixed(1)} dB'));
       if (m.noiseFloor != null) rows.add(stat('Noise floor', '${m.noiseFloor!.round()} dBm'));
       final src = [for (final e in m.sources.entries) if (e.value > 0) '${e.key == 'meshsonar' ? 'MeshSonar' : (e.key == 'meshmapper' ? 'MeshMapper' : e.key)} ${e.value}'];
       if (src.isNotEmpty) rows.add(stat('Sources', src.join(', ')));

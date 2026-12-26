@@ -1162,11 +1162,12 @@ class _CoverageMapState extends State<CoverageMap> {
       final meta = widget.coverageV2?.meta ?? CoverageMeta.fallback;
       return MapInfoPanel(
         key: ValueKey('info-panel-v2-${v2.h3}'),
-        // Short: a phone's closed panel holds it beside "Predicted good  ·  about +6.7 dB".
+        // Short: a phone's closed panel holds it beside "Predicted excellent".
         title: 'This cell',
         summary: _linkBusy
             ? 'Loading…'
             : (_linkError ?? coverageCellSummary(info, meta, mine: mine, unplaced: _linkUnplaced)),
+        line: !_linkBusy && _linkError == null && info != null && _linkUnplaced == 0 ? '' : null, // the card starts with the same figures
         busy: _linkBusy,
         body: Column(
           mainAxisSize: MainAxisSize.min,

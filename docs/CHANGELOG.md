@@ -6,6 +6,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 ## [1.0.26+163] — 2026-12-26 — Map labels above the panel
 
 - Map, an opened repeater, cell or ping: names and signals end above its panel. One at the lower edge was half covered by the panel's header.
+- Map, a tapped cell: the folded panel shows its signal in full ("Good, +6.0 dB"); it was cut at "Good, average …". A predicted cell says "Predicted good"; its estimate in dB is on the card. With one reply the card leaves out the lowest to highest and how much it varies.
 - Settings, Radio: the Region preset line has the same text size as the rows around it.
 
 ## [1.0.26+162] — 2026-12-26 — Planner: every answer in view
