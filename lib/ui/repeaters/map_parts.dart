@@ -50,11 +50,13 @@ class MapNameLabel {
   const MapNameLabel({required this.id, required this.name, required this.point, this.detail, this.priority = 1});
 }
 
-/// The names beside the markers. Put it in the overlays of a MapPreview. [legend] = the signal legend is at the top left.
+/// The names beside the markers. Put it in the overlays of a MapPreview. [legend] = the signal legend is at the top left;
+/// [most] = how many names at once, when there can be hundreds of markers.
 class MapNameLabels extends StatelessWidget {
   final List<MapNameLabel> labels;
   final bool legend;
-  const MapNameLabels({super.key, required this.labels, this.legend = false});
+  final int? most;
+  const MapNameLabels({super.key, required this.labels, this.legend = false, this.most});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: MapPrefs.shared, builder: (context, _) => _place(context));
@@ -100,7 +102,7 @@ class MapNameLabels extends StatelessWidget {
     // Every name first, as many as fit; then a distance under each name that has room for one.
     final order = [...labels]..sort((a, b) => a.priority.compareTo(b.priority));
     final names = <MapNameLabel, Rect>{};
-    for (final l in order) {
+    for (final l in most == null ? order : order.take(most!)) {
       final s = line(l.name), p = at[l.id]!, r = radius + 2;
       final d = r * 0.75;
       for (final o in [

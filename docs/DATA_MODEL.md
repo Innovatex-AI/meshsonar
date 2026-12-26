@@ -424,3 +424,14 @@ secrets are excluded unless `includeSecrets` is set.** Import merges: messages b
 channels matched by name + hash, private channels restored without a key are listed as needing one, public/hashtag secrets are
 re-derived, queued messages come back as failed(cancelled) so a restore never resends an old queue. Limits: 256 MB file, 128 MB
 JSON, 1,000,000 messages, 100,000 contacts, 5,000 channels; a bad entry is skipped and counted, never trusted.
+
+**Radio backup, plain (`MeshCoreConfigFile`).** The JSON file MeshCore's own app writes from Export config. No version field; every section is
+optional: `name`, `public_key` + `private_key` (hex, both or neither), `radio_settings` (`frequency` kHz, `bandwidth` Hz, `spreading_factor`,
+`coding_rate` 5-8, `tx_power`), `position_settings` (strings), `other_settings` (`manual_add_contacts` 0/1, `advert_location_policy`),
+`auto_add_settings` (booleans, `auto_add_max_hops`), `channels` (`name`, `secret`; the place in the list is the slot) and `contacts`
+(`out_path_list` = "a1b2,c3d4", null = no path, "" = direct). The shape was read from open MeshCore apps that import and export the same file and
+from a published export. A channel's region and message retention, which newer exports add, are ignored. File name
+`<radio>_meshcore_config_YYYY-MM-DD-HHMMSS.json`.
+
+**Radio backup, locked (`RadioBackup`).** The same content and always the identity key when the radio gives it, encrypted with a passphrase
+(PBKDF2 + AES-256-GCM). Only this app opens it.

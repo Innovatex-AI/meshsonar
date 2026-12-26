@@ -108,9 +108,10 @@ List<String> _cap(List<String> nodes) {
 /// Builds the strip for [m]. Hop names come from [resolver] when given, else from the radio's [repeaters]; [peer] is the other
 /// side's name. For your own DM the route is the one recorded when it was sent ([ChatMessage.sentPath]); for a message sent
 /// before that existed, [contact]'s saved route stands in (and [MessageInfo.routeIsActual] is false). For a channel
-/// message [repeatsHeard] (sent) or the arrivals (received) are counted from [ChatMessage.repeatsHeard].
+/// message [repeatsHeard] (sent) or the arrivals (received) are counted from [ChatMessage.repeatsHeard]. A received message
+/// whose own path the radio gave only as a count takes the first of its [arrivals] with that many hops.
 MessageInfo messageInfo(ChatMessage m,
-    {Iterable<Contact> repeaters = const [], HopResolver? resolver, String? peer, Contact? contact, String selfLabel = 'You'}) {
+    {List<MessageRepeat> arrivals = const [], Iterable<Contact> repeaters = const [], HopResolver? resolver, String? peer, Contact? contact, String selfLabel = 'You'}) {
   final res = resolver ?? HopResolver(contacts: repeaters);
   final other = peer ?? m.senderName ?? 'Them';
   String? signal;
@@ -170,7 +171,7 @@ MessageInfo messageInfo(ChatMessage m,
   if (hops == null || hops == 0) {
     return MessageInfo(kind: TravelKind.direct, routeWord: 'Direct', chips: [other, selfLabel], hops: const [], signalText: signal, signalWord: word, signalBars: bars);
   }
-  final hashes = m.hopHashes;
+  final hashes = m.hopHashes.isNotEmpty ? m.hopHashes : arrivals.where((a) => a.hops == hops).firstOrNull?.hopHashes ?? const <String>[];
   final nodes = hashes.length == hops ? res.resolveAll(hashes) : <HopNode>[];
   if (nodes.isEmpty) {
     // Hash unknown (the radio gave only the hop count): say how many, name none.

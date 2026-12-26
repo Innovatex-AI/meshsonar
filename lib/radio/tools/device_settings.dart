@@ -18,12 +18,13 @@ import 'dart:typed_data';
 
 import '../../chat/backup.dart';
 import '../../chat/backup_crypto.dart';
+import '../../chat/meshcore_config_file.dart';
 import '../caps.dart';
 import '../command_queue.dart';
 import '../inbound.dart' show ContactPolicy, RadioChannel, RadioContact;
 import '../meshsonar_fw.dart' show meshSonarFwPattern;
 import '../protocol.dart';
-import 'radio_setup.dart' show RadioConfig;
+import 'radio_setup.dart' show RadioConfig, RadioSetupTool;
 import 'tool_state.dart';
 import 'tools_radio.dart';
 
@@ -205,7 +206,7 @@ abstract final class PinCheck {
 }
 
 /// Local-CLI lines this app will not send. They are the console's irreversible or secret-revealing commands: reboot and
-/// factory reset have their own rows with a typed confirmation, the key never leaves except through the encrypted backup.
+/// factory reset have their own rows with a typed confirmation, the key never leaves except through Export backup.
 String? blockedCliReason(String line) {
   final t = line.trim().toLowerCase();
   if (t.isEmpty) return 'Type a command.';
@@ -230,7 +231,29 @@ class RestoreReport {
   /// Channels that found no free slot.
   int channelsFull = 0;
   int failed = 0;
+
+  /// The settings were written, except [settingsRefused].
+  bool settings = false;
+  final List<String> settingsRefused = [];
   bool get needsReboot => identityReplaced;
+}
+
+/// "1 channel", "3 channels".
+String countOf(int n, String thing) => '$n $thing${n == 1 ? '' : 's'}';
+
+/// A backup made from the radio, or why there is none ([file] null).
+class RadioExport {
+  final Uint8List? file;
+
+  /// The file name MeshCore's own app gives it.
+  final String name;
+  final bool identityIncluded;
+  final DeviceResult result;
+  const RadioExport({required this.file, required this.name, required this.identityIncluded, required this.result});
+  const RadioExport.failed(this.result)
+      : file = null,
+        name = '',
+        identityIncluded = false;
 }
 
 class DeviceSettingsTool with ToolChanges {
@@ -693,84 +716,96 @@ class DeviceSettingsTool with ToolChanges {
 
   // ------------------------------------------------------------ backup / restore
 
-  /// Reads the radio's contacts, channels and (when the firmware allows) identity key into an ENCRYPTED backup file.
-  /// Returns the file bytes. The key never leaves this method in clear. A radio that refuses the key export still gets a
-  /// contacts-and-channels backup, and [identityIncluded] says so.
-  Future<({Uint8List? file, bool identityIncluded, DeviceResult result})> exportBackup(String passphrase) async {
+  /// Reads the radio's settings, contacts, channels and (when the firmware allows) identity key into a file only this app
+  /// opens, encrypted with [passphrase]. A radio that refuses the key export still gets the rest, and [identityIncluded]
+  /// says so.
+  Future<RadioExport> exportBackup(String passphrase) async {
     final problem = RadioBackup.passphraseProblem(passphrase);
-    if (problem != null) return (file: null, identityIncluded: false, result: DeviceResult.fail(problem, DeviceErrorKind.invalid));
-    return _exclusive(() async {
-      final cfg = _snapshot?.config;
-      final si = cfg == null ? await radio.readSelfInfo() : null;
-      final config = cfg ?? (si == null ? null : RadioConfig.fromFrame(si));
-      if (config == null) {
-        return (file: null, identityIncluded: false, result: DeviceResult.fail('Could not read the radio first. Nothing was backed up.', DeviceErrorKind.noAnswer));
-      }
-      Uint8List? key;
-      final s = await _send(encodeExportPrivateKey());
-      if (s.failure != null) return (file: null, identityIncluded: false, result: s.failure!);
-      final f = s.frame;
-      if (f is PrivateKeyFrame) {
-        key = Uint8List.fromList(f.key);
-        f.key.fillRange(0, f.key.length, 0);
-      } else {
-        final k = deviceErrorOf(f!);
-        if (k == DeviceErrorKind.disabled || k == DeviceErrorKind.unsupported) {
-          _unavailable[DeviceFeature.identityKeyExport] = 'This radio\'s firmware does not allow exporting its identity key. Backups hold contacts and channels only.';
-        } else {
-          return (file: null, identityIncluded: false, result: DeviceResult.fail(deviceErrorText(k ?? DeviceErrorKind.unexpected, what: 'exporting the key'), k ?? DeviceErrorKind.unexpected));
-        }
-      }
-      final data = RadioBackupData(
-        radioName: config.name,
-        publicKeyHex: config.publicKeyHex,
-        createdMs: _clock().millisecondsSinceEpoch,
-        identityKey: key,
-      );
-      try {
-        List<RadioChannel> channels;
-        try {
-          channels = await radio.channels();
-        } catch (_) {
-          channels = const [];
-        }
-        final contacts = await radio.contacts();
-        final full = RadioBackupData(
-          radioName: data.radioName,
-          publicKeyHex: data.publicKeyHex,
-          createdMs: data.createdMs,
-          identityKey: key,
-          contacts: contacts,
-          channels: channels,
-        );
-        final bytes = await RadioBackup.seal(full, passphrase, iterations: backupIterations, useIsolate: backupUseIsolate);
-        final withKey = key != null;
-        return (
-          file: bytes,
-          identityIncluded: withKey,
-          result: DeviceResult.ok(withKey
-              ? 'Backup ready: identity key, ${contacts.length} contacts and ${channels.where((c) => !c.isEmpty).length} channels, encrypted with your passphrase.'
-              : 'Backup ready: ${contacts.length} contacts and ${channels.where((c) => !c.isEmpty).length} channels, encrypted. This radio does not allow exporting its identity key, so that is not in it.')
-        );
-      } catch (e) {
-        return (file: null, identityIncluded: false, result: DeviceResult.fail('The backup could not be made. Check the radio is connected and try again.', DeviceErrorKind.unexpected));
-      } finally {
-        data.wipe();
-        key?.fillRange(0, key.length, 0);
-      }
-    });
+    if (problem != null) return RadioExport.failed(DeviceResult.fail(problem, DeviceErrorKind.invalid));
+    return _export(
+      withKey: true,
+      encode: (d) => RadioBackup.seal(d, passphrase, iterations: backupIterations, useIsolate: backupUseIsolate),
+      tail: 'Only your passphrase opens it.',
+    );
   }
+
+  /// The same in MeshCore's own config file ([MeshCoreConfigFile]), which is NOT encrypted. The identity key is read and
+  /// written only when the person asked for it ([includeKey]).
+  Future<RadioExport> exportConfigFile({required bool includeKey}) =>
+      _export(withKey: includeKey, encode: (d) async => MeshCoreConfigFile.encode(d), tail: '');
+
+  Future<RadioExport> _export({required bool withKey, required Future<Uint8List> Function(RadioBackupData) encode, required String tail}) => _exclusive(() async {
+        // Read now: the page may have changed the radio since its settings were last read here.
+        final si = await radio.readSelfInfo();
+        final config = si == null ? null : RadioConfig.fromFrame(si);
+        if (config == null) return RadioExport.failed(DeviceResult.fail('Could not read the radio first. Nothing was backed up.', DeviceErrorKind.noAnswer));
+        Uint8List? key;
+        try {
+          if (withKey) {
+            final s = await _send(encodeExportPrivateKey());
+            if (s.failure != null) return RadioExport.failed(s.failure!);
+            final f = s.frame;
+            if (f is PrivateKeyFrame) {
+              key = Uint8List.fromList(f.key);
+              f.key.fillRange(0, f.key.length, 0);
+            } else {
+              final k = deviceErrorOf(f!);
+              if (k == DeviceErrorKind.disabled || k == DeviceErrorKind.unsupported) {
+                _unavailable[DeviceFeature.identityKeyExport] = 'This radio\'s firmware does not allow exporting its identity key. Backups hold everything else.';
+              } else {
+                return RadioExport.failed(DeviceResult.fail(deviceErrorText(k ?? DeviceErrorKind.unexpected, what: 'exporting the key'), k ?? DeviceErrorKind.unexpected));
+              }
+            }
+          }
+          final auto = await _readSmall(encodeGetAutoAddConfig());
+          final channels = await radio.channels();
+          final contacts = await radio.contacts();
+          final hasAuto = auto is AutoAddConfigFrame;
+          final bytes = await encode(RadioBackupData(
+            radioName: config.name,
+            publicKeyHex: config.publicKeyHex,
+            createdMs: _clock().millisecondsSinceEpoch,
+            identityKey: key,
+            contacts: contacts,
+            channels: channels,
+            settings: RadioSettingsBackup.of(config, autoAdd: hasAuto ? auto.config & 0x1F : null, autoAddMaxHops: hasAuto ? auto.maxHops : null),
+          ));
+          final has = [
+            'settings',
+            countOf(channels.where((c) => !c.isEmpty).length, 'channel'),
+            countOf(contacts.length, 'contact'),
+            if (key != null) 'the identity key',
+          ];
+          final refused = withKey && key == null ? ' This radio does not allow exporting its identity key, so that is not in it.' : '';
+          return RadioExport(
+            file: bytes,
+            name: MeshCoreConfigFile.fileName(config.name, _clock()),
+            identityIncluded: key != null,
+            result: DeviceResult.ok('Ready: ${has.sublist(0, has.length - 1).join(', ')} and ${has.last}.$refused${tail.isEmpty ? '' : ' $tail'}'),
+          );
+        } catch (_) {
+          return RadioExport.failed(DeviceResult.fail('The backup could not be made. Check the radio is connected and try again.', DeviceErrorKind.unexpected));
+        } finally {
+          key?.fillRange(0, key.length, 0);
+        }
+      });
 
   /// Opens a backup file with [passphrase] (wrong passphrase throws [BackupWrongPassphrase]). Nothing is sent to the radio.
   Future<RadioBackupData> openBackup(Uint8List file, String passphrase) => RadioBackup.open(file, passphrase, useIsolate: backupUseIsolate);
 
-  /// Writes [data] to the radio: channels, contacts and, only when [replaceIdentity] and [typed] is exactly REPLACE, the
+  /// Reads a file in MeshCore's own format, or null when [file] is something else (such as our encrypted backup).
+  RadioBackupData? openConfigFile(Uint8List file) {
+    final j = MeshCoreConfigFile.read(file);
+    return j == null || !MeshCoreConfigFile.looksLike(j) ? null : MeshCoreConfigFile.decode(j);
+  }
+
+  /// Writes [data] to the radio: channels, contacts, with [setup] also the settings and, only when [replaceIdentity] and [typed] is exactly REPLACE, the
   /// identity key. A radio without key import reports it and the rest still restores.
   ///
   /// Nothing already on the radio is overwritten: a channel goes to its old slot only when that slot is free (else the first
   /// free one), and a contact the radio already has keeps the radio's newer route, position and time. So the radio is read
-  /// first, and when it cannot be read nothing is written.
-  Future<({DeviceResult result, RestoreReport report})> restoreBackup(RadioBackupData data, {bool replaceIdentity = false, String typed = ''}) async {
+  /// first, and when it cannot be read nothing is written. The settings do replace the radio's; its frequency goes last.
+  Future<({DeviceResult result, RestoreReport report})> restoreBackup(RadioBackupData data, {bool replaceIdentity = false, String typed = '', RadioSetupTool? setup}) async {
     final report = RestoreReport();
     if (replaceIdentity) {
       if (!TypedConfirm.matches(typed, TypedConfirm.replaceIdentity)) {
@@ -781,6 +816,9 @@ class DeviceSettingsTool with ToolChanges {
       }
     }
     return _exclusive(() async {
+      // An Undo from before would put one old value back on top of what is restored here.
+      _undo = null;
+      _undoLabel = null;
       String? note;
       final List<RadioChannel> slots;
       final Map<String, RadioContact> have;
@@ -846,13 +884,18 @@ class DeviceSettingsTool with ToolChanges {
           }
         }
       }
-      String n(int count, String thing) => '$count $thing${count == 1 ? '' : 's'}';
+      final settings = data.settings;
+      if (setup != null && settings != null) {
+        report.settingsRefused.addAll(await _restoreSettings(settings, setup));
+        report.settings = true;
+      }
       final parts = <String>[
         if (report.identityReplaced) 'identity replaced',
-        n(report.channels, 'channel'),
-        n(report.contacts, 'contact'),
-        if (report.channelsFull > 0) '${n(report.channelsFull, 'channel')} did not fit',
-        if (report.contactsTableFull > 0) '${n(report.contactsTableFull, 'contact')} did not fit',
+        if (report.settings) report.settingsRefused.isEmpty ? 'settings' : 'settings except ${report.settingsRefused.join(', ')}',
+        countOf(report.channels, 'channel'),
+        countOf(report.contacts, 'contact'),
+        if (report.channelsFull > 0) '${countOf(report.channelsFull, 'channel')} did not fit',
+        if (report.contactsTableFull > 0) '${countOf(report.contactsTableFull, 'contact')} did not fit',
         if (report.failed > 0) '${report.failed} could not be written',
       ];
       final tail = report.needsReboot ? ' Reboot the radio now so it uses the restored identity.' : '';
@@ -861,6 +904,46 @@ class DeviceSettingsTool with ToolChanges {
         report: report,
       );
     });
+  }
+
+  /// Writes the settings of a backup and returns the ones the radio did not take.
+  Future<List<String>> _restoreSettings(RadioSettingsBackup s, RadioSetupTool setup) async {
+    final refused = <String>[];
+    final fresh = await radio.readSelfInfo();
+    if (fresh == null) return ['all of them'];
+    Future<void> put(String what, Future<bool> Function() write) async {
+      if (!await write()) refused.add(what);
+    }
+
+    await setup.read();
+    final now = RadioConfig.fromFrame(fresh);
+    final name = s.name, tx = s.txDbm, params = s.params, auto = s.autoAdd;
+    if (name != null && name != now.name) await put('name', () async => (await setup.setName(name)).ok);
+    if (s.hasPosition && (s.lat != now.lat || s.lon != now.lon)) await put('position', () async => (await setup.setPosition(s.lat!, s.lon!)).ok);
+    final manual = s.manualAdd == null ? fresh.manualAdd : (fresh.manualAdd & ~1) | s.manualAdd!;
+    final policy = s.advertLocPolicy ?? fresh.advertLocPolicy;
+    if (manual != fresh.manualAdd || policy != fresh.advertLocPolicy) {
+      await put('sharing and adding contacts', () async {
+        final r = await _send(encodeSetOtherParams(manualAdd: manual, telemetryModes: fresh.telemetryModes, advertLocPolicy: policy, multiAcks: fresh.multiAcks));
+        return r.frame != null && deviceErrorOf(r.frame!) == null;
+      });
+    }
+    if (auto != null) {
+      final a = await _readSmall(encodeGetAutoAddConfig());
+      // A firmware without these switches has nothing to restore them to.
+      if (a is AutoAddConfigFrame) {
+        final cfg = (a.config & ~0x1F) | auto, hops = s.autoAddMaxHops ?? a.maxHops;
+        if (cfg != a.config || hops != a.maxHops) {
+          await put('node types', () async {
+            final r = await _send(encodeSetAutoAddConfig(cfg, maxHops: hops));
+            return r.frame != null && deviceErrorOf(r.frame!) == null;
+          });
+        }
+      }
+    }
+    if (tx != null && tx != now.txDbm) await put('TX power', () async => (await setup.setTxPower(tx)).ok);
+    if (params != null && !params.matches(now.params)) await put('radio settings', () async => (await setup.applyRadioParams(params)).ok);
+    return refused;
   }
 
   static bool _sameBytes(List<int> a, List<int> b) {
