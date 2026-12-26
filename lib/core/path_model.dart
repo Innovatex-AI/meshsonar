@@ -55,6 +55,9 @@ class PathLeg {
   PathLeg _with(double off) => _flip
       ? PathLeg(bLat, bLon, aLat, aLon, sure: sure, last: last, n: n, slot: slot, off: off)
       : PathLeg(aLat, aLon, bLat, bLon, sure: sure, last: last, n: n, slot: slot, off: off);
+  /// Likely is a dashed line. A gray line, for one path or for many, is always solid.
+  bool get dashed => !sure && slot >= 0;
+
   PathLeg _as(({int n, int slot}) p) => PathLeg(aLat, aLon, bLat, bLon, sure: sure, last: last, n: p.n, slot: p.slot);
 }
 

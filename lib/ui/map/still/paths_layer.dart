@@ -360,8 +360,8 @@ class PathsPainter extends CustomPainter {
       final paint = Paint()
         ..color = c
         ..strokeWidth = w
-        ..strokeCap = legs[i].sure ? StrokeCap.round : StrokeCap.butt;
-      if (legs[i].sure) return canvas.drawLine(p, q, paint);
+        ..strokeCap = legs[i].dashed ? StrokeCap.butt : StrokeCap.round;
+      if (!legs[i].dashed) return canvas.drawLine(p, q, paint);
       // A faint solid line under the dashes, and longer dashes: paths close together are followed by eye, not read as stripes.
       final among = dots.isNotEmpty && legs[i].slot >= 0, dash = among ? style.dash : this.dash;
       if (among) canvas.drawLine(p, q, Paint()..color = c.withValues(alpha: style.underOpacity)..strokeWidth = w);
