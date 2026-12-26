@@ -350,7 +350,7 @@ void main() {
       await tapIn(tester, find.byKey(const Key('sites-run')));
       await settle(tester);
       expect(find.byKey(const Key('sites-error')), findsOneWidget);
-      expect(find.textContaining('not on this region\'s server yet'), findsOneWidget);
+      expect(find.text('Could not find sites'), findsOneWidget);
       h.client.planSuggestError = CmatException('The view is outside the region.', status: 422);
       await tapIn(tester, find.text('Try again'));
       await settle(tester);

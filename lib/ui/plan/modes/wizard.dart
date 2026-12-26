@@ -501,8 +501,8 @@ class FindSitesWizard extends StatelessWidget {
         if (!r.ok)
           AppErrorView(
             key: Key('wizard-error-$name'),
-            title: r.unavailable ? 'Find sites is not on this region\'s server yet' : 'Could not find sites',
-            message: r.unavailable ? '${r.error} Your plan, Link and Coverage keep working; try again later.' : r.error,
+            title: 'Could not find sites',
+            message: r.error,
             onRetry: () => unawaited(m.run(context)),
           )
         else if (l.sites.isEmpty)
