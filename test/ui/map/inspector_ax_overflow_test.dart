@@ -129,7 +129,7 @@ void main() {
 
   Widget repeaterPanel() => MapInfoPanel(
         title: point.name,
-        summary: 'Heard in 148 cells  ·  tap to expand',
+        summary: 'Heard in 148 cells',
         busy: false,
         onFit: () {},
         onClose: () {},
@@ -257,7 +257,7 @@ void main() {
   testWidgets('normal text size: the repeater inspector looks as before (summary, button, figures in order, no overflow)', skip: !_sf.existsSync(), (tester) async {
     await _pump(tester, repeaterPanel(), scale: 1, dock: _dockNormal);
     expect(tester.takeException(), isNull);
-    final summary = tester.getRect(find.text('Heard in 148 cells  ·  tap to expand').last);
+    final summary = tester.getRect(find.text('Heard in 148 cells').last);
     final button = tester.getRect(find.byKey(const Key('link-fit-button')));
     final heard = tester.getRect(find.text('Heard by MeshSonar drivers'));
     final name = tester.getRect(find.byKey(const Key('repeater-sheet-name')));

@@ -92,7 +92,7 @@ class LinkSet {
 /// Most lines drawn at once; the strongest-evidence ones (most pings) win. Keeps a 3,000-cell repeater readable and fast.
 const int maxLinkLines = 250;
 
-/// Labels are drawn only up to this many lines, strongest first, so a crowded map stays legible.
+/// At most this many lines get a label, the ones with the most pings first, so a crowded map stays legible.
 const int maxLinkLabels = 24;
 
 /// Rolls a repeater's reach cells up onto the hexagons drawn at [res], one end per hexagon (centre of the hexagon).

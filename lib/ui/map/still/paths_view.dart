@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -66,8 +67,11 @@ class _PathPickerState extends State<PathPicker> {
           if (one?.n != _last) {
             _last = one?.n;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              final c = _at[_last]?.currentContext;
-              if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 200));
+              final c = _at[_last]?.currentContext, row = c?.findRenderObject(), at = c == null ? null : Scrollable.maybeOf(c)?.position;
+              if (row == null || at == null) return;
+              // Clear of the faded edge, so its number reads fully.
+              final to = RenderAbstractViewport.of(row).getOffsetToReveal(row, 0).offset - _fadePx;
+              at.animateTo(to.clamp(at.minScrollExtent, at.maxScrollExtent), duration: const Duration(milliseconds: 200), curve: Curves.ease);
             });
           }
           // "All paths" stays where it is; the paths scroll beside it.
@@ -138,6 +142,9 @@ class _PathPickerState extends State<PathPicker> {
   }
 }
 
+/// How wide the row of path buttons fades at an edge with more behind it.
+const double _fadePx = 36;
+
 /// A row that scrolls sideways fades where there is more of it.
 class _FadeEdges extends StatefulWidget {
   final Widget child;
@@ -170,7 +177,7 @@ class _FadeEdgesState extends State<_FadeEdges> {
             blendMode: BlendMode.dstIn,
             shaderCallback: (r) {
               // Only its opacity counts.
-              final full = Theme.of(context).colorScheme.surface, none = full.withValues(alpha: 0), edge = 36 / math.max(r.width, 72);
+              final full = Theme.of(context).colorScheme.surface, none = full.withValues(alpha: 0), edge = _fadePx / math.max(r.width, 2 * _fadePx);
               return LinearGradient(
                 colors: [_before ? none : full, full, full, _after ? none : full],
                 stops: [0, edge, 1 - edge, 1],
@@ -355,7 +362,7 @@ class PathsKey extends StatelessWidget {
       padding: const EdgeInsets.only(top: Gap.s),
       child: Wrap(key: const Key('path-key'), spacing: 14, runSpacing: 6, children: [
         if (one == null)
-          item(Column(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 3; i++) bar(Color(m.line(i, dark: dark)), 3)]), 'One color for each path, with its number on the line')
+          item(Column(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 3; i++) bar(Color(m.line(i, dark: dark)), 3)]), legs.isEmpty ? 'One color and number for each path' : 'One color for each path, with its number on the line')
         else if (one.placed.isNotEmpty)
           item(HopBadge(1, radius: 9, dark: dark, ink: pathInk(paths.slotOf(one.n), dark: dark), ring: true), 'Repeaters, numbered in order'),
         if (one == null && legs.any((l) => l.many.isNotEmpty)) item(bar(Color(m.line(-1, dark: dark)), m.sharedWidthPx), 'Many paths share this link'),

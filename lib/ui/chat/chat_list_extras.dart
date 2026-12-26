@@ -10,4 +10,8 @@ export '../../chat/conversation_row.dart' show ChatFilter;
 abstract interface class ChatListExtras {
   /// All, Unread, DMs, Channels or Rooms. For the session only (never saved).
   ValueNotifier<ChatFilter> get filter;
+
+  /// Under the Channels filter: by name (Public first) instead of newest first. Saved on the phone.
+  bool get channelsByName;
+  set channelsByName(bool on);
 }

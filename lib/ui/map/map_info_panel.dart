@@ -4,6 +4,7 @@
 // It stays as the person left it until they close it or tap something else: the car moving never locks it (build 76).
 import 'package:flutter/material.dart';
 
+import '../../core/analyze_model.dart' show formatInt;
 import '../../core/map_links.dart';
 import '../../core/repeater_reach.dart';
 import '../design/map_panel.dart';
@@ -16,6 +17,9 @@ class MapInfoPanel extends StatelessWidget {
 
   /// One line under the title: the link result, "Finding links…", or the failure.
   final String summary;
+
+  /// The open panel's first line, in full; null = [summary].
+  final String? line;
   final bool busy;
   final Widget body;
   final VoidCallback? onFit;
@@ -33,6 +37,7 @@ class MapInfoPanel extends StatelessWidget {
     super.key,
     required this.title,
     required this.summary,
+    this.line,
     required this.busy,
     required this.body,
     required this.onClose,
@@ -41,6 +46,12 @@ class MapInfoPanel extends StatelessWidget {
     this.bottomSafe = true,
     this.scrollController,
   });
+
+  /// The links on the map, and the panel folded to its header: open, it covered them.
+  void _fit(BuildContext context) {
+    MapPanel.collapse(context);
+    onFit?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +67,14 @@ class MapInfoPanel extends StatelessWidget {
       status: Text(summary, key: const Key('info-panel-summary')),
       action: onFit == null
           ? null
-          : IconButton(
-              key: const Key('link-fit'),
-              tooltip: 'Show all links',
-              constraints: const BoxConstraints(minWidth: kMapPanelRow, minHeight: kMapPanelRow),
-              icon: const Icon(Icons.fit_screen_rounded, size: 20),
-              onPressed: onFit,
+          : Builder(
+              builder: (context) => IconButton(
+                key: const Key('link-fit'),
+                tooltip: 'Show all links',
+                constraints: const BoxConstraints(minWidth: kMapPanelRow, minHeight: kMapPanelRow),
+                icon: const Icon(Icons.fit_screen_rounded, size: 20),
+                onPressed: () => _fit(context),
+              ),
             ),
       onClose: onClose,
       initialState: MapPanelState.collapsed,
@@ -79,17 +92,19 @@ class MapInfoPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The header's one line in full.
-          Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs), child: Text(summary, style: dim)),
+          Padding(padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.xs), child: line == null ? Text(summary, style: dim) : Text(line!, key: const Key('info-panel-line'), style: t.textTheme.titleMedium)),
           // The one thing to do here as a full-width 48 pt button (build 76; it was only the small icon in the header).
           if (onFit != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(Gap.l, Gap.xs, Gap.l, Gap.s),
-              child: FilledButton.tonalIcon(
-                key: const Key('link-fit-button'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                onPressed: onFit,
-                icon: const Icon(Icons.fit_screen_rounded, size: 20),
-                label: const Text('Show all links on the map'),
+              child: Builder(
+                builder: (context) => FilledButton.tonalIcon(
+                  key: const Key('link-fit-button'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => _fit(context),
+                  icon: const Icon(Icons.fit_screen_rounded, size: 20),
+                  label: const Text('Show all links on the map'),
+                ),
               ),
             ),
           body,
@@ -162,11 +177,11 @@ class RepeaterReachStats extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Heard by MeshSonar drivers', style: t.textTheme.titleSmall),
-          row('Cells', '$cells'),
-          row('Pings heard', '${tot.heardPings}'),
+          row('Cells', formatInt(cells)),
+          row('Pings heard', formatInt(tot.heardPings)),
           // Two plain rows (build 76; "Drives / drivers  3 / 2" took a second read).
-          row('Drives', '${tot.drives}'),
-          row('Drivers', '${tot.drivers}'),
+          row('Drives', formatInt(tot.drives)),
+          row('Drivers', formatInt(tot.drivers)),
           row('Best SNR', tot.bestSnr == null ? '-' : '${formatSnrShort(tot.bestSnr!)} dB'),
           row('Median SNR', tot.medianSnr == null ? '-' : '${formatSnrShort(tot.medianSnr!)} dB'),
           if (tot.farthestKm != null) row('Farthest heard', distance(tot.farthestKm!)),

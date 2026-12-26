@@ -2070,8 +2070,8 @@ const String kBundledMapDefinitionJson = r'''
         "numbers": {
           "light": [
             "#FFFFFF",
-            "#FFFFFF",
-            "#FFFFFF",
+            "#0D1117",
+            "#0D1117",
             "#FFFFFF",
             "#FFFFFF",
             "#FFFFFF"
@@ -2081,7 +2081,7 @@ const String kBundledMapDefinitionJson = r'''
             "#0D1117",
             "#0D1117",
             "#0D1117",
-            "#FFFFFF",
+            "#0D1117",
             "#FFFFFF"
           ]
         },
@@ -3681,6 +3681,6 @@ const String kBundledMapDefinitionJson = r'''
       }
     }
   },
-  "version": "202ef726"
+  "version": "1d422cec"
 }
 ''';

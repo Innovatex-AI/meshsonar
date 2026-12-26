@@ -267,6 +267,9 @@ class MapPanel extends StatefulWidget {
     this.closeKey,
   });
 
+  /// Folds the panel around [context] to its header.
+  static void collapse(BuildContext context) => context.findAncestorStateOfType<_MapPanelState>()?._set(MapPanelState.collapsed);
+
   @override
   State<MapPanel> createState() => _MapPanelState();
 }
@@ -453,7 +456,7 @@ class _MapPanelState extends State<MapPanel> {
               builder: (context, box) {
                 // A title of up to half the line is shown whole and the status takes the rest ("Ping at 01:57 · Heard 1 rep…", never "Ping at …").
                 final titleW = widget.badge != null ? double.infinity : _oneLine(context, widget.title, t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)).ceilToDouble();
-                final statusMax = titleW <= box.maxWidth * 0.5 ? box.maxWidth - titleW - 8 : box.maxWidth * 0.6;
+                final statusMax = titleW <= box.maxWidth * 0.5 ? box.maxWidth - titleW - 8 : box.maxWidth * 0.4;
                 return Row(
                 children: [
                   Flexible(

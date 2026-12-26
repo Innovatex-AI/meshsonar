@@ -61,6 +61,7 @@
 //     plan's nodes, never the targets). Null (the default, the Drive map) = no handles, nothing changes.
 //   - [takesFocusRequests] false (the default) keeps a secondary map (the planner's, a detail map) from taking "Open the map
 //     here" requests meant for the Drive map.
+import '../../core/analyze_model.dart' show formatInt;
 import '../../core/time_format.dart' as tf;
 import 'dart:async' show StreamController, StreamSubscription, Timer, unawaited;
 import 'dart:io' show Platform;
@@ -780,6 +781,10 @@ class _CoverageMapState extends State<CoverageMap> {
   RepeaterPoint? _panelPoint;
   ReachTotals? _reachTotals;
 
+  /// The measured cells the tapped repeater was heard in: the coverage map's own cells, the same number at every zoom (the lines are
+  /// drawn to bigger hexagons when zoomed out).
+  int _reachCells = 0;
+
   AppState? _appOrNull() {
     final w = context.getElementForInheritedWidgetOfExactType<AppScope>()?.widget;
     return w is AppScope ? w.notifier : null;
@@ -1022,6 +1027,7 @@ class _CoverageMapState extends State<CoverageMap> {
       setState(() {
         _linkBusy = false;
         _reachTotals = r.reach.totals;
+        _reachCells = r.reach.cells.length;
         _linkBuild = (res) => LinkSet(id: 'repeater:${p.key}', lat: p.lat, lon: p.lon, title: p.name, ends: reachEnds(r.reach, h3, res));
       });
     } catch (e) {
@@ -1118,8 +1124,8 @@ class _CoverageMapState extends State<CoverageMap> {
     final set = _currentLinks();
     final n = set?.ends.length ?? 0;
     if (_panelPoint != null) {
-      if (set == null) return roleLine(_panelPoint!);
-      return n == 0 ? 'No MeshSonar drive has heard it yet' : 'Heard in $n ${n == 1 ? 'cell' : 'cells'}  ·  tap to expand';
+      if (_reachTotals == null) return roleLine(_panelPoint!);
+      return _reachCells == 0 ? 'Not heard yet' : '${formatInt(_reachCells)} ${_reachCells == 1 ? 'cell' : 'cells'}';
     }
     final c = _panelCell?.cell;
     if (set == null) return c == null ? 'Coverage cell' : '${c.heard} of ${c.pings} pings heard';
@@ -1211,7 +1217,7 @@ class _CoverageMapState extends State<CoverageMap> {
       body = RepeaterInspectorBody(
         showReach: _linkId != null && !_linkBusy,
         totals: _reachTotals,
-        cells: set?.ends.length ?? 0,
+        cells: _reachCells,
         distance: (km) => units.distance(km * 1000),
         details: RepeaterSheet(
           point: p,
@@ -1234,6 +1240,8 @@ class _CoverageMapState extends State<CoverageMap> {
       title: p?.name ?? 'Coverage cell',
       badge: p != null && (_appOrNull()?.ownsRadio(p.key) ?? false) ? const OwnedByYouChip() : null,
       summary: _panelSummary(),
+      // Beside a long repeater name the header has room for "19 cells"; the open panel has the name in full.
+      line: p == null ? null : _linkError == null ? p.name : '${p.name}: $_linkError',
       busy: _linkBusy,
       body: body,
       onFit: canFit ? _fitLinks : null,
@@ -1299,9 +1307,15 @@ class _CoverageMapState extends State<CoverageMap> {
     final s = _currentLinks();
     if (s == null || s.ends.isEmpty) return;
     setState(() => _follow = false); // the person framed these links: keep that view until Recenter
+    // The room between the buttons at the top and the inspector's header (the button that asks for this folds the panel to it).
+    var room = widget.overlayPadding + EdgeInsets.only(top: widget.topClearance, bottom: _panelInset + mapPanelHeaderHeight(context));
+    // An open panel (the drive's) keeps its room, or the links end behind it. Only where that leaves less than 80 points,
+    // as on a phone on its side, do the edges give way.
+    final size = _controller.camera.nonRotatedSize, most = math.max(size.height - 64 - 80, 0.0);
+    if (room.vertical > most) room *= (most / room.vertical).clamp(0.0, 1.0);
     _controller.fitCamera(CameraFit.coordinates(
       coordinates: [LatLng(s.lat, s.lon), for (final e in s.ends) LatLng(e.lat, e.lon)],
-      padding: widget.overlayPadding + const EdgeInsets.all(56),
+      padding: room + const EdgeInsets.all(32),
       maxZoom: 15,
     ));
   }

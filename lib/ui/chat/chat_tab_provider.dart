@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/chat_controller.dart';
+import '../../chat/quick_replies.dart' show ChatPref, loadChatPref, saveChatPref;
 import '../contacts/add_contact_screen.dart';
 import '../contacts/contacts_map_screen.dart';
 import '../contacts/contacts_tab.dart';
@@ -25,6 +26,15 @@ class ChatTabProviderImpl implements ChatTabProvider, ChatListExtras {
 
   @override
   final ValueNotifier<ChatFilter> filter = ValueNotifier<ChatFilter>(ChatFilter.all);
+
+  @override
+  bool get channelsByName => loadChatPref(controller.store, ChatPref.channelsByName);
+
+  @override
+  set channelsByName(bool on) {
+    saveChatPref(controller.store, ChatPref.channelsByName, on);
+    controller.refresh();
+  }
 
   @override
   Listenable get changes => controller;

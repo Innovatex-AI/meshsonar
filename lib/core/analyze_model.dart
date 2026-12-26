@@ -204,6 +204,8 @@ class GateDay {
 
 class NodeGateRead {
   final NodeListGate? gate;
+
+  /// Oldest day first. The server sends the newest first.
   final List<GateDay> history;
   final String hopsFrom; // e3 | own observers
   const NodeGateRead(this.gate, this.history, this.hopsFrom);
@@ -218,7 +220,7 @@ class NodeGateRead {
           ratio: _dbl(r['ratio']),
           builtAt: _time(r['builtAt']),
         ),
-  ], _str(j['hopsFrom']) ?? 'e3');
+  ]..sort((a, b) => a.day.compareTo(b.day)), _str(j['hopsFrom']) ?? 'e3');
 }
 
 // ---- E6 repeater health and E8 events

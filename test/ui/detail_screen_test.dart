@@ -37,6 +37,31 @@ void main() {
 
   String textOf(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
+  testWidgets('repeaters heard: every bar has one length, beside 12× as beside 1×', (tester) async {
+    useTallScreen(tester);
+    final h = Harness()..approveKey();
+    h.store.seed(
+      DriveSession(id: 'd1', startedAt: DateTime.utc(2026, 10, 16, 18), endedAt: DateTime.utc(2026, 10, 16, 18, 10), channel: '#wardriving'),
+      [
+        for (var i = 0; i < 12; i++)
+          at('p$i', 40.10 + i / 1000, i, [const Echo(repeater: 'a1', snrDb: 6.5, hops: 1), if (i == 0) const Echo(repeater: 'ee', snrDb: -4, hops: 1)]),
+      ],
+      syncedFirst: 1,
+    );
+    await h.pumpApp(tester);
+    await openDrivesTab(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-d1')));
+    await tester.pumpAndSettle();
+    final scroll = find.descendant(of: find.byKey(const Key('detail-scroll')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('repeater-count-ee')), 200, scrollable: scroll);
+    expect(textOf(tester, 'repeater-count-a1'), '12×');
+    double bar(String id) => tester
+        .getSize(find.descendant(of: find.byKey(ValueKey('repeater-$id')), matching: find.byType(LinearProgressIndicator)))
+        .width;
+    expect(bar('a1'), bar('ee'));
+  });
+
   testWidgets('detail: verdict, map, four tiles, repeaters with names and counts, one-line pings that open', (tester) async {
     await openDetail(tester);
     expect(find.byKey(const Key('drive-detail')), findsOneWidget);

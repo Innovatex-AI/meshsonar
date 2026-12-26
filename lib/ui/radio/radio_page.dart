@@ -412,7 +412,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     if (_nameChanged) await step('name', () async => (await setup.setName(_draft.name)).ok);
     if (_positionChanged) await step('position', () async => (await setup.setPosition(_num(_draft.lat)!, _num(_draft.lon)!)).ok);
     if (_shareChanged) await step('share position', () async => (await d.setShareLocation(_draft.sharePosition)).ok);
-    if (_autoAddChanged) await step('add new contacts', () async => (await d.setAskBeforeAdding(!_draft.autoAdd)).ok);
+    final rules = _autoAddChanged;
+    if (rules) await step('add new contacts', () async => (await d.setAskBeforeAdding(!_draft.autoAdd)).ok);
     if (antenna != null && app != null) {
       await step('antenna', () async {
         await app.saveAntennaProfile(antenna, radioKey: radioKey);
@@ -427,6 +428,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     // Read everything back: the page shows the radio's word, not ours.
     await d.read();
     await setup.read();
+    if (rules) unawaited(app?.onContactRulesChanged?.call());
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -993,7 +995,9 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   Future<void> _autoAdd(ContactPolicy policy, bool hops) async {
     final p = await showAutoAddSheet(context, policy, hopsAndOverwrite: hops);
-    if (p != null) await _write(() => d.setAutoAdd(p));
+    if (p == null) return;
+    await _write(() => d.setAutoAdd(p));
+    if (mounted) unawaited(AppScope.maybeOf(context)?.onContactRulesChanged?.call());
   }
 
   Future<void> _telemetry(TelemetryModes cur) async {
@@ -1039,6 +1043,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     choice.data.wipe();
     _toast(r.result);
     if (mounted) await _load();
+    if (mounted && choice.settings) unawaited(AppScope.maybeOf(context)?.onContactRulesChanged?.call());
   }
 
   Future<void> _reboot() async {

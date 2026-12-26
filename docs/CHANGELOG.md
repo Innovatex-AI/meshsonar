@@ -3,7 +3,37 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+157] — 2026-12-26 — One count of pings, planner and drive page
+## [1.0.26+159] — 2026-12-26 — Channels by name, kept messages, trace maps
+
+- **Chats, filter menu: Sort channels by name.** Public first, then A to Z; the phone remembers it. Off, the newest message comes first as before.
+- The filter menu ticks what is on now. It never did. On Android its words start at the left, as in every other menu.
+- **Deleting a channel can keep its messages**, as in the official app: "Delete channel, keep messages" takes it off the radio and leaves the chat readable. Joining
+  it again continues the same chat. A removed contact's chat already stayed; a test now holds that.
+- **Map, "Show all links on the map"** with the drive panel open: the links end above the panel. They ran on behind it.
+- **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
+  ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
+- The folded panel of a tapped repeater shows more of its name beside "19 cells"; it was cut to "OH.DEL.…". Open, the panel gives the name in full.
+- Network explorer: the sheet behind the green check is as tall as its two lines, not half the page.
+- "New messages" in a chat stays on one line; its line of a third of the width broke it in two.
+
+## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
+
+- **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
+  colored ring. The path numbers also come with the website's map definition, so 156 and 157 show them once the site has it; the ring numbers need this build.
+- Contacts no longer says your radio saves everyone it hears after you switched that off in Radio settings. The offer stayed until the next connect.
+- Contacts > Nodes says when a repeater's last advert came, as its own page does. It said "Not heard yet" for one your radio had heard while the phone was away.
+- **Node list check** (Analytics > Findings) shows today's result. It always said "Out of date": the app took the oldest day for the newest, and drew the
+  days backward.
+- "Hops per packet" says "16+ hops" for its last bar, as the website does.
+- **Trace viewer** names a hop in its list as on its map: "Likely OH.FRA.HAM.62" when one repeater here fits, "A or B" when several do. It said "Unclear which
+  repeater" beside a map that named it, and drew that hop as certain.
+- Repeaters heard on a drive's page and in its report: every bar has the same full length, so 14× and 4× compare truly.
+- The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
+- **Map, a tapped repeater:** "Show all links on the map" folds the panel, so the links are in view; the panel stayed open over them. "Heard in N cells" is
+  the number of measured cells at every zoom; it fell from 231 to 27 on zooming out. Signal labels no longer lie on each other. The panel's
+  numbers have their thousands comma, and an open panel no longer says "tap to expand".
+
+## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
 
 - **A ping is one this phone sent, everywhere.** A drive with 12 pings said 30 in its ping list, in the report's temperature table and in the map's
   filter line, and CarPlay and Siri said it too: packets the radio only overheard were counted along. The numbers come from

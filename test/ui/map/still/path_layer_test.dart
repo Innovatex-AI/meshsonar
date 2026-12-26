@@ -4,16 +4,17 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshsonar/core/map_definition.dart';
 import 'package:meshsonar/core/map_prefs.dart';
+import 'package:meshsonar/core/path_model.dart';
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/map/look_marker.dart';
 import 'package:meshsonar/ui/map/map_preview.dart';
 import 'package:meshsonar/ui/map/node_symbol.dart' show LookSymbolPainter;
 import 'package:meshsonar/ui/map/still/path_layer.dart';
+import 'package:meshsonar/ui/map/still/paths_layer.dart';
 import 'package:meshsonar/ui/theme.dart';
 import 'package:meshsonar/ui/tools/tool_kit.dart';
 import '../../../support/definition_v1.dart';
@@ -28,18 +29,18 @@ void _useLive(WidgetTester? t) {
 PathHop _h(int n, String name, {double? lat = 40.0, double? lon = -83.0, PathCertainty c = PathCertainty.certain}) =>
     PathHop(n: n, name: name, lat: lat == null ? null : lat + n * 0.01, lon: lon == null ? null : lon + n * 0.01, certainty: c);
 
-Future<void> _pump(WidgetTester tester, PathSpec spec, {bool dark = false}) async {
+Future<void> _pump(WidgetTester tester, PathSpec spec, {double zoom = 11}) async {
   final style = MapPathStyle.of(_live())!;
   await tester.pumpWidget(MaterialApp(
-    theme: meshSonarTheme(dark ? Brightness.dark : Brightness.light),
+    theme: meshSonarTheme(Brightness.light),
     home: SizedBox(
       width: 400,
       height: 400,
       child: MapPreview(
         center: const LatLng(40.02, -82.98),
-        zoom: 11,
+        zoom: zoom,
         tiles: false,
-        overlays: [PathLayer(spec: spec, style: style, dark: dark)],
+        overlays: [PathLayer(spec: spec, style: style)],
       ),
     ),
   ));
@@ -47,10 +48,13 @@ Future<void> _pump(WidgetTester tester, PathSpec spec, {bool dark = false}) asyn
 }
 
 void main() {
+  List<PathLeg> legs(PathSpec s) => PathLayer.itemOf(s).legs();
+  PathsPainter lines(WidgetTester t) => t.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter;
+  List<String> numbers(WidgetTester t) => [for (final c in (t.widget<CustomPaint>(find.byKey(const Key('paths-numbers'))).painter! as PathChipsPainter).chips) c.text]..sort();
+
   group('PathSpec', () {
     test('links join consecutive placed hops; certain only when both ends are', () {
-      final s = PathSpec(hops: [_h(1, 'A'), _h(2, 'B'), _h(3, 'C', c: PathCertainty.likely)]);
-      expect(s.links.map((l) => l.certainty), [PathCertainty.certain, PathCertainty.likely]);
+      expect(legs(PathSpec(hops: [_h(1, 'A'), _h(2, 'B'), _h(3, 'C', c: PathCertainty.likely)])).map((l) => l.sure), [true, false]);
     });
 
     test('a hop with no position is not drawn and the line stops there', () {
@@ -58,86 +62,84 @@ void main() {
       expect(s.placed.map((h) => h.n), [1, 3, 4]);
       expect(s.unplaced.map((h) => h.n), [2]);
       // 1-2 and 2-3 are broken by the unplaced hop; only 3-4 is drawn
-      expect(s.links, hasLength(1));
-      expect(s.links.single.a, LatLng(40.03, -82.97));
+      expect((legs(s).single.aLat, legs(s).single.aLon), (40.03, -82.97));
     });
 
-    test('no chain: no links; the points include the observers', () {
-      final s = PathSpec(chain: false, hops: [_h(1, 'A'), _h(2, 'B')], observers: const [PathObserverPoint(lat: 41, lon: -82)]);
-      expect(s.links, isEmpty);
-      expect(s.points, hasLength(3));
+    test('the points include the observers', () {
+      expect(PathSpec(hops: [_h(1, 'A'), _h(2, 'B')], observers: const [PathObserverPoint(lat: 41, lon: -82)]).points, hasLength(3));
     });
   });
 
   group('PathLayer', () {
-    testWidgets('certain links are solid, likely links dashed; discs are numbered and labelled "N · Name"', (tester) async {
+    testWidgets('certain links are solid, likely ones dashed; repeaters are numbered and named "N · Name"', (tester) async {
       _useLive(tester);
-      await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo'), _h(3, 'Charlie', c: PathCertainty.likely)]));
-      final solid = tester.widget<PolylineLayer>(find.byKey(const Key('path-lines-solid')));
-      final dashed = tester.widget<PolylineLayer>(find.byKey(const Key('path-lines-dashed')));
-      expect(solid.polylines, hasLength(1));
-      expect(dashed.polylines, hasLength(1));
-      expect(solid.polylines.single.strokeWidth, 3.5);
-      expect(solid.polylines.single.pattern.segments, isNull);
-      expect(dashed.polylines.single.pattern.segments, [7, 7]);
-      for (final n in [1, 2, 3]) {
-        expect(find.byKey(Key('path-disc-$n')), findsOneWidget);
-      }
+      await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo'), _h(3, 'Charlie', c: PathCertainty.likely)]), zoom: 13);
+      expect([for (final l in lines(tester).legs) l.dashed], [false, true]);
+      expect(numbers(tester), ['1', '2', '3?']);
       expect(find.text('1 · Alpha'), findsOneWidget);
       expect(find.text('2 · Bravo'), findsOneWidget);
-      expect(find.text('3 · Charlie'), findsOneWidget);
-      // Each hop is the person's repeater symbol with its number badge in the definition's path colours.
-      final hop = tester.widget<LookMarker>(find.byKey(const Key('path-disc-1')));
-      expect(hop.role, 'repeater');
-      expect(hop.badge, 1);
-      final badge = tester.widget<Container>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(Container)).first);
-      expect((badge.decoration! as BoxDecoration).color, const Color(0xFF1D4ED8));
-      expect(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.text('1')), findsOneWidget);
+      expect(find.text('3? · Charlie'), findsOneWidget);
     });
 
-    testWidgets('dark theme uses the dark colours', (tester) async {
+    testWidgets('out and back over the same repeaters: each is named once with its numbers together, and no name covers another', (tester) async {
       _useLive(tester);
-      await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo')]), dark: true);
-      final solid = tester.widget<PolylineLayer>(find.byKey(const Key('path-lines-solid')));
-      expect(solid.polylines.single.color, const Color(0xFF7FB0FF));
-      final badge = tester.widget<Container>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(Container)).first);
-      expect((badge.decoration! as BoxDecoration).color, const Color(0xFF7FB0FF));
+      const there = ['Hill repeater', 'Water tower repeater', 'Church repeater', 'Farm repeater', 'School repeater', 'Mast'];
+      PathHop hop(int n, int at) => PathHop(n: n, name: there[at], lat: 39.96 + at * .025, lon: -83.03 + at * .02);
+      await _pump(tester, PathSpec(hops: [for (var i = 0; i < 6; i++) hop(i + 1, i), for (var i = 4; i >= 0; i--) hop(11 - i, i)]));
+      expect(numbers(tester), ['1, 11', '2, 10', '3, 9', '4, 8', '5, 7', '6']);
+      final names = [
+        for (final (i, s) in there.indexed)
+          for (final e in find.text(i == 5 ? '6 · $s' : '${i + 1}, ${11 - i} · $s').evaluate()) tester.getRect(find.byElementPredicate((x) => x == e)),
+      ];
+      expect(names.length, greaterThanOrEqualTo(4), reason: 'a name with no room is left out, its number stays');
+      for (var a = 0; a < names.length; a++) {
+        for (var b = a + 1; b < names.length; b++) {
+          expect(names[a].overlaps(names[b]), isFalse);
+        }
+      }
     });
 
-    testWidgets('an unplaced hop gets no disc and no label; the line stops there', (tester) async {
+    testWidgets('two repeaters on nearly one spot share the number mark, and a name has only its own numbers', (tester) async {
+      _useLive(tester);
+      await _pump(tester, const PathSpec(hops: [
+        PathHop(n: 1, name: 'Alpha', lat: 40.02, lon: -82.98),
+        PathHop(n: 2, name: 'Bravo', lat: 40.021, lon: -82.98),
+        PathHop(n: 3, name: 'Far', lat: 40.08, lon: -82.9),
+        PathHop(n: 4, name: 'Bravo', lat: 40.021, lon: -82.98),
+        PathHop(n: 5, name: 'Alpha', lat: 40.02, lon: -82.98),
+      ]));
+      expect(numbers(tester), ['1, 2, 4, 5', '3']);
+      expect(find.text('1, 5 · Alpha'), findsOneWidget);
+      final mark = PathChipsPainter.boxOf((at: Offset.zero, text: '1, 2, 4, 5', slot: 0, stop: true));
+      expect(mark.width, greaterThan(40), reason: 'names keep off all of it');
+    });
+
+    testWidgets('an unplaced hop gets no number and no name; the line stops there', (tester) async {
       _useLive(tester);
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha'), _h(2, 'Bravo', lat: null), _h(3, 'Charlie')]));
-      expect(find.byKey(const Key('path-disc-2')), findsNothing);
+      expect(numbers(tester), ['1', '3']);
       expect(find.text('2 · Bravo'), findsNothing);
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-3')), findsOneWidget);
-      expect(find.byKey(const Key('path-lines-solid')), findsNothing);
-      expect(find.byKey(const Key('path-lines-dashed')), findsNothing);
+      expect(lines(tester).legs, isEmpty);
     });
 
-    testWidgets('the hearing observer is drawn with the observer symbol', (tester) async {
+    testWidgets('a set of repeaters: no lines; the observer is drawn with the observer symbol', (tester) async {
       _useLive(tester);
-      await _pump(tester, PathSpec(hops: [_h(1, 'Alpha')], observers: const [PathObserverPoint(lat: 40.0, lon: -82.99)]));
-      expect(find.byKey(const Key('path-observers')), findsOneWidget);
+      await _pump(tester, PathSpec(chain: false, hops: [_h(1, 'Alpha'), _h(2, 'Bravo')], observers: const [PathObserverPoint(lat: 40.0, lon: -82.99)]), zoom: 13);
+      expect(find.byKey(const Key('paths-lines')), findsNothing);
+      expect(tester.widget<LookMarker>(find.byKey(const Key('path-disc-1'))).badge, 1);
+      expect(find.text('2 · Bravo'), findsOneWidget);
       expect(find.descendant(of: find.byKey(const Key('path-observers')), matching: find.byWidgetPredicate((w) => w is LookMarker && w.role == 'observer')), findsOneWidget);
     });
 
-    testWidgets('the hops follow the Icon size and the labels follow the Label size and name look', (tester) async {
+    testWidgets('the repeaters follow the Icon size', (tester) async {
       _useLive(tester);
       addTearDown(MapPrefs.shared.resetLook);
       await _pump(tester, PathSpec(hops: [_h(1, 'Alpha')]));
-      LookSymbolPainter hopPainter() => tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('path-disc-1')), matching: find.byType(CustomPaint)).first).painter! as LookSymbolPainter;
-      final normal = hopPainter().markerScale!;
-      final normalText = tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!;
+      LookSymbolPainter pin() => tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('path-pin-1')), matching: find.byType(CustomPaint)).first).painter! as LookSymbolPainter;
+      final normal = pin().markerScale!;
       MapPrefs.shared.iconSize = MapSizeChoice.extraLarge;
-      MapPrefs.shared.labelSize = MapSizeChoice.large;
       await tester.pump();
-      expect(hopPainter().markerScale!, closeTo(normal * 1.5, 1e-9));
-      expect(tester.widget<Text>(find.text('1 · Alpha')).style!.fontSize!, closeTo(normalText * 1.25, 0.01));
-      // Caps names (Chart's look) are capitals, like the map's repeater names.
-      MapPrefs.shared.pickIconSet('chart', labelStyle: 'caps', labelFont: 'plex-mono');
-      await tester.pump();
-      expect(find.text('1 · ALPHA'), findsWidgets);
+      expect(pin().markerScale!, closeTo(normal * 1.5, 1e-9));
     });
 
     testWidgets('unnumbered (a set of repeaters): no number on the disc, the label is the name', (tester) async {
@@ -146,7 +148,6 @@ void main() {
       expect(find.text('Alpha'), findsOneWidget);
       expect(find.text('1'), findsNothing);
       expect(tester.widget<LookMarker>(find.byKey(const Key('path-disc-1'))).badge, isNull);
-      expect(find.byKey(const Key('path-lines-solid')), findsNothing);
     });
   });
 
@@ -154,7 +155,7 @@ void main() {
     testWidgets('says certain, likely, the numbered hop, the observer and the unplaced rule', (tester) async {
       final style = MapPathStyle.of(_live())!;
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: PathKey(style: style, observers: true))));
-      expect(find.text('Hop, numbered in order, named N · Name'), findsOneWidget);
+      expect(find.text('Repeaters, numbered in order'), findsOneWidget);
       expect(find.text('Certain: a solid line'), findsOneWidget);
       expect(find.text('Likely: a dashed line'), findsOneWidget);
       expect(find.text('Observer that heard it'), findsOneWidget);
@@ -240,8 +241,8 @@ void main() {
         ),
       ));
       await tester.pump();
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-2')), findsNothing);
+      expect(find.byKey(const Key('path-pin-1')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-2')), findsNothing);
       expect(find.text('1 of 2 hops have no position: listed, not drawn.'), findsOneWidget);
     });
   });

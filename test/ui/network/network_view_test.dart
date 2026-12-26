@@ -154,6 +154,14 @@ void main() {
       expect(find.text('Show fewer'), findsOneWidget);
     });
 
+    testWidgets('a repeater the radio heard while the phone was away says when, as its own page does', (tester) async {
+      kit.store.contacts.upsert(Contact(
+          radioId: radioA, publicKey: key64(7), type: ContactType.repeater, name: 'Ridge', lastAdvertTs: (kit.clockMs - 2 * 3600000) ~/ 1000));
+      await pump(tester);
+      expect(find.textContaining('Heard 2 h ago'), findsOneWidget);
+      expect(find.textContaining('Not heard yet'), findsNothing);
+    });
+
     testWidgets('a search filters the sections and hides the radio card; no match says so', (tester) async {
       node(1, ContactType.repeater, 'North Ridge');
       node(2, ContactType.repeater, 'Hill Top');

@@ -55,7 +55,7 @@ const String notHeardYet = 'Not heard yet';
 /// "Not heard yet". One wording with the rest of the app (lib/core/time_format.dart `relativeTime`). A contact has no
 /// stored signal strength (the radio does not keep one per contact), so this is about time, never dBm.
 String heardWords(Contact c, int nowMs) {
-  final ms = c.lastHeardMs ?? (c.lastAdvertTs == null ? null : c.lastAdvertTs! * 1000);
+  final ms = c.heardAtMs;
   if (ms == null || ms <= 0) return notHeardYet;
   return tf.relativeTime(DateTime.fromMillisecondsSinceEpoch(ms), now: DateTime.fromMillisecondsSinceEpoch(nowMs));
 }

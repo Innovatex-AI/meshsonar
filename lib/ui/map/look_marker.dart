@@ -78,7 +78,7 @@ class HopBadge extends StatelessWidget {
       child: Text(
         '$n',
         textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: ring ? ink?.fill ?? c.fill : ink?.number ?? c.number),
+        style: TextStyle(fontSize: radius * (digits > 1 ? 0.95 : 1.15), height: 1, fontWeight: FontWeight.w700, color: ring ? Theme.of(context).colorScheme.onSurface : ink?.number ?? c.number),
       ),
     );
   }

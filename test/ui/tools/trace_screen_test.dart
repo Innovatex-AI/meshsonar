@@ -363,7 +363,7 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('tool-map')), findsOneWidget);
       expect(find.byKey(const Key('path-key')), findsNothing);
-      expect(find.byKey(const Key('path-disc-1')), findsNothing);
+      expect(find.byKey(const Key('path-pin-1')), findsNothing);
       ActiveMapDefinition.notifier.value = MapDefinition.parse(File('test/fixtures/map_v2/definition-v2-minor7-cmh.json').readAsStringSync());
       addTearDown(() => ActiveMapDefinition.notifier.value = MapDefinition.bundled);
       await tester.pumpWidget(const SizedBox());
@@ -373,7 +373,7 @@ void main() {
       await tester.tap(find.byKey(const Key('trace-saved-02-open')));
       await tester.pump();
       expect(find.byKey(const Key('path-key')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-1')), findsOneWidget);
       expect(find.text('1 · Hill'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
