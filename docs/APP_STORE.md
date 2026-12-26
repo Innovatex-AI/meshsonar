@@ -23,33 +23,56 @@ pins the plist, manifest and icon facts this document relies on.
 
 ## 2. Listing text
 
-- **Name:** MeshSonar
-- **Subtitle (max 30):** Map your MeshCore coverage
-- **Category:** Primary **Navigation**, secondary **Utilities**
+Goes in with the next App Store version (the name, subtitle, keywords and description can change only with a new version).
+Google Play uses the same words: `docs/PLAY_STORE.md` section 3. Words already in the name or subtitle are left out of the keywords.
+
+- **Name (max 30):** MeshSonar: MeshCore Wardriving
+- **Subtitle (max 30):** Coverage maps, chat, planner
+- **Category:** Primary **Utilities**, secondary **Navigation**
 - **Price:** Free
-- **Promotional text (max 170):** Drive, ping, and see which MeshCore repeaters hear you. Your drives stay on your phone and only join the public coverage map if you ask them to.
-- **Description:**
+- **Promotional text (max 170):** Drive with your MeshCore radio and see which repeaters hear you. Chat over the mesh, look after your repeaters and plan new sites, all in one app.
+- **Description (max 4000):**
 
-  MeshSonar maps real-world MeshCore radio coverage by driving it.
+  MeshSonar is a free, open-source MeshCore wardriving and companion app. Pair your radio, drive, and see where the mesh can hear you.
 
-  Connect your MeshCore companion radio over Bluetooth, press Start drive, and MeshSonar sends a ping on your channel at a steady cadence, listens for the repeaters that echo it, and records every ping with GPS. You see the result live on the map and afterwards in a drive report with signal strength, repeaters heard, and range.
+  It works with any MeshCore companion radio, over Bluetooth or Wi-Fi. On a drive, MeshSonar sends short pings on the #wardriving channel, records which repeaters answer and how strongly, and puts each result on your region's coverage map. Pings are saved on the phone first and upload when you have signal again.
 
-  - Every ping is saved on your phone first. Nothing needs a connection.
-  - Optional driver key: upload your drives to the community coverage map at meshsonar.com. Public views hide the start and end of every drive and anything inside your privacy zones.
-  - Pings on the air carry only a random 10-character tag. Your position, name or radio identity are never put on the air.
-  - Region awareness: the app tells you which MeshSonar region you are in and when you cross into another, including the region's radio settings.
-  - Export any drive as a file or a PDF report. Delete your data any time from Settings.
-  - Works with iPhone and iPad. Dark mode, large text and VoiceOver supported.
+  COVERAGE
+  • Live coverage map for your region, in hexagons about 160 ft across, shaded by signal
+  • Tap a hexagon or a repeater to see which repeaters and areas it reaches
+  • Pinging that adapts to the map: quick zero-hop checks on roads already mapped, floods to #wardriving only where the map is blank
+  • Drive reports with signal, repeaters heard and range
 
-  MeshSonar needs a MeshCore companion radio to record a drive. Browse the live mesh around you from Tools > Network explorer without one.
+  COMPANION
+  • Channels, direct messages and rooms, with delivery status and Try again
+  • Contacts, adverts, trace path and nearby discovery
+  • Repeater admin: log in, read status and change settings
+  • My repeaters: health and neighbors for the repeaters you own, and an alert when one goes quiet
 
-  Open source (GPL v3). Not affiliated with MeshCore.
-- **Keywords (max 100, comma separated, no spaces):** `meshcore,wardriving,mesh,lora,repeater,coverage,radio,ham,gps,drive test,off-grid,signal` (98)
-- **Support URL:** `https://meshsonar.com` (must carry a support contact: see section 9, item 1)
-- **Marketing URL:** `https://meshsonar.com`
+  TOOLS
+  • Planner: check a link between two points, see a radio's likely coverage, and find sites for a new repeater
+  • Propagation outlook for where you are
+  • Noise floor, RX log, telemetry and regions
+
+  ON THE ROAD
+  • CarPlay: nearest repeaters on a map, places that need coverage, drive controls, propagation and My repeaters
+  • Siri reads new mesh messages aloud and sends the replies you speak
+
+  PRIVACY
+  • Nothing to sign up for: the app makes a random driver key the first time it opens
+  • On the air, a ping carries only "MS:" and a random tag
+  • By default the start and end of every drive are left off public maps, and you can draw privacy zones
+  • Each kind of shared data has its own switch in Settings > Sharing & privacy, and Settings > Account lets you delete your data and account
+
+  Drives and chat need a MeshCore companion radio. Without one you can still browse the coverage map, the planner and the propagation outlook.
+
+  The app's source code is on GitHub (GPL).
+
+- **Keywords (max 100, comma separated, no spaces):** `lora,mesh,repeater,radio,off-grid,ham,signal,rf,companion,heltec,node,antenna,propagation,carplay` (97)
+- **Support URL:** `https://meshsonar.com/support`
+- **Marketing URL:** `https://meshsonar.com/app`
 - **Privacy Policy URL:** `https://meshsonar.com/privacy`
 - **Copyright:** 2026 MeshSonar contributors
-- **Version / What's New (first release):** Welcome to MeshSonar. Drive, ping, map.
 
 ## 3. Age rating questionnaire
 
