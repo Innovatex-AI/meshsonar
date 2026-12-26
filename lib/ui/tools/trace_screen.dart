@@ -22,6 +22,7 @@ import 'tools_host.dart';
 import '../design/app_surfaces.dart';
 import '../network/tools/trace_viewer_screen.dart';
 import '../design/adaptive_tiles.dart';
+import '../design/show_answer.dart';
 import '../../radio/path_tools.dart' show meshId, pathHashSizeLabel, unnamedLabel;
 
 class TraceScreen extends StatelessWidget {
@@ -64,6 +65,9 @@ class _TraceBodyState extends State<_TraceBody> {
 
   /// A saved (or latest) trace the person opened instead of the newest run.
   TraceResult? _viewed;
+
+  /// What came of the trace, the first thing the result says.
+  final _answerKey = GlobalKey();
   final List<String> _compare = [];
   TraceComparison? _comparison;
 
@@ -147,7 +151,8 @@ class _TraceBodyState extends State<_TraceBody> {
     final c = await showAppSheet<RadioContact>(
       context,
       detents: const [0.92],
-      builder: (ctx, sc) => _PickerSheet(contacts: _pickable, controller: sc, from: from),
+      // Not the hop the path stands at: it cannot be the next one.
+      builder: (ctx, sc) => _PickerSheet(contacts: [for (final c in _pickable) if (c.publicKeyHex != _hops.lastOrNull?.keyHex) c], controller: sc, from: from),
     );
     if (c != null && mounted) setState(() => _hops.add(TraceStop.fromContact(c)));
   }
@@ -167,7 +172,9 @@ class _TraceBodyState extends State<_TraceBody> {
       known: _contacts,
       tries: 2,
     );
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    showAnswer(this, _answerKey);
   }
 
   void _toggleCompare(String id) {
@@ -345,6 +352,7 @@ class _TraceBodyState extends State<_TraceBody> {
               else
                 _ResultCard(
                   key: const Key('trace-result'),
+                  answerKey: _answerKey,
                   result: result,
                   saved: _trace.store.contains(result.id),
                   onSave: _viewed != null || !result.ok
@@ -461,7 +469,10 @@ class _TraceBodyState extends State<_TraceBody> {
         Expanded(
           child: InkWell(
             key: Key('trace-saved-${s.id}-open'),
-            onTap: () => setState(() => _viewed = s),
+            onTap: () {
+              setState(() => _viewed = s);
+              showAnswer(this, _answerKey, above: true); // it stands above this list
+            },
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: kToolTarget),
               child: Padding(
@@ -583,10 +594,11 @@ class _PickerSheetState extends State<_PickerSheet> {
 }
 
 class _ResultCard extends StatelessWidget {
+  final GlobalKey answerKey;
   final TraceResult result;
   final bool saved;
   final VoidCallback? onSave;
-  const _ResultCard({super.key, required this.result, required this.saved, required this.onSave});
+  const _ResultCard({super.key, required this.answerKey, required this.result, required this.saved, required this.onSave});
 
   @override
   Widget build(BuildContext context) {
@@ -636,7 +648,7 @@ class _ResultCard extends StatelessWidget {
     ]);
     final km = r.totalKm;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      NoteCard(note, kind: kind, title: title),
+      KeyedSubtree(key: answerKey, child: NoteCard(note, kind: kind, title: title)),
       if (r.ok) ...[
         const SizedBox(height: Gap.m),
         for (var i = 0; i < r.hops.length; i++) ...[

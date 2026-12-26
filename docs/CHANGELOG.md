@@ -10,6 +10,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
   "Add a spot" and "Add from the network" are in view; a large picture pushed them below the edge.
   With the answer the map shows both ends; an end picked from the network was often off the map.
 - Find sites: numbers have commas ("1,385 places checked"), and "Best 3 to build together" names the sites #1, #4 as their pins and the list do. It said Spot 1, Spot 4.
+- **Trace path** scrolls to its answer too, and to the result when a saved trace is opened. "Add a hop" no longer offers the repeater the path already stands at, first in the
+  list at 0 ft.
 
 ## [1.0.26+161] — 2026-12-26 — Signals on the map's links, Planner answers in view, pages without a connection
 
