@@ -2711,6 +2711,9 @@ class AppState extends ChangeNotifier with _ObserverWiring {
   /// Call just before a restart is sent to the radio: the app connects again by itself, whatever Auto-connect says.
   void radioRestarts({Duration within = const Duration(minutes: 2)}) => onRadioRestarts?.call(within);
 
+  /// Radio settings changed what the radio does with a node it hears: the contact book reads it again.
+  Future<void> Function()? onContactRulesChanged;
+
   /// Every answered battery read of the connected radio, in millivolts (0 = the board cannot tell).
   void Function(int millivolts)? onRadioBattery;
 

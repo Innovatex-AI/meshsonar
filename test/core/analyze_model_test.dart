@@ -108,6 +108,10 @@ void main() {
     expect(describeNodeList(g).body, contains('812 of 1,000'));
     expect(formatPct(g.ratio, 0), '81%');
     expect(gate.history.map((d) => d.day), ['2026-11-09', '2026-11-10']);
+    // The live server sends the newest day first: the page judged the check by its oldest day and always said "Out of date".
+    final live = Map<String, dynamic>.from(fx('node_gate') as Map);
+    live['history'] = (live['history'] as List).reversed.toList();
+    expect(NodeGateRead.parse(live).history.map((d) => d.day), ['2026-11-09', '2026-11-10']);
     expect(gate.hopsFrom, 'e3');
   });
 

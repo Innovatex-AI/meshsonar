@@ -10,6 +10,7 @@
 // Pure Dart: no Flutter imports.
 import 'package:http/http.dart' as http;
 
+import '../hop_words.dart';
 import 'packet_models.dart' show HopConfidence, PacketListRow, hopConfidenceOf;
 import 'v1_client.dart';
 
@@ -148,7 +149,17 @@ class TraceHop {
 
   /// SNR at which this hop heard the trace; null when the trace did not get this far or the bytes were not kept.
   final double? snrDb;
-  const TraceHop({required this.index, required this.prefix, required this.confidence, this.node, this.snrDb});
+
+  /// The repeaters of this region a hop could be when the server picked none, and how many there are.
+  final List<ToolNode> candidates;
+  final int candidatesTotal;
+  const TraceHop({required this.index, required this.prefix, required this.confidence, this.node, this.snrDb, this.candidates = const [], this.candidatesTotal = 0});
+
+  /// The named repeater, else the only one of this region that fits.
+  ToolNode? get best => node ?? (candidates.length == 1 && candidatesTotal <= 1 ? candidates.single : null);
+
+  /// What this hop is called: core/hop_words.dart.
+  String get words => hopWords(name: node?.label, sure: confidence != HopConfidence.likely, candidates: candidates.map((c) => c.label), total: candidatesTotal == 0 ? null : candidatesTotal);
 
   static TraceHop? tryParse(Object? j, int at) {
     if (j is! Map || j['prefix'] is! String) return null;
@@ -158,6 +169,8 @@ class TraceHop {
       confidence: hopConfidenceOf(_str(j['confidence'])),
       node: ToolNode.tryParse(j['node']),
       snrDb: _num(j['snrDb']),
+      candidates: [for (final c in _list(j['candidates'])) if (c is Map) ?ToolNode.tryParse(c['node'])],
+      candidatesTotal: _int(j['candidatesTotal']) ?? 0,
     );
   }
 }

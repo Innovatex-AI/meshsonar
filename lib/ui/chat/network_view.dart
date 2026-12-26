@@ -619,7 +619,7 @@ class _NodeRow extends StatelessWidget {
     };
     final hops = contact.pathHops;
     final route = hops == null ? null : (hops == 0 ? 'Direct' : 'Via $hops ${hops == 1 ? 'repeater' : 'repeaters'}');
-    final sub = [agoText(contact.lastHeardMs, now), ?route].join(' · ');
+    final sub = [agoText(contact.heardAtMs, now), ?route].join(' · ');
     final avatar = ConversationRow(
       key: contact.prefix,
       convKind: contact.type == ContactType.room ? ConvKind.room : ConvKind.dm,
