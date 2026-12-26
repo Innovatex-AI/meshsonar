@@ -14,6 +14,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - My radios: whether a radio's position shows is one switch, as on the website. "Default" was refused by the server.
 - Planner: "On the network" is no longer cut off when you edit a spot.
 - Map: an observer's pin no longer covers the number on a group. Groups are drawn over every single pin, as on the website, and a tap goes to the group.
+- The observer card shows the pin that was tapped, not an old triangle.
 - Map: the whole pin of an observer or a moving phone answers a tap. Only its point did, so a tap on the head opened the coverage under it.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
