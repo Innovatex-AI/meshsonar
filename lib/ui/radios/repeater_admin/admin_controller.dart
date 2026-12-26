@@ -966,6 +966,9 @@ class RepeaterAdminController extends ChangeNotifier {
 
   Future<ActionResult> discoverNeighbours() => session.discoverNeighbours(Confirmation.yes);
 
+  Future<ActionResult> setIdentity(String privateKeyHex) =>
+      _keepReason('identity', () => session.setIdentity(privateKeyHex), check: 'It may have the new key now. Keep the keys and save again to be sure.');
+
   Future<ActionResult> reboot(String typed) async {
     final r = await session.reboot(Confirmation(acknowledged: true, typed: typed));
     _changed();

@@ -1327,7 +1327,14 @@ class RepeaterAdminSession {
   Future<ActionResult> setIdentity(String privateKeyHex) async {
     _requireAdmin();
     if (!RegExp(r'^[0-9a-fA-F]{128}$').hasMatch(privateKeyHex)) throw const AdminException(AdminErrorKind.refused, 'That is not a private key.');
-    final r = parseReply(await _cli('set prv.key $privateKeyHex'));
+    final String reply;
+    try {
+      reply = await _cli('set prv.key $privateKeyHex');
+    } on AdminException catch (e) {
+      if (e.kind != AdminErrorKind.silent) rethrow;
+      return const ActionResult(false, 'No answer. It may have the new key now. Keep the keys and save again to be sure.');
+    }
+    final r = parseReply(reply);
     final ok = r.isOk;
     if (ok) _pendingReboot.add('prv.key');
     return ActionResult(ok, ok ? 'Reboot to use the new key.' : 'It did not accept that key.');

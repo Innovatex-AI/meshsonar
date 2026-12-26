@@ -497,6 +497,22 @@ void main() {
   });
 
   group('identity key', () {
+    adminTest('a new key whose answer is lost: the page keeps the keys and says to save again', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'set prv.key');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'identity');
+      await tapKey(tester, 'identity-random');
+      await pumpUntil(tester, () => fieldText(tester, 'identity-public').isNotEmpty);
+      final pub = fieldText(tester, 'identity-public');
+      await tapKey(tester, 'page-save');
+      await frames(tester);
+      await tester.tap(find.byKey(const Key('identity-confirm')));
+      await pumpUntil(tester, () => rig.controller.notices['identity'] != null, rounds: 400);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('No answer. It may have the new key now. Keep the keys and save again to be sure.'), findsOneWidget);
+      expect(fieldText(tester, 'identity-public'), pub);
+    });
+
     test('a seed gives the key pair of RFC 8032, the private key expanded as MeshCore keeps it', () async {
       // RFC 8032, 7.1, test 1.
       final id = await NewIdentity.fromSeed([
