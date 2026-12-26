@@ -82,7 +82,9 @@ Answer "None" / "No" for: cartoon or fantasy violence, realistic violence, sexua
 
 ## 4. Export compliance
 
-Answer: **the app uses encryption, but only exempt encryption.** HTTPS (`NSURLSession` via `dart:io`/`http`) and the Bluetooth LE link's own OS-level pairing; no proprietary or non-standard cryptography. `ITSAppUsesNonExemptEncryption = false` is set in Info.plist, so App Store Connect will not ask on each build. (SHA-256 is used for ids and hashes only, not for protecting data.)
+Answer: **the app uses encryption, all of it standard.** HTTPS and the Bluetooth link's pairing come from the system. The app also carries its own AES-GCM (the `cryptography` package): an encrypted backup (`lib/chat/backup_crypto.dart`) and private photos (`lib/core/private_photo.dart`). It reads MeshCore channel packets with the standard algorithms MeshCore uses (`lib/radio/crypto.dart`). Nothing is proprietary.
+
+`ITSAppUsesNonExemptEncryption = false` is set in Info.plist, so App Store Connect does not ask on each build. Apple's table ([export compliance documentation](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/), read Dec 26 2026) asks for nothing more in the US, Canada or Australia for standard algorithms. **For France it asks for a French encryption declaration**, uploaded in App Store Connect, because the algorithm is not the system's own. So: leave France out, or upload the declaration first. China mainland has its own list (company name in Chinese, a security assessment for end-to-end encrypted messages): leave it out.
 
 ## 5. App Privacy questionnaire ("Data collection")
 
