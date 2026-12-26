@@ -21,6 +21,7 @@ import 'package:meshsonar/core/v1/live_geometry.dart';
 import 'package:meshsonar/core/v1/nodes_api.dart';
 import 'package:meshsonar/core/v1/packets_api.dart';
 import 'package:meshsonar/ui/app.dart' show AppScope;
+import 'package:meshsonar/ui/map/still/paths_layer.dart' show PathsPainter;
 import 'package:meshsonar/ui/network/live/live_map_controller.dart';
 import 'package:meshsonar/ui/network/live/live_map_view.dart';
 import 'package:meshsonar/ui/network/live/packet_type_colors.dart';
@@ -414,12 +415,48 @@ void main() {
       c.dispose();
     });
 
+    testWidgets('a picked packet: each path in its own color with its number, or one alone from its chip', (tester) async {
+      final c = await pump(tester, FakeSse(), open: false);
+      await tester.runAsync(settle);
+      await tester.pump();
+      Map<String, dynamic> hop(int i, String p, double lat, double lon) => {
+            'index': i,
+            'prefix': p,
+            'confidence': 'unique',
+            'node': {'key': '$p${'0' * 62}', 'name': 'Node $p', 'role': 'repeater'},
+            'position': {'lat': lat, 'lon': lon},
+            'candidatesTotal': 1,
+            'evidence': <String>[],
+          };
+      final d = ((jsonDecode(fixture('packet-detail.advert-first-party.json')) as Map)['data'] as Map).cast<String, dynamic>();
+      d['paths'] = [
+        {'id': 'p1', 'hops': [hop(0, 'a1', 40.0, -83.0), hop(1, 'b2', 40.1, -83.0)], 'observationIds': <String>[]},
+        {'id': 'p2', 'hops': [hop(0, 'a1', 40.0, -83.0), hop(1, 'c3', 40.0, -82.9)], 'observationIds': <String>[]},
+      ];
+      c.showPacket(LiveV2Packet.fromDetail(PacketDetail.fromV1(d)));
+      await tester.pump();
+      List<(int, int)> drawn() => [
+            for (final l in (tester.widget<CustomPaint>(find.descendant(of: find.byKey(const Key('live-map-paths')), matching: find.byKey(const Key('paths-lines')))).painter! as PathsPainter).legs)
+              if (!l.last) (l.n, l.slot),
+          ];
+      expect(drawn(), containsAll([(1, 0), (2, 1)]));
+      await tester.tap(find.byKey(const Key('path-chip-1')));
+      await tester.pump();
+      expect({for (final l in drawn()) l.$1}, {1});
+      await tester.tap(find.byKey(const Key('paths-all')));
+      await tester.pump(const Duration(seconds: 1));
+      expect({for (final l in drawn()) l.$1}, {1, 2});
+      await tester.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+
     testWidgets('Show on map: the packet is drawn as the focus with a Replay here action', (tester) async {
       final fake = FakeSse();
       final c = await pump(tester, fake, request: NetworkRequest.mapPacket('c4b06ee8fc39b187', region: 'cmh'), open: false);
       await tester.runAsync(settle);
       await tester.pump();
       expect(c.focus?.hash, 'c4b06ee8fc39b187');
+      expect(find.byKey(const Key('live-map-paths')), findsNothing, reason: 'its hops match several repeaters: no line to draw');
       expect(find.byKey(const Key('live-focus-card')), findsOneWidget);
       expect(find.textContaining('not placed'), findsOneWidget);
       final focus = tester.getRect(find.byKey(const Key('map-panel-live.focus')));

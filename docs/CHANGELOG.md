@@ -3,7 +3,23 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+156] — 2026-12-26 — Slow repeaters, old repeater firmware and room servers
+## [1.0.26+156] — 2026-12-26 — Every path on its own, slow repeaters
+
+### Paths
+
+- **Every path a packet took can be seen alone or together with the others, each in its own color with its number on the line.** The old map drew all
+  of them in one orange over each other. The same on a packet, a repeater (Paths through), a message (who relayed it, how it reached you) and a packet
+  picked on the Live map (`lib/core/path_model.dart`, `lib/ui/map/still/paths_layer.dart`, `paths_view.dart`).
+- "All paths" and one button per path stand over the map. A path alone shows its repeaters numbered in order, by name. A tap on a number or a dot on
+  the map picks that path or says which repeater it is and which paths use it.
+- Six paths have a color at once; the others are thin and gray until picked. Where two or three share a link they run side by side; from four on it is
+  one gray line that says "8 paths". A dashed line is a likely route.
+- A line stops where a repeater's place is not known, and runs on thinly to each observer that heard the packet and shows its place.
+- **Filter paths:** who heard it, number of hops, through which repeater, order. Facts under the map: most used, on most paths, longest, weakest.
+- "Likely" is said once for a path, and short IDs that match several repeaters in one plain line, last in the list.
+- The bundled map definition is the website's newest one (`symbols.path.multi`).
+
+### Repeaters, sheets and settings
 
 - **An answer that comes late still counts.** A repeater that needed more than about 10 seconds was asked up to three times for what it had
   already sent. The page takes the first answer now, whichever try it belongs to (`_tries` in `lib/radio/repeater_admin.dart`).

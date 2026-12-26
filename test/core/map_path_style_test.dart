@@ -50,4 +50,15 @@ void main() {
     final json = File('test/fixtures/map_v2/definition-v2-cmh.json').readAsStringSync();
     expect(MapPathStyle.of(MapDefinition.parse(json)), isNull);
   });
+
+  test('several paths: the bundled definition has the same colors and sizes as the app itself, and a broken block keeps them', () {
+    final json = File('assets/map/map-definition.json').readAsStringSync();
+    const own = MultiPathStyle();
+    for (final m in [MapPathStyle.of(MapDefinition.parse(json))!.multi, MultiPathStyle.parse(const {'colours': 'x', 'dash': [1], 'gapPx': 'y'})]) {
+      expect([m.light, m.dark, m.lightNumbers, m.darkNumbers, m.dash], [own.light, own.dark, own.lightNumbers, own.darkNumbers, own.dash]);
+      expect([m.lightOther, m.darkOther, m.lightStop, m.darkStop], [own.lightOther, own.darkOther, own.lightStop, own.darkStop]);
+      expect([m.otherWidthPx, m.stopRadiusPx, m.lastWidthPx, m.gapPx, m.sharedFrom, m.sharedWidthPx, m.underOpacity],
+          [own.otherWidthPx, own.stopRadiusPx, own.lastWidthPx, own.gapPx, own.sharedFrom, own.sharedWidthPx, own.underOpacity]);
+    }
+  });
 }
