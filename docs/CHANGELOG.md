@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.27+166] — 2026-12-26 — Messages written on the radio come into view
+
+- Chat: with a chat open at its newest message, a message written on the radio itself landed half under the text box. It now comes into view like any other.
+- QR scanner: "Paste a link instead" can be read over a bright camera picture.
+
 ## [1.0.26+165] — 2026-12-26 — Your quiet repeaters keep their name
 
 - My repeaters: a repeater of yours that the network has not heard yet opens with its name and "No observer has heard this node yet." It opened as "Node f5" with "not in this region".

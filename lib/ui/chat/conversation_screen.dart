@@ -325,6 +325,16 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
     }
   }
 
+  /// The stored chat changed: a delete, an Undo, or messages read from the radio's own history (what was written on the
+  /// radio itself comes this way). A person at the newest message stays at the newest one when a newer one came in.
+  void _onReloaded() {
+    final newest = _msgs.isEmpty ? null : _msgs.first.id, follow = !_hasNewer && _atBottom;
+    setState(_reloadInPlace);
+    if (follow && newest != null && _msgs.isNotEmpty && _msgs.first.id != newest && _msgs.any((m) => m.id == newest)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom(animate: true));
+    }
+  }
+
   /// After a delete or an Undo: the same stretch of the chat again, without what is gone.
   void _reloadInPlace() {
     final here = _msgs.where((m) => c.store.messages.get(m.id) != null).toList();
@@ -423,7 +433,7 @@ class _ConversationScreenState extends State<ConversationScreen> with WidgetsBin
       case ChatEventKind.messageAdded:
         if (e.convKey == widget.convKey && e.message != null) _onAdded(e.message!);
       case ChatEventKind.historyDeleted:
-        if (e.convKey == widget.convKey || e.convKey == null) setState(_reloadInPlace);
+        if (e.convKey == widget.convKey || e.convKey == null) _onReloaded();
       case ChatEventKind.conversationChanged:
       case ChatEventKind.systemChanged:
       case ChatEventKind.nodeDiscovered:
