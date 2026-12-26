@@ -358,6 +358,24 @@ void main() {
       expect(fieldText(tester, 'field-dutycycle'), '50');
     });
 
+    adminTest('a save that failed says why under the setting until it is read again', (tester) async {
+      final rig = await openAdmin(tester, h: 9000, setup: (r) => r.errorOncePrefix = 'set tx');
+      await openTool(tester, rig, 'more');
+      await tester.enterText(find.byKey(const Key('field-tx')), '20');
+      await save(tester, rig, 'setting:tx');
+      await tester.pump(const Duration(seconds: 30));
+      final why = find.byKey(const Key('problem-setting:tx'));
+      expect(tester.widget<Text>(why).data, startsWith('The repeater refused it'));
+      await refresh(tester, rig, 'setting:tx');
+      expect(why, findsNothing);
+      expect(fieldText(tester, 'field-tx'), rig.rep.prefs['tx']);
+      rig.radio.drop();
+      await tester.enterText(find.byKey(const Key('field-tx')), '21');
+      await save(tester, rig, 'setting:tx');
+      await tester.pump(const Duration(seconds: 30));
+      expect(tester.widget<Text>(why).data, 'Your radio disconnected before the repeater answered. Refresh to see what it has.');
+    });
+
     adminTest('observer uplink is read only: connections shown, credentials never', (tester) async {
       final rig = await openAdmin(tester, h: 9000, setup: (r) {
         r.isObserver = true;
