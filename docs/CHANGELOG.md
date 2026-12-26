@@ -3,8 +3,10 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased] — build 153
+## [1.0.26+153] — 2026-12-25 — The same buttons on every map, repeater temperature near freezing
 
+- **A repeater no longer shows 32 °F when its board cannot measure the cold.** Some boards answer 0 °C for anything below freezing. That
+  answer is left out: the battery shows, the temperature does not, and it is not sent to the repeater's page.
 - **Every map you can move has the main map's two buttons**, bottom right: Layers, and Show my location under it. New on neighbors, paths,
   My repeaters, contacts, the trace picker, a message's path, the position map and privacy zones. Coverage is off there until you switch it
   on, and one choice counts for all of them; the main map keeps its own (`lib/ui/map/page_map_controls.dart`, page id `maps`).

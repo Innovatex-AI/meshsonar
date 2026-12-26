@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'crypto.dart' show fromHex, toHex;
 import 'protocol.dart';
+import 'tools/lpp.dart' show lppNoTemperature;
 
 // ------------------------------------------------------------------ request encoders
 
@@ -222,6 +223,7 @@ class RepeaterTelemetry {
           v = bd.getUint16(at, Endian.big) / 100.0;
         case LppValue.typeTemperature:
           v = bd.getInt16(at, Endian.big) / 10.0;
+          if (lppNoTemperature(ch, v)) v = null;
         case LppValue.typeHumidity:
           v = lpp[at] / 2.0;
         case LppValue.typePressure:
