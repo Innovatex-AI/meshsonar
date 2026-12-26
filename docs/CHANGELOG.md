@@ -5,6 +5,9 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## Unreleased, for the build after 151
 
+- **Repeater page, Command line**: the keyboard stays open after a command. A command still waiting when you leave the page says "No answer
+  yet when you left the page.", not "Canceled."
+- **Repeater page**: no black box in the password field while logging in; the key rows show a key on iPhone, not a lock.
 - My repeaters: uptime is one short figure ("up 1 h", not "up 0 days 1h 0m 0s").
 - **Map with no internet behind the Wi-Fi, or bars and no data**: the map says "No connection. Only places you have already seen are
   drawn." and asks for one tile every 20 s, so it clears by itself. It only knew the phone's own word, and stayed blank without saying why
