@@ -3,6 +3,11 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+159] — 2026-12-26 — Trace maps
+
+- **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
+  ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
+
 ## [1.0.26+158] — 2026-12-26 — Path numbers, contact rules
 
 - **Path numbers read clearly on every color:** white or near black, whichever is at least 4.5 to 1. A stop's number is in the text color inside its
@@ -19,8 +24,6 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Map, a tapped repeater:** "Show all links on the map" folds the panel, so the links are in view; the panel stayed open over them. "Heard in N cells" is
   the number of measured cells at every zoom; it fell from 231 to 27 on zooming out. Signal labels no longer lie on each other. The panel's
   numbers have their thousands comma, and an open panel no longer says "tap to expand".
-- **A route that goes out and back over the same repeaters** (Trace, Trace viewer, Path inspector) names each repeater once, with its numbers together
-  ("2, 10 · Name"), and no name covers another. These maps now draw a route the way every packet path is drawn.
 
 ## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
 
