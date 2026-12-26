@@ -124,7 +124,8 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 const SizedBox(height: Gap.m),
                 CupertinoButton(
                   key: const Key('scan-paste'),
-                  color: Colors.white24,
+                  // Solid enough to read over a bright camera picture as well as a dark one.
+                  color: const Color(0xE6383838),
                   minimumSize: const Size(double.infinity, 48),
                   onPressed: () {
                     Navigator.of(context).pop();
