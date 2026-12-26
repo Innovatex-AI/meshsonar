@@ -27,6 +27,7 @@ import 'package:meshsonar/ui/map/coverage_map.dart';
 import 'package:meshsonar/ui/map/coverage_tiles_layer.dart';
 import 'package:meshsonar/ui/map/legend_sheet.dart';
 import 'package:meshsonar/ui/map/sheets/coverage_cell_sheet.dart';
+import 'package:meshsonar/ui/map/sheets/coverage_summary_sheet.dart';
 import 'package:meshsonar/ui/theme.dart';
 
 import '../fakes.dart';
@@ -181,6 +182,14 @@ void main() {
       expect(find.text('2 measured cells'), findsOneWidget);
       expect(find.textContaining('not a measurement'), findsOneWidget);
       expect(coverageCellSummary(predicted, _meta), 'Predicted good  ·  about +6.5 dB');
+    });
+
+    test('a whole area: short enough for the folded panel', () {
+      CoverageSummaryInfo of({CoverageSummarySide? m, CoverageSummarySide? p}) => CoverageSummaryInfo(h3: 'x', res: 8, childCells: 343, measured: m, predicted: p);
+      expect(coverageSummaryLine(of(m: const CoverageSummarySide(cells: 48, band: 3, snrMean: 6.31, share: 0.14))), '14% driven  ·  +6.3 dB');
+      expect(coverageSummaryLine(of(m: const CoverageSummarySide(cells: 1, band: 0, share: 0.14))), '14% driven');
+      expect(coverageSummaryLine(of(p: const CoverageSummarySide(cells: 9, band: 3, share: 0.5))), 'Predicted, not measured');
+      expect(coverageSummaryLine(of()), 'Nothing measured here yet');
     });
 
     test('summaries for No reply and an empty answer', () {

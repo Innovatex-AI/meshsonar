@@ -50,6 +50,7 @@ import '../../design/app_haptics.dart';
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/sheet_detents.dart' show formSheetDetents;
+import '../../design/show_answer.dart';
 import '../../design/state_views.dart';
 import '../../design/tokens.dart';
 import '../../map/layers/plan_overlay.dart' show PlanLinkVerdict, PlanOverlayLink;
@@ -180,6 +181,12 @@ class LinkModeBodyState extends State<LinkModeBody> {
   PlanDirection _direction = PlanDirection.both;
   bool _loading = false;
   PlanResult<PlanLinkResult>? _res;
+
+  /// The pair the map was last moved for.
+  String? _framed;
+
+  /// The verdict in a sentence.
+  final _answerKey = GlobalKey();
   PlanLinkRequest? _resReq;
   String? _resKey, _askedKey;
   int _seq = 0;
@@ -370,6 +377,14 @@ class LinkModeBodyState extends State<LinkModeBody> {
     if (res.ok) {
       final v = res.data!.verdict;
       unawaited(v == PlanVerdict.likely ? AppHaptics.success() : AppHaptics.warning());
+    }
+    showAnswer(this, _answerKey);
+    // A new pair with an end off the map (one picked from the network is often miles away): show the whole line.
+    if (_framed != pk) {
+      _framed = pk;
+      final view = ctx.visibleBounds();
+      bool off(PlanPoint p) => view != null && (p.lat < view.south || p.lat > view.north || p.lon < view.west || p.lon > view.east);
+      if (off(r.a) || off(r.b)) ctx.fitMap([r.a, r.b]);
     }
     _publish();
   }
@@ -589,16 +604,14 @@ class LinkModeBodyState extends State<LinkModeBody> {
     final units = AppScope.unitsOf(context);
     final nodes = ctx.controller.nodes;
     if (nodes.length < 2) {
-      // One spot short of a link (an empty plan shows the planner's first-run card instead). The list of spots below
-      // has "Add from the network"; this offers the spot itself.
-      return AppEmptyView(
-        key: const Key('plan-mode-link'),
-        symbol: AppSymbols.route,
-        title: nodes.isEmpty ? 'Add two spots to check a link' : 'Add one more spot to check a link',
-        message: 'A spot on the map, or a repeater from the network.',
-        actionLabel: 'Add a spot',
-        onAction: ctx.addSpot,
-      );
+      // One spot short of a link (an empty plan shows the planner's first-run card instead): both ways to add the other end, in view
+      // without scrolling.
+      return Column(key: const Key('plan-mode-link'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(nodes.isEmpty ? 'Add two spots to check a link' : 'Add one more spot to check a link', style: t.textTheme.bodyLarge),
+        const SizedBox(height: Gap.xs),
+        _button(key: const Key('link-add-spot'), label: 'Add a spot', symbol: AppSymbols.plus, filled: true, onPressed: ctx.addSpot),
+        _button(key: const Key('link-add-network'), label: 'Add from the network', symbol: AppSymbols.antenna, onPressed: ctx.openNodePicker),
+      ]);
     }
     final km = _km;
     final req = _request;
@@ -713,7 +726,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
         ),
       // Build 76: the verdict in a plain sentence with the next step, before any dB figure.
       if (v != null)
-        Text(
+        KeyedSubtree(key: _answerKey, child: Text(
           switch (v) {
             PlanVerdict.likely => 'These two should hear each other.',
             PlanVerdict.marginal => 'It may work some of the time. A higher antenna on either end helps.',
@@ -721,7 +734,7 @@ class LinkModeBodyState extends State<LinkModeBody> {
           },
           key: const Key('link-plain'),
           style: t.textTheme.bodyLarge,
-        ),
+        )),
       // ---- what to change, in plain words (round 4 P-U4); the figures are under "The numbers".
       // Only when the link does not already work: "Works" and "raise it" side by side contradict each other.
       if (notWorking && (raise > 0 || ridge != null)) _header(context, 'What to change'),

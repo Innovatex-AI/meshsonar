@@ -1142,8 +1142,9 @@ class _CoverageMapState extends State<CoverageMap> {
       final cv2 = widget.coverageV2;
       return MapInfoPanel(
         key: ValueKey('info-panel-summary-${v2.h3}'),
-        title: 'Coverage summary',
+        title: 'This area', // as "This cell" close by: short, so the figures beside it stand in full
         summary: _linkBusy ? 'Loading…' : (_linkError ?? coverageSummaryLine(_summaryInfo)),
+        line: !_linkBusy && _linkError == null && _summaryInfo != null ? '' : null, // the card has the same figures in words
         busy: _linkBusy,
         body: CoverageSummarySheet(
           info: _summaryInfo,

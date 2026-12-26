@@ -446,13 +446,14 @@ class PacketDetailBody extends StatelessWidget {
     // No repeater on any path: what is left to show is the line from a known sender to who heard it, if there is one.
     final none = total == 0, map = !none || packetItemsOf(d, observerPlaces, nodes).any((p) => p.legs().isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (d.paths.isNotEmpty)
+      if (d.paths.isNotEmpty && !(none && d.type == 9))
         PacketPathsView(
           key: ValueKey('packet-paths-${d.hash}'),
           d: d,
           places: observerPlaces,
           nodes: nodes,
         ),
+      if (none && (d.type == 9 || d.paths.isEmpty)) const SizedBox(height: Gap.s), // off the line under the last observer
       if (none && d.type == 9)
         const PacketNote('Heard before a repeater passed it on.', key: Key('packet-no-hops'))
       else if (none && d.paths.isEmpty)

@@ -190,7 +190,8 @@ void main() {
     expect(find.byKey(const Key('trace-hop-1')), findsNothing);
     for (var i = 0; i < 7; i++) {
       await openAddHop(tester);
-      await tester.tap(find.byKey(Key('trace-pick-${cs[0].publicKeyHex.substring(0, 8)}')));
+      expect(find.byKey(Key('trace-pick-${cs[i % 2].publicKeyHex.substring(0, 8)}')), findsNothing, reason: 'the path stands there: not the next hop');
+      await tester.tap(find.byKey(Key('trace-pick-${cs[(i + 1) % 2].publicKeyHex.substring(0, 8)}')));
       await tester.pumpAndSettle();
     }
     expect(find.byKey(const Key('trace-hop-7')), findsOneWidget);
@@ -250,6 +251,7 @@ void main() {
     expect(find.text('No answer'), findsNothing, reason: 'one lost packet: it asks again');
     await advance(tester, 6);
     expect(find.text('No answer'), findsOneWidget);
+    expect(find.text('No answer').hitTestable(), findsOneWidget, reason: 'the answer comes into view');
     expect(find.textContaining('off or out of range'), findsOneWidget);
     expect(find.textContaining('Try a shorter path'), findsOneWidget);
     expect(find.byKey(const Key('trace-save')), findsNothing);

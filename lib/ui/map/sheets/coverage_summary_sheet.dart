@@ -10,12 +10,12 @@ import '../coverage_bands.dart';
 import 'coverage_cell_sheet.dart' show CoverageBandSwatch;
 import '../map_layers.dart' show formatSnrShort;
 
-/// One line for the panel header.
+/// One line for the panel header, short enough to stand in full beside "This area" on a phone; the sheet has the rest.
 String coverageSummaryLine(CoverageSummaryInfo? info) {
   final m = info?.measured;
   if (info == null) return 'Coverage summary';
-  if (m == null) return info.predicted == null ? 'Nothing measured or predicted here yet' : 'Predicted only  ·  not measured';
-  return 'Summary of ${m.cells} measured ${m.cells == 1 ? 'cell' : 'cells'}${m.snrMean == null ? '' : '  ·  average ${formatSnrShort(m.snrMean!)} dB'}  ·  ${coverageSharePct(m.share)} driven';
+  if (m == null) return info.predicted == null ? 'Nothing measured here yet' : 'Predicted, not measured';
+  return '${coverageSharePct(m.share)} driven${m.snrMean == null ? '' : '  ·  ${formatSnrShort(m.snrMean!)} dB'}';
 }
 
 class CoverageSummarySheet extends StatelessWidget {
@@ -39,7 +39,10 @@ class CoverageSummarySheet extends StatelessWidget {
         Expanded(child: Text(meta.labelOf(b), style: t.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
       ]),
     );
-    return Column(
+    return Padding(
+      // As the cell's own card (coverage_cell_sheet.dart): the panel gives its body no margins.
+      padding: const EdgeInsets.fromLTRB(Gap.l, 0, Gap.l, Gap.m),
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -70,6 +73,7 @@ class CoverageSummarySheet extends StatelessWidget {
             child: FilledButton.tonalIcon(key: const Key('coverage-summary-zoom-in'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)), onPressed: onZoomIn, icon: const Icon(Icons.zoom_in_rounded), label: const Text('Zoom in to the cells')),
           ),
       ],
+      ),
     );
   }
 }

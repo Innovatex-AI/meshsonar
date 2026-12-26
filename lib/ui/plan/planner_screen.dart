@@ -369,9 +369,16 @@ class PlannerScreenState extends State<PlannerScreen> {
       _focus(c.nodes.single.point, zoom: 13);
       return;
     }
+    _fit([for (final n in c.nodes) n.point]);
+  }
+
+  /// Shows all of [points] on the part of the map above the sheet.
+  void _fit(List<PlanPoint> points) {
+    // Clear of the pills at the top (a pin stands above its point) and of the round buttons on the right, where there is room for that.
+    final roomy = _available - _mapSheetHeight > 340;
     _camera(() => _view.map.fitCamera(CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints([for (final n in c.nodes) LatLng(n.lat, n.lon)]),
-          padding: EdgeInsets.fromLTRB(48, MediaQuery.paddingOf(context).top + 96, 48, _mapSheetHeight + 48),
+          bounds: LatLngBounds.fromPoints([for (final p in points) LatLng(p.lat, p.lon)]),
+          padding: EdgeInsets.fromLTRB(48, MediaQuery.paddingOf(context).top + (roomy ? 140 : 96), roomy ? 84 : 48, _mapSheetHeight + (roomy ? 28 : 48)),
           maxZoom: 15,
         )));
   }
@@ -787,6 +794,7 @@ class PlannerScreenState extends State<PlannerScreen> {
         selectNode: _select,
         setOverlay: _setModeOverlay,
         focusMap: _focus,
+        fitMap: _fit,
         visibleBounds: _visibleBounds,
         hooks: _hooks,
         intent: _intent,
@@ -1137,13 +1145,29 @@ class PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  /// The first-run card (round 4 P-U2): what the tab is for in one sentence, and the three jobs it does. The first is the
-  /// one-tap start (plan §4.5 item 8): a spot where the phone is, or the map centre without a position, then its coverage.
+  /// The first-run card (round 4 P-U2): what the tab is for in one sentence, and the three jobs it does, the open tool's own
+  /// question first. The coverage one is a one-tap start (plan §4.5 item 8): a spot where the phone is, or the map centre, then its coverage.
   Widget _firstRun(BuildContext context) {
     final t = Theme.of(context);
     final fix = _s.phoneFix;
     final placed = fix != null || !_s.noRegionYet;
     ButtonStyle tall(ButtonStyle? s) => (s ?? const ButtonStyle()).copyWith(minimumSize: WidgetStateProperty.all(const Size.fromHeight(Hit.min + 8)));
+    Widget job(String key, AppSymbol symbol, String label, VoidCallback onPressed, {required bool main}) {
+      final icon = AppSymbolIcon(symbol, size: 18), text = Text(label, textAlign: TextAlign.center);
+      return main
+          ? FilledButton.icon(key: Key(key), style: tall(FilledButton.styleFrom()), onPressed: onPressed, icon: icon, label: text)
+          : OutlinedButton.icon(key: Key(key), style: tall(OutlinedButton.styleFrom()), onPressed: onPressed, icon: icon, label: text);
+    }
+
+    final link = _mode == PlanModeId.link;
+    final two = job('plan-quick-network', AppSymbols.route, 'Will two places connect?', _quickLink, main: link);
+    // Without a position for the phone (location off or still coming) it is still one tap to a result, from the map's centre.
+    final reach = [
+      job(fix != null ? 'plan-quick-here' : 'plan-quick-centre', AppSymbols.antenna, 'How far would a radio here reach?', fix != null ? _quickHere : _quickCentre, main: !link),
+      if (fix == null)
+        const PlanLine(AppSymbols.location, 'Without your location this starts from the middle of the map. Allow location to start from where you are.',
+            key: Key('plan-quick-no-location')),
+    ];
     return Column(key: const Key('plan-first-run'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Plan where a repeater could go and check it before you climb.', style: t.textTheme.bodyLarge),
       const SizedBox(height: Gap.m),
@@ -1157,35 +1181,9 @@ class PlannerScreenState extends State<PlannerScreen> {
           label: const Text('Choose a region', textAlign: TextAlign.center),
         ),
         const PlanLine(AppSymbols.location, 'Or allow location to start from where you are.', key: Key('plan-quick-no-region')),
-      ] else if (fix != null)
-        FilledButton.icon(
-          key: const Key('plan-quick-here'),
-          style: tall(FilledButton.styleFrom()),
-          onPressed: _quickHere,
-          icon: const AppSymbolIcon(AppSymbols.antenna, size: 18),
-          label: const Text('How far would a radio here reach?', textAlign: TextAlign.center),
-        )
-      else ...[
-        // No position for the phone yet (location off or still coming): still one tap to a result, from the map's centre.
-        FilledButton.icon(
-          key: const Key('plan-quick-centre'),
-          style: tall(FilledButton.styleFrom()),
-          onPressed: _quickCentre,
-          icon: const AppSymbolIcon(AppSymbols.antenna, size: 18),
-          label: const Text('How far would a radio here reach?', textAlign: TextAlign.center),
-        ),
-        const PlanLine(AppSymbols.location, 'Without your location this starts from the middle of the map. Allow location to start from where you are.',
-            key: Key('plan-quick-no-location')),
-      ],
-      if (placed) ...[
-        const SizedBox(height: Gap.s),
-        OutlinedButton.icon(
-          key: const Key('plan-quick-network'),
-          style: tall(OutlinedButton.styleFrom()),
-          onPressed: _quickLink,
-          icon: const AppSymbolIcon(AppSymbols.route, size: 18),
-          label: const Text('Will two places connect?', textAlign: TextAlign.center),
-        ),
+      ] else ...[
+        // The question of the tool that is open comes first, as the main button.
+        if (link) ...[two, const SizedBox(height: Gap.s), ...reach] else ...[...reach, const SizedBox(height: Gap.s), two],
         const SizedBox(height: Gap.s),
         OutlinedButton.icon(
           key: const Key('plan-quick-drive'),

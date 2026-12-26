@@ -130,7 +130,7 @@ void main() {
       expect(find.textContaining('Estimate: +'), findsWidgets);
       expect(find.textContaining('reaches East (Likely)'), findsOneWidget);
       expect(find.textContaining('Joins two separate parts of the mesh'), findsOneWidget);
-      expect(find.textContaining('from 83 candidates'), findsOneWidget);
+      expect(find.textContaining('from 83 places checked'), findsOneWidget);
       expect(find.textContaining('Calibrated on Columbus'), findsOneWidget);
       expect(st.overlayForTest.targets.map((t) => t.label), [for (var i = 1; i <= 10; i++) '#$i']);
       await drain(tester);
@@ -159,8 +159,8 @@ void main() {
       await openFindSites(tester, h);
       await tapIn(tester, find.byKey(const Key('sites-run')));
       await settle(tester);
-      expect(find.textContaining('Best 2 to build together: Spot 1 and Spot 3'), findsOneWidget);
-      expect(find.textContaining('Spot 1 joins through East'), findsOneWidget);
+      expect(find.textContaining('Best 2 to build together: #1 and #3'), findsOneWidget);
+      expect(find.textContaining('#1 joins through East'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const Key('sites-backup-abcdef01')), 300, scrollable: find.byType(Scrollable).last);
       expect(find.textContaining('If Hilltop goes down, 3 repeaters lose'), findsOneWidget);
       await tester.tap(find.byKey(const Key('sites-backup-abcdef01')));

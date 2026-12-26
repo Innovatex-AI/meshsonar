@@ -148,6 +148,9 @@ class PlanModeContext {
   /// Moves the planner's map to [at] (kept clear of the sheet).
   final void Function(PlanPoint at, {double? zoom}) focusMap;
 
+  /// Shows all of these points above the sheet.
+  final void Function(List<PlanPoint> points) fitMap;
+
   /// The part of the world above the sheet, or null before the map has laid out.
   final PlanBounds? Function() visibleBounds;
   final PlanModeHooks hooks;
@@ -174,6 +177,7 @@ class PlanModeContext {
     required this.selectNode,
     required this.setOverlay,
     required this.focusMap,
+    required this.fitMap,
     required this.visibleBounds,
     required this.hooks,
     required this.intent,

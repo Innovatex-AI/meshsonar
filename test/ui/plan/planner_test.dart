@@ -98,6 +98,16 @@ void main() {
       expect(find.byKey(const Key('plan-quick-here')), findsOneWidget, reason: 'the phone has a fix: one tap to a result');
       expect(find.text('How far would a radio here reach?'), findsWidgets);
       expect(find.text('Will two places connect?'), findsOneWidget);
+      // The open tool's own question is the main button: Line of sight asks for two places, Coverage for one.
+      double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+      expect(tester.widget(find.byKey(const Key('plan-quick-network'))), isA<FilledButton>());
+      expect(top('plan-quick-network'), lessThan(top('plan-quick-here')));
+      await tester.tap(find.byKey(const Key('planner-mode-coverage')));
+      await settle(tester);
+      expect(tester.widget(find.byKey(const Key('plan-quick-here'))), isA<FilledButton>());
+      expect(top('plan-quick-here'), lessThan(top('plan-quick-network')));
+      await tester.tap(find.byKey(const Key('planner-mode-link')));
+      await settle(tester);
       expect(find.text('Where should I drive next?'), findsOneWidget);
       expect(find.byKey(const Key('plan-quick-network')), findsOneWidget);
       expect(find.byKey(const Key('plan-quick-drive')), findsOneWidget);
