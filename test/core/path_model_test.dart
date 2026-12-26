@@ -75,6 +75,17 @@ void main() {
     expect((got[0].x - got[1].x).abs() + (got[0].y - got[1].y).abs(), greaterThan(24));
   });
 
+  test('numbers of paths on very short links stand clear of each other', () {
+    PathLeg leg(int n) => PathLeg(0, n * 6.0, 4, n * 6.0 + 10, n: n, slot: n - 1);
+    final got = chipSpots([for (var n = 1; n <= 5; n++) leg(n)], (lat, lon) => (x: lon, y: lat));
+    expect(got, hasLength(5));
+    for (final a in got) {
+      for (final b in got) {
+        if (a.n != b.n) expect((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y), greaterThan(400));
+      }
+    }
+  });
+
   test('a whole path in words: likely once, and short IDs that match several repeaters in one line', () {
     expect(pathWords(['Likely Scooter', 'Likely Ridge']).names, ['Scooter', 'Ridge']);
     expect(pathWords(['Likely Scooter', 'Likely Ridge']).likely, isTrue);
