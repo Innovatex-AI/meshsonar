@@ -299,6 +299,21 @@ void main() {
       expect(find.byKey(const Key('new-password')), findsOneWidget);
     });
 
+    adminTest('a password whose answer is lost says what to do: it cannot be read', (tester) async {
+      final rig = await openAdmin(tester, setup: (r) => r.dropOncePrefix = 'password ');
+      await tapTab(tester, 'settings');
+      await openTool(tester, rig, 'admin-password');
+      await tester.enterText(find.byType(EditableText).first, 'fixture-two');
+      await tapKey(tester, 'page-save');
+      await pumpUntilFound(tester, find.textContaining('Save again to be sure.'), rounds: 400);
+      expect(find.text('No answer. It has the old password or the new one. Save again to be sure.'), findsWidgets);
+      await tapKey(tester, 'page-save');
+      await answered(tester, rig);
+      await pumpUntilFound(tester, find.text('Password saved.'));
+      expect(rig.rep.received.where((c) => c == 'password fixture-two').length, 2);
+      expect(rig.controller.session.toString(), contains('admin: true'));
+    });
+
     adminTest('network settings: path hash size and default region', (tester) async {
       final rig = await openAdmin(tester);
       await openTool(tester, rig, 'network');

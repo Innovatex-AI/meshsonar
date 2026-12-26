@@ -858,6 +858,8 @@ class RepeaterAdminController extends ChangeNotifier {
     final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
     return switch (r.outcome) {
       ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
+      // A password cannot be read, and the same one twice does no harm.
+      ApplyOutcome.unverified when def.secret => const ActionResult(false, 'No answer. It has the old password or the new one. Save again to be sure.'),
       ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
       ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
       ApplyOutcome.rejected => ActionResult(false, 'The $kind refused it: ${r.replyText ?? 'error'}'),
