@@ -54,13 +54,14 @@ void main() {
     expect(find.text('1 of 4 hops have no position: listed, not drawn.'), findsOneWidget);
   });
 
-  testWidgets('connect false (repeaters that relayed it): no line and no numbers', (t) async {
+  testWidgets('connect false (repeaters that relayed it): no line, no numbers and no key', (t) async {
     useLive();
     await _open(t, nodes, connect: false);
     expect(find.byKey(const Key('path-lines-solid')), findsNothing);
     expect(find.byKey(const Key('path-lines-dashed')), findsNothing);
     expect(find.text('Ridge'), findsOneWidget);
-    expect(find.byKey(const Key('path-key')), findsNothing, reason: 'no numbers and no line, so no key that explains them');
+    // no key either: it would speak of numbered hops and lines
+    expect(find.byKey(const Key('path-key')), findsNothing);
     expect(find.byKey(const Key('path-map-missing')), findsOneWidget);
   });
 
