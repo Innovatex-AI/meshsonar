@@ -8,8 +8,10 @@ import '../../app/app_state.dart';
 import '../../core/startup_location.dart';
 
 /// The fallback centre for a map with nothing of its own (no position, no pings): the viewed region's centre, else
-/// the hub's middle; null = whole world. (The phone itself is supplied as the map's position, see [idleMapPosition].)
+/// the hub's middle; null = the whole lower 48 and southern Canada, also while no region is picked on the regions' own
+/// server: the middle of 559 regions is a place nobody asked for. (The phone itself is supplied as the map's position, see [idleMapPosition].)
 LatLng? viewedRegionCenter(AppState s) {
+  if (s.noRegionYet) return null;
   final m = s.mapStart;
   final start = m.kind == MapStartKind.phone
       ? mapStartFor(phone: null, viewing: s.viewingRegion, viewingIsManual: s.viewingIsManual, viewingRemembered: true, index: s.regionIndex)

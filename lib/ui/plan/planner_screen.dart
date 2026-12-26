@@ -72,6 +72,7 @@ import '../map/map_layers.dart' show PingColorMode;
 import '../map/layers/repeater_map_source.dart';
 import '../map/main_map_focus.dart' show MainMapFocus;
 import '../map/region_center.dart' show idleMapPosition, viewedRegionBounds, viewedRegionCenter;
+import '../region/region_switcher.dart' show showRegionSwitcher;
 import '../nodes/node_actions.dart' show shellControllerFor;
 import '../shell/shell_controller.dart';
 import 'modes/footprint_layer.dart' show PlanFootprintController, PlanFootprintLayer, PlanFootprintScope;
@@ -1141,11 +1142,22 @@ class PlannerScreenState extends State<PlannerScreen> {
   Widget _firstRun(BuildContext context) {
     final t = Theme.of(context);
     final fix = _s.phoneFix;
+    final placed = fix != null || !_s.noRegionYet;
     ButtonStyle tall(ButtonStyle? s) => (s ?? const ButtonStyle()).copyWith(minimumSize: WidgetStateProperty.all(const Size.fromHeight(Hit.min + 8)));
     return Column(key: const Key('plan-first-run'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('Plan where a repeater could go and check it before you climb.', style: t.textTheme.bodyLarge),
       const SizedBox(height: Gap.m),
-      if (fix != null)
+      if (!placed) ...[
+        // Neither a position nor a region: the map shows no place to plan at, and every estimate would be refused.
+        FilledButton.icon(
+          key: const Key('plan-quick-region'),
+          style: tall(FilledButton.styleFrom()),
+          onPressed: () => unawaited(showRegionSwitcher(context)),
+          icon: const AppSymbolIcon(AppSymbols.globe, size: 18),
+          label: const Text('Choose a region', textAlign: TextAlign.center),
+        ),
+        const PlanLine(AppSymbols.location, 'Or allow location to start from where you are.', key: Key('plan-quick-no-region')),
+      ] else if (fix != null)
         FilledButton.icon(
           key: const Key('plan-quick-here'),
           style: tall(FilledButton.styleFrom()),
@@ -1165,25 +1177,27 @@ class PlannerScreenState extends State<PlannerScreen> {
         const PlanLine(AppSymbols.location, 'Without your location this starts from the middle of the map. Allow location to start from where you are.',
             key: Key('plan-quick-no-location')),
       ],
-      const SizedBox(height: Gap.s),
-      OutlinedButton.icon(
-        key: const Key('plan-quick-network'),
-        style: tall(OutlinedButton.styleFrom()),
-        onPressed: _quickLink,
-        icon: const AppSymbolIcon(AppSymbols.route, size: 18),
-        label: const Text('Will two places connect?', textAlign: TextAlign.center),
-      ),
-      const SizedBox(height: Gap.s),
-      OutlinedButton.icon(
-        key: const Key('plan-quick-drive'),
-        style: tall(OutlinedButton.styleFrom()),
-        onPressed: () {
-          unawaited(AppHaptics.selection());
-          _startMode(PlanModeId.whereToDrive, null);
-        },
-        icon: const AppSymbolIcon(AppSymbols.car, size: 18),
-        label: const Text('Where should I drive next?', textAlign: TextAlign.center),
-      ),
+      if (placed) ...[
+        const SizedBox(height: Gap.s),
+        OutlinedButton.icon(
+          key: const Key('plan-quick-network'),
+          style: tall(OutlinedButton.styleFrom()),
+          onPressed: _quickLink,
+          icon: const AppSymbolIcon(AppSymbols.route, size: 18),
+          label: const Text('Will two places connect?', textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: Gap.s),
+        OutlinedButton.icon(
+          key: const Key('plan-quick-drive'),
+          style: tall(OutlinedButton.styleFrom()),
+          onPressed: () {
+            unawaited(AppHaptics.selection());
+            _startMode(PlanModeId.whereToDrive, null);
+          },
+          icon: const AppSymbolIcon(AppSymbols.car, size: 18),
+          label: const Text('Where should I drive next?', textAlign: TextAlign.center),
+        ),
+      ],
     ]);
   }
 
