@@ -170,8 +170,8 @@ void main() {
     expect(h.lc.reachCalls, [k('c')]);
     expect(h.lc.cellCalls, isEmpty, reason: 'the cell under the repeater must not take the tap');
     expect(find.text('Charlie'), findsOneWidget);
-    expect(find.text('No MeshSonar drive has heard it yet'), findsNothing);
-    expect(find.text('Heard in 2 cells'), findsOneWidget);
+    expect(find.text('Not heard yet'), findsNothing);
+    expect(find.text('2 cells'), findsOneWidget);
   }, skip: skip);
 
   testWidgets('tap a cell: lines to the repeaters heard there, SNR labels, a chip, and the sheet', (tester) async {
@@ -231,7 +231,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(h.lc.reachCalls, [k('a')]);
     expect(find.byKey(const Key('link-lines')), findsOneWidget);
-    expect(find.text('Heard in 2 cells'), findsOneWidget);
+    expect(find.text('2 cells'), findsOneWidget);
     expect(find.text('+2.5 dB'), findsOneWidget);
     expect(find.text('-6.0 dB'), findsOneWidget);
     await tester.tap(find.byKey(const Key('info-panel-header')));
@@ -278,7 +278,7 @@ void main() {
       await tester.tapAt(screenOf(tester, centre.lat + 0.01, centre.lon));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Heard in 1,200 cells'), findsOneWidget, reason: 'hexagons of size $res');
+      expect(find.text('1,200 cells'), findsOneWidget, reason: 'hexagons of size $res');
       final boxes = [for (final e in find.text('+2.5 dB').evaluate()) tester.getRect(find.byWidget(e.widget))];
       expect(boxes, isNotEmpty);
       for (var a = 0; a < boxes.length; a++) {
@@ -306,7 +306,7 @@ void main() {
     await tester.tapAt(screenOf(tester, centre.lat + 0.01, centre.lon));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('No MeshSonar drive has heard it yet'), findsOneWidget);
+    expect(find.text('Not heard yet'), findsOneWidget);
     expect(find.byKey(const Key('link-lines')), findsNothing);
     await tester.tap(find.byKey(const Key('info-panel-header')));
     await tester.pumpAndSettle();

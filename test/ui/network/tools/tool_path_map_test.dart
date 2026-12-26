@@ -16,6 +16,7 @@ import 'package:meshsonar/core/v1/tools_api.dart';
 import 'package:meshsonar/core/v1/v1_client.dart' show resetV1NotLive;
 import 'package:meshsonar/ui/map/active_map_definition.dart';
 import 'package:meshsonar/ui/map/still/path_layer.dart';
+import 'package:meshsonar/ui/map/still/paths_layer.dart';
 import 'package:meshsonar/ui/map/still/still_nodes.dart';
 import 'package:meshsonar/ui/network/tools/path_inspector_screen.dart';
 import 'package:meshsonar/ui/network/tools/tool_path_spec.dart';
@@ -76,7 +77,7 @@ void main() {
       expect(s.hops.first.name, 'KE9EJF');
       expect(s.hops.first.certainty, PathCertainty.certain);
       expect(s.unplaced.single.name, 'Gone');
-      expect(s.links, isEmpty);
+      expect(PathLayer.itemOf(s).legs(), isEmpty);
     });
 
     test('a hop the server did not name is found by prefix: one match certain, several likely (nearest the hop before), none unplaced', () {
@@ -101,7 +102,7 @@ void main() {
         ToolHopInput(prefix: 'a1', node: const ToolNode(key: kA1, name: 'A'), sure: true),
         ToolHopInput(prefix: '3f', node: const ToolNode(key: kRoom, name: 'R'), sure: false),
       ], nodes);
-      expect(s.links.single.certainty, PathCertainty.likely);
+      expect(PathLayer.itemOf(s).legs().single.sure, isFalse);
       expect(unplacedListText(toolPathSpec([const ToolHopInput(prefix: 'dd'), const ToolHopInput(prefix: 'ee')], nodes)), '1 · Unknown repeater, 2 · Unknown repeater');
     });
   });
@@ -141,10 +142,10 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const Key('path-map-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-2')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-1')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-2')), findsOneWidget);
       // hopScore 0.74 / 0.23 are under 0.99: both likely, so the line is dashed
-      expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
+      expect((tester.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs.single.dashed, isTrue);
       expect(find.byKey(const Key('path-key')), findsOneWidget);
       expect(find.byKey(const Key('path-map-unplaced')), findsNothing);
       expect(find.byKey(const Key('preview-repeaters')), findsOneWidget);
@@ -155,8 +156,8 @@ void main() {
       await _pump(tester, PathInspectorScreen(baseUrl: base, regionSlug: 'cmh', initialHops: 'a1 3f', nodes: [nodes.first]));
       await tester.pump();
       await tester.pump();
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-2')), findsNothing);
+      expect(find.byKey(const Key('path-pin-1')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-2')), findsNothing);
       expect(find.text('1 of 2 hops have no position: listed, not drawn.'), findsOneWidget);
       expect(find.textContaining('Not drawn: 2 · IN.MAR.I70.Dvsn.Obsvr.R'), findsOneWidget);
     });
@@ -189,11 +190,11 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const Key('trace-map')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-2')), findsOneWidget);
-      expect(find.byKey(const Key('path-disc-3')), findsNothing);
+      expect(find.byKey(const Key('path-pin-1')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-2')), findsOneWidget);
+      expect(find.byKey(const Key('path-pin-3')), findsNothing);
       // 3f has two matches: likely, so the 1-2 link is dashed
-      expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
+      expect((tester.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs.single.dashed, isTrue);
       expect(find.text('1 of 3 hops have no position: listed, not drawn.'), findsOneWidget);
       expect(find.textContaining('Not drawn: 3 · Unknown repeater'), findsOneWidget);
     });
@@ -212,7 +213,7 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('trace-hop-1')), matching: find.text('Likely Three-F')), findsOneWidget);
       expect(find.text('The only one here that fits'), findsOneWidget);
       expect(find.text('Unclear which repeater'), findsNothing);
-      expect(find.byKey(const Key('path-lines-dashed')), findsOneWidget);
+      expect((tester.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs.every((l) => l.dashed), isTrue);
 
       hop['candidates'] = [fits('1', 'Three-F'), fits('2', 'Three-F two')];
       hop['candidatesTotal'] = 5;

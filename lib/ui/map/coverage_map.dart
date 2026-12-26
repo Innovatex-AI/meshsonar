@@ -1125,7 +1125,7 @@ class _CoverageMapState extends State<CoverageMap> {
     final n = set?.ends.length ?? 0;
     if (_panelPoint != null) {
       if (_reachTotals == null) return roleLine(_panelPoint!);
-      return _reachCells == 0 ? 'No MeshSonar drive has heard it yet' : 'Heard in ${formatInt(_reachCells)} ${_reachCells == 1 ? 'cell' : 'cells'}';
+      return _reachCells == 0 ? 'Not heard yet' : '${formatInt(_reachCells)} ${_reachCells == 1 ? 'cell' : 'cells'}';
     }
     final c = _panelCell?.cell;
     if (set == null) return c == null ? 'Coverage cell' : '${c.heard} of ${c.pings} pings heard';
@@ -1240,6 +1240,8 @@ class _CoverageMapState extends State<CoverageMap> {
       title: p?.name ?? 'Coverage cell',
       badge: p != null && (_appOrNull()?.ownsRadio(p.key) ?? false) ? const OwnedByYouChip() : null,
       summary: _panelSummary(),
+      // Beside a long repeater name the header has room for "19 cells"; the open panel has the name in full.
+      line: p == null ? null : _linkError == null ? p.name : '${p.name}: $_linkError',
       busy: _linkBusy,
       body: body,
       onFit: canFit ? _fitLinks : null,

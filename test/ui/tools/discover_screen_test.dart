@@ -132,7 +132,7 @@ void main() {
     await simScan(tester);
     expect(find.byKey(const Key('path-key')), findsNothing, reason: 'separate nodes have no hops and no lines to explain');
     expect(find.byKey(const Key('path-disc-1')), findsOneWidget);
-    expect(find.byKey(const Key('path-lines-solid')), findsNothing);
+    expect(find.byKey(const Key('paths-lines')), findsNothing);
     expect(rig, isNotNull);
     await tester.pumpWidget(const SizedBox());
   });

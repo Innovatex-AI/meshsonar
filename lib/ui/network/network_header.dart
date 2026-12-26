@@ -189,7 +189,7 @@ Future<void> openPulseSheet(BuildContext context, String baseUrl) async {
   final state = pulseChipStateOf(pulse, summary);
   if (!context.mounted || state == PulseChipState.hidden) return;
   final open = [for (final e in pulse!.data) if (e.state == 'open') e];
-  await showAppSheet<void>(context, detents: const [0.5, 0.92], builder: (ctx, c) => _PulseSheet(events: open, state: state, controller: c));
+  await showAppSheet<void>(context, detents: open.isEmpty ? const [0.3, 0.92] : const [0.5, 0.92], builder: (ctx, c) => _PulseSheet(events: open, state: state, controller: c));
 }
 
 /// The one-line Network header. Heights: 48 pt line; every control is a 44 pt target.
