@@ -222,7 +222,7 @@ void main() {
       expect(find.byKey(const Key('device-on-dialog')), findsNothing);
       expect(h.state.settings.collectionOn('device'), isTrue);
       expect(h.settings.saved.toJson().containsKey('collection_off'), isFalse);
-      expect(find.textContaining('is on.'), findsWidgets);
+      expect(find.text('Phone and app details is on. ${contextDestinationLine(h.state)}'), findsOneWidget, reason: 'one line, not the whole policy');
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(h.state.settings.collectionOn('device'), isFalse);

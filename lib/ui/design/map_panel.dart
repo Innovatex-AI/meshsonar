@@ -185,19 +185,21 @@ class _TopLine extends RoundedRectangleBorder {
 /// leading, action, chevron, close). A body uses it to repeat the title in full only when the header had to cut it.
 bool mapPanelTitleFits(BuildContext context, {required double width, required String title, String? status, bool leading = false, bool action = false, bool close = false}) {
   final t = Theme.of(context);
-  final scaler = MediaQuery.textScalerOf(context);
-  double w(String text, TextStyle? style) {
-    final p = TextPainter(text: TextSpan(text: text, style: style), maxLines: 1, textDirection: TextDirection.ltr, textScaler: scaler)..layout();
-    final out = p.width;
-    p.dispose();
-    return out;
-  }
-
   // Row: 16 margin, [20 + 8 leading], title area, [action 48], 8 + 22 + 8 chevron, [close 48], 4 margin.
   final area = width - Layout.screenMargin - (leading ? 28 : 0) - (action ? kMapPanelRow : 0) - 38 - (close ? kMapPanelRow : 0) - 4;
   var room = area;
-  if (status != null) room -= 8 + w(status, t.textTheme.labelMedium).clamp(0.0, area * 0.6);
-  return w(title, t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)) <= room;
+  final wide = _oneLine(context, title, t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));
+  if (wide <= area * 0.5) return true; // a short title is never cut, see the header
+  if (status != null) room -= 8 + _oneLine(context, status, t.textTheme.labelMedium).clamp(0.0, area * 0.6);
+  return wide <= room;
+}
+
+/// The width of [text] on one line.
+double _oneLine(BuildContext context, String text, TextStyle? style) {
+  final p = TextPainter(text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)), maxLines: 1, textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))..layout();
+  final out = p.width;
+  p.dispose();
+  return out;
 }
 
 class MapPanel extends StatefulWidget {
@@ -448,7 +450,11 @@ class _MapPanelState extends State<MapPanel> {
           if (widget.leading != null) ...[SizedBox(width: 20, height: 20, child: Center(child: widget.leading)), const SizedBox(width: 8)],
           Expanded(
             child: LayoutBuilder(
-              builder: (context, box) => Row(
+              builder: (context, box) {
+                // A title of up to half the line is shown whole and the status takes the rest ("Ping at 01:57 · Heard 1 rep…", never "Ping at …").
+                final titleW = widget.badge != null ? double.infinity : _oneLine(context, widget.title, t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)).ceilToDouble();
+                final statusMax = titleW <= box.maxWidth * 0.5 ? box.maxWidth - titleW - 8 : box.maxWidth * 0.6;
+                return Row(
                 children: [
                   Flexible(
                     child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
@@ -457,12 +463,13 @@ class _MapPanelState extends State<MapPanel> {
                   if (widget.status != null) ...[
                     const SizedBox(width: 8),
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+                      constraints: BoxConstraints(maxWidth: statusMax),
                       child: DefaultTextStyle.merge(style: muted, maxLines: 1, overflow: TextOverflow.ellipsis, child: widget.status!),
                     ),
                   ],
                 ],
-              ),
+                );
+              },
             ),
           ),
           ?widget.action,
