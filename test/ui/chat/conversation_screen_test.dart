@@ -445,6 +445,52 @@ void main() {
       expect(find.byKey(const Key('conv-jump')), findsNothing);
     });
 
+    for (final keyboard in [false, true]) {
+      testWidgets('a message written on the radio itself comes into view${keyboard ? ', keyboard open' : ''} (real iPhone, 12-26)', (tester) async {
+        setSize(tester);
+        final ch = await kit.channel(1, 'Ohio');
+        for (var i = 0; i < 40; i++) {
+          kit.clockMs += 1000;
+          kit.incoming(ch, 'Ann', 'line $i', ts: kit.clockMs ~/ 1000);
+        }
+        kit.service.markRead(ch.convKey);
+        await open(tester, ch.convKey);
+        if (keyboard) {
+          tester.view.viewInsets = FakeViewPadding(bottom: 300 * tester.view.devicePixelRatio);
+          addTearDown(tester.view.resetViewInsets);
+        }
+        await tester.pumpAndSettle();
+        // From here on new messages grow the list downwards.
+        kit.clockMs += 1000;
+        kit.incoming(ch, 'Ann', 'while it is open', ts: kit.clockMs ~/ 1000);
+        await tester.pumpAndSettle();
+        final p = tester.state<ScrollableState>(find.descendant(of: find.byKey(const Key('conv-list')), matching: find.byType(Scrollable)).first).position;
+        expect(p.pixels, p.maxScrollExtent);
+        // The radio's history puts it straight into the store and says "read this chat again".
+        kit.clockMs += 1000;
+        final last = newest(ch.convKey);
+        final mine = ChatMessage(
+          id: 'written-on-the-radio',
+          seq: last.seq + 1,
+          radioId: last.radioId,
+          convKind: last.convKind,
+          convKey: last.convKey,
+          direction: Direction.outgoing,
+          tsSender: kit.clockMs ~/ 1000,
+          tsLocalMs: kit.clockMs,
+          text: 'from the radio',
+          state: MessageState.sent,
+          dedupeKey: 'written-on-the-radio',
+        );
+        kit.service.restoreMessages([mine]);
+        await tester.pump();
+        await tester.pumpAndSettle();
+        final row = find.textContaining('from the radio', findRichText: true);
+        expect(row, findsOneWidget);
+        expect(p.pixels, p.maxScrollExtent, reason: 'at the newest message before, at the newest one after');
+      });
+    }
+
     testWidgets('deleting and restoring a message far back leaves the chat where it is', (tester) async {
       setSize(tester);
       final ch = await kit.channel(1, 'Ohio');
