@@ -37,7 +37,18 @@ Future<Rig> rig({bool silent = false, bool wrongPasswordReplies = true, String g
   final s = RepeaterAdminSession(radio: link, keyHex: rep.keyHex, queue: q, delay: (d) async {});
   final c = RepeaterAdminController(session: s, title: 'Test Hill', vault: vault ?? AdminPasswordVault());
   var resets = 0;
-  final m = LoginSheetModel.forAdmin(c, resetRoute: () async => resets++);
+  // As room_bar.dart builds it.
+  final m = LoginSheetModel(
+    title: c.title,
+    keyHex: rep.keyHex,
+    queueAhead: () => c.queueAhead,
+    onCancel: c.cancelLogin,
+    resetRoute: () async => resets++,
+    attempt: (pw, {required guest, required route}) async {
+      await c.login(guest ? 'hello' : pw);
+      return c.loginOutcome ?? const LoginOutcome(LoginKind.other);
+    },
+  );
   return Rig(rep, link, q, c, m, () => resets);
 }
 

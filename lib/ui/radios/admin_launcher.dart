@@ -17,11 +17,13 @@ import '../../app/chat_wiring.dart' show ChatWiring;
 import '../../platform/biometric_gate.dart';
 import '../app.dart';
 import '../chat/conversation_screen.dart' show ConversationScreen;
-import '../../chat/models.dart' show Contact, ConvKey;
+import '../../chat/models.dart' show Contact, ContactType, ConvKey;
 import '../design/app_surfaces.dart';
 import 'repeater_admin/admin_controller.dart';
 import 'repeater_admin/repeater_dashboard_screen.dart';
 import 'rooms/room_bar.dart' show radioIdOf;
+import '../../radio/path_tools.dart' show PathRoute;
+import '../chat/chat_navigation.dart' show ChatNavigator;
 import '../chat/hop_names.dart';
 import '../contacts/path_manager_screen.dart';
 
@@ -43,10 +45,10 @@ void setAdminVaultForTest(AdminPasswordVault? v) => _vault = v;
 
 /// Names and full keys of the contacts, by the first bytes of a key.
 class _Lookup {
-  final List<({String key, String name})> contacts;
+  final List<({String key, String name, bool person})> contacts;
   const _Lookup(this.contacts);
 
-  ({String key, String name})? _only(String prefixHex) {
+  ({String key, String name, bool person})? _only(String prefixHex) {
     final p = prefixHex.toLowerCase();
     final hits = [for (final c in contacts) if (c.key.startsWith(p)) c];
     return hits.length == 1 ? hits.single : null;
@@ -61,10 +63,10 @@ class _Lookup {
 Future<_Lookup> _contacts(LinkRadioSession s) async {
   final chat = ChatWiring.controller.value, id = chat?.radioId;
   final kept = chat == null || id == null ? const <Contact>[] : chat.store.contacts.list(id);
-  if (kept.isNotEmpty) return _Lookup([for (final c in kept) (key: c.publicKey, name: c.displayName)]);
+  if (kept.isNotEmpty) return _Lookup([for (final c in kept) (key: c.publicKey, name: c.displayName, person: c.type == ContactType.companion)]);
   try {
     final l = await s.getContacts();
-    return _Lookup([for (final c in l.contacts) (key: c.publicKeyHex, name: c.name)]);
+    return _Lookup([for (final c in l.contacts) (key: c.publicKeyHex, name: c.name, person: c.type == AdvType.chat)]);
   } catch (_) {
     return const _Lookup([]);
   }
@@ -103,7 +105,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
   final book = ChatWiring.controller.value;
   final controller = RepeaterAdminController(
     // The radio's one shared remote-request queue (the firmware has a single pending slot for these requests, so the Tools'
-    // telemetry and this page must take turns). Three tries: along the saved path, along a path found again, by flood.
+    // telemetry and this page must take turns). A read has three tries: along the saved path, along a path found again, by flood.
     session: RepeaterAdminSession(
         radio: session,
         keyHex: keyHex,
@@ -118,6 +120,8 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     nameForPrefix: (p) => lookup.name(p) ?? hops.resolve(p).name,
     fullKeyForPrefix: lookup.fullKey,
     placeForPrefix: placeOf,
+    people: [for (final c in lookup.contacts) if (c.person) (key: c.key, name: c.name)]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+    addContact: book == null ? null : (k, n) => book.service.contacts.addByKey(k, name: n, type: isRoom ? ContactType.room : ContactType.repeater).then((_) {}),
     earlier: book == null || isRoom ? const [] : [
       for (final m in book.store.messages.page(ConvKey.dm(key.substring(0, 12))).messages.reversed)
         CommandLine(redactCommand(m.text.startsWith('> ') ? m.text.substring(2) : m.text), m.isOutgoing ? CommandLineKind.sent : CommandLineKind.reply, DateTime.fromMillisecondsSinceEpoch(m.tsLocalMs)),
@@ -146,6 +150,14 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
             resetRoute: () async {
               await session.resetContactPath(key);
             },
+            goDirect: chat == null || !inBook ? null : () => chat.service.contacts.setRoute(key, PathRoute(1, const [])),
+            openDetails: chat == null || !inBook
+                ? null
+                : (context) async {
+                    final nav = ChatNavigator(chat);
+                    await nav.openProfile(context, chat.store.contacts.get(chat.radioId!, key)!);
+                    nav.dispose();
+                  },
             openRoute: chat == null || contact == null && !inBook
                 ? null
                 : (context) async {

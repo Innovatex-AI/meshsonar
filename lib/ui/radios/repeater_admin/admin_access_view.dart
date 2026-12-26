@@ -1,240 +1,265 @@
-// Access: who may log in to this repeater (the access list, admin only), and the guest and admin passwords. Passwords are set
-// with masked entry and a typed confirmation, are never shown again, and are never logged.
+// Access control, as in the official MeshCore app: the radios that may send requests and log in without a password, the role of each, and a
+// button that adds one of your contacts. The list loads when the page opens.
 import 'package:flutter/material.dart';
 
 import '../../../radio/repeater_admin.dart';
-import '../../../radio/repeater_settings.dart';
 import '../../../radio/repeater_wire.dart';
+import '../../contacts/profile_widgets.dart' show middleEllipsis;
 import '../../design/app_surfaces.dart';
+import '../../design/app_symbols.dart';
+import '../../design/app_type.dart';
 import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
-import 'admin_settings_view.dart' show SettingRow;
-import 'dashboard_widgets.dart';
-import 'pull_card.dart';
-import 'setting_editor_sheet.dart';
 
-class AdminAccessView extends StatefulWidget {
+/// The roles a radio can be given.
+const List<AclRole> _roles = [AclRole.readOnly, AclRole.readWrite, AclRole.admin];
+
+ActionResult _said(AppliedChange r, String done) => switch (r.outcome) {
+      ApplyOutcome.verified => ActionResult(true, done),
+      ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
+      ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
+      _ => const ActionResult(false, 'It did not confirm the change. Refresh to see the list it has.'),
+    };
+
+class AccessControlPage extends StatefulWidget {
   final RepeaterAdminController controller;
-  const AdminAccessView({super.key, required this.controller});
+  const AccessControlPage({super.key, required this.controller});
+
   @override
-  State<AdminAccessView> createState() => _AdminAccessViewState();
+  State<AccessControlPage> createState() => _AccessControlPageState();
 }
 
-class _AdminAccessViewState extends State<AdminAccessView> {
+class _AccessControlPageState extends State<AccessControlPage> {
   RepeaterAdminController get c => widget.controller;
-  bool _busy = false;
+  String? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => c.loadAcl());
+  }
+
+  Future<void> _edit(AclEntry e, String name) async {
+    final full = c.fullKeyForPrefix?.call(e.prefixHex);
+    if (full == null) return showAppToast(context, 'Its role needs its full key, and it is not in your contacts.', kind: AppToastKind.error);
+    await openAdminPage<void>(context, UserAccessPage(controller: c, keyHex: full, name: name, role: e.role));
+  }
+
+  Future<void> _revoke(AclEntry e, String name) async {
+    setState(() => _busy = e.prefixHex);
+    await runAndSay(context, () async => _said(await c.setAclRole(e.prefixHex, AclRole.guest), '$name no longer has access.'));
+    if (mounted) setState(() => _busy = null);
+  }
+
+  Future<void> _add() async {
+    final p = await openAdminPage<({String key, String name})>(context, SelectContactPage(controller: c));
+    if (p != null && mounted) await openAdminPage<void>(context, UserAccessPage(controller: c, keyHex: p.key, name: p.name));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final acl = c.acl, me = c.session.selfKey?.toLowerCase();
+          return AdminPage(
+            controller: c,
+            title: 'Access control',
+            column: false,
+            actions: [RefreshIcon(controller: c, id: 'access', what: 'the list', onRefresh: c.loadAcl)],
+            floating: FloatingActionButton(key: const Key('access-add'), tooltip: 'Add user', onPressed: _add, child: const AppSymbolIcon(AppSymbols.plus, scaleWithText: false)),
+            body: Column(children: [
+              const AdminBanner('Users on this list can send requests and log in without a password.'),
+              Expanded(
+                child: acl == null
+                    ? AdminEmpty(
+                        symbol: AppSymbols.shield,
+                        title: c.loadingAcl ? 'Loading the list' : 'The list did not load',
+                        text: c.notices['access']?.text ?? '',
+                        busy: c.loadingAcl,
+                        waiting: c.waitingLine,
+                        button: 'Retry',
+                        buttonKey: const Key('access-retry'),
+                        onTap: c.loadAcl)
+                    : acl.isEmpty
+                        ? const AdminEmpty(symbol: AppSymbols.shield, title: 'Nobody is on the list', text: 'Add a user with the plus button.')
+                        : PageColumn(
+                            child: ListView(key: const Key('admin-access'), padding: const EdgeInsets.only(bottom: 88), children: [for (final e in acl) _entry(context, e, me)]),
+                          ),
+              ),
+            ]),
+          );
+        },
+      );
+
+  Widget _entry(BuildContext context, AclEntry e, String? me) {
+    final colors = AppColors.of(context);
+    final mine = me != null && me.startsWith(e.prefixHex);
+    final name = mine ? 'Your radio' : (c.nameFor(e.prefixHex) ?? 'Unknown radio');
+    return Container(
+      key: Key('acl-${e.prefixHex}'),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Gap.xs, Gap.xs),
+      child: Row(children: [
+        AppSymbolIcon(AppSymbols.person, size: 26, color: colors.textMuted),
+        const SizedBox(width: Gap.m),
+        Expanded(
+          child: MergeSemantics(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: AppType.body.copyWith(color: colors.textPrimary)),
+              Text(e.prefixHex, style: AppType.footnote.copyWith(color: colors.textMuted)),
+              Text('Access: ${e.role.label}', style: AppType.footnote.copyWith(color: colors.textMuted)),
+            ]),
+          ),
+        ),
+        if (_busy == e.prefixHex)
+          const SizedBox(width: 48, child: AdminBusy())
+        // Your own radio would lock itself out.
+        else if (!mine)
+          AdminMenu(
+            buttonKey: Key('acl-menu-${e.prefixHex}'),
+            label: 'Options for $name',
+            actions: [
+              AppAction('Edit', 'edit', symbol: AppSymbols.squareAndPencil, key: Key('acl-edit-${e.prefixHex}')),
+              AppAction('Revoke access', 'revoke', symbol: AppSymbols.trash, destructive: true, key: Key('acl-revoke-${e.prefixHex}')),
+            ],
+            onSelected: (v) => v == 'edit' ? _edit(e, name) : _revoke(e, name),
+          ),
+      ]),
+    );
+  }
+}
+
+/// The role of one radio; the check mark saves it.
+class UserAccessPage extends StatefulWidget {
+  final RepeaterAdminController controller;
+  final String keyHex, name;
+
+  /// The role it has now; null = it is not on the list yet.
+  final AclRole? role;
+  const UserAccessPage({super.key, required this.controller, required this.keyHex, required this.name, this.role});
+
+  @override
+  State<UserAccessPage> createState() => _UserAccessPageState();
+}
+
+class _UserAccessPageState extends State<UserAccessPage> {
+  late AclRole _role = _roles.contains(widget.role) ? widget.role! : AclRole.readOnly;
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final ok = await runAndSay(context, () async => _said(await widget.controller.setAclRole(widget.keyHex, _role), 'Saved.'));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        final acl = c.acl;
-        final me = c.session.selfKey?.toLowerCase();
-        return AdminPageList(listKey: const Key('admin-access'), children: [
-          PullCard(
-            controller: c,
-            id: 'access',
-            title: 'Access list',
-            hint: 'The radios that can log in without the password',
-            onPull: c.loadAcl,
-            rows: [
-              if (acl != null && acl.isEmpty) const GroupRow(rowKey: Key('acl-empty'), title: 'Nobody is on the list'),
-              for (final e in acl ?? const <AclEntry>[]) _entry(context, e, me),
-              if (c.readOnlyPasswordSet case final isSet?)
-                GroupRow(rowKey: const Key('set-ro-password'), title: 'Read-only password', value: isSet ? 'On' : 'Off', onTap: _busy ? null : () => _readOnly(context, isSet)),
-            ],
-            footer: acl == null ? null : 'Changing the password does not remove these radios.',
-          ),
-          InsetGroup(header: 'Passwords', groupKey: const Key('card-passwords'), rows: [
-            GroupRow(rowKey: const Key('set-guest-password'), title: c.isRoom ? 'Set the room password' : 'Set the guest password', onTap: () => showSettingEditor(context, c, c.isRoom ? roomPasswordSetting : settingFor('guest.password')!)),
-            GroupRow(rowKey: const Key('set-admin-password'), title: 'Change the admin password', onTap: () => showSettingEditor(context, c, settingFor('password')!)),
-            GroupRow(rowKey: const Key('test-password'), title: 'Test a password', onTap: () => _test(context)),
-          ]),
-          if (c.isRoom) InsetGroup(rows: [SettingRow(controller: c, def: settingFor('allow.read.only')!)]),
-        ]);
-      },
-    );
-  }
-
-  Widget _entry(BuildContext context, AclEntry e, String? me) {
-    final t = Theme.of(context);
-    final mine = me != null && me.startsWith(e.prefixHex);
-    final name = c.nameFor(e.prefixHex);
-    final full = c.fullKeyForPrefix?.call(e.prefixHex);
-    return Semantics(
-      container: true,
-      label: '${name ?? 'Unknown radio'}, ${e.role.label}${mine ? ', this is your radio' : ''}',
-      child: Container(
-        key: Key('acl-${e.prefixHex}'),
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.fromLTRB(Gap.l, 4, Gap.s, 4),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(mine ? 'Your radio' : (name ?? 'Unknown radio'), style: t.textTheme.titleSmall),
-              Text('${e.role.label} · key ${e.prefixHex.substring(0, 8)}', style: t.textTheme.bodySmall),
-            ]),
-          ),
-          if (!mine && full != null)
-            IconButton(
-              key: Key('role-${e.prefixHex}'),
-              tooltip: 'Change role',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: const Icon(Icons.manage_accounts_outlined),
-              onPressed: _busy ? null : () => _role(context, e, full),
+    final colors = AppColors.of(context);
+    return AdminPage(
+      controller: widget.controller,
+      title: widget.role == null ? 'Add user' : 'Edit user',
+      actions: [_saving ? const SizedBox(width: 48, child: AdminBusy()) : AdminIcon(key: const Key('page-save'), symbol: AppSymbols.checkmark, label: 'Save', color: colors.accent, onTap: _save)],
+      body: ListView(padding: const EdgeInsets.all(Layout.screenMargin), children: [
+        Text(widget.name, style: AppType.headline.copyWith(color: colors.textPrimary)),
+        Text(middleEllipsis(widget.keyHex), style: AppType.footnote.copyWith(color: colors.textMuted)),
+        const SizedBox(height: Gap.l),
+        Semantics(header: true, child: Text('Access level', style: AppType.headline.copyWith(color: colors.textPrimary))),
+        for (final r in _roles)
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: r == _role,
+            label: r.label,
+            excludeSemantics: true,
+            onTap: () => setState(() => _role = r),
+            child: GestureDetector(
+              key: Key('role-${r.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _role = r),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(children: [
+                  AppSymbolIcon(r == _role ? AppSymbols.checkmarkCircleFill : AppSymbols.circle, size: 22, color: r == _role ? colors.accent : colors.textMuted),
+                  const SizedBox(width: Gap.m),
+                  Expanded(child: Text(r.label, style: AppType.body.copyWith(color: colors.textPrimary))),
+                ]),
+              ),
             ),
-          // A gap between the harmless button and the one that removes someone (build 76).
-          if (!mine) const SizedBox(width: Gap.m),
-          if (!mine)
-            IconButton(
-              key: Key('remove-${e.prefixHex}'),
-              tooltip: 'Remove from the list',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              icon: Icon(Icons.person_remove_outlined, color: t.colorScheme.error),
-              onPressed: _busy ? null : () => _remove(context, e, name),
-            ),
-        ]),
-      ),
+          ),
+      ]),
     );
-  }
-
-  Future<void> _remove(BuildContext context, AclEntry e, String? name) async {
-    final ok = await confirmAction(context,
-        title: 'Remove ${name ?? 'this radio'}?',
-        body: 'It needs the password to log in again.',
-        confirmLabel: 'Remove',
-        danger: true,
-        confirmKey: const Key('remove-confirm'));
-    if (!ok || !context.mounted) return;
-    await _run(context, () => c.removeAcl(e.prefixHex));
-  }
-
-  /// Off: set one. On: change it or turn it off.
-  Future<void> _readOnly(BuildContext context, bool isSet) async {
-    final def = settingFor('ro.password')!;
-    if (!isSet) return showSettingEditor(context, c, def);
-    final turnOff = await showAppActionSheet<bool>(
-      context,
-      title: 'Read-only password',
-      actions: const [
-        AppAction('Change password', false, key: Key('change-ro-password')),
-        AppAction('Turn off read-only logins', true, destructive: true, key: Key('clear-ro-password')),
-      ],
-    );
-    if (turnOff == null || !context.mounted) return;
-    if (!turnOff) return showSettingEditor(context, c, def);
-    final ok = await confirmAction(context,
-        title: 'Turn off read-only logins?', body: def.consequence(null, ''), confirmLabel: 'Turn off', danger: true, confirmKey: const Key('clear-ro-confirm'));
-    if (!ok || !context.mounted) return;
-    setState(() => _busy = true);
-    try {
-      final r = await c.apply(await c.plan(def, ''), Confirmation.yes);
-      if (!context.mounted) return;
-      showSnack(
-          context,
-          switch (r.outcome) {
-            ApplyOutcome.verified => 'Read-only logins are off.',
-            ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
-            _ => 'Could not check it. Pull the access list again.',
-          });
-    } on AdminException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _role(BuildContext context, AclEntry e, String full) async {
-    final role = await showAppActionSheet<AclRole>(
-      context,
-      title: 'Change role',
-      actions: [for (final r in [AclRole.readOnly, AclRole.readWrite, AclRole.admin]) AppAction(r.label, r, key: Key('pick-${r.name}'))],
-    );
-    if (role == null || !context.mounted) return;
-    var typed = '';
-    if (role == AclRole.admin) {
-      final ok = await confirmAction(context,
-          title: 'Make this radio an admin?',
-          body: 'An admin can change every setting and password here, and remove you.',
-          confirmLabel: 'Make admin',
-          danger: true,
-          confirmKey: const Key('role-confirm'));
-      if (!ok || !context.mounted) return;
-      typed = 'GRANT ADMIN';
-    } else {
-      final ok = await confirmAction(context,
-          title: 'Change to ${role.label}?', body: 'You can change it back later.', confirmLabel: 'Change', confirmKey: const Key('role-confirm'));
-      if (!ok || !context.mounted) return;
-    }
-    await _run(context, () => c.setAclRole(full, role, typed: typed));
-  }
-
-  Future<void> _run(BuildContext context, Future<AppliedChange> Function() f) async {
-    setState(() => _busy = true);
-    try {
-      final r = await f();
-      if (!context.mounted) return;
-      showSnack(
-          context,
-          switch (r.outcome) {
-            ApplyOutcome.verified => 'Saved.',
-            ApplyOutcome.unverified => 'Could not verify. Pull the list again.',
-            ApplyOutcome.notApplied => 'Not applied: the old entry was kept.',
-            ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
-            ApplyOutcome.mismatch => 'The list shows something different. Pull it again.',
-          });
-    } on AdminException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _test(BuildContext context) async {
-    final pw = await showAppSheet<String>(
-      context,
-      detents: const [0.5, 0.92],
-      builder: (ctx, scroll) => _TestPasswordBody(controller: scroll),
-    );
-    if (pw == null || pw.isEmpty || !context.mounted) return;
-    final ok = await c.testPassword(pw);
-    if (context.mounted) showSnack(context, ok ? 'That password works.' : c.isAdmin ? 'No answer. The password is wrong, or your radio was not heard.' : 'That is the guest password. You are now signed in as Guest.');
   }
 }
 
-class _TestPasswordBody extends StatefulWidget {
-  final ScrollController controller;
-  const _TestPasswordBody({required this.controller});
+/// The people on your radio, with a search.
+class SelectContactPage extends StatefulWidget {
+  final RepeaterAdminController controller;
+  const SelectContactPage({super.key, required this.controller});
 
   @override
-  State<_TestPasswordBody> createState() => _TestPasswordBodyState();
+  State<SelectContactPage> createState() => _SelectContactPageState();
 }
 
-class _TestPasswordBodyState extends State<_TestPasswordBody> {
-  final _ctl = TextEditingController();
-  String? _error;
+class _SelectContactPageState extends State<SelectContactPage> {
+  final _find = TextEditingController();
 
-  void _go() => _ctl.text.isEmpty ? setState(() => _error = 'Enter a password.') : Navigator.of(context).pop(_ctl.text);
+  @override
+  void initState() {
+    super.initState();
+    _find.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
-    _ctl.clear();
-    _ctl.dispose();
+    _find.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppSheetScaffold(
+    final colors = AppColors.of(context), q = _find.text.trim().toLowerCase();
+    final all = widget.controller.people;
+    final list = [for (final p in all) if (q.isEmpty || p.name.toLowerCase().contains(q) || p.key.startsWith(q)) p];
+    return AdminPage(
       controller: widget.controller,
-      title: 'Test a password',
-      primaryAction: FilledButton(key: const Key('test-password-go'), style: FilledButton.styleFrom(minimumSize: kTarget), onPressed: _go, child: const Text('Test')),
-      secondaryAction: TextButton(style: TextButton.styleFrom(minimumSize: kTarget), onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-      children: [
-        TextField(key: const Key('test-password-field'), controller: _ctl, obscureText: true, autocorrect: false, enableSuggestions: false, maxLength: 15, decoration: InputDecoration(labelText: 'Password to test', errorText: _error), onSubmitted: (_) => _go()),
-      ],
+      title: 'Select contact',
+      body: Column(children: [
+        AdminField(fieldKey: const Key('contact-search'), label: 'Search ${all.length} contacts', text: _find, symbol: AppSymbols.magnifyingglass),
+        Expanded(
+          child: list.isEmpty
+              ? AdminEmpty(symbol: AppSymbols.person2, title: 'No contacts', text: all.isEmpty ? 'Add the person to your contacts first.' : 'Nobody matches your search.')
+              : ListView.builder(
+                  itemCount: list.length,
+                  itemBuilder: (context, i) => Semantics(
+                    button: true,
+                    label: list[i].name,
+                    excludeSemantics: true,
+                    onTap: () => Navigator.of(context).pop(list[i]),
+                    child: GestureDetector(
+                      key: Key('contact-${list[i].key.substring(0, 8)}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(context).pop(list[i]),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.xs),
+                        child: Row(children: [
+                          AppSymbolIcon(AppSymbols.person, size: 24, color: colors.textMuted),
+                          const SizedBox(width: Gap.m),
+                          Expanded(
+                            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(list[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body.copyWith(color: colors.textPrimary)),
+                              Text(middleEllipsis(list[i].key), style: AppType.footnote.copyWith(color: colors.textMuted)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ]),
     );
   }
 }

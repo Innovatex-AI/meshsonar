@@ -20,7 +20,6 @@ import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart';
 import '../../design/tokens.dart';
 import '../../widgets.dart' show deviceWordOf;
-import 'admin_controller.dart';
 
 /// Whether a login goes along the radio's saved route, or floods (the saved route is reset first, as the official app's long-press
 /// "Log In • Flood" and MeshCore One's Flood Routing switch do).
@@ -191,26 +190,6 @@ class LoginSheetModel extends ChangeNotifier {
     _tick?.cancel();
     super.dispose();
   }
-
-  /// Adapter for the repeater admin screen.
-  static LoginSheetModel forAdmin(RepeaterAdminController c, {String? routeLine, Future<void> Function()? resetRoute}) => LoginSheetModel(
-        title: c.title,
-        keyHex: c.session.keyHex,
-        isRoom: c.isRoom,
-        routeLine: routeLine,
-        vault: c.vault,
-        queueAhead: () => c.queueAhead,
-        onCancel: c.cancelLogin,
-        resetRoute: resetRoute,
-        tryLine: () {
-          final t = c.session.currentTry;
-          return t == null || t.number == 1 ? null : 'Try ${t.number} of ${t.of}, finding a new path';
-        },
-        attempt: (pw, {required guest, required route}) async {
-          final ok = guest ? await c.loginAsGuest() : await c.login(pw);
-          return ok ? (c.loginOutcome ?? const LoginOutcome(LoginKind.guest)) : (c.loginOutcome ?? const LoginOutcome(LoginKind.other));
-        },
-      );
 }
 
 /// Copy for each failure, in one place so the sheet and its tests agree.

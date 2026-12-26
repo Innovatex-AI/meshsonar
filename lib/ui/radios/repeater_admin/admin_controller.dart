@@ -32,6 +32,16 @@ class AdminNotice {
   const AdminNotice(this.text, {this.error = false});
 }
 
+enum NeighbourOrder {
+  newest('Newest to oldest'),
+  oldest('Oldest to newest'),
+  strongest('Strongest to weakest'),
+  weakest('Weakest to strongest');
+
+  final String label;
+  const NeighbourOrder(this.label);
+}
+
 enum CommandLineKind { sent, reply, problem }
 
 /// One line under Commands.
@@ -63,6 +73,12 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Position and full key for a key prefix, from the radio's contacts and the network's list.
   final KnownPlace Function(String prefixHex)? placeForPrefix;
 
+  /// The people on the phone's radio, to give access to.
+  final List<({String key, String name})> people;
+
+  /// Puts the repeater's new identity in the contacts, after its key was changed.
+  final Future<void> Function(String keyHex, String name)? addContact;
+
   /// Texts exchanged with this repeater that an older app version kept as a chat, oldest first. They belong under Commands.
   final List<CommandLine> earlier;
 
@@ -92,6 +108,8 @@ class RepeaterAdminController extends ChangeNotifier {
     this.nameForPrefix,
     this.fullKeyForPrefix,
     this.placeForPrefix,
+    this.people = const [],
+    this.addContact,
     this.earlier = const [],
     this.lastAdvertEpoch,
     this.vault,
@@ -151,7 +169,7 @@ class RepeaterAdminController extends ChangeNotifier {
   RepeaterSnapshot? snapshot;
   Map<String, SettingValue> settings = {};
   List<RepeaterNeighbour>? neighbours;
-  bool neighboursByStrength = false;
+  NeighbourOrder neighbourOrder = NeighbourOrder.newest;
   List<AclEntry>? acl;
   RepeaterRegions? regions;
 
@@ -257,7 +275,8 @@ class RepeaterAdminController extends ChangeNotifier {
   }
 
   /// Logs in. On success the password is kept for this run (and in the secure store only if remembering is on).
-  Future<bool> login(String password, {bool guest = false}) async {
+  /// [once]: only along the path the radio has now.
+  Future<bool> login(String password, {bool once = false}) async {
     stage = AdminStage.connecting;
     loginError = null;
     loginOutcome = null;
@@ -265,14 +284,14 @@ class RepeaterAdminController extends ChangeNotifier {
     final started = now();
     final seq = ++_loginSeq;
     try {
-      final r = await session.login(password);
+      final r = await session.login(password, once: once);
       if (seq != _loginSeq) {
         // cancelled while on the air: do not open the dashboard behind the person's back
         unawaited(session.logout());
         return false;
       }
       await vault?.keep(session.keyHex, password, guest: !r.isAdmin);
-      factoryPasswordInUse = detectFactoryPassword(password);
+      factoryPasswordInUse = r.isAdmin ? detectFactoryPassword(password) : null;
       AdminSessions.set(session.keyHex, r, password: password);
       loginOutcome = LoginOutcome(r.isAdmin ? LoginKind.admin : LoginKind.guest);
       // The clock comes free with the login reply; nothing else is asked until the person taps something (official app v1.20:
@@ -290,12 +309,6 @@ class RepeaterAdminController extends ChangeNotifier {
       _changed();
       return false;
     }
-  }
-
-  /// "Log in as guest": the saved guest password, else the factory guest default. The result says which one it tried.
-  Future<bool> loginAsGuest() async {
-    final saved = await vault?.recall(session.keyHex, guest: true);
-    return login(saved ?? factoryGuestPassword, guest: true);
   }
 
   void cancelLogin() {
@@ -319,9 +332,10 @@ class RepeaterAdminController extends ChangeNotifier {
     neighbours = null;
     acl = null;
     regions = null;
+    regionsUnsaved = false;
+    defaultRegion = null;
     about = null;
     observer = null;
-    readOnlyPasswordSet = null;
     lastApplied.clear();
     _changed();
   }
@@ -501,19 +515,16 @@ class RepeaterAdminController extends ChangeNotifier {
     await sent;
   }
 
-  /// "Stay logged in": the login is kept when the page closes (resumed within 10 minutes). Off by default.
-  bool stayLoggedIn = false;
 
-  // ---- settings: one pull per section, and in Advanced one per setting (the official app reads per screen, never all)
+  // ---- settings: one pull per setting (the official app reads per screen, never all)
 
-  /// The sections of the Settings tab, each with the settings one Pull reads. Few in each: a `get` per setting is a packet both ways.
+  /// Settings that are read together.
   static const Map<String, List<String>> settingSections = {
-    'name': ['name', 'owner.info'],
-    'radio': ['radio', 'tx'],
-    'position': ['lat', 'lon', 'advert.loc'],
-    'announces': ['advert.interval', 'flood.advert.interval'],
-    'repeating': ['repeat', 'flood.max', 'path.hash.mode'],
+    'position': ['lat', 'lon'],
   };
+
+  /// Settings with a place of their own on the Settings tab or one of its pages; the rest are under More settings.
+  static const Set<String> _placed = {'name', 'owner.info', 'radio', 'lat', 'lon', 'advert.interval', 'flood.advert.interval', 'path.hash.mode', 'repeat'};
 
   bool get loadingSettings => _pulls.any((id) => id.startsWith('setting:') || settingSections.containsKey(id));
 
@@ -525,8 +536,7 @@ class RepeaterAdminController extends ChangeNotifier {
         if (!d.secret && d.getCommand != null && d.group != SettingGroup.access) d,
     ];
     if (id == 'advanced') {
-      final placed = {for (final keys in settingSections.values) ...keys};
-      return [for (final d in readable) if (!placed.contains(d.key)) d];
+      return [for (final d in readable) if (!_placed.contains(d.key)) d];
     }
     return [for (final d in readable) if (settingSections[id]!.contains(d.key)) d];
   }
@@ -548,7 +558,12 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Pull on one setting (Advanced, or one that did not answer).
   Future<void> loadSetting(SettingDef d) async {
     if (!session.isAdmin || d.secret || d.getCommand == null) return;
-    await _pull('setting:${d.key}', () => session.readSetting(d), (v) => settings = {...settings, d.key: v});
+    await _pull('setting:${d.key}', () => session.readSetting(d), (v) {
+      settings = {...settings, d.key: v};
+      if (v.state == ReadState.silent) throw const AdminException(AdminErrorKind.silent, 'No answer. It may be off, busy or out of reach.');
+      if (v.state == ReadState.unsupported) throw const AdminException(AdminErrorKind.refused, 'Its firmware does not have this.');
+      if (v.state == ReadState.error) throw const AdminException(AdminErrorKind.radio, 'Its answer could not be read.');
+    });
   }
 
   bool isReading(SettingDef d) => isPending('setting:${d.key}') || _pulls.any((id) => settingSections[id]?.contains(d.key) ?? false);
@@ -621,37 +636,37 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool get loadingNeighbours => isPending('neighbours');
 
+  /// Takes every repeater off its neighbor list, one command each. How many it confirmed.
+  Future<int> removeAllNeighbours() async {
+    var n = 0;
+    for (final x in [...?neighbours]) {
+      final r = await removeNeighbour(x);
+      if (r is ConsoleRefused) break;
+      n++;
+    }
+    return n;
+  }
+
   /// The neighbour list in the chosen order.
   List<RepeaterNeighbour>? get sortedNeighbours {
     final l = neighbours;
     if (l == null) return null;
-    final out = [...l];
-    if (neighboursByStrength) {
-      out.sort((a, b) => b.snrDb.compareTo(a.snrDb));
-    } else {
-      out.sort((a, b) => a.secondsAgo.compareTo(b.secondsAgo));
-    }
-    return out;
+    return [...l]..sort((a, b) => switch (neighbourOrder) {
+          NeighbourOrder.newest => a.secondsAgo.compareTo(b.secondsAgo),
+          NeighbourOrder.oldest => b.secondsAgo.compareTo(a.secondsAgo),
+          NeighbourOrder.strongest => b.snrDb.compareTo(a.snrDb),
+          NeighbourOrder.weakest => a.snrDb.compareTo(b.snrDb),
+        });
   }
 
-  void setNeighbourOrder({required bool byStrength}) {
-    neighboursByStrength = byStrength;
+  void setNeighbourOrder(NeighbourOrder order) {
+    neighbourOrder = order;
     _changed();
   }
 
-  /// Whether the repeater has a read-only password; null until it answers, and on firmware without one (before 1.19).
-  bool? readOnlyPasswordSet;
-
   Future<void> loadAcl() async {
     if (!session.isAdmin) return;
-    await _pull('access', () async {
-      final l = await session.readAcl();
-      final ro = !isRoom && _hasFirmwareFor('ro.password') ? await session.hasReadOnlyPassword() : null;
-      return (l, ro);
-    }, (r) {
-      acl = r.$1;
-      readOnlyPasswordSet = r.$2 ?? readOnlyPasswordSet;
-    });
+    await _pull('access', session.readAcl, (l) => acl = l);
   }
 
   bool get loadingAcl => isPending('access');
@@ -660,8 +675,50 @@ class RepeaterAdminController extends ChangeNotifier {
         if (session.isAdmin) return session.readRegions();
         final names = await session.readRegionsAnon();
         return RepeaterRegions([for (final n in names) RepeaterRegionNode(n, 0, true)], null, null, truncated: true);
-      }, (r) => regions = r);
+      }, (r) {
+        regions = r;
+        regionsUnsaved = false;
+      });
   bool get loadingRegions => isPending('regions');
+
+  /// Regions were changed and the repeater forgets that at a reboot until they are saved.
+  bool regionsUnsaved = false;
+
+  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) async {
+    final r = await session.editRegion(edit, name);
+    if (!r.ok) return r;
+    final had = regions, nodes = had?.nodes ?? const <RepeaterRegionNode>[];
+    final now = switch (edit) {
+      RegionEdit.put => [for (final n in nodes) if (n.name != name) n, RepeaterRegionNode(name, 1, true)],
+      RegionEdit.remove => [for (final n in nodes) if (n.name != name) n],
+      RegionEdit.allowFlood || RegionEdit.denyFlood => [for (final n in nodes) n.name == name ? RepeaterRegionNode(n.name, n.depth, edit == RegionEdit.allowFlood) : n],
+      RegionEdit.save => nodes,
+    };
+    if (had != null) regions = RepeaterRegions(now, had.home, had.defaultScope, truncated: had.truncated);
+    regionsUnsaved = edit != RegionEdit.save;
+    _changed();
+    return r;
+  }
+
+  /// The region its own adverts carry, once read or set; '' = none.
+  String? defaultRegion;
+
+  Future<void> loadDefaultRegion() => _pull('default-region', session.readDefaultRegion, (v) => defaultRegion = v ?? '');
+
+  Future<ActionResult> setDefaultRegion(String name) async {
+    final r = await session.writeDefaultRegion(name);
+    if (r.ok) {
+      defaultRegion = name;
+      final had = regions;
+      if (had != null) {
+        // It makes the region when it has none by that name.
+        final nodes = [...had.nodes, if (name.isNotEmpty && !had.nodes.any((n) => n.name == name)) RepeaterRegionNode(name, 1, true)];
+        regions = RepeaterRegions(nodes, had.home, name.isEmpty ? null : name, truncated: had.truncated);
+      }
+      _changed();
+    }
+    return r;
+  }
 
   Future<void> loadObserver() async {
     if (!session.isAdmin) return;
@@ -684,8 +741,13 @@ class RepeaterAdminController extends ChangeNotifier {
 
   bool commandRunning = false;
 
+  /// The repeaters whose [earlier] texts were cleared off the page in this app run.
+  static final Set<String> _earlierCleared = {};
+  List<CommandLine> get earlierLines => _earlierCleared.contains(session.keyHex) ? const [] : earlier;
+
   void clearCommandLog() {
     commandLog.clear();
+    _earlierCleared.add(session.keyHex);
     _changed();
   }
 
@@ -754,9 +816,26 @@ class RepeaterAdminController extends ChangeNotifier {
   // ------------------------------------------------------------------ changes
 
   /// Checks a typed value and says what applying would do.
-  Future<ChangePlan> plan(SettingDef def, String raw) {
+  Future<ChangePlan> plan(SettingDef def, String raw, {bool read = true}) {
     final v = settings[def.key];
-    return session.plan(def, raw, known: v != null && v.ok ? v.value : null);
+    return session.plan(def, raw, known: v != null && v.ok ? v.value : null, read: read);
+  }
+
+  /// The check mark beside a setting: sends it as it stands and says how it went. Nothing is asked first.
+  Future<ActionResult> save(SettingDef def, String raw) async {
+    try {
+      final p = await plan(def, raw, read: false);
+      final r = await apply(p, Confirmation(acknowledged: true, typed: p.typedPhrase ?? ''));
+      return switch (r.outcome) {
+        ApplyOutcome.verified => ActionResult(true, session.pendingReboot.contains(def.key) ? 'Saved. Reboot it to use the change.' : 'Saved.'),
+        ApplyOutcome.unverified => const ActionResult(false, 'It did not confirm the change. Refresh to see what it has.'),
+        ApplyOutcome.notApplied => const ActionResult(false, 'No answer, and nothing changed. Try again.'),
+        ApplyOutcome.rejected => ActionResult(false, 'The repeater refused it: ${r.replyText ?? 'error'}'),
+        ApplyOutcome.mismatch => const ActionResult(false, 'The repeater reports a different value. Refresh to see it.'),
+      };
+    } on AdminException catch (e) {
+      return ActionResult(false, e.message);
+    }
   }
 
   Future<AppliedChange> apply(ChangePlan plan, Confirmation c) async {
@@ -793,7 +872,6 @@ class RepeaterAdminController extends ChangeNotifier {
   void _record(AppliedChange r) {
     lastApplied[r.plan.def.key] = r;
     final d = r.plan.def;
-    if (d.key == 'ro.password' && r.outcome == ApplyOutcome.verified) readOnlyPasswordSet = r.plan.next.isNotEmpty;
     if (!d.secret && (r.outcome == ApplyOutcome.verified || r.outcome == ApplyOutcome.mismatch) && r.readBack != null) {
       settings = {...settings, d.key: SettingValue(d, ReadState.ok, r.readBack)};
     }
@@ -838,46 +916,26 @@ class RepeaterAdminController extends ChangeNotifier {
     return r;
   }
 
-  // ---- regions / access (each returns the outcome for the screen to show)
+  // ---- access (each returns the outcome for the screen to show)
 
-  Future<AppliedChange> setDefaultRegion(String name) async {
-    final r = await session.setDefaultRegion(name, known: regions!, confirmation: Confirmation.yes);
-    if (r.outcome == ApplyOutcome.verified) unawaited(loadRegions());
-    return r;
-  }
-
-  Future<AppliedChange> setRegionFlood(String name, {required bool allow, String typed = ''}) async {
-    final r = await session.setRegionFlood(name, allow: allow, known: regions!, confirmation: Confirmation(acknowledged: true, typed: typed));
-    unawaited(loadRegions());
-    return r;
-  }
-
-  /// Proves a password by logging in again with it (a non-blank login proves the password). On success it replaces the saved one.
-  Future<bool> testPassword(String password) async {
-    final before = AdminSessions.of(session.keyHex);
-    final ok = await session.testPassword(password);
-    if (ok) {
-      await vault?.keep(session.keyHex, password);
-      factoryPasswordInUse = detectFactoryPassword(password);
-    } else if (!session.loggedIn && before != null) {
-      // A repeater ignores a wrong password and keeps the login it already has, so the page stays usable.
-      session.adoptLogin(before);
+  Future<AppliedChange> setAclRole(String keyOrPrefix, AclRole role) async {
+    final r = role == AclRole.guest
+        ? await session.removeAclEntry(keyOrPrefix, confirmation: Confirmation.yes)
+        : await session.setAclRole(keyOrPrefix, role, confirmation: const Confirmation(acknowledged: true, typed: 'GRANT ADMIN'));
+    if (r.outcome == ApplyOutcome.verified) {
+      final p = keyOrPrefix.toLowerCase().substring(0, 12), l = acl ?? const <AclEntry>[];
+      final entry = role == AclRole.guest ? null : AclEntry(p, role);
+      acl = [for (final e in l) if (e.prefixHex != p) e else ?entry, if (!l.any((e) => e.prefixHex == p)) ?entry];
+      _changed();
     }
-    _changed();
-    return ok;
-  }
-
-  Future<AppliedChange> removeAcl(String prefixOrKey) async {
-    final r = await session.removeAclEntry(prefixOrKey, confirmation: Confirmation.yes);
-    unawaited(loadAcl());
     return r;
   }
 
-  Future<AppliedChange> setAclRole(String fullKey, AclRole role, {String typed = ''}) async {
-    final r = await session.setAclRole(fullKey, role, confirmation: Confirmation(acknowledged: true, typed: typed));
-    unawaited(loadAcl());
-    return r;
-  }
+  /// Its key was changed: after the reboot it is a new contact, so that one is made now.
+  void identityChanged(String publicKeyHex) => unawaited(addContact?.call(publicKeyHex, name).catchError((Object _) {}));
+
+  /// What the pages call the repeater.
+  String get name => snapshot?.identity.name ?? (settings['name']?.value?.isNotEmpty == true ? settings['name']!.value! : title);
 
   /// Display name of a key prefix from the radio's contacts.
   String? nameFor(String prefixHex) => nameForPrefix?.call(prefixHex);

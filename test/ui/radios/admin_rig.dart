@@ -34,11 +34,13 @@ Future<AdminRig> makeRig(
     RemoteStatsHistoryRepository? history,
     RepeaterReadings? readings,
     bool gateByFirmware = false,
-    KnownPlace Function(String)? placeForPrefix}) async {
+    KnownPlace Function(String)? placeForPrefix,
+    Duration reply = const Duration(milliseconds: 250),
+    Future<void> Function(String, String)? addContact}) async {
   final rep = FakeAdminRepeater(key: repKey(), role: room ? 'room' : 'repeater', name: room ? 'Valley Room' : 'INNO-OB-2');
   setup?.call(rep);
   final radio = AdminFakeTransport({rep.keyHex: rep});
-  final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: const Duration(milliseconds: 250));
+  final link = MeshCoreCompanionLink(radio, timeout: const Duration(seconds: 2), claimReplyTimeout: reply);
   await link.start();
   final session = RepeaterAdminSession(
       radio: link, keyHex: rep.keyHex, nodeType: room ? 3 : 2, delay: (d) async {}, limits: const AdminLimits(writeGap: Duration.zero, cliMax: 1000));
@@ -55,6 +57,8 @@ Future<AdminRig> makeRig(
     readings: readings,
     gateByFirmware: gateByFirmware,
     placeForPrefix: placeForPrefix,
+    people: [(key: 'a9b1acd3a408${'11' * 26}', name: 'Andy'), (key: 'c0ffee00${'22' * 28}', name: 'Greg')],
+    addContact: addContact,
   );
   return AdminRig(rep, radio, link, controller);
 }
@@ -69,6 +73,14 @@ Future<void> settle(WidgetTester tester, {int ms = 40}) async {
 Future<void> frames(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Lets an answer arrive in real time while the screen's clock, and with it the wait for the answer, stands still.
+Future<void> replyArrives(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 8)));
+    await tester.pump();
   }
 }
 
@@ -119,9 +131,10 @@ Future<AdminRig> openAdmin(WidgetTester tester,
     double h = 3000,
     bool dark = false,
     double textScale = 1.0,
+    KnownPlace Function(String)? places,
     void Function(FakeAdminRepeater)? setup}) async {
   sizeScreen(tester, w: w, h: h);
-  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup)))!;
+  final rig = (await tester.runAsync(() => makeRig(room: room, setup: setup, placeForPrefix: places, reply: const Duration(milliseconds: 1500))))!;
   _lastRig = rig;
   addTearDown(() async {
     await tester.runAsync(() => rig.link.close());
@@ -142,21 +155,48 @@ Future<void> tapTab(WidgetTester tester, String name) async {
 /// Taps a control, scrolling it into view first.
 Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
-  await tester.tap(find.byKey(Key(key)));
-  await frames(tester);
-}
-
-/// Taps the Pull button of a card (or of one setting: 'setting-name') and waits for the answer.
-Future<void> pull(WidgetTester tester, AdminRig rig, String id) async {
-  await tester.ensureVisible(find.byKey(Key('pull-$id')));
-  await tester.tap(find.byKey(Key('pull-$id')));
   await tester.pump();
-  await pumpUntil(tester, () => !rig.controller.pulling, rounds: 400);
+  await tester.tap(find.byKey(Key(key)));
+  await replyArrives(tester);
   await frames(tester);
 }
 
-/// Opens a page from the Settings tab: 'regions', 'access' or 'advanced'.
-Future<void> openFromSettings(WidgetTester tester, String row) async {
-  await tapTab(tester, 'settings');
-  await tapKey(tester, 'row-$row');
+/// Taps the refresh icon of a section ('status', 'setting:name', 'neighbours') and waits for the answer.
+Future<void> refresh(WidgetTester tester, AdminRig rig, String id) async {
+  await tester.ensureVisible(find.byKey(Key('refresh-$id')));
+  await tester.pump();
+  await tester.tap(find.byKey(Key('refresh-$id')));
+  await tester.pump();
+  await answered(tester, rig);
 }
+
+/// Taps the check mark of a section, or of the page ('page'), and waits until it is saved.
+Future<void> save(WidgetTester tester, AdminRig rig, String id) async {
+  final key = Key(id == 'page' ? 'page-save' : 'save-$id');
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pump();
+  await tester.tap(find.byKey(key));
+  await tester.pump();
+  await settle(tester);
+  await answered(tester, rig);
+}
+
+/// Until the repeater has nothing left to answer.
+Future<void> answered(WidgetTester tester, AdminRig rig) async {
+  await replyArrives(tester);
+  await settle(tester);
+  await pumpUntil(tester, () => !rig.controller.pulling && !rig.controller.usingAirtime, rounds: 400);
+  await settle(tester);
+  await frames(tester);
+}
+
+/// Opens a tool from the Settings tab: 'regions', 'access', 'owner'.
+Future<void> openTool(WidgetTester tester, AdminRig rig, String tool) async {
+  await tapTab(tester, 'settings');
+  await tapKey(tester, 'tool-$tool');
+  await answered(tester, rig);
+}
+
+/// The text in a field.
+String fieldText(WidgetTester tester, String key) =>
+    tester.widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText), matchRoot: true)).controller.text;

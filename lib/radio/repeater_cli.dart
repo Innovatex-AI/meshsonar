@@ -113,6 +113,8 @@ CliVerdict classifyCommand(String raw) {
   if (first == 'set') {
     // No value: MeshCore 1.19 clears the read-only password.
     if (c == 'set ro.password') return const CliVerdict(CliKind.write, 'write', settingKey: 'ro.password', value: '');
+    // No value: guests log in without a password.
+    if (c == 'set guest.password') return const CliVerdict(CliKind.write, 'write', settingKey: 'guest.password', value: '');
     if (parts.length < 3) return const CliVerdict(CliKind.unknown, 'set needs a name and a value.');
     final key = parts[1];
     if (key == 'prv.key') {

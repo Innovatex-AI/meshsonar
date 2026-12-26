@@ -252,6 +252,17 @@ class RepeaterRegions {
   bool has(String name) => nodes.any((n) => n.name == name);
 }
 
+enum RegionEdit {
+  put('put'),
+  remove('remove'),
+  allowFlood('allowf'),
+  denyFlood('denyf'),
+  save('save');
+
+  final String word;
+  const RegionEdit(this.word);
+}
+
 class ActionResult {
   final bool ok;
   final String message;
@@ -548,11 +559,10 @@ class RepeaterAdminSession {
 
   // ---- login
 
-  /// Logs in. Never accepts a blank password: a blank one only re-admits keys already in the repeater's list and proves
-  /// nothing (research section 6). Passwords over 15 bytes are refused because the radio would cut them and they could
-  /// never match.
-  Future<RemoteLogin> login(String password, {Duration? timeout}) async {
-    if (password.isEmpty) throw const AdminException(AdminErrorKind.refused, 'Enter the password.');
+  /// Logs in. A blank password is the guest login: a repeater lets guests in without one until its owner sets a guest password, and it lets
+  /// in the radios on its access list with the role they have there. Passwords over 15 bytes are refused because the radio would cut them and
+  /// they could never match. [once] sends it one time along the path the radio has now, without looking for another path.
+  Future<RemoteLogin> login(String password, {Duration? timeout, bool once = false}) async {
     if (utf8Length(password) > maxLoginPasswordBytes) {
       throw const AdminException(AdminErrorKind.refused, 'Repeater passwords from a radio are at most 15 characters.');
     }
@@ -560,7 +570,7 @@ class RepeaterAdminSession {
       _note(AdminLogKind.sent, 'login');
       try {
         await _ensureContactNow();
-        final r = await _loginTries(password, timeout);
+        final r = await _loginTries(password, timeout, once: once);
         _loggedIn = true;
         _password = password;
         _isAdmin = r.isAdmin;
@@ -584,10 +594,10 @@ class RepeaterAdminSession {
     }, kind: RemoteKind.login);
   }
 
-  /// The saved path first; when nothing comes back, by flood, twice. A wrong password is silent on most firmware, so it costs
-  /// the same three tries.
-  Future<RemoteLogin> _loginTries(String password, Duration? timeout) async {
-    final tries = forgetRoute == null ? 1 : 3;
+  /// The saved path first; when nothing comes back, once more by flood, which finds a new path. A wrong password is silent on most firmware,
+  /// so it costs the same two tries.
+  Future<RemoteLogin> _loginTries(String password, Duration? timeout, {bool once = false}) async {
+    final tries = forgetRoute == null || once ? 1 : 2;
     for (var i = 1;; i++) {
       if (i > 1) await _flood();
       _setTry(AdminTry(i, tries, _clock(), findingPath: i > 1));
@@ -916,7 +926,8 @@ class RepeaterAdminSession {
   /// Checks [rawValue] against the setting's rules, reads the current value, and says what applying would do. Sends nothing
   /// that changes anything.
   /// [known] is the value already read in this visit: it is used instead of asking the repeater again.
-  Future<ChangePlan> plan(SettingDef def, String rawValue, {String? known}) async {
+  /// With [read] false an unknown current value is not asked for.
+  Future<ChangePlan> plan(SettingDef def, String rawValue, {String? known, bool read = true}) async {
     _requireAdmin();
     if (_boardName == null && def.key == 'tx') {
       try {
@@ -929,7 +940,7 @@ class RepeaterAdminSession {
     String? current;
     if (known != null) {
       current = known;
-    } else if (!def.secret && def.getCommand != null) {
+    } else if (read && !def.secret && def.getCommand != null) {
       final v = await readSetting(def);
       current = v.value;
     }
@@ -1230,6 +1241,39 @@ class RepeaterAdminSession {
             ? ApplyOutcome.verified
             : (lost ? ApplyOutcome.notApplied : ApplyOutcome.mismatch);
     return AppliedChange(plan, outcome, now == null ? null : (now ? 'allowed' : 'denied'), reply, lost, _clock());
+  }
+
+  /// Adds a region, removes one, allows or denies its flood packets, or keeps the changes across a reboot. One command, one answer; the changes
+  /// are lost at a reboot until [RegionEdit.save].
+  Future<ActionResult> editRegion(RegionEdit edit, [String name = '']) async {
+    _requireAdmin();
+    if (edit != RegionEdit.save) _checkRegionName(name);
+    final r = parseReply(await _cli('region ${edit.word}${name.isEmpty ? '' : ' $name'}'));
+    return ActionResult(r.isOk, r.text);
+  }
+
+  /// The region its own adverts and floods carry; null when it has none.
+  Future<String?> readDefaultRegion() async {
+    _requireAdmin();
+    return _regionValue(await _cli('region default', idempotent: true), 'default scope is ');
+  }
+
+  /// Sets it, or clears it when [name] is empty. A repeater adds a region it does not have yet.
+  Future<ActionResult> writeDefaultRegion(String name) async {
+    _requireAdmin();
+    if (name.isNotEmpty) _checkRegionName(name);
+    final r = parseReply(await _cli('region default ${name.isEmpty ? '<null>' : name}'));
+    return ActionResult(r.kind != ReplyKind.error && r.kind != ReplyKind.unsupported, r.text);
+  }
+
+  /// Gives the repeater a new identity: [privateKeyHex] is the expanded private key, 128 hex. Used after a reboot. The key is never logged.
+  Future<ActionResult> setIdentity(String privateKeyHex) async {
+    _requireAdmin();
+    if (!RegExp(r'^[0-9a-fA-F]{128}$').hasMatch(privateKeyHex)) throw const AdminException(AdminErrorKind.refused, 'That is not a private key.');
+    final r = parseReply(await _cli('set prv.key $privateKeyHex'));
+    final ok = r.isOk;
+    if (ok) _pendingReboot.add('prv.key');
+    return ActionResult(ok, ok ? 'Reboot to use the new key.' : 'The repeater did not accept that key.');
   }
 
   void _checkRegionName(String n) {

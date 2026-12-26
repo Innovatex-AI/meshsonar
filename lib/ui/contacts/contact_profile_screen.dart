@@ -3,13 +3,11 @@
 // contact (name, notes, favourite, keep on radio, block, remove) in the Edit sheet. Reactive: a route learned, a favourite
 // toggled or a contact removed shows at once.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoNavigationBar;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../map/layers/registry.dart' show kPlanLayerId;
 import '../map/main_map_focus.dart';
@@ -36,28 +34,15 @@ import 'contact_map.dart';
 import 'contact_widgets.dart';
 import 'contacts_controller.dart';
 import 'path_manager_screen.dart';
-import 'profile_sheets.dart';
+import 'repeater_menu.dart';
 import 'profile_tiles.dart';
 import 'radio_caps_of.dart';
 import 'profile_widgets.dart';
 import 'user_stats_sheet.dart';
 
-typedef ShareText = Future<void> Function(String text, {String? subject});
-typedef ShareFile = Future<void> Function(String fileName, String text);
 /// The neighbor and paths maps of a repeater or room (network data, no login).
 typedef NetworkMapsBuilder = Widget Function(BuildContext context, Contact contact);
 typedef ClaimBuilder = Widget Function(BuildContext context, Contact contact);
-
-Future<void> _defaultShare(String text, {String? subject}) async {
-  await SharePlus.instance.share(ShareParams(text: text, subject: subject));
-}
-
-Future<void> _defaultShareFile(String fileName, String text) async {
-  final dir = await Directory.systemTemp.createTemp('meshsonar_contact');
-  final f = File('${dir.path}${Platform.pathSeparator}$fileName');
-  await f.writeAsString(text);
-  await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
-}
 
 Widget _defaultClaim(BuildContext context, Contact c) =>
     ClaimRepeaterAction(keyHex: c.publicKey, name: c.displayName, isRoom: c.type == ContactType.room);
@@ -87,8 +72,8 @@ class ContactProfileScreen extends StatefulWidget {
     required this.controller,
     required this.publicKey,
     this.mapBuilder = defaultContactMap,
-    this.shareText = _defaultShare,
-    this.shareFile = _defaultShareFile,
+    this.shareText = shareTextWithSystem,
+    this.shareFile = shareFileWithSystem,
     this.claimBuilder = _defaultClaim,
     this.networkMaps = _defaultNetworkMaps,
     this.radioCaps,
@@ -449,36 +434,7 @@ class _ContactProfileScreenState extends State<ContactProfileScreen> {
     shell.openDrive();
   }
 
-  Future<void> _share(Contact c) {
-    final link = _m.linkFor(c);
-    return showContactShareSheet(
-      context,
-      contact: c,
-      link: link,
-      connected: _m.connected,
-      onCopyLink: () async {
-        await Clipboard.setData(ClipboardData(text: link));
-        _say('Link copied');
-      },
-      onCopyKey: () => _copyKey(c),
-      onShare: () => widget.shareText(link, subject: 'MeshCore contact ${c.displayName}'),
-      onNearby: () => _shareNearby(c),
-      onExportFile: () => widget.shareFile('${c.displayName.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}.meshcore.txt', link),
-    );
-  }
-
-  Future<void> _shareNearby(Contact c) async {
-    try {
-      final ok = await _m.shareToNearbyRadios(c.publicKey);
-      _say(ok
-          ? 'Sent to radios in direct range.'
-          : 'Your radio cannot send this contact. Share the link or QR code instead.');
-    } on RadioUnavailable {
-      _say('The radio is not connected. Connect it and try again.');
-    } catch (_) {
-      _say('The radio did not answer. Try again in a moment.');
-    }
-  }
+  Future<void> _share(Contact c) => shareContact(context, manager: _m, contact: c, shareText: widget.shareText, shareFile: widget.shareFile);
 
   Future<void> _putOnRadio(Contact c) async {
     try {

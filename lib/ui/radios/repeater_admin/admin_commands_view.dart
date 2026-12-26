@@ -1,5 +1,5 @@
-// The Commands tab: type a command, or pick one. What fits is offered while typing, with what it does (as meshcore-cli and MeshCore One
-// complete a line), a tap fills the line and never sends it (as the command help of the MeshCore apps), and "All commands" is the whole list
+// Command line, black as a terminal: type a command, or pick one. What fits is offered while typing, with what it does (as meshcore-cli and MeshCore One
+// complete a line), a tap fills the line and never sends it (as the command help of the MeshCore apps), and Command help is the whole list
 // by subject. Sent as typed; only what can cut the repeater off, or cannot be undone, asks first.
 import 'dart:math' as math;
 
@@ -19,10 +19,10 @@ class AdminCommandsView extends StatefulWidget {
   final RepeaterAdminController controller;
   const AdminCommandsView({super.key, required this.controller});
   @override
-  State<AdminCommandsView> createState() => _AdminCommandsViewState();
+  State<AdminCommandsView> createState() => AdminCommandsViewState();
 }
 
-class _AdminCommandsViewState extends State<AdminCommandsView> {
+class AdminCommandsViewState extends State<AdminCommandsView> {
   final _in = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -54,7 +54,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
     if (line.isEmpty || c.commandRunning) return;
     if (line == '?' || line.toLowerCase() == 'help') {
       _in.clear();
-      return _all();
+      return help();
     }
     final ask = await c.runCommand(line);
     if (!mounted) return;
@@ -70,7 +70,13 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
     if (last?.kind != CommandLineKind.problem) _in.clear();
   }
 
-  Future<void> _all() async {
+  Future<void> clear() async {
+    final ok = await confirmAction(context, title: 'Delete the command history?', body: 'The commands and answers on this page are removed from your phone.', confirmLabel: 'Delete', danger: true, confirmKey: const Key('clear-confirm'));
+    if (ok) c.clearCommandLog();
+  }
+
+  /// Every command, with a search. A tap fills the line.
+  Future<void> help() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final line = await showAppSheet<String>(context, detents: const [0.92], builder: (_, scroll) => AllCommandsSheet(commands: [for (final x in repeaterCommands) if (x.isFor(room: c.isRoom)) x], scroll: scroll));
     if (line != null && mounted) _fill(line);
@@ -91,14 +97,11 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
               if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
             });
           }
-          return Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: SafeArea(
+          return PageColumn(
+            child: SafeArea(
                 top: false,
                 child: LayoutBuilder(builder: (context, box) => Column(key: const Key('admin-console'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: _log(colors)),
+                  Expanded(child: ColoredBox(color: Colors.black, child: _log())),
                   if (c.commandRunning)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin),
@@ -122,18 +125,17 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
                   _line(colors),
                 ])),
               ),
-            ),
           );
         },
       );
 
-  Widget _log(AppColors colors) {
-    final lines = c.commandLog, old = c.earlier;
+  Widget _log() {
+    final lines = c.commandLog, old = c.earlierLines;
     if (lines.isEmpty && old.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(Gap.xl),
-          child: Text('Type a command or pick one below.', textAlign: TextAlign.center, style: AppType.body.copyWith(color: colors.textMuted)),
+          child: Text('Type a command or pick one below.', textAlign: TextAlign.center, style: AppType.body.copyWith(color: Colors.white70)),
         ),
       );
     }
@@ -146,7 +148,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
       itemCount: all.length,
       itemBuilder: (_, i) {
         final l = all[i];
-        final style = TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.35, color: l.kind == CommandLineKind.problem ? colors.danger : (i < old.length ? colors.textMuted : colors.textPrimary));
+        final style = TextStyle(fontFamily: 'monospace', fontSize: 14, height: 1.35, color: l.kind == CommandLineKind.problem ? const Color(0xFFFF8A80) : (i < old.length ? Colors.white70 : Colors.white));
         if (l.kind != CommandLineKind.sent) return Padding(padding: const EdgeInsets.only(bottom: Gap.s), child: SelectableText(l.text, style: style));
         // A tap brings a sent command back to the line.
         return Semantics(
@@ -172,7 +174,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
         child: Row(children: [
           Padding(
             padding: const EdgeInsets.only(right: Gap.s),
-            child: ActionChip(key: const Key('console-all'), label: const Text('All commands', style: TextStyle(fontWeight: FontWeight.w700)), onPressed: _all),
+            child: ActionChip(key: const Key('console-all'), label: const Text('All commands', style: TextStyle(fontWeight: FontWeight.w700)), onPressed: help),
           ),
           for (final q in firstCommands)
             if (commandFor(q)?.isFor(room: c.isRoom) ?? false) Padding(padding: const EdgeInsets.only(right: Gap.s), child: ActionChip(key: Key('console-q-$q'), label: Text(q), onPressed: () => _fill(q))),
@@ -194,7 +196,7 @@ class _AdminCommandsViewState extends State<AdminCommandsView> {
               smartDashesType: SmartDashesType.disabled,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
-              placeholder: 'Command',
+              placeholder: 'Send a command…',
               padding: const EdgeInsets.all(Gap.m),
             ),
           ),

@@ -121,6 +121,20 @@ abstract final class AppSymbols {
   static const clockAdjusted = AppSymbol('clock.badge.exclamationmark', CupertinoIcons.clock, Icons.history_toggle_off);
   static const door = AppSymbol('door.left.hand.open', CupertinoIcons.person_3, Icons.meeting_room_outlined);
 
+  // Repeater login and admin
+  static const eye = AppSymbol('eye', CupertinoIcons.eye, Icons.visibility_outlined);
+  static const eyeSlash = AppSymbol('eye.slash', CupertinoIcons.eye_slash, Icons.visibility_off_outlined);
+  static const key = AppSymbol('key', CupertinoIcons.lock_rotation, Icons.key_outlined);
+  static const terminal = AppSymbol('chevron.left.forwardslash.chevron.right', CupertinoIcons.chevron_left_slash_chevron_right, Icons.terminal);
+  static const shield = AppSymbol('shield', CupertinoIcons.shield, Icons.shield_outlined);
+  static const mappin = AppSymbol('mappin.and.ellipse', CupertinoIcons.map_pin_ellipse, Icons.place_outlined);
+  static const questionCircle = AppSymbol('questionmark.circle', CupertinoIcons.question_circle, Icons.help_outline);
+  static const listBullet = AppSymbol('list.bullet', CupertinoIcons.list_bullet, Icons.list);
+  static const square = AppSymbol('square', CupertinoIcons.square, Icons.check_box_outline_blank);
+  static const checkmarkSquare = AppSymbol('checkmark.square.fill', CupertinoIcons.checkmark_square_fill, Icons.check_box);
+  static const sliders = AppSymbol('slider.horizontal.3', CupertinoIcons.slider_horizontal_3, Icons.tune);
+  static const arrowTurnDownRight = AppSymbol('arrow.turn.down.right', CupertinoIcons.arrow_turn_down_right, Icons.subdirectory_arrow_right);
+
   /// Every symbol, for the manifest test and the gallery.
   static const List<AppSymbol> all = [
     car, carFill, message, messageFill, chartBar, ellipsisCircle, map, mapFill, //
@@ -133,7 +147,8 @@ abstract final class AppSymbols {
     location, locationFill, antenna, wifi, bolt, battery, thermometer, tray, waveform, //
     route, gauge, bubbles, qrcode,
     squareAndPencil, globe, numberSign, exclamationCircleFill, checkmarkBubble, squareAndArrowDown, camera, photo, arrowClockwise,
-    undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle, arrowUp, arrowDown, repeatArrows, clockAdjusted, door,
+    undo, redo, faceSmiling, arrowshapeTurnUpLeft, circle, arrowUp, arrowDown, repeatArrows, clockAdjusted, door, //
+    eye, eyeSlash, key, terminal, shield, mappin, questionCircle, listBullet, square, checkmarkSquare, sliders, arrowTurnDownRight,
   ];
 }
 

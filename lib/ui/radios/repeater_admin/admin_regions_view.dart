@@ -1,138 +1,180 @@
-// Regions (flood scopes): the tree, which regions allow flooding, and the default scope. Changes are confirmed, saved and read
-// back. Creating regions is not offered: it is done once, on the repeater itself.
+// Manage regions, as in the official MeshCore app: every region with whether its flood packets are repeated. Changes work at once and are lost at a
+// reboot until the check mark saves them. The list loads when the page opens.
 import 'package:flutter/material.dart';
 
 import '../../../radio/repeater_admin.dart';
+import '../../design/app_surfaces.dart';
+import '../../design/app_symbols.dart';
+import '../../design/app_type.dart';
 import '../../design/tokens.dart';
 import 'admin_common.dart';
 import 'admin_controller.dart';
-import 'dashboard_widgets.dart';
-import 'pull_card.dart';
 
-class AdminRegionsView extends StatefulWidget {
+class ManageRegionsPage extends StatefulWidget {
   final RepeaterAdminController controller;
-  const AdminRegionsView({super.key, required this.controller});
+  const ManageRegionsPage({super.key, required this.controller});
+
   @override
-  State<AdminRegionsView> createState() => _AdminRegionsViewState();
+  State<ManageRegionsPage> createState() => _ManageRegionsPageState();
 }
 
-class _AdminRegionsViewState extends State<AdminRegionsView> {
+class _ManageRegionsPageState extends State<ManageRegionsPage> {
   RepeaterAdminController get c => widget.controller;
+
+  /// The region being changed; '' while saving.
   String? _busy;
 
   @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        final r = c.regions;
-        return AdminPageList(listKey: const Key('admin-regions'), children: [
-          PullCard(
-            controller: c,
-            id: 'regions',
-            title: 'Regions',
-            hint: 'The areas it passes messages on for',
-            onPull: c.loadRegions,
-            rows: [
-              if (r != null) ...[
-                GroupRow(title: 'Its own adverts use', value: r.defaultScope ?? 'No region', valueKey: const Key('v-default-region')),
-                if (r.home != null && r.home != '*') GroupRow(title: 'Home region', value: r.home),
-                for (final n in r.nodes) _node(context, r, n),
-              ],
-            ],
-            footer: r == null ? null : 'It passes messages on for the regions switched on here.${r.truncated ? ' The list is long, so the repeater sent only names, not which region is inside which.' : ''}',
-          ),
-        ]);
-      },
-    );
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => c.loadRegions());
   }
 
-  Widget _node(BuildContext context, RepeaterRegions r, RepeaterRegionNode n) {
-    final t = Theme.of(context);
-    final isDefault = r.defaultScope == n.name;
-    final canEdit = c.isAdmin && _busy == null;
-    return Padding(
-      padding: EdgeInsets.only(left: Gap.l + (n.depth.clamp(0, 4)) * 16.0, right: Gap.m),
-      child: Container(
-        key: Key('region-${n.name}'),
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(vertical: Gap.xs),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(n.name == '*' ? 'Everything' : n.name, style: t.textTheme.titleSmall),
-              Text(n.floodAllowed ? 'Passed on' : 'Not passed on', style: t.textTheme.bodySmall),
-              if (isDefault) Text('Default', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.primary)),
+  Future<void> _change(String name, Future<ActionResult> Function() f, String done) async {
+    if (_busy != null) return;
+    setState(() => _busy = name);
+    await runAndSay(context, f, done: done);
+    if (mounted) setState(() => _busy = null);
+  }
+
+  Future<void> _flood(RepeaterRegionNode n) => _change(
+      n.name, () => c.editRegion(n.floodAllowed ? RegionEdit.denyFlood : RegionEdit.allowFlood, n.name), n.floodAllowed ? 'Flood denied.' : 'Flood allowed.');
+
+  Future<String?> _ask({required String title, required String button, String start = '', bool empty = false}) => showAppSheet<String>(
+        context,
+        detents: const [0.5, 0.92],
+        keyboardAware: true,
+        builder: (_, scroll) => _RegionNameSheet(title: title, button: button, start: start, allowEmpty: empty, scroll: scroll),
+      );
+
+  Future<void> _menu(String v) async {
+    if (v == 'add') {
+      final name = await _ask(title: 'Add region', button: 'Add');
+      if (name != null && mounted) await _change(name, () => c.editRegion(RegionEdit.put, name), 'Region added.');
+    } else {
+      final name = await _ask(title: 'Default region', button: 'Save', start: c.regions?.defaultScope ?? '', empty: true);
+      if (name != null && mounted) await _change(name, () => c.setDefaultRegion(name), name.isEmpty ? 'No default region.' : 'Default region saved.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final r = c.regions, colors = AppColors.of(context);
+          return AdminPage(
+            controller: c,
+            title: 'Manage regions',
+            column: false,
+            actions: [
+              if (_busy == '')
+                const SizedBox(width: 48, child: AdminBusy())
+              else
+                AdminIcon(
+                    key: const Key('page-save'),
+                    symbol: AppSymbols.checkmark,
+                    label: 'Save across reboots',
+                    color: colors.accent,
+                    onTap: r == null || _busy != null ? null : () => _change('', () => c.editRegion(RegionEdit.save), 'Regions saved.')),
+              if (r != null)
+                AdminMenu(actions: const [
+                  AppAction('Add region', 'add', symbol: AppSymbols.plus, key: Key('region-add')),
+                  AppAction('Default region', 'default', symbol: AppSymbols.flag, key: Key('region-default')),
+                ], onSelected: _menu),
+            ],
+            body: Column(children: [
+              if (c.regionsUnsaved) const AdminBanner('You have unsaved changes. Tap the check mark to keep them after a reboot.', key: Key('regions-unsaved'), kind: BannerKind.warning),
+              Expanded(
+                child: r == null
+                    ? AdminEmpty(
+                        symbol: AppSymbols.arrowTurnDownRight,
+                        title: c.loadingRegions ? 'Loading its regions' : 'The regions did not load',
+                        text: c.notices['regions']?.text ?? '',
+                        busy: c.loadingRegions,
+                        waiting: c.waitingLine,
+                        button: 'Retry',
+                        buttonKey: const Key('regions-retry'),
+                        onTap: c.loadRegions)
+                    : PageColumn(
+                        child: RefreshIndicator(
+                          onRefresh: c.loadRegions,
+                          child: ListView(key: const Key('admin-regions'), physics: const AlwaysScrollableScrollPhysics(), children: [for (final n in r.nodes) _row(context, r, n)]),
+                        ),
+                      ),
+              ),
+            ]),
+          );
+        },
+      );
+
+  Widget _row(BuildContext context, RepeaterRegions r, RepeaterRegionNode n) {
+    final colors = AppColors.of(context), all = n.name == '*';
+    return Container(
+      key: Key('region-${n.name}'),
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.fromLTRB(Layout.screenMargin, Gap.xs, Gap.xs, Gap.xs),
+      child: Row(children: [
+        AppSymbolIcon(n.floodAllowed ? AppSymbols.checkmarkCircleFill : AppSymbols.xmarkCircleFill, size: 22, color: n.floodAllowed ? colors.ok : colors.danger),
+        const SizedBox(width: Gap.m),
+        Expanded(
+          child: MergeSemantics(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(n.name, style: AppType.body.copyWith(color: colors.textPrimary)),
+              if (all) Text('Packets without a region', style: AppType.footnote.copyWith(color: colors.textMuted)),
+              Text('${n.floodAllowed ? 'Flood allowed' : 'Flood denied'}${r.defaultScope == n.name ? ' • Default' : ''}', style: AppType.footnote.copyWith(color: colors.textMuted)),
             ]),
           ),
-          if (c.isAdmin && n.name != '*' && !isDefault)
-            TextButton(key: Key('default-${n.name}'), style: TextButton.styleFrom(minimumSize: kTarget), onPressed: canEdit ? () => _setDefault(context, n.name) : null, child: const Text('Make default')),
-          Semantics(
-            label: 'Flooding for ${n.name}',
-            child: Switch(key: Key('flood-${n.name}'), value: n.floodAllowed, onChanged: canEdit ? (v) => _flood(context, n, v) : null),
+        ),
+        if (_busy == n.name)
+          const SizedBox(width: 48, child: AdminBusy())
+        else
+          AdminMenu(
+            buttonKey: Key('region-menu-${n.name}'),
+            label: 'Options for ${n.name}',
+            actions: [
+              AppAction(n.floodAllowed ? 'Deny flood' : 'Allow flood', 'flood', symbol: n.floodAllowed ? AppSymbols.xmark : AppSymbols.checkmark, key: Key('flood-${n.name}')),
+              if (!all) AppAction('Delete region', 'delete', symbol: AppSymbols.trash, destructive: true, key: Key('delete-${n.name}')),
+            ],
+            onSelected: (v) => v == 'flood' ? _flood(n) : _change(n.name, () => c.editRegion(RegionEdit.remove, n.name), 'Region deleted.'),
           ),
-        ]),
-      ),
+      ]),
     );
   }
+}
 
-  Future<void> _show(BuildContext context, AppliedChange r) async {
-    final msg = switch (r.outcome) {
-      ApplyOutcome.verified => 'Saved.',
-      ApplyOutcome.unverified => 'Could not verify. Pull the regions again.',
-      ApplyOutcome.notApplied => 'Not applied: the repeater kept its old setting.',
-      ApplyOutcome.rejected => 'The repeater refused: ${r.replyText ?? 'error'}',
-      ApplyOutcome.mismatch => 'The repeater reports something different. Pull the regions again.',
-    };
-    showSnack(context, msg);
+class _RegionNameSheet extends StatefulWidget {
+  final String title, button, start;
+  final bool allowEmpty;
+  final ScrollController scroll;
+  const _RegionNameSheet({required this.title, required this.button, required this.start, required this.allowEmpty, required this.scroll});
+
+  @override
+  State<_RegionNameSheet> createState() => _RegionNameSheetState();
+}
+
+class _RegionNameSheetState extends State<_RegionNameSheet> {
+  late final _text = TextEditingController(text: widget.start);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
   }
 
-  Future<void> _setDefault(BuildContext context, String name) async {
-    final ok = await confirmAction(context,
-        title: 'Make $name the default region?',
-        body: 'Its own adverts will use $name. Only change this if the repeaters around you use it too.',
-        confirmLabel: 'Make default',
-        confirmKey: const Key('default-confirm'));
-    if (!ok || !context.mounted) return;
-    setState(() => _busy = name);
-    try {
-      final r = await c.setDefaultRegion(name);
-      if (context.mounted) await _show(context, r);
-    } on AdminException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
+  void _done() {
+    final v = _text.text.trim();
+    if (v.isEmpty && !widget.allowEmpty) return;
+    Navigator.of(context).pop(v);
   }
 
-  Future<void> _flood(BuildContext context, RepeaterRegionNode n, bool allow) async {
-    String typed = '';
-    if (!allow && n.name == '*') {
-      final ok = await confirmAction(context,
-          title: 'Stop all flooding?',
-          body: 'This repeater would pass on nearly nothing, in any region.',
-          confirmLabel: 'Stop flooding',
-          danger: true,
-          confirmKey: const Key('flood-confirm'));
-      if (!ok || !context.mounted) return;
-      typed = 'DENY ALL';
-    } else {
-      final ok = await confirmAction(context,
-          title: allow ? 'Allow flooding for ${n.name}?' : 'Stop flooding for ${n.name}?',
-          body: allow ? 'This repeater will pass on messages for ${n.name}.' : 'This repeater will stop passing on messages for ${n.name}. You can turn it back on.',
-          confirmLabel: allow ? 'Allow' : 'Stop',
-          danger: !allow,
-          confirmKey: const Key('flood-confirm'));
-      if (!ok || !context.mounted) return;
-    }
-    setState(() => _busy = n.name);
-    try {
-      final r = await c.setRegionFlood(n.name, allow: allow, typed: typed);
-      if (context.mounted) await _show(context, r);
-    } on AdminException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
-  }
+  @override
+  Widget build(BuildContext context) => AppSheetScaffold(
+        controller: widget.scroll,
+        title: widget.title,
+        primaryAction: AdminButton(key: const Key('sheet-done'), wide: true, label: widget.button, onTap: _done),
+        children: [
+          AdminField(fieldKey: const Key('sheet-text'), label: 'Region name, such as us-oh', text: _text, autofocus: true, onSubmitted: (_) => _done()),
+          if (widget.allowEmpty) Padding(padding: const EdgeInsets.all(Gap.m), child: Text('Its own adverts are sent in this region. Leave it empty for none.', style: AppType.footnote.copyWith(color: AppColors.of(context).textMuted))),
+        ],
+      );
 }
