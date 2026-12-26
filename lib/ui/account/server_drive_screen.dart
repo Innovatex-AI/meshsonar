@@ -1,26 +1,32 @@
 // A drive as the SERVER holds it, with every ping (the website's /me/drives/<id>): the map of the track, the totals, and the
 // per-ping list (time, heard or not, which repeaters answered and how strongly). Rename, hide from the public maps, delete on
-// the server. For drives that are not on this phone, or to see what the server kept. The owner's view: untrimmed.
+// the server. For every uploaded drive, also one that is still on this phone (then "Drive report" opens the phone's own copy).
+// The owner's view: untrimmed.
 import 'package:flutter/material.dart';
 
 import '../../core/time_format.dart' as tf;
 import '../../app/messages.dart';
+import '../../app/app_state.dart' show AppState;
 import '../../core/api.dart';
 import '../../core/driver_account.dart';
 import '../../core/driver_summary.dart';
 import '../../core/model.dart';
 import '../app.dart';
 import '../drive_detail_map.dart';
+import '../report/drive_report_screen.dart' show openDriveReport;
+import '../sessions_screen.dart' show renameDriveTo;
 import '../settings/settings_kit.dart' show confirmSettingsChange;
 import '../design/app_surfaces.dart';
 import '../design/adaptive_tiles.dart';
 
-Future<void> openServerDrive(BuildContext context, ServerDrive drive) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServerDriveScreen(drive: drive)));
+/// [onChanged] runs after a rename, a hide or show, or a delete reached the server.
+Future<void> openServerDrive(BuildContext context, ServerDrive drive, {VoidCallback? onChanged}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ServerDriveScreen(drive: drive, onChanged: onChanged)));
 
 class ServerDriveScreen extends StatefulWidget {
   final ServerDrive drive;
-  const ServerDriveScreen({super.key, required this.drive});
+  final VoidCallback? onChanged;
+  const ServerDriveScreen({super.key, required this.drive, this.onChanged});
   @override
   State<ServerDriveScreen> createState() => _ServerDriveScreenState();
 }
@@ -56,12 +62,18 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
       builder: (ctx, controller) => _NameSheet(initial: _label ?? d.drive.label ?? '', controller: controller),
     );
     if (v == null || !mounted) return;
-    await _run('Renaming', () => AppScope.read(context).updateServerDrive(d.drive.id, label: v, clearLabel: v.isEmpty), then: () {
+    final s = AppScope.read(context);
+    await _run('Renaming', () async {
+      await s.updateServerDrive(d.drive.id, label: v, clearLabel: v.isEmpty);
+      if (_onPhone(s)) await renameDriveTo(s, d.drive.id, v); // one name for the drive, here and there
+    }, then: () {
       // An emptied name goes back to the date at once (it used to leave a blank title until the page was reopened).
       setState(() => _label = v);
       showAppToast(context, v.isEmpty ? 'Name removed.' : 'Renamed.', kind: AppToastKind.success);
     });
   }
+
+  bool _onPhone(AppState s) => s.sessions.any((x) => x.session.id == widget.drive.id);
 
   void _retry() {
     final f = AppScope.read(context).loadServerDrive(widget.drive.id)..ignore(); // the FutureBuilder shows a failure
@@ -93,6 +105,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
     setState(() => _busy = true);
     try {
       await act();
+      widget.onChanged?.call();
       if (!mounted) return;
       then();
     } catch (e) {
@@ -106,10 +119,10 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
   Widget build(BuildContext context) {
     final units = AppScope.unitsOf(context);
     final t = Theme.of(context);
-    final x = widget.drive;
-    final name = _label ?? x.label ?? '';
+    final onPhone = _onPhone(AppScope.of(context));
+    final name = _label ?? widget.drive.label ?? '';
     return Scaffold(
-      appBar: AppBar(title: Text(name.isEmpty ? tf.dateTime(x.startedAt) : name)),
+      appBar: AppBar(title: Text(name.isEmpty ? tf.dateTime(widget.drive.startedAt) : name)),
       body: PageColumn(child: SafeArea(
         child: FutureBuilder<ServerDriveDetail>(
           future: _future,
@@ -153,6 +166,7 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
               );
             }
             final d = snap.data!;
+            final x = d.drive;
             final pings = _asPings(d);
             final isHidden = _hidden ?? x.review == 'hidden';
             final heardPct = d.pings.isEmpty ? null : (100 * d.heardCount / d.pings.length).round();
@@ -168,10 +182,10 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
               const SizedBox(height: Gap.xs),
               Text(
                 [
-                  '${d.pings.length} pings',
+                  '${d.pings.length} ${d.pings.length == 1 ? 'ping' : 'pings'}',
                   if (heardPct != null) '$heardPct% heard',
                   if (x.km != null) units.distance(x.km! * 1000),
-                  '${d.repeaterCount} repeaters',
+                  '${d.repeaterCount} ${d.repeaterCount == 1 ? 'repeater' : 'repeaters'}',
                   if (d.bestSnr != null) 'best signal ${d.bestSnr!.toStringAsFixed(1)} dB',
                 ].join(' · '),
                 key: const Key('server-drive-totals'),
@@ -188,11 +202,18 @@ class _ServerDriveScreenState extends State<ServerDriveScreen> {
                 )
               else if (x.reviewWords != null && x.review != 'hidden')
                 Text(x.reviewWords!, style: dim),
-              if (d.skipped > 0) Text('${d.skipped} pings could not be read and are left out.', style: dim),
+              if (d.skipped > 0) Text(d.skipped == 1 ? '1 ping could not be read and is left out.' : '${d.skipped} pings could not be read and are left out.', style: dim),
               const SizedBox(height: Gap.s),
               if (_busy) const LinearProgressIndicator(key: Key('server-drive-busy')),
               const SizedBox(height: Gap.xs),
               Wrap(spacing: Gap.s, runSpacing: Gap.xs, children: [
+                if (onPhone)
+                  OutlinedButton.icon(
+                      key: const Key('server-drive-report'),
+                      style: OutlinedButton.styleFrom(minimumSize: tap),
+                      onPressed: () => openDriveReport(context, x.id),
+                      icon: const Icon(Icons.insights),
+                      label: const Text('Drive report')),
                 OutlinedButton.icon(
                     key: const Key('server-drive-rename'),
                     style: OutlinedButton.styleFrom(minimumSize: tap),

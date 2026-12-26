@@ -12,10 +12,12 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../app/app_state.dart' show AppState;
 import '../core/map_definition.dart';
 import '../core/map_definition_pages.dart';
 import '../core/map_tool_style.dart';
 import '../core/model.dart';
+import '../core/network_repeaters.dart' show NetworkRepeater;
 import '../core/privacy_zones.dart';
 import 'app.dart';
 import 'map/active_map_definition.dart';
@@ -89,6 +91,23 @@ class _DriveDetailMapState extends State<DriveDetailMap> {
     );
   }
 
+  Map<String, DateTime> _lastHeard = const {};
+  List<NetworkRepeater>? _regionRows, _networkRows;
+
+  /// The region's last-heard times, else the network list's: the same two lists the Map tab reads.
+  Map<String, DateTime> _lastHeardOf(AppState s) {
+    final region = s.regionRepeaterSet.rows, network = s.globalRepeaterSet.rows;
+    if (!identical(region, _regionRows) || !identical(network, _networkRows)) {
+      _regionRows = region;
+      _networkRows = network;
+      _lastHeard = {
+        for (final r in network) r.key: ?r.lastAdvert,
+        for (final r in region) r.key: ?r.lastAdvert,
+      };
+    }
+    return _lastHeard;
+  }
+
   @override
   void dispose() {
     _layers?.dispose();
@@ -112,6 +131,7 @@ class _DriveDetailMapState extends State<DriveDetailMap> {
           return CoverageMap(
             pings: widget.pings,
             repeaters: s.repeaters,
+            repeaterLastHeard: _lastHeardOf(s),
             repeaterLabel: s.repeaterLabel,
             follow: false,
             fitToPings: true,

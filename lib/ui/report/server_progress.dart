@@ -5,6 +5,8 @@
 //   progress-server-loading / -error-<401|403|429|offline|other> (+ progress-server-retry) / -empty / -list,
 //   progress-server-offline / -paused / -updated (status line), progress-server-skipped, progress-server-compare.
 // Weeks are UTC ISO weeks (Monday start); weeks the server did not list are drawn as empty weeks (said in the caption).
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart' show CmatException;
@@ -101,7 +103,7 @@ class ServerProgressPanel extends StatelessWidget {
             ],
           ]);
         }
-        return RefreshIndicator(onRefresh: onRefresh, child: _ServerBody(load: snap.data!));
+        return RefreshIndicator(onRefresh: onRefresh, child: _ServerBody(load: snap.data!, onChanged: () => unawaited(onRefresh())));
       },
     );
   }
@@ -109,7 +111,8 @@ class ServerProgressPanel extends StatelessWidget {
 
 class _ServerBody extends StatelessWidget {
   final ServerLoad load;
-  const _ServerBody({required this.load});
+  final VoidCallback onChanged;
+  const _ServerBody({required this.load, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -278,16 +281,17 @@ class _ServerBody extends StatelessWidget {
     }
 
     // Drive list.
+    final act = s.accountAvailable ? 'Tap one to see it, hide it from the maps or delete it.' : 'Tap one for its details.';
     children.add(Text('Drives on the server', style: t.textTheme.titleMedium));
     children.add(Text(
       listed < total
-          ? 'The newest $listed of ${groupInt(total)}. Tap one for its details; a drive that is also on this phone opens its drive report.'
-          : 'Newest first. Tap one for its details; a drive that is also on this phone opens its drive report.',
+          ? 'The newest $listed of ${groupInt(total)}. $act'
+          : 'Newest first. $act',
       key: const Key('progress-server-drives-note'),
       style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
     ));
     for (final x in d.drives) {
-      children.add(_DriveRow(drive: x, here: load.localIds.contains(x.id), units: u));
+      children.add(_DriveRow(drive: x, here: load.localIds.contains(x.id), units: u, onChanged: onChanged));
     }
     return _list(children);
   }
@@ -319,7 +323,8 @@ class _DriveRow extends StatelessWidget {
   final ServerDrive drive;
   final bool here;
   final Units units;
-  const _DriveRow({required this.drive, required this.here, required this.units});
+  final VoidCallback onChanged;
+  const _DriveRow({required this.drive, required this.here, required this.units, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +339,7 @@ class _DriveRow extends StatelessWidget {
       subtitle: Text([
         if (x.label != null) tf.dateTime(x.startedAt, weekday: true),
         [
-          if (x.pings != null) '${groupInt(x.pings!)} pings',
+          if (x.pings != null) '${groupInt(x.pings!)} ${x.pings == 1 ? 'ping' : 'pings'}',
           if (x.heardPercent != null) '${x.heardPercent}% heard',
           if (x.km != null) units.distance(x.km! * 1000),
         ].join(' · '),
@@ -342,10 +347,12 @@ class _DriveRow extends StatelessWidget {
         ?review,
       ].where((e) => e.isNotEmpty).join('\n')),
       isThreeLine: false,
-      trailing: Icon(here ? Icons.chevron_right : Icons.info_outline, color: t.colorScheme.onSurfaceVariant),
-      onTap: () => here
-          ? openDriveReport(context, x.id)
-          : (AppScope.read(context).accountAvailable ? openServerDrive(context, x) : _sheet(context, x, units)),
+      trailing: Icon(Icons.chevron_right, color: t.colorScheme.onSurfaceVariant),
+      // The server's page holds Hide and Delete, for a drive that is on this phone too; without the account pages the report or
+      // the summary is what there is.
+      onTap: () => AppScope.read(context).accountAvailable
+          ? openServerDrive(context, x, onChanged: onChanged)
+          : (here ? openDriveReport(context, x.id) : _sheet(context, x, units)),
     );
   }
 }
