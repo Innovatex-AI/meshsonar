@@ -425,11 +425,12 @@ format. The website has the same words in `meshcore-insights/src/lib/meshcore/ho
 
 ### Status checks (`lib/app/repeater_checks.dart`)
 
-My repeaters > Check all and Check once a day, for claimed repeaters only. One status request each, one at a time, through the shared
+My repeaters > Check all and Check once a day, for claimed repeaters only. One status request each and, when it answers, one telemetry request for
+the temperature (the status has none; not repeated, and silence there does not fail the check). One repeater at a time, through the shared
 `RemoteRequestQueue`; a sign-in only when the repeater does not know this radio and the phone holds the password. The daily check (off by default)
 runs with the app open, the radio connected and no drive running, uses saved routes at any distance, never floods, skips a repeater read in the last
 24 hours, and stops for one that was silent three days. By hand, a repeater with no route or no answer gets one flood request; if nothing was
-learned the old route goes back. Answers are uploaded as battery readings.
+learned the old route goes back. Answers are uploaded as battery and temperature readings.
 
 ### Alerts (`lib/alerts/`, `lib/platform/local_notifications*.dart`, wave 2C)
 

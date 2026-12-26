@@ -49,7 +49,7 @@ void main() {
   late _Radio radio;
   late DateTime now;
   var idle = true, connected = true;
-  final batteries = <String, double>{};
+  final batteries = <String, double>{}, temps = <String, double>{};
   final waits = <Duration>[];
 
   RadioContact contact(FakeAdminRepeater r, int hops) => RadioContact(publicKeyHex: r.keyHex, type: 2, name: r.name, outPathLen: hops, outPath: Uint8List(0));
@@ -70,6 +70,7 @@ void main() {
     now = DateTime.utc(2026, 12, 24, 12);
     idle = connected = true;
     batteries.clear();
+    temps.clear();
     waits.clear();
   });
   tearDown(() => link.close());
@@ -78,7 +79,10 @@ void main() {
         radio: () => connected ? radio : null,
         owned: () => owned ?? {near.keyHex, far.keyHex, lost.keyHex},
         idle: () => idle,
-        onBattery: (k, at, v) => batteries[k] = v,
+        onReading: (k, at, v, t) {
+          if (v != null) batteries[k] = v;
+          if (t != null) temps[k] = t;
+        },
         clock: () => now,
         delay: (d) async => waits.add(d),
         file: file,
@@ -87,7 +91,7 @@ void main() {
 
   test('Check all: one status request each, near, far and with no saved route; no login, no contact written', () async {
     final c = make(owned: {near.keyHex, far.keyHex, lost.keyHex, 'ee' * 32});
-    c.noteReading(lost.keyHex, now.subtract(const Duration(days: 2)), 3.9); // it knows this radio
+    c.noteReading(lost.keyHex, now.subtract(const Duration(days: 2)), 3.9, null); // it knows this radio
     await c.checkAll();
     expect([c.lastOf(near.keyHex)!.outcome, c.lastOf(far.keyHex)!.outcome, c.lastOf(lost.keyHex)!.outcome],
         [CheckOutcome.answered, CheckOutcome.answered, CheckOutcome.answered]);
@@ -101,6 +105,23 @@ void main() {
     expect(batteries.keys.toSet(), {near.keyHex, far.keyHex, lost.keyHex});
     expect(waits, [RepeaterChecks.gap, RepeaterChecks.gap], reason: 'a pause between two repeaters');
     expect(c.running, isFalse);
+  });
+
+  test('the temperature comes from one telemetry request after the status, saved with it; silence there costs only the temperature', () async {
+    final dir = Directory.systemTemp.createTempSync('checks');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/c.json');
+    final c = make(file: f, owned: {near.keyHex});
+    await c.checkAll();
+    expect(sent(Cmd.sendTelemetryReq), 1);
+    expect(temps[near.keyHex], closeTo(near.tempC, 0.06));
+    expect(make(file: f).lastOf(near.keyHex)!.tempC, closeTo(near.tempC, 0.06));
+    temps.clear();
+    air.dropTelemetry = true;
+    await c.checkAll();
+    expect(sent(Cmd.sendTelemetryReq), 2, reason: 'asked once, not again');
+    expect((c.lastOf(near.keyHex)!.outcome, c.lastOf(near.keyHex)!.volts != null, c.lastOf(near.keyHex)!.tempC), (CheckOutcome.answered, true, null));
+    expect(temps, isEmpty);
   });
 
   test('silent with the password on the phone: one login, one more request; without it: sign in once', () async {
@@ -144,10 +165,10 @@ void main() {
     connected = false;
     await c.runDaily();
     connected = true;
-    c.noteReading(near.keyHex, now, 3.9);
+    c.noteReading(near.keyHex, now, 3.9, 11.5);
     await c.runDaily();
     expect(sent(Cmd.sendStatusReq), 0);
-    expect(c.lastOf(near.keyHex)!.volts, 3.9);
+    expect((c.lastOf(near.keyHex)!.volts, c.lastOf(near.keyHex)!.tempC), (3.9, 11.5));
     c.dispose();
   });
 
@@ -190,6 +211,7 @@ void main() {
     expect(radio.resets, [far.keyHex]);
     expect(radio.restores, isEmpty);
     expect(c.lastOf(far.keyHex), isNull, reason: 'not one of theirs: no row');
+    expect(sent(Cmd.sendTelemetryReq), 0, reason: 'finding a route reads nothing more');
     expect(await c.learnRoute('ee' * 32), CheckOutcome.notContact);
     expect(sent(Cmd.sendStatusReq), 1);
   });

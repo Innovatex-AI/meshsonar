@@ -193,7 +193,12 @@ class NodePageBody extends StatelessWidget {
         if (page.activity != null) ..._activity(context, page.activity!),
         if (page.heardBy != null && page.heardBy!.isNotEmpty) _heardBy(context, page),
         if (links.isNotEmpty || (page.reach?.directObservers.isNotEmpty ?? false)) _neighbours(context, links),
-        if (page.battery != null || d.batteryMv != null) _battery(context, d, page.battery),
+        if (d.batteryMv != null || !(page.battery?.isEmpty ?? true))
+          _battery(context, d, page.battery)
+        else if (page.battery != null && (d.role == 'repeater' || d.role == 'room'))
+          const NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: 'No reading yet', children: [
+            Text('Its owner can read it in My repeaters, with Check all.', key: Key('node-battery-none')),
+          ]),
         if (page.clock != null || (d.clockSeverity != null && d.clockSeverity != 'no_clock')) _clock(context, d, page.clock),
         if (d.radio != null) _radio(context, d.radio!),
         if (d.recentAdverts.isNotEmpty) _adverts(context, d),
@@ -430,9 +435,15 @@ class NodePageBody extends StatelessWidget {
     final read = b?.source == 'telemetry';
     String day(DateTime t) => read ? relativeTime(t) : utcDayLabel(t, label: false);
     final word = switch (status) { 'ok' => 'OK', 'low' => 'Low', 'critical' => 'Critical', _ => 'Unknown' };
-    return NodeSection(id: 'battery', title: 'Battery', collapsible: true, summary: mv == null ? word : '${voltsText(mv)} · $word', children: [
+    final units = AppScope.unitsOf(context);
+    final temps = b?.tempSeries ?? const <(DateTime, double)>[];
+    String Function(DateTime) axis(DateTime from, DateTime to) => (t) => read && to.difference(from).inDays.abs() < 4 ? timeOfDay(t, showZone: false) : utcDayLabel(t, label: false);
+    final temp = b?.latestTempC == null ? null : units.temperature(b!.latestTempC!);
+    // The temperature is not always from the same answer as the battery: then it carries its own time.
+    final tempApart = temp != null && b?.latestAt != null && b?.latestTempAt != null && b!.latestAt!.difference(b.latestTempAt!).inMinutes.abs() >= 1;
+    return NodeSection(id: 'battery', title: temp == null ? 'Battery' : 'Battery and temperature', collapsible: true, summary: [if (mv != null) voltsText(mv), if (mv != null || temp == null) word, ?temp].join(' · '), children: [
       if (mv != null) KvRow('Battery', '${voltsText(mv)} · $word', valueKey: const Key('node-battery')),
-      if (b?.latestTempC != null) KvRow('Temperature', AppScope.unitsOf(context).temperature(b!.latestTempC!), valueKey: const Key('node-temperature')),
+      if (b?.latestTempC != null) KvRow('Temperature', tempApart ? '$temp, ${relativeTime(b.latestTempAt)}' : temp!, valueKey: const Key('node-temperature')),
       if (b?.latestAt != null || b?.latestTempAt != null) KvRow('Read', relativeTime(b!.latestAt ?? b.latestTempAt), valueKey: const Key('node-battery-read')),
       if (b != null && b.series.length > 1)
         ChartFrame(
@@ -444,9 +455,21 @@ class NodePageBody extends StatelessWidget {
             series: [ChartSeries(name: 'Battery', points: [for (final s in b.series) (s.$1, s.$2 / 1000)], color: pal[0])],
             yLabel: 'V',
             // days alone repeat under the chart while the readings cover less than a few of them
-            xFormat: (t) => read && b.series.last.$1.difference(b.series.first.$1).inDays.abs() < 4 ? timeOfDay(t, showZone: false) : utcDayLabel(t, label: false),
+            xFormat: axis(b.series.first.$1, b.series.last.$1),
             refLine: b.lowBelowMv / 1000,
             refLabel: 'low',
+          ),
+        ),
+      if (temps.length > 1)
+        ChartFrame(
+          id: 'node-temperature',
+          title: 'Temperature',
+          summary: 'From ${units.temperature(temps.first.$2)} to ${units.temperature(temps.last.$2)}. Usually the board itself, which runs warmer than the air.',
+          table: ChartTable(head: ['Read', 'Temperature'], rows: [for (final s in temps.reversed) [day(s.$1), units.temperature(s.$2)]]),
+          chart: TimeLineChart(
+            series: [ChartSeries(name: 'Temperature', points: [for (final s in temps) (s.$1, units.temperatureValue(s.$2))], color: pal[0])],
+            yLabel: units.temperatureUnit,
+            xFormat: axis(temps.first.$1, temps.last.$1),
           ),
         ),
     ]);

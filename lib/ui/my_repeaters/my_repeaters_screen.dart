@@ -17,6 +17,7 @@ import '../../app/repeater_checks.dart';
 import '../../core/node_claim.dart';
 import '../../core/repeater_watch_api.dart';
 import '../../core/time_format.dart';
+import '../../core/units.dart' show Units;
 import '../../core/v1/insights_api.dart';
 import '../../core/v1/nodes_api.dart' show NodeCheckup, nodesApiFactory;
 import '../app.dart';
@@ -452,7 +453,7 @@ class MyRepeaterTile extends StatelessWidget {
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(r.role == 'room' ? '$heard · room' : heard, style: mutedText),
         if (figures.isNotEmpty) Text(figures, style: mutedText),
-        if (ck != null) Text(checkLine(ck, clock(), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
+        if (ck != null) Text(checkLine(ck, clock(), units: AppScope.unitsOf(context), gaveUp: checkGaveUp), key: Key('my-repeater-check-${r.key}'), style: mutedText),
         if (cu != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -560,12 +561,12 @@ String shortUptime(int secs) => secs >= 172800
         ? '${secs ~/ 3600} h'
         : '${secs < 60 ? 1 : secs ~/ 60} min';
 
-/// "Checked 4 min ago: 4.02 V, up 12 days", or why there is nothing to show.
-String checkLine(RepeaterCheck c, DateTime now, {bool gaveUp = false}) {
+/// "Checked 4 min ago: 4.02 V, 52 °F, up 12 days", or why there is nothing to show.
+String checkLine(RepeaterCheck c, DateTime now, {required Units units, bool gaveUp = false}) {
   final ago = relativeTime(c.at, now: now);
   return switch (c.outcome) {
     CheckOutcome.answered => () {
-        final f = [if (c.volts != null) '${c.volts!.toStringAsFixed(2)} V', if (c.uptimeSecs != null) 'up ${shortUptime(c.uptimeSecs!)}'];
+        final f = [if (c.volts != null) '${c.volts!.toStringAsFixed(2)} V', if (c.tempC != null) units.temperature(c.tempC!), if (c.uptimeSecs != null) 'up ${shortUptime(c.uptimeSecs!)}'];
         return f.isEmpty ? 'Checked $ago: it answered' : 'Checked $ago: ${f.join(', ')}';
       }(),
     CheckOutcome.noAnswer => gaveUp ? 'No answer $ago. Daily checks stopped until it answers Check all.' : 'Checked $ago: no answer',
@@ -591,7 +592,7 @@ class ChecksCard extends StatelessWidget {
         ? 'Connect your radio to check them.'
         : c.checking != null
             ? 'Asking ${nameOf(c.checking!)} (${c.done + 1} of ${c.total})'
-            : 'Asks ${n == 1 ? 'your claimed repeater' : 'your $n claimed repeaters'} for battery and uptime.';
+            : 'Asks ${n == 1 ? 'your claimed repeater' : 'your $n claimed repeaters'} for battery, temperature and uptime.';
     return Material(
       key: const Key('my-repeaters-checks'),
       color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),

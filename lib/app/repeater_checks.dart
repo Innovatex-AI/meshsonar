@@ -1,6 +1,7 @@
 // Status checks of the person's own repeaters (My repeaters, Andy 2026-12-24): "Check all" now, or once a day when they turn that on.
 //
-// One check is one STATUS_REQ through the person's own radio, to a repeater they claimed: battery, uptime, "it answered". A repeater knows its
+// One check is one STATUS_REQ through the person's own radio, to a repeater they claimed: battery, uptime, "it answered". When it answers, one
+// telemetry request follows for the temperature (the status has none), never repeated: silence there costs the temperature, not the check. A repeater knows its
 // admins by key, so no login is needed first; only when it stays silent and the password is on the phone, one login and one more request follow.
 // By hand, a repeater with no saved route, or silent along it, then gets one normal MeshCore flood request, as after the official app's Reset path:
 // the radio learns the route from the answer, and with no answer the old route goes back. What never happens here: a contact added, a setting
@@ -44,15 +45,19 @@ class RepeaterCheck {
   final double? volts;
   final int? uptimeSecs;
 
+  /// The board's own temperature, or its sensor's; null when it did not say.
+  final double? tempC;
+
   /// Silent checks in a row.
   final int misses;
-  const RepeaterCheck(this.at, this.outcome, {this.volts, this.uptimeSecs, this.misses = 0});
+  const RepeaterCheck(this.at, this.outcome, {this.volts, this.uptimeSecs, this.tempC, this.misses = 0});
 
   Map<String, Object?> toJson() => {
         'at': at.toUtc().toIso8601String(),
         'outcome': outcome.name,
         if (volts != null) 'volts': volts,
         if (uptimeSecs != null) 'uptime': uptimeSecs,
+        if (tempC != null) 'temp': tempC,
         if (misses > 0) 'misses': misses,
       };
 
@@ -61,8 +66,8 @@ class RepeaterCheck {
     final at = j['at'] is String ? DateTime.tryParse(j['at'] as String) : null;
     final o = CheckOutcome.values.where((v) => v.name == j['outcome']).firstOrNull;
     if (at == null || o == null) return null;
-    final v = j['volts'], u = j['uptime'], m = j['misses'];
-    return RepeaterCheck(at.toUtc(), o, volts: v is num ? v.toDouble() : null, uptimeSecs: u is int ? u : null, misses: m is int ? m : 0);
+    final v = j['volts'], u = j['uptime'], m = j['misses'], t = j['temp'];
+    return RepeaterCheck(at.toUtc(), o, volts: v is num ? v.toDouble() : null, uptimeSecs: u is int ? u : null, tempC: t is num ? t.toDouble() : null, misses: m is int ? m : 0);
   }
 }
 
@@ -84,6 +89,8 @@ abstract class CheckRadio {
   Future<void> restoreRoute(RadioContact before);
 }
 
+typedef _Answer = ({RepeaterStats stats, double? tempC});
+
 class RepeaterChecks extends ChangeNotifier {
   final CheckRadio? Function() radio;
 
@@ -93,8 +100,8 @@ class RepeaterChecks extends ChangeNotifier {
   /// The app is in front and no drive runs.
   final bool Function() idle;
 
-  /// A battery was read: lib/app/repeater_readings.dart.
-  final void Function(String keyHex, DateTime at, double volts) onBattery;
+  /// A battery or temperature was read: lib/app/repeater_readings.dart.
+  final void Function(String keyHex, DateTime at, double? volts, double? tempC) onReading;
   final DateTime Function() clock;
   final Future<void> Function(Duration) delay;
   final math.Random _random;
@@ -106,7 +113,7 @@ class RepeaterChecks extends ChangeNotifier {
     required this.radio,
     required this.owned,
     required this.idle,
-    required this.onBattery,
+    required this.onReading,
     required this.clock,
     this.file,
     Future<void> Function(Duration)? delay,
@@ -175,8 +182,8 @@ class RepeaterChecks extends ChangeNotifier {
     try {
       final c = [for (final c in await r.contacts()) if (c.publicKeyHex.toLowerCase() == k) c].firstOrNull;
       if (c == null) return CheckOutcome.notContact;
-      final (o, st) = await _flood(r, c);
-      if (st != null && owned().contains(k)) _answered(k, st);
+      final (o, a) = await _flood(r, c, temperature: false);
+      if (a != null && owned().contains(k)) _answered(k, a);
       return o;
     } catch (_) {
       return CheckOutcome.noAnswer;
@@ -204,10 +211,10 @@ class RepeaterChecks extends ChangeNotifier {
       c == null || (c.misses < maxMisses && (c.outcome == CheckOutcome.noRoute || now.difference(c.at) >= every));
 
   /// Another part of the app read this repeater (its Status or Telemetry page): no need to ask it again today.
-  void noteReading(String keyHex, DateTime at, double? volts) {
+  void noteReading(String keyHex, DateTime at, double? volts, double? tempC) {
     final k = keyHex.toLowerCase();
     if (running || !owned().contains(k) || (_last[k]?.at.isAfter(at) ?? false)) return;
-    _last[k] = RepeaterCheck(at.toUtc(), CheckOutcome.answered, volts: volts, uptimeSecs: _last[k]?.uptimeSecs);
+    _last[k] = RepeaterCheck(at.toUtc(), CheckOutcome.answered, volts: volts, uptimeSecs: _last[k]?.uptimeSecs, tempC: tempC);
     _save();
     notifyListeners();
   }
@@ -259,7 +266,7 @@ class RepeaterChecks extends ChangeNotifier {
     try {
       s.adoptLogin(const RemoteLogin(isAdmin: false)); // the repeater knows this radio's key from an earlier login
       try {
-        _answered(k, await s.readStatus(background: !byHand));
+        _answered(k, await _read(s, background: !byHand));
         return true;
       } on AdminException catch (e) {
         if (e.kind != AdminErrorKind.silent) return _failed(k, e);
@@ -268,7 +275,7 @@ class RepeaterChecks extends ChangeNotifier {
       if (pw != null) {
         try {
           await s.login(pw);
-          _answered(k, await s.readStatus(background: !byHand));
+          _answered(k, await _read(s, background: !byHand));
           return true;
         } on AdminException catch (e) {
           if (!byHand || e.kind != AdminErrorKind.silent) return _failed(k, e);
@@ -287,8 +294,8 @@ class RepeaterChecks extends ChangeNotifier {
   Future<bool> _askFlood(CheckRadio r, RadioContact c) async {
     final k = c.publicKeyHex.toLowerCase();
     try {
-      final (o, st) = await _flood(r, c);
-      st == null ? _miss(k, o) : _answered(k, st);
+      final (o, a) = await _flood(r, c);
+      a == null ? _miss(k, o) : _answered(k, a);
       return true;
     } on AdminException catch (e) {
       return _failed(k, e);
@@ -297,7 +304,7 @@ class RepeaterChecks extends ChangeNotifier {
 
   /// One flood request: a login when the password is on the phone, else a status request if the repeater knows this radio. The status that follows a
   /// login goes along the route the radio just learned. The old route is put back when nothing was learned.
-  Future<(CheckOutcome, RepeaterStats?)> _flood(CheckRadio r, RadioContact c) async {
+  Future<(CheckOutcome, _Answer?)> _flood(CheckRadio r, RadioContact c, {bool temperature = true}) async {
     final k = c.publicKeyHex.toLowerCase();
     final pw = await r.password(k, ask: true);
     if (pw == null && !_known(k) && owned().contains(k)) return (CheckOutcome.signIn, null);
@@ -309,9 +316,9 @@ class RepeaterChecks extends ChangeNotifier {
       } else {
         s.adoptLogin(const RemoteLogin(isAdmin: false));
       }
-      return (CheckOutcome.answered, await s.readStatus());
+      return (CheckOutcome.answered, await _read(s, temperature: temperature));
     } on AdminException catch (e) {
-      if (e.kind == AdminErrorKind.silent) return await _alongLearned(r, k);
+      if (e.kind == AdminErrorKind.silent) return await _alongLearned(r, k, temperature: temperature);
       if (e.kind == AdminErrorKind.wrongPassword) return (CheckOutcome.signIn, null);
       rethrow;
     } finally {
@@ -321,13 +328,13 @@ class RepeaterChecks extends ChangeNotifier {
   }
 
   /// The answer to a flood can come after the wait is over. The radio has learned the route from it then, so ask once along it.
-  Future<(CheckOutcome, RepeaterStats?)> _alongLearned(CheckRadio r, String k) async {
+  Future<(CheckOutcome, _Answer?)> _alongLearned(CheckRadio r, String k, {required bool temperature}) async {
     final c = [for (final c in await r.contacts()) if (c.publicKeyHex.toLowerCase() == k) c].firstOrNull;
     if (c == null || !c.pathKnown) return (CheckOutcome.noAnswer, null);
     final s = r.session(c);
     try {
       s.adoptLogin(const RemoteLogin(isAdmin: false));
-      return (CheckOutcome.answered, await s.readStatus());
+      return (CheckOutcome.answered, await _read(s, temperature: temperature));
     } on AdminException catch (e) {
       if (e.kind == AdminErrorKind.silent) return (CheckOutcome.noAnswer, null);
       rethrow;
@@ -351,11 +358,23 @@ class RepeaterChecks extends ChangeNotifier {
     }
   }
 
-  void _answered(String k, RepeaterStats st) {
+  /// The status, then the temperature. Only the status decides whether it answered.
+  Future<_Answer> _read(RepeaterAdminSession s, {bool background = false, bool temperature = true}) async {
+    final st = await s.readStatus(background: background);
+    if (!temperature || _stop) return (stats: st, tempC: null);
+    try {
+      return (stats: st, tempC: (await s.readTelemetry(background: background)).temperatureC);
+    } on AdminException {
+      return (stats: st, tempC: null);
+    }
+  }
+
+  void _answered(String k, _Answer a) {
+    final st = a.stats;
     final at = clock().toUtc();
     final v = st.battMilliVolts >= 1000 ? st.battMilliVolts / 1000 : null; // a board that cannot measure answers 0
-    if (v != null) onBattery(k, at, v);
-    _put(k, RepeaterCheck(at, CheckOutcome.answered, volts: v, uptimeSecs: st.upTimeSecs));
+    if (v != null || a.tempC != null) onReading(k, at, v, a.tempC);
+    _put(k, RepeaterCheck(at, CheckOutcome.answered, volts: v, uptimeSecs: st.upTimeSecs, tempC: a.tempC));
   }
 
   /// It answered this phone before.

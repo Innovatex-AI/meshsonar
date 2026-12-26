@@ -778,8 +778,9 @@ class NodeBattery {
   /// Repeaters: the newest temperature the repeater answered.
   final double? latestTempC;
   final DateTime? latestTempAt;
-  const NodeBattery({this.latestTempC, this.latestTempAt, this.latestMv, this.latestAt, this.status = 'unknown', this.lowBelowMv = 3300, this.criticalBelowMv = 3000, this.series = const [], this.source});
-  bool get isEmpty => latestMv == null && series.isEmpty;
+  final List<(DateTime, double)> tempSeries;
+  const NodeBattery({this.latestTempC, this.latestTempAt, this.tempSeries = const [], this.latestMv, this.latestAt, this.status = 'unknown', this.lowBelowMv = 3300, this.criticalBelowMv = 3000, this.series = const [], this.source});
+  bool get isEmpty => latestMv == null && series.isEmpty && latestTempC == null;
   factory NodeBattery.fromJson(Object? d) {
     final m = _m(d);
     final th = _m(m['thresholds']);
@@ -796,6 +797,10 @@ class NodeBattery {
       source: _s(m['source']),
       latestTempC: _d(m['latestTempC']),
       latestTempAt: v1Time(m['latestTempAt']),
+      tempSeries: [
+        for (final r in _l(m['tempSeries']))
+          if (r is List && r.length >= 2 && v1Time(r[0]) != null && r[1] is num) (v1Time(r[0])!, (r[1] as num).toDouble())
+      ],
     );
   }
 }
@@ -1309,7 +1314,7 @@ class NodesApi {
         matchedPaths: pa == null ? null : _i(pa.meta.raw['matchedPaths']),
         reach: re?.data,
         clock: cl?.data,
-        battery: ba == null || ba.data.isEmpty ? null : ba.data,
+        battery: ba?.data,
         checkup: cu == null || cu.data.isEmpty ? null : cu.data,
         offlineAsOf: env.offlineAsOf,
         status: env.meta.status,

@@ -170,7 +170,7 @@ RepeaterChecks repeaterChecksFor(AppState app) => _checks[app] ??= () {
             if (c.nodeType == ClaimNodeType.repeater || c.nodeType == ClaimNodeType.room) c.pubkey.toLowerCase(),
         },
         idle: () => AppForeground.inForeground && !app.driving,
-        onBattery: (key, at, volts) => unawaited(app.repeaterReadings.add(key, at, volts: volts)),
+        onReading: (key, at, volts, tempC) => unawaited(app.repeaterReadings.add(key, at, volts: volts, tempC: tempC)),
         clock: app.services.clock,
       );
       app.repeaterReadings.onReading = c.noteReading;

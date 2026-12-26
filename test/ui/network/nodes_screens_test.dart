@@ -54,6 +54,8 @@ class Server {
     return jsonEncode(j);
   }
 
+  Map<String, Object?>? battery;
+  bool noDetailBattery = false;
   late final MockClient client = MockClient((r) async {
     seen.add(r.url);
     if (offline) throw const SocketException('down');
@@ -67,7 +69,13 @@ class Server {
       if (q != null) j['data'] = [for (final n in j['data'] as List) if (((n as Map)['name'] as String).toLowerCase().contains(q)) n];
       return json(_list(jsonEncode(j)));
     }
-    if (p == '/v1/nodes/$hilltop') return json(fixture('node-detail'));
+    if (p == '/v1/nodes/$hilltop') {
+      if (!noDetailBattery) return json(fixture('node-detail'));
+      final j = jsonDecode(fixture('node-detail')) as Map<String, dynamic>;
+      (j['data'] as Map).remove('battery');
+      return json(jsonEncode(j));
+    }
+    if (battery != null && p == '/v1/nodes/$hilltop/battery') return json(jsonEncode({...jsonDecode(fixture('node-battery')) as Map<String, dynamic>, 'data': battery}));
     if (p == '/v1/nodes/$kestrel') return json(fixture('node-detail.no-location'));
     for (final s in ['activity', 'heard-by', 'neighbors', 'paths', 'reach', 'clock', 'battery']) {
       if (p == '/v1/nodes/$hilltop/$s') return json(fixture('node-$s'));
@@ -741,6 +749,32 @@ void main() {
       await settle(t);
       expect(find.byKey(const Key('observer-map')), findsNothing);
     });
+  });
+
+  Future<void> showBattery(WidgetTester t, Map<String, Object?> data, {bool detailHasIt = false}) async {
+    tall(t);
+    s.battery = data;
+    s.noDetailBattery = !detailHasIt;
+    await t.pumpWidget(app(const NetworkNodeScreen(baseUrl: base, regionSlug: 'cmh', nodeKey: hilltop)));
+    await settle(t);
+    await openSection(t, 'battery');
+  }
+
+  testWidgets('a repeater nobody has read says so, and how its owner reads it', (t) async {
+    await showBattery(t, {'latestMv': null, 'latestAt': null, 'status': 'unknown', 'series': []});
+    expect(find.text('No reading yet'), findsWidgets);
+    expect(find.byKey(const Key('node-battery-none')), findsOneWidget);
+  });
+
+  testWidgets('battery and temperature with their history; a temperature read another time says when', (t) async {
+    await showBattery(t, {
+      'latestMv': 3900, 'latestAt': '2026-12-25T23:33:20Z', 'status': 'ok', 'source': 'telemetry', 'latestTempC': -6.7, 'latestTempAt': '2026-12-25T15:20:43Z',
+      'series': [['2026-12-25T15:20:43Z', 3821], ['2026-12-25T23:33:20Z', 3900]],
+      'tempSeries': [['2026-12-25T14:44:13Z', -5.7], ['2026-12-25T15:20:43Z', -6.7]],
+    });
+    expect(find.text('Battery and temperature'), findsOneWidget);
+    expect(find.byKey(const Key('chart-node-temperature')), findsOneWidget);
+    expect(find.textContaining('-7 °C, '), findsOneWidget);
   });
 
   test('a repeater battery carries its own reading time, temperature and limits', () {

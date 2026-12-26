@@ -5,6 +5,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 ## [1.0.26+152] — 2026-12-25 — Command line keyboard, map without internet
 
+- **Check all reads the temperature too.** Each row in My repeaters says it ("3.90 V, 20 °F, up 5 days"), and it goes to the repeater's page with the battery.
+- **A repeater's page shows its temperature history** next to the battery's, and says "No reading yet" when nobody has read it.
 - **A repeater's Command line keeps the keyboard open** after a command, so the next one can be typed at once. It closed every time.
 - **Repeater login in the dark look**: no black box behind the password while it logs in.
 - An answer on the repeater page stays 5 seconds. A command still waiting when you leave says "No answer yet when you left the page."
