@@ -356,13 +356,16 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
             baseUrl: widget.baseUrl,
             regionSlug: widget.regionSlug,
             leading: '${h.index + 1}',
-            node: h.node,
-            missing: h.confidence == HopConfidence.ambiguous ? 'Unclear which repeater' : 'Unknown repeater',
+            node: h.best,
+            title: h.words,
+            missing: h.confidence == HopConfidence.ambiguous && h.candidates.isEmpty ? 'Unclear which repeater' : h.words,
             detail: h.index >= v.completed
                 ? 'Not reached'
                 : h.node == null && h.confidence == HopConfidence.ambiguous
-                    ? 'Several repeaters fit'
-                    : HopConfidenceBadge.label(h.confidence),
+                    ? (h.best == null ? 'Several repeaters fit' : 'The only one here that fits')
+                    : h.confidence == HopConfidence.likely
+                        ? null
+                        : HopConfidenceBadge.label(h.confidence),
             trailing: SnrBar(h.snrDb),
           ),
       ],
@@ -383,7 +386,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     if (style == null || nodes == null || nodes.isEmpty || v.hops.isEmpty) return const [];
     final t = Theme.of(context);
     final dim = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
-    final spec = toolPathSpec([for (final h in v.hops) ToolHopInput(prefix: h.prefix, node: h.node, sure: h.confidence == HopConfidence.unique)], nodes);
+    final spec = toolPathSpec([for (final h in v.hops) ToolHopInput(prefix: h.prefix, node: h.best, sure: h.confidence == HopConfidence.unique)], nodes);
     final unplaced = spec.unplaced;
     if (spec.placed.isEmpty) {
       return [Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Map: none of this trace\'s hops has a position here, so there is nothing to draw.', key: const Key('trace-map-none'), style: dim))];

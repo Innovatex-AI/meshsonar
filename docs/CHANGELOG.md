@@ -12,6 +12,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **Node list check** (Analytics > Findings) shows today's result. It always said "Out of date": the app took the oldest day for the newest, and drew the
   days backward.
 - "Hops per packet" says "16+ hops" for its last bar, as the website does.
+- **Trace viewer** names a hop in its list as on its map: "Likely OH.FRA.HAM.62" when one repeater here fits, "A or B" when several do. It said "Unclear which
+  repeater" beside a map that named it, and drew that hop as certain.
 - The button of the picked path stands clear of the row's faded edge, and the key no longer speaks of lines on a map that has none.
 
 ## [1.0.26+157] — 2026-12-26 — One count of pings, planner, drive page
