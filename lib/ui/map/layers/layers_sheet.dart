@@ -21,6 +21,7 @@ import '../../../core/map_styles.dart';
 import '../../../core/network_coverage.dart' show CoverageLevel;
 import '../../design/anchored_sheet.dart';
 import '../../design/map_panel.dart';
+import '../../app.dart' show AppScope;
 import '../../design/app_surfaces.dart';
 import '../../design/app_symbols.dart';
 import '../../design/app_widgets.dart' show AppSwitchTile;
@@ -67,7 +68,8 @@ Key layerSwitchKey(String id) => Key(switch (id) {
     kFriendsLayerId => 'Friends in your MeshTrack groups and the meet-up point.',
     _ => null,
   };
-  return (title: layerLabel(spec.id, def), description: on ? null : (own ?? (defId == null ? null : def.layerDef(defId)?.hint)));
+  final hint = own ?? (defId == null ? null : def.layerDef(defId)?.hint);
+  return (title: layerLabel(spec.id, def), description: on || hint == null ? null : AppScope.unitsOf(context).prose(hint));
 }
 
 /// Opens the layers for [model]. On a map with a transient panel slot ([host], the Drive map's) they are the non-modal

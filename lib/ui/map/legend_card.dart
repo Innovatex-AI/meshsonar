@@ -285,6 +285,11 @@ class _LegendCardState extends State<LegendCard> {
       };
     }
 
+    // A layer's name over its rows, unless the section above or its only row says the same ("Repeaters", "Region outline").
+    String same(String s) => s.toLowerCase().replaceAll(RegExp(r's\b'), '');
+    bool named(MapLayerDef l) =>
+        same(l.name) != same(sectionName(layerSectionOf(l))) && !(l.legend.length == 1 && l.legend.single.kind != 'bands' && same(l.legend.single.label ?? '') == same(l.name));
+
     Widget layerBlock(MapLayerDef l) => Padding(
       key: Key('legend-layer-${l.id}'),
       padding: const EdgeInsets.only(top: Gap.xs),
@@ -294,7 +299,7 @@ class _LegendCardState extends State<LegendCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.name, style: (widget.asPanel ? t.textTheme.titleSmall : t.textTheme.labelMedium)?.copyWith(fontWeight: FontWeight.w600)),
+            if (named(l)) Text(l.name, style: (widget.asPanel ? t.textTheme.titleSmall : t.textTheme.labelMedium)?.copyWith(fontWeight: FontWeight.w600)),
             for (final e in l.legend)
               if (e.kind == 'bands') ...[
                 // The bands' own title (strongest first here; the website draws them as one ramp, which its note describes).
@@ -452,7 +457,7 @@ class _LegendRowState extends State<LegendRow> {
             if (_open)
               Padding(
                 padding: const EdgeInsets.only(left: 32, bottom: 6),
-                child: Text(widget.detail!, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                child: Text(AppScope.unitsOf(context).prose(widget.detail!), style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
               ),
           ]),
         ),
