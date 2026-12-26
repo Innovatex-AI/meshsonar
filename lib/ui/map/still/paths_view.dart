@@ -65,7 +65,7 @@ class _PathPickerState extends State<PathPicker> {
             _last = one?.n;
             WidgetsBinding.instance.addPostFrameCallback((_) {
               final c = _at[_last]?.currentContext;
-              if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 200));
+              if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 200));
             });
           }
           // "All paths" stays where it is; the paths scroll beside it.
@@ -100,7 +100,7 @@ class _PathPickerState extends State<PathPicker> {
       Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
           name(names.isEmpty ? 'Straight from the sender' : names.first),
-          if (names.length > 1) ...[Text(names.length > 2 ? ' … ' : ' › ', style: TextStyle(color: muted)), name(names.last)],
+          if (names.length > 1) ...[Text(names.length > 2 ? ' › … › ' : ' › ', style: TextStyle(color: muted)), name(names.last)],
         ]),
         Text(hopsText(p.hops.length), style: t.textTheme.bodySmall?.copyWith(color: muted)),
       ]),
@@ -310,6 +310,7 @@ class PathsKey extends StatelessWidget {
           item(Column(mainAxisSize: MainAxisSize.min, children: [for (var i = 0; i < 3; i++) bar(Color(m.line(i, dark: dark)), 3)]), 'One color for each path, with its number on the line')
         else if (one.placed.isNotEmpty)
           item(HopBadge(1, radius: 9, dark: dark, ink: pathInk(paths.slotOf(one.n), dark: dark)), 'Repeaters, numbered in order'),
+        if (one == null && sideBySide(legs, sharedFrom: m.sharedFrom).any((l) => l.many.isNotEmpty)) item(bar(Color(m.line(-1, dark: dark)), m.sharedWidthPx), 'Many paths share this link'),
         if (gray > 0) item(bar(Color(m.line(-1, dark: dark)), 1.5), '$gray more in thin gray: pick one in the list'),
         if (legs.any((l) => !l.sure))
           item(

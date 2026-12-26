@@ -327,6 +327,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       );
       if (same && old != null) {
         old.items = items; // another copy came in: what is picked stays picked
+        // The observers' places come after the packet at the start: they belong in the picture too.
+        if (placesChanged) _fitFocus();
         return;
       }
       next = PathsController(items);
@@ -336,7 +338,18 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       }
     }
     _focusPaths.value = next;
+    _framedPath = next?.one?.n;
+    next?.addListener(_onPick);
     if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// The path the map is framed on; null = all of them.
+  int? _framedPath;
+  void _onPick() {
+    final n = _focusPaths.value?.one?.n;
+    if (n == _framedPath || !mounted) return;
+    _framedPath = n;
+    _fitFocus();
   }
 
   void _onLayersChanged() {
@@ -526,7 +539,8 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
   void _fitFocus() {
     final d = _c.focusDrawing;
     if (d == null || !_mapReady) return;
-    final pts = [for (final p in d.points) LatLng(p.lat, p.lon)];
+    final paths = _focusPaths.value;
+    final pts = paths?.framed ?? [for (final p in d.points) LatLng(p.lat, p.lon)];
     if (pts.isEmpty) return;
     if (pts.length == 1) {
       _map.move(pts.first, 12);
@@ -536,9 +550,10 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
           coordinates: pts,
           padding: EdgeInsets.fromLTRB(
             40,
+            paths == null ? 40 : 90,
             40,
-            40,
-            (_mainExtent ?? kMapPanelHeader) + kMapPanelHeader + 100,
+            // The panel of the packet, taller with its paths.
+            (_mainExtent ?? kMapPanelHeader) + kMapPanelHeader + (paths == null ? 100 : 130),
           ),
           maxZoom: 13,
         ),

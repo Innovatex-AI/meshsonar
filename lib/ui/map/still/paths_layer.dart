@@ -135,7 +135,7 @@ class PathsLayer extends StatelessWidget {
     final one = paths.one, several = one == null;
     Offset at(double lat, double lon) => cam.latLngToScreenOffset(LatLng(lat, lon));
 
-    final legs = sideBySide([for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))]);
+    final legs = sideBySide([for (final p in paths.drawn) ...p.legs(paths.slotOf(p.n))], sharedFrom: m.sharedFrom);
     final stops = <(double, double), _Stop>{};
     for (final p in paths.drawn) {
       final lit = paths.slotOf(p.n) >= 0;
@@ -156,7 +156,7 @@ class PathsLayer extends StatelessWidget {
     final head = lookHeadOffset(look.set, 'repeater', look.k), headR = lookHeadRadius(look.set, 'repeater', look.k);
     final below = lookSymbolBelow(look.set, 'repeater', look.k);
     final all = stops.values.toList(), spot = [for (final s in all) at(s.stop.lat!, s.stop.lon!)];
-    final chips = <PathChip>[];
+    final chips = <PathChip>[], counts = <PathChip>[];
     final pins = <int>[], numbers = <int, String>{}, silent = <int>{};
     if (several) {
       final keep = [
@@ -167,10 +167,15 @@ class PathsLayer extends StatelessWidget {
             return (x: o.dx, y: o.dy);
           }(),
       ];
-      for (final c in chipSpots(legs, (lat, lon) {
+      Spot spotOf(double lat, double lon) {
         final o = at(lat, lon);
         return (x: o.dx, y: o.dy);
-      }, keepOff: keep, gap: m.gapPx)) {
+      }
+
+      for (final c in countSpots(legs, spotOf, keepOff: keep)) {
+        counts.add((at: Offset(c.x, c.y), text: c.text, slot: kSharedSlot));
+      }
+      for (final c in chipSpots(legs, spotOf, keepOff: [...keep, for (final c in counts) (x: c.at.dx, y: c.at.dy)], gap: m.gapPx)) {
         chips.add((at: Offset(c.x, c.y), text: '${c.n}', slot: c.slot));
       }
       // A path with one repeater on the map and no line: its number stands beside the dot.
@@ -243,6 +248,7 @@ class PathsLayer extends StatelessWidget {
           key: const Key('paths-numbers'),
           size: Size.infinite,
           painter: _ChipsPainter([
+            ...counts,
             ...chips,
             for (final i in pins)
               if (numbers[i]!.isNotEmpty) (at: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, text: numbers[i]!, slot: paths.slotOf(one!.n)),
@@ -285,7 +291,7 @@ class PathsLayer extends StatelessWidget {
             if (!silent.contains(i))
               MapNameLabel(
                 id: _id(s.stop),
-                name: several || (numbers[i] ?? '').isEmpty ? _bare(s.stop.name) : '${numbers[i]} · ${_bare(s.stop.name)}',
+                name: s.stop.n == 0 ? 'Sent by ${s.stop.name}' : several || (numbers[i] ?? '').isEmpty ? _bare(s.stop.name) : '${numbers[i]} · ${_bare(s.stop.name)}',
                 point: LatLng(s.stop.lat!, s.stop.lon!),
                 priority: s.self ? 0 : (several ? (s.lit ? 1 : 3) : 1),
                 dot: several ? (s.self ? 12 : m.stopRadiusPx + 1) : (pins.contains(i) ? null : 10),
@@ -297,6 +303,7 @@ class PathsLayer extends StatelessWidget {
         keepOff: (_) => [
           ...keepOff,
           for (final c in chips) Rect.fromCircle(center: c.at, radius: 11),
+          for (final c in counts) Rect.fromCenter(center: c.at, width: 56, height: 22),
           for (final i in pins) Rect.fromCircle(center: spot[i] + hopBadgeGeometry(look.set, 'repeater', look.k).centre, radius: 8),
           for (final (lat, lon) in observers.keys) Rect.fromLTRB(at(lat, lon).dx - headR, at(lat, lon).dy + head.dy - headR, at(lat, lon).dx + headR, at(lat, lon).dy + below),
           for (final (i, l) in legs.indexed)
@@ -330,7 +337,7 @@ class PathsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    final grays = legs.where((l) => l.slot < 0).length;
+    final grays = legs.where((l) => l.slot == -1).length;
     void line(int i, Color c, double w) {
       final d = b[i] - a[i], len = d.distance;
       if (len == 0 || !len.isFinite) return;
@@ -340,6 +347,9 @@ class PathsPainter extends CustomPainter {
         ..strokeWidth = w
         ..strokeCap = legs[i].sure ? StrokeCap.round : StrokeCap.butt;
       if (legs[i].sure) return canvas.drawLine(p, q, paint);
+      // A faint solid line under the dashes, and longer dashes: paths close together are followed by eye, not read as stripes.
+      final among = dots.isNotEmpty && legs[i].slot >= 0, dash = among ? style.dash : this.dash;
+      if (among) canvas.drawLine(p, q, Paint()..color = c.withValues(alpha: style.underOpacity)..strokeWidth = w);
       final on = dash.first * width, step = on + dash.last * width;
       // Far off the screen when zoomed in: the dashes start near it.
       final path = Path();
@@ -354,7 +364,8 @@ class PathsPainter extends CustomPainter {
     }
 
     final order = [
-      for (var i = 0; i < legs.length; i++) if (legs[i].slot < 0) i,
+      for (var i = 0; i < legs.length; i++) if (legs[i].slot == -1) i,
+      for (var i = 0; i < legs.length; i++) if (legs[i].slot == kSharedSlot) i,
       for (var i = 0; i < legs.length; i++) if (legs[i].slot >= 0 && legs[i].last) i,
       for (var i = 0; i < legs.length; i++) if (legs[i].slot >= 0 && !legs[i].last) i,
     ];
@@ -363,6 +374,10 @@ class PathsPainter extends CustomPainter {
     }
     for (final i in order) {
       final l = legs[i], c = Color(style.line(l.slot, dark: dark));
+      if (l.many.isNotEmpty) {
+        line(i, c, l.last ? style.lastWidthPx * 1.5 : style.sharedWidthPx);
+        continue;
+      }
       line(i, l.slot < 0 ? c.withValues(alpha: grays > 8 ? .5 : .85) : c, l.slot < 0 ? style.otherWidthPx : (l.last ? style.lastWidthPx : width));
     }
     final dot = Color(style.stop(dark: dark));
@@ -397,7 +412,8 @@ class _ChipsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final c in chips) {
-      final ink = pathInk(c.slot, dark: dark);
+      // How many paths a shared line stands for: plain, so it is never taken for a path's own number.
+      final count = c.slot == kSharedSlot, ink = count ? (fill: halo, number: Color(multiPathStyle().stop(dark: dark))) : pathInk(c.slot, dark: dark);
       final tp = TextPainter(
         text: TextSpan(text: c.text, style: TextStyle(fontFamily: 'IBMPlexSans', fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: ink.number)),
         textDirection: TextDirection.ltr,

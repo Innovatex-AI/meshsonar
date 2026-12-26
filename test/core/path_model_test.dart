@@ -30,6 +30,15 @@ void main() {
     expect([for (final l in all) if (l.slot == 2) l.off], [1, 0], reason: 'b to c is path 3\'s alone: in the middle');
   });
 
+  test('four paths over one link: one line that knows all of them, each path in its own color again after it', () {
+    final slots = pathSlots([1, 2, 3, 4, 5]);
+    final legs = sideBySide([for (final p in [_path(1, 'ab'), _path(2, 'ba'), _path(3, 'abc'), _path(4, 'abd'), _path(5, 'ab')]) ...p.legs(slots[p.n]!)]);
+    expect([for (final l in legs) (l.slot, l.off, l.many.map((p) => p.n).join(','))], [(kSharedSlot, 0, '1,2,3,4,5'), (2, 0, ''), (3, 0, '')]);
+    Spot at(double lat, double lon) => (x: (lon + 84) * 3000, y: lat * 3000);
+    expect([for (final c in chipSpots(legs, at)) c.n], [1, 2, 3, 4, 5], reason: 'also a path with no line to itself');
+    expect([for (final c in countSpots(legs, at)) c.text], ['5 paths']);
+  });
+
   test('a gray path does not hide under a colored one', () {
     expect([for (final l in sideBySide([..._path(1, 'ab').legs(0), ..._path(7, 'ab').legs(-1)])) l.slot], [0]);
   });

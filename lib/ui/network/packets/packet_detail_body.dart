@@ -616,8 +616,14 @@ class _PacketPathsViewState extends State<PacketPathsView> {
         [for (final o in widget.d.observations) (id: o.id, observer: o.observer, pathId: o.pathId, snr: o.snr)],
         origin: widget.d.origin,
         observerPlace: (id) => observerPlaceOf(widget.places, id),
-        nodePlace: (key) => widget.nodes[key],
+        nodePlace: (key) => (key == widget.d.origin?.key.toLowerCase() ? _said() : null) ?? widget.nodes[key],
       );
+
+  /// Where the sender said it is, in the advert itself.
+  Place? _said() {
+    final a = widget.d.decoded['advert'], at = a is Map ? a['position'] : null;
+    return at is Map && at['lat'] is num && at['lon'] is num ? (lat: (at['lat'] as num).toDouble(), lon: (at['lon'] as num).toDouble()) : null;
+  }
 
   @override
   void didUpdateWidget(PacketPathsView old) {

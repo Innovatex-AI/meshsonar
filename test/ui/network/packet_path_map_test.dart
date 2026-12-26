@@ -74,7 +74,7 @@ void main() {
     await t.pump();
     expect(find.byKey(const Key('packet-path-map')), findsOneWidget);
     final legs = (t.widget<CustomPaint>(find.byKey(const Key('paths-lines'))).painter! as PathsPainter).legs;
-    expect([for (final l in legs) l.sure], [false]);
+    expect([for (final l in legs) l.sure], [true, false], reason: 'from the place in the advert to the first repeater, then a likely one');
     expect(find.byKey(const Key('paths-pick')), findsNothing, reason: 'one path: nothing to pick');
     expect(find.text('1 of 4 hops has no position: listed, not drawn.'), findsOneWidget);
     expect(find.text('3 · Node 4f'), findsNothing);

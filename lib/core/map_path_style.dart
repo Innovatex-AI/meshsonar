@@ -20,6 +20,14 @@ class MultiPathStyle {
   final List<int> light, dark, lightNumbers, darkNumbers;
   final int lightOther, darkOther, lightStop, darkStop;
   final double otherWidthPx, stopRadiusPx, lastWidthPx, gapPx;
+
+  /// From this many paths over one link on, they are one thick gray line, [sharedWidthPx] wide, that says how many.
+  final int sharedFrom;
+  final double sharedWidthPx;
+
+  /// Dashed lines beside others: a faint solid line under them, and their dash and gap in line widths.
+  final double underOpacity;
+  final List<double> dash;
   const MultiPathStyle({
     this.light = const [0xFFC2410C, 0xFF2389E2, 0xFFE93684, 0xFF1B222B, 0xFF1450B4, 0xFF673C14],
     this.dark = const [0xFFFF7A00, 0xFF64B5FB, 0xFFFEB2C3, 0xFFFFFBEA, 0xFF2F7BF5, 0xFF986347],
@@ -33,6 +41,10 @@ class MultiPathStyle {
     this.stopRadiusPx = 4,
     this.lastWidthPx = 1.75,
     this.gapPx = 5,
+    this.sharedFrom = 4,
+    this.sharedWidthPx = 5,
+    this.underOpacity = .55,
+    this.dash = const [4, 1.5],
   });
 
   /// The definition's `symbols.path.multi`; anything missing or unreadable keeps the value above.
@@ -54,6 +66,7 @@ class MultiPathStyle {
     }
 
     double px(String k, double or) => (j[k] as Object?) is num ? (j[k] as num).toDouble() : or;
+    final dash = [if (j['dash'] is List) for (final e in j['dash'] as List) if (e is num && e > 0) e.toDouble()];
     return MultiPathStyle(
       light: list('colours', 'light', d.light),
       dark: list('colours', 'dark', d.dark),
@@ -67,6 +80,10 @@ class MultiPathStyle {
       stopRadiusPx: px('stopRadiusPx', d.stopRadiusPx),
       lastWidthPx: px('lastWidthPx', d.lastWidthPx),
       gapPx: px('gapPx', d.gapPx),
+      sharedFrom: px('sharedFrom', d.sharedFrom.toDouble()).round(),
+      sharedWidthPx: px('sharedWidthPx', d.sharedWidthPx),
+      underOpacity: px('underOpacity', d.underOpacity).clamp(0, 1).toDouble(),
+      dash: dash.length == 2 ? dash : d.dash,
     );
   }
 

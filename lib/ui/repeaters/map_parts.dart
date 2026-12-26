@@ -1,5 +1,7 @@
 // Shared parts of the repeater maps (neighbour_map.dart, paths_map.dart): which positions can be drawn, a 48 pt marker, name labels that
 // are never cut or overlapping (the placement rules of map/layers/repeater_name_labels.dart), and the full-screen button.
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -123,6 +125,11 @@ class MapNameLabels extends StatelessWidget {
         Offset(p.dx - d - s.width, p.dy + d),
         Offset(p.dx + d, p.dy - d - s.height),
         Offset(p.dx - d - s.width, p.dy - d - s.height),
+        // Near an edge: under or over the symbol, moved in just enough to fit.
+        for (final y in [p.dy + r, p.dy - r - s.height])
+          if ((p.dx - s.width / 2).clamp(bounds.left, math.max(bounds.left, bounds.right - s.width)).toDouble() case final x when x < p.dx && x + s.width > p.dx) Offset(x, y),
+        // Over a pin that has its number at the top.
+        if (l.dot == null) Offset((p.dx - s.width / 2).clamp(bounds.left, math.max(bounds.left, bounds.right - s.width)).toDouble(), p.dy - r - s.height - 10),
       ]) {
         final box = o & s;
         // Its own symbol is round: a name at its corner touches the square around it, not the symbol.
