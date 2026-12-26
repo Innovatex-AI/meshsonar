@@ -132,7 +132,6 @@ class NeighbourMap extends StatelessWidget {
               LinkSet(id: 'neighbours', title: '', lat: self.latitude, lon: self.longitude, ends: [
                 for (final (i, n) in placed) LinkEnd(lat: n.lat!, lon: n.lon!, id: '$i', snr: n.snrDb, pings: n.packets ?? 20),
               ]),
-              labels: false,
             ).take(1), // the lines; the ends are the pins below
           MarkerLayer(markers: [
             // The strongest on top, where two share a place.

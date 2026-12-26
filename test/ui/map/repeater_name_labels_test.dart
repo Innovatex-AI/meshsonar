@@ -52,6 +52,39 @@ void main() {
   });
 
   group('placement', () {
+    test('the signals of opened links keep clear of groups, pins and names, on top of the budget for names', () {
+      const group = Rect.fromLTWH(180, 85, 40, 40); // on the middle of the first line
+      final tags = [
+        for (final (i, y) in [(0, 100.0), (1, 160.0)])
+          LabelCandidate(
+            id: 'signal-$i',
+            text: '+6.5 dB',
+            anchor: Offset(200, y),
+            markerRadius: 0,
+            priority: LabelPriority.openLink,
+            distance: i.toDouble(),
+            slots: [for (final f in LinkTagInput.slotsAlong) Offset(100 + 200 * f, y)],
+          ),
+      ];
+      final names = [for (var i = 0; i < 6; i++) cand('n$i', 60.0 + i * 50, 160, text: 'Name $i')];
+      final p = placeRepeaterLabels(candidates: [...names, ...tags], measure: measure, bounds: bounds, obstacles: const [group], budget: 2);
+      final signals = p.where((l) => l.candidate.slots != null).toList();
+      expect(signals, isNotEmpty);
+      expect(signals.any((l) => l.candidate.id == 'signal-0'), isTrue, reason: 'it moves along the line, off the group');
+      expect(p.length - signals.length, 2, reason: 'the signals take no name away');
+      expect([for (final l in p) if (l.candidate.slots == null) l.candidate.id], [for (final l in placeRepeaterLabels(candidates: names, measure: measure, bounds: bounds, obstacles: const [group], budget: 2)) l.candidate.id],
+          reason: 'the same names as before the links were opened');
+      for (final l in p) {
+        expect(l.rect.overlaps(group), isFalse);
+        for (final o in p) {
+          if (!identical(l, o)) expect(l.rect.overlaps(o.rect), isFalse, reason: '${l.candidate.id} on ${o.candidate.id}');
+        }
+        for (final n in names) {
+          if (n.id != l.candidate.id) expect(l.rect.overlaps(Rect.fromCircle(center: n.anchor, radius: n.markerRadius)), isFalse);
+        }
+      }
+    });
+
     test('a lone repeater is labelled to its right', () {
       final p = placeRepeaterLabels(candidates: [cand('a', 100, 100)], measure: measure, bounds: bounds, budget: 10);
       expect(p, hasLength(1));
