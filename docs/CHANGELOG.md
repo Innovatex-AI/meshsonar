@@ -7,7 +7,8 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 
 - **A repeater's Command line keeps the keyboard open** after a command, so the next one can be typed at once. It closed every time.
 - **Repeater login in the dark look**: no black box behind the password while it logs in.
-- An answer on the repeater page stays 5 seconds.
+- An answer on the repeater page stays 5 seconds. A command still waiting when you leave says "No answer yet when you left the page."
+- The key rows on the repeater page show a key on an iPhone. It was a lock.
 - My repeaters: uptime is one short figure ("up 1 h", not "up 0 days 1h 0m 0s").
 - **Map with no internet behind the Wi-Fi, or bars and no data**: the map says "No connection. Only places you have already seen are
   drawn." and asks for one tile every 20 s, so it clears by itself. It only knew the phone's own word, and stayed blank without saying why
