@@ -132,13 +132,7 @@ class _DriveDetailScreenState extends State<DriveDetailScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(Corners.card),
-                          child: SizedBox(
-                            height: 300,
-                            child: DriveDetailMap(key: const Key('detail-map'), pings: pings),
-                          ),
-                        ),
+                        child: DriveDetailMap(key: const Key('detail-map'), pings: pings, height: 300),
                       ),
                     ),
                     SliverToBoxAdapter(child: _Header(summary: summary, label: label, stats: st)),
