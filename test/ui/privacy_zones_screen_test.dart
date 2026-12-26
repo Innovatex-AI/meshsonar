@@ -145,7 +145,7 @@ void main() {
     expect(h.state.privacyZones.zones.length, 1, reason: 'a tap on a zone never adds one');
     expect(k('zone-editor'), findsOneWidget, reason: 'it selected the zone');
     // Empty map, in select mode.
-    await tapMapAt(tester, map, zone.lat, zone.lon + 0.0049); // 1.4 radii east: on the map, outside the circle
+    await tapMapAt(tester, map, zone.lat, zone.lon - 0.0049); // 1.4 radii west: on the map, outside the circle, clear of the map's buttons
     expect(h.state.privacyZones.zones.length, 1);
     expect(k('zone-editor'), findsNothing, reason: 'a tap on nothing selects nothing');
   });

@@ -71,7 +71,8 @@ class StillPathMap extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      excludeSemantics: true,
+      // The buttons of a map that can be moved stay readable.
+      excludeSemantics: interaction != MapPreviewInteraction.edit,
       child: ClipRRect(
         key: const Key('still-path-map'),
         borderRadius: BorderRadius.circular(Corners.small),

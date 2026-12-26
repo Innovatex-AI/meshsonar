@@ -7,7 +7,8 @@
 // Two kinds:
 //   - a preview ([MapPreviewInteraction.none] / [MapPreviewInteraction.zoom]): no taps of its own; [openAt] adds the Open button;
 //   - a picker ([MapPreviewInteraction.edit]): the few screens that place something on the map (privacy zones, the home
-//     observer, the Plan tools) keep their own taps, on the same component.
+//     observer, the Plan tools) keep their own taps, on the same component. Every such map has the main map's Layers and
+//     location buttons (page_map_controls.dart).
 //
 // The person's layer choices (lib/core/map_prefs.dart): a preview is kept under a page id ([layerPage]: `detail` for the
 // detail pages, `plan` for the planner's small maps). A coverage layer the person switched off there (or, with no choice
@@ -58,6 +59,7 @@ import 'main_map_focus.dart';
 import 'satellite_layers.dart' show basemapLayersFor;
 import '../network/live/live_map_focus.dart';
 import 'overlays/mini_map_credit.dart';
+import 'page_map_controls.dart';
 import 'still/still_nodes.dart';
 
 enum MapPreviewInteraction {
@@ -103,9 +105,6 @@ class MapPreview extends StatelessWidget {
   /// A basemap layer to draw instead of the default one (another style: Light, Dark, Topo).
   final Widget? basemap;
 
-  /// The base map to draw here instead of the person's saved choice (the location picker's satellite view), with its own credit.
-  final BaseMapStyle? style;
-
   /// Where "Open the map" goes; null = no button.
   final LatLng? openAt;
   final double? openZoom;
@@ -122,6 +121,11 @@ class MapPreview extends StatelessWidget {
   final void Function(TapPosition, LatLng)? onTap;
   final void Function(MapCamera, bool)? onPositionChanged;
   final VoidCallback? onMapReady;
+
+  /// On a map that can be moved: buttons above Layers, the zoom its location button goes to, and what the page does then.
+  final List<Widget> moreButtons;
+  final double? locateZoom;
+  final void Function(LatLng at)? onLocated;
 
   const MapPreview({
     super.key,
@@ -140,7 +144,6 @@ class MapPreview extends StatelessWidget {
     this.coverage = const {},
     this.tiles = true,
     this.basemap,
-    this.style,
     this.openAt,
     this.openZoom,
     this.layerPage = kDetailLayerPage,
@@ -149,6 +152,9 @@ class MapPreview extends StatelessWidget {
     this.onTap,
     this.onPositionChanged,
     this.onMapReady,
+    this.moreButtons = const [],
+    this.locateZoom,
+    this.onLocated,
   });
 
   int get _flags => switch (interaction) {
@@ -190,17 +196,29 @@ class MapPreview extends StatelessWidget {
   /// The coverage layers this preview draws: the page preset's (when there is one) else what the caller asks for, less what the
   /// person switched off.
   Set<String> effectiveCoverage(MapPrefs p) {
+    final asked = _asked;
+    if (_controls) {
+      final own = p.layerPrefs(kPageMapLayerPage).toggles;
+      return {for (final id in kPreviewCoverage) if (own[id] ?? asked.contains(id)) id};
+    }
+    return {
+      for (final id in kPreviewCoverage)
+        if (asked.contains(id) && p.previewLayerOn(layerPage, id, fallback: true)) id,
+    };
+  }
+
+  /// This map has the Layers and location buttons.
+  bool get _controls => interaction == MapPreviewInteraction.edit;
+
+  /// The coverage layers the page asks for: its preset's, else [coverage].
+  Set<String> get _asked {
     final pr = preset;
-    final asked = pr == null
+    return pr == null
         ? coverage
         : {
             for (final id in kPreviewCoverage)
               if (pr.has(id == kHeardCellsLayerId ? 'heard' : id)) id,
           };
-    return {
-      for (final id in kPreviewCoverage)
-        if (asked.contains(id) && p.previewLayerOn(layerPage, id, fallback: true)) id,
-    };
   }
 
   List<Widget> _coverageLayers(BuildContext context, Set<String> coverage) {
@@ -296,9 +314,9 @@ class MapPreview extends StatelessWidget {
   }
 
   /// The base map the person chose (Settings / Layers), resolved for a small map: one layer, names inside.
-  static ResolvedBasemap resolvedFor(BuildContext context, {required bool coverageOn, BaseMapStyle? style}) {
+  static ResolvedBasemap resolvedFor(BuildContext context, {required bool coverageOn}) {
     final s = AppScope.maybeOf(context);
-    final choice = BaseMapStyle.effective(style ?? BaseMapStyle.parse(s?.settings.baseMapStyle), ActiveMapDefinition.current);
+    final choice = BaseMapStyle.effective(BaseMapStyle.parse(s?.settings.baseMapStyle), ActiveMapDefinition.current);
     return BaseMapStyle.resolve(choice, appDark: Theme.of(context).brightness == Brightness.dark, coverageOn: coverageOn, labelsAbove: false);
   }
 
@@ -313,10 +331,12 @@ class MapPreview extends StatelessWidget {
     final t = Theme.of(context);
     final cov = effectiveCoverage(p);
     final covLayers = _coverageLayers(context, cov);
-    final r = resolvedFor(context, coverageOn: covLayers.isNotEmpty, style: style);
+    final r = resolvedFor(context, coverageOn: covLayers.isNotEmpty);
     // The style's own background (the main map's): no navy flash before the tiles; Satellite and no tiles keep the theme's.
     final bg = tiles && basemap == null && r.base != null ? (basemapBackgroundColor(BasemapSource.ours, dark: r.dark, look: r.base!) ?? mc.mapBackground) : mc.mapBackground;
-    final map = FlutterMap(
+    final bordersAsked = preset?.has('borders') == true;
+    final borders = _controls ? (p.layerPrefs(kPageMapLayerPage).toggles['borders'] ?? bordersAsked) : bordersAsked;
+    Widget draw(MapController? controller, [List<Widget> more = const []]) => FlutterMap(
       key: mapKey,
       mapController: controller,
       options: MapOptions(
@@ -337,15 +357,28 @@ class MapPreview extends StatelessWidget {
         else if (tiles)
           ...basemapLayersFor(r, ActiveMapDefinition.current, tiles: BasemapLayer.sharedTiles, userAgentPackageName: CoverageMap.userAgentPackageName),
         ...covLayers,
-        if (preset?.has('borders') == true) ..._borders(context),
+        if (borders) ..._borders(context),
         ..._nodeLayers(p),
         ...overlays,
         if (planOverlay case final plan? when p.previewLayerOn(layerPage, kPlanLayerId, fallback: true)) ...planLayerWidgets(plan),
+        ...more,
         MiniMapCredit(style: basemap == null ? r.choice : BaseMapStyle.chart),
         // The one mini legend whenever coverage is drawn (Round 1 N6), in the main map's wording.
         if (covLayers.isNotEmpty) const MiniMapLegend(),
       ],
     );
+    if (_controls) {
+      return PageMapControls(
+        controller: controller,
+        defaults: {..._asked, if (bordersAsked) 'borders'},
+        more: moreButtons,
+        minZoom: locateZoom ?? 11,
+        zoom: locateZoom ?? 13.6,
+        onLocated: onLocated,
+        builder: draw,
+      );
+    }
+    final map = draw(controller);
     if (openAt == null) return map;
     return Stack(
       children: [
