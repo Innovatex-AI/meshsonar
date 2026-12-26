@@ -165,7 +165,7 @@ void main() {
       expect(find.text('Public: Kestrel-07: anyone hearing Hilltop this morning?'), findsOneWidget);
       expect(find.textContaining('4 hops\u00A0· heard by 2 observers'), findsOneWidget, reason: 'a separator never starts a line (N-V5)');
       expect(find.byKey(const ValueKey('packet-row-snr-c4b06ee8fc39b187')), findsOneWidget);
-      expect(find.text('1.75 dB'), findsOneWidget);
+      expect(find.text('1.8 dB'), findsOneWidget);
       expect(s.seen.first.queryParameters['window'], '1h');
       await t.drag(find.byKey(const Key('packets-list')), const Offset(0, -3000));
       await settle(t);

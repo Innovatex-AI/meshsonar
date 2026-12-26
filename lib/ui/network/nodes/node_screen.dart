@@ -43,7 +43,7 @@ import '../network_context.dart';
 import '../network_share.dart';
 import '../packets/packet_detail_screen.dart' show NetworkPacketScreen;
 import '../keep_loaded.dart';
-import '../packets/packet_ui.dart' show avgSnrText, HopConfidenceBadge, plainServerText, snrText;
+import '../packets/packet_ui.dart' show snrText, HopConfidenceBadge, plainServerText;
 import '../../../core/v1/packet_models.dart' show hopConfidenceOf, packetTypeLabel;
 import '../tools/prefix_tool_screen.dart';
 import 'node_links.dart';
@@ -299,7 +299,7 @@ class NodePageBody extends StatelessWidget {
       if (h.packetsToday != null) KvRow('Packets today', groupInt(h.packetsToday!)),
       if (h.relayed1h != null) KvRow('Relayed last hour', groupInt(h.relayed1h!)),
       if (h.relayed24h != null) KvRow('Relayed in 24 h', groupInt(h.relayed24h!)),
-      if (h.avgSnr != null) KvRow('Average SNR', avgSnrText(h.avgSnr)),
+      if (h.avgSnr != null) KvRow('Average SNR', snrText(h.avgSnr)),
       if (h.avgHops != null) KvRow('Average hops', h.avgHops!.toStringAsFixed(1)),
       if (h.heard24h != null) KvRow('Heard (24 h)', shareText(h.heard24h!)),
       if (h.heard7d != null) KvRow('Heard (7 d)', shareText(h.heard7d!), valueKey: const Key('node-heard-7d')),
@@ -360,7 +360,7 @@ class NodePageBody extends StatelessWidget {
         id: 'snr',
         title: 'Signal trend',
         collapsible: true,
-        summary: 'Latest ${avgSnrText(snr.last.$2)} on ${day(snr.last.$1)} · ${snr.length} ${snr.length == 1 ? 'day' : 'days'} with readings',
+        summary: 'Latest ${snrText(snr.last.$2)} on ${day(snr.last.$1)} · ${snr.length} ${snr.length == 1 ? 'day' : 'days'} with readings',
         summaryKey: const Key('node-snr-latest'),
         children: [SnrTrendCard(daily: [for (final s in a.snrTrend) DailySnr(s.$1, s.$2, s.$3)])],
       ));
@@ -382,7 +382,7 @@ class NodePageBody extends StatelessWidget {
             observerKindLabel(h.observer.kind),
             h.direct ? 'heard directly' : 'heard through relays',
             '${groupInt(h.packets)} ${h.packets == 1 ? 'packet' : 'packets'}',
-            if (h.avgSnr != null) 'average ${avgSnrText(h.avgSnr)}',
+            if (h.avgSnr != null) 'average ${snrText(h.avgSnr)}',
             if (h.bestSnr != null) 'best ${snrText(h.bestSnr)}',
             if (h.lastAt != null) 'last ${relativeTime(h.lastAt)}',
           ].join(' · ')),
@@ -402,7 +402,7 @@ class NodePageBody extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(l.onMap.name, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text([
-              if (l.row?.avgSnr != null) avgSnrText(l.row!.avgSnr),
+              if (l.row?.avgSnr != null) snrText(l.row!.avgSnr),
               if (l.row?.distanceKm ?? l.reach?.distanceKm case final km?) distanceText(context, km),
               if (l.reach != null) l.reach!.bidirectional ? 'both ways' : 'one way',
               if (l.row?.count case final n?) '${groupInt(n)} ${n == 1 ? 'packet' : 'packets'}',

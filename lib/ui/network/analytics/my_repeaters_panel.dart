@@ -24,7 +24,7 @@ import '../../design/app_surfaces.dart' show showAppToast;
 import '../keep_loaded.dart' show refreshFailedText;
 import '../nodes/node_routes.dart';
 import '../nodes/node_ui.dart' show StatusDot, UpdatedLine, readableName;
-import '../packets/packet_ui.dart' show dotJoin, avgSnrText;
+import '../packets/packet_ui.dart' show dotJoin, snrText;
 import '../../design/adaptive_tiles.dart';
 
 /// Worst status first, then by name.
@@ -226,7 +226,7 @@ class _RepeaterTile extends StatelessWidget {
     final figures = dotJoin([
       if (r.relays24h != null) 'relayed ${groupInt(r.relays24h!)} in 24 h',
       if (r.trafficShare != null) '${(r.trafficShare!.clamp(0.0, 1.0) * 100).toStringAsFixed(1)}% of traffic',
-      if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',
+      if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
     ]);
     return AppListTile(
       key: Key('my-repeater-${r.key}'),
