@@ -54,10 +54,14 @@ class PlanController {
   void addListener(void Function() l) => _listeners.add(l);
   void removeListener(void Function() l) => _listeners.remove(l);
 
-  void _notify() {
+  void _tell() {
     for (final l in List.of(_listeners)) {
       l();
     }
+  }
+
+  void _notify() {
+    _tell();
     if (!_changes.isClosed) _changes.add(_plan);
   }
 
@@ -93,6 +97,7 @@ class PlanController {
     if (!_disposed && written.id == _plan.id && _sameContent(written, _plan)) {
       _plan = written;
       _dirty = false;
+      _tell(); // the page says "Saved"; the plan itself did not change
     }
     return written;
   }
