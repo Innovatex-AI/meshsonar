@@ -44,6 +44,7 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **A sheet follows the finger when its bar is pulled down**, also one that covers only half the screen. The bar of a half-height sheet did nothing,
   and a sheet pulled away by its text left the page behind it dimmed until the next tap (`lib/ui/design/app_surfaces.dart`).
 - Settings, Radio: Saved radios no longer names an auto-connect radio after Auto-connect is switched off.
+
 ### Words, drives and the channel log
 
 - **Every uploaded drive leads to Hide from maps, Show on maps and Delete from the server**, also one that is still on the phone. On that page a repeater
