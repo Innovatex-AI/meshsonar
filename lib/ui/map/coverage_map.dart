@@ -2039,6 +2039,13 @@ class _CoverageMapState extends State<CoverageMap> {
   /// the two; Observers and Moving phones one marker layer at the lower of the two.
   List<String> _paintOrder() => coverageMapPaintOrder();
 
+  /// The observers and moving phones, or null when both are off or there are none.
+  Widget? _observerPins(MapLayerState layers) {
+    final fixed = layers.isOn('observers'), phones = layers.isOn('phones');
+    if (!(fixed || phones) || widget.observers.isEmpty) return null;
+    return ObserverLayer(observers: widget.observers, regionName: widget.observersRegionName, onHit: _onHit, showFixed: fixed, showMobile: phones);
+  }
+
   /// The "Colour nodes by" tint of a repeater key from the roster's own fields, or null when colour-by is off.
   int? Function(String key)? _tintOf(RepeaterMapSource? source, bool dark) {
     final variable = colourByNow();
@@ -2437,6 +2444,7 @@ class _CoverageMapState extends State<CoverageMap> {
                   onBadgeTap: _onBadgeTap,
                   // "Colour nodes by" on Drive too (build 77 F1): the roster knows status, role and hash size.
                   tintOf: _tintOf(rosterSource ?? networkSource, t.brightness == Brightness.dark),
+                  pins: _observerPins(layerState),
                 ),
               ),
             ],
@@ -2464,14 +2472,8 @@ class _CoverageMapState extends State<CoverageMap> {
                   ),
               ],
               'observers': () => [
-                if ((layerState.isOn('observers') || layerState.isOn('phones')) && widget.observers.isNotEmpty)
-                  ObserverLayer(
-                    observers: widget.observers,
-                    regionName: widget.observersRegionName,
-                    onHit: _onHit,
-                    showFixed: layerState.isOn('observers'),
-                    showMobile: layerState.isOn('phones'),
-                  ),
+                // With repeaters on the map the observers are drawn by their layer, under the numbered groups.
+                if (!(showNetwork || rosterSource != null || layerState.isOn('heard'))) ?_observerPins(layerState),
               ],
             })),
             // Feedback moments (Round 1 N7): a new cell's flash, a first-heard repeater's ring.

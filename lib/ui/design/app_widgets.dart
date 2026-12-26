@@ -32,6 +32,9 @@ class AppSwitchTile extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
   final Key? switchKey;
+
+  /// Space on both sides: 0 inside a sheet that already has its own margin.
+  final double inset;
   const AppSwitchTile({
     super.key,
     this.symbol,
@@ -40,6 +43,7 @@ class AppSwitchTile extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.switchKey,
+    this.inset = Layout.screenMargin,
   });
 
   void _set(bool v) {
@@ -66,7 +70,7 @@ class AppSwitchTile extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: Hit.min),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Layout.screenMargin, vertical: Gap.s),
+              padding: EdgeInsets.symmetric(horizontal: inset, vertical: Gap.s),
               child: Row(
                 children: [
                   if (symbol != null) ...[

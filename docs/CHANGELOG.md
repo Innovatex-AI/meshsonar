@@ -3,13 +3,15 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## [1.0.26+156] — 2026-12-26 — Room servers and old repeater firmware
+## [1.0.26+156] — 2026-12-26 — Slow repeaters, old repeater firmware and room servers
 
+- **An answer that comes late still counts.** A repeater that needed more than about 10 seconds was asked up to three times for what it had
+  already sent. The page takes the first answer now, whichever try it belongs to (`_tries` in `lib/radio/repeater_admin.dart`).
 - Manage regions and Default region scope say so when a repeater's firmware is too old for them. A region named "Unknown command" stood in the list.
 - The pages of a room server call it a room, not a repeater, also when a login or a save fails.
 - A list to pick from has the name of its setting, not "Setting", and a screen reader says it too.
 
-## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio
+## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio, planner words, small fixes
 
 - **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
   and opened again, because it held on to the old link (`RepeaterAdminSession.radio`, `lib/ui/radios/admin_launcher.dart`).
@@ -20,8 +22,24 @@ history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md
 - **More settings: a value stays with its own setting.** On firmware before 1.15 a refresh of Duty cycle added Airtime factor above it, and each value
   moved up one setting, so the check mark could have saved it to the wrong one. Position in adverts no longer vanishes when its firmware lacks it.
 - **Paths through a repeater lists each path once.** The server counts a path once per ID size (2 or 3 bytes), so the same names stood there twice.
+- Command line: a tap or a pull beside the text closes the keyboard. It hid the tabs, and with only a few lines nothing closed it.
 - After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
 - The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
+- The map of the repeaters that relayed a sent message no longer explains numbers and lines it does not draw.
+- Export backup: "Copy as text" says "Copied" on the button; a message at the bottom would have been hidden by the page.
+- A path you set by hand said "Learned just now". The path page says "Updated" now, which is true for both.
+- The switches on the backup sheets line up with the rows above them.
+- The bundled map definition is the website's newest one (c79142f0): weak spots are red, not pink. The app does not draw that mark today.
+- Planner: when the server can't work something out, the reason is said in plain words, and a failed coverage estimate shows it right above the button.
+- Planner: changing the job on top starts at its question again, not halfway down.
+- Region report: a failed load says one reason, not two.
+- My radios: whether a radio's position shows is one switch, as on the website. "Default" was refused by the server.
+- Planner: "On the network" is no longer cut off when you edit a spot.
+- Map: an observer's pin no longer covers the number on a group. Groups are drawn over every single pin, as on the website, and a tap goes to the group.
+- The observer card shows the pin that was tapped, not an old triangle.
+- **Tall sheets on iPhone show the small bar at the top** that says they can be pulled down (Export and Import backup and others). It was drawn in its
+  light color on dark pages, so nobody could see it, and those sheets have no Cancel (`_Grabber`, `lib/ui/design/app_surfaces.dart`).
+- Map: the whole pin of an observer or a moving phone answers a tap. Only its point did, so a tap on the head opened the coverage under it.
 
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 

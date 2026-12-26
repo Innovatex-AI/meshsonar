@@ -723,6 +723,18 @@ void main() {
       await pumpUntilFound(tester, find.text('910.5250244,62.5,7,5'));
       expect(rig.rep.received, isNotEmpty);
       expect(tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus, isTrue);
+      // Seen on a phone: with only a few lines nothing closed the keyboard, and it hid the tabs.
+      bool open() => tester.widget<CupertinoTextField>(find.byKey(const Key('console-input'))).focusNode!.hasFocus;
+      final log = tester.getRect(find.byKey(const Key('console-away')));
+      await tester.tapAt(log.bottomCenter - const Offset(0, 20));
+      await tester.pump();
+      expect(open(), isFalse, reason: 'a tap beside the text closes it');
+      await tester.tap(find.byKey(const Key('console-input')));
+      await tester.pump();
+      expect(open(), isTrue);
+      await tester.dragFrom(log.bottomCenter - const Offset(0, 60), const Offset(0, 40));
+      await tester.pump();
+      expect(open(), isFalse, reason: 'so does a pull');
     });
 
     adminTest('the line empties when the command goes out; what is typed meanwhile stays', (tester) async {

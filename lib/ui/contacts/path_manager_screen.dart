@@ -117,7 +117,7 @@ class _PathManagerScreenState extends State<PathManagerScreen> {
     final learned = c.pathLearnedMs;
     final caption = !c.hasPath
         ? 'Your next message floods the mesh, and your radio learns the path from the reply.'
-        : (learned == null ? routeCaption(c) : 'Learned ${agoText(now, learned)}');
+        : (learned == null ? routeCaption(c) : 'Updated ${agoText(now, learned)}');
     return ListView(
       padding: const EdgeInsets.only(bottom: Gap.xl),
       children: [

@@ -137,7 +137,7 @@ void main() {
     await api.profile(1, 2, 1.01, 2.01);
     status = 400;
     final bad = await api.profile(1, 2, 1.01, 2.01);
-    expect(bad.error, 'points more than 40 km apart');
+    expect(bad.error, 'The two places are too far apart for one link (25 miles or 40 km at most). Add a repeater between them.');
     status = 502;
     final down = await api.profile(1, 2, 1.01, 2.01);
     expect(down.ok, isTrue);
@@ -194,5 +194,25 @@ void main() {
     expect((await fresh.read('c'))!.body, '{"x":3}');
     await fresh.clear();
     expect(await PlanStore(dir: dir).read('c'), isNull);
+  });
+
+  test("the planner's refusals are said in plain words, and an unknown one still reads as a sentence", () {
+    for (final m in [
+      "the site must be in or near this region; ask the region's own site",
+      "both ends must be in or near this region; ask the region's own site",
+      'points more than 60 km apart',
+      'a and b are the same place',
+      'add at least two stations',
+      'at most 25 stations',
+      'heightM must be 0.5-100 meters above ground',
+      'terrain tiles unavailable (no elevation at the point)',
+    ]) {
+      final said = plannerRefusal(m);
+      expect(said, matches(RegExp(r'^[A-Z].*\.$')), reason: m);
+      expect(said, isNot(contains(m)), reason: m);
+      expect(said, isNot(contains('heightM')), reason: m);
+    }
+    expect(plannerRefusal('something new'), 'Something new.');
+    expect(plannerRefusal('Already a sentence.'), 'Already a sentence.');
   });
 }

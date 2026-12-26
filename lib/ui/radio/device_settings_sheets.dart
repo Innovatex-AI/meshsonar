@@ -333,6 +333,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   String? message;
   bool failed = false;
   RadioExport? made;
+  bool copied = false;
 
   @override
   void dispose() {
@@ -342,6 +343,12 @@ class _ExportSheetState extends State<_ExportSheet> {
   }
 
   String? get problem => RadioBackup.passphraseProblem(a.text) ?? (a.text != b.text ? 'The two passphrases are different.' : null);
+
+  /// The button says it, because a toast would show behind this sheet.
+  Future<void> _copy(Uint8List file) async {
+    await widget.copyText(utf8.decode(file));
+    if (mounted) setState(() => copied = true);
+  }
 
   Future<void> _make() async {
     setState(() {
@@ -377,7 +384,11 @@ class _ExportSheetState extends State<_ExportSheet> {
           ? null
           : Padding(
               padding: const EdgeInsets.only(top: Gap.s),
-              child: OutlinedButton(key: const Key('backup-copy'), onPressed: () => widget.copyText(utf8.decode(file.file!)), child: const Text('Copy as text')),
+              child: OutlinedButton(
+                key: const Key('backup-copy'),
+                onPressed: () => _copy(file.file!),
+                child: Text(copied ? 'Copied' : 'Copy as text'),
+              ),
             ),
       children: [
         _help(context, 'Saves this radio\'s settings, channels and contacts in one file.', key: const Key('backup-explain')),
@@ -407,6 +418,7 @@ class _ExportSheetState extends State<_ExportSheet> {
               value: withKey,
               onChanged: (v) => setState(() => withKey = v),
               switchKey: const Key('backup-key-switch'),
+              inset: 0,
             ),
           const SizedBox(height: Gap.m),
           if (locked) ...[
@@ -599,6 +611,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               value: settings,
               onChanged: (v) => setState(() => settings = v),
               switchKey: const Key('import-settings-switch'),
+              inset: 0,
             ),
           if (d.hasIdentity)
             AppSwitchTile(
@@ -608,6 +621,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               value: replace,
               onChanged: (v) => setState(() => replace = v),
               switchKey: const Key('import-replace-switch'),
+              inset: 0,
             ),
           if (replace) ...[
             const SizedBox(height: Gap.m),
