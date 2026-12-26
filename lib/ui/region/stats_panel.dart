@@ -44,7 +44,7 @@ class LeaderboardView extends StatelessWidget {
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               title: Text('${r.rank}. ${highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign}'),
               subtitle: Text('${_driven(context, r.km)} · ${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · '
-                  '${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard'),
+                  '${groupInt(r.cells)} map cells · ${r.repeatersHeard} ${r.repeatersHeard == 1 ? 'repeater' : 'repeaters'} heard'),
             )
           else
             ListTile(
@@ -52,7 +52,7 @@ class LeaderboardView extends StatelessWidget {
               selected: highlight != null && r.callsign.toLowerCase() == highlight,
               leading: CircleAvatar(radius: 14, child: Text('${r.rank}')),
               title: Text(highlight != null && r.callsign.toLowerCase() == highlight ? '${r.callsign} (you)' : r.callsign, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${groupInt(r.cells)} map cells · ${r.repeatersHeard} repeaters heard'),
+              subtitle: Text('${r.drives} ${r.drives == 1 ? 'drive' : 'drives'} · ${groupInt(r.cells)} map cells · ${r.repeatersHeard} ${r.repeatersHeard == 1 ? 'repeater' : 'repeaters'} heard'),
               trailing: Text(_driven(context, r.km)),
             ),
       ],

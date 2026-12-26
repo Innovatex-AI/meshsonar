@@ -19,7 +19,7 @@ import '../map/look_marker.dart';
 import '../map/map_preview.dart';
 import '../map/still/path_map.dart' show stillMapTiles;
 import '../network/nodes/node_ui.dart' show KvRow;
-import '../network/packets/packet_ui.dart' show avgSnrText;
+import '../network/packets/packet_ui.dart' show snrText;
 import '../nodes/node_ref.dart' show nameHidesPosition;
 import '../region/region_common.dart' show groupInt;
 import '../theme.dart';
@@ -40,7 +40,7 @@ class RepeaterNeighbour {
 
 /// The signal in words: "Good · 4.8 dB".
 String neighbourSignalText(double snrDb) =>
-    '${kDefaultCoverageBands[coverageBandOf(snrMean: snrDb, nOk: 1, nSnr: 1)].label} · ${avgSnrText(snrDb)}';
+    '${kDefaultCoverageBands[coverageBandOf(snrMean: snrDb, nOk: 1, nSnr: 1)].label} · ${snrText(snrDb)}';
 
 class NeighbourMap extends StatelessWidget {
   /// This repeater's name and position; with no position the neighbors are drawn without lines.

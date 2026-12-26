@@ -106,7 +106,7 @@ class _PathPickerState extends State<PathPicker> {
       const SizedBox(width: 8),
       Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
-          name(names.isEmpty ? 'Straight from the sender' : straight ? 'Straight to this repeater' : names.first),
+          name(names.isEmpty ? (p.ahead ? 'No repeater left ahead' : 'Straight from the sender') : straight ? 'Straight to this repeater' : names.first),
           if (names.length > 1) ...[Text(names.length > 2 ? ' › … › ' : ' › ', style: TextStyle(color: muted)), name(names.last)],
         ]),
         Text(hopsText(p.hops.length), style: t.textTheme.bodySmall?.copyWith(color: muted)),
@@ -321,7 +321,7 @@ class PathNames extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
-    if (p.hops.isEmpty) return Text('Heard straight from the sender', style: style);
+    if (p.hops.isEmpty) return Text(noHopsText(ahead: p.ahead), style: style);
     if (self != null && p.hops.length == 1 && p.hops.single.key == self) return Text('Straight to this repeater', style: style);
     final w = pathWords(p.names);
     if (short && w.unclear) {

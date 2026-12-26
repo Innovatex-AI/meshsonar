@@ -13,7 +13,7 @@ import '../../core/region_overview_api.dart';
 import '../../core/time_format.dart';
 import '../../core/v1/insights_api.dart';
 import '../../core/v1/packet_models.dart' show packetTypeLabel;
-import '../network/packets/packet_ui.dart' show avgSnrText, trimDecimals;
+import '../network/packets/packet_ui.dart' show snrText, trimDecimals;
 import '../shell/shell_controller.dart' show ShellController;
 import '../charts/sparkline.dart';
 import '../theme.dart';
@@ -373,7 +373,7 @@ class OverviewContent extends StatelessWidget {
     final muted = t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant);
     final tiles = <(String, String, String)>[
       if (x.uniqueNodes != null) ('unique', 'Nodes heard', groupInt(x.uniqueNodes!)),
-      if (x.snr != null) ('signal', 'Average signal', avgSnrText(x.snr!.mean)),
+      if (x.snr != null) ('signal', 'Average signal', snrText(x.snr!.mean)),
       if (x.hops != null) ('hops', 'Average hops', trimDecimals(x.hops!.mean, places: 1)),
       if (x.activeChannels != null) ('channels', 'Active channels', groupInt(x.activeChannels!)),
       if (x.packetSize != null) ('size', 'Average packet size', '${x.packetSize!.mean.round()} bytes'),
@@ -448,7 +448,7 @@ class _ShareRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.xs),
       child: Semantics(
-        label: '$label: ${groupInt(count)} packets, ${pct == '<1' ? 'under 1' : pct} percent',
+        label: '$label: ${groupInt(count)} ${count == 1 ? 'packet' : 'packets'}, ${pct == '<1' ? 'under 1' : pct} percent',
         child: ExcludeSemantics(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [

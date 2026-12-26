@@ -30,7 +30,7 @@ import '../network/network_context.dart';
 import '../network/nodes/node_routes.dart';
 import '../network/keep_loaded.dart' show refreshFailedText;
 import '../network/nodes/node_ui.dart' show UpdatedLine, readableName;
-import '../network/packets/packet_ui.dart' show dotJoin, avgSnrText;
+import '../network/packets/packet_ui.dart' show dotJoin, snrText;
 import '../region/region_common.dart' show groupInt;
 import '../repeaters/own_map.dart';
 import 'my_repeaters_common.dart';
@@ -327,7 +327,7 @@ class _Summary extends StatelessWidget {
                     ? 'Your repeater is active'
                     : ok == rows.length
                         ? 'All $ok repeaters are active'
-                        : '$ok of ${rows.length} repeaters are active';
+                        : '$ok of ${rows.length} repeaters ${ok == 1 ? 'is' : 'are'} active';
     final figures = [
       _Figure(id: 'ok', label: ownerStatusWord(OwnerStatus.ok), value: ok, status: OwnerStatus.ok),
       _Figure(id: 'weak', label: ownerStatusWord(OwnerStatus.weak), value: weak, status: OwnerStatus.weak),
@@ -431,7 +431,7 @@ class MyRepeaterTile extends StatelessWidget {
       if (r.relays24h != null && r.relays24h! > 0) '${groupInt(r.relays24h!)} relayed in 24 h',
       if (uptimePercent(r.uptime7d) != null) 'heard ${uptimePercent(r.uptime7d)}% of the last 7 days',
       if (r.observers7d != null && r.observers7d! > 0) 'heard by ${r.observers7d} ${r.observers7d == 1 ? 'observer' : 'observers'}',
-      if (r.snrMean7d != null) 'signal ${avgSnrText(r.snrMean7d)}',
+      if (r.snrMean7d != null) 'signal ${snrText(r.snrMean7d)}',
       if (checkup?.batteryText != null && !checkHasBattery) 'battery ${checkup!.batteryText}${checkup!.batteryAt == null ? '' : ' ${relativeTime(checkup!.batteryAt, now: clock())}'}',
     ]);
     final alertLine = !alertsOn

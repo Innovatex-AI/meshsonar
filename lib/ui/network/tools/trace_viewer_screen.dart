@@ -386,7 +386,7 @@ class _TraceViewerScreenState extends State<TraceViewerScreen> {
     if (style == null || nodes == null || nodes.isEmpty || v.hops.isEmpty) return const [];
     final t = Theme.of(context);
     final dim = t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant);
-    final spec = toolPathSpec([for (final h in v.hops) ToolHopInput(prefix: h.prefix, node: h.best, sure: h.confidence == HopConfidence.unique)], nodes);
+    final spec = toolPathSpec([for (final h in v.hops) ToolHopInput(prefix: h.prefix, node: h.best, sure: h.confidence == HopConfidence.unique, unsure: h.unsure)], nodes);
     final unplaced = spec.unplaced;
     if (spec.placed.isEmpty) {
       return [Padding(padding: const EdgeInsets.only(top: Gap.s), child: Text('Map: none of this trace\'s hops has a position here, so there is nothing to draw.', key: const Key('trace-map-none'), style: dim))];

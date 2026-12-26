@@ -905,12 +905,7 @@ class _NetworkLiveMapState extends State<NetworkLiveMap>
       ),
       NetLiveState.connecting ||
       NetLiveState.idle => ('Connecting', cs.outline),
-      NetLiveState.reconnecting => (
-        _c.allPackets.isEmpty
-            ? 'Live needs a connection, retrying'
-            : 'Reconnecting, showing earlier packets',
-        cs.error,
-      ),
+      NetLiveState.reconnecting => ('Reconnecting…', cs.error),
       NetLiveState.paused => ('Paused', cs.outline),
     };
   }

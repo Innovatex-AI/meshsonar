@@ -121,7 +121,7 @@ void main() {
     expect(snrText(11.800000190734863), '11.8 dB');
     expect(snrText(1.7999999523162842), '1.8 dB');
     expect(snrText(-6.800000190734863), '-6.8 dB');
-    expect(snrText(1.75), '1.75 dB');
+    expect(snrText(1.75), '1.8 dB');
     expect(snrText(10), '10 dB');
     expect(snrText(-0.001), '0 dB');
     expect(snrText(null), 'no reading');

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/analyze_api.dart';
 import '../../core/analyze_model.dart';
-import '../../core/time_format.dart' show dateTime, zoneLabel;
+import '../../core/time_format.dart' show dateTime, utcDayLabel, zoneLabel;
 import '../network/network_header.dart' show WhatChangedCard;
 import '../theme.dart';
 import '../network/nodes/node_routes.dart' show openNetworkNode;
@@ -951,8 +951,8 @@ class _GateBody extends StatelessWidget {
           _MiniBars(
             key: const Key('gate-days'),
             values: [for (final x in days) (x.ratio ?? 0) * 100],
-            first: days.first.day,
-            last: days.last.day,
+            first: utcDayLabel(DateTime.tryParse('${days.first.day}T00:00:00Z'), label: false, ifNull: days.first.day),
+            last: utcDayLabel(DateTime.tryParse('${days.last.day}T00:00:00Z'), label: false, ifNull: days.last.day),
             semantics: 'Node list match rate by UTC day',
           ),
         ],

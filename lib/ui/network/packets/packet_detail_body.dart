@@ -228,7 +228,7 @@ class PacketDetailBody extends StatelessWidget {
     // "Who heard it" heading counts the observers, so neither is said again here.
     final facts = <(String, String)>[
       if (d.firstSeen != null) ('Heard', '${tf.relativeTime(d.firstSeen, now: now)} · ${tf.shortDateTime(d.firstSeen, seconds: true)}'),
-      ('Hops', d.type == 9 ? '${(d.decodedFields['hopsCompleted'] ?? d.hops)} completed' : (d.hops == 0 ? '0, heard straight from its sender' : '${d.hops}')),
+      ('Hops', d.type == 9 ? '${(d.decodedFields['hopsCompleted'] ?? d.hops)} completed' : (d.paths.any((p) => p.direction == 'remaining') ? '${d.hops} still ahead' : d.hops == 0 ? '0, heard straight from its sender' : '${d.hops}')),
       if (!_showsWhoHeard && (d.source == PacketSource.v1 || d.source == PacketSource.legacy)) ('Heard by', '${d.observerCount} observer${d.observerCount == 1 ? '' : 's'}'),
       if (d.localSnr != null) ('Signal here', snrText(d.localSnr)),
       if (d.channel != null && !_titleNamesChannel) ('Channel', d.channel!.label),
@@ -442,26 +442,29 @@ class PacketDetailBody extends StatelessWidget {
     final named = d.paths.fold<int>(0, (m, p) => m + p.hops.where((h) => h.confidence == HopConfidence.unique || h.confidence == HopConfidence.likely).length);
     final total = d.paths.fold<int>(0, (m, p) => m + p.hops.length);
     final drawn = d.paths.isNotEmpty && activePathStyle() != null;
+    final nodes = <String, Place>{for (final n in stillRepeatersOf(context, regionSlug: regionSlug) ?? const []) n.key: (lat: n.lat, lon: n.lon)};
+    // No repeater on any path: what is left to show is the line from a known sender to who heard it, if there is one.
+    final none = total == 0 && d.type != 9, map = !none || packetItemsOf(d, observerPlaces, nodes).any((p) => p.legs().isNotEmpty);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (d.paths.isNotEmpty)
         PacketPathsView(
           key: ValueKey('packet-paths-${d.hash}'),
           d: d,
           places: observerPlaces,
-          nodes: {for (final n in stillRepeatersOf(context, regionSlug: regionSlug) ?? const []) n.key: (lat: n.lat, lon: n.lon)},
+          nodes: nodes,
         ),
-      PacketFold(
+      if (none && d.paths.isEmpty) PacketNote('${noHopsText(ahead: false)}.', key: const Key('packet-no-hops')),
+      if (!none) PacketFold(
         id: 'paths',
         title: d.type == 9 ? 'Trace hops' : 'Every hop',
         subtitle: d.paths.isEmpty
-            ? 'No hops: heard straight from its sender'
+            ? 'No hops'
             : '${d.paths.length > 1 ? 'Up to $longest' : '$longest'} ${longest == 1 ? 'hop' : 'hops'} · $named of $total named',
         initiallyExpanded: expandSections,
         children: [
           if (nodeListTrusted == false)
             PacketNote(plainServerText(nodeListReason) ?? 'The node list is not complete here, so no hop is named with more than "likely".', icon: Icons.rule),
           for (final p in d.paths) _path(context, p),
-          if (d.paths.isEmpty) const PacketNote('No hops: the packet was heard straight from its sender.'),
         ],
       ),
       if (d.type == 9 && links.onTraceViewer != null)
@@ -476,7 +479,8 @@ class PacketDetailBody extends StatelessWidget {
           ),
         ),
       const SizedBox(height: Gap.s),
-      if (onShowOnMap != null)
+      if (!map) const SizedBox.shrink()
+      else if (onShowOnMap != null)
         OutlinedButton.icon(
           key: const Key('packet-show-on-map'),
           icon: const Icon(Icons.route),
@@ -498,7 +502,7 @@ class PacketDetailBody extends StatelessWidget {
           },
         ),
       // The small map above carries its own key.
-      if (onShowOnMap == null || !drawn) Text(
+      if (map && (onShowOnMap == null || !drawn)) Text(
         onShowOnMap != null ? 'Solid: known for sure. Dashed: likely.' : 'The network has no copy of this packet, so its path cannot be drawn.',
         key: const Key('packet-map-note'),
         style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
@@ -517,7 +521,7 @@ class PacketDetailBody extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (d.paths.length > 1) Text('Path ${d.paths.indexOf(p) + 1}', style: t.textTheme.titleSmall),
         Text(
-          p.direction == 'remaining' ? 'Path still ahead' : 'Hops traveled, first repeater first',
+          p.hops.isEmpty ? noHopsText(ahead: p.direction == 'remaining') : p.direction == 'remaining' ? 'Path still ahead' : 'Hops traveled, first repeater first',
           style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
         ),
         if (heardBy.isNotEmpty) Text('Heard this way by ${heardBy.toSet().join(', ')}', style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
@@ -611,19 +615,7 @@ class PacketPathsView extends StatefulWidget {
 class _PacketPathsViewState extends State<PacketPathsView> {
   late final PathsController _paths = PathsController(_items());
 
-  List<PathItem> _items() => packetPathItems(
-        widget.d.paths,
-        [for (final o in widget.d.observations) (id: o.id, observer: o.observer, pathId: o.pathId, snr: o.snr)],
-        origin: widget.d.origin,
-        observerPlace: (id) => observerPlaceOf(widget.places, id),
-        nodePlace: (key) => (key == widget.d.origin?.key.toLowerCase() ? _said() : null) ?? widget.nodes[key],
-      );
-
-  /// Where the sender said it is, in the advert itself.
-  Place? _said() {
-    final a = widget.d.decoded['advert'], at = a is Map ? a['position'] : null;
-    return at is Map && at['lat'] is num && at['lon'] is num ? (lat: (at['lat'] as num).toDouble(), lon: (at['lon'] as num).toDouble()) : null;
-  }
+  List<PathItem> _items() => packetItemsOf(widget.d, widget.places, widget.nodes);
 
   @override
   void didUpdateWidget(PacketPathsView old) {
@@ -651,6 +643,8 @@ class _PacketPathsViewState extends State<PacketPathsView> {
           listenable: _paths,
           builder: (context, _) => _paths.anyOnMap
               ? PathsMapSection(paths: _paths, title: title, id: 'packet-path-map')
+              : _paths.items.every((p) => p.hops.isEmpty)
+              ? const SizedBox.shrink()
               : const PacketNote('No repeater on it has a known position, so there is nothing to draw.', key: Key('packet-paths-none')),
         ),
       PathFactsList(paths: _paths),
@@ -665,7 +659,7 @@ class _PacketPathsViewState extends State<PacketPathsView> {
               paths: _paths,
               p: p,
               detail: [
-                p.ahead ? '${hopsText(p.hops.length)} still ahead' : hopsText(p.hops.length),
+                if (p.hops.isNotEmpty) p.ahead ? '${hopsText(p.hops.length)} still ahead' : hopsText(p.hops.length),
                 if (_paths.anyOnMap && !_paths.onMap(p.n)) 'no line to draw',
                 if (p.heardBy.isNotEmpty) heardWords(p),
               ].join(' · '),
@@ -674,6 +668,20 @@ class _PacketPathsViewState extends State<PacketPathsView> {
       ),
     ]);
   }
+}
+
+/// The paths of [d] as the shared model's items.
+List<PathItem> packetItemsOf(PacketDetail d, Map<String, Place> places, Map<String, Place> nodes) {
+  // Where the sender said it is, in the advert itself.
+  final a = d.decoded['advert'], at = a is Map ? a['position'] : null;
+  final Place? said = at is Map && at['lat'] is num && at['lon'] is num ? (lat: (at['lat'] as num).toDouble(), lon: (at['lon'] as num).toDouble()) : null;
+  return packetPathItems(
+    d.paths,
+    [for (final o in d.observations) (id: o.id, observer: o.observer, pathId: o.pathId, snr: o.snr)],
+    origin: d.origin,
+    observerPlace: (id) => observerPlaceOf(places, id),
+    nodePlace: (key) => (key == d.origin?.key.toLowerCase() ? said : null) ?? nodes[key],
+  );
 }
 
 /// Observer ids come as a key or as `source:key`.
