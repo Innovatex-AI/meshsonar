@@ -37,6 +37,9 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
   final _pw = TextEditingController();
   bool _show = false;
 
+  /// Why the last try failed.
+  String? _why;
+
   RepeaterAdminController get c => widget.controller;
 
   @override
@@ -70,6 +73,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
       if (!mounted) return;
     }
     final pw = _pw.text;
+    setState(() => _why = null);
     final ok = await c.login(pw, once: way != LoginWay.current);
     if (ok) widget.onDone();
     if (!mounted) return;
@@ -80,7 +84,7 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
     final o = c.loginOutcome;
     if (o == null || o.kind == LoginKind.cancelled) return;
     AppHaptics.error();
-    showAppToast(context, _failed(o, pw.isEmpty), kind: AppToastKind.error, duration: const Duration(seconds: 7));
+    setState(() => _why = _failed(o, pw.isEmpty));
   }
 
   String _failed(LoginOutcome o, bool blank) => switch (o.kind) {
@@ -106,8 +110,8 @@ class _RepeaterLoginViewState extends State<RepeaterLoginView> {
     final colors = AppColors.of(context);
     final busy = c.stage == AdminStage.connecting;
     final way = widget.path == null ? 'Flood' : widget.path!.split(' · ').first;
-    // Why the last login ended, such as a radio that disconnected; a login that failed says so in a toast.
-    final lost = (c.loginOutcome?.ok ?? true) ? c.loginError : null;
+    // Why the last login failed or ended. It stays until the next try: a login can take most of a minute, so a message that fades is missed.
+    final lost = busy ? null : _why ?? ((c.loginOutcome?.ok ?? true) ? c.loginError : null);
     return Center(
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

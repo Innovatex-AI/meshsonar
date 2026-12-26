@@ -25,10 +25,16 @@ import 'admin_rig.dart' show pumpUntilFound, repKey;
 class _Scanner implements RadioScanner {
   final AdminFakeTransport t;
   _Scanner(this.t);
+  bool _used = false;
   @override
   Stream<List<RadioDevice>> scan({Duration timeout = const Duration(seconds: 8)}) => Stream.value(const [RadioDevice(id: 'sim', name: 'MeshCore-Fake')]);
   @override
-  Future<ByteTransport> connect(RadioDevice device) async => t;
+  Future<ByteTransport> connect(RadioDevice device) async {
+    // A link that comes back is a new one.
+    final again = _used;
+    _used = true;
+    return again ? AdminFakeTransport(t.repeaters) : t;
+  }
 }
 
 class AdminHarness extends Harness {
@@ -97,6 +103,28 @@ void main() {
     await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
     expect(find.byKey(const Key('repeater-login')), findsOneWidget);
     expect(find.text('Hilltop'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => h.state.radioSession?.close() ?? Future<void>.value());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a radio that drops and comes back works on the page that was open', (tester) async {
+    useTallScreen(tester);
+    final h = AdminHarness();
+    await tester.runAsync(() => h.state.init());
+    await tester.runAsync(() => h.state.connectSimulator());
+    await tester.pumpWidget(AppScope(state: h.state, child: MaterialApp(home: Scaffold(body: NodeActionBar(node: NodeRef(key: h.rep.keyHex, name: 'Hilltop', kind: NodeKind.repeater, source: NodeSource.network))))));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('node-action-admin')));
+    await pumpUntilFound(tester, find.byKey(const Key('repeater-login')));
+    final first = h.state.radioSession;
+    await tester.runAsync(() => first!.close());
+    await tester.runAsync(() => h.state.connectSimulator());
+    expect(h.state.radioSession, isNot(same(first)));
+    await tester.enterText(find.byKey(const Key('login-password')), h.rep.adminPassword);
+    await tester.tap(find.byKey(const Key('login-go')));
+    await pumpUntilFound(tester, find.byKey(const Key('tab-status')));
+    expect(find.byKey(const Key('tab-status')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => h.state.radioSession?.close() ?? Future<void>.value());
     await tester.pump(const Duration(seconds: 10));

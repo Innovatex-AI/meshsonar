@@ -928,6 +928,14 @@ class RepeaterAdminController extends ChangeNotifier {
   /// Its key was changed: after the reboot it is a new contact, so that one is made now.
   void identityChanged(String publicKeyHex) => unawaited(addContact?.call(publicKeyHex, name).catchError((Object _) {}));
 
+  /// It restarted with a new key: nothing answers at this one anymore, so the pages close and the login says where it went.
+  void oldKeyGone() {
+    _endPulls();
+    stage = AdminStage.login;
+    loginError = 'It has a new key now. Log in from its new contact.';
+    _changed();
+  }
+
   /// What the pages call the repeater.
   String get name => snapshot?.identity.name ?? (settings['name']?.value?.isNotEmpty == true ? settings['name']!.value! : title);
 

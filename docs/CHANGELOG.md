@@ -3,6 +3,14 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
+## [1.0.26+155] — 2026-12-26 — Repeater page after a dropped radio
+
+- **A repeater's page works again after your radio drops and comes back.** It kept saying "Your radio is not connected." until the page was left
+  and opened again, because it held on to the old link (`RepeaterAdminSession.radio`, `lib/ui/radios/admin_launcher.dart`).
+- Why a login failed stays on the login page until the next try. It faded after seven seconds, after a wait of up to a minute.
+- After a new identity key and a reboot the page goes back to the login and says to use the new contact; the old one no longer answers.
+- The reboot question no longer says that you need to log in again: a repeater keeps its admins through a reboot.
+
 ## [1.0.26+154] — 2026-12-25 — Backups in MeshCore's file layout
 
 - **Emoji reactions from every MeshCore app show as emoji.** Those of one app came in as text such as "r:eb83:02". They stand under the message they

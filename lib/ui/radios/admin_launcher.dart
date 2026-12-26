@@ -87,11 +87,17 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     showAppToast(context, why, kind: AppToastKind.error);
     return;
   }
-  final session = app.radioSession!;
+  final session = app.radioSession!, self = session.selfPublicKey;
+  // The same radio after a drop has a new session: the open page goes on with that one.
+  LinkRadioSession live() {
+    final now = app.radioSession;
+    return now != null && now.isConnected && now.selfPublicKey == self ? now : session;
+  }
+
   final lookup = await _contacts(session);
   final key = keyHex.toLowerCase();
   // The radio's own copy of this one contact: its route, and whether the radio has it at all.
-  Future<RadioContact?> own() => session.getContact(key).timeout(const Duration(seconds: 3)).then<RadioContact?>((c) => c, onError: (_) => null);
+  Future<RadioContact?> own() => live().getContact(key).timeout(const Duration(seconds: 3)).then<RadioContact?>((c) => c, onError: (_) => null);
   final contact = await own();
   if (!context.mounted) return;
   final hops = appHopResolver(context);
@@ -108,12 +114,13 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
     // telemetry and this page must take turns). A read has three tries: along the saved path, along a path found again, by flood.
     session: RepeaterAdminSession(
         radio: session,
+        liveRadio: live,
         keyHex: keyHex,
         nodeType: isRoom ? AdvType.room : AdvType.repeater,
         contactName: name,
         queue: session.remoteQueue,
         readRetries: 2,
-        forgetRoute: () => session.resetContactPath(key)),
+        forgetRoute: () => live().resetContactPath(key)),
     title: name,
     isRoom: isRoom,
     regionPreset: app.viewingPreset,
@@ -148,7 +155,7 @@ Future<void> openRepeaterAdmin(BuildContext context, {required String keyHex, re
             readRoute: readRoute,
             // CMD_RESET_PATH: the next request floods and the radio learns a new route from the answer (official app "Reset path").
             resetRoute: () async {
-              await session.resetContactPath(key);
+              await live().resetContactPath(key);
             },
             goDirect: chat == null || !inBook ? null : () => chat.service.contacts.setRoute(key, PathRoute(1, const [])),
             openDetails: chat == null || !inBook
