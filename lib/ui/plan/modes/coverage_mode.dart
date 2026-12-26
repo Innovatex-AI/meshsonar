@@ -175,6 +175,10 @@ class _CoverageSession {
   String? matrixKey;
   _Spot? spot;
   String? planId;
+
+  /// The last request to show one spot's coverage that was carried out: the page is built again when the sheet closes and
+  /// opens, and an old request must not bring the old spot back.
+  int? intentDone;
 }
 
 final Expando<_CoverageSession> _sessions = Expando('coverage');
@@ -273,13 +277,15 @@ class CoverageBodyState extends State<CoverageBody> {
     super.initState();
     _session = _sessionOf(ctx.controller);
     final i = ctx.intent;
-    _node = i?.kind == PlanModeIntentKind.coverageOf ? i!.nodeId : (ctx.selectedNodeId ?? ctx.controller.nodes.firstOrNull?.id);
+    final asked = i != null && i.kind == PlanModeIntentKind.coverageOf && i.seq != _session.intentDone;
+    if (asked) _session.intentDone = i.seq;
+    _node = asked ? i.nodeId : (ctx.selectedNodeId ?? ctx.controller.nodes.firstOrNull?.id);
     ctx.hooks.onNodeTap = _onNodeTap;
     ctx.hooks.onMapPoint = _onMapPoint;
     ctx.plan.addListener(_onPlan);
     _staleBefore = _staleIds();
     ctx.setOverlay(PlanModeOverlay.empty);
-    if (i?.kind == PlanModeIntentKind.coverageOf) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(estimate(i!.nodeId)));
+    if (asked) WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(estimate(i.nodeId)));
   }
 
   /// A spot picked or added on the map is the one this page is about.

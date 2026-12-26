@@ -265,6 +265,16 @@ void main() {
       expect(st.controller!.nodes, hasLength(1));
       expect(h.client.planVerifyAsks, hasLength(1));
       expect(find.byKey(const Key('coverage-result')), findsOneWidget);
+      // Add a spot closes the sheet and opens it again: the page is then about the new spot, and asks nothing on its own.
+      final first = st.controller!.nodes.single.id;
+      await tapIn(tester, find.byKey(const Key('plan-node-add-spot')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('planner-move-set')));
+      await settle(tester);
+      final second = st.controller!.nodes.last.id;
+      expect(second, isNot(first));
+      expect(find.byKey(Key('coverage-node-$second')), findsOneWidget);
+      expect(h.client.planVerifyAsks, hasLength(1));
       await drain(tester);
     });
 
