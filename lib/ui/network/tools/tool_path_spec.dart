@@ -39,7 +39,7 @@ pl.PathSpec toolPathSpec(List<ToolHopInput> hops, List<StillNode> nodes) {
       final matches = p.isEmpty ? const <StillNode>[] : [for (final n in nodes) if (n.key.startsWith(p)) n];
       if (matches.length == 1) {
         at = matches.single;
-        certain = true;
+        certain = h.unsure == null; // the only one with a position is not the only one that fits
       } else if (matches.length > 1) {
         at = matches.first;
         final from = last;
