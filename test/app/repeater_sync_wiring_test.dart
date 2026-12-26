@@ -10,10 +10,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshsonar/app/services.dart';
 import 'package:meshsonar/core/heard.dart';
+import 'package:meshsonar/core/map_prefs.dart';
 import 'package:meshsonar/core/model.dart';
 import 'package:meshsonar/core/region_lookup.dart';
+import 'package:meshsonar/core/region_overview_api.dart';
 import 'package:meshsonar/core/repeater_directory.dart';
 import 'package:meshsonar/core/repeater_sync.dart';
+import 'package:meshsonar/ui/drive/drive_map_model.dart';
+import 'package:meshsonar/ui/map/layers/repeater_map_source.dart';
 
 import '../ui/fakes.dart';
 
@@ -54,12 +58,16 @@ void main() {
   late Directory tmp;
   late List<Uri> seen;
   late int networkStatus;
+  var rosterOffline = false;
+  var later = Duration.zero;
   _DirHarness? current;
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('ms_rsw_');
     seen = [];
     networkStatus = 200;
+    rosterOffline = false;
+    later = Duration.zero;
   });
   tearDown(() async {
     await current?.state.repeaterSync?.writesDone;
@@ -73,6 +81,7 @@ void main() {
         seen.add(req.url);
         final p = req.url.path;
         if (req.url.host == 'cmh.meshsonar.com' && p.endsWith('/region-repeaters')) {
+          if (rosterOffline) throw const SocketException('no route');
           return http.Response(
               jsonEncode({
                 'status': {'state': 'ready', 'reason': null, 'computedAt': '2026-10-16T17:00:00Z'},
@@ -116,7 +125,7 @@ void main() {
         store: RepeaterSyncStore(Directory('${tmp.path}/sync')),
         rosterClient: () => c,
         networkClient: () => c,
-        clock: () => DateTime.utc(2026, 10, 16, 18),
+        clock: () => DateTime.utc(2026, 10, 16, 18).add(later),
         parseInIsolate: false);
     h.approveKey();
     h.client.regionsIndexResult = const [cmh];
@@ -158,6 +167,41 @@ void main() {
     expect(s.regionRepeaterSet.rows.map((r) => r.name), containsAll(['Roster-DA', 'Roster-EE']));
     expect(s.globalRepeaterSet.rows, hasLength(2));
     expect(s.globalRepeaterSet.state, SyncState.ready);
+  });
+
+  test('the connection is back: the roster and the map layers that failed load without a tap or a region change', () async {
+    final h = make();
+    rosterOffline = true;
+    await h.state.init();
+    await settle();
+    final s = h.state;
+    expect(s.regionRepeaterSet.rows, isEmpty);
+    var observers = 0;
+    final m = DriveMapModel(s, prefs: MapPrefs())
+      ..observersFetcher = (_) async {
+        observers++;
+        if (rosterOffline) throw const SocketException('no route');
+        return RegionObservers.fromJson(const {'rows': []});
+      };
+    addTearDown(m.dispose);
+    await m.loadObservers(force: true);
+    expect(m.observersState, MapFeedState.failed);
+    s.coverageTiles.networkFailures = 3;
+    final before = observers;
+
+    rosterOffline = false;
+    later = const Duration(seconds: 15); // past the floor of a forced ask, far from the ten minutes of a good roster
+    s.coverageTiles.networkFailures = 0; // what the first coverage answer does
+    await pumpEventQueue();
+    expect(s.regionRepeaterSet.rows.map((r) => r.name), contains('Roster-DA'));
+    expect(m.observersState, MapFeedState.ready);
+    final after = observers;
+    expect(after, greaterThan(before));
+    s.coverageTiles
+      ..networkFailures = 3
+      ..networkFailures = 0;
+    await pumpEventQueue();
+    expect(observers, after, reason: 'a layer that loaded is not asked for again');
   });
 
   test('the network list replaces the map.meshcore.io download; without it (404) the directory is used as before', () async {

@@ -15,7 +15,7 @@ void main() {
   Future<Harness> offline(WidgetTester t, {Object error = const SocketException('no route')}) async {
     final h = Harness()..client.regionsIndexError = error;
     addTearDown(h.state.dispose);
-    h.state.retryEmptyRegions = true;
+    h.state.retryAfterFailure = true;
     await h.state.init();
     await t.pump(const Duration(milliseconds: 100));
     expect(h.state.regionIndexLoaded, isFalse);
