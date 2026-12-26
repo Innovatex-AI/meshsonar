@@ -3,7 +3,7 @@
 All notable changes to MeshSonar. Dates are local (US Eastern). This changelog was reconstructed from the commit
 history (`.git/logs/HEAD`) and the source. Known gaps are tracked in [ROADMAP.md](ROADMAP.md).
 
-## Unreleased, for the build after 150
+## [1.0.26+151] — 2026-12-25 — Repeater pages like the official MeshCore app
 
 - **Repeaters work like the official MeshCore app.** A tap on a repeater in Contacts opens its login, then Status, Command line and Settings, with
   the same tools in the same order. Each setting has its own refresh and its own check mark.
