@@ -10,12 +10,12 @@ void main() {
   late bool up;
   late List<String> asked;
   late CoverageTileStore store;
-  late int pageTold, layerTold;
+  late int pageTold;
 
   setUp(() {
     up = false;
     asked = [];
-    pageTold = layerTold = 0;
+    pageTold = 0;
     final client = MockClient((r) async {
       asked.add(r.url.path);
       if (!up) throw http.ClientException('no route');
@@ -47,7 +47,6 @@ void main() {
   test('the network comes back: a map on screen notices by itself and the tiles load', () {
     fakeAsync((a) {
       void layer() {
-        layerTold++;
         want(0);
       }
 

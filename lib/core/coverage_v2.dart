@@ -737,7 +737,7 @@ class CoverageTileStore {
     if (offline == was) return;
     _watchOffline();
     onOfflineChanged?.call();
-    if (!offline) _notify(); // the tile layers on screen ask again for what is missing
+    _notify(); // online again: the tile layers on screen ask for what is missing; offline: the map says so
   }
 
   /// Called when [offline] changes: the pages decide by it whether the tiles or the saved cells draw.

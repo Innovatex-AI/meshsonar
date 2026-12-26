@@ -2742,6 +2742,8 @@ class _CoverageMapState extends State<CoverageMap> {
         final s = _coverageStatus[l];
         if (s != null && s != CoverageViewStatus.notAtThisZoom) cov = s;
       }
+      // Offline the tile layers leave the map (the saved cells draw), so they cannot say it themselves.
+      if (cov != null && widget.coverageV2!.tiles.offline) cov = CoverageViewStatus.failed;
     }
     final z = _zoomNow ?? _initialZoom;
     final names = ls.isOn(kLabelsLayerId) && (ls.isOn(kRosterLayerId) || ls.isOn(kNetworkLayerId)) && z < ActiveMapDefinition.current.labelSpec.minZoom;
@@ -2760,7 +2762,7 @@ class _CoverageMapState extends State<CoverageMap> {
     _coverageWatched = next?..addListener(_coverageOnScreen);
   }
 
-  void _coverageOnScreen() {}
+  void _coverageOnScreen() => _updateStatus();
 
   /// The credit on the map (decision 5): "© OpenStreetMap" for our tiles and the OpenFreeMap fallback (who draws it, Protomaps or
   /// OpenFreeMap, is named in the credits sheet), Satellite's longer imagery line on Satellite.
