@@ -1333,9 +1333,8 @@ class RepeaterAdminSession {
 
   // ------------------------------------------------------------------ console
 
-  /// A line typed under Commands, sent as typed, as in the official app. What cannot work over the air or has a wrong value is
-  /// refused with the reason. A command with a [commandWarning] comes back as a [ConsoleAsk]; with [confirmed] it is sent.
-  Future<ConsoleResult> console(String line, {bool confirmed = false}) async {
+  /// What stops [line] before it is sent: a mistake in it, or a question to ask first. Null when it can go out.
+  ConsoleResult? consoleCheck(String line, {bool confirmed = false}) {
     final c = tidyCommand(line);
     final problem = commandProblem(c);
     if (problem != null) return ConsoleRefused(problem);
@@ -1344,10 +1343,19 @@ class RepeaterAdminSession {
     if (wrong != null) return ConsoleRefused(wrong);
     final warning = commandWarning(c);
     if (warning != null && !confirmed) return ConsoleAsk(c, warning);
+    return null;
+  }
+
+  /// A line typed under Commands, sent as typed, as in the official app. What cannot work over the air or has a wrong value is
+  /// refused with the reason. A command with a [commandWarning] comes back as a [ConsoleAsk]; with [confirmed] it is sent.
+  Future<ConsoleResult> console(String line, {bool confirmed = false}) async {
+    final c = tidyCommand(line);
+    final first = consoleCheck(c, confirmed: confirmed);
+    if (first != null) return first;
     try {
       return ConsoleReply(await _cli(c, idempotent: isReadCommand(c)));
     } on AdminException catch (e) {
-      if (e.kind != AdminErrorKind.silent) return ConsoleRefused(e.message);
+      if (e.kind != AdminErrorKind.silent) return ConsoleRefused(e.message, sent: e.kind == AdminErrorKind.cancelled);
       if (isSilentCommand(c)) return const ConsoleReply('Sent. It does not answer this one.');
       return ConsoleRefused(isReadCommand(c) ? e.message : 'No answer. It may still have worked: read it back before you send it again.', sent: true);
     }

@@ -745,7 +745,10 @@ class RepeaterAdminController extends ChangeNotifier {
     _changed();
   }
 
-  /// Sends a typed command and logs it with its answer. Returns the question to ask first when it needs one and is not [confirmed].
+  /// The last command never went out, so the page puts it back in the line to correct or send again.
+  bool commandUnsent = false;
+
+  /// Sends a typed command and logs it, then its answer. Returns the question to ask first when it needs one and is not [confirmed].
   Future<String?> runCommand(String line, {bool confirmed = false}) async {
     if (commandRunning) return null;
     final c = tidyCommand(line);
@@ -755,23 +758,26 @@ class RepeaterAdminController extends ChangeNotifier {
     }
 
     final visit = _visit;
+    commandUnsent = false;
+    final first = session.consoleCheck(c, confirmed: confirmed);
+    if (first is ConsoleAsk) return first.consequence;
+    log(redactCommand(c), CommandLineKind.sent);
     commandRunning = true;
     _changed();
     try {
-      final asked = session.console(c, confirmed: confirmed);
-      final r = await asked;
-      if (r is ConsoleAsk) return r.consequence;
-      log(redactCommand(c), CommandLineKind.sent);
+      final r = first ?? await session.console(c, confirmed: confirmed);
       switch (r) {
         case ConsoleReply(:final text):
           await _tookEffect(c, text);
           final secret = text.startsWith('password now:');
           log(text.isEmpty ? 'No text in the answer.' : (secret ? 'Password changed.' : _readable(text)), CommandLineKind.reply);
-        case ConsoleRefused(:final reason):
+        case ConsoleRefused(:final reason, :final sent):
+          commandUnsent = !sent;
           log(reason, CommandLineKind.problem);
         case ConsoleAsk():
       }
     } catch (e) {
+      commandUnsent = true;
       if (visit == _visit) log(_msg(e), CommandLineKind.problem);
     } finally {
       commandRunning = false;
